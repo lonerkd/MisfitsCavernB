@@ -27,7 +27,7 @@ export function Composer({ l }: { l: Lounge }) {
       background: 'var(--bg-2)',
       flexShrink: 0,
     }}>
-      <div style={{ maxWidth: 'var(--w-reading)', margin: '0 auto', height: compact && typingUsers.length === 0 ? 0 : 14, marginBottom: compact ? 2 : 4 }}>
+      <div style={{ maxWidth: 'var(--w-reading)', marginLeft: 'auto', marginRight: 'auto', height: compact && typingUsers.length === 0 ? 0 : 14, marginBottom: compact ? 2 : 4 }}>
         {typingUsers.length > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--ok)', letterSpacing: 'var(--caps-track)' }}>
             <span style={{ display: 'inline-flex', gap: 2 }}>
