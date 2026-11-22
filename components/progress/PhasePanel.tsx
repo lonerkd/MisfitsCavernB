@@ -17,6 +17,7 @@ import dynamic from 'next/dynamic';
 // The gate dialog and the library reader load only when the owner moves a project forward.
 const PhaseGate = dynamic(() => import('./PhaseGate').then((m) => m.PhaseGate));
 import { FormatPicker } from '@/components/formats/FormatPicker';
+import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { Brick, PlaceLink, accentVars } from './Bricks';
 import { MILESTONE_ROLES } from '@/lib/os/phase-needs';
 import { UnlockReveal } from './UnlockReveal';
@@ -68,6 +69,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
   const [gate, setGate] = useState<{ index: number; items: GateItem[] } | null>(null);
   const style = accentVars(accent);
   const { prefs: uiPrefs, save: saveUiPrefs } = useUiPrefs();
+  const rail = useScrollEdges<HTMLOListElement>();
 
   // Celebrate phases reached since this device last saw the project
   // (the first visit only records where it is).
@@ -284,7 +286,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
         </div>
       )}
 
-      <ol className={p.rail} aria-label="Phases">
+      <ol ref={rail.ref} {...rail.fadeProps} className={`${p.rail} mc-scroll-fade`} aria-label="Phases">
         {progress.phases.map((ph, i) => (
           <li key={ph.id} className={p.railItem}>
             <button

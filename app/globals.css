@@ -1238,3 +1238,14 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
   .craft-filter-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
   .craft-filter-more { flex-basis: 100%; }
 }
+
+/* A row that scrolls sideways fades on the side that still has something past it (lib/hooks/useScrollEdges.ts sets the attributes). */
+.mc-scroll-fade[data-more-right] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.mc-scroll-fade[data-more-left] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.mc-scroll-fade[data-more-left][data-more-right] { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+
+/* A phone held sideways is wider than 760 px but is still a phone: the page must not pan sideways there either (a panning page drags the
+   fixed island pill with it). Same guard as the narrow-window rule above, on the same query the phone layout uses (lib/os/usePhone.ts). */
+@media (pointer: coarse) and (max-height: 500px) {
+  html, body { overflow-x: clip; }
+}

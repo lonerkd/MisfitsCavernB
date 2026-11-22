@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, type ReactNode } from 'react';
+import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { ArrowDown, ArrowRightToLine, ArrowUp, ChevronsDown, ChevronsUp, KeyboardOff, MoreHorizontal, PanelRight, Redo2, Search, StickyNote, Undo2 } from 'lucide-react';
 
 const ELEMENTS: Array<[string, string]> = [['scene', 'Scene'], ['action', 'Action'], ['character', 'Character'], ['dialogue', 'Dialogue'], ['transition', 'Transition']];
@@ -33,6 +34,7 @@ export interface PhoneToolStripProps {
  * place that is right: a row of tools), and `pointerdown` is cancelled on every button so the keyboard and the caret stay.
  */
 export function PhoneToolStrip(p: PhoneToolStripProps) {
+  const scroller = useScrollEdges<HTMLDivElement>();
   const held = useRef<{ el: HTMLTextAreaElement | HTMLInputElement; start: number; end: number } | null>(null);
   // iOS moves focus on touchstart, before it can be cancelled (and cancelling it would stop the strip scrolling sideways). So
   // remember the field being written in when a finger lands, and give it back after the tool ran: the keyboard stays up.
@@ -62,7 +64,7 @@ export function PhoneToolStrip(p: PhoneToolStripProps) {
       padding: p.compact ? '3px 12px' : '8px 12px', background: 'var(--surface)', borderTop: '1px solid rgba(var(--ink-rgb), 0.08)',
       paddingLeft: 'max(12px, env(safe-area-inset-left))', paddingRight: 'max(12px, env(safe-area-inset-right))',
     }}>
-      <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: p.compact ? 6 : 8, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      <div ref={scroller.ref} {...scroller.fadeProps} className="mc-scroll-fade" style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: p.compact ? 6 : 8, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
       {btn('hide', 'Put the keyboard away', p.hideKeyboard, <KeyboardOff size={ic} />, false)}
       {btn('undo', 'Undo', p.undo, <Undo2 size={ic} />, false)}
       {btn('redo', 'Redo', p.redo, <Redo2 size={ic} />, false)}
