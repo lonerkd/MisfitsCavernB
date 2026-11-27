@@ -111,9 +111,12 @@ CREATE TRIGGER casting_history_link_character BEFORE INSERT ON public.casting_hi
 
 -- Renaming a character renames it in its auditions too (as it does in castings, notes,
 -- candidates and calls). History keeps the name it was written under; see above.
+-- Definer rights as since 20261127000100: crew who may rename a character must carry the name onto
+-- the creator-only rows (notes, candidates, auditions) too; it only touches rows linked by character_id.
 CREATE OR REPLACE FUNCTION internal.characters_rename()
  RETURNS trigger
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
