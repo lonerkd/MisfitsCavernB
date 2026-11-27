@@ -559,10 +559,14 @@ column post_cuts.media_id uuid
 column post_cuts.project_id uuid not null
 column post_cuts.title text not null
 column post_cuts.url text
+column post_items.asset_media_id uuid
+column post_items.asset_url text
 column post_items.assigned_to uuid
 column post_items.created_at timestamp with time zone default now() not null
 column post_items.created_by uuid default auth.uid()
 column post_items.department text
+column post_items.done_at timestamp with time zone
+column post_items.done_by uuid
 column post_items.due_date date
 column post_items.id uuid default gen_random_uuid() not null
 column post_items.kind text not null
@@ -570,6 +574,7 @@ column post_items.notes text
 column post_items.position integer default 0 not null
 column post_items.project_id uuid not null
 column post_items.status text default 'todo'::text not null
+column post_items.step_key text
 column post_items.title text not null
 column post_items.updated_at timestamp with time zone default now() not null
 column post_notes.at_seconds numeric(9,2) not null
@@ -1441,14 +1446,18 @@ constraint post_cuts.post_cuts_pkey PRIMARY KEY (id)
 constraint post_cuts.post_cuts_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint post_cuts.post_cuts_title_len CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))
 constraint post_cuts.post_cuts_url_check CHECK (((url IS NULL) OR ((url ~* '^https?://'::text) AND (char_length(url) <= 2000))))
+constraint post_items.post_items_asset_media_fkey FOREIGN KEY (asset_media_id, project_id) REFERENCES media(id, project_id) ON DELETE SET NULL (asset_media_id)
+constraint post_items.post_items_asset_url_check CHECK (((asset_url IS NULL) OR ((asset_url ~* '^https://\S+$'::text) AND (char_length(asset_url) <= 2000))))
 constraint post_items.post_items_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES profiles(id) ON DELETE SET NULL
 constraint post_items.post_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint post_items.post_items_department_check CHECK (((department IS NULL) OR (department = ANY (ARRAY['edit'::text, 'sound'::text, 'music'::text, 'color'::text, 'vfx'::text, 'titles'::text, 'general'::text]))))
+constraint post_items.post_items_done_by_fkey FOREIGN KEY (done_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint post_items.post_items_kind_check CHECK ((kind = ANY (ARRAY['stage'::text, 'deliverable'::text])))
 constraint post_items.post_items_notes_len CHECK ((char_length(notes) <= 2000))
 constraint post_items.post_items_pkey PRIMARY KEY (id)
 constraint post_items.post_items_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint post_items.post_items_status_check CHECK ((status = ANY (ARRAY['todo'::text, 'in_progress'::text, 'review'::text, 'done'::text])))
+constraint post_items.post_items_step_key_check CHECK (((step_key IS NULL) OR ((kind = 'stage'::text) AND (step_key = ANY (ARRAY['picture-lock'::text, 'vfx'::text, 'sound-mix'::text, 'music'::text, 'colour-grade'::text, 'titles'::text, 'master'::text]))) OR ((kind = 'deliverable'::text) AND (step_key = ANY (ARRAY['picture-master'::text, 'audio-stems'::text, 'subtitles'::text, 'captions'::text, 'cue-sheet'::text, 'trailer'::text, 'key-art'::text, 'stills'::text, 'press-kit'::text, 'screener'::text, 'social-cut'::text, 'cutdowns'::text, 'thumbnail'::text, 'episode-file'::text, 'transcript'::text, 'show-notes'::text, 'cover-art'::text])))))
 constraint post_items.post_items_title_len CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))
 constraint post_notes.post_notes_at_check CHECK (((at_seconds >= (0)::numeric) AND (at_seconds < (360000)::numeric)))
 constraint post_notes.post_notes_body_len CHECK (((char_length(body) >= 1) AND (char_length(body) <= 4000)))
@@ -1839,6 +1848,7 @@ function internal.phase_rank(p_status text) body=c56184a234e0069def12fcde9b6239f
 function internal.portfolio_laurels_guard() body=92df427843493295fdf81484d5461323
 function internal.portfolio_pin_limit() body=4e0816ac860ac4927edf856512e82b69
 function internal.post_cuts_lock_guard() body=cb4c503568cd13e93f2dd0ab7d5677b2
+function internal.post_items_path_guard() body=747cb81834109ffa5b1a0d47df45ff37
 function internal.post_notes_guard() body=b1e66dd8d22ccaed960bda9b54dc1dfb
 function internal.post_notes_lock_guard() body=13d130d16173c011e242c93b8c8355db
 function internal.production_records_guard() body=9400f898c173a52968123c0fb5bb741c
@@ -1932,9 +1942,10 @@ function public.my_capabilities(pid uuid) body=631c2a58e495b45c74ad057fed46f411
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
 function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e1b308fa68bea295ecb87c1e84bd5af
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
+function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=b157795d9ea5eb72870ef21adae08681
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
 function public.project_context(p_project uuid) body=ee65d82f9155bacab1bb65d4e0d189c1
-function public.project_progress(p_project uuid) body=14ff803956ab01254cbb5bab2c7c8138
+function public.project_progress(p_project uuid) body=4c7ae40fac9faaac647037793c78e5e0
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
 function public.reading_memory_for_user(p_user_id uuid, p_format text) body=2a66ee1818dfad753f1ee9a348cafd3d
 function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=17a56ee9bd9512a893269fc1968c990a
@@ -2031,6 +2042,7 @@ grant function internal.phase_rank(p_status text) postgres
 grant function internal.portfolio_laurels_guard() postgres
 grant function internal.portfolio_pin_limit() postgres
 grant function internal.post_cuts_lock_guard() postgres
+grant function internal.post_items_path_guard() postgres
 grant function internal.post_notes_guard() postgres,service_role
 grant function internal.post_notes_lock_guard() postgres
 grant function internal.production_records_guard() postgres
@@ -2124,6 +2136,7 @@ grant function public.my_capabilities(pid uuid) authenticated,postgres,service_r
 grant function public.my_crew_invitations() authenticated,postgres,service_role
 grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) authenticated,postgres,service_role
 grant function public.pin_message(p_message uuid, p_pinned boolean) authenticated,postgres,service_role
+grant function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) authenticated,postgres,service_role
 grant function public.project_availability(p_project uuid, p_from date, p_to date) authenticated,postgres,service_role
 grant function public.project_context(p_project uuid) authenticated,postgres,service_role
 grant function public.project_progress(p_project uuid) authenticated,postgres,service_role
@@ -2318,8 +2331,10 @@ index CREATE INDEX post_cuts_created_by_idx ON public.post_cuts USING btree (cre
 index CREATE INDEX post_cuts_locked_by_idx ON public.post_cuts USING btree (locked_by)
 index CREATE INDEX post_cuts_media_fkey_idx ON public.post_cuts USING btree (media_id, project_id)
 index CREATE INDEX post_cuts_project_idx ON public.post_cuts USING btree (project_id, created_at)
+index CREATE INDEX post_items_asset_media_idx ON public.post_items USING btree (asset_media_id)
 index CREATE INDEX post_items_assigned_to_idx ON public.post_items USING btree (assigned_to)
 index CREATE INDEX post_items_created_by_idx ON public.post_items USING btree (created_by)
+index CREATE INDEX post_items_done_by_idx ON public.post_items USING btree (done_by)
 index CREATE INDEX post_items_project_idx ON public.post_items USING btree (project_id, kind, "position")
 index CREATE INDEX post_notes_created_by_idx ON public.post_notes USING btree (created_by)
 index CREATE INDEX post_notes_cut_fkey_idx ON public.post_notes USING btree (cut_id, project_id)
@@ -2529,6 +2544,7 @@ index CREATE UNIQUE INDEX portfolio_projects_share_token_key ON public.portfolio
 index CREATE UNIQUE INDEX post_cuts_id_project_key ON public.post_cuts USING btree (id, project_id)
 index CREATE UNIQUE INDEX post_cuts_pkey ON public.post_cuts USING btree (id)
 index CREATE UNIQUE INDEX post_items_pkey ON public.post_items USING btree (id)
+index CREATE UNIQUE INDEX post_items_step_key_idx ON public.post_items USING btree (project_id, step_key) WHERE (step_key IS NOT NULL)
 index CREATE UNIQUE INDEX post_notes_pkey ON public.post_notes USING btree (id)
 index CREATE UNIQUE INDEX production_records_pkey ON public.production_records USING btree (id)
 index CREATE UNIQUE INDEX production_records_unique ON public.production_records USING btree (project_id, kind, item_id)
@@ -3198,6 +3214,7 @@ trigger CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH 
 trigger CREATE TRIGGER portfolio_laurels_guard BEFORE INSERT OR UPDATE ON public.portfolio_laurels FOR EACH ROW EXECUTE FUNCTION internal.portfolio_laurels_guard()
 trigger CREATE TRIGGER portfolio_pin_limit BEFORE INSERT OR UPDATE OF pinned ON public.portfolio_projects FOR EACH ROW WHEN (new.pinned) EXECUTE FUNCTION internal.portfolio_pin_limit()
 trigger CREATE TRIGGER post_cuts_lock_guard BEFORE DELETE OR UPDATE ON public.post_cuts FOR EACH ROW EXECUTE FUNCTION internal.post_cuts_lock_guard()
+trigger CREATE TRIGGER post_items_path_guard BEFORE INSERT OR UPDATE ON public.post_items FOR EACH ROW EXECUTE FUNCTION internal.post_items_path_guard()
 trigger CREATE TRIGGER post_items_updated_at BEFORE UPDATE ON public.post_items FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER post_notes_guard BEFORE UPDATE ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_guard()
 trigger CREATE TRIGGER post_notes_lock_guard BEFORE INSERT ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_lock_guard()

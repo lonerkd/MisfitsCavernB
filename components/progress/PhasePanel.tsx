@@ -20,6 +20,7 @@ import { FormatPicker } from '@/components/formats/FormatPicker';
 import { Brick, PlaceLink, accentVars } from './Bricks';
 import { Lamp } from '@/components/ui/DiscSwitch';
 import { MILESTONE_ROLES } from '@/lib/os/phase-needs';
+import { finishSteps, pathBadges } from '@/lib/os/finish';
 import { UnlockReveal } from './UnlockReveal';
 import p from './progress.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
@@ -305,6 +306,8 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
         ))}
       </ol>
 
+      <PathBadges progress={progress} signals={signals} />
+
       <div className={p.cols}>
         <div>
           <div className={p.sectionTitle}>
@@ -381,6 +384,7 @@ function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
               <span className="sr-only">{m.done ? ' — done' : ' — to do'}</span>
             </div>
             {m.id === next && <div className={p.mHint}>{m.hint}</div>}
+            {!m.done && m.detail && <div className={p.mDetail}>{m.detail}</div>}
             {m.id === next && MILESTONE_ROLES[m.id]?.length > 0 && <div className={p.mWho}>Usually: {MILESTONE_ROLES[m.id].join(', ')}</div>}
             {!m.done && m.progress && (
               <div className={p.bar} role="progressbar" aria-label={`${m.label} progress`} aria-valuemin={0} aria-valuemax={m.progress.of} aria-valuenow={m.progress.value}>
@@ -394,5 +398,24 @@ function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The landmarks of the whole path, concept to final, earned from the same data as the milestones (lib/os/finish.ts). */
+function PathBadges({ progress, signals }: { progress: ProjectProgress; signals: NonNullable<ProjectProgressState['signals']> }) {
+  const badges = pathBadges(progress, finishSteps(signals), signals.project_type);
+  if (!badges.length) return null;
+  const earned = badges.filter((b) => b.earned).length;
+  return (
+    <div className={p.badges}>
+      <span className={p.badgesLabel}>Earned · {earned}/{badges.length}</span>
+      <ul className={p.badgeList} aria-label="Landmarks of the path">
+        {badges.map((b) => (
+          <li key={b.id} title={b.hint} className={`${p.badge} ${b.earned ? p.badgeOn : ''}`}>
+            {b.earned ? '✓ ' : ''}{b.label}<span className="sr-only">{b.earned ? ' — earned' : ` — ${b.hint}`}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

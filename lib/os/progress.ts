@@ -7,6 +7,7 @@
 // open everything at once in project settings.
 
 import { type Phase, type FormatRules, phasesFor, mapStatusToPhase, phaseIndexIn, toFormatRules } from './phases';
+import { PIPELINE, finishSteps, nextStep, toFinishSignals, type FinishSignal } from './finish';
 
 /** Counts from `project_progress(project)` — what the caller can see. */
 export interface ProjectSignals {
@@ -61,6 +62,8 @@ export interface ProjectSignals {
   stages_done: number;
   deliverables: number;
   deliverables_done: number;
+  /** The steps of the finishing path on this project (post items with a key), each with what still stands (lib/os/finish.ts). */
+  finish: FinishSignal[];
   campaigns: number;
   festivals_submitted: number;
   portfolio: number;
@@ -70,16 +73,18 @@ export const EMPTY_SIGNALS: ProjectSignals = {
   status: null, project_type: null, format: null, visibility: null, unlock_all: false, logline: false,
   scripts: 0, characters: 0, scenes: 0, scenes_wrapped: 0, beats: 0, media: 0, media_shared: 0,
   crew: 0, crew_confirmed: 0, castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
-  cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0,
+  cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [],
   campaigns: 0, festivals_submitted: 0, portfolio: 0,
 };
 
 /** Where a milestone or tool is worked on. `hub` is the project page. */
 export type Place =
   | { kind: 'hub'; anchor?: 'logline' | 'production' | 'brief' | 'guide' }
-  | { kind: 'studio'; tab: StudioTab; view?: ProductionView }
+  | { kind: 'studio'; tab: StudioTab; view?: ProductionView; section?: StudioSection }
   | { kind: 'path'; path: string };
 
+/** A part of a Studio tab a link can open on (`?section=`): the Post tab's finishing path. */
+export type StudioSection = 'pipeline';
 export type StudioTab = 'overview' | 'library' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
 /** Every Production view, in the order of the tab. The type is derived from this list, so a page that validates `?view=` can never disagree with it. */
 export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'world'] as const;
@@ -133,7 +138,7 @@ export const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
 
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
-  if (place.kind === 'studio') return `/studio?tab=${place.tab}${place.view ? `&view=${place.view}` : ''}`;
+  if (place.kind === 'studio') return `/studio?tab=${place.tab}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}`;
   return place.path;
 }
 
@@ -213,13 +218,13 @@ export const MILESTONES: MilestoneDef[] = [
     progress: (s) => ({ value: s.post_notes - s.post_notes_open, of: s.post_notes }) },
   { id: 'cut-locked', phase: 'post-production', label: 'Lock the cut', hint: 'The owner locks the cut the film is finished on: it freezes, and notes go on the next cut.',
     place: { kind: 'studio', tab: 'post' }, done: (s) => s.cuts_locked > 0 },
-  { id: 'pipeline', phase: 'post-production', label: 'Finish the post pipeline', hint: 'Edit, sound, colour, music, titles.',
-    place: { kind: 'studio', tab: 'post' }, done: (s) => s.stages > 0 && s.stages_done >= s.stages,
+  { id: 'pipeline', phase: 'post-production', label: 'Finish the post pipeline', hint: 'Picture lock, then sound, music, colour and titles, then the master: each step ticks only when the work behind it is real.',
+    place: PIPELINE, done: (s) => s.stages > 0 && s.stages_done >= s.stages,
     progress: (s) => ({ value: s.stages_done, of: s.stages }) },
 
   // Delivery — get it seen.
-  { id: 'deliverables', phase: 'delivery', label: 'Deliver everything', hint: 'Masters, captions, stills, press kit.',
-    place: { kind: 'studio', tab: 'post' }, done: (s) => s.deliverables > 0 && s.deliverables_done >= s.deliverables,
+  { id: 'deliverables', phase: 'delivery', label: 'Deliver everything', hint: 'Every deliverable with its file attached: the master, stems, subtitles, the cue sheet, the press kit.',
+    place: PIPELINE, done: (s) => s.deliverables > 0 && s.deliverables_done >= s.deliverables,
     progress: (s) => ({ value: s.deliverables_done, of: s.deliverables }) },
   { id: 'share', phase: 'delivery', label: 'Share it', hint: 'Open the project by link or to everyone.',
     place: { kind: 'studio', tab: 'share' }, done: (s) => s.visibility === 'link' || s.visibility === 'public' },
@@ -301,6 +306,8 @@ export interface MilestoneState {
   place: Place;
   done: boolean;
   progress: { value: number; of: number } | null;
+  /** For the pipeline and the deliverables: the next step of the finishing path and what it waits on, in one line. */
+  detail?: string | null;
 }
 
 export interface PhaseState {
@@ -350,6 +357,13 @@ export function computeProgress(s: ProjectSignals, opts: { unlockAll?: boolean }
   const visible = phasesFor(format);
   const currentIndex = phaseIndexIn(format, mapStatusToPhase(s.status ?? undefined));
   const skipped = new Set(format?.skip_milestones ?? []);
+  const steps = finishSteps(s);
+  const detailOf = (id: string): string | null => {
+    if (id !== 'pipeline' && id !== 'deliverables') return null;
+    const next = nextStep(steps, id === 'pipeline' ? 'stage' : 'deliverable');
+    if (!next) return null;
+    return next.state === 'ready' ? `Next: ${next.label}, ready to tick` : `Next: ${next.label}. ${next.blockers[0]?.text ?? ''}`.trim();
+  };
 
   const phases: PhaseState[] = visible.map((p, index) => ({ ...p, index, milestones: [], done: 0, total: 0 }));
   for (const m of MILESTONES) {
@@ -357,9 +371,11 @@ export function computeProgress(s: ProjectSignals, opts: { unlockAll?: boolean }
     const phase = phases[phaseIndexIn(format, m.phase)];
     const done = m.done(s);
     const progress = m.progress ? m.progress(s) : null;
+    const detail = done ? null : detailOf(m.id);
     phase.milestones.push({
       id: m.id, label: m.label, hint: m.hint, place: m.place, done,
       progress: progress && progress.of > 0 ? progress : null,
+      ...(detail ? { detail } : {}),
     });
     phase.total += 1;
     if (done) phase.done += 1;
@@ -418,6 +434,7 @@ export function toSignals(raw: unknown): ProjectSignals | null {
   const out = { ...EMPTY_SIGNALS } as unknown as Record<string, unknown>;
   for (const key of Object.keys(EMPTY_SIGNALS)) {
     if (key === 'format') { out.format = toFormatRules(r.format); continue; }
+    if (key === 'finish') { out.finish = toFinishSignals(r.finish); continue; }
     const base = (EMPTY_SIGNALS as unknown as Record<string, unknown>)[key];
     const v = r[key];
     if (typeof base === 'number') out[key] = count(v);

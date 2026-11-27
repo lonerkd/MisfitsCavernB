@@ -1,0 +1,42 @@
+# The finishing path — post stages, then deliverables, one checklist (BACKLOG 3.52)
+
+The owner's 2026-11-22 decision (STATE 2e item 1): sound and colour passes are post stages first, then deliverables, inside one
+checklist system that takes any project type from concept to final deterministically, gamified, with the toolkit and real assets.
+
+## What changed
+
+- **Migration `20261127000700_finishing_path.sql`** (apply to production, then staging, then the drift check): `post_items` gains
+  `step_key` (kind-checked, unique per project), an asset (`asset_media_id` → the project's library, `ON DELETE SET NULL`, or an https
+  `asset_url`) and `done_at` / `done_by`. `public.post_step_blockers` (SECURITY INVOKER, authenticated only: not a definer, so not on
+  the allowlist) says what stands between a step and Done; `internal.post_items_path_guard` refuses Done until nothing does, refuses
+  taking the file off a done step, keeps a step's key and kind, and stamps who and when. `project_progress` (same privileges, still
+  invoker; body copied from `20261123000200`) counts a keyed step only while its proof holds and adds `finish`. Items without a key
+  (every existing one, the demo worlds') behave exactly as before.
+- **`lib/os/finish.ts`**: the steps, each format's path and names, blockers as sentences with a place to fix them, the database's
+  refusal as a sentence, the step states (done, proof gone, ready, waiting, work left), the next step, whose part a step is, and the
+  path's landmark badges (the writing loop's `Badge`, earned from the same data). A test keeps its `after` lists, key lists and file
+  rule equal to the migration's.
+- **Post › Finishing path** (`components/studio/post/FinishingPath.tsx`, replaces "Pipeline & deliverables" and `STANDARD_POST`):
+  set up the format's path, tally and bar, next step with a Go, *Your part as <craft>* and *Only mine* for crew, badges, a row per step
+  (state, what it waits on in one line, its own blockers with Go, attach from the library or a link, status with Done not offered until
+  ready, due date, owner, who usually does it). Typed items are *Your own items*, ticked by hand.
+- **Phase card**: badges under the rail; *Finish the post pipeline* and *Deliver everything* name the next step and their Go opens the
+  path (`Place` gains `section`; the Studio honours `?section=pipeline`).
+- Docs: `bible/05-studio.md`, `bible/03-home-today-projects.md`, `studio-and-preproduction.md` §6, `database-and-security.md`.
+
+## Verified
+
+- `npm run typecheck`, `npm run lint` (0 errors), `npm run test`: 475 files, 3,819 tests passed.
+- Persona test `tests/integration/finishing-path.test.ts` (10 tests: owner, crew ticks and is stamped, outsider sees and changes
+  nothing, anonymous cannot call the blockers) and the existing progress, phase-signals, budget-approval-cut-lock, free-project, phases,
+  formats and media-library persona tests: all pass against the local stack with the migration applied.
+- `e2e/finishing-path.spec.ts` passes against a dev server on the local stack. Looked at both screenshots (owner, desktop, Misfit dark):
+  the path reads in order and a waiting step says only what it waits on (tightened after the first look: it listed every blocker, and
+  "Yours" sat on every row for the owner); the colorist's *Only mine* shows the grade alone, *Picture locked* earned.
+
+## Not verified
+
+- A full `db:reset` from every migration in order (the local database is shared; the migration was applied on top and its
+  fingerprint and types lines spliced in by hand, so CI's `database` job is the real check).
+- The phase card's badges were not looked at in a screenshot (the spec only checks the milestone's "Next:" line); not looked at on a
+  phone or in Paper.
