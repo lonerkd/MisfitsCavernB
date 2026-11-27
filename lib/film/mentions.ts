@@ -95,3 +95,21 @@ export function tokenize(display: string, picked: Array<{ id: string; label: str
   }
   return out;
 }
+
+/**
+ * The people mentioned in some text, once each, in order. A person is not an
+ * entity (people live in `profiles`, not the graph): mentioning one tells them,
+ * it does not make a link. `people` is who may be mentioned (the project's
+ * owner and crew); a token for anyone else is not a person mention.
+ */
+export function mentionedPeople(text: string, people: Iterable<string>): string[] {
+  const known = new Set([...people].map((x) => x.toLowerCase()));
+  return mentionedIds(text).filter((id) => known.has(id));
+}
+
+/** Who an edit newly mentions: in `after`, not already in `before` (so saving again tells nobody twice). */
+export function newlyMentionedPeople(before: string, after: string, people: Iterable<string>): string[] {
+  const list = [...people];
+  const had = new Set(mentionedPeople(before, list));
+  return mentionedPeople(after, list).filter((id) => !had.has(id));
+}

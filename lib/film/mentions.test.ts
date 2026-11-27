@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { activeQuery, diffMentions, insertMention, mentionedIds, plain, segments, token, tokenize } from './mentions';
+import { activeQuery, diffMentions, insertMention, mentionedIds, mentionedPeople, newlyMentionedPeople, plain, segments, token, tokenize } from './mentions';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -96,5 +96,33 @@ describe('tokenize', () => {
   });
   it('round-trips through mentionedIds', () => {
     expect(mentionedIds(tokenize('See @Kitchen twice: @Kitchen', [{ id: A, label: 'Kitchen' }]))).toEqual([A]);
+  });
+});
+
+describe('people mentions', () => {
+  const SAM = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const JO = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const crew = [SAM, JO];
+
+  it('finds the people among the mentions, and only them', () => {
+    const text = `${token(JO, 'jordan')} check ${token(A, 'Kitchen')} with ${token(SAM, 'sam')} and ${token(JO, 'jordan')}`;
+    expect(mentionedPeople(text, crew)).toEqual([JO, SAM]);
+    expect(mentionedPeople(text, [])).toEqual([]);
+    // Case of the stored id does not matter.
+    expect(mentionedPeople(text, [JO.toUpperCase()])).toEqual([JO]);
+  });
+
+  it('tells only who an edit newly mentions', () => {
+    const before = `Ask ${token(SAM, 'sam')}`;
+    const after = `Ask ${token(SAM, 'sam')} and ${token(JO, 'jordan')}`;
+    expect(newlyMentionedPeople(before, after, crew)).toEqual([JO]);
+    expect(newlyMentionedPeople(after, after, crew)).toEqual([]);
+    expect(newlyMentionedPeople('', after, crew)).toEqual([SAM, JO]);
+    // Dropping a person tells nobody.
+    expect(newlyMentionedPeople(after, before, crew)).toEqual([]);
+  });
+
+  it('a person token reads as @name in plain text', () => {
+    expect(plain(`Ask ${token(JO, 'jordan')}`)).toBe('Ask @jordan');
   });
 });

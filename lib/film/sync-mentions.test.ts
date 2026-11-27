@@ -56,6 +56,12 @@ describe('syncMentions', () => {
     expect(deletedIds).toEqual([]);
   });
 
+  it('leaves the people out: a person mention is a notice, not a link', async () => {
+    const PERSON = '44444444-4444-4444-8444-444444444444';
+    expect(await syncMentions('p', SRC, `${token(PERSON, 'jordan')} see ${token(A, 'Kitchen')}`, [PERSON])).toBeNull();
+    expect(inserted).toEqual([[{ project_id: 'p', from_entity: SRC, to_entity: A, kind: 'mentions' }]]);
+  });
+
   it('returns the database error instead of throwing', async () => {
     selectError = { message: 'down' };
     expect(await syncMentions('p', SRC, token(A, 'Kitchen'))).toBe('down');

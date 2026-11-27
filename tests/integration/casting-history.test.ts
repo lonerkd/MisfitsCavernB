@@ -35,3 +35,50 @@ describe('casting history', () => {
     expect((await table(anonClient()).select('*').eq('project_id', projectId)).data ?? []).toEqual([]);
   });
 });
+
+describe('casting history is linked to the character and keeps its name (20261127000800)', () => {
+  const character = async (name: string) => {
+    const { data } = await cast.sam.client.from('characters').select('id').eq('project_id', projectId).eq('name', name).single();
+    if (!data) throw new Error(`character ${name} not found`);
+    return data;
+  };
+
+  it('a decision written by name is linked to the character, made if new', async () => {
+    const ins = await table(cast.sam.client).insert({ project_id: projectId, character_name: 'Rex', action: 'cast', actor_id: cast.sam.id }).select('character_id').single();
+    expect(ins.error).toBeNull();
+    const ch = await character('REX');
+    expect(ins.data.character_id).toBe(ch.id);
+  });
+
+  it('crew read the link; an outsider reads nothing', async () => {
+    const ch = await character('REX');
+    expect((await table(cast.jordan.client).select('id').eq('character_id', ch.id)).data).toHaveLength(1);
+    expect((await table(cast.riley.client).select('id').eq('character_id', ch.id)).data).toEqual([]);
+  });
+
+  it('a rename keeps the name the decision was made under, and the link', async () => {
+    const ch = await character('REX');
+    expect((await cast.sam.client.from('characters').update({ name: 'REX ALDO' }).eq('id', ch.id)).error).toBeNull();
+    const { data } = await table(cast.sam.client).select('character_name, character_id').eq('project_id', projectId).eq('character_id', ch.id).single();
+    expect(data.character_name).toBe('Rex'); // verbatim, as written
+    expect(data.character_id).toBe(ch.id);
+  });
+
+  it('nobody rewrites history, the owner included', async () => {
+    const ch = await character('REX ALDO');
+    for (const who of [cast.sam, cast.jordan]) {
+      const res = await table(who.client).update({ action: 'released' }).eq('character_id', ch.id).select('id');
+      expect(res.data ?? []).toEqual([]);
+    }
+    const { data } = await table(cast.sam.client).select('action').eq('character_id', ch.id).single();
+    expect(data.action).toBe('cast');
+  });
+
+  it('removing the character unlinks the decision but keeps it', async () => {
+    const ch = await character('REX ALDO');
+    expect((await cast.sam.client.from('characters').delete().eq('id', ch.id)).error).toBeNull();
+    const { data } = await table(cast.sam.client).select('character_id, character_name').eq('project_id', projectId).eq('character_name', 'Rex').single();
+    expect(data).not.toBeNull();
+    expect(data.character_id).toBeNull();
+  });
+});

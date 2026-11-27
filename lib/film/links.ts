@@ -45,10 +45,13 @@ export async function detach(linkId: string): Promise<string | null> {
 
 /**
  * Make a thing's `mentions` links match the tokens in its text: add the new
- * ones, remove the ones no longer written. Returns an error message, or null.
+ * ones, remove the ones no longer written. `people` are ids in the text that
+ * are people, not entities (a person mention is a notice, not a link: see
+ * mentionedPeople), and are left out. Returns an error message, or null.
  */
-export async function syncMentions(projectId: string, sourceId: string, text: string): Promise<string | null> {
-  const next = mentionedIds(text).filter((id) => id !== sourceId);
+export async function syncMentions(projectId: string, sourceId: string, text: string, people: Iterable<string> = []): Promise<string | null> {
+  const person = new Set([...people].map((x) => x.toLowerCase()));
+  const next = mentionedIds(text).filter((id) => id !== sourceId && !person.has(id));
   const { data, error } = await supabase.from('links').select('id, to_entity').eq('from_entity', sourceId).eq('kind', MENTION_KIND);
   if (error) return error.message;
   const existing = data ?? [];

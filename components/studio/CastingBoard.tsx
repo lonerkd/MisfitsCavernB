@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import Avatar from '@/components/ui/Avatar';
-import { getCastingsForProject, setCasting, removeCasting, listCastingNotes, listAllCastingNotes, listAllCandidates, addCastingNote, deleteCastingNote, listAuditions, scheduleAudition, cancelAudition, listCastingHistory, type Casting, type CastingNote, type CastingAudition, type CastingHistoryEntry } from '@/lib/supabase/casting';
+import { getCastingsForProject, setCasting, removeCasting, listCastingNotes, listAllCastingNotes, listAllCandidates, addCastingNote, deleteCastingNote, listAuditions, scheduleAudition, cancelAudition, listCastingHistory, historyName, type Casting, type CastingNote, type CastingAudition, type CastingHistoryEntry } from '@/lib/supabase/casting';
 import { castingSheetDoc } from '@/lib/casting/casting-print';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { logActivity } from '@/lib/supabase/activity';
@@ -89,7 +89,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
       (n) => { if (active) setNotes(n); },
       () => { if (active) setNotes([]); },
     );
-    void listAuditions(projectId, selected).then(
+    void listAuditions(projectId, selected, selectedId).then(
       (a) => { if (active) setAuditions(a); },
       () => { if (active) setAuditions([]); },
     );
@@ -173,7 +173,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   const schedule = async () => {
     if (!selected || !auditionUser || !auditionAt) return;
     try {
-      await scheduleAudition(projectId, selected, auditionUser, new Date(auditionAt).toISOString(), userId);
+      await scheduleAudition(projectId, selected, auditionUser, new Date(auditionAt).toISOString(), userId, undefined, selectedId);
       setAuditionAt(''); setAuditionUser('');
       await loadCastings();
       toast('Audition scheduled', 'success');
@@ -185,6 +185,8 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     catch (e) { toast(e instanceof Error ? e.message : 'Could not cancel', 'error'); }
   };
 
+  // A decision reads under its character's current name (the row keeps the name it was made under).
+  const characterName = useMemo(() => new Map(storyCharacters.rows.map((c) => [c.id, c.name])), [storyCharacters.rows]);
   const sel = chars.find(c => c.name === selected) || null;
   const castCount = chars.filter(c => castings[c.name.toUpperCase()]).length;
 
@@ -325,12 +327,15 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>History</div>
                 <div style={{ display: 'grid', gap: 4, marginBottom: 24 }}>
                   {history.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No decisions yet.</div>}
-                  {history.slice(0, 8).map((h) => (
-                    <div key={h.id} style={{ display: 'flex', gap: 8, fontSize: 12 }}>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{h.created_at ? new Date(h.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}</span>
-                      <span><strong>{h.character_name}</strong> {h.action}</span>
-                    </div>
-                  ))}
+                  {history.slice(0, 8).map((h) => {
+                    const { name, was } = historyName(h, (id) => characterName.get(id));
+                    return (
+                      <div key={h.id} style={{ display: 'flex', gap: 8, fontSize: 12 }}>
+                        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{h.created_at ? new Date(h.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}</span>
+                        <span><strong>{name}</strong> {h.action}{was && <span style={{ color: 'var(--fg-dim)' }}> (as {was})</span>}</span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Look-board</div>
