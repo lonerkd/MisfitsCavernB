@@ -20,7 +20,7 @@ import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import { useEntities, syncMentions } from '@/lib/film/links';
 import { MentionInput, MentionText } from '@/components/film/Mentions';
-import { plain } from '@/lib/film/mentions';
+import { mentionablePeople, newlyMentionedPeople, plain } from '@/lib/film/mentions';
 
 const FESTIVAL_STATUSES: FestivalRow['status'][] = ['planned', 'submitted', 'accepted', 'rejected'];
 const FESTIVAL_STATUS_COLOR: Record<FestivalRow['status'], string> = {
@@ -34,7 +34,7 @@ async function fetchProjectPage(projectId: string) {
   return getProductionData(projectId);
 }
 
-export function ProductionManager({ projectId, projectTitle, accent, isOwner }: { projectId: string; projectTitle: string; accent: string; isOwner: boolean }) {
+export function ProductionManager({ projectId, projectTitle, accent, isOwner, visibility }: { projectId: string; projectTitle: string; accent: string; isOwner: boolean; visibility?: string | null }) {
   const { toast } = useToast();
   const entities = useEntities(projectId);
   const [userId, setUserId] = useState<string | null>(null);
@@ -89,14 +89,35 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
     catch (e) { setErr((e as { message?: string })?.message || 'That did not save.'); return false; }
   };
 
+  // Who a task can go to, and who can be @mentioned in one: the owner and the crew.
+  const people = [
+    ...(owner ? [owner] : []),
+    ...crew.filter(c => c.user_id !== owner?.id).map(c => ({ id: c.user_id, username: c.profiles?.username || 'Crew' })),
+  ];
+  // A mention tells the person the task's words, so it reaches only those who can read the project (never crew of a private project,
+  // never someone invited and not yet confirmed): see mentionablePeople.
+  const mentioned = mentionablePeople(owner ? { id: owner.id, username: owner.username } : null, crew.map(c => ({ user_id: c.user_id, status: c.status, username: c.profiles?.username || 'Crew' })), visibility);
+  const mentionable = mentioned.map(p => ({ id: p.id, label: p.username }));
+  const peopleIds = mentioned.map(p => p.id);
+  // A person mentioned in a task is told (once: saving the same text again tells nobody); a person is not a graph link.
+  const tellMentioned = async (before: string, after: string, verb: string) => {
+    const ids = newlyMentionedPeople(before, after, peopleIds);
+    if (!ids.length) return;
+    const me = people.find(p => p.id === userId)?.username || 'Someone';
+    const results = await Promise.all(ids.map(id => notify(id, { type: 'mention', title: `${me} mentioned you in a task`, body: `${plain(after)} · ${projectTitle}`, link: `/projects/${projectId}` }, userId)));
+    const failed = results.flatMap((e, i) => (e ? [{ name: people.find(p => p.id === ids[i])?.username || 'someone', e }] : []));
+    if (failed.length) toast(`The task was ${verb}, but ${failed.map(f => f.name).join(', ')} wasn’t told about the mention: ${failed[0].e}`, 'error');
+  };
+
   const addTask = async (title: string) => {
     let row: TaskRow | undefined;
     if (await attempt(async () => { row = await hub.addTask(projectId, title); })) {
       setTasks(p => [...p, row!]);
-      // A task is its own entity (written by a trigger); what it mentions becomes links.
+      // A task is its own entity (written by a trigger); what it mentions becomes links, and the people in it are told.
       if (title.includes('@[')) {
-        const problem = await syncMentions(projectId, row!.id, title);
+        const problem = await syncMentions(projectId, row!.id, title, peopleIds);
         if (problem) toast(`The task was added, but its mentions weren’t saved: ${problem}`, 'error');
+        await tellMentioned('', title, 'added');
       }
     }
   };
@@ -132,8 +153,9 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
     if (!await attempt(() => hub.updateTask(t.id, { title: next }))) return;
     setTasks(p => p.map(x => x.id === t.id ? { ...x, title: next } : x));
     setEditingTask(null);
-    const problem = await syncMentions(projectId, t.id, next);
+    const problem = await syncMentions(projectId, t.id, next, peopleIds);
     if (problem) toast(`The task was changed, but its mentions weren’t saved: ${problem}`, 'error');
+    await tellMentioned(t.title, next, 'changed');
   };
   const delTask = async (id: string) => {
     if (!await confirm('Delete this task? This cannot be undone.')) return;
@@ -201,11 +223,6 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
     saveFestivals(festivals.filter(f => f.id !== id));
   };
 
-  // Who a task can go to: the owner and the crew.
-  const people = [
-    ...(owner ? [owner] : []),
-    ...crew.filter(c => c.user_id !== owner?.id).map(c => ({ id: c.user_id, username: c.profiles?.username || 'Crew' })),
-  ];
 
   const totalBudget = budget.reduce((s, b) => s + Number(b.amount || 0) + Number(b.fringe_amount || 0), 0);
 
@@ -223,12 +240,12 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
               <button onClick={() => toggleTask(t)} aria-label="toggle" style={{ background: 'none', border: `1px solid ${t.completed ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.25)'}`, borderRadius: 4, width: 15, height: 15, cursor: 'pointer', color: 'var(--ok)', fontSize: 11, lineHeight: 1, flexShrink: 0 }}>{t.completed ? '✓' : ''}</button>
               {editingTask === t.id ? (
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <MentionInput entities={entities.rows} initial={t.title} keep label={`Text of task ${plain(t.title)}`} submitLabel="Save task text" placeholder="Task…" onSubmit={(v) => void saveTaskTitle(t, v)}
+                  <MentionInput entities={entities.rows} people={mentionable} initial={t.title} keep label={`Text of task ${plain(t.title)}`} submitLabel="Save task text" placeholder="Task…" onSubmit={(v) => void saveTaskTitle(t, v)}
                     style={{ background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '4px 6px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, outline: 'none' }}
                     buttonStyle={{ flexShrink: 0, background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '0 10px', cursor: 'pointer', fontSize: 11 }} />
                 </span>
               ) : (
-                <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: t.completed ? 'var(--fg-dim)' : 'var(--fg)', textDecoration: t.completed ? 'line-through' : 'none' }}><MentionText text={t.title} projectId={projectId} entities={entities.rows} /></span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: t.completed ? 'var(--fg-dim)' : 'var(--fg)', textDecoration: t.completed ? 'line-through' : 'none' }}><MentionText text={t.title} projectId={projectId} entities={entities.rows} people={mentionable} /></span>
               )}
               <button type="button" onClick={() => setEditingTask(editingTask === t.id ? null : t.id)} aria-label={editingTask === t.id ? `Cancel editing ${plain(t.title)}` : `Edit ${plain(t.title)}`} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textDecoration: 'underline' }}>{editingTask === t.id ? 'Cancel' : 'Edit'}</button>
               <Link href={`/studio?project=${projectId}&card=${t.id}`} aria-label={`Open the card for ${plain(t.title)}`} style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--violet)', textDecoration: 'underline', flexShrink: 0 }}>Card</Link>
@@ -257,6 +274,7 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
           ))}
           <MentionInput
             entities={entities.rows}
+            people={mentionable}
             placeholder="Add a task… (type @ to mention)"
             label="Add a task (type @ to mention a scene, person or file)"
             onSubmit={(v) => void addTask(v)}

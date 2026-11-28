@@ -23,7 +23,7 @@ vi.mock('./client', () => ({
   },
 }));
 
-import { listCastingNotes, addCastingNote, listCandidates, addCandidate } from './casting';
+import { listCastingNotes, addCastingNote, listCandidates, addCandidate, listAuditions, scheduleAudition, logCastingHistory, historyName } from './casting';
 
 const CHAR = '3f2c1a9e-1b2c-4d5e-8f90-1a2b3c4d5e6f';
 const OTHER = '9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b';
@@ -80,5 +80,56 @@ describe('casting candidates keyed by character', () => {
     expect(store.rows.casting_candidates[0]).toMatchObject({ character_id: CHAR, character_name: 'MAYA' });
     await addCandidate('p1', 'Maya', { name: 'Bo', character_id: 'Maya' }, 'u1');
     expect(store.rows.casting_candidates[1]).not.toHaveProperty('character_id');
+  });
+});
+
+describe('casting auditions keyed by character', () => {
+  const seed = () => {
+    store.rows.casting_auditions = [
+      { id: 'a1', project_id: 'p1', character_name: 'MAYA', character_id: CHAR, crew_user_id: 'u2', scheduled_at: '2026-11-25T10:00:00+00:00', notes: null },
+      { id: 'a2', project_id: 'p1', character_name: 'MAYA', character_id: null, crew_user_id: 'u3', scheduled_at: '2026-11-24T10:00:00+00:00', notes: null },
+      { id: 'a3', project_id: 'p1', character_name: 'MAYA', character_id: OTHER, crew_user_id: 'u4', scheduled_at: '2026-11-23T10:00:00+00:00', notes: null },
+      { id: 'a4', project_id: 'p1', character_name: 'REX', character_id: null, crew_user_id: 'u5', scheduled_at: '2026-11-22T10:00:00+00:00', notes: null },
+    ];
+  };
+
+  it('reads by id when the character is known, soonest first, unlinked rows of the name included', async () => {
+    seed();
+    const rows = await listAuditions('p1', 'Maya', CHAR);
+    expect(rows.map((r) => r.id)).toEqual(['a2', 'a1']); // a3 is another character, a4 another role
+  });
+
+  it('falls back to the name when there is no character id yet', async () => {
+    seed();
+    const rows = await listAuditions('p1', 'Maya');
+    expect(rows.map((r) => r.id).sort()).toEqual(['a1', 'a2', 'a3']);
+  });
+
+  it('sends the character id when it is a real one, and leaves it to the trigger when it is not', async () => {
+    await scheduleAudition('p1', 'Maya', 'u2', '2026-11-30T10:00:00Z', 'u1', undefined, CHAR);
+    expect(store.rows.casting_auditions[0]).toMatchObject({ character_id: CHAR, character_name: 'MAYA', crew_user_id: 'u2' });
+    await scheduleAudition('p1', 'Maya', 'u2', '2026-11-30T11:00:00Z', 'u1', undefined, 'Maya');
+    expect(store.rows.casting_auditions[1]).not.toHaveProperty('character_id');
+    await scheduleAudition('p1', 'Maya', 'u2', '2026-11-30T12:00:00Z', 'u1');
+    expect(store.rows.casting_auditions[2]).not.toHaveProperty('character_id');
+  });
+});
+
+describe('casting history keyed by character', () => {
+  it('a decision carries the character id when the caller has one, and the name it was made under', async () => {
+    await logCastingHistory('p1', CHAR, 'Maya', 'cast', 'u1');
+    expect(store.rows.casting_history[0]).toMatchObject({ character_id: CHAR, character_name: 'MAYA', action: 'cast' });
+    // The editor casts a character not yet in the graph by its name: the trigger links it.
+    await logCastingHistory('p1', 'Maya', 'Maya', 'released', 'u1');
+    expect(store.rows.casting_history[1]).not.toHaveProperty('character_id');
+  });
+
+  it('shows the current name of a linked character, and the old one when it was renamed', () => {
+    const names = new Map([[CHAR, 'MAYA ROSE']]);
+    expect(historyName({ character_name: 'MAYA', character_id: CHAR }, (id) => names.get(id))).toEqual({ name: 'MAYA ROSE', was: 'MAYA' });
+    expect(historyName({ character_name: 'MAYA ROSE', character_id: CHAR }, (id) => names.get(id))).toEqual({ name: 'MAYA ROSE', was: null });
+    // Unlinked, or the character is gone: the name the row was written under.
+    expect(historyName({ character_name: 'REX', character_id: null }, (id) => names.get(id))).toEqual({ name: 'REX', was: null });
+    expect(historyName({ character_name: 'GONE', character_id: OTHER }, (id) => names.get(id))).toEqual({ name: 'GONE', was: null });
   });
 });

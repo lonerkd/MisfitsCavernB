@@ -1048,6 +1048,7 @@ export type Database = {
       };
       casting_auditions: {
         Row: {
+          character_id: string | null;
           character_name: string;
           created_at: string;
           created_by: string | null;
@@ -1059,6 +1060,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           character_name: string;
           created_at?: string;
           created_by?: string | null;
@@ -1069,6 +1071,7 @@ export type Database = {
           scheduled_at: string;
         };
         Update: {
+          character_id?: string | null;
           character_name?: string;
           created_at?: string;
           created_by?: string | null;
@@ -1079,6 +1082,13 @@ export type Database = {
           scheduled_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "casting_auditions_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "casting_auditions_crew_user_id_fkey";
             columns: ["crew_user_id"];
@@ -1207,6 +1217,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          character_id: string | null;
           character_name: string;
           created_at: string;
           id: string;
@@ -1216,6 +1227,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          character_id?: string | null;
           character_name: string;
           created_at?: string;
           id?: string;
@@ -1224,12 +1236,20 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          character_id?: string | null;
           character_name?: string;
           created_at?: string;
           id?: string;
           project_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "casting_history_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "casting_history_project_id_fkey";
             columns: ["project_id"];

@@ -305,7 +305,7 @@ export default function ProjectHubPage() {
         )}
 
         {isRealProject && <div id="production" />}
-        {isRealProject && <ProductionManager projectId={id} projectTitle={project.title} accent={project.color} isOwner={ownerView} />}
+        {isRealProject && <ProductionManager projectId={id} projectTitle={project.title} accent={project.color} isOwner={ownerView} visibility={project.visibility} />}
       </div>
 
       <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }`}</style>
