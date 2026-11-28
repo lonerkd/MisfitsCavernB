@@ -11,6 +11,8 @@ BACKLOG 4.8, the owner's next parked slice (STATE 2d, 2e item 4). Built by an ag
 - `created_by` on arcs and relationships is kept by trigger on update (a co-writer's edit no longer re-attributes the row).
 - Persona tests for the reverse duplicate and for authorship.
 
+**Independent review (fresh agent, 2026-11-28):** no RLS or security findings. Fixed: removing a beat or relationship as someone who cannot shape the project did nothing and said nothing (a delete filtered by row security returns no error; it now checks the returned rows and toasts); saving a relationship from the other character's card kept the stored direction, so "Parent" read the wrong way round (it now turns the row to the direction written); `moveBeat` also renumbers when a third beat ties with one of the pair. Recorded, not fixed: moving a beat is two writes, not one (a failure on the second leaves a tie, which the next move repairs).
+
 **Verified:** see the PR (typecheck, lint, unit, `tests/integration/character-cards.test.ts` and `index-hygiene`, a build against the local stack and `e2e/character-cards.spec.ts`).
 
 **Not done:** see BACKLOG 4.8 "To add". Apply the three migrations to production then staging after merge, then the drift check.

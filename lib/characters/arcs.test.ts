@@ -27,6 +27,11 @@ describe('arc beats', () => {
     const o = [beat('a', 'M', 0), beat('b', 'M', 1, '2026-01-01'), beat('c', 'M', 1, '2026-01-02')];
     expect(moveBeat(o, 'c', -1)).toEqual([['b', 2]]);
   });
+  it('renumbers when a third beat shares a position with one of the pair', () => {
+    // shown a, c, b; a=0, c=1, b=1. Moving a down must not leave a tied with b.
+    const o = [beat('a', 'M', 0, '2026-01-03'), beat('c', 'M', 1, '2026-01-01'), beat('b', 'M', 1, '2026-01-02')];
+    expect(moveBeat(o, 'a', 1)).toEqual([['c', 0], ['a', 1], ['b', 2]]);
+  });
   it('trims, blanks to null and cuts to length', () => {
     expect(clean('  ', 10)).toBeNull();
     expect(clean(' abcdef ', 3)).toBe('abc');

@@ -19,14 +19,14 @@ export function beatsFor(beats: ArcBeat[], characterId: string): ArcBeat[] {
 /** The position a new beat goes at: after the last one. */
 export const nextPosition = (beats: ArcBeat[]) => (beats.length ? Math.max(...beats.map((b) => b.position)) + 1 : 0);
 
-/** Swap a beat with its neighbour; returns the [id, position] writes, or [] at the edge. The two beats trade the positions they
- *  actually hold (positions have gaps after a delete). If they hold the same position (two added at once), the whole list is renumbered
- *  in the order shown, with the move applied, so nothing collides. */
+/** Swap a beat with its neighbour; returns the [id, position] writes, or [] at the edge. When every beat holds its own position the two
+ *  trade the positions they hold (positions have gaps after a delete). If any two beats share a position (added at once) the whole list is
+ *  renumbered in the order shown, with the move applied, so no tie is left to fall back on creation time. */
 export function moveBeat(ordered: ArcBeat[], id: string, dir: -1 | 1): Array<[string, number]> {
   const i = ordered.findIndex((b) => b.id === id);
   const j = i + dir;
   if (i < 0 || j < 0 || j >= ordered.length) return [];
-  if (ordered[i].position !== ordered[j].position) return [[ordered[i].id, ordered[j].position], [ordered[j].id, ordered[i].position]];
+  if (new Set(ordered.map((b) => b.position)).size === ordered.length) return [[ordered[i].id, ordered[j].position], [ordered[j].id, ordered[i].position]];
   const next = ordered.slice();
   [next[i], next[j]] = [next[j], next[i]];
   return next.flatMap((b, k): Array<[string, number]> => (b.position === k ? [] : [[b.id, k]]));
@@ -70,8 +70,10 @@ export async function updateBeat(id: string, patch: { label?: string; note?: str
 }
 
 export async function deleteBeat(id: string): Promise<void> {
-  const { error } = await supabase.from('character_arcs').delete().eq('id', id);
+  // A delete that row security filters out returns no error and no rows: say so, instead of looking like it worked.
+  const { data, error } = await supabase.from('character_arcs').delete().eq('id', id).select('id');
   if (error) throw new Error(error.message || 'Could not remove the beat');
+  if (!data?.length) throw new Error('You cannot change the characters of this project');
 }
 
 export async function listRelationships(projectId: string): Promise<NamedRelationship[]> {
@@ -91,14 +93,17 @@ export async function saveRelationship(p: { projectId: string; characterId: stri
     .limit(1).maybeSingle();
   if (existing.error) throw new Error(existing.error.message || 'Could not save the relationship');
   const fields = { kind, note: clean(p.note ?? '', 500) };
+  // The kind reads from the first character to the other ("Ann is parent to Bob"): saving it from the other card turns the row round,
+  // so "Bob is parent to Ann" is not stored as the opposite.
   const { data, error } = existing.data
-    ? await supabase.from('character_relationships').update(fields).eq('id', existing.data.id).select('*').single()
+    ? await supabase.from('character_relationships').update({ ...fields, character_id: p.characterId, other_id: p.otherId }).eq('id', existing.data.id).select('*').single()
     : await supabase.from('character_relationships').insert({ project_id: p.projectId, character_id: p.characterId, other_id: p.otherId, created_by: p.userId, ...fields }).select('*').single();
   if (error) throw new Error(error.message || 'Could not save the relationship');
   return data;
 }
 
 export async function deleteRelationship(id: string): Promise<void> {
-  const { error } = await supabase.from('character_relationships').delete().eq('id', id);
+  const { data, error } = await supabase.from('character_relationships').delete().eq('id', id).select('id');
   if (error) throw new Error(error.message || 'Could not remove the relationship');
+  if (!data?.length) throw new Error('You cannot change the characters of this project');
 }
