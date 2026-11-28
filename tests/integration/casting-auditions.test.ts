@@ -50,6 +50,18 @@ describe('casting auditions follow the character (20261127000800)', () => {
     expect(ins.data.character_id).toBe(ch.id);
   });
 
+  it('an audition written with the id of a character since renamed follows the id, and makes no ghost of the old name', async () => {
+    const made = await cast.sam.client.from('characters').insert({ project_id: projectId, name: 'KIT' }).select('id').single();
+    expect(made.error).toBeNull();
+    expect((await cast.sam.client.from('characters').update({ name: 'KIT NORTH' }).eq('id', made.data!.id)).error).toBeNull();
+    const ins = await table(cast.sam.client).insert({ project_id: projectId, character_id: made.data!.id, character_name: 'Kit', crew_user_id: cast.jordan.id, scheduled_at: '2026-11-23T09:00:00Z' }).select('character_id, character_name').single();
+    expect(ins.error).toBeNull();
+    expect(ins.data.character_id).toBe(made.data!.id);
+    expect(ins.data.character_name).toBe('KIT NORTH'); // an audition is a plan: the name is brought in line
+    const ghost = await cast.sam.client.from('characters').select('id').eq('project_id', projectId).eq('name', 'KIT');
+    expect(ghost.data).toEqual([]);
+  });
+
   it('crew read the link; an outsider still reads nothing', async () => {
     const ch = await character('REX');
     expect((await table(cast.jordan.client).select('id').eq('project_id', projectId).eq('character_id', ch.id)).data).toHaveLength(1);

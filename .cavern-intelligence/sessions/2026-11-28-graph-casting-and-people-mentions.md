@@ -31,6 +31,8 @@ document notes, on purpose:** a document can be private to one person, and the
 notice would carry its words to someone who may not read it; the stale comment in
 `PaperworkView` that said notes could point at people is corrected.
 
+**Independent review (fresh agent, 2026-11-28):** the `characters_rename` replacement diffs clean against `20261127000100` (one added auditions line, still a definer with an empty search_path); the backfill, the link triggers, the mention token handling and the rendered link are sound. Fixed: (1) a person mention reached crew who cannot read the project (a private project, or crew invited and not yet confirmed: `can_access_project` gives crew access only for a non-private project and a confirmed row), so the notice carried the task's words to them. The picker and the notice now use `mentionablePeople` (the owner, plus confirmed crew on a shared project), the hub loads each crew member's status, and a unit test pins it. (2) A stale tab writing a decision or audition with a character's id and the old name made a ghost character of the old name: both link triggers now keep a valid id on insert (history keeps the typed name, an audition is brought in line with the character), with persona tests. (3) The schema snapshot is regenerated.
+
 **Verified:** typecheck, lint (0 errors), the full unit suite; persona suites
 `casting-auditions`, `casting-history` (link, crew read, outsider nothing, crew
 cannot relink, rename, unlink, nobody rewrites history), `casting-notes`,

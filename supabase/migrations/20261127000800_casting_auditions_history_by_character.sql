@@ -65,6 +65,17 @@ begin
   if tg_op = 'UPDATE' and new.character_id is null and new.character_name is not distinct from old.character_name then
     return new;
   end if;
+  -- A row written with a character id that is this project's character is of that character, whatever name the writer typed (a tab that
+  -- still shows a name since renamed): the id is the truth, the name is brought in line. Without this a stale name would make a new
+  -- character of the old name.
+  if tg_op = 'INSERT' and new.character_id is not null then
+    select name into v_name from public.characters where id = new.character_id and project_id = new.project_id;
+    if v_name is not null then
+      new.character_name := v_name;
+      return new;
+    end if;
+    v_name := upper(btrim(coalesce(new.character_name, '')));
+  end if;
   if v_name = '' or char_length(v_name) > 200 then
     new.character_id := null;
     return new;
@@ -92,6 +103,11 @@ AS $function$
 declare
   v_name text := upper(btrim(coalesce(new.character_name, '')));
 begin
+  -- A decision written with this project's character id is about that character, even if the name typed is one since renamed (the log
+  -- keeps the name it was written under; the board shows the current one beside it). Without this a stale name would make a new character.
+  if new.character_id is not null and exists (select 1 from public.characters where id = new.character_id and project_id = new.project_id) then
+    return new;
+  end if;
   if v_name = '' or char_length(v_name) > 200 then
     new.character_id := null;
     return new;

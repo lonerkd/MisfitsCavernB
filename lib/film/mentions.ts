@@ -113,3 +113,21 @@ export function newlyMentionedPeople(before: string, after: string, people: Iter
   const had = new Set(mentionedPeople(before, list));
   return mentionedPeople(after, list).filter((id) => !had.has(id));
 }
+
+/** Who a task's @mention may reach: the owner, and the crew only when they can read the project. A crew member reads a project only when it
+ *  is not private and they have confirmed (`internal.can_access_project`); a mention tells them the task's words, so anyone else is left out
+ *  of the picker and of the notice. */
+export function mentionablePeople<T extends { id: string; username: string }>(
+  owner: T | null | undefined,
+  crew: ReadonlyArray<{ user_id: string; status?: string | null; username: string }>,
+  visibility: string | null | undefined,
+): T[] | Array<{ id: string; username: string }> {
+  const out: Array<{ id: string; username: string }> = owner ? [{ id: owner.id, username: owner.username }] : [];
+  if (visibility === 'private') return out;
+  for (const c of crew) {
+    if (c.user_id === owner?.id || out.some((o) => o.id === c.user_id)) continue;
+    if ((c.status ?? 'confirmed') !== 'confirmed') continue;
+    out.push({ id: c.user_id, username: c.username });
+  }
+  return out;
+}

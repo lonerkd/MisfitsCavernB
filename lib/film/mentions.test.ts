@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { activeQuery, diffMentions, insertMention, mentionedIds, mentionedPeople, newlyMentionedPeople, plain, segments, token, tokenize } from './mentions';
+import { activeQuery, diffMentions, insertMention, mentionedIds, mentionedPeople, newlyMentionedPeople, plain, segments, token, tokenize, mentionablePeople } from './mentions';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -124,5 +124,25 @@ describe('people mentions', () => {
 
   it('a person token reads as @name in plain text', () => {
     expect(plain(`Ask ${token(JO, 'jordan')}`)).toBe('Ask @jordan');
+  });
+});
+
+describe('mentionablePeople', () => {
+  const owner = { id: 'o', username: 'sam' };
+  const crew = [
+    { user_id: 'c1', status: 'confirmed', username: 'jordan' },
+    { user_id: 'c2', status: null, username: 'older-row' },
+    { user_id: 'c3', status: 'invited', username: 'not-yet' },
+    { user_id: 'o', status: 'confirmed', username: 'sam' },
+  ];
+  it('is the owner and the confirmed crew on a shared project, each once', () => {
+    expect(mentionablePeople(owner, crew, 'crew').map((p) => p.id)).toEqual(['o', 'c1', 'c2']);
+    expect(mentionablePeople(owner, crew, 'public').map((p) => p.id)).toEqual(['o', 'c1', 'c2']);
+  });
+  it('is the owner alone when the project is private: crew cannot read it, so a mention would leak the task', () => {
+    expect(mentionablePeople(owner, crew, 'private').map((p) => p.id)).toEqual(['o']);
+  });
+  it('is empty with no owner on a private project', () => {
+    expect(mentionablePeople(null, crew, 'private')).toEqual([]);
   });
 });

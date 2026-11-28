@@ -50,6 +50,19 @@ describe('casting history is linked to the character and keeps its name (2026112
     expect(ins.data.character_id).toBe(ch.id);
   });
 
+  it('a decision written with the id of a character since renamed links to it, and makes no ghost of the old name', async () => {
+    const made = await cast.sam.client.from('characters').insert({ project_id: projectId, name: 'KIT' }).select('id').single();
+    expect(made.error).toBeNull();
+    expect((await cast.sam.client.from('characters').update({ name: 'KIT NORTH' }).eq('id', made.data!.id)).error).toBeNull();
+    // a second tab still shows KIT: it sends the id with the old name
+    const ins = await table(cast.sam.client).insert({ project_id: projectId, character_id: made.data!.id, character_name: 'Kit', action: 'cast', actor_id: cast.sam.id }).select('character_id, character_name').single();
+    expect(ins.error).toBeNull();
+    expect(ins.data.character_id).toBe(made.data!.id);
+    expect(ins.data.character_name).toBe('Kit'); // a log keeps the name it was written under
+    const ghost = await cast.sam.client.from('characters').select('id').eq('project_id', projectId).eq('name', 'KIT');
+    expect(ghost.data).toEqual([]);
+  });
+
   it('crew read the link; an outsider reads nothing', async () => {
     const ch = await character('REX');
     expect((await table(cast.jordan.client).select('id').eq('character_id', ch.id)).data).toHaveLength(1);

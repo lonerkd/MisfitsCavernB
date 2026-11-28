@@ -20,7 +20,7 @@ import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import { useEntities, syncMentions } from '@/lib/film/links';
 import { MentionInput, MentionText } from '@/components/film/Mentions';
-import { newlyMentionedPeople, plain } from '@/lib/film/mentions';
+import { mentionablePeople, newlyMentionedPeople, plain } from '@/lib/film/mentions';
 
 const FESTIVAL_STATUSES: FestivalRow['status'][] = ['planned', 'submitted', 'accepted', 'rejected'];
 const FESTIVAL_STATUS_COLOR: Record<FestivalRow['status'], string> = {
@@ -34,7 +34,7 @@ async function fetchProjectPage(projectId: string) {
   return getProductionData(projectId);
 }
 
-export function ProductionManager({ projectId, projectTitle, accent, isOwner }: { projectId: string; projectTitle: string; accent: string; isOwner: boolean }) {
+export function ProductionManager({ projectId, projectTitle, accent, isOwner, visibility }: { projectId: string; projectTitle: string; accent: string; isOwner: boolean; visibility?: string | null }) {
   const { toast } = useToast();
   const entities = useEntities(projectId);
   const [userId, setUserId] = useState<string | null>(null);
@@ -94,8 +94,11 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
     ...(owner ? [owner] : []),
     ...crew.filter(c => c.user_id !== owner?.id).map(c => ({ id: c.user_id, username: c.profiles?.username || 'Crew' })),
   ];
-  const mentionable = people.map(p => ({ id: p.id, label: p.username }));
-  const peopleIds = people.map(p => p.id);
+  // A mention tells the person the task's words, so it reaches only those who can read the project (never crew of a private project,
+  // never someone invited and not yet confirmed): see mentionablePeople.
+  const mentioned = mentionablePeople(owner ? { id: owner.id, username: owner.username } : null, crew.map(c => ({ user_id: c.user_id, status: c.status, username: c.profiles?.username || 'Crew' })), visibility);
+  const mentionable = mentioned.map(p => ({ id: p.id, label: p.username }));
+  const peopleIds = mentioned.map(p => p.id);
   // A person mentioned in a task is told (once: saving the same text again tells nobody); a person is not a graph link.
   const tellMentioned = async (before: string, after: string, verb: string) => {
     const ids = newlyMentionedPeople(before, after, peopleIds);
