@@ -925,6 +925,127 @@ export type Database = {
         };
         Relationships: [];
       };
+      casting_audition_days: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          day_date: string;
+          general_call: string;
+          id: string;
+          issued_at: string | null;
+          issued_by: string | null;
+          location_address: string | null;
+          notes: string | null;
+          project_id: string;
+          slot_minutes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          day_date: string;
+          general_call?: string;
+          id?: string;
+          issued_at?: string | null;
+          issued_by?: string | null;
+          location_address?: string | null;
+          notes?: string | null;
+          project_id: string;
+          slot_minutes?: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          day_date?: string;
+          general_call?: string;
+          id?: string;
+          issued_at?: string | null;
+          issued_by?: string | null;
+          location_address?: string | null;
+          notes?: string | null;
+          project_id?: string;
+          slot_minutes?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "casting_audition_days_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "casting_audition_days_issued_by_fkey";
+            columns: ["issued_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "casting_audition_days_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      casting_audition_slots: {
+        Row: {
+          candidate_id: string;
+          created_at: string;
+          created_by: string | null;
+          day_id: string;
+          id: string;
+          notes: string | null;
+          project_id: string;
+          slot_time: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          candidate_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          day_id: string;
+          id?: string;
+          notes?: string | null;
+          project_id: string;
+          slot_time: string;
+        };
+        Update: {
+          candidate_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          day_id?: string;
+          id?: string;
+          notes?: string | null;
+          project_id?: string;
+          slot_time?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "casting_audition_slots_candidate_fkey";
+            columns: ["candidate_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "casting_candidates";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "casting_audition_slots_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "casting_audition_slots_day_fkey";
+            columns: ["day_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "casting_audition_days";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
       casting_auditions: {
         Row: {
           character_name: string;
@@ -971,6 +1092,56 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      casting_candidate_photos: {
+        Row: {
+          candidate_id: string;
+          created_at: string;
+          created_by: string | null;
+          media_id: string;
+          position: number;
+          project_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          candidate_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          media_id: string;
+          position?: number;
+          project_id: string;
+        };
+        Update: {
+          candidate_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          media_id?: string;
+          position?: number;
+          project_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "casting_candidate_photos_candidate_fkey";
+            columns: ["candidate_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "casting_candidates";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "casting_candidate_photos_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "casting_candidate_photos_media_fkey";
+            columns: ["media_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "media";
+            referencedColumns: ["id", "project_id"];
           },
         ];
       };
