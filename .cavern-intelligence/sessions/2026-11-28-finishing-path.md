@@ -29,6 +29,7 @@ checklist system that takes any project type from concept to final deterministic
 - Setting the path up now says when hand-typed items already carry a step's name ("Sound mix"), so the person is not surprised by a second one (`lookalikes` in `lib/os/finish.ts`, a confirm in the Finishing path, unit test). The typed item stays theirs.
 - The *Go* on a "lock a cut" or "notes still open" blocker opened the Post tab on whatever view it was last on (the path itself, from the path). It now opens the Cut review (`section=review`, `StudioSection`).
 - The composite foreign key `(asset_media_id, project_id)` had no full leading-key index (`index-hygiene` caught it on a clean `db:reset`); added.
+- The phone audit (PR heads, not required) flagged `tiny 1` on `/projects/<id>` and the first `/studio` view in both orientations: the new "Earned · n/9" label under the phase rail was 10 px, under the audit's 11 px floor. Raised to 11 px.
 - Checked by reading, not changed: `project_progress` counts a keyed step through `post_step_blockers`, so a step whose prerequisite lapses (the cut unlocked) stops counting as done.
 
 ## Verified (first pass, by the agent)
