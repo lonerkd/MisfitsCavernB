@@ -6,9 +6,9 @@
 
 ## Resume here (handoff, 2026-11-28)
 
-1. **HEAD `f6c46c94`** (Nov 28, 12:54 CST sweep; #851 MERGED, main CI green on `f6c46c94`, drift GREEN — see below). **Production and staging match `main` through `20261126000100`; production alone through `20261127000520`** (item 2) — the #837 migrations are now applied to production (drift dispatch run 46178153677 green, 12:52 CST); main's newest migration is `20261127000520` and the line now matches it for production. Staging application of the #837 set is not verified by this sweep.
+1. **HEAD `b3e74743`** (Nov 28, 12:54 CST sweep; #852 MERGED, main CI in progress at run end — see below; #851 MERGED, main CI green on `f6c46c94`, drift GREEN). **Production and staging match `main` through `20261126000100`; production alone through `20261127000520`** (item 2) — the #837 migrations are now applied to production (drift dispatch run 46178153677 green, 12:52 CST); main's newest migration is `20261127000520` and the line now matches it for production. Staging application of the #837 set is not verified by this sweep.
    **✅ Drift GREEN on the dispatch run 46178153677** (12:52 CST, on `f6c46c94`): the owner applied `20261127000500`/`510`/`520` to production by hand after the 11:59 CST push run 46173350989 failed — that red is now superseded and retired. **Main CI GREEN on `f6c46c94`** (CI run 46174211187, push, 12:08 CST: checks/database/sbom/history/changes success; Supabase Preview failure = standing; secret scan run 46174211205 + SBOM run 46174211249 success) — resolves the in-progress item the 11:54 run left open.
-   **Open PRs (3):** #835 scriptos priors (risk/high, head `4398bc4e` — rebased onto `f6c46c94` at 12:54 CST, base 0 behind; CI + mobile-audit in progress at run end; gate/risk/conventional/GitGuardian success), #831 spec batch 1 (risk/medium, head `3f5fdd6c`, base 19 behind; needs main merged in first), #784 service-worker fix (PAUSED, owner's call; base 57 behind). #835 is risk/high — RULES 11 review gates its merge (no API review recorded). #831 green on CI + mobile-audit, re-verified this run.
+   **Open PRs (3):** #835 scriptos priors (risk/high, head `4398bc4e` — rebased onto `f6c46c94` at 12:54 CST, base 0 behind; **database job FAILED** — the port-54322 bind flake, 4th occurrence, run 46178371907 job 141082165217, 12:55 CST; `checks` passed on the same head; mobile-audit in progress at run end; gate/risk/conventional/GitGuardian success; re-run needs the GitHub UI), #831 spec batch 1 (risk/medium, head `3f5fdd6c`, base 19 behind; needs main merged in first), #784 service-worker fix (PAUSED, owner's call; base 57 behind). #835 is risk/high — RULES 11 review gates its merge (no API review recorded). #831 green on CI + mobile-audit, re-verified this run.
    **Nightly e2e is RED** — 15th run 46144406947, 26 tests, all five shards; **#731 open** (32 comments); diagnosis on #731 (comment 7239655996). #844 fixed only the a11y contrast signature; the rest needs single-spec reproduction first (#849 P1). **#849 nightly review open** (2026-11-28): P1 e2e + make mobile-audit a required check (it runs on PRs only, never on main pushes — green on main is evidenced by #825's passing heads, now merged); P2 this STATE trim + verify the #825 migrations on staging; P2 production deploys all success, newest `ef3ff0b1`; P3 `.perch` token in history (no action). **#820 closed**, superseded by #849.
    **Owner actions:** verify the #837 migrations on staging (production done — drift green), then drift check; verify the #825 migrations on staging and run the drift check; real-device check that #800–#809 and #816 are live; decide the mobile-audit required check (BACKLOG §1). **Open leftovers:** BACKLOG 3.33 (ii) ~1-in-6 cowriting flake, (iii) two-browser live check. **Gmail:** newest 12:00:43 CST (#851 risk + Vercel); no new failure mail (the 11:59:55 CST drift mail is the superseded red); no GitGuardian mail since Nov 25.
    _Pre-trim handoff (Nov 24–28 run log) archived in [STATE-history.md](STATE-history.md)._
@@ -56,6 +56,13 @@ Only the backlog: [BACKLOG.md](BACKLOG.md) (the owner's list first, then the sco
   after the owner applied migration `20261126000100` to production and
   staging ~20:53 CST; the 19:49 CST red run 45924707130 is closed). It logs
   in with a read-only catalog role (`tools-and-access.md` §7).
+- Main-CI `database` job flakes on `supabase db start` failing to bind host
+  port 54322 ('address already in use') — 4th occurrence on #835's head
+  `4398bc4e` (run 46178371907, job 141082165217, 12:55 CST Nov 28; the
+  `checks` job passed on the same head); previous on `3476f6ec` (run
+  46139639040), `859eb7a8` and `815dbd82`. Runner-environment flake, not a
+  code failure — re-run the job from the GitHub UI (the sweep token has no
+  Actions write).
 - Mobile audit (phone layout vs baseline) is **green on main's content** —
   thirty-eight PR heads failed since #788, but #825's heads passed (runs
   46075919435 on `babff8c`, 46077547104 on `fd9c33f`) and that content is now
