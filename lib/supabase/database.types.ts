@@ -1499,6 +1499,127 @@ export type Database = {
           },
         ];
       };
+      character_arcs: {
+        Row: {
+          character_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          label: string;
+          note: string | null;
+          position: number;
+          project_id: string;
+          scene_ref: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          character_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label: string;
+          note?: string | null;
+          position?: number;
+          project_id: string;
+          scene_ref?: string | null;
+        };
+        Update: {
+          character_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          label?: string;
+          note?: string | null;
+          position?: number;
+          project_id?: string;
+          scene_ref?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "character_arcs_character_id_fkey";
+            columns: ["character_id"];
+            isOneToOne: false;
+            referencedRelation: "script_characters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_arcs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_arcs_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      character_cards: {
+        Row: {
+          character_id: string;
+          fear: string | null;
+          flaw: string | null;
+          need: string | null;
+          occupation: string | null;
+          project_id: string;
+          updated_at: string;
+          updated_by: string | null;
+          voice_notes: string | null;
+          want: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          character_id: string;
+          fear?: string | null;
+          flaw?: string | null;
+          need?: string | null;
+          occupation?: string | null;
+          project_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          voice_notes?: string | null;
+          want?: string | null;
+        };
+        Update: {
+          character_id?: string;
+          fear?: string | null;
+          flaw?: string | null;
+          need?: string | null;
+          occupation?: string | null;
+          project_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          voice_notes?: string | null;
+          want?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "character_cards_character_id_fkey";
+            columns: ["character_id"];
+            isOneToOne: true;
+            referencedRelation: "script_characters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_cards_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_cards_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       character_castings: {
         Row: {
           character_id: string | null;
@@ -1606,6 +1727,69 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "media";
             referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      character_relationships: {
+        Row: {
+          character_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          note: string | null;
+          other_id: string;
+          project_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          character_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          other_id: string;
+          project_id: string;
+        };
+        Update: {
+          character_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          other_id?: string;
+          project_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "character_relationships_character_id_fkey";
+            columns: ["character_id"];
+            isOneToOne: false;
+            referencedRelation: "script_characters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_relationships_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_relationships_other_id_fkey";
+            columns: ["other_id"];
+            isOneToOne: false;
+            referencedRelation: "script_characters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_relationships_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
           },
         ];
       };
