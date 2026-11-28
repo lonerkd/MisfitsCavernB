@@ -8,6 +8,8 @@
 
 **Review fixes (2026-11-28):** the image-only check now also runs on UPDATE of the photo's media or project (an update could repoint a photo at a video); `created_by` is pinned on insert for days and slots, `created_by`/`issued_by` are kept by trigger on update (issued_by is whoever issued, never a client value); the redundant `casting_candidates` policy block is dropped (20261127000200 already did it); PostgREST embeds name their constraint (composite foreign keys make a column hint ambiguous); a browser spec `e2e/casting-photos-audition.spec.ts`.
 
+**Independent review (fresh agent, 2026-11-28):** no RLS or security findings. Fixed two UI defects: a slot-time edit made while another save was running was dropped (saves now queue), and the time input kept its old value after a refresh (keyed on the stored time). Recorded, not fixed: every shortlist refetches the project's photos (BACKLOG 4.15).
+
 **Verified (first pass):** typecheck and lint clean; unit tests `lib/casting/*`, `lib/supabase/casting-photos.test.ts`; local `db:reset` applies both migrations; `tests/integration/casting-photos-and-audition-days.test.ts` and `casting-candidates.test.ts` pass (22 tests). **Not verified:** the UI by eye in a browser (no spec written for the new panel); apply both migrations to production then staging, then the drift check.
 
 **Left:** a candidate attaching their own photos when applying; per-slot sides; a schedule-view line for audition days (BACKLOG 4.15).

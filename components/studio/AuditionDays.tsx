@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { PrintButton } from '@/components/ui/PrintButton';
@@ -33,10 +33,18 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
   ), [projectId, toast]);
   useEffect(() => { void load(); }, [load, refreshKey]);
 
-  const run = async (fn: () => Promise<unknown>, fail: string) => {
-    if (busy) return;
+  // Saves run one after another: a second edit made while the first is still saving (tabbing from one time to the next) waits its turn
+  // instead of being dropped with the input still showing the unsaved value.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const pending = useRef(0);
+  const run = (fn: () => Promise<unknown>, fail: string) => {
+    pending.current += 1;
     setBusy(true);
-    try { await fn(); await load(); } catch (e) { toast(e instanceof Error ? e.message : fail, 'error'); } finally { setBusy(false); }
+    queue.current = queue.current.then(async () => {
+      try { await fn(); await load(); } catch (e) { toast(e instanceof Error ? e.message : fail, 'error'); }
+      finally { pending.current -= 1; if (pending.current === 0) setBusy(false); }
+    });
+    return queue.current;
   };
 
   const create = () => run(async () => {
@@ -108,7 +116,7 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
             {d.slots.map((s) => (
               <div key={s.id} data-testid="audition-slot" style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
                 {canEdit
-                  ? <input type="time" defaultValue={hhmm(s.slot_time)} aria-label={`Time for ${s.candidate}`} style={field}
+                  ? <input key={`${s.id}-${s.slot_time}`} type="time" defaultValue={hhmm(s.slot_time)} aria-label={`Time for ${s.candidate}`} style={field}
                       onBlur={(e) => { const v = e.target.value; if (v && v !== hhmm(s.slot_time)) void run(() => updateAuditionSlot(s.id, { slot_time: v }), 'Could not change the time'); }} />
                   : <span style={{ fontFamily: 'var(--mono)' }}>{hhmm(s.slot_time)}</span>}
                 <span style={{ flex: 1 }}>{s.candidate} <span style={{ color: 'var(--fg-dim)' }}>({s.character})</span></span>
