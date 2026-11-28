@@ -10,7 +10,8 @@ test.describe('Home routing (local Supabase)', () => {
     await stack.signIn(page, user);
     for (const old of ['/community', '/today', '/hub']) {
       await page.goto(old);
-      await expect(page).toHaveURL(/\/$/);
+      // /hub is the old address of the updates feed, so it lands on that part of home.
+      await expect(page).toHaveURL(old === '/hub' ? /\/#updates$/ : /\/$/);
     }
     await expect(page.getByRole('heading', { name: "What's new", exact: true })).toBeVisible({ timeout: 30_000 });
     // The sales story is for people who have not signed in.

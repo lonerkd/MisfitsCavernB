@@ -83,6 +83,8 @@ test.describe('Categories & rates on a phone (local Supabase)', () => {
     await page.reload();
     await expect(panel.getByText('1 scene with nothing tagged')).toBeVisible({ timeout: 30_000 });
     await expect(panel.getByText('1 element not ready')).toBeVisible();
+    // Each row is one line; its numbers open with a tap on the row.
+    await panel.getByRole('button', { name: /1 element not ready/ }).click();
     await expect(panel.getByText('1 still needed, 0 being sourced, 0 ready.')).toBeVisible();
     await expect(panel.getByRole('link', { name: /Scene by scene/ })).toBeVisible();
     await panel.getByRole('button', { name: /Show what is missing/ }).click();
