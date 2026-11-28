@@ -27,6 +27,8 @@ ALTER TABLE public.post_items
 
 CREATE UNIQUE INDEX post_items_step_key_idx ON public.post_items USING btree (project_id, step_key) WHERE step_key IS NOT NULL;
 CREATE INDEX post_items_asset_media_idx ON public.post_items USING btree (asset_media_id);
+-- The composite foreign key (asset_media_id, project_id) needs its own full leading-key index (tests/integration/index-hygiene.test.ts).
+CREATE INDEX post_items_asset_media_project_idx ON public.post_items USING btree (asset_media_id, project_id);
 CREATE INDEX post_items_done_by_idx ON public.post_items USING btree (done_by);
 
 -- What still stands between a step and Done, as short codes the app turns into sentences and links:

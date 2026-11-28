@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DELIVERABLE_KEYS, FINISH_PATHS, FINISH_STEPS, PIPELINE, STAGE_KEYS,
   blockerPlace, blockerText, finishSteps, isMine, missingSteps, nextStep, parseBlocker, pathBadges, pathFor, refusalText, stepLabel,
-  tally, toFinishSignals, type FinishKey, type FinishSignal,
-} from './finish';
+  tally, toFinishSignals, type FinishKey, type FinishSignal, lookalikes } from './finish';
 import { EMPTY_SIGNALS, computeProgress, placeHref, toSignals, type ProjectSignals } from './progress';
 import { TOOLKITS } from '@/lib/roles/toolkit';
 
@@ -123,7 +122,7 @@ describe('blockers', () => {
     expect(blockerPlace(parseBlocker('spots:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'spotting' });
     expect(blockerPlace(parseBlocker('cues:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'cues' });
     expect(blockerPlace(parseBlocker('vfx:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'vfx' });
-    expect(blockerPlace(parseBlocker('cut-locked'))).toEqual({ kind: 'studio', tab: 'post' });
+    expect(blockerPlace(parseBlocker('cut-locked'))).toEqual({ kind: 'studio', tab: 'post', section: 'review' });
     expect(blockerPlace(parseBlocker('after:master'))).toEqual(PIPELINE);
     expect(blockerPlace(parseBlocker('asset'))).toBeNull();
   });
@@ -221,5 +220,19 @@ describe('the path in the phase engine', () => {
     expect(pathBadges(locked, [], 'Feature').find((b) => b.id === 'locked')?.earned).toBe(true);
     // A notes project has no path and no badges.
     expect(pathBadges(computeProgress({ ...EMPTY_SIGNALS, format: { phase_labels: {}, skip_phases: [], skip_milestones: [], phased: false } }), [], 'Notes')).toEqual([]);
+  });
+});
+
+describe('lookalikes', () => {
+  it('names the hand-typed items a set-up would duplicate, ignoring case and spacing, and never a keyed step', () => {
+    const existing = [
+      { step_key: null, title: 'sound  mix' },
+      { step_key: null, title: 'Colour grade ' },
+      { step_key: null, title: 'Festival run' },
+      { step_key: 'master', title: 'Master' },
+    ];
+    const adding = [{ title: 'Sound mix' }, { title: 'Colour grade' }, { title: 'Master' }];
+    expect(lookalikes('feature', existing, adding)).toEqual(['sound  mix', 'Colour grade ']);
+    expect(lookalikes('feature', [], adding)).toEqual([]);
   });
 });

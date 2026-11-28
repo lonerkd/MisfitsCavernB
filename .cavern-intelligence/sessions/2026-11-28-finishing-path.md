@@ -24,7 +24,14 @@ checklist system that takes any project type from concept to final deterministic
   path (`Place` gains `section`; the Studio honours `?section=pipeline`).
 - Docs: `bible/05-studio.md`, `bible/03-home-today-projects.md`, `studio-and-preproduction.md` §6, `database-and-security.md`.
 
-## Verified
+## Review fixes (2026-11-28)
+
+- Setting the path up now says when hand-typed items already carry a step's name ("Sound mix"), so the person is not surprised by a second one (`lookalikes` in `lib/os/finish.ts`, a confirm in the Finishing path, unit test). The typed item stays theirs.
+- The *Go* on a "lock a cut" or "notes still open" blocker opened the Post tab on whatever view it was last on (the path itself, from the path). It now opens the Cut review (`section=review`, `StudioSection`).
+- The composite foreign key `(asset_media_id, project_id)` had no full leading-key index (`index-hygiene` caught it on a clean `db:reset`); added.
+- Checked by reading, not changed: `project_progress` counts a keyed step through `post_step_blockers`, so a step whose prerequisite lapses (the cut unlocked) stops counting as done.
+
+## Verified (first pass, by the agent)
 
 - `npm run typecheck`, `npm run lint` (0 errors), `npm run test`: 475 files, 3,819 tests passed.
 - Persona test `tests/integration/finishing-path.test.ts` (10 tests: owner, crew ticks and is stamped, outsider sees and changes

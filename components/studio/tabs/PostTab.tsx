@@ -54,7 +54,7 @@ export function PostTab({ onNavigate }: { onNavigate?: (place: Place) => boolean
   // A link can open the tab on the finishing path (?section=pipeline, from a milestone's Go).
   const section = useSearchParam('section');
   const [view, setViewRaw] = useState<View>(section === 'pipeline' ? 'pipeline' : 'review');
-  useOnChange(section, (next) => { if (next === 'pipeline') setViewRaw('pipeline'); });
+  useOnChange(section, (next) => { if (next === 'pipeline' || next === 'review') setViewRaw(next); });
   const setView = (v: View) => {
     setViewRaw(v);
     // Choosing a view by hand drops the link's section, so the next Go to the path is a change again.

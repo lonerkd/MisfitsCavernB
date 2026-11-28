@@ -13,7 +13,7 @@ import { useProgressContext } from '@/components/progress/LockedTool';
 import { useMyRole } from '@/lib/roles/capabilities';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import {
-  finishSteps, isMine, missingSteps, nextStep, pathBadges, pathFor, tally,
+  finishSteps, isMine, lookalikes, missingSteps, nextStep, pathBadges, pathFor, tally,
   type FinishStep, type StepState,
 } from '@/lib/os/finish';
 import type { Place } from '@/lib/os/progress';
@@ -42,6 +42,7 @@ export function FinishingPath({ items, people, onNavigate }: {
   const progressCtx = useProgressContext();
   const signals = progressCtx?.signals ?? null;
   const { toast } = useToast();
+  const confirm = useConfirm();
   const me = useMyRole(project.id, userId);
   const [onlyMine, setOnlyMine] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -70,6 +71,12 @@ export function FinishingPath({ items, people, onNavigate }: {
   }
 
   const seed = async () => {
+    const dupes = lookalikes(format, items.rows, missing);
+    if (dupes.length > 0 && !await confirm({
+      title: 'You already have some of these',
+      message: `${dupes.map((d) => `“${d.trim()}”`).join(', ')} ${dupes.length === 1 ? 'is' : 'are'} typed by hand and stay as your own item${dupes.length === 1 ? '' : 's'}. The path adds its own step of the same name, which ticks only on real proof; remove yours when you no longer need it.`,
+      confirmLabel: 'Set up the path',
+    })) return;
     setSeeding(true);
     try {
       const rows = await studio.addPostItems(project.id, missing);

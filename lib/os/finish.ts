@@ -24,7 +24,7 @@ export type FinishKind = 'stage' | 'deliverable';
 /** The post departments (post_items.department). */
 export type FinishDepartment = 'edit' | 'sound' | 'music' | 'color' | 'vfx' | 'titles' | 'general';
 
-const POST: Place = { kind: 'studio', tab: 'post' };
+const POST: Place = { kind: 'studio', tab: 'post', section: 'review' };
 /** The pipeline itself, where a step's file is attached and it is ticked. */
 export const PIPELINE: Place = { kind: 'studio', tab: 'post', section: 'pipeline' };
 
@@ -147,6 +147,14 @@ export function missingSteps(format: string | null | undefined, existing: Readon
   const base = existing.reduce((m, r) => Math.max(m, r.position), -1) + 1;
   return pathFor(format).filter((s) => !have.has(s.key))
     .map((s, i) => ({ kind: s.kind, title: s.label, department: s.department, step_key: s.key, position: base + i }));
+}
+
+/** Items typed by hand (no step key) that carry the name of a step the path would add: setting the path up would put a second one beside
+ *  each. Returned so the person can be told, and keep or remove their own. Matching is by name, ignoring case and spacing. */
+export function lookalikes(format: string | null | undefined, existing: ReadonlyArray<{ step_key: string | null; title: string }>, adding: ReadonlyArray<{ title: string }>): string[] {
+  const norm = (t: string) => t.trim().replace(/\s+/g, ' ').toLowerCase();
+  const names = new Set(adding.map((a) => norm(a.title)));
+  return existing.filter((r) => !r.step_key && names.has(norm(r.title))).map((r) => r.title);
 }
 
 export const isFinishKey = (v: unknown): v is FinishKey => typeof v === 'string' && Object.prototype.hasOwnProperty.call(FINISH_STEPS, v);

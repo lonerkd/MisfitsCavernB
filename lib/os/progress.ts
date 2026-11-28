@@ -83,8 +83,8 @@ export type Place =
   | { kind: 'studio'; tab: StudioTab; view?: ProductionView; section?: StudioSection }
   | { kind: 'path'; path: string };
 
-/** A part of a Studio tab a link can open on (`?section=`): the Post tab's finishing path. */
-export type StudioSection = 'pipeline';
+/** A part of a Studio tab a link can open on (`?section=`): the Post tab's finishing path or its cut review. */
+export type StudioSection = 'pipeline' | 'review';
 export type StudioTab = 'overview' | 'library' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
 /** Every Production view, in the order of the tab. The type is derived from this list, so a page that validates `?view=` can never disagree with it. */
 export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'world'] as const;
