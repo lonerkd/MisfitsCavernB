@@ -27,7 +27,8 @@ test.describe('Community page (local Supabase)', () => {
 
     for (const old of ['/today', '/hub']) {
       await page.goto(old);
-      await expect(page).toHaveURL(/\/$/);
+      // /hub is the old address of the updates feed, so it lands on that part of home.
+      await expect(page).toHaveURL(old === '/hub' ? /\/#updates$/ : /\/$/);
     }
     await expect(page.getByRole('heading', { level: 1, name: /The Cavern/ })).toBeAttached();
     for (const name of ["What's new", 'Crew open to work', 'Music from the Cavern']) {
