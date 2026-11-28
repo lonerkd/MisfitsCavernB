@@ -66,7 +66,7 @@ drift and the database can answer questions directly.
 | Location facts | `project_locations.latitude`, `longitude`, `timezone` |
 | Character (per project) | `characters` (`id`, `project_id`, `name`, the bible fields); `script_characters` folds into it |
 | Scene ↔ Character | `scene_characters` (`scene_id`, `character_id`, `speaks`, `line_count`) — replaces `cast_list` |
-| Character → Person | `character_castings.character_id`; `call_sheet_calls.character_id` |
+| Character → Person | `character_castings.character_id`; `call_sheet_calls.character_id`; casting's notes, candidates, auditions and decision history each carry `character_id` too (`20261126000100`, `20261127000800`; a decision keeps the name it was made under, the rest follow a rename) |
 | Shoot day | `shoot_days` (`id`, `project_id`, `day_number`, `shoot_date`, `unit`) — one row per day |
 | Scene → Shoot day | `scenes.shoot_day_id`, `scenes.day_order` |
 | Call sheet → Shoot day | `call_sheets.shoot_day_id` (one each); timesheets and expenses gain `shoot_day_id` |

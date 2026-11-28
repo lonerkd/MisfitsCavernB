@@ -10,7 +10,7 @@ import type { ProjectSettings } from '@/lib/types/settings';
 export interface TaskRow { id: string; title: string; completed: boolean; assigned_to: string | null; due_date: string | null }
 export interface BudgetRow { id: string; category: string; amount: number; actual_cost?: number | null; fringe_amount?: number | null }
 export interface TimelineRow { id: string; title: string; start_date: string | null; end_date: string | null }
-export interface CrewRow { id: string; user_id: string; role: string; craft: string | null; profiles?: { username: string } | null }
+export interface CrewRow { id: string; user_id: string; role: string; craft: string | null; status?: string | null; profiles?: { username: string } | null }
 export interface PortfolioRow { id: string; title: string; share_token: string }
 export interface FestivalRow { id: string; name: string; deadline?: string; status: 'planned' | 'submitted' | 'accepted' | 'rejected'; notes?: string }
 function isFestivalStatus(status: Json | undefined): status is FestivalRow['status'] {
@@ -74,7 +74,7 @@ function festivalStatuses(list: Json | null | undefined): string[] {
 export async function getProjectOverview(projectId: string): Promise<ProjectOverview> {
   const [sc, cr, tk, bd, tl, scn, cn, pf, pr, cp] = await Promise.all([
     supabase.from('scripts').select('id').eq('project_id', projectId),
-    supabase.from('project_crew').select('id, user_id, role, craft, profiles!project_crew_user_id_fkey(username)').eq('project_id', projectId),
+    supabase.from('project_crew').select('id, user_id, role, craft, status, profiles!project_crew_user_id_fkey(username)').eq('project_id', projectId),
     supabase.from('project_tasks').select('completed').eq('project_id', projectId),
     supabase.from('budget_items').select('amount, fringe_amount').eq('project_id', projectId),
     supabase.from('timeline_items').select('id, title, end_date, status').eq('project_id', projectId),
@@ -124,7 +124,7 @@ export async function getProductionData(projectId: string): Promise<ProductionDa
     supabase.from('project_tasks').select('id,title,completed,assigned_to,due_date').eq('project_id', projectId).order('created_at'),
     supabase.from('budget_items').select('id,category,amount,fringe_amount,actual_cost').eq('project_id', projectId).order('created_at'),
     supabase.from('timeline_items').select('id,title,start_date,end_date').eq('project_id', projectId).order('start_date', { nullsFirst: true }),
-    supabase.from('project_crew').select('id,user_id,role,craft,profiles!project_crew_user_id_fkey(username)').eq('project_id', projectId),
+    supabase.from('project_crew').select('id,user_id,role,craft,status,profiles!project_crew_user_id_fkey(username)').eq('project_id', projectId),
     supabase.from('portfolio_projects').select('id,title,share_token').eq('source_project_id', projectId).order('created_at', { ascending: false }),
     supabase.from('projects').select('settings,festival_submissions,creator_id').eq('id', projectId).maybeSingle(),
   ]);

@@ -3,7 +3,7 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 // The deep brain, B9: where the reader was unsure of a scene, the breakdown says so on that scene's sheet, so what is tagged there is not trusted blindly.
 // Opt-in: E2E_LOCAL_STACK=1.
 // BEN is a cue with a line under it that reads like action ("She smiles"): the reader is not sure what BEN's block is. Scene 2 is plain.
-const SCRIPT = 'INT. ROOM - DAY\n\nMaya waits.\n\nMAYA\nHello.\nShe smiles\nand leaves\n\nBEN\nOK.\n\nEXT. PIER - DAY\n\nMAYA\nBoats.\n\nSAM\nYes.\n';
+const SCRIPT = 'INT. ROOM - DAY\n\nMaya waits.\n\nMAYA\nHello.\nShe smiles\nand leaves\n\nBEN\nOK.\n\nEXT. PIER - DAY\n\nThe boats rock against the pier.\n';
 
 test.describe('A doubtful read shows in the breakdown (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
