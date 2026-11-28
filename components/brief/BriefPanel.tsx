@@ -187,7 +187,7 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
               return (
                 <button key={p.id} type="button" role="tab" id={`brief-tab-${p.id}`} aria-controls="brief-tabpanel" aria-selected={current === p.id}
                   className={b.tab} onClick={() => setTab(p.id)}
-                  aria-label={`${p.label} brief: ${done} of ${qs.length} answered`} title={`${p.label} brief — ${done} of ${qs.length} questions answered`}>
+                  title={`${p.label} brief — ${done} of ${qs.length} questions answered`}>
                   {p.label}<span className={b.tabCount}>{done}/{qs.length}</span><span className={b.tabKind}>brief</span>
                 </button>
               );
