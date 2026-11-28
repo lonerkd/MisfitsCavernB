@@ -356,12 +356,7 @@ speaks; each with a reason and a jump; dismissals device-local), who talks to
 whom (`lib/scriptos/relationships.ts`; list and SVG diagram in Studio ›
 Story), and the character bible as a PDF/CSV through the print kit. Spec
 `e2e/character-insights.spec.ts`. Details in `scriptos-engine.md`.
-**To add**: slice 2 (richer cards: goals, fears, flaws, templates; an arc
-timeline; needs a migration: `script_characters` fields and `character_arcs`),
-comparing two characters, voice samples (with 4.14), wardrobe from the
-breakdown's wardrobe elements, named relationships beside the derived ones,
-the warnings in the editor's Stats panel and per-card, and a shared (project)
-dismissal if co-writers should see one person's "on purpose".
+**Slice 2 built 2026-11-28 (PR for `claude/characters-cards-arcs`; migrations `20261127000400`, `410`, `420`):** richer cards (`character_cards`: occupation, want, need, flaw, fear, voice), an arc timeline (`character_arcs`, reorderable beats with an optional scene reference), named relationships (`character_relationships`, one per pair whichever way written), comparing two characters, per-card warnings, and the new fields on the printed character bible. **To add (each S/M):** voice samples (with 4.14), wardrobe from the breakdown's wardrobe elements, relationship kinds per direction ("mentor of" / "student of" on one pair), arc beats linked to a scene id once scene ids are stable, the warnings in the editor's Stats panel, a shared (project) dismissal if co-writers should see one person's "on purpose", the phone-width pass.
 
 ### 4.9 Script formats, import and export
 **Built**: import PDF, FDX, Fountain, text; export PDF (title page,
