@@ -12,6 +12,12 @@ export interface BiblePrintCharacter {
   motivation?: string | null;
   arc?: string | null;
   notes?: string | null;
+  /** The card's craft fields (occupation, want, need, flaw, fear, voice), as [label, text]. */
+  card?: Array<[string, string]>;
+  /** The arc timeline, in order. */
+  beats?: Array<{ label: string; note?: string | null; scene?: string | null }>;
+  /** Named relationships, as written (e.g. 'Rival: LUIS'). */
+  named?: string[];
   scenes: number;
   lines: number;
   talksTo: Array<{ name: string; strength: number }>;
@@ -50,7 +56,10 @@ export function characterBibleDoc(i: BiblePrintInput): PrintDoc {
       const v = c[key];
       if (typeof v === 'string' && v.trim()) inner.push({ type: 'section', title: label, blocks: [{ type: 'text', text: v.trim() }] });
     }
-    if (!FIELDS.some(([k]) => typeof c[k] === 'string' && (c[k] as string).trim())) inner.push({ type: 'note', text: 'Nothing written in the bible for this character yet.' });
+    for (const [label, text] of c.card ?? []) inner.push({ type: 'section', title: label, blocks: [{ type: 'text', text }] });
+    if (c.beats?.length) inner.push({ type: 'section', title: 'Arc timeline', blocks: [{ type: 'list', items: c.beats.map((b, n) => `${n + 1}. ${b.label}${b.scene ? ` (${b.scene})` : ''}${b.note ? `: ${b.note}` : ''}`) }] });
+    if (c.named?.length) inner.push({ type: 'section', title: 'Named relationships', blocks: [{ type: 'list', items: c.named }] });
+    if (!FIELDS.some(([k]) => typeof c[k] === 'string' && (c[k] as string).trim()) && !c.card?.length && !c.beats?.length) inner.push({ type: 'note', text: 'Nothing written in the bible for this character yet.' });
     if (c.talksTo.length) inner.push({ type: 'section', title: 'Talks to most', blocks: [{ type: 'list', items: c.talksTo.map((t) => `${t.name} (${t.strength})`) }] });
     if (c.warnings.length) inner.push({ type: 'section', title: 'Worth a look', blocks: [{ type: 'list', items: c.warnings }] });
     blocks.push({ type: 'pageBreak' }, { type: 'section', title: c.name, blocks: inner });

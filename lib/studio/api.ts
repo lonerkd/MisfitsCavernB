@@ -15,8 +15,10 @@ import { placeResolver } from '@/lib/film/places';
 import { planSceneSync, type ParsedSceneInput } from './scene-sync';
 import type { TranscriptLineDraft } from './transcript';
 import type { SharedBoard } from './boards';
-import { SIZES, clampPoint, isTemplate, nextSpot, templateSeed, type BoardTemplate } from './boards';
+import { SIZES, clampPoint, isBoardAccess, isTemplate, nextSpot, templateSeed, type BoardAccess, type BoardTemplate } from './boards';
 import { forgetReadingContext } from './reading-cache';
+import type { SuiteRows } from '@/lib/scriptos/suite-priors';
+import { refusalText } from '@/lib/os/finish';
 import { classifyUrl, kindFromMime, safeFileName, titleFromFileName, uploadProblem } from './media-kind';
 
 export type Client = SupabaseClient<Database>;
@@ -28,6 +30,7 @@ export type Shot = Tables<'shots'>;
 export type MoodBoard = Tables<'mood_boards'>;
 export type MoodBoardItem = Tables<'mood_board_items'>;
 export type MoodBoardShare = Tables<'mood_board_shares'>;
+export type MoodBoardPin = Tables<'mood_board_pins'>;
 export type CallSheet = Tables<'call_sheets'>;
 export type CallSheetCall = Tables<'call_sheet_calls'>;
 export type CallSheetAck = Tables<'call_sheet_acks'>;
@@ -81,25 +84,6 @@ export const POST_DEPT_LABEL: Record<PostDepartment, string> = { edit: 'Edit', s
 export const POST_DEPT_COLOR: Record<PostDepartment, string> = { edit: '#a5b4fc', sound: '#34d399', music: '#f472b6', color: '#fbbf24', vfx: '#60a5fa', titles: '#e5e7eb', general: '#9ca3af' };
 export const POST_STATUSES = ['todo', 'in_progress', 'review', 'done'] as const;
 export type PostStatus = (typeof POST_STATUSES)[number];
-
-/** The standard post pipeline and deliverables for a new project. */
-export const STANDARD_POST: Array<{ kind: 'stage' | 'deliverable'; title: string; department: PostDepartment | null }> = [
-  { kind: 'stage', title: 'Picture edit — assembly to picture lock', department: 'edit' },
-  { kind: 'stage', title: 'Sound edit & mix', department: 'sound' },
-  { kind: 'stage', title: 'Music — score & licensing', department: 'music' },
-  { kind: 'stage', title: 'Colour grade', department: 'color' },
-  { kind: 'stage', title: 'VFX', department: 'vfx' },
-  { kind: 'stage', title: 'Titles & credits', department: 'titles' },
-  { kind: 'deliverable', title: 'Picture master (ProRes)', department: 'edit' },
-  { kind: 'deliverable', title: 'Audio stems (dialogue / music / effects)', department: 'sound' },
-  { kind: 'deliverable', title: 'Subtitles (SRT)', department: 'titles' },
-  { kind: 'deliverable', title: 'Music cue sheet', department: 'music' },
-  { kind: 'deliverable', title: 'Trailer', department: 'edit' },
-  { kind: 'deliverable', title: 'Poster & key art', department: 'general' },
-  { kind: 'deliverable', title: 'Production stills', department: 'general' },
-  { kind: 'deliverable', title: 'Press kit (EPK)', department: 'general' },
-  { kind: 'deliverable', title: 'Festival screener link', department: 'edit' },
-];
 
 /**
  * Who a call is for: a crew member, or a character (the actor playing them).
@@ -741,8 +725,50 @@ export function createStudioApi(db: Client) {
   }
 
   async function deleteMoodBoard(id: string): Promise<void> {
-    const { error } = await db.from('mood_boards').delete().eq('id', id);
+    const { data, error } = await db.from('mood_boards').delete().eq('id', id).select('id');
     if (error) fail(error, 'Could not delete the board');
+    if (!data?.length) throw new StudioError('Could not delete the board: you may not edit it.');
+  }
+
+  /** Who sees and edits a board. Only people who shape the project may change it (the policy refuses anyone else). */
+  async function setBoardAccess(id: string, access: BoardAccess): Promise<MoodBoard> {
+    if (!isBoardAccess(access)) throw new StudioError('Pick who can see and edit the board.');
+    const { data, error } = await db.from('mood_boards').update({ access }).eq('id', id).select('*').single();
+    if (error) fail(error, 'Could not change who can edit the board');
+    return data;
+  }
+
+  async function listMoodBoardPins(projectId: string): Promise<MoodBoardPin[]> {
+    const { data, error } = await db.from('mood_board_pins').select('*').eq('project_id', projectId).order('created_at');
+    if (error) fail(error, 'Could not load the pins');
+    return data ?? [];
+  }
+
+  /** A note pinned to a spot (percent of the card) on a board card. */
+  async function addBoardPin(item: Pick<MoodBoardItem, 'id' | 'project_id'>, userId: string, spot: { x: number; y: number }, text: string): Promise<MoodBoardPin> {
+    const clean = text.trim();
+    if (!clean) throw new StudioError('Write what the pin says.');
+    if (clean.length > 500) throw new StudioError('Keep a pin under 500 characters.');
+    const { data, error } = await db.from('mood_board_pins').insert({ item_id: item.id, project_id: item.project_id, x: spot.x, y: spot.y, text: clean, created_by: userId }).select('*').single();
+    if (error) fail(error, 'Could not pin that');
+    return data;
+  }
+
+  async function updateBoardPin(id: string, patch: { text?: string; x?: number; y?: number }): Promise<MoodBoardPin> {
+    const next = { ...patch };
+    if (next.text !== undefined) {
+      next.text = next.text.trim();
+      if (!next.text || next.text.length > 500) throw new StudioError('A pin needs 1 to 500 characters.');
+    }
+    const { data, error } = await db.from('mood_board_pins').update(next).eq('id', id).select('*').single();
+    if (error) fail(error, 'Could not save the pin');
+    return data;
+  }
+
+  async function removeBoardPin(id: string): Promise<void> {
+    const { data, error } = await db.from('mood_board_pins').delete().eq('id', id).select('id');
+    if (error) fail(error, 'Could not remove the pin');
+    if (!data?.length) throw new StudioError('Could not remove the pin: you may not edit this board.');
   }
 
   /** Library items onto a board, each in the next free spot. */
@@ -792,9 +818,17 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
-  async function shareBoard(board: Pick<MoodBoard, 'id' | 'project_id'>, userId: string): Promise<MoodBoardShare> {
-    const { data, error } = await db.from('mood_board_shares').insert({ board_id: board.id, project_id: board.project_id, created_by: userId }).select('*').single();
+  async function shareBoard(board: Pick<MoodBoard, 'id' | 'project_id'>, userId: string, expiresAt: string | null = null): Promise<MoodBoardShare> {
+    const { data, error } = await db.from('mood_board_shares').insert({ board_id: board.id, project_id: board.project_id, created_by: userId, expires_at: expiresAt }).select('*').single();
     if (error) fail(error, 'Could not make the board link');
+    return data;
+  }
+
+  /** Set (an ISO time) or clear (null) when the link stops working. Throws if nothing changed (no right to, or no link). */
+  async function setBoardShareExpiry(boardId: string, expiresAt: string | null): Promise<MoodBoardShare> {
+    const { data, error } = await db.from('mood_board_shares').update({ expires_at: expiresAt }).eq('board_id', boardId).select('*').maybeSingle();
+    if (error) fail(error, 'Could not change when the link expires');
+    if (!data) throw new Error('Could not change when the link expires');
     return data;
   }
 
@@ -805,9 +839,9 @@ export function createStudioApi(db: Client) {
   }
 
   /** A new address: the old one stops working at once. */
-  async function newBoardLink(board: Pick<MoodBoard, 'id' | 'project_id'>, userId: string): Promise<MoodBoardShare> {
+  async function newBoardLink(board: Pick<MoodBoard, 'id' | 'project_id'>, userId: string, expiresAt: string | null = null): Promise<MoodBoardShare> {
     await closeBoardShare(board.id);
-    return shareBoard(board, userId);
+    return shareBoard(board, userId, expiresAt);
   }
 
   /** What a board's public link reads (anyone holding the token; null for a wrong or closed link). */
@@ -841,6 +875,39 @@ export function createStudioApi(db: Client) {
     const { error } = await (db as any).from('reading_line_overrides').delete().eq('project_id', projectId).eq('script_id', scriptId).eq('line_index', lineIndex);
     if (error) fail(error, 'Could not remove the line override');
     forgetReadingContext(scriptId);
+  }
+
+  /**
+   * What the rest of the suite knows about a script's project, as the reader takes it (lib/scriptos/suite-priors.ts): this script's
+   * character bible and which entries have a look-board, the project's breakdown elements with their category, and the roles with
+   * casting candidates. Read under the caller's own access, from tables every person who can open the project's script reads the
+   * same way (the bible by the script; the rest by the project), so the editor and the Studio build one scene index. A part that
+   * fails to load is left out (`failed` names it) rather than the script read without any context.
+   */
+  async function listSuitePriorRows(projectId: string, scriptId: string): Promise<SuiteRows & { failed: string[] }> {
+    const failed: string[] = [];
+    const part = async <T,>(name: string, run: () => PromiseLike<{ data: T[] | null; error: { message?: string } | null }>): Promise<T[]> => {
+      try {
+        const { data, error } = await run();
+        if (error) throw error;
+        return data ?? [];
+      } catch { failed.push(name); return []; }
+    };
+    const [bible, lookBoards, categories, elements, candidates] = await Promise.all([
+      part('bible', () => db.from('script_characters').select('id, name, full_name, age, description, backstory, motivation, arc, relationships, notes').eq('script_id', scriptId)),
+      part('look-boards', () => db.from('character_media').select('character_id').eq('project_id', projectId)),
+      part('breakdown', () => db.from('breakdown_categories').select('id, key, label').eq('project_id', projectId)),
+      part('breakdown', () => db.from('breakdown_elements').select('name, category_id').eq('project_id', projectId)),
+      part('casting', () => db.from('casting_candidates').select('character_name').eq('project_id', projectId)),
+    ]);
+    const category = new Map(categories.map((c) => [c.id, c]));
+    return {
+      bible,
+      lookBoards,
+      elements: elements.flatMap((e) => { const c = category.get(e.category_id); return c ? [{ name: e.name, category_key: c.key, category_label: c.label }] : []; }),
+      candidates,
+      failed: [...new Set(failed)],
+    };
   }
 
   async function getReadingMemory(userId: string, format: string = 'screenplay'): Promise<{ kind: string; name: string; metadata: Record<string, unknown>; count: number }[]> {
@@ -1176,15 +1243,20 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
-  async function addPostItems(projectId: string, items: Array<Pick<PostItem, 'kind' | 'title'> & Partial<Pick<PostItem, 'department' | 'position'>>>): Promise<PostItem[]> {
+  async function addPostItems(projectId: string, items: Array<Pick<PostItem, 'kind' | 'title'> & Partial<Pick<PostItem, 'department' | 'position' | 'step_key'>>>): Promise<PostItem[]> {
     const { data, error } = await db.from('post_items').insert(items.map((i) => ({ project_id: projectId, ...i }))).select('*');
     if (error) fail(error, 'Could not add to the pipeline');
     return data;
   }
 
-  async function updatePostItem(id: string, patch: Partial<Pick<PostItem, 'status' | 'due_date' | 'assigned_to' | 'title' | 'notes'>>): Promise<PostItem> {
+  /** A step of the finishing path that is not finished yet is refused by the database; the refusal says, in words, what stands. */
+  async function updatePostItem(id: string, patch: Partial<Pick<PostItem, 'status' | 'due_date' | 'assigned_to' | 'title' | 'notes' | 'asset_media_id' | 'asset_url'>>, ctx: { format?: string | null } = {}): Promise<PostItem> {
     const { data, error } = await db.from('post_items').update(patch).eq('id', id).select('*').maybeSingle();
-    if (error) fail(error, 'Could not save');
+    if (error) {
+      const refused = refusalText(error, ctx);
+      if (refused) throw new StudioError(refused, error.code);
+      fail(error, 'Could not save');
+    }
     if (!data) throw new StudioError('That item no longer exists.');
     return data;
   }
@@ -1250,11 +1322,11 @@ export function createStudioApi(db: Client) {
   }
 
   return {
-    listMoodBoards, listMoodBoardItems, createMoodBoard, renameMoodBoard, deleteMoodBoard, getBoardShare, shareBoard, closeBoardShare, newBoardLink, getSharedBoard, addBoardMedia, addBoardNote, updateBoardItem, removeBoardItem,
+    listMoodBoards, listMoodBoardItems, createMoodBoard, renameMoodBoard, deleteMoodBoard, setBoardAccess, listMoodBoardPins, addBoardPin, updateBoardPin, removeBoardPin, getBoardShare, shareBoard, closeBoardShare, setBoardShareExpiry, newBoardLink, getSharedBoard, addBoardMedia, addBoardNote, updateBoardItem, removeBoardItem,
     listMedia, addLink, addNote, addPins, uploadFile, updateMedia, deleteMedia, signedUrls,
     listScenes, listProjectScenes, syncScriptScenes, updateScene, updateSceneIf,
     listShots, addShot, updateShot, deleteShot, reorderShots, listShotNotes,
-    listCallSheets, saveCallSheet, listCalls, saveCall, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
+    listCallSheets, saveCallSheet, listCalls, saveCall, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, listSuitePriorRows, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
     listSetLog, getDayClock, addSetLog, updateSetLog, deleteSetLog,
     listCuts, addCut, setCutLocked, deleteCut, listPostNotes, addPostNote, listLineCutNotes, setPostNoteResolved, deletePostNote,
     listPostItems, addPostItems, updatePostItem, deletePostItem,

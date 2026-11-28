@@ -13,7 +13,7 @@ the same data, live.
 | Live hooks | `lib/studio/index.ts`, `lib/studio/live.ts` | `useLiveRows` (subscribe → load → merge Realtime; reload on reconnect/focus; local writes survive stale reloads), `useProjectMedia`, `useSceneMedia`, `useScriptScenes`, `useSceneIndexSync`, `useSignedUrls` (cached, renewed before expiry). |
 | Pure logic | `lib/studio/scene-sync.ts`, `media-kind.ts`, `shoot-days.ts` | Scene alignment, media classification/embeds/upload checks, auto-schedule. Unit tested. |
 | Page state | `components/studio/StudioContext.tsx` | One typed provider per project: library, links, scripts, selected script, its scenes, sync state. |
-| UI | `components/studio/**`, `studio.module.css` | Tabs: Overview · Library · Scenes · Production (Story / Breakdown / Readiness / Schedule / Cast & crew) · Post (Cut review / Pipeline & deliverables) · Promos · Pitch · Share. |
+| UI | `components/studio/**`, `studio.module.css` | Tabs: Overview · Library · Scenes · Production (Story / Breakdown / Readiness / Schedule / Cast & crew) · Post (Cut review / Paper edit / Finishing path) · Promos · Pitch · Share. |
 | Editor | `components/editor/useEditorScenes.ts`, `SceneReferencesPanel.tsx` | Scene index sync while writing; per-scene references, note and colour in the **Refs** tab. |
 | Share | `app/shared/[token]`, `app/m/[id]` | Server-rendered lookbook with link previews; stable permalinks for published files. |
 
@@ -47,7 +47,7 @@ position.
 
 ## 3. Library and references
 
-**Mood boards** (Library > Mood boards, `components/studio/boards/BoardsPanel.tsx`): boards as objects of their own, unlimited per project, with a type (free, character, location, tone, colour; a type starts the board with note cards to fill in). A card is a library item or a note; drag it (or arrow keys, Shift for bigger steps), resize it (small, medium, large), bring it to front, edit a note (double click or Enter), remove it. Moves, resizes and note edits go on the suite's undo (Ctrl/Cmd Z outside a text box). The colours on a board are read from its images in the browser (`dominantColours`); Print / PDF opens a printable page of the board (`lib/studio/boards-print.ts`). The pure parts are in `lib/studio/boards.ts`. **Share link:** a Share link button (people who shape the project) makes a link to one board, `/b/<token>` (`app/(public)/b/[token]/page.tsx`), readable by anyone holding it: the cards, notes and the images on that board, nothing else of the library or project. Copy, New link (the old address stops at once) and Stop sharing (closes it at once); a stranger with a wrong or closed link sees "This board isn't shared". Link previews carry the board's name; the page is unlisted (`noindex`). **Search and slideshow:** a board has a search field (`/` focuses it from anywhere in the boards; Enter / Shift+Enter or the arrow buttons step through the matches, each match is scrolled to and focused; Esc or Clear empties it). A card matches when every word is on it: a note's text, an item's title, its notes (a credit), its tag, its source's host or its kind; accents and case do not matter. Matches are highlighted, the other cards are hidden while a search is on, and a count says how many (`lib/studio/board-search.ts`). **Slideshow** (Studio and the shared page, `components/boards/BoardSlideshow.tsx`, loaded when first opened): one card at a time in reading order, images and notes shown, video, audio, PDF and link items as a title with an Open link; arrows or swipe move, Space plays and pauses (3 / 5 / 10 s, off by default, stops on the last), Esc closes and returns focus; "3 of 12" and a live region announce the item; no animation under reduced motion. The shared page builds its slides from what `get_shared_board` already returns (`sharedSlides`), nothing more.
+**Mood boards** (Library > Mood boards, `components/studio/boards/BoardsPanel.tsx`): boards as objects of their own, unlimited per project, with a type (free, character, location, tone, colour; a type starts the board with note cards to fill in). A card is a library item or a note; drag it (or arrow keys, Shift for bigger steps), resize it (small, medium, large), bring it to front, edit a note (double click or Enter), remove it. Moves, resizes and note edits go on the suite's undo (Ctrl/Cmd Z outside a text box). The colours on a board are read from its images in the browser (`dominantColours`); Print / PDF opens a printable page of the board (`lib/studio/boards-print.ts`). The pure parts are in `lib/studio/boards.ts`. **Share link:** a Share link button (people who shape the project) makes a link to one board, `/b/<token>` (`app/(public)/b/[token]/page.tsx`), readable by anyone holding it: the cards, notes and the images on that board, nothing else of the library or project. Copy, New link (the old address stops at once) and Stop sharing (closes it at once); a stranger with a wrong or closed link sees "This board isn't shared". Link previews carry the board's name; the page is unlisted (`noindex`). **Expiry, preview, pins, access (2026-11-27):** a new link can be set to never expire or to end in 1, 7 or 30 days, and the Share panel changes it later (`setBoardShareExpiry`); an expired link answers like an unknown one (page, data and images). A link preview image (`app/(public)/b/[token]/opengraph-image.tsx`: name, project, counts, up to four images; plain suite card for a closed or expired link). **Pin a note** puts a numbered pin on a spot of a card (percent of the card), listed under the board with edit and remove, live for the crew, shown on the shared page with a "Pinned notes" list (`mood_board_pins`). **Who can edit** (people who shape the project): everyone on the project edits (default), everyone sees and only leads edit, or only leads see and edit (`mood_boards.access`; the panel turns read-only for others). **Search and slideshow:** a board has a search field (`/` focuses it from anywhere in the boards; Enter / Shift+Enter or the arrow buttons step through the matches, each match is scrolled to and focused; Esc or Clear empties it). A card matches when every word is on it: a note's text, an item's title, its notes (a credit), its tag, its source's host or its kind; accents and case do not matter. Matches are highlighted, the other cards are hidden while a search is on, and a count says how many (`lib/studio/board-search.ts`). **Slideshow** (Studio and the shared page, `components/boards/BoardSlideshow.tsx`, loaded when first opened): one card at a time in reading order, images and notes shown, video, audio, PDF and link items as a title with an Open link; arrows or swipe move, Space plays and pauses (3 / 5 / 10 s, off by default, stops on the last), Esc closes and returns focus; "3 of 12" and a live region announce the item; no animation under reduced motion. The shared page builds its slides from what `get_shared_board` already returns (`sharedSlides`), nothing more.
 
 - Uploads: private `project-media` bucket, `<project>/<media id>/<file>`,
   50 MB, images/video/audio/PDF. Upload first, then the row; a failed row
@@ -175,9 +175,27 @@ Twenty Production views keep a simple list per project (the Editorial handoff (i
   across recordings (`set_paper_edit(project, ids[])`, all or nothing, caller's
   rights), shows the runtime, and copies/downloads it as text. Same access as
   the library; crew remove their own lines, the owner any.
-- **Pipeline & deliverables** (`post_items`): stages and deliverables with
-  status, due date and owner; "Set up the standard pipeline" seeds
-  `STANDARD_POST`.
+- **Finishing path** (`post_items` with a `step_key`; `lib/os/finish.ts`,
+  `post/FinishingPath.tsx`; BACKLOG 3.52): the post stages, then the
+  deliverables, per format (`FINISH_PATHS`: a film's picture lock, VFX, sound
+  mix, music, colour grade, titles, master, then the picture master, stems,
+  subtitles, cue sheet, trailer, key art, stills, press kit, screener; a
+  podcast's edit lock, mix, master, episode file, transcript, show notes,
+  cover art; a format not named takes the film's; Copywriting, Blog and Notes
+  have none). "Set up the path" inserts the format's steps; "Add n missing
+  steps" brings back removed ones. What a step needs is the database's
+  (`public.post_step_blockers`, SECURITY INVOKER): the steps it follows done,
+  a locked cut, its department's open notes, the spotting list approved
+  (mix), the cues cleared (music, cue sheet), the VFX shots approved, and its
+  file (every deliverable, the mix, the grade, the master: a library item or an
+  https link). The trigger `internal.post_items_path_guard` refuses Done until
+  that holds, refuses taking the file off a done step, keeps a step's key and
+  kind, and stamps `done_at`/`done_by`; `project_progress` counts a step only
+  while its proof holds and lists every step with its blockers in `finish`, so
+  an unlocked cut or a deleted file shows the step as *Proof gone*. A unit test
+  keeps the `after` lists and the file rule in `finish.ts` equal to the
+  migration's. Items typed by hand (no key, and every item from before) are
+  *Your own items*, ticked by hand as before.
 
 ## 7. Advertising and copywriting
 
