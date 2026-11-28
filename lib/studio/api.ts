@@ -18,6 +18,7 @@ import type { SharedBoard } from './boards';
 import { SIZES, clampPoint, isBoardAccess, isTemplate, nextSpot, templateSeed, type BoardAccess, type BoardTemplate } from './boards';
 import { forgetReadingContext } from './reading-cache';
 import type { SuiteRows } from '@/lib/scriptos/suite-priors';
+import { refusalText } from '@/lib/os/finish';
 import { classifyUrl, kindFromMime, safeFileName, titleFromFileName, uploadProblem } from './media-kind';
 
 export type Client = SupabaseClient<Database>;
@@ -83,25 +84,6 @@ export const POST_DEPT_LABEL: Record<PostDepartment, string> = { edit: 'Edit', s
 export const POST_DEPT_COLOR: Record<PostDepartment, string> = { edit: '#a5b4fc', sound: '#34d399', music: '#f472b6', color: '#fbbf24', vfx: '#60a5fa', titles: '#e5e7eb', general: '#9ca3af' };
 export const POST_STATUSES = ['todo', 'in_progress', 'review', 'done'] as const;
 export type PostStatus = (typeof POST_STATUSES)[number];
-
-/** The standard post pipeline and deliverables for a new project. */
-export const STANDARD_POST: Array<{ kind: 'stage' | 'deliverable'; title: string; department: PostDepartment | null }> = [
-  { kind: 'stage', title: 'Picture edit — assembly to picture lock', department: 'edit' },
-  { kind: 'stage', title: 'Sound edit & mix', department: 'sound' },
-  { kind: 'stage', title: 'Music — score & licensing', department: 'music' },
-  { kind: 'stage', title: 'Colour grade', department: 'color' },
-  { kind: 'stage', title: 'VFX', department: 'vfx' },
-  { kind: 'stage', title: 'Titles & credits', department: 'titles' },
-  { kind: 'deliverable', title: 'Picture master (ProRes)', department: 'edit' },
-  { kind: 'deliverable', title: 'Audio stems (dialogue / music / effects)', department: 'sound' },
-  { kind: 'deliverable', title: 'Subtitles (SRT)', department: 'titles' },
-  { kind: 'deliverable', title: 'Music cue sheet', department: 'music' },
-  { kind: 'deliverable', title: 'Trailer', department: 'edit' },
-  { kind: 'deliverable', title: 'Poster & key art', department: 'general' },
-  { kind: 'deliverable', title: 'Production stills', department: 'general' },
-  { kind: 'deliverable', title: 'Press kit (EPK)', department: 'general' },
-  { kind: 'deliverable', title: 'Festival screener link', department: 'edit' },
-];
 
 /**
  * Who a call is for: a crew member, or a character (the actor playing them).
@@ -1261,15 +1243,20 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
-  async function addPostItems(projectId: string, items: Array<Pick<PostItem, 'kind' | 'title'> & Partial<Pick<PostItem, 'department' | 'position'>>>): Promise<PostItem[]> {
+  async function addPostItems(projectId: string, items: Array<Pick<PostItem, 'kind' | 'title'> & Partial<Pick<PostItem, 'department' | 'position' | 'step_key'>>>): Promise<PostItem[]> {
     const { data, error } = await db.from('post_items').insert(items.map((i) => ({ project_id: projectId, ...i }))).select('*');
     if (error) fail(error, 'Could not add to the pipeline');
     return data;
   }
 
-  async function updatePostItem(id: string, patch: Partial<Pick<PostItem, 'status' | 'due_date' | 'assigned_to' | 'title' | 'notes'>>): Promise<PostItem> {
+  /** A step of the finishing path that is not finished yet is refused by the database; the refusal says, in words, what stands. */
+  async function updatePostItem(id: string, patch: Partial<Pick<PostItem, 'status' | 'due_date' | 'assigned_to' | 'title' | 'notes' | 'asset_media_id' | 'asset_url'>>, ctx: { format?: string | null } = {}): Promise<PostItem> {
     const { data, error } = await db.from('post_items').update(patch).eq('id', id).select('*').maybeSingle();
-    if (error) fail(error, 'Could not save');
+    if (error) {
+      const refused = refusalText(error, ctx);
+      if (refused) throw new StudioError(refused, error.code);
+      fail(error, 'Could not save');
+    }
     if (!data) throw new StudioError('That item no longer exists.');
     return data;
   }

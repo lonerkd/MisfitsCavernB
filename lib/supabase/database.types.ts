@@ -3583,10 +3583,14 @@ export type Database = {
       };
       post_items: {
         Row: {
+          asset_media_id: string | null;
+          asset_url: string | null;
           assigned_to: string | null;
           created_at: string;
           created_by: string | null;
           department: string | null;
+          done_at: string | null;
+          done_by: string | null;
           due_date: string | null;
           id: string;
           kind: string;
@@ -3594,15 +3598,20 @@ export type Database = {
           position: number;
           project_id: string;
           status: string;
+          step_key: string | null;
           title: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          asset_media_id?: string | null;
+          asset_url?: string | null;
           assigned_to?: string | null;
           created_at?: string;
           created_by?: string | null;
           department?: string | null;
+          done_at?: string | null;
+          done_by?: string | null;
           due_date?: string | null;
           id?: string;
           kind: string;
@@ -3610,14 +3619,19 @@ export type Database = {
           position?: number;
           project_id: string;
           status?: string;
+          step_key?: string | null;
           title: string;
           updated_at?: string;
         };
         Update: {
+          asset_media_id?: string | null;
+          asset_url?: string | null;
           assigned_to?: string | null;
           created_at?: string;
           created_by?: string | null;
           department?: string | null;
+          done_at?: string | null;
+          done_by?: string | null;
           due_date?: string | null;
           id?: string;
           kind?: string;
@@ -3625,10 +3639,18 @@ export type Database = {
           position?: number;
           project_id?: string;
           status?: string;
+          step_key?: string | null;
           title?: string;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "post_items_asset_media_fkey";
+            columns: ["asset_media_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "media";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "post_items_assigned_to_fkey";
             columns: ["assigned_to"];
@@ -3639,6 +3661,13 @@ export type Database = {
           {
             foreignKeyName: "post_items_created_by_fkey";
             columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "post_items_done_by_fkey";
+            columns: ["done_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -6830,6 +6859,15 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      post_step_blockers: {
+        Args: {
+          p_has_asset: boolean;
+          p_key: string;
+          p_kind: string;
+          p_project: string;
+        };
+        Returns: string[];
       };
       project_availability: {
         Args: { p_from?: string; p_project: string; p_to?: string };

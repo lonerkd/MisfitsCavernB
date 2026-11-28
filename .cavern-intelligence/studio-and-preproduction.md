@@ -13,7 +13,7 @@ the same data, live.
 | Live hooks | `lib/studio/index.ts`, `lib/studio/live.ts` | `useLiveRows` (subscribe → load → merge Realtime; reload on reconnect/focus; local writes survive stale reloads), `useProjectMedia`, `useSceneMedia`, `useScriptScenes`, `useSceneIndexSync`, `useSignedUrls` (cached, renewed before expiry). |
 | Pure logic | `lib/studio/scene-sync.ts`, `media-kind.ts`, `shoot-days.ts` | Scene alignment, media classification/embeds/upload checks, auto-schedule. Unit tested. |
 | Page state | `components/studio/StudioContext.tsx` | One typed provider per project: library, links, scripts, selected script, its scenes, sync state. |
-| UI | `components/studio/**`, `studio.module.css` | Tabs: Overview · Library · Scenes · Production (Story / Breakdown / Readiness / Schedule / Cast & crew) · Post (Cut review / Pipeline & deliverables) · Promos · Pitch · Share. |
+| UI | `components/studio/**`, `studio.module.css` | Tabs: Overview · Library · Scenes · Production (Story / Breakdown / Readiness / Schedule / Cast & crew) · Post (Cut review / Paper edit / Finishing path) · Promos · Pitch · Share. |
 | Editor | `components/editor/useEditorScenes.ts`, `SceneReferencesPanel.tsx` | Scene index sync while writing; per-scene references, note and colour in the **Refs** tab. |
 | Share | `app/shared/[token]`, `app/m/[id]` | Server-rendered lookbook with link previews; stable permalinks for published files. |
 
@@ -175,9 +175,27 @@ Twenty Production views keep a simple list per project (the Editorial handoff (i
   across recordings (`set_paper_edit(project, ids[])`, all or nothing, caller's
   rights), shows the runtime, and copies/downloads it as text. Same access as
   the library; crew remove their own lines, the owner any.
-- **Pipeline & deliverables** (`post_items`): stages and deliverables with
-  status, due date and owner; "Set up the standard pipeline" seeds
-  `STANDARD_POST`.
+- **Finishing path** (`post_items` with a `step_key`; `lib/os/finish.ts`,
+  `post/FinishingPath.tsx`; BACKLOG 3.52): the post stages, then the
+  deliverables, per format (`FINISH_PATHS`: a film's picture lock, VFX, sound
+  mix, music, colour grade, titles, master, then the picture master, stems,
+  subtitles, cue sheet, trailer, key art, stills, press kit, screener; a
+  podcast's edit lock, mix, master, episode file, transcript, show notes,
+  cover art; a format not named takes the film's; Copywriting, Blog and Notes
+  have none). "Set up the path" inserts the format's steps; "Add n missing
+  steps" brings back removed ones. What a step needs is the database's
+  (`public.post_step_blockers`, SECURITY INVOKER): the steps it follows done,
+  a locked cut, its department's open notes, the spotting list approved
+  (mix), the cues cleared (music, cue sheet), the VFX shots approved, and its
+  file (every deliverable, the mix, the grade, the master: a library item or an
+  https link). The trigger `internal.post_items_path_guard` refuses Done until
+  that holds, refuses taking the file off a done step, keeps a step's key and
+  kind, and stamps `done_at`/`done_by`; `project_progress` counts a step only
+  while its proof holds and lists every step with its blockers in `finish`, so
+  an unlocked cut or a deleted file shows the step as *Proof gone*. A unit test
+  keeps the `after` lists and the file rule in `finish.ts` equal to the
+  migration's. Items typed by hand (no key, and every item from before) are
+  *Your own items*, ticked by hand as before.
 
 ## 7. Advertising and copywriting
 
