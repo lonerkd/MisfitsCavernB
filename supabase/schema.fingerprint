@@ -171,6 +171,25 @@ column capabilities.area text not null
 column capabilities.edits boolean not null
 column capabilities.key text not null
 column capabilities.label text not null
+column casting_audition_days.created_at timestamp with time zone default now() not null
+column casting_audition_days.created_by uuid default auth.uid()
+column casting_audition_days.day_date date not null
+column casting_audition_days.general_call time without time zone default '09:00:00'::time without time zone not null
+column casting_audition_days.id uuid default gen_random_uuid() not null
+column casting_audition_days.issued_at timestamp with time zone
+column casting_audition_days.issued_by uuid
+column casting_audition_days.location_address text
+column casting_audition_days.notes text
+column casting_audition_days.project_id uuid not null
+column casting_audition_days.slot_minutes integer default 15 not null
+column casting_audition_slots.candidate_id uuid not null
+column casting_audition_slots.created_at timestamp with time zone default now() not null
+column casting_audition_slots.created_by uuid default auth.uid()
+column casting_audition_slots.day_id uuid not null
+column casting_audition_slots.id uuid default gen_random_uuid() not null
+column casting_audition_slots.notes text
+column casting_audition_slots.project_id uuid not null
+column casting_audition_slots.slot_time time without time zone not null
 column casting_auditions.character_name text not null
 column casting_auditions.created_at timestamp with time zone default now() not null
 column casting_auditions.created_by uuid
@@ -179,6 +198,12 @@ column casting_auditions.id uuid default gen_random_uuid() not null
 column casting_auditions.notes text
 column casting_auditions.project_id uuid not null
 column casting_auditions.scheduled_at timestamp with time zone not null
+column casting_candidate_photos.candidate_id uuid not null
+column casting_candidate_photos.created_at timestamp with time zone default now() not null
+column casting_candidate_photos.created_by uuid default auth.uid()
+column casting_candidate_photos.media_id uuid not null
+column casting_candidate_photos.position integer default 0 not null
+column casting_candidate_photos.project_id uuid not null
 column casting_candidates.character_id uuid
 column casting_candidates.character_name text not null
 column casting_candidates.created_at timestamp with time zone default now() not null
@@ -1160,12 +1185,31 @@ constraint campaigns.campaigns_status_check CHECK ((status = ANY (ARRAY['draftin
 constraint campaigns.campaigns_title_len CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 200)))
 constraint capabilities.capabilities_key_check CHECK ((key ~ '^[a-z]+\.[a-z]+$'::text))
 constraint capabilities.capabilities_pkey PRIMARY KEY (key)
+constraint casting_audition_days.casting_audition_days_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint casting_audition_days.casting_audition_days_date_key UNIQUE (project_id, day_date)
+constraint casting_audition_days.casting_audition_days_id_project_key UNIQUE (id, project_id)
+constraint casting_audition_days.casting_audition_days_issued_by_fkey FOREIGN KEY (issued_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint casting_audition_days.casting_audition_days_pkey PRIMARY KEY (id)
+constraint casting_audition_days.casting_audition_days_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint casting_audition_days.casting_audition_days_slot_check CHECK (((slot_minutes >= 5) AND (slot_minutes <= 120)))
+constraint casting_audition_days.casting_audition_days_text_len CHECK (((char_length(location_address) <= 500) AND (char_length(notes) <= 4000)))
+constraint casting_audition_slots.casting_audition_slots_candidate_fkey FOREIGN KEY (candidate_id, project_id) REFERENCES casting_candidates(id, project_id) ON DELETE CASCADE
+constraint casting_audition_slots.casting_audition_slots_candidate_key UNIQUE (day_id, candidate_id)
+constraint casting_audition_slots.casting_audition_slots_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint casting_audition_slots.casting_audition_slots_day_fkey FOREIGN KEY (day_id, project_id) REFERENCES casting_audition_days(id, project_id) ON DELETE CASCADE
+constraint casting_audition_slots.casting_audition_slots_notes_len CHECK ((char_length(notes) <= 1000))
+constraint casting_audition_slots.casting_audition_slots_pkey PRIMARY KEY (id)
 constraint casting_auditions.casting_auditions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id)
 constraint casting_auditions.casting_auditions_crew_user_id_fkey FOREIGN KEY (crew_user_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint casting_auditions.casting_auditions_pkey PRIMARY KEY (id)
 constraint casting_auditions.casting_auditions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint casting_candidate_photos.casting_candidate_photos_candidate_fkey FOREIGN KEY (candidate_id, project_id) REFERENCES casting_candidates(id, project_id) ON DELETE CASCADE
+constraint casting_candidate_photos.casting_candidate_photos_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint casting_candidate_photos.casting_candidate_photos_media_fkey FOREIGN KEY (media_id, project_id) REFERENCES media(id, project_id) ON DELETE CASCADE
+constraint casting_candidate_photos.casting_candidate_photos_pkey PRIMARY KEY (candidate_id, media_id)
 constraint casting_candidates.casting_candidates_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint casting_candidates.casting_candidates_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint casting_candidates.casting_candidates_id_project_key UNIQUE (id, project_id)
 constraint casting_candidates.casting_candidates_name_check CHECK (((length(btrim(name)) >= 1) AND (length(btrim(name)) <= 120)))
 constraint casting_candidates.casting_candidates_pkey PRIMARY KEY (id)
 constraint casting_candidates.casting_candidates_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -1795,8 +1839,11 @@ function internal.can_notify(target uuid) body=80f17856e963402b86a7b92e1a2f9729
 function internal.can_read_paper(object_name text) body=e50aab81750cf0c53c7d4a93c2d00753
 function internal.can_shape_project(pid uuid) body=ba331449795455856618ec3944851cf7
 function internal.can_view_channel(cid uuid) body=cbd4f321ab3a9a63cdae281362452785
+function internal.casting_audition_days_keep_author() body=cf898e40406f9062b1f57bef055d4cff
+function internal.casting_audition_slots_keep_author() body=f50e5fbfa29d06a73c1662641442aead
 function internal.casting_candidates_link_character() body=21a8a8b8848671d591840b269a3a50e8
 function internal.casting_notes_link_character() body=c5bdb7f6c748c187516f8191bb5369b7
+function internal.casting_photo_must_be_image() body=6a0fbdf121184eb69bb8bb6a37606adb
 function internal.castings_link_character() body=0f7629e2d449496c2a27abf57413b0ec
 function internal.channels_default_audience() body=39feae12a06fec029f038df7f31d6dc2
 function internal.characters_rename() body=c4a817aa5e770820a1409ece3508c18b
@@ -1987,8 +2034,11 @@ grant function internal.can_notify(target uuid) authenticated,postgres,service_r
 grant function internal.can_read_paper(object_name text) authenticated,postgres
 grant function internal.can_shape_project(pid uuid) authenticated,postgres
 grant function internal.can_view_channel(cid uuid) authenticated,postgres,service_role
+grant function internal.casting_audition_days_keep_author() postgres
+grant function internal.casting_audition_slots_keep_author() postgres
 grant function internal.casting_candidates_link_character() postgres
 grant function internal.casting_notes_link_character() postgres
+grant function internal.casting_photo_must_be_image() postgres
 grant function internal.castings_link_character() postgres
 grant function internal.channels_default_audience() postgres
 grant function internal.characters_rename() postgres
@@ -2172,9 +2222,22 @@ index CREATE INDEX call_sheet_calls_sheet_fkey_idx ON public.call_sheet_calls US
 index CREATE INDEX call_sheets_issued_by_fkey_idx ON public.call_sheets USING btree (issued_by)
 index CREATE INDEX call_sheets_shoot_day_fkey_idx ON public.call_sheets USING btree (shoot_day_id, project_id)
 index CREATE INDEX call_sheets_updated_by_idx ON public.call_sheets USING btree (updated_by)
+index CREATE INDEX casting_audition_days_created_by_idx ON public.casting_audition_days USING btree (created_by)
+index CREATE INDEX casting_audition_days_issued_by_idx ON public.casting_audition_days USING btree (issued_by)
+index CREATE INDEX casting_audition_slots_candidate_idx ON public.casting_audition_slots USING btree (candidate_id)
+index CREATE INDEX casting_audition_slots_candidate_project_idx ON public.casting_audition_slots USING btree (candidate_id, project_id)
+index CREATE INDEX casting_audition_slots_created_by_idx ON public.casting_audition_slots USING btree (created_by)
+index CREATE INDEX casting_audition_slots_day_idx ON public.casting_audition_slots USING btree (day_id, slot_time)
+index CREATE INDEX casting_audition_slots_day_project_idx ON public.casting_audition_slots USING btree (day_id, project_id)
+index CREATE INDEX casting_audition_slots_project_idx ON public.casting_audition_slots USING btree (project_id)
 index CREATE INDEX casting_auditions_created_by_idx ON public.casting_auditions USING btree (created_by)
 index CREATE INDEX casting_auditions_crew_user_id_idx ON public.casting_auditions USING btree (crew_user_id)
 index CREATE INDEX casting_auditions_project_id_idx ON public.casting_auditions USING btree (project_id)
+index CREATE INDEX casting_candidate_photos_candidate_project_idx ON public.casting_candidate_photos USING btree (candidate_id, project_id)
+index CREATE INDEX casting_candidate_photos_created_by_idx ON public.casting_candidate_photos USING btree (created_by)
+index CREATE INDEX casting_candidate_photos_media_idx ON public.casting_candidate_photos USING btree (media_id)
+index CREATE INDEX casting_candidate_photos_media_project_idx ON public.casting_candidate_photos USING btree (media_id, project_id)
+index CREATE INDEX casting_candidate_photos_project_idx ON public.casting_candidate_photos USING btree (project_id)
 index CREATE INDEX casting_candidates_character_idx ON public.casting_candidates USING btree (character_id, project_id)
 index CREATE INDEX casting_candidates_created_by_idx ON public.casting_candidates USING btree (created_by)
 index CREATE INDEX casting_candidates_project_id_idx ON public.casting_candidates USING btree (project_id, character_name)
@@ -2460,7 +2523,14 @@ index CREATE UNIQUE INDEX call_sheets_project_id_shoot_day_key ON public.call_sh
 index CREATE UNIQUE INDEX call_sheets_shoot_day_key ON public.call_sheets USING btree (shoot_day_id) WHERE (shoot_day_id IS NOT NULL)
 index CREATE UNIQUE INDEX campaigns_pkey ON public.campaigns USING btree (id)
 index CREATE UNIQUE INDEX capabilities_pkey ON public.capabilities USING btree (key)
+index CREATE UNIQUE INDEX casting_audition_days_date_key ON public.casting_audition_days USING btree (project_id, day_date)
+index CREATE UNIQUE INDEX casting_audition_days_id_project_key ON public.casting_audition_days USING btree (id, project_id)
+index CREATE UNIQUE INDEX casting_audition_days_pkey ON public.casting_audition_days USING btree (id)
+index CREATE UNIQUE INDEX casting_audition_slots_candidate_key ON public.casting_audition_slots USING btree (day_id, candidate_id)
+index CREATE UNIQUE INDEX casting_audition_slots_pkey ON public.casting_audition_slots USING btree (id)
 index CREATE UNIQUE INDEX casting_auditions_pkey ON public.casting_auditions USING btree (id)
+index CREATE UNIQUE INDEX casting_candidate_photos_pkey ON public.casting_candidate_photos USING btree (candidate_id, media_id)
+index CREATE UNIQUE INDEX casting_candidates_id_project_key ON public.casting_candidates USING btree (id, project_id)
 index CREATE UNIQUE INDEX casting_candidates_pkey ON public.casting_candidates USING btree (id)
 index CREATE UNIQUE INDEX casting_history_pkey ON public.casting_history USING btree (id)
 index CREATE UNIQUE INDEX casting_notes_pkey ON public.casting_notes USING btree (id)
@@ -2647,10 +2717,22 @@ policy public.call_sheet_calls "call_sheet_calls access" PERMISSIVE ALL to authe
 policy public.call_sheets "call_sheets access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.campaigns "campaigns access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.capabilities "capabilities view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.casting_audition_days "casting_audition_days add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))) AND ((issued_by IS NULL) OR (issued_by = ( SELECT auth.uid() AS uid))))
+policy public.casting_audition_days "casting_audition_days change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
+policy public.casting_audition_days "casting_audition_days remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
+policy public.casting_audition_days "casting_audition_days view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.casting_audition_slots "casting_audition_slots add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
+policy public.casting_audition_slots "casting_audition_slots change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
+policy public.casting_audition_slots "casting_audition_slots remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
+policy public.casting_audition_slots "casting_audition_slots view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.casting_auditions "casting_auditions_delete" PERMISSIVE DELETE to public using internal.is_project_creator(project_id) check -
 policy public.casting_auditions "casting_auditions_insert" PERMISSIVE INSERT to public using - check internal.is_project_creator(project_id)
 policy public.casting_auditions "casting_auditions_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.casting_auditions "casting_auditions_update" PERMISSIVE UPDATE to public using internal.is_project_creator(project_id) check -
+policy public.casting_candidate_photos "casting_candidate_photos add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
+policy public.casting_candidate_photos "casting_candidate_photos change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
+policy public.casting_candidate_photos "casting_candidate_photos remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
+policy public.casting_candidate_photos "casting_candidate_photos view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.casting_candidates "casting_candidates_delete" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_candidates "casting_candidates_insert" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_candidates "casting_candidates_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
@@ -3010,7 +3092,10 @@ rls call_sheet_calls enabled=true forced=false
 rls call_sheets enabled=true forced=false
 rls campaigns enabled=true forced=false
 rls capabilities enabled=true forced=false
+rls casting_audition_days enabled=true forced=false
+rls casting_audition_slots enabled=true forced=false
 rls casting_auditions enabled=true forced=false
+rls casting_candidate_photos enabled=true forced=false
 rls casting_candidates enabled=true forced=false
 rls casting_history enabled=true forced=false
 rls casting_notes enabled=true forced=false
@@ -3132,6 +3217,9 @@ trigger CREATE TRIGGER call_sheets_issue_guard BEFORE INSERT OR UPDATE ON public
 trigger CREATE TRIGGER call_sheets_link_day BEFORE INSERT OR UPDATE OF shoot_day, shoot_date ON public.call_sheets FOR EACH ROW EXECUTE FUNCTION internal.call_sheets_link_day()
 trigger CREATE TRIGGER call_sheets_updated_at BEFORE UPDATE ON public.call_sheets FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER calls_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.call_sheet_calls FOR EACH ROW EXECUTE FUNCTION internal.calls_link_character()
+trigger CREATE TRIGGER casting_audition_days_keep_author BEFORE UPDATE ON public.casting_audition_days FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_days_keep_author()
+trigger CREATE TRIGGER casting_audition_slots_keep_author BEFORE UPDATE ON public.casting_audition_slots FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_slots_keep_author()
+trigger CREATE TRIGGER casting_candidate_photos_image BEFORE INSERT OR UPDATE OF media_id, project_id ON public.casting_candidate_photos FOR EACH ROW EXECUTE FUNCTION internal.casting_photo_must_be_image()
 trigger CREATE TRIGGER casting_candidates_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_candidates FOR EACH ROW EXECUTE FUNCTION internal.casting_candidates_link_character()
 trigger CREATE TRIGGER casting_notes_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_link_character()
 trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF character_name ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.castings_link_character()
