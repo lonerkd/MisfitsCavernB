@@ -22,6 +22,7 @@ import { MediaThumbVisual } from './media/MediaThumb';
 import { readable } from '@/lib/util/color';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { CandidateShortlist } from './CandidateShortlist';
+import { AuditionDays } from './AuditionDays';
 
 type CrewRow = { id: string; user_id: string; role: string; craft?: string | null; profiles?: { username?: string | null; avatar_url?: string | null } | null };
 
@@ -194,6 +195,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', fontWeight: 400 }}>· {castCount}/{chars.length} cast · from ScriptOS</span>
         <span style={{ marginLeft: 'auto' }}><PrintButton label="the casting sheet" build={sheetDoc} /></span>
       </div>
+      <AuditionDays projectId={projectId} projectTitle={project.title} accent={project.accent_color} logo={project.logo_url} userId={userId ?? null} canEdit={decides} refreshKey={sheetTick} />
       {loading && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Loading…</div>}
       {!loading && chars.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Write characters in ScriptOS to populate the casting board.</div>}
       {chars.length > 0 && (
