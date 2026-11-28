@@ -236,6 +236,8 @@ export class ScriptParser {
   private placeKeys: Set<string> = new Set();
   /** For each name the suite vouches for (suite-priors.ts), the sources as an explanation says them. */
   private personSources: Map<string, string[]> = new Map();
+  // Names only the suite introduced (a bible full name, a breakdown cast element, a casting role): believed when cued, but not listed as this script's characters when they never speak in it.
+  private suiteOnlyNames: Set<string> = new Set();
   /** The things the production named (a breakdown element in an object category), by name: the category's label. */
   private thingOf: Map<string, string> = new Map();
   /** Things the script has speak so often that its own evidence outweighs the prior: the category and how many heads. */
@@ -278,6 +280,11 @@ export class ScriptParser {
       const was = this.personSources.get(key) ?? [];
       if (!was.includes(said)) this.personSources.set(key, [...was, said]);
     }
+    // Which of those names only the suite introduced: every source is the bible, the breakdown or a casting shortlist (a real casting, a
+    // confirmed name or the previous draft's cue makes a name the script's own, as before). They are believed when cued, never listed unspoken.
+    const real = new Set<string>([...(this.previousDraftCues ?? []).map((c) => this.clean(c.name).toUpperCase())]);
+    for (const person of suite?.people ?? []) if (person.source === 'cast' || person.source === 'confirmed') real.add(this.clean(person.name).toUpperCase());
+    for (const key of this.personSources.keys()) if (!real.has(key)) this.suiteOnlyNames.add(key);
     for (const thing of suite?.things ?? []) {
       const key = this.clean(thing.name).toUpperCase();
       if (key && !this.learnedNames.has(key) && !this.personSources.has(key)) this.thingOf.set(key, thing.category);
@@ -496,7 +503,8 @@ export class ScriptParser {
   }
 
   private preScanCharacters() {
-    const thingHeads = new Map<string, { thing: string; heads: number }>();
+    // Heads of speech per thing (the bare element, so 'THE ROBOT' and 'ROBOT' count together), with each spelling's own count.
+    const thingHeads = new Map<string, { heads: number; variants: Map<string, number> }>();
 
     this.learnedNames.forEach(name => {
       const cleanName = this.clean(name);
@@ -521,15 +529,26 @@ export class ScriptParser {
       if (!followedBySpeech) return;
       // A thing the production named is not counted as a speaker on its own shape: it heads speech too seldom to be one
       // unless the script keeps making it speak (counted here, and decided below).
-      if (thing) { thingHeads.set(cleanName, { thing, heads: (thingHeads.get(cleanName)?.heads ?? 0) + 1 }); return; }
+      if (thing) {
+        // Counted per spelling, on purpose: merging 'THE ROBOT' and 'ROBOT' (tried, 2026-11-28) lets objects named several ways reach the threshold
+        // together and read as speakers, and the corpus ratchet (corpus/suite.test.ts) fell below its floor on all three styles. A talking prop written
+        // two ways stays read as a thing until one spelling heads speech three times (BACKLOG 3.21).
+        const entry = thingHeads.get(cleanName) ?? { heads: 0, variants: new Map<string, number>() };
+        entry.heads += 1;
+        entry.variants.set(cleanName, (entry.variants.get(cleanName) ?? 0) + 1);
+        thingHeads.set(cleanName, entry);
+        return;
+      }
       this.characterStats.set(cleanName, (this.characterStats.get(cleanName) || 0) + 1);
     });
     // The script's own evidence outweighs the prior when it has the "thing" head speech again and again (a character named
     // after an object, a talking animal in the Vehicles & animals list): it is a cue, and the reading says the two disagree.
-    for (const [name, { thing, heads }] of thingHeads) {
+    for (const [thing, { heads, variants }] of thingHeads) {
       if (heads < THRESHOLDS.suiteThingOutweighedHeads.value) continue;
-      this.outweighedThings.set(name.toUpperCase(), { category: this.thingOf.get(thing) ?? '', heads });
-      this.characterStats.set(name, heads);
+      for (const [name, count] of variants) {
+        this.outweighedThings.set(name.toUpperCase(), { category: this.thingOf.get(thing) ?? '', heads });
+        this.characterStats.set(name, count);
+      }
     }
     for (const name of this.outweighedThings.keys()) { const thing = this.thingKey(name); if (thing) this.thingOf.delete(thing); }
   }
@@ -1207,7 +1226,7 @@ export class ScriptParser {
     // A cue the pre-scan never saw (a forced Fountain `@mc`) is still a cue the reader read.
     if (decoded) for (const name of first.keys()) if (!stats.has(name) && !this.rejectedNames.has(name)) stats.set(name, this.lines.filter(l => l.type === 'character' && ((l.meta?.characterName as string | undefined) ?? this.clean(l.text)) === name).length);
     return Array.from(stats.entries())
-      .filter(([name]) => !decoded || first.has(name) || this.learnedNames.has(name))
+      .filter(([name]) => !decoded || first.has(name) || (this.learnedNames.has(name) && !this.suiteOnlyNames.has(name)))
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, lines: count, firstLineIndex: first.get(name) ?? -1 }));
   }

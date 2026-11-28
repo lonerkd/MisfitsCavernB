@@ -192,7 +192,10 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
     setSync({ scriptId, state: 'syncing', error: null });
     await syncScenes(scriptId);
   }, [scriptId, syncScenes]);
-  useEffect(() => { if (scriptId) void syncScenes(scriptId); }, [scriptId, syncScenes]);
+  // The shared scene rows are written from a reading that includes the suite's priors, so the sync waits for them (they are null until loaded and the
+  // loader never rejects: a part that failed is left out). Synced earlier, a prop the breakdown names was written as a character (the sync adds rows, it does
+  // not remove them), and the editor, which reads with the priors, disagreed with the rows the whole crew shares. A change of the priors syncs again.
+  useEffect(() => { if (scriptId && suitePriors.priors) void syncScenes(scriptId); }, [scriptId, suitePriors.priors, syncScenes]);
 
   const { scenesByMedia, mediaByScene } = useMemo(() => {
     const byMedia = new Map<string, string[]>();

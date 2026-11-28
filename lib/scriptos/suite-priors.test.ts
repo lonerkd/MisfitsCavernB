@@ -208,3 +208,18 @@ describe('what the panel is told (suiteUse)', () => {
     expect(hasSuiteUse(suiteUse(read('INT. ROOM - DAY').lines, undefined))).toBe(false);
   });
 });
+
+describe('review fixes (2026-11-28)', () => {
+  const R = (text: string, context?: ParseContext) => parseScript(text, 'screenplay', undefined, context ? { context } : undefined);
+  const C = (rows: SuiteRows) => withSuitePriors(contextFromProject([], []), suitePriorsFromRows(rows));
+
+  it('a name only the suite introduced (a bible full name, a casting shortlist) is not listed as a character of a script it never speaks in', () => {
+    const r = R(['INT. ROOM - DAY', '', 'MAYA', 'Hi.', ''].join('\n'), C({ bible: [{ id: 'a', name: 'MAYA', description: 'x', full_name: 'Maya Ortiz' }], candidates: [{ character_name: 'Zed' }] }));
+    expect(r.characters.map((c) => c.name)).toEqual(['MAYA']);
+  });
+
+  it('...but it is believed and listed once the script cues it', () => {
+    const r = R(['INT. ROOM - DAY', '', 'MAYA', 'Hi.', '', 'ZED', 'Hello.', ''].join('\n'), C({ candidates: [{ character_name: 'Zed' }] }));
+    expect(r.characters.map((c) => c.name).sort()).toEqual(['MAYA', 'ZED']);
+  });
+});

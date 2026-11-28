@@ -43,6 +43,8 @@ test.describe('The suite as priors (local Supabase)', () => {
     await picker.waitFor();
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
 
+    // The Studio has synced the shared scene rows by now, read with what the suite knows: the prop is not a character there, the cast name is.
+    await expect.poll(async () => ((await admin.from('characters').select('name').eq('project_id', projectId)).data ?? []).map((c: { name: string }) => c.name).sort(), { timeout: 30_000 }).toEqual(['MAYA']);
     await page.goto(`/editor?script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(TEXT, { timeout: 30_000 });
     await page.getByRole('button', { name: 'Script', exact: true }).click();
