@@ -3,8 +3,15 @@
 Written 2026-10-10 from BACKLOG §4 (the owner's list of 2026-10-07), checked
 against the code that day. Owner direction: **the most impressive, impactful
 parts of the suite first, however tedious.** This ranks all fifteen areas and
-scopes each into slices that ship one PR at a time. Nothing here is built yet;
-when a slice is started it moves to BACKLOG §3 with its "done when".
+scopes each into slices that ship one PR at a time. When a slice is started it
+moves to BACKLOG §3 with its "done when".
+
+**Status (2026-11-28):** this ranking was written before any of it was built, and the
+text below is the original scoping. What has shipped since is in BACKLOG §4 (each
+item's "Built" lines are the truth, not the slices below): the island's call and music
+activities (4.1), money slice 1 (4.6), characters (4.8), mood boards (4.5), world
+building (4.11), comparing versions slice 1 (4.12), casting (4.15). Still unbuilt: 4.3
+translation, most of 4.4 learning, 4.14 beyond the browser's voices, the Discord mirror (4.2).
 
 ## How it's ranked
 

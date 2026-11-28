@@ -1,5 +1,7 @@
 # Community — one page for Today, the Hub, the Lounge, crew discovery and the Cavern's front door
 
+> **Superseded (2026-11-18, [one-home](2026-11-18-one-home.md)):** there is no `/community` page. It is the home page, `/`, and `/community` only redirects there with its query string (`app/(suite)/community/page.tsx`); the nav entry is Home. Read the plan below for the reasoning, not the route.
+
 Owner, 2026-11-03: merge Today, the Hub and the Lounge into one place, titled **Community**; it also holds crew discovery and what the current Home page shows (a preview of each product that doubles as a picker, and the platform stats); and a section for the Cavern's own Spotify playlists with a player in the page. Answered at the time: one page with sections (not tabs), Spotify's embedded player beside the existing global player, and the playlists are the four already in `lib/spotify/house.ts`.
 
 ## What is there today
