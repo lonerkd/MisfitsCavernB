@@ -30,6 +30,7 @@ checklist system that takes any project type from concept to final deterministic
 - The *Go* on a "lock a cut" or "notes still open" blocker opened the Post tab on whatever view it was last on (the path itself, from the path). It now opens the Cut review (`section=review`, `StudioSection`).
 - The composite foreign key `(asset_media_id, project_id)` had no full leading-key index (`index-hygiene` caught it on a clean `db:reset`); added.
 - The phone audit (PR heads, not required) flagged `tiny 1` on `/projects/<id>` and the first `/studio` view in both orientations: the new "Earned · n/9" label under the phase rail was 10 px, under the audit's 11 px floor. Raised to 11 px.
+- Independent review (fresh agent): no security findings; `project_progress` diffed against `20261123000200`, only the intended `*_done` filters and `finish` differ. Fixed: a double click on *Set up the path* with lookalikes opened two confirms (the guard now sets `seeding` before the confirm). Recorded in BACKLOG 3.52: legacy hand-typed items still gate the milestones, the `after` rule ignores a lapsed proof, who may remove a keyed step (owner call), a racing set-up shows the raw duplicate-key message.
 - Checked by reading, not changed: `project_progress` counts a keyed step through `post_step_blockers`, so a step whose prerequisite lapses (the cut unlocked) stops counting as done.
 
 ## Verified (first pass, by the agent)

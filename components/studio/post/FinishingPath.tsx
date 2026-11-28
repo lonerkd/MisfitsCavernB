@@ -71,13 +71,14 @@ export function FinishingPath({ items, people, onNavigate }: {
   }
 
   const seed = async () => {
+    if (seeding) return;
+    setSeeding(true); // before the confirm, so a second click or a second tap cannot open a second batch
     const dupes = lookalikes(format, items.rows, missing);
     if (dupes.length > 0 && !await confirm({
       title: 'You already have some of these',
       message: `${dupes.map((d) => `“${d.trim()}”`).join(', ')} ${dupes.length === 1 ? 'is' : 'are'} typed by hand and stay as your own item${dupes.length === 1 ? '' : 's'}. The path adds its own step of the same name, which ticks only on real proof; remove yours when you no longer need it.`,
       confirmLabel: 'Set up the path',
-    })) return;
-    setSeeding(true);
+    })) { setSeeding(false); return; }
     try {
       const rows = await studio.addPostItems(project.id, missing);
       rows.forEach((r) => items.upsertLocal(r));
