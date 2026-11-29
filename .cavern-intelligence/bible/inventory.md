@@ -308,7 +308,7 @@
 
 ### `/`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `capabilities`, `channels`, `characters`, `craft_capabilities`, `crafts`, `crew_capability_overrides`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `job_applications`, `jobs`, `media`, `messages`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_crew`, `project_crew_crafts`, `project_tasks`, `projects`, `push_subscriptions`, `scene_characters`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `shoot_days`, `shots`, `timeline_items`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `capabilities`, `channels`, `characters`, `craft_capabilities`, `crafts`, `crew_capability_overrides`, `expenses`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `job_applications`, `jobs`, `media`, `messages`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_crew`, `project_crew_crafts`, `project_tasks`, `projects`, `push_subscriptions`, `scene_characters`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `shoot_days`, `shots`, `timeline_items`
 - **Functions:** `edit_message`, `get_my_account`, `get_my_portfolio_page`, `get_my_ui_prefs`, `get_platform_stats`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `lounge_unread`, `mark_lounge_read`, `my_capabilities`, `my_crew_invitations`, `pin_message`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `search_lounge`, `set_my_ui_prefs`, `toggle_message_reaction`
 - **Realtime:** `chan`, `notif`, `project`, `projects:list`
 
@@ -472,7 +472,7 @@
 | `deliverables` | `/editor`, `/studio` |
 | `discord_integrations` | `/lounge`, `/projects/[id]`, `/projects`, `/studio`, `/welcome`, `/api/discord/notify` |
 | `entities` | `/editor`, `/projects/[id]`, `/studio` |
-| `expenses` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/editor`, `/soundtrack`, `/studio` |
+| `expenses` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/editor`, `/`, `/soundtrack`, `/studio` |
 | `guide_progress` | `/projects/[id]` |
 | `hidden_messages` | **no route** (server-side, triggers or functions only) |
 | `hub_incident_updates` | `/admin/hub`, `/hub/[id]`, `/` |
