@@ -166,12 +166,25 @@ const FRIENDLY: Record<string, string> = {
 const NOT_MIGRATED = new Set(['42P01', '42703', 'PGRST204', 'PGRST205']);
 export const NOT_MIGRATED_MESSAGE = 'This part of the suite needs a database update that has not been applied yet. Ask the owner to apply it.';
 
+/**
+ * Tables whose inserts row-level security decides with one capability alone, so a refused one can name it. Names are the
+ * catalogue's (public.capabilities). A table gated by more than that (a role AND a capability) stays out: naming one would mislead.
+ */
+const NEEDED_PERMISSION: Record<string, string> = {
+  budget_items: 'Edit the budget',
+  expenses: 'Edit the budget',
+  vendors: 'Edit the budget',
+  project_documents: 'Edit paperwork',
+};
+
 /** The words to show for a failed call. */
 export function describeFailure(error: { message: string; code?: string } | null, fallback: string): string {
   const code = error?.code;
   const raw = error?.message || '';
   if ((code && NOT_MIGRATED.has(code)) || /schema cache/i.test(raw)) return NOT_MIGRATED_MESSAGE;
   const internal = /violates|constraint|relation "|syntax|column "/i.test(raw);
+  const refused = code === '42501' ? /row-level security policy for table "(\w+)"/.exec(raw)?.[1] : undefined;
+  if (refused && Object.prototype.hasOwnProperty.call(NEEDED_PERMISSION, refused)) return `You don’t have permission to do that. It needs “${NEEDED_PERMISSION[refused]}”: ask the project’s owner.`;
   return (code && FRIENDLY[code]) || (code === '42501' && internal ? 'You don’t have permission to do that.' : null) || (internal ? fallback : raw) || fallback;
 }
 

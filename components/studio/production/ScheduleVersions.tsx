@@ -127,7 +127,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
               <button type="submit" className={cx(s.btn, s.small)} disabled={busy || !label.trim()}><Save size={11} aria-hidden /> Save a version</button>
             </form>
           ) : (
-            <p className={b.hint}>Only the project owner saves and restores versions.</p>
+            <p className={b.hint}>Saving and restoring versions is for the owner, and for leads and contributors on a project that is not private.</p>
           )}
           {versions === null && <p className={b.hint}>Loading…</p>}
           {versions && versions.length === 0 && <p className={b.hint}>No versions yet. Save one before you try a different order.</p>}
