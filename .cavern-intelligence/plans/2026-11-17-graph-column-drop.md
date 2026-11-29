@@ -1,5 +1,9 @@
 # Dropping the film graph's old text columns: the plan (2026-11-17, for the owner's decision)
 
+> **Status (2026-11-28): `scenes.cast_list` is dropped** (migration `20261117200000_drop_scenes_cast_list.sql`; the code no longer
+> reads or writes it; the linking moved into `sync_script_scenes`). The other four columns stay, as the verdicts below say. **Left, an
+> owner step:** drop the backup table `internal.cast_list_backup` about 2026-12-17 (destructive: RULES 7). The text below is the plan as written.
+
 BACKLOG 3.18 (e), step 5 of [2026-10-27-graph-cutover-audit.md](2026-10-27-graph-cutover-audit.md). Dropping a column destroys data
 and cannot be rolled back by a deploy, so nothing here is applied until the owner says yes (RULES 7). This note measures what each
 column still is, so the owner decides on facts.
