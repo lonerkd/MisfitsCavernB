@@ -87,6 +87,8 @@ test.describe('View as a role (local Supabase)', () => {
     await page.getByRole('button', { name: 'Back to me' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Previewing as' })).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'Your tools' })).toHaveCount(0);
-    await expect(page.locator('#money-spend')).toBeVisible();
+    // Money lives in the Studio: back there as myself, the spend section is mine again.
+    await openMoney();
+    await expect(page.locator('#money-spend')).toBeVisible({ timeout: 30_000 });
   });
 });
