@@ -8,6 +8,7 @@
 
 import { supabase } from '@/lib/supabase/client';
 import type { ParseContext } from '@/lib/scriptos/parser';
+import type { SuiteRows } from '@/lib/scriptos/suite-priors';
 import { studio } from './index';
 import { readingContextLoads as loads, forgetReadingContext } from './reading-cache';
 
@@ -22,7 +23,7 @@ export async function fetchLatestRevisionSnapshot(scriptId: string): Promise<str
   return data[0].snapshot ?? null;
 }
 
-async function load(scriptId: string): Promise<ParseContext> {
+async function load(scriptId: string): Promise<{ context: ParseContext; partial: boolean }> {
   const { data: script, error } = await supabase.from('scripts').select('project_id, format').eq('id', scriptId).single();
   if (error || !script?.project_id) throw new Error('script not readable'); // loadReadingContext reads with no context and does not remember it
   const projectId = script.project_id;
@@ -33,13 +34,13 @@ async function load(scriptId: string): Promise<ParseContext> {
     studio.listLineOverrides(scriptId).catch(() => []),
     studio.listLocations(projectId).catch(() => []),
     fetchLatestRevisionSnapshot(scriptId).catch(() => null),
-    Promise.resolve().then(() => studio.listSuitePriorRows(projectId, scriptId)).catch(() => ({})),
+    Promise.resolve().then(() => studio.listSuitePriorRows(projectId, scriptId)).catch((): SuiteRows & { failed: string[] } => ({ failed: ['suite'] })),
   ]);
   // The parser is large: pulled in when a context is first built, not with the page.
   const [{ contextFromProject }, { withPreviousDraft }, { suitePriorsFromRows, withSuitePriors }] = await Promise.all([import('@/lib/scriptos/context'), import('@/lib/scriptos/reading-context'), import('@/lib/scriptos/suite-priors')]);
   // The suite's priors (the bible, the breakdown, casting) under the person's verdicts, as the editor and the Studio read with.
   const base = withSuitePriors(contextFromProject(castings, corrections, undefined, overrides, places.map((p) => ({ name: p.name }))), suitePriorsFromRows(suiteRows));
-  return withPreviousDraft(base, snapshot, script.format ?? null);
+  return { context: withPreviousDraft(base, snapshot, script.format ?? null), partial: suiteRows.failed.length > 0 };
 }
 
 /** What a reader needs to read this script as the editor does. Never rejects: a failed load reads with no context, as before. */
@@ -47,7 +48,12 @@ export function loadReadingContext(scriptId: string): Promise<ParseContext> {
   const hit = loads.get(scriptId);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.promise;
   // A failed load reads with no context this once, but is not remembered: the next surface to ask tries again.
-  const promise = load(scriptId).catch(() => { loads.delete(scriptId); return {} as ParseContext; });
+  // The same for a context built from only part of the suite's rows: this caller gets it, the next one reads again.
+  const forget = () => { if (loads.get(scriptId)?.promise === promise) loads.delete(scriptId); };
+  const promise: Promise<ParseContext> = load(scriptId).then(
+    ({ context, partial }) => { if (partial) forget(); return context; },
+    () => { forget(); return {} as ParseContext; },
+  );
   loads.set(scriptId, { at: Date.now(), promise });
   return promise;
 }

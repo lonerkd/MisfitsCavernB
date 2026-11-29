@@ -77,6 +77,11 @@ describe('ScriptKnowledgePanel: what the project told the reader', () => {
     expect(s.textContent).toMatch(/NARRATOR: the project has it tagged as cast in the breakdown, but a person said it is not a character, and that stands/);
   });
 
+  it('shows nothing for an empty script just because it has a format', () => {
+    const { container } = render(<ScriptKnowledgePanel knowledge={k} suite={suiteUse([], undefined)} format="screenplay" />);
+    expect(container.textContent).toBe('');
+  });
+
   it('settles a held-back name for the whole project, and says so', async () => {
     setReadingCorrection.mockResolvedValue({ id: 'c1', name: 'BRIEFCASE', kind: 'character' });
     const corrected = vi.fn();

@@ -196,6 +196,9 @@ export default function EditorPage() {
   // What the rest of the suite knows (the bible a person wrote, the breakdown's cast and things, the roles being cast): priors for
   // the reader, under a person's own verdicts (lib/scriptos/suite-priors.ts). The Studio's sync reads with the same.
   const suitePriors = useSuitePriors(currentScript?.project_id ?? null, currentScript?.id ?? null);
+  useEffect(() => {
+    if (suitePriors.failed) toast(`Could not load part of what the project knows (${suitePriors.failed}), so the script may be read without it`, 'error');
+  }, [suitePriors.failed, toast]);
   // The previous draft: the script's latest locked revision. It is read once for this context and kept (reading-context.ts), so a
   // keystroke re-reads only the text being typed; a line the earlier draft read with confidence is likelier read that way again.
   const [revisions, setRevisions] = useState<Revision[]>([]);

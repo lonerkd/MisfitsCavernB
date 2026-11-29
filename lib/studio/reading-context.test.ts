@@ -26,6 +26,7 @@ vi.mock('./index', () => ({
     listSuitePriorRows: vi.fn(async () => ({ elements: [{ name: 'Briefcase', category_key: 'props', category_label: 'Props' }], bible: [{ name: 'LEO', notes: 'The brother.' }], failed: [] })),
   },
 }));
+import { studio } from './index';
 import { forgetReadingContext, loadReadingContext } from './reading-context';
 
 beforeEach(() => { calls.length = 0; forgetReadingContext(); revisionRows = [{ snapshot: 'INT. KITCHEN - DAY\n\nMAYA\nWe should go.\n\nShe waits by the door.\n' }]; scriptRow = { project_id: 'p1', format: 'screenplay' }; });
@@ -83,5 +84,12 @@ describe('loadReadingContext: the context the editor reads with, for the surface
     expect(ctx.characters).toEqual(['MAYA', 'LEO']); // the cast, then the bible entry a person wrote
     expect(ctx.suite?.things).toEqual([{ name: 'BRIEFCASE', category: 'Props' }]);
     expect(ctx.suite?.people.map((p) => `${p.name}:${p.source}`)).toEqual(['LEO:bible', 'MAYA:cast']);
+  });
+
+  it('does not remember a context built from part of the suite’s rows', async () => {
+    vi.mocked(studio.listSuitePriorRows).mockResolvedValueOnce({ failed: ['breakdown'] });
+    const first = await loadReadingContext('s1');
+    expect(first.suite?.things ?? []).toEqual([]);
+    expect((await loadReadingContext('s1')).suite?.things).toHaveLength(1);
   });
 });

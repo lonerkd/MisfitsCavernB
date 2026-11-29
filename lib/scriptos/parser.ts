@@ -234,6 +234,8 @@ export class ScriptParser {
   private priorAt: Array<PriorType | undefined> = [];
   /** The project's known places, as comparable keys. */
   private placeKeys: Set<string> = new Set();
+  /** True when no blank line separates anything in the text (worked out when first asked). */
+  private blankFree?: boolean;
   /** For each name the suite vouches for (suite-priors.ts), the sources as an explanation says them. */
   private personSources: Map<string, string[]> = new Map();
   // Names only the suite introduced (a bible full name, a breakdown cast element, a casting role): believed when cued, but not listed as this script's characters when they never speak in it.
@@ -418,7 +420,7 @@ export class ScriptParser {
         const decided = decoded?.states[i];
         if (decided) {
           this.applyDecision(analysis, decided, decoded!.confidence[i], trim, decoded!.alternatives[i]);
-          this.explainFromContext(analysis, this.priorAt[i], trim);
+          this.explainFromContext(analysis, this.priorAt[i], trim, i);
         }
       }
 
@@ -887,7 +889,7 @@ export class ScriptParser {
    * the previous draft's reading of the same line, and a known place. Places only move the confidence and offer
    * "scene heading" as the other reading; they never change a label, so they never change where scenes begin.
    */
-  private explainFromContext(analysis: { type: LineType; confidence: number; reasoning: string[]; meta?: Record<string, unknown> }, prior: PriorType | undefined, trim: string): void {
+  private explainFromContext(analysis: { type: LineType; confidence: number; reasoning: string[]; meta?: Record<string, unknown> }, prior: PriorType | undefined, trim: string, index: number): void {
     if (prior && prior !== 'slug') {
       if (prior === analysis.type) {
         // A line the earlier draft was sure of (or a person settled) and this reading agrees with is not a doubt, but a cue
@@ -900,7 +902,7 @@ export class ScriptParser {
         analysis.meta = { ...analysis.meta, previousDraftRead: prior };
       }
     }
-    this.explainFromSuite(analysis, trim);
+    this.explainFromSuite(analysis, trim, index);
     if (!this.placeKeys.size) return;
     if (analysis.type === 'slug') {
       const place = this.knownPlaceOf(this.stripScenePrefix(trim));
@@ -924,7 +926,7 @@ export class ScriptParser {
    * them for the panel): a cue whose name the project knows says where from; a line that is only a thing's name and is not
    * read as a cue says the production named it; a thing the script makes speak anyway is capped, so the review asks.
    */
-  private explainFromSuite(analysis: { type: LineType; confidence: number; reasoning: string[]; meta?: Record<string, unknown> }, trim: string): void {
+  private explainFromSuite(analysis: { type: LineType; confidence: number; reasoning: string[]; meta?: Record<string, unknown> }, trim: string, index: number): void {
     if (!this.personSources.size && !this.thingOf.size && !this.outweighedThings.size) return;
     const namePart = trim.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*\^\s*$/, '').trim();
     const note = (n: LineSuiteNote) => { analysis.meta = { ...analysis.meta, suite: n }; };
@@ -951,9 +953,21 @@ export class ScriptParser {
     }
     const key = this.thingKey(namePart);
     const category = key === null ? undefined : this.thingOf.get(key);
-    if (key === null || category === undefined || !this.isCaps(namePart) || /[.!?…]$/.test(namePart)) return;
+    if (key === null || category === undefined || !this.isCaps(namePart) || /[.!?…]$/.test(namePart) || !this.isCueShaped(index)) return;
     analysis.reasoning = [...analysis.reasoning, `The breakdown lists ${key} as ${category}: not read as a speaker`];
     note({ name: key, effect: 'against', said: [category] });
+  }
+
+  /**
+   * Could this line have been a cue at all: a line of speech directly under it, and a blank line (or the start) above it. A script
+   * with no blank lines has only the first to go by. A shouted line in a speech or on its own is not one, so nothing was held back.
+   */
+  private isCueShaped(index: number): boolean {
+    const next = (this.rawLines[index + 1] || '').trim();
+    if (!next || !(next.startsWith('(') || !this.isCaps(next))) return false;
+    if (index === 0 || !this.rawLines[index - 1].trim()) return true;
+    this.blankFree ??= !/\n[^\S\n]*\n/.test(this.rawLines.join('\n').trim());
+    return this.blankFree;
   }
 
   /** The known place a heading body (or a bare "PLACE - TIME" line) is set in, or null. */

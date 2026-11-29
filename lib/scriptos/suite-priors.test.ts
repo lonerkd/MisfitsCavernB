@@ -223,3 +223,32 @@ describe('review fixes (2026-11-28)', () => {
     expect(r.characters.map((c) => c.name).sort()).toEqual(['MAYA', 'ZED']);
   });
 });
+
+describe('the held-back note is only for a line that could have been a cue', () => {
+  const priors = suitePriorsFromRows({ elements: [{ name: 'Briefcase', category_key: 'props', category_label: 'Props' }] });
+  const held = (text: string) => {
+    const context = withSuitePriors({}, priors);
+    return suiteUse(parseScript(text, 'screenplay', undefined, { context }).lines, context.suite).heldBack;
+  };
+  it('says nothing about a shouted line with nothing under it, or one inside a block', () => {
+    expect(held('INT. ROOM - DAY\n\nShe opens it.\n\nTHE BRIEFCASE\n\nIt is empty.\n')).toEqual([]);
+    expect(held('INT. ROOM - DAY\n\nShe points at it and reads the label.\nTHE BRIEFCASE\nShe leaves.\n')).toEqual([]);
+  });
+  it('still says it for a cue-shaped line', () => {
+    expect(held('INT. ROOM - DAY\n\nTHE BRIEFCASE\nIt sits open.\n')).toHaveLength(1);
+  });
+});
+
+describe('a rejected name and its other spellings', () => {
+  it('rejecting the cue name also rejects its full name wherever the suite has it, not the other way round', () => {
+    const priors = suitePriorsFromRows({
+      bible: [{ name: 'LEO', full_name: 'Leo Vance' }],
+      elements: [{ name: 'Leo Vance', category_key: 'cast', category_label: 'Cast' }],
+      candidates: [{ character_name: 'LEO VANCE (V.O.)' }],
+    });
+    const out = withSuitePriors({ rejectedNames: ['LEO'] }, priors);
+    expect(out.characters).toEqual([]);
+    expect(out.suite?.people).toEqual([]);
+    expect(withSuitePriors({ rejectedNames: ['LEO VANCE'] }, priors).characters).toEqual(['LEO']);
+  });
+});

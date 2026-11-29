@@ -4,6 +4,7 @@
 // and links, loaded once and kept live, shared by every tab. Replaces the old
 // 90-field untyped context.
 
+import { useToast } from '@/components/ui/Toast';
 import { setUndoContext } from '@/lib/os/undo';
 import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -156,6 +157,10 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
   // The suite's priors (the bible a person wrote, the breakdown's cast and things, the roles being cast): project data every member
   // reads the same way, so the scene index stays one reading (lib/scriptos/suite-priors.ts).
   const suitePriors = useSuitePriors(projectId, scriptId);
+  const { toast } = useToast();
+  useEffect(() => {
+    if (suitePriors.failed) toast(`Could not load part of what the project knows (${suitePriors.failed}), so the script may be read without it`, 'error');
+  }, [suitePriors.failed, toast]);
   // The shared scene index is built from PROJECT data only (the cast, the "not a character" list, the places, the forced line
   // types). A writer's private reading memory shapes what THEY see in the editor; it must never decide rows the whole crew shares,
   // or two people with different memories would keep overwriting each other's scenes.

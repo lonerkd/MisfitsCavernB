@@ -107,7 +107,9 @@ export function ScriptKnowledgePanel({ knowledge: k, previousDraft, suite, proje
   format?: string | null;
 }) {
   const earlier = previousDraft && previousDraft.same + previousDraft.differs > 0 ? previousDraft : null;
-  const fromProject = !!format || (!!suite && hasSuiteUse(suite));
+  // The format alone says nothing about a script with nothing read in it (an empty one): it only joins a panel that has something to show.
+  const hasRead = hasKnowledge(k) || k.places.length > 0 || !!earlier;
+  const fromProject = (!!format && hasRead) || (!!suite && hasSuiteUse(suite));
   if (!hasKnowledge(k) && k.places.length === 0 && !earlier && !fromProject) return null;
   const places = k.places.slice(0, 8);
   return (
