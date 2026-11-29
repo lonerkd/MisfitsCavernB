@@ -43,7 +43,7 @@ export const TOOLKITS: Record<string, Toolkit> = {
   'Line producer': T(['money', 'po', 'schedule', 'readiness', 'paperwork', 'risk', 'dood', 'breakdown', 'locations']),
   'Production manager': T(['schedule', 'readiness', 'money', 'po', 'paperwork', 'permit', 'transport', 'crew', 'breakdown', 'locations']),
   'Production coordinator': T(['schedule', 'paperwork', 'crew', 'comms', 'transport', 'catering', 'permit', 'locations'], ['Call-sheet acknowledgements are recorded and shown, but the coordinator flow has not been run on a real production (R9)']),
-  'Production accountant': T(['money', 'po', 'paperwork', 'claims'], ['No invoices, cash-flow or Excel / Movie Magic Budgeting export (wishlist 4.6)']),
+  'Production accountant': T(['money', 'po', 'paperwork', 'claims'], ['No invoices, and nothing reads or writes Movie Magic Budgeting files (the Excel budget and the cash flow are in Money; wishlist 4.6)']),
   'Production assistant': T(['onset', 'schedule', 'transport', 'catering', 'comms']),
   'Location manager': T(['locations', 'scout', 'permit', 'paperwork', 'weather', 'transport', 'safety'], ['A location packet (photos, contact, permit, parking) is not one shareable page, and an address is not hidden from roles that should not see it (R16)']),
   'Casting director': T(['crew', 'cast', 'rehearsal', 'extras', 'paperwork'], ['No intake for submissions the way Backstage / Casting Networks work: a casting call posts as a job (R15)']),

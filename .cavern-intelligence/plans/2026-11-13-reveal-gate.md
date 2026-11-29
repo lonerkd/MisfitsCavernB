@@ -20,12 +20,12 @@
 | Filmmakers | built end to end | owner use, real iPhone |
 | Commercial ad writers | built (3.32) | branded PDF, past-version export, non-Latin PDF font |
 | Podcast / documentary | partial (`podcast`, `doc-outline` formats) | no audio-first tools |
-| YouTubers | **no native format** | the registry (`lib/formats/script-formats.ts`) has 7: screenplay, teleplay, stage-play, treatment, podcast, doc-outline, copy |
-| Blog writers | none | no format |
+| YouTubers | built (`video-script`, 2026-11-15) | the registry (`lib/formats/script-formats.ts`) has 10: screenplay, teleplay, stage-play, treatment, podcast, doc-outline, copy, video-script, prose, game-script |
+| Blog writers | built (`prose`, 2026-11-15: Article / Blog / Newsletter) | no export to a blog platform |
 | Spotify | real, needs Premium, fakes only in tests | a real Premium pass |
 | Discord | own Lounge chat and voice (cap 8) | SFU (3.24); Discord integration (4.2) blocked |
 | Pinterest / Drive-style docs and sheets | absent | not scoped |
 
 ## Decisions still the owner's
 
-Which audiences must be in the reveal (YouTube and blog formats are new work, M each); the date or the trigger; who the 3-5 testers are.
+Which audiences must be in the reveal (the YouTube and blog formats exist since 2026-11-15, so no format work is left for them); the date or the trigger; who the 3-5 testers are.

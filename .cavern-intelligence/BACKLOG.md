@@ -98,6 +98,9 @@ Paper became the default theme and every screen was walked in it (2026-11-03: al
 ### 3.55 Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
 Eight read-only reviewers read every code merge since 1 November (docs excluded); the lead verified each finding in the code before acting. _(full text: `backlog-detail.md`, 3.55)_
 
+### 3.56 The plan-versus-code audit of 2026-11-28: what the plans say is open and the code confirms — M (cheap read-only agents; found by reading the code, not by running it)
+Six read-only agents compared all 30 plans in `plans/` and the wishlist and upgrade items against the code. _(full text: `backlog-detail.md`, 3.56)_
+
 ### 3.39 The 2026-11-07 audit: fix what it found, in order — M/L (owner request, 2026-11-07)
 The owner asked for a review of everything built 3–7 November for poor execution and fakes (much was done through a weaker model). _(full text: `backlog-detail.md`, 3.39)_
 

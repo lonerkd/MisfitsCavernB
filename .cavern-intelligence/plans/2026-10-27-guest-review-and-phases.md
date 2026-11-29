@@ -1,6 +1,6 @@
 # Guest review, lifecycle and phases — spec (slice D of the link layer)
 
-Status: **approved by the owner 2026-10-27 (recommendations accepted); D1 built behind flag `guest_review`** (migration `20261030000000`; D1 covers project **scripts** — the text work; media versions follow). Order inside D: **D1 → D3 → D2**. Parent: [plans/2026-10-27-link-layer-and-card.md](2026-10-27-link-layer-and-card.md)
+Status: **approved by the owner 2026-10-27 (recommendations accepted); D1 built behind flag `guest_review` (the flag has since been removed from `lib/flags.ts`, as ADR 0007 asks once a feature is on: the feature is live)** (migration `20261030000000`; D1 covers project **scripts** — the text work; media versions follow). Order inside D: **D1 → D3 → D2**. Parent: [plans/2026-10-27-link-layer-and-card.md](2026-10-27-link-layer-and-card.md)
 (slice D; the owner ordered A → D → B → C). Decided there: layers are team /
 investors-and-guests / public; phases are format templates (film and series
 first, then advertising and copy, then games, music and books); owner or

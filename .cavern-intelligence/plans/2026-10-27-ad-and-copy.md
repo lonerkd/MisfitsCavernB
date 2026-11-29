@@ -1,6 +1,6 @@
 # Plan — advertising and copywriting (BACKLOG 3.32 b–e)
 
-Status: **C1–C3 built 2026-10-27 and C4 (export) built 2026-11-01, all behind `ad_copywriting`.**
+Status: **C1–C3 built 2026-10-27 and C4 (export) built 2026-11-01, all behind `ad_copywriting` (the flag has since been removed from `lib/flags.ts`, as ADR 0007 asks once a feature is on: the feature is live).**
 Parent: [guest-review-and-phases](2026-10-27-guest-review-and-phases.md). Done
 already: the `Advertising` and `Copywriting` formats and client-approval gates
 (`20261031000600`); the client review link and numbered versions (D1).
