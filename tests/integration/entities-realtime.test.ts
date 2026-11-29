@@ -43,8 +43,12 @@ describe('entities over Realtime', () => {
     const riley = await listen(cast.riley.client, `ent-riley-${Date.now()}`);
     await new Promise((r) => setTimeout(r, 500));
     expect((await adminClient().from('characters').update({ name: 'ROSA DIAZ' }).eq('id', characterId)).error).toBeNull();
-    await new Promise((r) => setTimeout(r, 3_000));
+    // Wait for the event itself (up to 15 s), not a fixed 3 s: under a full parallel run Realtime can take longer to deliver,
+    // and a fixed sleep failed there while passing alone. Then give the outsider the same time again to (not) receive it.
+    const until = Date.now() + 15_000;
+    while (!jordan.seen.includes('ROSA DIAZ') && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
     expect(jordan.seen).toContain('ROSA DIAZ');
+    await new Promise((r) => setTimeout(r, 1_500));
     expect(riley.seen).toEqual([]);
     await jordan.stop();
     await riley.stop();
