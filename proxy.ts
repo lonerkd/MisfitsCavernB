@@ -8,6 +8,15 @@ function flagOff(request: NextRequest, path: string) {
   return NextResponse.rewrite(new URL('/__flag-off', request.url), { status: 404 });
 }
 
+/** Old address → the part of the home page it is now. */
+const OLD_HOME_ADDRESSES: Record<string, string> = { '/community': '', '/today': '', '/hub': 'updates' };
+
+/** A redirect must still carry any session cookies the auth check just refreshed, or the person is signed out. */
+function keepCookies(from: NextResponse, to: NextResponse) {
+  from.cookies.getAll().forEach((c) => to.cookies.set(c));
+  return to;
+}
+
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
@@ -106,8 +115,19 @@ export async function proxy(request: NextRequest) {
     const admin = !!account?.[0]?.is_admin;
     if (flagNeedsAdmin && !admin) return flagOff(request, path);
     if (isAdminPath && !admin) {
-      return NextResponse.redirect(new URL('/community', request.url));
+      return keepCookies(response, NextResponse.redirect(new URL('/', request.url)));
     }
+  }
+
+  // The old addresses of the home page answer with a real redirect, here. Their pages also redirect, but the app streams
+  // (app/loading.tsx), so a redirect() there reaches the browser as a second full page load that interrupts whatever
+  // the person (or a spec) did next.
+  const home = OLD_HOME_ADDRESSES[path];
+  if (home !== undefined) {
+    const to = new URL('/', request.url);
+    to.search = request.nextUrl.search; // the phone's share sheet arrives with ?title=&text=&url=
+    to.hash = home;
+    return keepCookies(response, NextResponse.redirect(to));
   }
 
   return response;
