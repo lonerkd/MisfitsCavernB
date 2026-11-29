@@ -31,9 +31,9 @@ Each role: canonical job, benchmark, status, pass evidence, automatic fail.
 |---|---|---|---|---|
 | R1 | Screenwriter | Final Draft, WriterDuet, Arc Studio, Highland | Partial | rebuilds the script elsewhere; export loses revision or scene meaning; co-writing corrupts work; cannot tell which draft production uses |
 | R2 | Writer-director | Final Draft + Pinterest/Milanote + Drive + StudioBinder + Frame.io | Partial | keeps a shadow system because intent does not carry into execution |
-| R3 | YouTube creator | Docs/Notion + Frame.io + Drive + Milanote + YouTube Studio | **Missing native format** (registry has 7) | structure lives in Docs; editor cannot tell what to build |
+| R3 | YouTube creator | Docs/Notion + Frame.io + Drive + Milanote + YouTube Studio | **Format built** (`video-script`, 2026-11-15; the registry has 10) | no channel-specific tools (thumbnails, chapters) yet |
 | R4 | Commercial copy team | Docs/Slides + Frame.io + email approvals | Built core (3.32), partial delivery | approval happens by email; cannot prove the approved version |
-| R5 | Blog / prose writer | Docs, Notion, WordPress, Substack, Scrivener | **Missing** | prose forced through script grammar; weaker than Docs; export rebuilt by hand |
+| R5 | Blog / prose writer | Docs, Notion, WordPress, Substack, Scrivener | **Format built** (`prose`, 2026-11-15) | no export to a blog platform; weaker than Docs for long edits |
 | R6 | Podcast creator | Descript/Riverside records + Docs + Drive | Partial | format is a screenplay variant; release metadata retyped |
 | R7 | Documentary creator | Notion/Drive + StudioBinder + transcription + Frame.io | Partial | research and rights live in a spreadsheet |
 | R8 | Producer | StudioBinder, Yamdu, Celtx, Movie Magic | Partial | trusts a spreadsheet over Cavern for live schedule or budget |
@@ -66,7 +66,7 @@ At least 3 independent practitioners per Tier 1 role, 2 per Tier 2, 3 per Tier 3
 
 ## Verdict at baseline: not passed, not scoreable as a percentage
 
-Blockers: e2e not proven (see below); stranger and account trust items; the film graph unfinished; no YouTube or blog format; script supervision, casting and locations unverified; the persistent home unproven; phone, offline and print evidence incomplete; moderation, legal, entitlements and operations incomplete; no role has run the practitioner protocol.
+Blockers: e2e not proven (see below); stranger and account trust items; the film graph unfinished; script supervision, casting and locations unverified; the persistent home unproven; phone, offline and print evidence incomplete; moderation, legal, entitlements and operations incomplete; no role has run the practitioner protocol.
 
 **Checked 2026-11-13 against the repository:** the scheduled e2e workflow has failed on every scheduled run from 2026-11-02 to 2026-11-13 (12 nights, more than the nine the map recorded). That is the first F1 item.
 

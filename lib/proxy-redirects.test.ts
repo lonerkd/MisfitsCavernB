@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+// The proxy's redirects: the sign-in gate, non-admins sent home, and the old addresses of the home page answered here in one step.
+const state = vi.hoisted(() => ({ user: null as null | { id: string }, admin: false, refresh: false }));
+vi.mock('@supabase/ssr', () => ({
+  createServerClient: (_u: string, _k: string, opts: { cookies: { setAll: (c: { name: string; value: string; options: object }[]) => void } }) => ({
+    auth: {
+      getUser: async () => {
+        if (state.refresh) opts.cookies.setAll([{ name: 'sb-token', value: 'fresh', options: {} }]);
+        return { data: { user: state.user } };
+      },
+    },
+    rpc: async () => ({ data: [{ is_admin: state.admin }] }),
+  }),
+}));
+
+import { proxy } from '../proxy';
+
+const go = (path: string) => proxy(new NextRequest(`http://app.test${path}`));
+const target = (r: Response) => r.headers.get('location')?.replace('http://app.test', '') ?? null;
+
+beforeEach(() => {
+  state.user = { id: 'u1' }; state.admin = false; state.refresh = false;
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://supabase.test');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+});
+
+describe('proxy redirects', () => {
+  it('sends the old home addresses home in one step', async () => {
+    expect(target(await go('/community'))).toBe('/');
+    expect(target(await go('/today'))).toBe('/');
+    expect(target(await go('/hub'))).toBe('/#updates');
+  });
+
+  it('keeps the query the share sheet arrives with', async () => {
+    expect(target(await go('/today?text=hello'))).toBe('/?text=hello');
+    expect(target(await go('/hub?x=1'))).toBe('/?x=1#updates');
+  });
+
+  it('leaves hub posts and help where they are', async () => {
+    expect(target(await go('/hub/help'))).toBeNull();
+    expect(target(await go('/hub/abc'))).toBeNull();
+  });
+
+  it('still asks a signed-out visitor to sign in first', async () => {
+    state.user = null;
+    expect(target(await go('/community'))).toBe('/auth?redirect=%2Fcommunity');
+    expect(target(await go('/studio'))).toBe('/auth?redirect=%2Fstudio');
+  });
+
+  it('sends a member who opens an admin screen straight home, and lets an admin in', async () => {
+    expect(target(await go('/admin/users'))).toBe('/');
+    state.admin = true;
+    expect(target(await go('/admin/users'))).toBeNull();
+  });
+
+  it('a redirect carries the session cookie the auth check just refreshed', async () => {
+    state.refresh = true;
+    const res = await go('/community');
+    expect(res.cookies.get('sb-token')?.value).toBe('fresh');
+  });
+});

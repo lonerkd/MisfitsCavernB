@@ -26,7 +26,7 @@ Built 2026-11-09 (slice 1): **Two panes** on the project page opens the project 
 
 **Left, in order:**
 1. A shared tool header and next-step component, then the Studio's 36 views and the production tools moved onto it, one group at a time (M each; start with the ones people open most: Scenes, Breakdown, Schedule, Money, Library).
-2. The split opens by itself where it earns it: a project opened on a wide screen (>= 1280 px) offers the pair once and remembers the choice per project (a device preference); narrow screens keep one page.
+2. The split opens by itself where it earns it: a project opened on a wide screen (>= 1280 px) offers the pair once and remembers the choice per project (a device preference); narrow screens keep one page. **(Built, slice 2: `lib/split/offer.ts`.)**
 3. A project-aware pair picker in the split bar (the project's own tools, not a global list) and the pair remembered per project.
 4. The editor and Studio sharing the scene card (BACKLOG 3.42 step 5) so a pane never repeats the other.
 5. A browser spec: open Two panes, click a tile, the other pane navigates; in both orientations on a phone (the phone keeps one pane and a switcher).
