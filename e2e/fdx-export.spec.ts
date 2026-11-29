@@ -26,7 +26,7 @@ test.describe('Final Draft export (local Supabase)', () => {
     await page.getByRole('button', { name: /^Export/ }).click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('menu', { name: 'Export' }).getByRole('button', { name: /\.FDX/ }).click(),
+      page.getByRole('menu', { name: 'Export' }).getByRole('button', { name: /\.fdx/i }).click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/\.fdx$/);
     const xml = readFileSync((await download.path())!, 'utf8');

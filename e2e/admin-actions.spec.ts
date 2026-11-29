@@ -141,7 +141,7 @@ test.describe.serial('Admin actions (local Supabase)', () => {
     const memPage = await memCtx.newPage();
     await signIn(memPage, member);
     await memPage.goto('/community');
-    await expect(memPage.getByRole('heading', { name: /community|your day/i }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(memPage.getByRole('heading', { name: "What's new", exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(memPage.getByText(TITLE)).toHaveCount(0);
 
     await bossPage.getByRole('button', { name: 'Publish now' }).click();

@@ -113,7 +113,10 @@ test.describe('Guides (local Supabase)', () => {
     const guide = page.locator('#guide');
     await expect(guide.getByText('Your guide · On the crew')).toBeVisible({ timeout: 30_000 });
     await expect(guide.getByRole('list', { name: 'This week' }).getByRole('checkbox', { name: /^Know your scenes/ })).toBeVisible();
-    await expect(guide.getByRole('checkbox', { name: /^Learn your lines/, includeHidden: true })).toHaveCount(1);
+    // A phase's steps are rendered once it is opened.
+    const pre = guide.getByRole('button', { name: /Pre-Production/ });
+    if ((await pre.getAttribute('aria-expanded')) !== 'true') await pre.click();
+    await expect(guide.getByRole('checkbox', { name: /^Learn your lines/, includeHidden: true }).first()).toBeAttached();
     await expect(guide.getByRole('checkbox', { name: /^Walk the shot list/ })).toHaveCount(0);
     // Nothing of the owner's guide leaks across.
     await expect(guide.getByRole('checkbox', { name: /^Answer the brief/ })).toHaveCount(0);

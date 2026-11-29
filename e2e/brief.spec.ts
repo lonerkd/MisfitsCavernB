@@ -42,13 +42,13 @@ test.describe('Project brief (local Supabase)', () => {
     await signInAs(page, { email: email, password: PASSWORD });
 
     await page.goto(`/projects/${projectId}`);
-    const brief = page.getByRole('region', { name: /What are you making|Horror/ });
+    const brief = page.getByRole('region', { name: 'Project brief' });
     await expect(brief).toBeVisible({ timeout: 20_000 });
 
     // Development: genre and a target length.
     await brief.getByRole('tab', { name: /^Development/ }).click();
     await brief.getByRole('group', { name: 'Genre' }).getByRole('button', { name: 'Horror' }).click();
-    await expect(brief.getByRole('heading', { name: 'Horror' })).toBeVisible({ timeout: 10_000 });
+    await expect(brief.getByRole('paragraph').filter({ hasText: /^Horror/ }).first()).toBeVisible({ timeout: 10_000 }); // the summary line under the title
     const length = brief.getByLabel('Target length');
     await length.fill('1');
     await length.press('Enter');
