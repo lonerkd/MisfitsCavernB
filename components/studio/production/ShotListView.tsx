@@ -20,7 +20,7 @@ const STATUSES = ['planned', 'shot', 'omitted'] as const;
  * is where shots are planned; this is the master list the crew works from.
  */
 export function ShotListView() {
-  const { project, scenes, shots } = useStudio();
+  const { project, scenes, shots, doubtfulSceneOrdinals } = useStudio();
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [sceneFilter, setSceneFilter] = useState<string>('all');
@@ -38,6 +38,9 @@ export function ShotListView() {
     if (sceneFilter !== 'all') list = list.filter((sh) => sh.scene_id === sceneFilter);
     return list;
   }, [shots.rows, sceneById, statusFilter, sceneFilter]);
+
+  const isDoubtful = (sc: SceneRow | undefined) => sc?.ordinal != null && doubtfulSceneOrdinals.has(sc.ordinal);
+  const doubtfulListed = filtered.some((sh) => isDoubtful(sceneById.get(sh.scene_id)));
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { planned: 0, shot: 0, omitted: 0 };
@@ -89,6 +92,10 @@ export function ShotListView() {
         </select>
       </label>
 
+      {doubtfulListed && (
+        <p className={s.hint} role="note" style={{ color: 'var(--warn)' }}>The script read is doubtful for the scenes marked “review read”, so check their shots against the script. Review it in the editor (Doubtful reads).</p>
+      )}
+
       <div className={s.stack} style={{ gap: 6 }}>
         {filtered.map((sh) => {
           const sc = sceneById.get(sh.scene_id);
@@ -98,6 +105,7 @@ export function ShotListView() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', flexWrap: 'wrap' }}>
                   <span className={s.hint}>Sc {sc?.scene_number ?? '?'}</span>
+                  {isDoubtful(sc) && <span className={s.hint} style={{ color: 'var(--warn)' }}>⚠ review read</span>}
                   {sh.shot_size && <span className={s.hint}>{sh.shot_size}</span>}
                   {sh.angle && <span className={s.hint}>{sh.angle}</span>}
                   {sh.movement && sh.movement !== 'static' && <span className={s.hint}>{sh.movement}</span>}

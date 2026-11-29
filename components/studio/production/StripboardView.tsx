@@ -327,7 +327,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                           style={{ ['--k' as string]: KIND_COLOR[kind], ['--kt' as string]: readable(KIND_COLOR[kind]), minHeight: 44 + Math.min(e, 16) * 2 }}
                           draggable
                           tabIndex={0}
-                          aria-label={`Scene ${sc.scene_number}, ${sc.heading ?? sc.title}, ${pages(e)} pages${costed ? `, costs ${money(costed.total)}` : ''}, ${status}`}
+                          aria-label={`Scene ${sc.scene_number}, ${sc.heading ?? sc.title}, ${pages(e)} pages${costed ? `, costs ${money(costed.total)}` : ''}, ${status}${sc.doubtful ? ', script read doubtful' : ''}`}
                           aria-describedby="strip-help"
                           onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', sc.id); ev.dataTransfer.effectAllowed = 'move'; setDragId(sc.id); }}
                           onDragEnd={() => { setDragId(null); setDropDay(null); }}
@@ -342,6 +342,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                           <span className={b.pg}>{pages(e)}</span>
                           <span className={b.meta}>
                             <span className={b.kind}>{STRIP_LABEL[kind]}</span>
+                            {sc.doubtful && <span style={{ color: 'var(--warn)' }} title="The script read for this scene is doubtful. Review it in the editor (Doubtful reads).">⚠ review read</span>}
                             {cast.length > 0 && <span>{cast.length} cast</span>}
                             {els > 0 && <span>{els} element{els === 1 ? '' : 's'}</span>}
                             {costed && <span title={costed.unpriced > 0 ? `${costed.unpriced} element${costed.unpriced === 1 ? '' : 's'} with no price, so this is low` : costed.estimated > 0 ? `${money(costed.estimated)} of it is a default estimate` : undefined}>{money(costed.total)}</span>}

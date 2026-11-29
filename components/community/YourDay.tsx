@@ -36,18 +36,25 @@ type Sheet = TodaySheet;
 type Task = TodayTask;
 interface Unread { key: string; label: string; href: string; count: number }
 
-/** What needs the owner on one of their projects: unanswered crew, overdue tasks, the next shoot day. */
-function OwnerFlags({ row, today }: { row: import('@/lib/today/owner').OwnerRow; today: string }) {
-  const flags: { text: string; warn: boolean }[] = [];
+/** What needs the owner on one of their projects: unanswered crew, overdue tasks, the next shoot day, call sheets nobody has confirmed, spend over the plan. */
+function OwnerFlags({ row, today, onMoney }: { row: import('@/lib/today/owner').OwnerRow; today: string; onMoney: () => void }) {
+  const flags: { text: string; warn: boolean; href?: string; onClick?: () => void }[] = [];
   if (row.pendingCrew) flags.push({ text: `${row.pendingCrew} ${row.pendingCrew === 1 ? 'invite' : 'invites'} unanswered`, warn: true });
   if (row.overdueTasks) flags.push({ text: `${row.overdueTasks} ${row.overdueTasks === 1 ? 'task' : 'tasks'} overdue`, warn: true });
   if (row.next) flags.push({ text: `Day ${row.next.day} · ${dayLabel(row.next.date, today)}${row.next.issued ? '' : ' · call sheet not issued'}`, warn: !row.next.issued && row.needsYou });
+  for (const u of row.unacked) flags.push({ text: `Day ${u.shoot_day} call sheet · ${u.waiting} of ${u.of} not acknowledged`, warn: true, href: `/call/${u.id}` });
+  if (row.overBudget) flags.push({ text: 'Over budget · open Money', warn: true, onClick: onMoney });
   if (!flags.length) return null;
   return (
     <ul aria-label={`${row.title}: what needs you`} style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-      {flags.map((f) => (
-        <li key={f.text} style={{ fontSize: 12, padding: '3px 9px', borderRadius: 9999, border: `1px solid ${f.warn ? 'var(--warn)' : 'rgba(var(--ink-rgb), 0.18)'}`, color: f.warn ? 'var(--warn)' : 'var(--fg-muted)' }}>{f.text}</li>
-      ))}
+      {flags.map((f) => {
+        const chip: React.CSSProperties = { fontSize: 12, padding: '3px 9px', borderRadius: 9999, border: `1px solid ${f.warn ? 'var(--warn)' : 'rgba(var(--ink-rgb), 0.18)'}`, color: f.warn ? 'var(--warn)' : 'var(--fg-muted)' };
+        // A chip that goes somewhere is tall enough for a thumb.
+        const tap: React.CSSProperties = { ...chip, display: 'inline-flex', alignItems: 'center', minHeight: 44, background: 'none', cursor: 'pointer', textAlign: 'left', textDecoration: 'underline' };
+        if (f.href) return <li key={f.text}><Link href={f.href} style={tap}>{f.text}</Link></li>;
+        if (f.onClick) return <li key={f.text}><button type="button" onClick={f.onClick} style={{ ...tap, fontFamily: 'inherit' }}>{f.text}</button></li>;
+        return <li key={f.text} style={chip}>{f.text}</li>;
+      })}
     </ul>
   );
 }
@@ -441,7 +448,7 @@ export function YourDay() {
                       <span className={t.phase}>{phase?.label ?? p.status}</span>
                     </span>
                   </Link>
-                  {ownerById.get(p.id) && <OwnerFlags row={ownerById.get(p.id)!} today={today} />}
+                  {ownerById.get(p.id) && <OwnerFlags row={ownerById.get(p.id)!} today={today} onMoney={() => void goTo(p.id, `/studio?project=${p.id}&tab=production&view=money`)} />}
                   <div className={t.jump}>
                     <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/editor')}><FileText size={17} aria-hidden /> Script</button>
                     <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/studio')}><LayoutGrid size={17} aria-hidden /> Studio</button>
