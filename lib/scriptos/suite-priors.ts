@@ -140,8 +140,12 @@ export function withSuitePriors(context: ParseContext, priors: SuitePriors | nul
   for (const name of [...(context.characters ?? []), ...(context.writerMemory?.confirmedNames ?? [])].map(priorKey)) {
     if (name && !direct.has(name) && !rejected.has(name)) { people.push({ name, source: 'confirmed' }); direct.add(name); }
   }
+  // A full name is another spelling of its cue name: rejecting the cue name also rejects that spelling wherever else the suite has
+  // it (a breakdown cast element, a casting role). Not the other way round: a rejected full name says nothing about the cue name.
+  const spellings = new Set<string>();
+  for (const p of [...(context.suite?.people ?? []), ...(priors?.people ?? [])]) if (p.aliasOf && rejected.has(p.aliasOf)) spellings.add(p.name);
   for (const p of priors?.people ?? []) {
-    if (rejected.has(p.name) || (p.aliasOf && rejected.has(p.aliasOf))) { overruled.push({ name: p.name, said: p.source, because: 'not_character' }); continue; }
+    if (rejected.has(p.name) || spellings.has(p.name)) { overruled.push({ name: p.name, said: p.source, because: 'not_character' }); continue; }
     people.push(p);
   }
   const personNames = new Set(people.map((p) => p.name));

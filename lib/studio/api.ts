@@ -886,19 +886,25 @@ export function createStudioApi(db: Client) {
    */
   async function listSuitePriorRows(projectId: string, scriptId: string): Promise<SuiteRows & { failed: string[] }> {
     const failed: string[] = [];
-    const part = async <T,>(name: string, run: () => PromiseLike<{ data: T[] | null; error: { message?: string } | null }>): Promise<T[]> => {
+    // Every read is paged: the server caps one answer (max_rows), and a prop left on the second page would be read as a speaker.
+    const PAGE = 1000;
+    const part = async <T,>(name: string, run: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message?: string } | null }>): Promise<T[]> => {
       try {
-        const { data, error } = await run();
-        if (error) throw error;
-        return data ?? [];
+        const rows: T[] = [];
+        for (let from = 0; ; from += PAGE) {
+          const { data, error } = await run(from, from + PAGE - 1);
+          if (error) throw error;
+          rows.push(...(data ?? []));
+          if ((data?.length ?? 0) < PAGE) return rows;
+        }
       } catch { failed.push(name); return []; }
     };
     const [bible, lookBoards, categories, elements, candidates] = await Promise.all([
-      part('bible', () => db.from('script_characters').select('id, name, full_name, age, description, backstory, motivation, arc, relationships, notes').eq('script_id', scriptId)),
-      part('look-boards', () => db.from('character_media').select('character_id').eq('project_id', projectId)),
-      part('breakdown', () => db.from('breakdown_categories').select('id, key, label').eq('project_id', projectId)),
-      part('breakdown', () => db.from('breakdown_elements').select('name, category_id').eq('project_id', projectId)),
-      part('casting', () => db.from('casting_candidates').select('character_name').eq('project_id', projectId)),
+      part('bible', (a, b) => db.from('script_characters').select('id, name, full_name, age, description, backstory, motivation, arc, relationships, notes').eq('script_id', scriptId).order('id').range(a, b)),
+      part('look-boards', (a, b) => db.from('character_media').select('character_id').eq('project_id', projectId).order('character_id').order('media_id').range(a, b)),
+      part('breakdown', (a, b) => db.from('breakdown_categories').select('id, key, label').eq('project_id', projectId).order('id').range(a, b)),
+      part('breakdown', (a, b) => db.from('breakdown_elements').select('name, category_id').eq('project_id', projectId).order('id').range(a, b)),
+      part('casting', (a, b) => db.from('casting_candidates').select('character_name').eq('project_id', projectId).order('id').range(a, b)),
     ]);
     const category = new Map(categories.map((c) => [c.id, c]));
     return {
