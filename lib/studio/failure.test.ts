@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { describeFailure, NOT_MIGRATED_MESSAGE } from './api';
 
 describe('describeFailure', () => {
@@ -14,5 +15,25 @@ describe('describeFailure', () => {
     expect(describeFailure({ message: 'syntax error at or near' }, 'Could not save')).toBe('Could not save');
     expect(describeFailure({ message: 'Only the owner can do that' }, 'x')).toBe('Only the owner can do that');
     expect(describeFailure(null, 'Could not save')).toBe('Could not save');
+  });
+});
+
+describe('a refused insert names the missing permission', () => {
+  const refusal = (table: string) => ({ code: '42501', message: `new row violates row-level security policy for table "${table}"` });
+  const catalogue = readFileSync('supabase/migrations/20261113000200_capabilities.sql', 'utf8');
+
+  it.each([
+    ['budget_items', 'budget.write'], ['expenses', 'budget.write'], ['vendors', 'budget.write'], ['project_documents', 'paperwork.write'],
+  ])('%s, by the catalogue’s name for %s', (table, key) => {
+    // The catalogue row reads ('budget.write',     'Edit the budget', ...
+    const label = catalogue.split(`('${key}',`)[1]?.split("'")[1];
+    expect(label).toBeTruthy();
+    expect(describeFailure(refusal(table), 'x')).toContain(`It needs “${label}”`);
+  });
+
+  it('names none where the table is not decided by one permission', () => {
+    for (const table of ['production_records', 'constructor']) {
+      expect(describeFailure(refusal(table), 'x')).toBe('You don’t have permission to do that.');
+    }
   });
 });
