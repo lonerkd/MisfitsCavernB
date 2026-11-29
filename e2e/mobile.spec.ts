@@ -16,6 +16,9 @@ const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 
 async function axeViolations(page: Page): Promise<string[]> {
+  // Contrast is judged on the page at rest: the home hero fades in (delays up to about 2 s), and a half-faded line reads as too faint.
+  await page.waitForTimeout(2_500);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
     const r = await (window as any).axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });

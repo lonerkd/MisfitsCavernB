@@ -19,7 +19,10 @@ describe('the brief panel head', () => {
   });
 
   it('phase tabs say they count brief answers', () => {
-    expect(src).toContain('aria-label={`${p.label} brief: ${done} of ${qs.length} answered`}');
+    // The word is in what the tab shows, so it is in the name a screen reader or voice control hears.
     expect(src).toContain('<span className={b.tabKind}>brief</span>');
+    expect(src).toContain('brief — ${done} of ${qs.length} questions answered');
+    // No label that replaces the visible text: it failed WCAG 2.5.3 (label in name).
+    expect(src).not.toContain('aria-label={`${p.label} brief');
   });
 });
