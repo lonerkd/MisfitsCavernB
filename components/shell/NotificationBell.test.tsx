@@ -43,6 +43,19 @@ describe('the bell names its badge', () => {
   });
 });
 
+describe('why this', () => {
+  it('explains a row on request without opening it', async () => {
+    feed.items = [{ ...note(1), type: 'application' }];
+    render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Notifications/ }));
+    expect(screen.queryByTestId('why-this')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Why this?' }));
+    expect(screen.getByTestId('why-this').textContent).toContain('"Jobs" switch');
+    fireEvent.click(screen.getByRole('button', { name: 'Why this?' }));
+    expect(screen.queryByTestId('why-this')).toBeNull();
+  });
+});
+
 describe('the bell is honest about a held push', () => {
   it('says a notification was held for quiet hours once the panel is open', async () => {
     feed.items = [{ ...note(1), push_skipped: 'quiet-hours' }, note(2)];

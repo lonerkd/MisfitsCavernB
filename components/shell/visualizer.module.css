@@ -5,6 +5,9 @@
 .btn { min-width: 48px; min-height: 48px; border-radius: 28px; border: 0; background: rgba(255, 255, 255, 0.08); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .btnMain { background: #fff; color: #000; min-width: 56px; min-height: 56px; }
 .corner { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+.scripts { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 4px; max-width: min(260px, calc(100vw - 220px)); font-size: 12px; }
+.select { min-height: 44px; min-width: 0; padding: 0 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18); background: #14121a; color: #fff; font-size: 13px; }
+.select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .btn:focus-visible, .miniBtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* The corner window: the same cave, small, over whatever you are working on. It sits above the island and below its menus. */

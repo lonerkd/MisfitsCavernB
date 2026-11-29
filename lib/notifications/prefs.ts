@@ -16,6 +16,9 @@ const TYPE_PREF: Record<string, 'replies' | 'jobs' | 'product'> = {
   reply: 'replies', comment: 'replies', job: 'jobs', application: 'jobs', product: 'product',
 };
 
+/** The Settings switch that controls this kind, or null when none does. */
+export const typeSwitch = (type: string): 'replies' | 'jobs' | 'product' | null => TYPE_PREF[type] ?? null;
+
 export function typeEnabled(type: string, prefs: NotificationPrefs = DEFAULT_NOTIFICATION_PREFS): boolean {
   const key = TYPE_PREF[type];
   if (!key) return true;

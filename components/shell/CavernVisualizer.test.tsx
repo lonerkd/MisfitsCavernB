@@ -35,6 +35,17 @@ describe('CavernVisualizer', () => {
     expect(screen.getByRole('button', { name: 'Close the visualizer' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   });
+  it('offers a script chooser only when the project has more than one script', () => {
+    render(<CavernVisualizer onClose={() => {}} />);
+    expect(screen.queryByRole('combobox', { name: 'Journey script' })).toBeNull();
+    cleanup();
+    const chooseScript = vi.fn();
+    journeyFeed.state = { journey: null, status: 'no-scenes', scripts: [{ id: 'a', title: 'Draft' }, { id: 'b', title: 'Rewrite' }], scriptId: 'a', chooseScript } as typeof journeyFeed.state;
+    render(<CavernVisualizer onClose={() => {}} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Journey script' }), { target: { value: 'b' } });
+    expect(chooseScript).toHaveBeenCalledWith('b');
+    journeyFeed.state = { journey: null, status: 'no-project' };
+  });
   it('closes with its button and with Escape, and Space plays or pauses', () => {
     const onClose = vi.fn();
     render(<CavernVisualizer onClose={onClose} />);
