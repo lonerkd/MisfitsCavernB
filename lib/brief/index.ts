@@ -158,7 +158,7 @@ export function useProjectBrief(projectId: string | null | undefined, format: st
   return { questions, answers, context, script, implied, moves, loading, error, answer, reload };
 }
 
-/** Whether the signed-in user may change the brief: the owner, or a lead or contributor. */
+/** Whether the signed-in user may change the brief: the owner, or a confirmed lead or contributor. */
 export function useCanShape(projectId: string | null | undefined, isOwner: boolean): boolean {
   // For crew: the answer, tagged with the project it's for.
   const [crew, setCrew] = useState<{ projectId: string; ok: boolean } | null>(null);
@@ -168,8 +168,8 @@ export function useCanShape(projectId: string | null | undefined, isOwner: boole
     (async () => {
       const me = await awaitOSUser();
       if (!me) return;
-      const { data } = await supabase.from('project_crew').select('role').eq('project_id', projectId).eq('user_id', me.id).maybeSingle();
-      if (alive) setCrew({ projectId, ok: data?.role === 'lead' || data?.role === 'contributor' });
+      const { data } = await supabase.from('project_crew').select('role, status').eq('project_id', projectId).eq('user_id', me.id).maybeSingle();
+      if (alive) setCrew({ projectId, ok: (data?.role === 'lead' || data?.role === 'contributor') && (data.status ?? 'confirmed') === 'confirmed' });
     })();
     return () => { alive = false; };
   }, [projectId, isOwner]);

@@ -23,9 +23,10 @@ import { buildBoard, dayOutOfDays, pages, stripKind, STRIP_LABEL, type StripKind
 import type { ProjectSettings } from '@/lib/types/settings';
 import { readable } from '@/lib/util/color';
 import { useStudio } from '../StudioContext';
+import { useCanShape } from '@/lib/brief';
 import { cx } from '../ui';
 import { DoodTable } from './DoodTable';
-import { takeSnapshot } from '@/lib/studio/schedule-versions';
+import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
 import dynamic from 'next/dynamic';
 
 // Loaded when the Schedule opens, not with every Studio tab.
@@ -49,6 +50,9 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const { project, scenes, isOwner, castOf: castOfScene, openCard, doubtfulSceneOrdinals } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
+  // Matches the schedule_versions write policies (internal.can_shape_project): the owner, or a confirmed lead or contributor on a project that is not private.
+  const shapes = useCanShape(project.id, isOwner);
+  const canVersion = canWriteVersions(isOwner, shapes, project.visibility);
   const confirm = useConfirm();
   const sheets = useCallSheets(project.id);
   const shootDays = useShootDays(project.id);
@@ -242,7 +246,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <ScheduleVersions key={project.id} projectId={project.id} live={liveSnapshot} canWrite={isOwner} upsertScene={scenes.upsertLocal} upsertDay={shootDays.upsertLocal} onAnnounce={setAnnounce} />
+        <ScheduleVersions key={project.id} projectId={project.id} live={liveSnapshot} canWrite={canVersion} upsertScene={scenes.upsertLocal} upsertDay={shootDays.upsertLocal} onAnnounce={setAnnounce} />
       </div>
 
       <div aria-live="polite" className="sr-only">{announce}</div>

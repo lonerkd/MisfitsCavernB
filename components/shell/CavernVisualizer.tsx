@@ -52,7 +52,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
   useEffect(() => { playing.current = isPlaying; }, [isPlaying]);
   // The project's journey (its scenes, read by mood) and where the song is, for the loop to read without re-rendering it. The song's
   // progress arrives every few seconds, so the loop carries it forward by the clock between updates.
-  const { journey, status } = useJourney();
+  const { journey, status, scripts, scriptId, chooseScript } = useJourney();
   const feed = useRef<{ journey: Journey | null; status: JourneyStatus; ms: number; dur: number; at: number }>({ journey: null, status: 'no-project', ms: 0, dur: 0, at: 0 });
   useEffect(() => { feed.current.journey = journey; feed.current.status = status; }, [journey, status]);
   useEffect(() => { feed.current.ms = progressMs; feed.current.dur = durationMs; feed.current.at = performance.now(); }, [progressMs, durationMs]);
@@ -299,6 +299,14 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
         </div>
       ) : (
         <>
+          {scripts && scripts.length > 1 && (
+            <label className={`${v.scripts} ${fade}`}>
+              <span>Journey script</span>
+              <select value={scriptId ?? ''} onChange={(e) => chooseScript(e.target.value)} className={v.select}>
+                {scripts.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+              </select>
+            </label>
+          )}
           <div className={`${v.corner} ${fade}`}>
             {canFullscreen && <button type="button" aria-label={fs ? 'Leave fullscreen' : 'Fullscreen'} aria-pressed={fs} title={fs ? 'Leave fullscreen (F)' : 'Fullscreen (F)'} onClick={toggleFullscreen} className={v.btn}>{fs ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>}
             {onMinimise && <button type="button" aria-label="Minimise to the corner" title="Keep it in the corner while you work (Esc)" onClick={onMinimise} className={v.btn}><PictureInPicture2 size={20} /></button>}

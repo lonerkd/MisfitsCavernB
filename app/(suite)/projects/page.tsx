@@ -25,14 +25,17 @@ import { FormatIcon, FormatPicker, useFormatIcon } from '@/components/formats/Fo
 import { usePillStage } from '@/lib/os/PillContext';
 import { useOSGate } from '@/lib/os';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import { useOnChange } from '@/lib/hooks/useOnChange';
+import { requestedNewFormat } from '@/lib/formats/requested';
 import { logActivity } from '@/lib/supabase/activity';
 import { readable } from '@/lib/util/color';
 import { awaitOSUser, osUserId } from '@/lib/os';
 
-function NewProjectModal({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (title: string, type: string, logline: string) => Promise<void> }) {
+function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boolean; initialType: string; onClose: () => void; onCreate: (title: string, type: string, logline: string) => Promise<void> }) {
   useEscapeKey(onClose, open);
   const [title, setTitle] = useState('');
-  const [type, setType] = useState('Feature');
+  const [type, setType] = useState(initialType);
+  useOnChange(initialType, setType);
   const [logline, setLogline] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async () => { if (!title.trim()) return; setBusy(true); try { await onCreate(title.trim(), type, logline.trim()); setTitle(''); setLogline(''); } finally { setBusy(false); } };
@@ -380,6 +383,7 @@ export default function ProjectsPage() {
   const [projectsList, setProjectsList] = useState<ProjectCardViewModel[]>([]);
   const [user, setUser] = useState<any>(null);
   const [showNew, setShowNew] = useState(false);
+  const [newType, setNewType] = useState('Feature');
   const [loaded, setLoaded] = useState(false);
 
   const { toast } = useToast();
@@ -436,6 +440,18 @@ export default function ProjectsPage() {
       setLoaded(true);
     });
   }, []);
+
+  // A shortcut elsewhere (the home's "New notes project") asks for the form with a format picked. The ask is used once.
+  useEffect(() => {
+    const asked = requestedNewFormat(window.location.search);
+    if (!asked) return;
+    // Opened after the mount, not during it (the address is only known in the browser).
+    queueMicrotask(() => {
+      setNewType(asked);
+      setShowNew(true);
+      router.replace('/projects');
+    });
+  }, [router]);
 
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortKey>('updated');
@@ -524,7 +540,7 @@ export default function ProjectsPage() {
     <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh', overflow: 'hidden' }}>
       <h1 className="sr-only">Projects</h1>
       <GrainOverlay />
-      <NewProjectModal open={showNew} onClose={() => setShowNew(false)} onCreate={createFromModal} />
+      <NewProjectModal open={showNew} initialType={newType} onClose={() => { setShowNew(false); setNewType('Feature'); }} onCreate={createFromModal} />
 
       {/* The top bar is the island's now: back, place and project live there. What stays is the one action. */}
       {/* On a phone the island's sheet carries New Project (and it is a thumb away); this band is for a desk. */}

@@ -101,3 +101,10 @@ export function describeDiff(d: ScheduleDiff): string {
   ].filter(Boolean);
   return parts.join(', ');
 }
+
+/**
+ * Who may save, restore and delete versions, as the database decides it (internal.can_shape_project): the owner, or someone
+ * who shapes the project (useCanShape) while it is not private. Holding `schedule.write` alone only lets a person read them.
+ */
+export const canWriteVersions = (isOwner: boolean, shapes: boolean, visibility: string | null | undefined): boolean =>
+  isOwner || (shapes && visibility !== 'private');

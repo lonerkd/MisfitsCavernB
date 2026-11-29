@@ -261,34 +261,55 @@ export function useReadingMemory(userId: string | null) {
   return { memory, writerMemory, loading, refresh };
 }
 
+/** How long to wait before reading the suite's rows again after a part of them failed. */
+export const SUITE_PRIOR_RETRY_MS: readonly number[] = [1500, 5000];
+
 /**
  * What the rest of the suite knows about a script's project, as priors for the reader (lib/scriptos/suite-priors.ts): the bible
  * entries a person wrote, the breakdown's cast and things, the roles being cast. Loaded when the script is opened and again when
  * the page comes back into view (a breakdown or a bible edited in another tab), and on `reload`. Null until loaded, and null
  * for no project: the reader then reads as it did without the suite.
+ *
+ * A part that failed to load is read again (SUITE_PRIOR_RETRY_MS). Until the retries run out, a partial reading replaces nothing
+ * (null on a first load, so no rows are written from half a reading); after that a first load takes what there is, a complete
+ * earlier reading is kept, and `failed` names the parts so the page can say so.
  */
 export function useSuitePriors(projectId: string | null, scriptId: string | null) {
-  const [state, setState] = useState<{ key: string; priors: SuitePriors } | null>(null);
+  const [state, setState] = useState<{ key: string; priors: SuitePriors; partial: boolean } | null>(null);
+  const [failure, setFailure] = useState<{ key: string; parts: string } | null>(null);
   const [nonce, setNonce] = useState(0);
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   const key = projectId && scriptId ? `${projectId}:${scriptId}` : null;
   useEffect(() => {
     if (!projectId || !scriptId || !key) return;
     let cancelled = false;
-    studio.listSuitePriorRows(projectId, scriptId).then((rows) => {
-      if (cancelled) return;
-      const priors = suitePriorsFromRows(rows);
-      // Only a change replaces the priors: an identical reload must not re-read the script.
-      setState((was) => (was && was.key === key && JSON.stringify(was.priors) === JSON.stringify(priors) ? was : { key, priors }));
-    }).catch(() => { /* listSuitePriorRows never rejects; a part that failed is left out */ });
-    return () => { cancelled = true; };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = (tries: number) => {
+      studio.listSuitePriorRows(projectId, scriptId).then((rows) => {
+        if (cancelled) return;
+        const partial = rows.failed.length > 0;
+        if (partial && tries < SUITE_PRIOR_RETRY_MS.length) { timer = setTimeout(() => attempt(tries + 1), SUITE_PRIOR_RETRY_MS[tries]); return; }
+        setFailure(partial ? { key, parts: rows.failed.join(', ') } : null);
+        const priors = suitePriorsFromRows(rows);
+        setState((was) => {
+          if (was && was.key === key) {
+            if (partial && !was.partial) return was;
+            // Only a change replaces the priors: an identical reload must not re-read the script.
+            if (JSON.stringify(was.priors) === JSON.stringify(priors)) return was.partial === partial ? was : { key, priors: was.priors, partial };
+          }
+          return { key, priors, partial };
+        });
+      }).catch(() => { /* listSuitePriorRows never rejects; a part that failed is named in its `failed` */ });
+    };
+    attempt(0);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [projectId, scriptId, key, nonce]);
   useEffect(() => {
     const onVisible = () => { if (document.visibilityState === 'visible') reload(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [reload]);
-  return { priors: state && state.key === key ? state.priors : null, reload };
+  return { priors: state && state.key === key ? state.priors : null, failed: failure && failure.key === key ? failure.parts : '', reload };
 }
 
 export function useProjectLocations(projectId: string | null) {

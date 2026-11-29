@@ -166,12 +166,25 @@ const FRIENDLY: Record<string, string> = {
 const NOT_MIGRATED = new Set(['42P01', '42703', 'PGRST204', 'PGRST205']);
 export const NOT_MIGRATED_MESSAGE = 'This part of the suite needs a database update that has not been applied yet. Ask the owner to apply it.';
 
+/**
+ * Tables whose inserts row-level security decides with one capability alone, so a refused one can name it. Names are the
+ * catalogue's (public.capabilities). A table gated by more than that (a role AND a capability) stays out: naming one would mislead.
+ */
+const NEEDED_PERMISSION: Record<string, string> = {
+  budget_items: 'Edit the budget',
+  expenses: 'Edit the budget',
+  vendors: 'Edit the budget',
+  project_documents: 'Edit paperwork',
+};
+
 /** The words to show for a failed call. */
 export function describeFailure(error: { message: string; code?: string } | null, fallback: string): string {
   const code = error?.code;
   const raw = error?.message || '';
   if ((code && NOT_MIGRATED.has(code)) || /schema cache/i.test(raw)) return NOT_MIGRATED_MESSAGE;
   const internal = /violates|constraint|relation "|syntax|column "/i.test(raw);
+  const refused = code === '42501' ? /row-level security policy for table "(\w+)"/.exec(raw)?.[1] : undefined;
+  if (refused && Object.prototype.hasOwnProperty.call(NEEDED_PERMISSION, refused)) return `You don’t have permission to do that. It needs “${NEEDED_PERMISSION[refused]}”: ask the project’s owner.`;
   return (code && FRIENDLY[code]) || (code === '42501' && internal ? 'You don’t have permission to do that.' : null) || (internal ? fallback : raw) || fallback;
 }
 
@@ -886,19 +899,25 @@ export function createStudioApi(db: Client) {
    */
   async function listSuitePriorRows(projectId: string, scriptId: string): Promise<SuiteRows & { failed: string[] }> {
     const failed: string[] = [];
-    const part = async <T,>(name: string, run: () => PromiseLike<{ data: T[] | null; error: { message?: string } | null }>): Promise<T[]> => {
+    // Every read is paged: the server caps one answer (max_rows), and a prop left on the second page would be read as a speaker.
+    const PAGE = 1000;
+    const part = async <T,>(name: string, run: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message?: string } | null }>): Promise<T[]> => {
       try {
-        const { data, error } = await run();
-        if (error) throw error;
-        return data ?? [];
+        const rows: T[] = [];
+        for (let from = 0; ; from += PAGE) {
+          const { data, error } = await run(from, from + PAGE - 1);
+          if (error) throw error;
+          rows.push(...(data ?? []));
+          if ((data?.length ?? 0) < PAGE) return rows;
+        }
       } catch { failed.push(name); return []; }
     };
     const [bible, lookBoards, categories, elements, candidates] = await Promise.all([
-      part('bible', () => db.from('script_characters').select('id, name, full_name, age, description, backstory, motivation, arc, relationships, notes').eq('script_id', scriptId)),
-      part('look-boards', () => db.from('character_media').select('character_id').eq('project_id', projectId)),
-      part('breakdown', () => db.from('breakdown_categories').select('id, key, label').eq('project_id', projectId)),
-      part('breakdown', () => db.from('breakdown_elements').select('name, category_id').eq('project_id', projectId)),
-      part('casting', () => db.from('casting_candidates').select('character_name').eq('project_id', projectId)),
+      part('bible', (a, b) => db.from('script_characters').select('id, name, full_name, age, description, backstory, motivation, arc, relationships, notes').eq('script_id', scriptId).order('id').range(a, b)),
+      part('look-boards', (a, b) => db.from('character_media').select('character_id').eq('project_id', projectId).order('character_id').order('media_id').range(a, b)),
+      part('breakdown', (a, b) => db.from('breakdown_categories').select('id, key, label').eq('project_id', projectId).order('id').range(a, b)),
+      part('breakdown', (a, b) => db.from('breakdown_elements').select('name, category_id').eq('project_id', projectId).order('id').range(a, b)),
+      part('casting', (a, b) => db.from('casting_candidates').select('character_name').eq('project_id', projectId).order('id').range(a, b)),
     ]);
     const category = new Map(categories.map((c) => [c.id, c]));
     return {
