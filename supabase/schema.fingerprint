@@ -190,6 +190,7 @@ column casting_audition_slots.id uuid default gen_random_uuid() not null
 column casting_audition_slots.notes text
 column casting_audition_slots.project_id uuid not null
 column casting_audition_slots.slot_time time without time zone not null
+column casting_auditions.character_id uuid
 column casting_auditions.character_name text not null
 column casting_auditions.created_at timestamp with time zone default now() not null
 column casting_auditions.created_by uuid
@@ -217,6 +218,7 @@ column casting_candidates.status text default 'shortlisted'::text not null
 column casting_candidates.user_id uuid
 column casting_history.action text not null
 column casting_history.actor_id uuid
+column casting_history.character_id uuid
 column casting_history.character_name text not null
 column casting_history.created_at timestamp with time zone default now() not null
 column casting_history.id uuid default gen_random_uuid() not null
@@ -1231,6 +1233,7 @@ constraint casting_audition_slots.casting_audition_slots_created_by_fkey FOREIGN
 constraint casting_audition_slots.casting_audition_slots_day_fkey FOREIGN KEY (day_id, project_id) REFERENCES casting_audition_days(id, project_id) ON DELETE CASCADE
 constraint casting_audition_slots.casting_audition_slots_notes_len CHECK ((char_length(notes) <= 1000))
 constraint casting_audition_slots.casting_audition_slots_pkey PRIMARY KEY (id)
+constraint casting_auditions.casting_auditions_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint casting_auditions.casting_auditions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id)
 constraint casting_auditions.casting_auditions_crew_user_id_fkey FOREIGN KEY (crew_user_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint casting_auditions.casting_auditions_pkey PRIMARY KEY (id)
@@ -1249,6 +1252,7 @@ constraint casting_candidates.casting_candidates_reel_url_check CHECK (((reel_ur
 constraint casting_candidates.casting_candidates_status_check CHECK ((status = ANY (ARRAY['shortlisted'::text, 'callback'::text, 'passed'::text])))
 constraint casting_candidates.casting_candidates_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint casting_history.casting_history_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES auth.users(id)
+constraint casting_history.casting_history_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint casting_history.casting_history_pkey PRIMARY KEY (id)
 constraint casting_history.casting_history_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint casting_notes.casting_notes_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
@@ -1903,14 +1907,16 @@ function internal.can_shape_project(pid uuid) body=ba331449795455856618ec3944851
 function internal.can_view_channel(cid uuid) body=cbd4f321ab3a9a63cdae281362452785
 function internal.casting_audition_days_keep_author() body=cf898e40406f9062b1f57bef055d4cff
 function internal.casting_audition_slots_keep_author() body=f50e5fbfa29d06a73c1662641442aead
+function internal.casting_auditions_link_character() body=4a5f77df647ac1daf0ed0c0c57a68240
 function internal.casting_candidates_link_character() body=21a8a8b8848671d591840b269a3a50e8
+function internal.casting_history_link_character() body=be4d277255b4d234a563208e1cfa3dde
 function internal.casting_notes_link_character() body=c5bdb7f6c748c187516f8191bb5369b7
 function internal.casting_photo_must_be_image() body=6a0fbdf121184eb69bb8bb6a37606adb
 function internal.castings_link_character() body=0f7629e2d449496c2a27abf57413b0ec
 function internal.channels_default_audience() body=39feae12a06fec029f038df7f31d6dc2
 function internal.character_arcs_keep_author() body=da0d3f4be6e5d92aea8c938079d89fbb
 function internal.character_relationships_keep_author() body=91f622fe2146b13082dc7fadef4d43b3
-function internal.characters_rename() body=c4a817aa5e770820a1409ece3508c18b
+function internal.characters_rename() body=9d2e665689965316fae9899eddee454a
 function internal.credit_requests_guard() body=894d92e12c4c9d39898b073abdb61567
 function internal.entity_sync() body=d5958886ae64cde4b4fdf27f37750e8b
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
@@ -2102,7 +2108,9 @@ grant function internal.can_shape_project(pid uuid) authenticated,postgres
 grant function internal.can_view_channel(cid uuid) authenticated,postgres,service_role
 grant function internal.casting_audition_days_keep_author() postgres
 grant function internal.casting_audition_slots_keep_author() postgres
+grant function internal.casting_auditions_link_character() postgres
 grant function internal.casting_candidates_link_character() postgres
+grant function internal.casting_history_link_character() postgres
 grant function internal.casting_notes_link_character() postgres
 grant function internal.casting_photo_must_be_image() postgres
 grant function internal.castings_link_character() postgres
@@ -2300,6 +2308,7 @@ index CREATE INDEX casting_audition_slots_created_by_idx ON public.casting_audit
 index CREATE INDEX casting_audition_slots_day_idx ON public.casting_audition_slots USING btree (day_id, slot_time)
 index CREATE INDEX casting_audition_slots_day_project_idx ON public.casting_audition_slots USING btree (day_id, project_id)
 index CREATE INDEX casting_audition_slots_project_idx ON public.casting_audition_slots USING btree (project_id)
+index CREATE INDEX casting_auditions_character_idx ON public.casting_auditions USING btree (character_id, project_id)
 index CREATE INDEX casting_auditions_created_by_idx ON public.casting_auditions USING btree (created_by)
 index CREATE INDEX casting_auditions_crew_user_id_idx ON public.casting_auditions USING btree (crew_user_id)
 index CREATE INDEX casting_auditions_project_id_idx ON public.casting_auditions USING btree (project_id)
@@ -2313,6 +2322,7 @@ index CREATE INDEX casting_candidates_created_by_idx ON public.casting_candidate
 index CREATE INDEX casting_candidates_project_id_idx ON public.casting_candidates USING btree (project_id, character_name)
 index CREATE INDEX casting_candidates_user_id_idx ON public.casting_candidates USING btree (user_id)
 index CREATE INDEX casting_history_actor_id_idx ON public.casting_history USING btree (actor_id)
+index CREATE INDEX casting_history_character_idx ON public.casting_history USING btree (character_id, project_id)
 index CREATE INDEX casting_history_project_id_idx ON public.casting_history USING btree (project_id)
 index CREATE INDEX casting_notes_character_idx ON public.casting_notes USING btree (character_id, project_id)
 index CREATE INDEX casting_notes_created_by_idx ON public.casting_notes USING btree (created_by)
@@ -3321,8 +3331,10 @@ trigger CREATE TRIGGER call_sheets_updated_at BEFORE UPDATE ON public.call_sheet
 trigger CREATE TRIGGER calls_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.call_sheet_calls FOR EACH ROW EXECUTE FUNCTION internal.calls_link_character()
 trigger CREATE TRIGGER casting_audition_days_keep_author BEFORE UPDATE ON public.casting_audition_days FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_days_keep_author()
 trigger CREATE TRIGGER casting_audition_slots_keep_author BEFORE UPDATE ON public.casting_audition_slots FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_slots_keep_author()
+trigger CREATE TRIGGER casting_auditions_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_auditions FOR EACH ROW EXECUTE FUNCTION internal.casting_auditions_link_character()
 trigger CREATE TRIGGER casting_candidate_photos_image BEFORE INSERT OR UPDATE OF media_id, project_id ON public.casting_candidate_photos FOR EACH ROW EXECUTE FUNCTION internal.casting_photo_must_be_image()
 trigger CREATE TRIGGER casting_candidates_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_candidates FOR EACH ROW EXECUTE FUNCTION internal.casting_candidates_link_character()
+trigger CREATE TRIGGER casting_history_link_character BEFORE INSERT ON public.casting_history FOR EACH ROW EXECUTE FUNCTION internal.casting_history_link_character()
 trigger CREATE TRIGGER casting_notes_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_link_character()
 trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF character_name ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.castings_link_character()
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()

@@ -84,22 +84,41 @@ export async function removeCasting(projectId: string, characterId: string, char
   await logCastingHistory(projectId, characterId, characterName, 'released', actorId);
 }
 
-export interface CastingHistoryEntry { id: string; character_name: string; action: string; created_at: string | null }
+export interface CastingHistoryEntry { id: string; character_name: string; character_id: string | null; action: string; created_at: string | null }
 
+/**
+ * Record a decision. The row keeps the name it was made under (a log is not rewritten);
+ * `character_id` links it to the character when the caller has a real id, and the
+ * casting_history_link_character trigger links it by name when it does not.
+ */
 export async function logCastingHistory(projectId: string, characterId: string, characterName: string, action: string, actorId?: string) {
   const { error } = await supabase
-    .from('casting_history').insert({ project_id: projectId, character_name: characterName.toUpperCase(), action, actor_id: actorId ?? null });
+    .from('casting_history').insert({
+      project_id: projectId, character_name: characterName.toUpperCase(), action, actor_id: actorId ?? null,
+      ...(UUID.test(characterId) ? { character_id: characterId } : {}),
+    });
   if (error) throw error;
 }
 
 export async function listCastingHistory(projectId: string): Promise<CastingHistoryEntry[]> {
   const { data, error } = await supabase
-    .from('casting_history').select('id, character_name, action, created_at')
+    .from('casting_history').select('id, character_name, character_id, action, created_at')
     .eq('project_id', projectId)
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) throw error;
   return data ?? [];
+}
+
+/**
+ * The name to show for a decision: the linked character's current name (a rename since is
+ * followed), the name the row was written under when it is unlinked or the character is gone.
+ * `was` is the old name when the two differ, so the board can say so.
+ */
+export function historyName(entry: Pick<CastingHistoryEntry, 'character_name' | 'character_id'>, nameOf: (id: string) => string | undefined): { name: string; was: string | null } {
+  const now = entry.character_id ? nameOf(entry.character_id) : undefined;
+  if (!now) return { name: entry.character_name, was: null };
+  return { name: now, was: now.toUpperCase() === entry.character_name.toUpperCase() ? null : entry.character_name };
 }
 
 export interface CastingNote { id: string; note: string; created_at: string | null; character_id: string | null }
@@ -154,20 +173,37 @@ export async function deleteCastingNote(id: string) {
   if (error) throw error;
 }
 
-export interface CastingAudition { id: string; crew_user_id: string; scheduled_at: string; notes: string | null }
+export interface CastingAudition { id: string; crew_user_id: string; scheduled_at: string; notes: string | null; character_id: string | null }
 
-export async function listAuditions(projectId: string, characterName: string): Promise<CastingAudition[]> {
+/** A role's auditions, keyed the way listCastingNotes is: linked by character id, unlinked by name. Soonest first. */
+export async function listAuditions(projectId: string, characterName: string, characterId?: string | null): Promise<CastingAudition[]> {
+  const name = characterName.toUpperCase();
+  const cols = 'id, crew_user_id, scheduled_at, notes, character_id';
+  if (characterId && UUID.test(characterId)) {
+    const linked = await supabase.from('casting_auditions').select(cols)
+      .eq('project_id', projectId).eq('character_id', characterId);
+    if (linked.error) throw linked.error;
+    const unlinked = await supabase.from('casting_auditions').select(cols)
+      .eq('project_id', projectId).eq('character_name', name).is('character_id', null);
+    if (unlinked.error) throw unlinked.error;
+    return [...(linked.data ?? []), ...(unlinked.data ?? [])]
+      .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
+  }
   const { data, error } = await supabase
-    .from('casting_auditions').select('id, crew_user_id, scheduled_at, notes')
-    .eq('project_id', projectId).eq('character_name', characterName.toUpperCase())
+    .from('casting_auditions').select(cols)
+    .eq('project_id', projectId).eq('character_name', name)
     .order('scheduled_at', { ascending: true });
   if (error) throw error;
   return data ?? [];
 }
 
-export async function scheduleAudition(projectId: string, characterName: string, crewUserId: string, scheduledAt: string, userId: string, notes?: string) {
+export async function scheduleAudition(projectId: string, characterName: string, crewUserId: string, scheduledAt: string, userId: string, notes?: string, characterId?: string | null) {
   const { error } = await supabase
-    .from('casting_auditions').insert({ project_id: projectId, character_name: characterName.toUpperCase(), crew_user_id: crewUserId, scheduled_at: scheduledAt, notes: notes || null, created_by: userId });
+    .from('casting_auditions').insert({
+      project_id: projectId, character_name: characterName.toUpperCase(), crew_user_id: crewUserId, scheduled_at: scheduledAt, notes: notes || null, created_by: userId,
+      // As with notes: no id yet, no problem — the casting_auditions_link_character trigger links by name.
+      ...(characterId && UUID.test(characterId) ? { character_id: characterId } : {}),
+    });
   if (error) throw error;
 }
 

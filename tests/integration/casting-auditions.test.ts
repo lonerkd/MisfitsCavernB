@@ -35,3 +35,61 @@ describe('casting auditions', () => {
     expect((await table(anonClient()).select('*').eq('project_id', projectId)).data ?? []).toEqual([]);
   });
 });
+
+describe('casting auditions follow the character (20261127000800)', () => {
+  const character = async (name: string) => {
+    const { data } = await cast.sam.client.from('characters').select('id').eq('project_id', projectId).eq('name', name).single();
+    if (!data) throw new Error(`character ${name} not found`);
+    return data;
+  };
+
+  it('an audition scheduled by name is linked to the character, made if new', async () => {
+    const ins = await table(cast.sam.client).insert({ project_id: projectId, character_name: 'Rex', crew_user_id: cast.jordan.id, scheduled_at: '2026-11-22T09:00:00Z' }).select('character_id').single();
+    expect(ins.error).toBeNull();
+    const ch = await character('REX');
+    expect(ins.data.character_id).toBe(ch.id);
+  });
+
+  it('an audition written with the id of a character since renamed follows the id, and makes no ghost of the old name', async () => {
+    const made = await cast.sam.client.from('characters').insert({ project_id: projectId, name: 'KIT' }).select('id').single();
+    expect(made.error).toBeNull();
+    expect((await cast.sam.client.from('characters').update({ name: 'KIT NORTH' }).eq('id', made.data!.id)).error).toBeNull();
+    const ins = await table(cast.sam.client).insert({ project_id: projectId, character_id: made.data!.id, character_name: 'Kit', crew_user_id: cast.jordan.id, scheduled_at: '2026-11-23T09:00:00Z' }).select('character_id, character_name').single();
+    expect(ins.error).toBeNull();
+    expect(ins.data.character_id).toBe(made.data!.id);
+    expect(ins.data.character_name).toBe('KIT NORTH'); // an audition is a plan: the name is brought in line
+    const ghost = await cast.sam.client.from('characters').select('id').eq('project_id', projectId).eq('name', 'KIT');
+    expect(ghost.data).toEqual([]);
+  });
+
+  it('crew read the link; an outsider still reads nothing', async () => {
+    const ch = await character('REX');
+    expect((await table(cast.jordan.client).select('id').eq('project_id', projectId).eq('character_id', ch.id)).data).toHaveLength(1);
+    expect((await table(cast.riley.client).select('id').eq('character_id', ch.id)).data).toEqual([]);
+  });
+
+  it('crew cannot move an audition onto another character', async () => {
+    const maya = await character('MAYA');
+    const rex = await character('REX');
+    const res = await table(cast.jordan.client).update({ character_id: maya.id }).eq('character_id', rex.id).select('id');
+    expect(res.data ?? []).toEqual([]);
+    const { data } = await table(cast.sam.client).select('character_id').eq('project_id', projectId).eq('crew_user_id', cast.jordan.id).eq('scheduled_at', '2026-11-22T09:00:00+00:00').single();
+    expect(data.character_id).toBe(rex.id);
+  });
+
+  it('a rename carries the audition: the name follows, the link stays', async () => {
+    const ch = await character('REX');
+    expect((await cast.sam.client.from('characters').update({ name: 'REX ALDO' }).eq('id', ch.id)).error).toBeNull();
+    const { data } = await table(cast.sam.client).select('character_name, character_id').eq('project_id', projectId).eq('character_id', ch.id).single();
+    expect(data.character_name).toBe('REX ALDO');
+    expect(data.character_id).toBe(ch.id);
+  });
+
+  it('removing the character unlinks the audition but keeps it', async () => {
+    const ch = await character('REX ALDO');
+    expect((await cast.sam.client.from('characters').delete().eq('id', ch.id)).error).toBeNull();
+    const { data } = await table(cast.sam.client).select('character_id').eq('project_id', projectId).eq('character_name', 'REX ALDO').single();
+    expect(data).not.toBeNull();
+    expect(data.character_id).toBeNull();
+  });
+});
