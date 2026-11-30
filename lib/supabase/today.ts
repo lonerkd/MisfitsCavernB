@@ -3,7 +3,7 @@
 // projects. RLS limits every read to what they can see.
 import { supabase } from './client';
 import type { LoungeUnread } from './messages';
-import { withScheduledDays, type DaySheet, type ScheduledDay } from '@/lib/today/owner';
+import { isOverBudget, unackedSheets, withScheduledDays, type DaySheet, type IssuedSheet, type ScheduledDay, type UnackedSheet } from '@/lib/today/owner';
 
 export interface TodaySheet { id: string; project_id: string; shoot_date: string | null; shoot_day: number; general_call: string | null; location_address: string | null; weather: string | null; issued_at: string | null }
 export interface TodayTask { id: string; project_id: string; title: string; completed: boolean | null; due_date: string | null }
@@ -54,14 +54,19 @@ export async function nameUnread(un: LoungeUnread): Promise<{
   };
 }
 
-/** What the owner needs to see across their productions: unanswered crew, open tasks, shoot days. Throws if any part fails. */
+/** What the owner needs to see across their productions: unanswered crew, open tasks, shoot days, unacknowledged call sheets, spend over the plan. Throws if any part fails. */
 export async function getOwnerData(projectIds: string[], fromDay: string): Promise<import('@/lib/today/owner').OwnerData> {
   if (!projectIds.length) return { pendingCrew: [], openTasks: [], sheets: [] };
-  const [crew, tasks, sheets, days] = await Promise.all([
+  const failed: string[] = [];
+  // The two newer alerts fail on their own: the rest of the flags still show.
+  const alone = <T,>(read: Promise<T[]>, name: string) => read.catch((e): T[] => { console.error(`Could not load ${name}:`, e); failed.push(name); return []; });
+  const [crew, tasks, sheets, days, unacked, overBudget] = await Promise.all([
     supabase.from('project_crew').select('project_id').in('project_id', projectIds).eq('status', 'pending'),
     supabase.from('project_tasks').select('project_id, due_date').in('project_id', projectIds).eq('completed', false).limit(500),
     supabase.from('call_sheets').select('project_id, shoot_date, shoot_day, issued_at').in('project_id', projectIds).gte('shoot_date', fromDay).order('shoot_date').limit(60),
     nextScheduledDays(projectIds, fromDay),
+    alone(getUnackedSheets(projectIds, fromDay), 'call sheet acknowledgements'),
+    alone(getOverBudget(projectIds), 'budget alerts'),
   ]);
   for (const r of [crew, tasks, sheets]) if (r.error) throw r.error;
   const dated = days;
@@ -80,7 +85,53 @@ export async function getOwnerData(projectIds: string[], fromDay: string): Promi
       dated,
       (own.data ?? []) as DaySheet[],
     ),
+    unacked,
+    overBudget,
+    failed,
   };
+}
+
+/** Every row of a query, a page at a time: the API returns at most 1000 rows, and a cut-off list would give a wrong sum or count. */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+  const size = 1000;
+  const out: T[] = [];
+  for (let from = 0; ; from += size) {
+    const { data, error } = await page(from, from + size - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < size) return out;
+  }
+}
+
+/** Issued call sheets from `today` on that confirmed crew have not all acknowledged, read per project. */
+async function getUnackedSheets(projectIds: string[], today: string): Promise<UnackedSheet[]> {
+  const perProject = await Promise.all(projectIds.map(async (id) => {
+    const sheets = await allRows<IssuedSheet>((a, b) => supabase.from('call_sheets').select('id, project_id, shoot_day, shoot_date, version, issued_at').eq('project_id', id).not('issued_at', 'is', null).order('id').range(a, b));
+    if (!sheets.length) return [];
+    const days = await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date').eq('project_id', id).order('day_number').range(a, b));
+    // Only the sheets still ahead need the crew and their acknowledgements.
+    const ahead = sheets.filter((s) => (days.find((d) => d.day_number === s.shoot_day)?.shoot_date ?? s.shoot_date ?? '') >= today);
+    if (!ahead.length) return [];
+    const [crew, acks] = await Promise.all([
+      allRows<{ project_id: string; user_id: string | null }>((a, b) => supabase.from('project_crew').select('project_id, user_id').eq('project_id', id).eq('status', 'confirmed').order('user_id').range(a, b)),
+      allRows<{ call_sheet_id: string; user_id: string; version: number }>((a, b) => supabase.from('call_sheet_acks').select('call_sheet_id, user_id, version').in('call_sheet_id', ahead.map((s) => s.id)).order('call_sheet_id').order('user_id').range(a, b)),
+    ]);
+    return unackedSheets(ahead, days, crew, acks, today);
+  }));
+  return perProject.flat();
+}
+
+/** Which of these projects have spent past the plan. Only ever asked about projects the person runs, whose budget they can read. */
+async function getOverBudget(projectIds: string[]): Promise<string[]> {
+  const over = await Promise.all(projectIds.map(async (id) => {
+    const [lines, spent] = await Promise.all([
+      allRows<{ amount: number | null; fringe_amount: number | null }>((a, b) => supabase.from('budget_items').select('amount, fringe_amount').eq('project_id', id).order('id').range(a, b)),
+      allRows<{ amount: number | null }>((a, b) => supabase.from('expenses').select('amount').eq('project_id', id).order('id').range(a, b)),
+    ]);
+    return isOverBudget(lines, spent) ? id : null;
+  }));
+  return over.filter((id): id is string => !!id);
 }
 
 /**

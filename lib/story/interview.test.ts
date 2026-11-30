@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { isComplete, isAnswered, firstUnanswered, answeredCount, buildSkeleton, skeletonFountain, INTERVIEW_QUESTIONS } from './interview';
+import { isComplete, isAnswered, firstUnanswered, answeredCount, buildSkeleton, skeletonFountain, templateSkeleton, INTERVIEW_QUESTIONS } from './interview';
 import { parseScript } from '@/lib/scriptos/parser';
+import { getStructure } from './structures';
 
 const full = { premise: 'p', protagonistWant: 'w', protagonistNeed: 'n', centralConflict: 'c', theme: 't', ending: 'e', turningPoints: ['a', 'b'] };
 
@@ -50,5 +51,17 @@ describe('skeletonFountain', () => {
     const next = skeletonFountain(sk, once);
     expect(next.added).toBe(1);
     expect(next.text).toContain('Climax');
+  });
+});
+
+describe('templateSkeleton', () => {
+  it('applies every beat of a structure, once', () => {
+    const beats = getStructure('story-circle')!.beats;
+    const sk = templateSkeleton(beats);
+    expect(sk.map((s) => s.beat)).toEqual(beats.map((b) => b.name));
+    const { text, added } = skeletonFountain(sk, '');
+    expect(added).toBe(beats.length);
+    expect(parseScript(text).scenes).toHaveLength(beats.length);
+    expect(skeletonFountain(sk, text).added).toBe(0);
   });
 });

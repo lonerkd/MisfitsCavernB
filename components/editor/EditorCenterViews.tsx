@@ -5,6 +5,9 @@ import { moveTarget, focusMoved } from '@/lib/util/reorderKeys';
 import React, { useState } from 'react';
 import { StructurePicker } from '@/components/story/StructurePicker';
 import { getStructure, checkCoverage } from '@/lib/story/structures';
+import { templateSkeleton, type SkeletonScene } from '@/lib/story/interview';
+import type { StoryChoice } from '@/lib/story/useStoryChoice';
+import { useToast } from '@/components/ui/Toast';
 import { motion } from 'framer-motion';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import { TYPE_COLORS } from './editorConstants';
@@ -182,7 +185,7 @@ function SceneBoardCard({
 // ── OUTLINE: filterable scene list with tag colors ──────────────────────────
 export function OutlineView({
   sceneFilter, setSceneFilter, filteredScenes, scenesList, lines,
-  sceneColors, sceneNotes, jumpToScene, tagScene, onStoryInterview,
+  sceneColors, sceneNotes, jumpToScene, tagScene, onStoryInterview, story, onApplyStructure,
 }: {
   sceneFilter: 'all' | 'int' | 'ext' | 'day' | 'night';
   setSceneFilter: (f: 'all' | 'int' | 'ext' | 'day' | 'night') => void;
@@ -194,25 +197,47 @@ export function OutlineView({
   jumpToScene: (sceneIndex: number) => void;
   tagScene: (sceneIndex: number, color: string) => void;
   onStoryInterview?: () => void;
+  /** The project's one structure choice, shared with the story interview. */
+  story: StoryChoice;
+  onApplyStructure: (scenes: SkeletonScene[]) => void;
 }) {
-  const [structureId, setStructureId] = useState('none');
+  const { toast } = useToast();
+  // A script outside a project has nowhere to keep a choice: it is a preview on this screen.
+  const [preview, setPreview] = useState('none');
+  // Until the project's choice is read, nothing is shown or applied in its place.
+  const unread = !!story.projectId && !story.loaded;
+  const structureId = story.projectId ? story.shown ?? 'none' : preview;
+  const pickStructure = (id: string) => {
+    if (!story.projectId) { setPreview(id); return; }
+    story.choose(id).catch((e) => toast(`Structure not saved: ${e instanceof Error ? e.message : 'unknown error'}. Only the project owner can change it.`, 'error'));
+  };
   // The colour palette is closed until a scene's tag is pressed: six dots on every row were noise, and each is a 44 pt target on a phone.
   const [paletteFor, setPaletteFor] = useState<number | null>(null);
-  const structure = getStructure(structureId)!;
+  const structure = getStructure(structureId) ?? getStructure('none')!;
   const positions = scenesList.length > 1 ? scenesList.map((_, i) => i / (scenesList.length - 1)) : scenesList.map(() => 0);
   const coverage = checkCoverage(structure, positions);
   const coveredCount = coverage.filter((c) => c.covered).length;
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '40px', maxWidth: 900, margin: '0 auto', width: '100%' }}>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center' }}>
-        <StructurePicker value={structureId} onChange={setStructureId} />
+    <div style={{ flex: 1, overflowY: 'auto', padding: 'clamp(16px, 4vw, 40px)', maxWidth: 900, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16, alignItems: 'center' }}>
+        {unread
+          ? (story.error
+            ? <><span role="alert" style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Could not load the story structure.</span><button type="button" onClick={story.retry} style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: 'rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-strong)', cursor: 'pointer' }}>Retry</button></>
+            : <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Loading the story structure…</span>)
+          : <StructurePicker value={structureId} onChange={pickStructure} />}
         {structure.id !== 'none' && (
           <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>
             {coveredCount}/{coverage.length} beats covered
           </span>
         )}
+        {structure.id !== 'none' && (
+          <button type="button" onClick={() => onApplyStructure(templateSkeleton(structure.beats))} title="Add a scene for each beat that is not in the script yet" style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: 'rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-strong)', cursor: 'pointer' }}>Add beats as scenes</button>
+        )}
+        {(story.projectId ? story.unsaved : structure.id !== 'none') && (
+          <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Preview only, not saved</span>
+        )}
       </div>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
         {(['all', 'int', 'ext', 'day', 'night'] as const).map(f => (
           <button key={f} onClick={() => setSceneFilter(f)} style={{ padding: '6px 14px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: sceneFilter === f ? 'rgba(var(--ink-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.03)', color: sceneFilter === f ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>{f}</button>
         ))}

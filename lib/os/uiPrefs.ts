@@ -33,8 +33,10 @@ export function loadUiPrefs(): Promise<UiPrefs> {
     const { data: session } = await supabase.auth.getSession();
     if (!session.session) return DEFAULT_UI_PREFS;
     const { data, error } = await supabase.rpc('get_my_ui_prefs');
-    return error ? DEFAULT_UI_PREFS : toPrefs(data);
-  })();
+    // A failed read is not "no preferences": saving a list over it would erase what is stored.
+    if (error) throw new Error(error.message);
+    return toPrefs(data);
+  })().catch((e) => { cache = null; throw e; });
   return cache;
 }
 
@@ -54,19 +56,20 @@ export function resetUiPrefs() { cache = null; }
 export function useUiPrefs() {
   const [prefs, setPrefs] = useState<UiPrefs>(DEFAULT_UI_PREFS);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    loadUiPrefs().then((p) => { if (alive) { setPrefs(p); setLoaded(true); } }).catch(() => { if (alive) setLoaded(true); });
-    const on = (e: Event) => setPrefs((e as CustomEvent<UiPrefs>).detail);
+    loadUiPrefs().then((p) => { if (alive) { setPrefs(p); setFailed(false); setLoaded(true); } }).catch(() => { if (alive) { setFailed(true); setLoaded(true); } });
+    const on = (e: Event) => { setPrefs((e as CustomEvent<UiPrefs>).detail); setFailed(false); };
     window.addEventListener(EVENT, on);
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
         resetUiPrefs();
-        loadUiPrefs().then((p) => { if (alive) setPrefs(p); }).catch(() => {});
+        loadUiPrefs().then((p) => { if (alive) { setPrefs(p); setFailed(false); } }).catch(() => { if (alive) setFailed(true); });
       }
     });
     return () => { alive = false; window.removeEventListener(EVENT, on); sub.subscription.unsubscribe(); };
   }, []);
   const save = useCallback((patch: Partial<UiPrefs>) => saveUiPrefs(patch), []);
-  return { prefs, loaded, save };
+  return { prefs, loaded, failed, save };
 }
