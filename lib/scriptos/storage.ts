@@ -355,6 +355,32 @@ export async function getScript(id: string): Promise<StoredScript | null> {
   return local?.syncPending ? local : remote;
 }
 
+/**
+ * The scripts that can be compared with the open one, read now: every script of its project that this person can read
+ * (without a project, their own loose scripts), each with the text it has this moment. Edits saved on this device and not
+ * yet on the server win over the server's text. Throws when the server cannot be read: an old copy would compare as current.
+ */
+export async function readCompareScripts(projectId: string | undefined, exceptId: string | undefined): Promise<{ id: string; title: string; content: string }[]> {
+  const user = await awaitOSUser();
+  if (!user) throw new Error('Sign in to read your scripts');
+  const base = supabase.from('scripts').select('id, title, content');
+  const scoped = projectId ? base.eq('project_id', projectId) : base.is('project_id', null).eq('created_by', user.id);
+  const { data, error } = await scoped.order('updated_at', { ascending: false });
+  if (error || !data) throw new Error(error?.message || 'Could not read the other scripts');
+
+  const found = new Map(data.map((s) => [s.id, { id: s.id, title: s.title, content: s.content ?? '' }]));
+  for (const k of await keys()) {
+    if (typeof k !== 'string' || !k.startsWith('script_')) continue;
+    const local = await get<StoredScript>(k);
+    if (!local?.syncPending || !local.id) continue;
+    // One the server does not have yet is added only when it is this person's, in the same place.
+    const mineHere = local.user_id === user.id && (local.project_id ?? undefined) === projectId;
+    if (found.has(local.id) || mineHere) found.set(local.id, { id: local.id, title: local.title, content: local.content ?? '' });
+  }
+  for (const id of [...(await getDeletedIds()), exceptId ?? '']) found.delete(id);
+  return [...found.values()];
+}
+
 export async function saveScript(script: Partial<StoredScript>): Promise<StoredScript | null> {
   const user = await awaitOSUser();
   if (!user) return null;

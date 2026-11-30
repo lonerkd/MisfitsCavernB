@@ -433,7 +433,7 @@ and a screen-reader announcement, and the change report through the print kit
 (Print / PDF and CSV). Logic: `lib/scriptos/compare.ts`; view:
 `components/editor/CompareVersions.tsx`; report: `lib/studio/compare-print.ts`;
 spec: `e2e/compare-versions.spec.ts`.
-**Built 2026-11-30:** another script of the project can be either side (those you created, as the editor lists them), and each scene shows the page it starts on and how that moved (screen and report). **To add**: compare against a file not yet imported; a version
+**Built 2026-11-30:** another script of the project can be either side (every script of the project you can read, read when Compare opens and again when picked, with unsynced local edits), and each scene shows the page it starts on and how that moved (screen and report). **To add**: compare against a file not yet imported; a version
 history of its own (autosaved versions: `script_versions` exists and nothing
 writes it, so it needs a decision and a migration to be used, M);
 accept/reject per change
