@@ -5,6 +5,14 @@
 import type { PrintBlock, PrintDoc } from '@/lib/print/kit';
 import { pages } from './stripboard';
 
+/** A report made before its lists are read would print blanks as facts (no address, "not in this script"): say why instead. */
+export function assertReportRead(lists: Array<[what: string, status: 'loading' | 'ready' | 'error']>): void {
+  const failed = lists.filter(([, s]) => s === 'error').map(([w]) => w);
+  if (failed.length) throw new Error(`Could not load ${failed.join(', ')}. Reload and try again.`);
+  const waiting = lists.filter(([, s]) => s !== 'ready').map(([w]) => w);
+  if (waiting.length) throw new Error(`Still loading ${waiting.join(', ')}. Try again in a moment.`);
+}
+
 interface ReportInput { project: string; accent?: string | null; logo?: string | null; generated: string }
 
 export interface ReportElement {

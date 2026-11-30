@@ -25,7 +25,7 @@ import { ErrorBar, Modal, cx } from '../ui';
 import { breakdownDoc } from '@/lib/studio/breakdown-print';
 import { printDocument } from '@/lib/print/print';
 import { PrintButton } from '@/components/ui/PrintButton';
-import { elementReportDoc, locationReportDoc } from '@/lib/studio/breakdown-reports';
+import { assertReportRead, elementReportDoc, locationReportDoc } from '@/lib/studio/breakdown-reports';
 import s from '../studio.module.css';
 import v from './breakdownView.module.css';
 
@@ -177,7 +177,9 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   const reportHead = () => ({ project: project.title, accent: project.accent_color, logo: project.logo_url, generated: today() });
 
   // What is on screen: the status filter and the search narrow the element report too.
-  const elementReport = () => elementReportDoc({
+  const elementReport = () => {
+    assertReportRead([['the breakdown', bd.status], ['the scenes', scenes.status]]);
+    return elementReportDoc({
     ...reportHead(),
     showing: [status === 'all' ? '' : `${STATUS_LABEL[status]} only`, q.trim() ? `names with "${q.trim()}"` : ''].filter(Boolean).join(', ') || undefined,
     elements: [...categories].sort((x, y) => x.position - y.position).flatMap((c) => elements.filter((e) => e.category_id === c.id && visible(e)).map((e) => {
@@ -188,11 +190,12 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         cost: e.cost != null ? money(e.cost) : c.unit_cost ? `${money(c.unit_cost)} (category rate)` : '',
       };
     })),
-  });
+    });
+  };
 
   const locationReport = () => {
-    // Without the records the report would show places as having no address: say so instead.
-    if (places.status === 'error') throw new Error('Could not load the locations’ records. Reload and try again.');
+    // Without the records the report would show places as having no address.
+    assertReportRead([['the scenes', scenes.status], ['the locations’ records', places.status]]);
     const nameOfId = new Map(places.rows.map((r) => [r.id, r.name]));
     return locationReportDoc({
       ...reportHead(),

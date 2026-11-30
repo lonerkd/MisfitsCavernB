@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elementReportDoc, locationReportDoc, type ReportScene } from './breakdown-reports';
+import { assertReportRead, elementReportDoc, locationReportDoc, type ReportScene } from './breakdown-reports';
 import { printHtml } from '@/lib/print/kit';
 import { hasTable } from '@/lib/print/csv';
 
@@ -34,5 +34,13 @@ describe('the location report', () => {
     expect(html).toContain('1 Quay Road');
     expect(html).toContain('1, 3');
     expect(doc.meta).toContainEqual(['Places', 2]);
+  });
+});
+
+describe('a report made before its lists are read', () => {
+  it('is refused while loading or after a failure, and allowed once everything is read', () => {
+    expect(() => assertReportRead([['the scenes', 'ready'], ['the records', 'loading']])).toThrow('Still loading the records');
+    expect(() => assertReportRead([['the scenes', 'error'], ['the records', 'loading']])).toThrow('Could not load the scenes');
+    expect(() => assertReportRead([['the scenes', 'ready']])).not.toThrow();
   });
 });
