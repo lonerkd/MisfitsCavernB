@@ -92,9 +92,9 @@ export function locationReportDoc(i: ReportInput & { scenes: ReportScene[]; reco
           ['Cast', [...new Set(list.flatMap((s) => s.cast))].sort().join(', ')],
         ] },
         { type: 'table', columns: [
-          { key: 'place', label: 'Place', width: '20%' }, { key: 'n', label: 'Sc', width: '6%' }, { key: 'h', label: 'Scene' },
-          { key: 'k', label: 'I/E · D/N', width: '14%' }, { key: 'd', label: 'Day', width: '6%' }, { key: 'p', label: 'Pages', align: 'right', width: '8%' },
-        ], rows: [...list].sort((a, b) => a.number - b.number).map((s) => ({ place: label, n: s.number, h: s.heading, k: s.kind, d: s.day, p: pages(s.eighths) })) },
+          { key: 'place', label: 'Place', width: '13%' }, { key: 'a', label: 'Address', width: '15%' }, { key: 'st', label: 'Status', width: '9%' }, { key: 'n', label: 'Sc', width: '4%' }, { key: 'h', label: 'Scene' },
+          { key: 'k', label: 'I/E · D/N', width: '10%' }, { key: 'c', label: 'Cast', width: '15%' }, { key: 'd', label: 'Day', width: '4%' }, { key: 'p', label: 'Pages', align: 'right', width: '6%' },
+        ], rows: [...list].sort((a, b) => a.number - b.number).map((s) => ({ place: label, a: record?.address ?? '', st: record?.status ?? '', c: s.cast.join(', '), n: s.number, h: s.heading, k: s.kind, d: s.day, p: pages(s.eighths) })) },
       ],
     };
   });

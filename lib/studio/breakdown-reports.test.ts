@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertReportRead, elementReportDoc, locationReportDoc, type ReportScene } from './breakdown-reports';
 import { printHtml } from '@/lib/print/kit';
-import { hasTable } from '@/lib/print/csv';
+import { docToCsv, hasTable } from '@/lib/print/csv';
 
 const scene = (number: number, place: string, over: Partial<ReportScene> = {}): ReportScene =>
   ({ number, heading: `EXT. ${place}`, place, kind: 'EXT · DAY', eighths: 8, day: 1, cast: ['MAYA'], ...over });
@@ -42,5 +42,13 @@ describe('a report made before its lists are read', () => {
     expect(() => assertReportRead([['the scenes', 'ready'], ['the records', 'loading']])).toThrow('Still loading the records');
     expect(() => assertReportRead([['the scenes', 'error'], ['the records', 'loading']])).toThrow('Could not load the scenes');
     expect(() => assertReportRead([['the scenes', 'ready']])).not.toThrow();
+  });
+});
+
+describe('the location report as a CSV', () => {
+  it('has each set’s address, status and cast in its rows, not only on the printed page', () => {
+    const csv = docToCsv(locationReportDoc({ project: 'P', generated: 'd', scenes: [scene(3, 'Pier', { cast: ['MAYA', 'LEO'] })], records: [{ name: 'PIER', address: '1 Quay Road', status: 'Confirmed' }] }));
+    const row = csv.split(/\r?\n/).find((l) => l.includes('EXT. Pier'))!;
+    for (const v of ['1 Quay Road', 'Confirmed', 'MAYA, LEO']) expect(row).toContain(v);
   });
 });
