@@ -21,7 +21,7 @@ import { eighthsOf } from '@/lib/studio/shoot-days';
 import { pages, stripKind, STRIP_LABEL } from '@/lib/studio/stripboard';
 import type { SceneRow } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
-import { Modal, cx } from '../ui';
+import { ErrorBar, Modal, cx } from '../ui';
 import { breakdownDoc } from '@/lib/studio/breakdown-print';
 import { printDocument } from '@/lib/print/print';
 import s from '../studio.module.css';
@@ -61,13 +61,19 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   const caps = useMyCapabilities(project.id);
   const seesBudget = caps.can('budget.read');
   const expenses = useExpenses(project.id);
-  const [budgetLines, setBudgetLines] = useState<BudgetItem[]>([]);
+  // Null until read: an unread budget is not an empty one, and the tab says nothing about money until it knows.
+  const [budgetRead, setBudgetRead] = useState<{ projectId: string; lines: BudgetItem[] | null } | null>(null);
+  const [budgetAttempt, setBudgetAttempt] = useState(0);
   useEffect(() => {
+    if (!seesBudget) return;
     let live = true;
-    if (seesBudget) studio.listBudgetLines(project.id).then((r) => { if (live) setBudgetLines(r); }).catch(() => { if (live) setBudgetLines([]); });
-    else Promise.resolve().then(() => { if (live) setBudgetLines([]); });
+    studio.listBudgetLines(project.id)
+      .then((lines) => { if (live) setBudgetRead({ projectId: project.id, lines }); })
+      .catch(() => { if (live) setBudgetRead({ projectId: project.id, lines: null }); });
     return () => { live = false; };
-  }, [project.id, seesBudget, pushNonce]);
+  }, [project.id, seesBudget, pushNonce, budgetAttempt]);
+  const budgetNow = seesBudget && budgetRead?.projectId === project.id ? budgetRead : null;
+  const budgetLines = budgetNow?.lines ?? null;
 
   // Labour logged on each dated shoot day (what the person can see: the owner and the money tool's readers see everyone's hours).
   const shootDays = useShootDays(project.id);
@@ -89,8 +95,8 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
 
   const focus = useMemo(() => {
     const taggedScenes = new Set(bd.tags.rows.map((t) => t.scene_id));
-    const money = moneySummary(budgetLines, expenses.rows, timesheets.rows);
-    const fromBreakdown = budgetLines.filter((l) => l.category.startsWith(BUDGET_PREFIX)).reduce((n, l) => n + Number(l.amount), 0);
+    const money = budgetLines ? moneySummary(budgetLines, expenses.rows, timesheets.rows) : null;
+    const fromBreakdown = (budgetLines ?? []).filter((l) => l.category.startsWith(BUDGET_PREFIX)).reduce((n, l) => n + Number(l.amount), 0);
     return breakdownFocus({
       signals, progress, scriptId,
       scenes: scenes.rows.length,
@@ -102,7 +108,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         ready,
         unpriced,
       },
-      budget: { lines: budgetLines.length, planned: money.totals.planned, actual: money.totals.committed + money.totals.paid, estimate: total, fromBreakdown },
+      budget: budgetLines && money ? { lines: budgetLines.length, planned: money.totals.planned, actual: money.totals.committed + money.totals.paid, estimate: total, fromBreakdown } : null,
     });
   }, [signals, progress, scriptId, scenes.rows, bd.tags.rows, elements, ready, unpriced, total, budgetLines, expenses.rows, timesheets.rows]);
 
@@ -182,6 +188,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   return (
     <div>
       <BreakdownFocus focus={focus} projectId={project.id} onAction={onFocusAction} readinessHref="/studio?tab=production&view=readiness" />
+      {budgetNow && !budgetNow.lines && <ErrorBar message="Could not read the budget, so nothing is said about it here." onRetry={() => setBudgetAttempt((n) => n + 1)} />}
       <div className={v.top}>
         <div className={v.totals}>
           <div className={v.total}><div className={v.totalValue}>{elements.length}</div><div className={v.totalLabel}>Elements</div></div>

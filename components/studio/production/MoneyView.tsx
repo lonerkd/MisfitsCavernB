@@ -15,7 +15,7 @@ import {
 } from '@/lib/studio';
 import { groupAboveBelow } from '@/lib/studio/budget-templates';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
+import { ErrorBar, cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { budgetDoc } from '@/lib/studio/budget-print';
@@ -46,14 +46,27 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
   const runsBudget = caps.can('budget.write');
   const expenses = useExpenses(project.id);
   const timesheets = useTimesheets(project.id);
-  const [lines, setLines] = useState<BudgetItem[]>([]);
+  // A failed read is said, never shown as an empty budget: "No budget lines yet" over a budget that did not load invites a second one.
+  const [read, setRead] = useState<{ projectId: string; lines: BudgetItem[]; failed: string | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const { toast } = useToast();
+  const mine = read?.projectId === project.id ? read : null;
+  const lines = useMemo(() => mine?.lines ?? [], [mine]);
 
   useEffect(() => {
-    studio.listBudgetLines(project.id).then(setLines).catch(() => setLines([]));
-    if (runsBudget) studio.listVendors(project.id).then(setVendors).catch(() => setVendors([]));
-  }, [project.id, runsBudget, seesBudget]);
+    let live = true;
+    studio.listBudgetLines(project.id)
+      .then((rows) => { if (live) setRead({ projectId: project.id, lines: rows, failed: null }); })
+      .catch((e) => { if (live) setRead({ projectId: project.id, lines: [], failed: e instanceof Error ? e.message : 'Could not load the budget' }); });
+    if (runsBudget) studio.listVendors(project.id).then((v) => { if (live) setVendors(v); }).catch((e) => { if (live) { setVendors([]); toast(e instanceof Error ? e.message : 'Could not load the vendors', 'error'); } });
+    return () => { live = false; };
+  }, [project.id, runsBudget, seesBudget, attempt, toast]);
+  const reload = () => {
+    studio.listBudgetLines(project.id)
+      .then((rows) => setRead({ projectId: project.id, lines: rows, failed: null }))
+      .catch(() => toast('Saved, but the budget could not be re-read. Reload to see it.', 'error'));
+  };
 
   const summary = useMemo(() => moneySummary(lines, expenses.rows, timesheets.rows), [lines, expenses.rows, timesheets.rows]);
   const aboveIds = useMemo(() => new Set(lines.filter((l) => l.above_the_line).map((l) => l.id)), [lines]);
@@ -76,7 +89,9 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
       {!caps.loading && !seesBudget && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.read" lead="The budget is held by the people who run the money. Your own hours are below." />
       )}
-      {seesBudget && (
+      {seesBudget && !mine && <div className="skeleton" style={{ height: 220, borderRadius: 14 }} role="status" aria-busy="true" aria-label="Loading the budget" />}
+      {seesBudget && mine?.failed && <ErrorBar message={mine.failed} onRetry={() => { setRead(null); setAttempt((n) => n + 1); }} />}
+      {seesBudget && mine && !mine.failed && (
         <>
           <section aria-label="Budget vs spend" className={s.stack} style={{ gap: 12 }}>
             <ToolHeader icon={<DollarSign size={16} />} eyebrow="Money" title="Budget vs spend" purpose="What was planned, what is committed, what is paid, and what is left." accent={project.accent_color}
@@ -137,7 +152,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
             )}
           </section>
 
-          {runsBudget && <BudgetLines projectId={project.id} userId={userId} lines={lines} onChange={() => { studio.listBudgetLines(project.id).then(setLines).catch(() => undefined); }} />}
+          {runsBudget && <BudgetLines projectId={project.id} userId={userId} lines={lines} onChange={reload} />}
 
           <CashFlowSection lines={lines} expenses={expenses.rows} timesheets={timesheets.rows} />
 
