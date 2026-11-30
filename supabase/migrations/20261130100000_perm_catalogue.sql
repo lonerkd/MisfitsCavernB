@@ -308,3 +308,8 @@ begin
   end if;
 end;
 $function$;
+
+-- Every foreign key has an index on its leading column (tests/integration/index-hygiene.test.ts).
+CREATE INDEX production_record_kinds_write_capability_idx ON public.production_record_kinds USING btree (write_capability);
+CREATE INDEX production_record_kinds_read_capability_idx ON public.production_record_kinds USING btree (read_capability);
+CREATE INDEX production_records_kind_idx ON public.production_records USING btree (kind);

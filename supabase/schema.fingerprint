@@ -2042,6 +2042,7 @@ function public.breakdown_memory(p_exclude uuid) body=3f2e938cdd904bf1162b4ecd71
 function public.calendar_feed(p_token uuid) body=d7334df59e5407fb84587540767fcabd
 function public.can_manage_channel(cid uuid) body=c87a3223f49df32ffe20b8a8c17de549
 function public.can_post_channel(cid uuid) body=106059039179454d7e17568b42fac9ca
+function public.casting_character_names(p_project uuid) body=93dfcf868bbff2812abd56c4fc590c22
 function public.decide_review(p_token text, p_version uuid, p_decision text, p_name text, p_note text) body=f56bc6bce319c5103fd9ec40f4e68179
 function public.decline_signing(p_token text, p_reason text) body=1c8db71b29bc26f3ec24cc6092288e74
 function public.delete_my_account(p_confirm text) body=8ef9379ae7b3335ec94b05c3aa743bbb
@@ -2256,6 +2257,7 @@ grant function public.breakdown_memory(p_exclude uuid) authenticated,postgres,se
 grant function public.calendar_feed(p_token uuid) anon,authenticated,postgres,service_role
 grant function public.can_manage_channel(cid uuid) authenticated,postgres,service_role
 grant function public.can_post_channel(cid uuid) authenticated,postgres,service_role
+grant function public.casting_character_names(p_project uuid) authenticated,postgres,service_role
 grant function public.decide_review(p_token text, p_version uuid, p_decision text, p_name text, p_note text) anon,authenticated,postgres,service_role
 grant function public.decline_signing(p_token text, p_reason text) anon,authenticated,postgres,service_role
 grant function public.delete_my_account(p_confirm text) authenticated,postgres,service_role
@@ -2522,8 +2524,11 @@ index CREATE INDEX post_notes_cut_idx ON public.post_notes USING btree (cut_id, 
 index CREATE INDEX post_notes_project_idx ON public.post_notes USING btree (project_id)
 index CREATE INDEX post_notes_resolved_by_idx ON public.post_notes USING btree (resolved_by)
 index CREATE INDEX post_notes_scene_fkey_idx ON public.post_notes USING btree (scene_id, project_id)
+index CREATE INDEX production_record_kinds_read_capability_idx ON public.production_record_kinds USING btree (read_capability)
+index CREATE INDEX production_record_kinds_write_capability_idx ON public.production_record_kinds USING btree (write_capability)
 index CREATE INDEX production_records_character_idx ON public.production_records USING btree (character_id, project_id)
 index CREATE INDEX production_records_created_by_idx ON public.production_records USING btree (created_by)
+index CREATE INDEX production_records_kind_idx ON public.production_records USING btree (kind)
 index CREATE INDEX production_records_project_idx ON public.production_records USING btree (project_id, kind)
 index CREATE INDEX production_records_scene_ids_idx ON public.production_records USING gin (scene_ids)
 index CREATE INDEX profiles_role_idx ON public.profiles USING btree (role)

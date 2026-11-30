@@ -250,3 +250,19 @@ $function$;
 
 -- The helpers above are for this file only (one session runs every migration).
 DROP FUNCTION pg_temp.drop_policies(text);
+
+-- The script reader's priors need the names of the characters being cast, not the submissions: everyone who can open the
+-- project gets the names (the people who sync the scene index must read the script the same way, whatever their role).
+CREATE FUNCTION public.casting_character_names(p_project uuid)
+ RETURNS TABLE(id uuid, character_name text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select c.id, c.character_name
+    from public.casting_candidates c
+   where c.project_id = p_project and internal.can_access_project(p_project)
+   order by c.id;
+$function$;
+REVOKE ALL ON FUNCTION public.casting_character_names(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.casting_character_names(uuid) TO authenticated, service_role;

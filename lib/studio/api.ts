@@ -922,7 +922,8 @@ export function createStudioApi(db: Client) {
       part('look-boards', (a, b) => db.from('character_media').select('character_id').eq('project_id', projectId).order('character_id').order('media_id').range(a, b)),
       part('breakdown', (a, b) => db.from('breakdown_categories').select('id, key, label').eq('project_id', projectId).order('id').range(a, b)),
       part('breakdown', (a, b) => db.from('breakdown_elements').select('name, category_id').eq('project_id', projectId).order('id').range(a, b)),
-      part('casting', (a, b) => db.from('casting_candidates').select('character_name').eq('project_id', projectId).order('id').range(a, b)),
+      // Names only, through a function every member may call: the submissions themselves need casting.read.
+      part('casting', (a, b) => db.rpc('casting_character_names', { p_project: projectId }).select('character_name').range(a, b)),
     ]);
     const category = new Map(categories.map((c) => [c.id, c]));
     return {
