@@ -10,7 +10,7 @@ import { CharacterCardDetail, type CharacterDepth } from './CharacterCardDetail'
 
 afterEach(cleanup);
 
-const char = (name: string, id: string) => ({ name, color: '#aabbcc', row: { id } }) as never;
+const char = (name: string, id: string) => ({ name, color: 'var(--accent)', row: { id } }) as never;
 const depth = {
   cards: [], status: 'ready', reload: async () => {},
   beats: [{ id: 'b1', character_id: 'm', label: 'The turn', note: null, scene_ref: null, position: 0, created_at: '' }],
