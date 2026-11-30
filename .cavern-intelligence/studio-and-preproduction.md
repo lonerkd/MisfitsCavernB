@@ -195,7 +195,9 @@ Twenty Production views keep a simple list per project (the Editorial handoff (i
   an unlocked cut or a deleted file shows the step as *Proof gone*. A unit test
   keeps the `after` lists and the file rule in `finish.ts` equal to the
   migration's. Items typed by hand (no key, and every item from before) are
-  *Your own items*, ticked by hand as before.
+  *Your own items*, ticked by hand as before. Only the project owner removes a
+  built-in step, and adds missing ones once the path is set up (the database's
+  rule; others see neither control). Anyone on the team may set it up first.
 
 ## 7. Advertising and copywriting
 

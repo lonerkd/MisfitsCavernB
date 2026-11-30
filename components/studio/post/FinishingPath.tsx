@@ -13,7 +13,7 @@ import { useProgressContext } from '@/components/progress/LockedTool';
 import { useMyRole } from '@/lib/roles/capabilities';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import {
-  finishSteps, isMine, lookalikes, missingSteps, nextStep, pathBadges, pathFor, tally,
+  canAddSteps, finishSteps, isMine, lookalikes, missingSteps, nextStep, pathBadges, pathFor, tally,
   type FinishStep, type StepState,
 } from '@/lib/os/finish';
 import type { Place } from '@/lib/os/progress';
@@ -136,7 +136,7 @@ export function FinishingPath({ items, people, onNavigate }: {
           {!isOwner && myPart.length > 0 && (
             <button type="button" className={cx(s.chip, onlyMine && s.chipOn)} aria-pressed={onlyMine} onClick={() => setOnlyMine((v) => !v)}>Only mine</button>
           )}
-          {missing.length > 0 && (
+          {missing.length > 0 && canAddSteps(items.rows, isOwner) && (
             <button type="button" className={cx(s.btn, s.small)} onClick={() => void seed()} disabled={seeding}>
               <Plus size={11} /> Add {missing.length} missing step{missing.length === 1 ? '' : 's'}
             </button>
@@ -191,7 +191,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   mine: boolean;
   onNavigate?: (place: Place) => boolean;
 }) {
-  const { project, userId, media, mediaById } = useStudio();
+  const { project, userId, isOwner, media, mediaById } = useStudio();
   const { toast } = useToast();
   const confirm = useConfirm();
   const [picking, setPicking] = useState(false);
@@ -246,7 +246,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
         <span className={s.itemTitle} style={{ fontWeight: 600 }}>{step.label}</span>
         <span className={cx(s.pathState, s[`pathState_${step.state}`])}>{STATE_LABEL[step.state]}</span>
         {mine && <span className={s.pathMine}>Yours</span>}
-        <button type="button" className={s.refRemoveInline} onClick={() => void remove()} aria-label={`Remove ${step.label}`}><Trash2 size={12} /></button>
+        {isOwner && <button type="button" className={s.refRemoveInline} onClick={() => void remove()} aria-label={`Remove ${step.label}`}><Trash2 size={12} /></button>}
       </div>
       {step.state !== 'done' && <p className={s.hint} style={{ margin: '2px 0 0 23px' }}>{step.hint}</p>}
       {step.state === 'lapsed' && <p className={s.hint} style={{ margin: '2px 0 0 23px', color: 'var(--warn)' }}>It was ticked, but what proved it is gone, so it does not count. Put it back, or reopen the step.</p>}

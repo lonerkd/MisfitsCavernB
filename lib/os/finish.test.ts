@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
+import { canAddSteps,
   DELIVERABLE_KEYS, FINISH_PATHS, FINISH_STEPS, PIPELINE, STAGE_KEYS,
   blockerPlace, blockerText, finishSteps, isMine, missingSteps, nextStep, parseBlocker, pathBadges, pathFor, refusalText, stepLabel,
   tally, toFinishSignals, type FinishKey, type FinishSignal, lookalikes } from './finish';
@@ -118,7 +118,7 @@ describe('blockers', () => {
     expect(blockerText(parseBlocker('notes:sound:3'))).toBe('3 sound notes still open on the cuts');
     expect(blockerText(parseBlocker('spots:2'))).toBe('2 spotting items not approved yet');
     expect(blockerText(parseBlocker('asset'), { step: 'sound-mix' })).toBe('Attach the mix');
-    expect(blockerText(parseBlocker('vfx-none'))).toMatch(/remove this step/);
+    expect(blockerText(parseBlocker('vfx-none'))).toMatch(/owner can remove this step/);
     expect(blockerPlace(parseBlocker('spots:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'spotting' });
     expect(blockerPlace(parseBlocker('cues:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'cues' });
     expect(blockerPlace(parseBlocker('vfx:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'vfx' });
@@ -234,5 +234,13 @@ describe('lookalikes', () => {
     const adding = [{ title: 'Sound mix' }, { title: 'Colour grade' }, { title: 'Master' }];
     expect(lookalikes('feature', existing, adding)).toEqual(['sound  mix', 'Colour grade ']);
     expect(lookalikes('feature', [], adding)).toEqual([]);
+  });
+});
+
+describe('adding steps', () => {
+  it('is open for a first set-up, and the owner’s once the path has steps', () => {
+    expect(canAddSteps([{ step_key: null }], false)).toBe(true);
+    expect(canAddSteps([{ step_key: 'music' }], false)).toBe(false);
+    expect(canAddSteps([{ step_key: 'music' }], true)).toBe(true);
   });
 });

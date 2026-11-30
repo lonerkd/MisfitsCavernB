@@ -1960,6 +1960,8 @@ function internal.portfolio_laurels_guard() body=92df427843493295fdf81484d546132
 function internal.portfolio_pin_limit() body=4e0816ac860ac4927edf856512e82b69
 function internal.post_cuts_lock_guard() body=cb4c503568cd13e93f2dd0ab7d5677b2
 function internal.post_items_path_guard() body=747cb81834109ffa5b1a0d47df45ff37
+function internal.post_items_step_adds() body=6463652e1d9e0cb261c15af87304c419
+function internal.post_items_step_stays() body=d62d714d0263d80c4e2ebe9caa89ed3e
 function internal.post_notes_guard() body=b1e66dd8d22ccaed960bda9b54dc1dfb
 function internal.post_notes_lock_guard() body=13d130d16173c011e242c93b8c8355db
 function internal.production_records_guard() body=9400f898c173a52968123c0fb5bb741c
@@ -2165,6 +2167,8 @@ grant function internal.portfolio_laurels_guard() postgres
 grant function internal.portfolio_pin_limit() postgres
 grant function internal.post_cuts_lock_guard() postgres
 grant function internal.post_items_path_guard() postgres
+grant function internal.post_items_step_adds() postgres
+grant function internal.post_items_step_stays() postgres
 grant function internal.post_notes_guard() postgres,service_role
 grant function internal.post_notes_lock_guard() postgres
 grant function internal.production_records_guard() postgres
@@ -2999,6 +3003,7 @@ policy public.post_cuts "post_cuts insert" PERMISSIVE INSERT to authenticated us
 policy public.post_cuts "post_cuts update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.post_cuts "post_cuts view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.post_items "post_items access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.post_items "post_items step removal" RESTRICTIVE DELETE to authenticated using ((step_key IS NULL) OR internal.is_project_creator(project_id)) check -
 policy public.post_notes "post_notes delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.post_notes "post_notes insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (resolved_at IS NULL))
 policy public.post_notes "post_notes update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
@@ -3411,6 +3416,8 @@ trigger CREATE TRIGGER portfolio_laurels_guard BEFORE INSERT OR UPDATE ON public
 trigger CREATE TRIGGER portfolio_pin_limit BEFORE INSERT OR UPDATE OF pinned ON public.portfolio_projects FOR EACH ROW WHEN (new.pinned) EXECUTE FUNCTION internal.portfolio_pin_limit()
 trigger CREATE TRIGGER post_cuts_lock_guard BEFORE DELETE OR UPDATE ON public.post_cuts FOR EACH ROW EXECUTE FUNCTION internal.post_cuts_lock_guard()
 trigger CREATE TRIGGER post_items_path_guard BEFORE INSERT OR UPDATE ON public.post_items FOR EACH ROW EXECUTE FUNCTION internal.post_items_path_guard()
+trigger CREATE TRIGGER post_items_step_adds AFTER INSERT ON public.post_items REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION internal.post_items_step_adds()
+trigger CREATE TRIGGER post_items_step_stays BEFORE UPDATE OF project_id ON public.post_items FOR EACH ROW WHEN (((old.step_key IS NOT NULL) AND (new.project_id IS DISTINCT FROM old.project_id))) EXECUTE FUNCTION internal.post_items_step_stays()
 trigger CREATE TRIGGER post_items_updated_at BEFORE UPDATE ON public.post_items FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER post_notes_guard BEFORE UPDATE ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_guard()
 trigger CREATE TRIGGER post_notes_lock_guard BEFORE INSERT ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_lock_guard()
