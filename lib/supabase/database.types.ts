@@ -3803,6 +3803,40 @@ export type Database = {
           },
         ];
       };
+      production_record_kinds: {
+        Row: {
+          kind: string;
+          read_capability: string | null;
+          write_capability: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          read_capability?: string | null;
+          write_capability: string;
+        };
+        Update: {
+          kind?: string;
+          read_capability?: string | null;
+          write_capability?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "production_record_kinds_read_capability_fkey";
+            columns: ["read_capability"];
+            isOneToOne: false;
+            referencedRelation: "capabilities";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "production_record_kinds_write_capability_fkey";
+            columns: ["write_capability"];
+            isOneToOne: false;
+            referencedRelation: "capabilities";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
       production_records: {
         Row: {
           character_id: string | null;
@@ -3848,6 +3882,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "characters";
             referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "production_records_kind_fkey";
+            columns: ["kind"];
+            isOneToOne: false;
+            referencedRelation: "production_record_kinds";
+            referencedColumns: ["kind"];
           },
           {
             foreignKeyName: "production_records_project_id_fkey";
@@ -4133,7 +4174,7 @@ export type Database = {
           invited_by: string | null;
           project_id: string;
           role: string;
-          status: string | null;
+          status: string;
           user_id: string;
         };
         ComputedFields: never;
@@ -4144,7 +4185,7 @@ export type Database = {
           invited_by?: string | null;
           project_id: string;
           role?: string;
-          status?: string | null;
+          status?: string;
           user_id: string;
         };
         Update: {
@@ -4154,7 +4195,7 @@ export type Database = {
           invited_by?: string | null;
           project_id?: string;
           role?: string;
-          status?: string | null;
+          status?: string;
           user_id?: string;
         };
         Relationships: [
@@ -6076,6 +6117,30 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      tier_capabilities: {
+        Row: {
+          capability: string;
+          tier: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          capability: string;
+          tier: string;
+        };
+        Update: {
+          capability?: string;
+          tier?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tier_capabilities_capability_fkey";
+            columns: ["capability"];
+            isOneToOne: false;
+            referencedRelation: "capabilities";
+            referencedColumns: ["key"];
+          },
+        ];
       };
       timeline_items: {
         Row: {

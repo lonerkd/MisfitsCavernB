@@ -1,5 +1,6 @@
 'use client';
 
+import { useCan } from '@/lib/roles/capabilities';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Circle, FileText, Film, ListChecks, Lock, Plus, Trash2, Unlock, X } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
@@ -84,7 +85,9 @@ export function PostTab({ onNavigate }: { onNavigate?: (place: Place) => boolean
 // ── Cut review ───────────────────────────────────────────────────────────────
 
 function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } | null }) {
-  const { project, userId, isOwner, cuts, postNotes, media, mediaById, scenes, sceneLines } = useStudio();
+  const { project, userId, cuts, postNotes, media, mediaById, scenes, sceneLines } = useStudio();
+  const approves = useCan(project.id, 'review.approve');
+  const works = useCan(project.id, 'post.write');
   const { toast } = useToast();
   const confirm = useConfirm();
   const [cutId, setCutId] = useState<string | null>(deepLink?.cut ?? null);
@@ -152,10 +155,10 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
                   <span className={s.cutTitle}>{c.locked_at && <Lock size={11} aria-label="Locked" style={{ marginRight: 4 }} />}{c.title}</span>
                   <span className={s.hint}>{new Date(c.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {open} open note{open === 1 ? '' : 's'}</span>
                 </button>
-                {isOwner && (
+                {approves && (
                   <button type="button" className={s.refRemoveInline} onClick={() => void toggleLock(c)} aria-label={c.locked_at ? `Unlock cut ${c.title}` : `Lock cut ${c.title}`}>{c.locked_at ? <Unlock size={12} /> : <Lock size={12} />}</button>
                 )}
-                {!c.locked_at && (c.created_by === userId || isOwner) && (
+                {!c.locked_at && ((c.created_by === userId && works) || approves) && (
                   <button type="button" className={s.refRemoveInline} onClick={() => void removeCut(c)} aria-label={`Delete cut ${c.title}`}><Trash2 size={12} /></button>
                 )}
               </div>
@@ -279,7 +282,8 @@ function NoteComposer({ cutId, live, player, scenes, picked, shownScene, onAdded
 }
 
 function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObject<CutPlayerHandle | null> }) {
-  const { userId, isOwner, postNotes, scenes, openInScript } = useStudio();
+  const { project, userId, postNotes, scenes, openInScript } = useStudio();
+  const works = useCan(project.id, 'post.write');
   const { toast } = useToast();
   const confirm = useConfirm();
   const [show, setShow] = useState<'open' | 'all'>('open');
@@ -346,7 +350,7 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
                 <button type="button" className={s.iconBtnPlain} onClick={() => void toggle(n)} aria-label={n.resolved_at ? 'Reopen note' : 'Resolve note'} title={n.resolved_at ? 'Reopen' : 'Resolve'}>
                   {n.resolved_at ? <CheckCircle2 size={15} color="var(--ok)" /> : <Circle size={15} />}
                 </button>
-                {(n.created_by === userId || isOwner) && (
+                {(n.created_by === userId || works) && (
                   <button type="button" className={s.refRemoveInline} onClick={() => void remove(n)} aria-label="Delete note"><Trash2 size={12} /></button>
                 )}
               </div>

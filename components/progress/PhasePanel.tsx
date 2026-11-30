@@ -273,7 +273,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           <Sparkles size={14} aria-hidden className={p.suggestIcon} />
           <div className={p.suggestText}>
             <strong>Looks like {suggestion.label}</strong> — {suggestion.reasons.join('; ')}.
-            {!isOwner && <span className={p.note}> The project owner moves it.</span>}
+            {!isOwner && <span className={p.note}> Whoever sets up the project moves it.</span>}
           </div>
           {isOwner && (
             <div className={p.suggestActions}>

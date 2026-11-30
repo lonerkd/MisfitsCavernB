@@ -85,3 +85,19 @@ describe('the access map covers the schema', () => {
     for (const k of CAPABILITY_KEYS) expect(migration).toContain(`('${k}',`);
   });
 });
+
+describe('the interface asks what the database asks', () => {
+  it('names a write capability (or none) for every Production view', async () => {
+    const { PRODUCTION_VIEWS } = await import('@/lib/os/progress');
+    const { PRODUCTION_VIEW_WRITE } = await import('./access-map');
+    expect(PRODUCTION_VIEWS.filter((v) => !(v in PRODUCTION_VIEW_WRITE))).toEqual([]);
+  });
+
+  it('knows each department-record kind by the same capability as production_record_kinds', async () => {
+    const { RECORD_KIND_WRITE } = await import('./access-map');
+    const migration = readFileSync(path.resolve(__dirname, '../../supabase/migrations/20261130100000_perm_catalogue.sql'), 'utf8');
+    const rows = [...migration.matchAll(/\('(\w+)',\s+'([a-z]+\.[a-z]+)', (?:'[a-z]+\.[a-z]+'|NULL)\)/g)].map((m) => [m[1], m[2]]);
+    expect(rows.length).toBe(23);
+    expect(Object.fromEntries(rows)).toEqual(RECORD_KIND_WRITE);
+  });
+});

@@ -214,3 +214,33 @@ export function capabilityFromHint(hint: string | null | undefined): CapabilityK
   const m = /^capability:([a-z]+\.[a-z]+)$/.exec(hint ?? '');
   return m && (CAPABILITY_KEYS as ReadonlyArray<string>).includes(m[1]) ? (m[1] as CapabilityKey) : null;
 }
+
+/**
+ * The capability each Production view needs to change anything (null: the view only reads, or decides inside itself, like
+ * Money and Paperwork, which already follow budget and paperwork). Without it the view opens read-only, with a line that
+ * says which permission it needs.
+ */
+export const PRODUCTION_VIEW_WRITE: Readonly<Record<string, CapabilityKey | null>> = {
+  story: 'script.write', world: 'script.write', director: 'script.write', revisions: null,
+  breakdown: 'breakdown.write', continuity: 'breakdown.write', props: 'breakdown.write', transport: 'breakdown.write',
+  shots: 'shots.write',
+  locations: 'locations.write', scout: 'locations.write', permit: 'locations.write',
+  schedule: 'schedule.write', weather: 'schedule.write', catering: 'schedule.write', safety: 'schedule.write', risk: 'schedule.write', comms: 'schedule.write', rehearsal: 'schedule.write',
+  onset: 'project.contribute', gear: 'project.contribute', wrap: 'project.contribute', camera: 'project.contribute', sound: 'project.contribute',
+  mediaoffload: 'project.contribute', stills: 'project.contribute', costume: 'project.contribute', makeup: 'project.contribute', scriptsup: 'project.contribute',
+  extras: 'casting.decide', cast: null,
+  vfx: 'post.write', editorial: 'post.write', cues: 'post.write', spotting: 'post.write',
+  money: null, po: null, claims: null, paperwork: null, crew: null,
+  readiness: null, reports: null, dood: null,
+};
+
+/** Each department-record kind's write capability: the same rows as public.production_record_kinds (a test holds them together). */
+export const RECORD_KIND_WRITE: Readonly<Record<string, CapabilityKey>> = {
+  purchaseOrders: 'budget.write', claims: 'budget.write',
+  safety: 'schedule.write', risks: 'schedule.write', comms: 'schedule.write', rehearsals: 'schedule.write',
+  scouts: 'locations.write', permits: 'locations.write',
+  directorNotes: 'script.write', extras: 'casting.decide',
+  vfxShots: 'post.write', editorial: 'post.write', cues: 'post.write', spotting: 'post.write',
+  gear: 'project.contribute', wraps: 'project.contribute', cameraReports: 'project.contribute', soundReports: 'project.contribute',
+  mediaOffloads: 'project.contribute', stills: 'project.contribute', costumes: 'project.contribute', makeup: 'project.contribute', scriptNotes: 'project.contribute',
+};

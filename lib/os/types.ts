@@ -94,7 +94,7 @@ export interface OSSession {
   user: UserProfile | null;
   userId: string | null;
   email: string | null;
-  /** From the private account row (get_my_account); only the admin pages read it. Every other permission is RLS, mirrored in the UI by useCanShape. */
+  /** From the private account row (get_my_account); only the admin pages read it. Every other permission is RLS, mirrored in the UI by useMyCapabilities. */
   isAdmin: boolean;
   error: string | null;
 }

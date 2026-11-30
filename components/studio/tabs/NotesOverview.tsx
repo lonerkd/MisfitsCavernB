@@ -1,5 +1,6 @@
 'use client';
 
+import { useCan } from '@/lib/roles/capabilities';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -21,7 +22,9 @@ type TabId = 'library' | 'scenes' | 'production' | 'share';
  * who is on it and where it talks. Film and series projects keep the other Overview.
  */
 export function NotesOverview({ onOpen }: { onOpen: (tab: TabId) => void }) {
-  const { project, media, scripts, scriptsStatus, isOwner, userId } = useStudio();
+  const { project, media, scripts, scriptsStatus, userId } = useStudio();
+  // Removing someone else's project note needs project.setup.
+  const isOwner = useCan(project.id, 'project.setup');
   const { toast } = useToast();
   const router = useRouter();
   const [title, setTitle] = useState('');

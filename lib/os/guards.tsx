@@ -3,7 +3,7 @@
 // A page's gate in the UI. What anyone may read or change is decided by RLS
 // in the database (bible/11-rules.md); this only decides what to show: the
 // admin pages to admins, signed-in pages to people who are signed in. The
-// UI's per-project check is useCanShape (lib/brief), which mirrors RLS.
+// UI's per-project check is useMyCapabilities (lib/roles/capabilities), which mirrors RLS.
 
 import React from 'react';
 import { PixelLoader } from '@/components/brand/PixelLoader';

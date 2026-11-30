@@ -12,7 +12,7 @@ import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
 import { SoundDeck } from '@/components/audio/SoundDeck';
 import { useProject, useOSGate } from '@/lib/os';
 import { HereLine } from '@/components/studio/HereLine';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import dynamic from 'next/dynamic';
 import { addAudioRef, getLatestScript, listSceneChoices } from '@/lib/supabase/audio';
 import { TagToScene, type SceneChoice } from '@/components/audio/TagToScene';
@@ -41,7 +41,7 @@ function SoundtrackContent() {
   const phone = usePhoneLayout().phone;
   const pad = phone ? 'p-4' : 'p-12';
   const { user } = useOSGate();
-  const canTag = useCanShape(activeProject?.id, !!user?.id && activeProject?.creator_id === user.id);
+  const canTag = useCan(activeProject?.id, 'media.write');
 
   // `?tab=scenes|library|search` opens that tab (the editor's Sound panel links here); following another such link while here switches it.
   const tabParam = useSearchParams().get('tab');

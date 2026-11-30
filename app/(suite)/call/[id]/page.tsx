@@ -12,7 +12,7 @@ import { useParams } from 'next/navigation';
 import { Check, MapPin, Printer } from 'lucide-react';
 import { useOSGate, useProject } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { isSpokenLine, lineHint, type Sides } from '@/lib/film/sides';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { withTimeout } from '@/lib/supabase/withTimeout';
@@ -75,7 +75,7 @@ export default function CallSheetPage() {
 
   const viewMode = useViewAs(project?.id);
   const isOwner = effectiveOwner(!!project && project.creator_id === user?.id, viewMode);
-  const canIssue = useCanShape(project?.id, isOwner);
+  const canIssue = useCan(project?.id, 'callsheet.issue');
   // The crew see what was issued; a draft shows as it stands, marked as a draft.
   const snap: CallSheetSnapshot | null = useMemo(
     () => (sheet ? toSnapshot(sheet.issued) ?? snapshotOf(sheet, calls) : null),

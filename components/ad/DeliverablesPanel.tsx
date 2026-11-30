@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLoad } from '@/lib/hooks/useLoad';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { DELIVERABLE_KINDS, isDeliverableKind } from '@/lib/ad/kinds';
 import { listBrandRules, listDeliverables, updateDeliverable, type Deliverable } from '@/lib/ad/api';
 import { checkBrandRules, type BrandRule, type BrandRuleKind, type BrandRuleSeverity } from '@/lib/ad/brand-rules';
@@ -40,7 +40,7 @@ function download(blob: Blob, name: string) {
 export function DeliverablesPanel() {
   const { project, isOwner, scripts } = useStudio();
   const { toast } = useToast();
-  const canShape = useCanShape(project.id, isOwner);
+  const canShape = useCan(project.id, 'review.request');
   const key = `ad-deliverables:${project.id}`;
   const deliverables = useLoad(key, () => listDeliverables(project.id));
   const versions = useLoad(key, () => listVersions(project.id));

@@ -10,7 +10,7 @@ import { setCrewCraft } from '@/lib/supabase/crew-management';
 import { loadCrewRights, type CrewRightsRows, type CrewTier } from '@/lib/roles/capabilities';
 import { CrewRights } from '../CrewRights';
 import { GrantRequestBar } from './GrantRequestBar';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { describeRange, localToday, upcoming, useProjectAvailability } from '@/lib/availability';
 import { CrewMemberCard, RecruitModal } from '../CrewBoards';
 import { CreditRequests } from '../CreditRequests';
@@ -42,7 +42,7 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
   }, [isOwner, project.id, rightsTick, crew.length]);
   const [recruiting, setRecruiting] = useState(false);
   // Those who plan the production see when people are away (dates only).
-  const canShape = useCanShape(project.id, isOwner);
+  const canShape = useCan(project.id, 'schedule.write');
   const away = useProjectAvailability(project.id, canShape);
   const today = localToday();
   const awayText = (userId: string) => upcoming(away, userId, today).slice(0, 3).map((a) => describeRange(a.starts_on, a.ends_on)).join(' · ') || null;

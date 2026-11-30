@@ -346,13 +346,13 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         </>
       )}
 
-      {editing && <CategoryEditor bd={bd} projectId={project.id} isOwner={isOwner} onClose={() => setEditing(false)} />}
+      {editing && <CategoryEditor bd={bd} projectId={project.id} canRemove={caps.can('breakdown.write')} onClose={() => setEditing(false)} />}
     </div>
   );
 }
 
 /** The project's categories: names, colours, unit costs and order — data, not code. */
-function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownState; projectId: string; isOwner: boolean; onClose: () => void }) {
+function CategoryEditor({ bd, projectId, canRemove, onClose }: { bd: BreakdownState; projectId: string; canRemove: boolean; onClose: () => void }) {
   const { toast } = useToast();
   const confirm = useConfirm();
   const [label, setLabel] = useState('');
@@ -423,7 +423,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
             <div className={v.edActions}>
               <button type="button" className={s.iconBtn} aria-label={`Move ${c.label} up`} disabled={i === 0} onClick={() => void move(i, -1)}><ArrowUp size={14} /></button>
               <button type="button" className={s.iconBtn} aria-label={`Move ${c.label} down`} disabled={i === cats.length - 1} onClick={() => void move(i, 1)}><ArrowDown size={14} /></button>
-              {isOwner && <button type="button" className={s.iconBtn} aria-label={`Delete ${c.label}`} onClick={() => void remove(c)}><Trash2 size={14} /></button>}
+              {canRemove && <button type="button" className={s.iconBtn} aria-label={`Delete ${c.label}`} onClick={() => void remove(c)}><Trash2 size={14} /></button>}
             </div>
           </div>
         ))}

@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { AlertTriangle, AudioWaveform, Music2, BookOpen, Calendar, CalendarDays, Camera, Car, ChefHat, ChevronRight, ClipboardList, Clapperboard, ClipboardCheck, Cloud, DollarSign, Eye, FileCheck, FileCheck2, FileText, HardDrive, Images, Lock, Send, ShieldAlert, UsersRound, MapPin, MessageCircle, Mic, Palette, Receipt, Shield, Shirt, Sparkles, Star, Tags, Users, Wrench } from 'lucide-react';
 import { recentServerSnapshot, recentSnapshot, recordRecent, subscribeRecent } from '@/lib/studio/recent-tools';
 import { useMyCapabilities, useMyRole } from '@/lib/roles/capabilities';
+import { PRODUCTION_VIEW_WRITE } from '@/lib/roles/access-map';
+import { ToolGate } from '@/components/roles/ToolGate';
 import { YourWorkflow } from '../production/YourWorkflow';
 import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { useCrafts } from '@/lib/crafts/crafts';
@@ -189,6 +191,8 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
         const v = VIEWS.find((x) => x.id === view)!;
         return <div style={{ marginBottom: 14 }}><ToolHeader icon={React.cloneElement(v.icon as React.ReactElement<{ size?: number }>, { size: 16 })} eyebrow={v.group} title={v.label} purpose={TAB_HEADED[view]} accent={project.accent_color} /></div>;
       })()}
+      <ToolGate projectId={project.id} capability={lock ? null : PRODUCTION_VIEW_WRITE[view] ?? null} isOwner={project.creator_id === userId}
+        actions={!lock && recordKindOfView(view) ? <PrintRecordsButton kind={recordKindOfView(view)!} /> : null}>
       {!lock && view === 'story' && <StoryView />}
       {!lock && view === 'breakdown' && <BreakdownView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew' }))} onNavigate={(v) => onView(v as View)} />}
       {!lock && view === 'readiness' && <ReadinessView onNavigate={onNavigate ?? ((p) => { if (p.kind === 'studio' && p.tab === 'production' && p.view) { onView(p.view); return true; } return false; })} />}
@@ -232,6 +236,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
       {!lock && view === 'reports' && <ProductionReportView />}
       {!lock && view === 'schedule' && <ScheduleView crew={crew.map((c) => ({ ...c, username: c.profiles?.username ?? undefined }))} />}
       {!lock && view === 'crew' && <CrewView crew={crew} onChanged={() => void loadCrew()} />}
+      </ToolGate>
       </ToolActionsContext.Provider>
       </ToolFindProvider>
       </ToolHereContext.Provider>

@@ -47,12 +47,16 @@ describe('dominantColours', () => {
 });
 
 describe('board access', () => {
-  it('lets anyone edit an open board, and only people who shape the project edit the others', () => {
-    expect(canEditBoard('open', false)).toBe(true);
-    expect(canEditBoard('view', false)).toBe(false);
-    expect(canEditBoard('private', false)).toBe(false);
-    expect(canEditBoard('view', true)).toBe(true);
-    expect(canEditBoard('private', true)).toBe(true);
+  it('lets a writer edit an open board or their own, and a curator any board (internal.can_edit_board)', () => {
+    const writer = { write: true, curate: false };
+    const reader = { write: false, curate: false };
+    const curator = { write: false, curate: true };
+    expect(canEditBoard({ access: 'open' }, writer, 'me')).toBe(true);
+    expect(canEditBoard({ access: 'open' }, reader, 'me')).toBe(false);
+    expect(canEditBoard({ access: 'view', created_by: 'you' }, writer, 'me')).toBe(false);
+    expect(canEditBoard({ access: 'private', created_by: 'me' }, writer, 'me')).toBe(true);
+    expect(canEditBoard({ access: 'private', created_by: 'me' }, reader, 'me')).toBe(false);
+    expect(canEditBoard({ access: 'view', created_by: 'you' }, curator, 'me')).toBe(true);
   });
   it('knows its three levels, each with a label and a sentence', () => {
     for (const a of BOARD_ACCESS) { expect(isBoardAccess(a)).toBe(true); expect(BOARD_ACCESS_INFO[a].label).toBeTruthy(); expect(BOARD_ACCESS_INFO[a].blurb).toBeTruthy(); }

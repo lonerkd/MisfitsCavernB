@@ -18,7 +18,8 @@ import { getProjectModules } from '@/lib/types/settings';
 import { useOnlinePresence } from '@/lib/hooks/usePresence';
 import { HereLine } from '@/components/studio/HereLine';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
-import { useProjectBrief, useCanShape } from '@/lib/brief';
+import { useProjectBrief } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { BriefPanel } from '@/components/brief/BriefPanel';
 import { PhasePanel } from '@/components/progress/PhasePanel';
 import { GuidePanel } from '@/components/guides/GuidePanel';
@@ -48,7 +49,7 @@ export default function ProjectHubPage() {
   const progressState = useProjectProgress(id);
   const briefFormat = progressState.signals?.project_type ?? null;
   const brief = useProjectBrief(realProject ? id : null, briefFormat, progressState.progress?.current.id ?? null);
-  const canShape = useCanShape(realProject ? id : null, !!realProject?.isOwner);
+  const canShape = useCan(realProject ? id : null, 'project.setup');
   const { formats } = useFormats();
   const me = useCurrentUser().user;
 

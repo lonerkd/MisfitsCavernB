@@ -26,8 +26,10 @@ export function loadCapabilityCatalog(force = false): Promise<CapabilityCatalog>
         supabase.from('craft_capabilities').select('craft, capability'),
         supabase.from('tier_capabilities').select('tier, capability'),
       ]);
-      const failed = defs.error ?? tpl.error ?? tiers.error;
-      if (failed) { catalogCache = null; throw new Error(failed.message || 'Could not load what roles can do'); }
+      if (defs.error || tpl.error || tiers.error) {
+        catalogCache = null;
+        throw new Error((defs.error ?? tpl.error ?? tiers.error)?.message || 'Could not load what roles can do');
+      }
       const levelRows = tiers.data.map((r) => ({ craft: tierKey(r.tier as CrewTier), capability: r.capability }));
       return { defs: defs.data, templates: templatesFrom([...tpl.data, ...levelRows]) };
     })();
@@ -76,6 +78,11 @@ export function useMyCapabilities(projectId: string | null | undefined): { can: 
     }
     return { caps, loading, error, can: (key: string) => caps.has(key) };
   }, [previewing, role, catalog, caps, loading, error]);
+}
+
+/** One capability for the signed-in person on a project: false until known (and for a project that is not open). */
+export function useCan(projectId: string | null | undefined, key: string): boolean {
+  return useMyCapabilities(projectId).can(key);
 }
 
 /**

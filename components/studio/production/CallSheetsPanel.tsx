@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, ExternalLink, Printer, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { dayConflicts, describeRange, useProjectAvailability } from '@/lib/availability';
 import { placeResolver } from '@/lib/film/places';
 import {
@@ -90,7 +90,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
   const sheetFor = (day: number) => sheets.rows.find((x) => x.shoot_day === day);
   // Who's away on a dated day — seen by those who plan the production.
   const { isOwner, userId: me } = useStudio();
-  const canShape = useCanShape(project.id, isOwner);
+  const canShape = useCan(project.id, 'schedule.write');
   const away = useProjectAvailability(project.id, canShape);
   const conflicts = useMemo(() => dayConflicts(sheets.rows, away), [sheets.rows, away]);
   const nameOf = (userId: string) => (userId === me ? 'You' : crew.find((m) => m.user_id === userId)?.username || 'The owner');
@@ -207,7 +207,7 @@ function IssueBar({ sheet, state, crew, acks, onIssued }: {
   sheet: CallSheet | undefined; state: IssueState; crew: CrewMember[]; acks: CallSheetAck[]; onIssued: (row: CallSheet) => void;
 }) {
   const { project, isOwner } = useStudio();
-  const canIssue = useCanShape(project.id, isOwner);
+  const canIssue = useCan(project.id, 'callsheet.issue');
   const { toast } = useToast();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);

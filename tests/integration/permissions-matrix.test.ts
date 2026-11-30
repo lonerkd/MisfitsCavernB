@@ -64,7 +64,7 @@ beforeAll(async () => {
   expect(q.error).toBeNull();
   privateId = q.data!.id;
   await setCrew(plain, projectId, null, 'contributor');
-  const scene = await admin.from('scenes').insert({ project_id: projectId, scene_number: '1', title: 'INT. BARN - DAY', heading: 'INT. BARN - DAY' }).select('id').single();
+  const scene = await admin.from('scenes').insert({ project_id: projectId, scene_number: 1, title: 'INT. BARN - DAY', heading: 'INT. BARN - DAY' }).select('id').single();
   expect(scene.error).toBeNull();
   sceneId = scene.data!.id;
   // A locked board of the owner's: only a curator (or its creator) changes it.

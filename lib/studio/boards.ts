@@ -82,13 +82,14 @@ export const BOARD_ACCESS = ['open', 'view', 'private'] as const;
 export type BoardAccess = (typeof BOARD_ACCESS)[number];
 export const BOARD_ACCESS_INFO: Record<BoardAccess, { label: string; blurb: string }> = {
   open: { label: 'Everyone on the project edits', blurb: 'Everyone with access to the project sees and edits this board.' },
-  view: { label: 'Everyone sees, leads edit', blurb: 'Everyone on the project sees this board; only people who shape the project (owner, leads, contributors) edit it.' },
-  private: { label: 'Only leads', blurb: 'Only people who shape the project (owner, leads, contributors) see or edit this board. Others do not see it at all.' },
+  view: { label: 'Everyone sees, curators edit', blurb: 'Everyone on the project sees this board; only its maker and the people who curate the library edit it.' },
+  private: { label: 'Only curators', blurb: 'Only its maker and the people who curate the library see or edit this board. Others do not see it at all.' },
 };
 export const isBoardAccess = (v: unknown): v is BoardAccess => typeof v === 'string' && (BOARD_ACCESS as readonly string[]).includes(v);
 
-/** May this person edit the board's cards, pins and settings? (The database makes the same call.) */
-export const canEditBoard = (access: string, canShape: boolean): boolean => access === 'open' || canShape;
+/** May this person edit the board's cards, pins and settings? The same call as internal.can_edit_board: a curator any board; with media.write, an open board or one they made. */
+export const canEditBoard = (board: { access: string; created_by?: string | null }, can: { write: boolean; curate: boolean }, userId: string | null | undefined): boolean =>
+  can.curate || (can.write && (board.access === 'open' || (!!userId && board.created_by === userId)));
 
 /** A pin's spot on a card, in percent of the card, kept inside it and rounded to a tenth. */
 export function pinPoint(clientX: number, clientY: number, rect: { left: number; top: number; width: number; height: number }): { x: number; y: number } {

@@ -26,7 +26,7 @@ vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/studio/StudioContext', () => ({
   useStudio: () => ({ project: { id: 'p1', get title() { return api.title; } }, isOwner: true, scripts: [{ id: 's1', title: 'Radio 30' }, { id: 's2', title: 'Poster' }] }),
 }));
-vi.mock('@/lib/brief', () => ({ useCanShape: () => true }));
+vi.mock('@/lib/roles/capabilities', () => ({ useCan: () => true }));
 vi.mock('@/lib/ad/api', () => ({
   listDeliverables: async () => api.deliverables,
   listBrandRules: async () => [],

@@ -11,7 +11,7 @@ import { audienceOf, REVIEW_AUDIENCES, REVIEW_LAYERS, type ReviewLayer } from '@
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useLoad } from '@/lib/hooks/useLoad';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import {
   addTeamComment, confirmVersion, createLink, deleteDraft, linkLive, listComments, listLinks, listVersions, reviewUrl,
   revokeLink, saveVersion, sendVersion, STATE_LABEL, versionState, type VersionRow,
@@ -23,7 +23,8 @@ export function ReviewPanel() {
   const { project, isOwner, scripts } = useStudio();
   const { toast } = useToast();
   const confirm = useConfirm();
-  const canShape = useCanShape(project.id, isOwner);
+  const canShape = useCan(project.id, 'review.request');
+  const canApprove = useCan(project.id, 'review.approve');
   const key = `review:${project.id}`;
   const versions = useLoad(key, () => listVersions(project.id));
   const links = useLoad(key && canShape ? `${key}:links` : null, () => listLinks(project.id));
@@ -140,7 +141,7 @@ export function ReviewPanel() {
                   </label>
                 )}
                 {state === 'approved' || state === 'changes-requested'
-                  ? (canShape && <button type="button" className={s.btn} onClick={() => void run(() => confirmVersion(v.id), 'Confirmed', 'Could not confirm it')} disabled={busy}><Check size={12} aria-hidden /> Confirm</button>)
+                  ? (canApprove && <button type="button" className={s.btn} onClick={() => void run(() => confirmVersion(v.id), 'Confirmed', 'Could not confirm it')} disabled={busy}><Check size={12} aria-hidden /> Confirm</button>)
                   : null}
               </div>
             </div>

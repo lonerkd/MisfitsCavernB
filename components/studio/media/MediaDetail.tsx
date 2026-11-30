@@ -8,7 +8,7 @@ import { ReportButton } from '@/components/ui/ReportButton';
 import { studio, useSignedUrls, mediaSrc, type Media } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { Modal, Toggle, cx } from '../ui';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { MediaViewer } from './MediaViewer';
 import { TranscriptPanel } from './TranscriptPanel';
 import { kindLabel } from './MediaThumb';
@@ -25,7 +25,7 @@ type Field = 'title' | 'board' | 'notes';
 /** Everything about one library item: preview, details, scene links, publishing. */
 export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: () => void }) {
   const { project, userId, isOwner, media, links, scenes, mediaById, scenesByMedia, openCard } = useStudio();
-  const canShape = useCanShape(project.id, isOwner);
+  const canShape = useCan(project.id, 'media.curate');
   const { toast } = useToast();
   const confirm = useConfirm();
   const item = mediaById.get(mediaId);

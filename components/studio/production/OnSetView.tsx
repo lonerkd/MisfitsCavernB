@@ -1,5 +1,6 @@
 'use client';
 
+import { useCan } from '@/lib/roles/capabilities';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import { Camera, Check, Clapperboard, CloudOff, FileText, MapPin, Minus, Plus, RefreshCw, RotateCcw, Trash2, X } from 'lucide-react';
@@ -44,7 +45,8 @@ const PHASE_TEXT = { before: 'Before call', prep: 'Crew in — setting up', shoo
  * photos per scene, shot and take — all live for the whole crew.
  */
 export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolean }) {
-  const { project, userId, isOwner, scenes, shots, openInScript } = useStudio();
+  const { project, userId, scenes, shots, openInScript } = useStudio();
+  const runsDay = useCan(project.id, 'schedule.write');
   const { toast } = useToast();
   const sheets = useCallSheets(project.id);
   const calls = useCallSheetCalls(project.id);
@@ -158,7 +160,7 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
         <div className={o.clock} role="group" aria-label="The day’s clock">
           {CLOCK.map((c) => (
             <ClockButton key={c.kind} label={c.label} at={clock[c.kind]} entry={dayLog.filter((r) => r.kind === c.kind).at(-1)}
-              canEdit={(r) => r.created_by === userId || isOwner}
+              canEdit={(r) => r.created_by === userId || runsDay}
               onStamp={() => void stamp(c.kind)}
               onCorrect={async (row, at) => {
                 log.upsertLocal({ ...row, at });
@@ -279,7 +281,8 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
   sync: OnSetSync; scene: SceneRow; shots: Shot[]; continuity: SetLogRow[];
   onLog: (row: SetLogRow) => void; onUnlog: (id: string) => void; onOpenScript: () => void;
 }) {
-  const { project, userId, isOwner, scenes, shots: liveShots, media, castOf, doubtfulSceneOrdinals } = useStudio();
+  const { project, userId, scenes, shots: liveShots, media, castOf, doubtfulSceneOrdinals } = useStudio();
+  const runsDay = useCan(project.id, 'schedule.write');
   const { toast } = useToast();
   const confirm = useConfirm();
   const [open, setOpen] = useState(false);
@@ -368,7 +371,7 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
                       <p className={o.contMeta}>{fmtDate(r.at.slice(0, 10))} · {fmtTime(r.at)}{sh ? ` · shot ${sh.shot_number}` : ''}{r.take ? ` · take ${r.take}` : ''}</p>
                       {r.body && <p className={o.contBody}>{r.body}</p>}
                     </div>
-                    {(r.created_by === userId || isOwner) && (
+                    {(r.created_by === userId || runsDay) && (
                       <button type="button" className={s.refRemoveInline} aria-label="Remove this continuity note" onClick={async () => {
                         if (!await confirm('Remove this continuity note?')) return;
                         onUnlog(r.id);
@@ -455,7 +458,8 @@ function ContinuityComposer({ sync, projectId, userId, scene, shots, onLog, onUn
 }
 
 function DayNotes({ sync, sheetId, rows, onLog, onUnlog }: { sync: OnSetSync; sheetId: string; rows: SetLogRow[]; onLog: (r: SetLogRow) => void; onUnlog: (id: string) => void }) {
-  const { project, userId, isOwner } = useStudio();
+  const { project, userId } = useStudio();
+  const runsDay = useCan(project.id, 'schedule.write');
   const { toast } = useToast();
   const [body, setBody] = useState('');
   const add = async () => {
@@ -478,7 +482,7 @@ function DayNotes({ sync, sheetId, rows, onLog, onUnlog }: { sync: OnSetSync; sh
               <span className={o.logTime}>{fmtTime(r.at)}</span>
               <span className={o.logKind}>{label(r)}</span>
               {r.body && <span className={o.logBody}>{r.body}</span>}
-              {r.kind === 'note' && (r.created_by === userId || isOwner) && (
+              {r.kind === 'note' && (r.created_by === userId || runsDay) && (
                 <button type="button" className={s.refRemoveInline} aria-label="Remove this note" onClick={async () => {
                   onUnlog(r.id);
                   try { await sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)); }

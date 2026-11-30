@@ -25,10 +25,10 @@ import { buildBoard, dayOutOfDays, pages, stripKind, STRIP_LABEL, type StripKind
 import type { ProjectSettings } from '@/lib/types/settings';
 import { readable } from '@/lib/util/color';
 import { useStudio } from '../StudioContext';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { cx } from '../ui';
 import { DoodTable } from './DoodTable';
-import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
+import { takeSnapshot } from '@/lib/studio/schedule-versions';
 import dynamic from 'next/dynamic';
 
 // Loaded when the Schedule opens, not with every Studio tab.
@@ -52,9 +52,9 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const { project, scenes, isOwner, castOf: castOfScene, openCard, doubtfulSceneOrdinals } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
-  // Matches the schedule_versions write policies (internal.can_shape_project): the owner, or a confirmed lead or contributor on a project that is not private.
-  const shapes = useCanShape(project.id, isOwner);
-  const canVersion = canWriteVersions(isOwner, shapes, project.visibility);
+  // Schedule versions are saved, restored and removed with schedule.write (the database's rule, private projects included).
+  const shapes = useCan(project.id, 'schedule.write');
+  const canVersion = shapes;
   const confirm = useConfirm();
   const sheets = useCallSheets(project.id);
   const shootDays = useShootDays(project.id);
@@ -278,9 +278,9 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           <button type="button" role="tab" aria-selected={view === 'dood'} className={cx(s.chip, view === 'dood' && s.chipOn)} onClick={() => setView('dood')}>Day out of days</button>
         </div>
         <div className={b.stepper} role="group" aria-label="Pages per shoot day">
-          <button type="button" className={b.stepBtn} aria-label="Shorter day" disabled={!isOwner || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={11} /></button>
-          <span className={b.stepValue} title={isOwner ? 'How many pages the crew shoots in a day' : 'Set by the project owner'}>{pages(capacity)} pp / day</span>
-          <button type="button" className={b.stepBtn} aria-label="Longer day" disabled={!isOwner || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={11} /></button>
+          <button type="button" className={b.stepBtn} aria-label="Shorter day" disabled={!shapes || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={11} /></button>
+          <span className={b.stepValue} title={shapes ? 'How many pages the crew shoots in a day' : 'Set by whoever edits the schedule'}>{pages(capacity)} pp / day</span>
+          <button type="button" className={b.stepBtn} aria-label="Longer day" disabled={!shapes || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={11} /></button>
         </div>
         <button type="button" className={cx(s.btn, s.small)} onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={11} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</button>
         <button type="button" className={cx(s.btn, s.small)} onClick={print} disabled={!list.length}><Printer size={11} aria-hidden /> Print</button>

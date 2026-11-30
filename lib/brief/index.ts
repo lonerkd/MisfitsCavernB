@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { awaitOSUser } from '@/lib/os';
 import { parseScript, type ScriptFormat } from '@/lib/scriptos/parser';
 import { timeScript } from '@/lib/scriptos/timing';
 import { scanScript } from './parsers';
@@ -156,24 +155,6 @@ export function useProjectBrief(projectId: string | null | undefined, format: st
   );
 
   return { questions, answers, context, script, implied, moves, loading, error, answer, reload };
-}
-
-/** Whether the signed-in user may change the brief: the owner, or a confirmed lead or contributor. */
-export function useCanShape(projectId: string | null | undefined, isOwner: boolean): boolean {
-  // For crew: the answer, tagged with the project it's for.
-  const [crew, setCrew] = useState<{ projectId: string; ok: boolean } | null>(null);
-  useEffect(() => {
-    if (isOwner || !projectId) return;
-    let alive = true;
-    (async () => {
-      const me = await awaitOSUser();
-      if (!me) return;
-      const { data } = await supabase.from('project_crew').select('role, status').eq('project_id', projectId).eq('user_id', me.id).maybeSingle();
-      if (alive) setCrew({ projectId, ok: (data?.role === 'lead' || data?.role === 'contributor') && (data.status ?? 'confirmed') === 'confirmed' });
-    })();
-    return () => { alive = false; };
-  }, [projectId, isOwner]);
-  return isOwner || (!!projectId && crew?.projectId === projectId && crew.ok);
 }
 
 /** One answer of a project's brief, kept current (e.g. the target length in the editor). */

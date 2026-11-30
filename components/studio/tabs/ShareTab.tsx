@@ -1,5 +1,6 @@
 'use client';
 
+import { useCan } from '@/lib/roles/capabilities';
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, Globe, Lock, Users, Link2 } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
@@ -31,6 +32,7 @@ const ICON: Record<ProjectVisibility, React.ReactNode> = {
  */
 export function ShareTab() {
   const { project, isOwner, media, scenesByMedia, goTo } = useStudio();
+  const publishes = useCan(project.id, 'share.publish');
   const { toast } = useToast();
   const [changing, setChanging] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -142,7 +144,7 @@ export function ShareTab() {
           <div className={s.panelTitle} style={{ marginBottom: 0 }}>
             In the lookbook · {published.length} of {media.rows.length}
           </div>
-          {isOwner && linkedUnpublished.length > 0 && (
+          {publishes && linkedUnpublished.length > 0 && (
             <button type="button" className={cx(s.btn, s.small)} onClick={() => void setShared(linkedUnpublished, true)}>
               Include all {linkedUnpublished.length} scene reference{linkedUnpublished.length === 1 ? '' : 's'}
             </button>

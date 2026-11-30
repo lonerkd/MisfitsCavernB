@@ -69,3 +69,13 @@ export async function addSceneWithCast(client: Cast['sam']['client'], projectId:
   await linkCast(client, projectId, (data as { id: string }).id, names);
   return (data as { id: string }).id;
 }
+
+/**
+ * Gives a crew member a craft (and an access level) on a project, as the owner would on the crew card, so a test can say which
+ * role does the work it checks (plan: .cavern-intelligence/plans/2026-11-30-permissions-redesign.md). Setup only: service role.
+ */
+export async function setCraft(projectId: string, userId: string, craft: string | null, role: 'lead' | 'contributor' | 'viewer' = 'contributor') {
+  const { adminClient } = await import('./personas');
+  const { error } = await adminClient().from('project_crew').update({ craft, role }).eq('project_id', projectId).eq('user_id', userId);
+  if (error) throw error;
+}

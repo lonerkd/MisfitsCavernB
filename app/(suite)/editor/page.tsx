@@ -37,7 +37,8 @@ import { audioRefUrl, listAudioRefs } from '@/lib/supabase/audio';
 import { useOSGate } from '@/lib/os';
 import { postToSplit, useSplitMessages } from '@/lib/split/pane';
 import { timeCharacters, timeScript, lineAtPage } from '@/lib/scriptos/timing';
-import { useBriefAnswer, useCanShape } from '@/lib/brief';
+import { useBriefAnswer } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { toolState, type ToolId } from '@/lib/os/progress';
 import { usePillStage } from '@/lib/os/PillContext';
@@ -188,7 +189,7 @@ export default function EditorPage() {
   const parseSource = useDeferredValue(content);
   const scriptFormat = currentScript?.format;
   // The cast people have chosen is what the reader knows about this project (read before the parse).
-  const canTagMusic = useCanShape(activeProject?.id, !!sessionUser?.id && activeProject?.creator_id === sessionUser.id);
+  const canTagMusic = useCan(activeProject?.id, 'media.write');
   const _canShareScript = useCanShareScript(currentScript, activeProject?.id === currentScript?.project_id ? activeProject?.creator_id : null);
   const { castings, projectCrew, castCharacter: handleCastCharacter } = useScriptCasting(activeProject?.id);
   const corrections = useReadingCorrections(currentScript?.project_id ?? null);

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLoad } from '@/lib/hooks/useLoad';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { addAdReference, addBrandRule, approveAdReference, deleteAdReference, deleteBrandRule, listAdReferences, listBrandRules } from '@/lib/ad/api';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -17,13 +17,13 @@ const RULE_KINDS = [
 ] as const;
 
 export function BrandKitPanel() {
-  const { project, isOwner } = useStudio();
+  const { project } = useStudio();
   const { toast } = useToast();
   const confirm = useConfirm();
-  const canShape = useCanShape(project.id, isOwner);
-  const canManage = isOwner;
+  // Every member reads the brand kit (the copy checker uses it); setting it up needs project.setup.
+  const canManage = useCan(project.id, 'project.setup');
   const references = useLoad(`ad-references:${project.id}`, () => listAdReferences(project.id));
-  const rules = useLoad(canShape ? `ad-rules:${project.id}` : null, () => listBrandRules(project.id));
+  const rules = useLoad(`ad-rules:${project.id}`, () => listBrandRules(project.id));
   const [referenceKind, setReferenceKind] = useState<'brief' | 'brand_guidelines'>('brief');
   const [referenceTitle, setReferenceTitle] = useState('');
   const [referenceContent, setReferenceContent] = useState('');
@@ -75,8 +75,6 @@ export function BrandKitPanel() {
     if (error) toast(`Could not remove the brand rule: ${error}`, 'error');
     else { rules.reload(); toast('Brand rule removed.', 'success'); }
   };
-
-  if (!canShape) return null;
 
   return (
     <section className={s.panel} aria-labelledby="ad-brand-kit-title">

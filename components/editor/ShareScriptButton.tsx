@@ -6,7 +6,7 @@ import { Link2, Copy, RefreshCw } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useCurrentUser } from '@/lib/os';
-import { useCanShape } from '@/lib/brief';
+import { useCan } from '@/lib/roles/capabilities';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import { getScriptShare, setScriptShared, rotateScriptShareToken, scriptShareUrl, type ScriptShare } from '@/lib/scriptos/share';
 import type { StoredScript } from '@/lib/scriptos/storage';
@@ -23,7 +23,7 @@ export function useCanShareScript(script: StoredScript | null, projectCreatorId?
   const { user } = useCurrentUser();
   const me = user?.id ?? null;
   const projectId = script?.project_id ?? null;
-  const canShape = useCanShape(projectId, !!me && projectCreatorId === me);
+  const canShape = useCan(projectId, 'share.publish');
   return !!script && !!me && (projectId ? canShape : script.user_id === me);
 }
 
@@ -33,7 +33,7 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
   const { user } = useCurrentUser();
   const me = user?.id ?? null;
   const projectId = script?.project_id ?? null;
-  const canShape = useCanShape(projectId, !!me && projectCreatorId === me);
+  const canShape = useCan(projectId, 'share.publish');
   const allowed = !!script && !!me && (projectId ? canShape : script.user_id === me);
 
   const [open, setOpen] = useState(false);

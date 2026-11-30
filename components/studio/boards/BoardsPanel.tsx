@@ -12,7 +12,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
-import { useCanShape } from '@/lib/brief';
+import { useMyCapabilities } from '@/lib/roles/capabilities';
 import {
   BOARD_ACCESS, BOARD_ACCESS_INFO, BOARD_TEMPLATES, SHARE_EXPIRY_CHOICES, SIZES, TEMPLATE_INFO, boardShareUrl, canEditBoard, clampPoint, dominantColours, isBoardAccess, mediaSrc, numberPins, pinPoint,
   shareExpiryFromDays, shareExpiryState, studio, useMoodBoardItems, useMoodBoardPins, useMoodBoards, useSignedUrls,
@@ -60,7 +60,8 @@ async function paletteOf(srcs: string[]): Promise<string[]> {
 
 export function BoardsPanel() {
   const { project, userId, media, isOwner } = useStudio();
-  const canShape = useCanShape(project.id, isOwner);
+  const caps = useMyCapabilities(project.id);
+  const canShape = caps.can('share.publish');
   const { toast } = useToast();
   const confirm = useConfirm();
   const boards = useMoodBoards(project.id);
@@ -90,7 +91,7 @@ export function BoardsPanel() {
 
   const active: MoodBoard | undefined = boards.rows.find((r) => r.id === activeId) ?? boards.rows[0];
   const boardItems = useMemo(() => items.rows.filter((i) => i.board_id === active?.id), [items.rows, active?.id]);
-  const canEdit = active ? canEditBoard(active.access, canShape) : true;
+  const canEdit = active ? canEditBoard(active, { write: caps.can('media.write'), curate: caps.can('media.curate') }, userId) : caps.can('media.write');
   const itemIds = useMemo(() => new Set(boardItems.map((i) => i.id)), [boardItems]);
   const pinsByItem = useMemo(() => {
     const m = new Map<string, Array<MoodBoardPin & { n: number }>>();

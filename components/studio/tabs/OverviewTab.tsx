@@ -1,5 +1,6 @@
 'use client';
 
+import { useCan } from '@/lib/roles/capabilities';
 import React, { useEffect, useState } from 'react';
 import { Activity as ActivityIcon, DollarSign } from 'lucide-react';
 import Avatar from '@/components/ui/Avatar';
@@ -18,7 +19,9 @@ type TabId = 'library' | 'scenes' | 'production' | 'share';
 
 /** The project at a glance — every number here is counted from live data. */
 export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => void; onNavigate: (place: Place) => boolean }) {
-  const { project, media, scenes, links, scripts, isOwner, userId } = useStudio();
+  const { project, media, scenes, links, scripts, userId } = useStudio();
+  // The phase, the format and the project's own notes are set up with project.setup (the owner holds it).
+  const isOwner = useCan(project.id, 'project.setup');
   const progressState = useProgressContext();
   const [activity, setActivity] = useState<Activity[]>([]);
 
