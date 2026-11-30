@@ -365,6 +365,8 @@ the places the editor jumped from (see `stepScene` / `resolveGoTo` /
 `stepHistory` in `lib/scriptos/`); **Alt + U / L** case the selection and
 **Alt + D** duplicate the line (`lib/scriptos/selection.ts`). **Version
 compare** (wishlist 4.12) is in too — see 4.12.
+**Built 2026-11-30:** command history and repeat: the search (Ctrl/⌘ K) opened with nothing typed leads with the last five
+commands run on this device, so Enter repeats the last one (look in a browser).
 **To add**: multi-cursor and block selection; macros; snippet expansion
 (stash → a typed trigger, needs a `script_stash.trigger` column);
 context-aware commands; percentages of a script (page / scene / character
