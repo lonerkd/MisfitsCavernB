@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, setCraft } from './support/project';
 
 // Tracks tagged to scenes: Sam owns the project, Jordan is crew, Riley is an outsider.
 let cast: Cast;
@@ -12,7 +12,7 @@ let refId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Tags'));
+  ({ projectId } = await createCrewedProject(cast, 'Tags')); await setCraft(projectId, cast.jordan.id, 'Composer');
   ({ projectId: otherProjectId } = await createCrewedProject(cast, 'Elsewhere'));
   const script = await createScript(cast, projectId, 'INT. KITCHEN - DAY\n');
   const other = await createScript(cast, otherProjectId, 'INT. GARDEN - DAY\n');
@@ -77,10 +77,10 @@ describe('tagging a track to a scene', () => {
     expect((await tag('sam', { added_by: cast.jordan.id })).error?.code).toBe('42501');
   });
 
-  it('a viewer can save a track untagged but not already tagged', async () => {
+  it('a viewer saves no track to the project, tagged or not (media.write edits)', async () => {
     await cast.sam.client.from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
     const row = (uri: string, extra = {}) => ({ project_id: projectId, added_by: cast.jordan.id, reference_type: 'spotify', uri, title: 'V', ...extra });
-    expect((await cast.jordan.client.from('project_audio_references').insert(row('spotify:track:v1'))).error).toBeNull();
+    expect((await cast.jordan.client.from('project_audio_references').insert(row('spotify:track:v1'))).error).not.toBeNull();
     expect((await cast.jordan.client.from('project_audio_references').insert(row('spotify:track:v2', { role: 'theme' }))).error).not.toBeNull();
     await cast.sam.client.from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
   });

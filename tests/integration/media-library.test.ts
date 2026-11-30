@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, adminClient, type Cast } from './support/personas';
-import { createCrewedProject, setVisibility, tinyPng } from './support/project';
+import { createCrewedProject, setVisibility, tinyPng, setCraft } from './support/project';
 
 // The project media library (public.media) and its private storage bucket,
 // exercised as each persona through PostgREST, Storage and RLS.
@@ -12,7 +12,7 @@ const uploaded: string[] = [];
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Media Library'));
+  ({ projectId } = await createCrewedProject(cast, 'Media Library')); await setCraft(projectId, cast.jordan.id, 'Production assistant');
 });
 
 afterAll(async () => {
@@ -78,20 +78,20 @@ describe('media rows — who can see and add them', () => {
   });
 });
 
-describe('publishing to the share link is the owner’s decision', () => {
-  it('crew cannot publish an item (insert or update)', async () => {
+describe('publishing to the share link needs share.publish', () => {
+  it('crew without it cannot publish an item (insert or update)', async () => {
     const insert = await cast.jordan.client
       .from('media')
       .insert({ project_id: projectId, kind: 'link', external_url: 'https://example.com/x', shared: true, created_by: cast.jordan.id });
-    expect(insert.error?.message).toMatch(/Only the project owner/);
+    expect(insert.error?.message).toMatch(/Publish share links/);
 
     const { data } = await addLink(cast.jordan.client, cast.jordan.id, 'to publish');
     const update = await cast.jordan.client.from('media').update({ shared: true }).eq('id', data!.id);
-    expect(update.error?.message).toMatch(/Only the project owner/);
+    expect(update.error?.message).toMatch(/Publish share links/);
   });
 
-  it('crew can still edit titles and boards', async () => {
-    const { data } = await addLink(cast.sam.client, cast.sam.id, 'owner item');
+  it('crew edit the titles and boards of their own items; a curator edits anyone’s', async () => {
+    const { data } = await addLink(cast.jordan.client, cast.jordan.id, 'crew item');
     const res = await cast.jordan.client.from('media').update({ title: 'Renamed by crew', board: 'Lighting' }).eq('id', data!.id).select('title, board').single();
     expect(res.error).toBeNull();
     expect(res.data).toEqual({ title: 'Renamed by crew', board: 'Lighting' });
@@ -107,7 +107,7 @@ describe('publishing to the share link is the owner’s decision', () => {
 });
 
 describe('deleting media', () => {
-  it('crew can delete their own items but not the owner’s', async () => {
+  it('crew delete their own items but not the owner’s, unless they curate the library', async () => {
     const own = await addLink(cast.jordan.client, cast.jordan.id, 'jordan temp');
     const owners = await addLink(cast.sam.client, cast.sam.id, 'sam keeps');
 
