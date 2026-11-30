@@ -15,10 +15,10 @@ export function StoryFirstRun({ onStart, ...o }: {
   answered: boolean;
   onStart: () => void;
 }) {
-  const { prefs, loaded, save } = useUiPrefs();
+  const { prefs, loaded, failed, save } = useUiPrefs();
   const { toast } = useToast();
   const [skipped, setSkipped] = useState<string | null>(null);
-  if (!offerStoryFirstRun({ ...o, prefsLoaded: loaded, dismissed: prefs.dismissed }) || skipped === o.projectId) return null;
+  if (!offerStoryFirstRun({ ...o, prefsLoaded: loaded && !failed, dismissed: prefs.dismissed }) || skipped === o.projectId) return null;
   const skip = () => {
     setSkipped(o.projectId);
     void save({ dismissed: [...prefs.dismissed, firstRunKey(o.projectId)].slice(-200) }).catch(() => {

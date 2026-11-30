@@ -204,6 +204,8 @@ export function OutlineView({
   const { toast } = useToast();
   // A script outside a project has nowhere to keep a choice: it is a preview on this screen.
   const [preview, setPreview] = useState('none');
+  // Until the project's choice is read, nothing is shown or applied in its place.
+  const unread = !!story.projectId && !story.loaded;
   const structureId = story.projectId ? story.shown ?? 'none' : preview;
   const pickStructure = (id: string) => {
     if (!story.projectId) { setPreview(id); return; }
@@ -218,7 +220,11 @@ export function OutlineView({
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: 'clamp(16px, 4vw, 40px)', maxWidth: 900, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16, alignItems: 'center' }}>
-        <StructurePicker value={structureId} onChange={pickStructure} />
+        {unread
+          ? (story.error
+            ? <><span role="alert" style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Could not load the story structure.</span><button type="button" onClick={story.retry} style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: 'rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-strong)', cursor: 'pointer' }}>Retry</button></>
+            : <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Loading the story structure…</span>)
+          : <StructurePicker value={structureId} onChange={pickStructure} />}
         {structure.id !== 'none' && (
           <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>
             {coveredCount}/{coverage.length} beats covered

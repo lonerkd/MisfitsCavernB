@@ -57,13 +57,16 @@ export async function nameUnread(un: LoungeUnread): Promise<{
 /** What the owner needs to see across their productions: unanswered crew, open tasks, shoot days, unacknowledged call sheets, spend over the plan. Throws if any part fails. */
 export async function getOwnerData(projectIds: string[], fromDay: string): Promise<import('@/lib/today/owner').OwnerData> {
   if (!projectIds.length) return { pendingCrew: [], openTasks: [], sheets: [] };
+  const failed: string[] = [];
+  // The two newer alerts fail on their own: the rest of the flags still show.
+  const alone = <T,>(read: Promise<T[]>, name: string) => read.catch((e): T[] => { console.error(`Could not load ${name}:`, e); failed.push(name); return []; });
   const [crew, tasks, sheets, days, unacked, overBudget] = await Promise.all([
     supabase.from('project_crew').select('project_id').in('project_id', projectIds).eq('status', 'pending'),
     supabase.from('project_tasks').select('project_id, due_date').in('project_id', projectIds).eq('completed', false).limit(500),
     supabase.from('call_sheets').select('project_id, shoot_date, shoot_day, issued_at').in('project_id', projectIds).gte('shoot_date', fromDay).order('shoot_date').limit(60),
     nextScheduledDays(projectIds, fromDay),
-    getUnackedSheets(projectIds, fromDay),
-    getOverBudget(projectIds),
+    alone(getUnackedSheets(projectIds, fromDay), 'call sheet acknowledgements'),
+    alone(getOverBudget(projectIds), 'budget alerts'),
   ]);
   for (const r of [crew, tasks, sheets]) if (r.error) throw r.error;
   const dated = days;
@@ -84,6 +87,7 @@ export async function getOwnerData(projectIds: string[], fromDay: string): Promi
     ),
     unacked,
     overBudget,
+    failed,
   };
 }
 

@@ -3,7 +3,7 @@ import { useFake } from '@/tests/unit-support/fakeSupabase';
 
 vi.mock('./client', async () => ({ supabase: (await import('@/tests/unit-support/fakeSupabase')).supabaseProxy }));
 
-import { getTodayWork, nameUnread } from './today';
+import { getTodayWork, nameUnread, getOwnerData } from './today';
 
 const boom = { message: 'nope' };
 
@@ -62,5 +62,26 @@ describe('nameUnread', () => {
     await expect(nameUnread({ channels: { a: 1 }, people: {} } as never)).rejects.toBe(boom);
     useFake({ profiles: { error: boom } });
     await expect(nameUnread({ channels: {}, people: { a: 1 } } as never)).rejects.toBe(boom);
+  });
+});
+
+describe('getOwnerData', () => {
+  it('keeps the other flags when the budget or acknowledgement reads fail, and names what is missing', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    useFake({ project_crew: { data: [{ project_id: 'p1' }] }, budget_items: { error: boom }, call_sheet_acks: { error: boom } });
+    const d = await getOwnerData(['p1'], '2026-10-10');
+    expect(d.pendingCrew).toHaveLength(1);
+    expect(d.overBudget).toEqual([]);
+    expect(d.failed).toEqual(['budget alerts']);
+  });
+  it('names the acknowledgement alert when its read fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    useFake({
+      call_sheets: { data: [{ id: 'c1', project_id: 'p1', shoot_day: 1, shoot_date: '2026-10-12', version: 1, issued_at: '2026-10-01' }] },
+      call_sheet_acks: { error: boom },
+    });
+    const d = await getOwnerData(['p1'], '2026-10-10');
+    expect(d.failed).toEqual(['call sheet acknowledgements']);
+    expect(d.sheets).toHaveLength(1);
   });
 });

@@ -28,7 +28,11 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
   const [loaded, setLoaded] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
   const [saved, setSaved] = useState<Saved>('idle');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const dirty = useRef(false);
+  // Counts this person's changes: a save only clears "dirty" when nothing was typed after it started.
+  const revision = useRef(0);
   const last = INTERVIEW_QUESTIONS.length;
 
   useEffect(() => {
@@ -37,18 +41,21 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
     getInterview(projectId).then((r) => {
       if (!alive) return;
       if (r) { setAnswers({ turningPoints: [], ...r.answers }); setStep(Math.min(firstUnanswered(r.answers), last)); }
+      setLoadError(null);
       setLoaded(true);
-    }, (e) => { if (alive) { toast(e instanceof Error ? e.message : 'Could not load the interview', 'error'); setLoaded(true); } });
+      // Unread answers are never shown as empty ones: typing over them would replace what is stored.
+    }, (e) => { if (alive) { const message = e instanceof Error ? e.message : 'Could not load the interview'; toast(message, 'error'); setLoadError(message); } });
     return () => { alive = false; };
-  }, [projectId, toast, last]);
+  }, [projectId, toast, last, attempt]);
 
   // Save a moment after the last change. Only a change by this person is saved, never the load itself.
   useEffect(() => {
     if (!loaded || !dirty.current || readOnly || !projectId) return;
     setSaved('saving');
     const t = setTimeout(() => {
+      const sent = revision.current;
       saveInterview(projectId, answers, firstStructure).then(
-        () => { dirty.current = false; setSaved('saved'); noteSaved({ structureId: firstStructure, answered: answeredCount(answers) > 0 }); },
+        () => { if (revision.current === sent) { dirty.current = false; setSaved('saved'); } noteSaved({ structureId: firstStructure, answered: answeredCount(answers) > 0 }); },
         (e) => {
           setSaved('idle');
           setReadOnly(true);
@@ -63,10 +70,18 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
     choice.choose(id).catch((e) => toast(`Structure not saved: ${e instanceof Error ? e.message : 'unknown error'}. Only the project owner can change it.`, 'error'));
   };
 
-  const change = (next: Partial<InterviewAnswers>) => { dirty.current = true; setAnswers((a) => ({ ...a, ...next })); };
+  const change = (next: Partial<InterviewAnswers>) => { dirty.current = true; revision.current += 1; setAnswers((a) => ({ ...a, ...next })); };
 
   if (!projectId) return <p style={{ color: 'var(--fg-muted)' }}>The interview belongs to a project. Open a script that is part of a project to use it.</p>;
-  if (!loaded) return <p style={{ color: 'var(--fg-muted)' }}>Loading the interview…</p>;
+  if (loadError || choice.error) {
+    return (
+      <div role="alert" style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
+        <p style={{ margin: 0, color: 'var(--fg-muted)' }}>Could not load the interview: {loadError ?? choice.error}</p>
+        <button type="button" style={quiet} onClick={() => { setLoadError(null); setAttempt((n) => n + 1); choice.retry(); }}>Retry</button>
+      </div>
+    );
+  }
+  if (!loaded || !choice.loaded) return <p style={{ color: 'var(--fg-muted)' }}>Loading the interview…</p>;
 
   const complete = isComplete(answers);
   const structure = getStructure(structureId) ?? getStructure('none')!;

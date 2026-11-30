@@ -13,6 +13,8 @@ export interface OwnerData {
   unacked?: UnackedSheet[];
   /** Projects whose spend has passed the plan. */
   overBudget?: string[];
+  /** Alerts that could not be read, by name: their flags are missing, not clear. */
+  failed?: string[];
 }
 export interface UnackedSheet { id: string; project_id: string; shoot_day: number; date: string; waiting: number; of: number }
 

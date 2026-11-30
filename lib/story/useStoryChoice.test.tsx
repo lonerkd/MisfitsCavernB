@@ -5,6 +5,8 @@ import { useStoryChoice } from './useStoryChoice';
 
 const api = vi.hoisted(() => ({ getInterview: vi.fn(), saveStructure: vi.fn() }));
 vi.mock('@/lib/supabase/story', () => api);
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 
 beforeEach(() => { api.getInterview.mockReset(); api.saveStructure.mockReset(); });
 
@@ -41,5 +43,32 @@ describe('useStoryChoice', () => {
     expect(result.current.shown).toBeNull();
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.shown).toBeNull();
+  });
+
+  it('says when the read fails, and reads again on retry', async () => {
+    api.getInterview.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ structureId: 'five-act', answers: {} });
+    const { result } = renderHook(() => useStoryChoice('p1'));
+    await waitFor(() => expect(result.current.error).toBe('offline'));
+    expect(result.current.loaded).toBe(false);
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Could not load'), 'error');
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.shown).toBe('five-act'));
+    expect(result.current.error).toBeNull();
+  });
+
+  it('ignores a save that finishes after a switch of project', async () => {
+    api.getInterview.mockImplementation(async (id: string) => ({ structureId: id === 'p1' ? 'five-act' : 'beat-sheet', answers: {} }));
+    let finish = () => {};
+    api.saveStructure.mockReturnValue(new Promise<void>((r) => { finish = r; }));
+    const { result, rerender } = renderHook(({ id }) => useStoryChoice(id), { initialProps: { id: 'p1' } });
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    const oldChoose = result.current.choose;
+    let pending: Promise<void> = Promise.resolve();
+    act(() => { pending = oldChoose('story-circle'); });
+    rerender({ id: 'p2' });
+    await waitFor(() => expect(result.current.shown).toBe('beat-sheet'));
+    await act(async () => { finish(); await pending; });
+    expect(result.current.loaded).toBe(true);
+    expect(result.current.shown).toBe('beat-sheet');
   });
 });
