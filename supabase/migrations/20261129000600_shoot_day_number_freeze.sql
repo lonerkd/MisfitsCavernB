@@ -19,11 +19,9 @@ CREATE TRIGGER call_sheets_number_frozen BEFORE UPDATE OF shoot_day ON public.ca
 CREATE FUNCTION internal.shoot_days_number_frozen()
  RETURNS trigger
  LANGUAGE plpgsql
- SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
-  -- Definer: the answer must not depend on which call sheets the writer may read. It reads only whether this day's sheet was sent.
   if exists (select 1 from public.call_sheets c
               where c.project_id = old.project_id and c.shoot_day = old.day_number and c.issued_at is not null) then
     raise exception 'Day % has a sent call sheet, so its number is fixed', old.day_number using errcode = '55000';

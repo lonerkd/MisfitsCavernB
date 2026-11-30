@@ -38,8 +38,9 @@ export function packShootDays(
 ): ShootDayPlan {
   const kept = new Set<number>();
   const free = scenes.filter((s) => {
-    const stays = s.shoot_day != null && frozen.has(s.shoot_day);
-    if (stays) kept.add(s.shoot_day as number);
+    const on = s.shoot_day ?? 1; // as the board and the call sheet draw it
+    const stays = frozen.has(on);
+    if (stays) kept.add(on);
     return !stays;
   });
   const nextOpen = (n: number) => { let d = n + 1; while (frozen.has(d)) d += 1; return d; };

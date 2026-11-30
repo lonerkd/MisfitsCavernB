@@ -169,14 +169,34 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     if (sheets.status !== 'ready') { toast(sheets.status === 'error' ? 'The call sheets did not load, so nothing was moved. Reload and try again.' : 'Still loading the call sheets — try again in a moment.', sheets.status === 'error' ? 'error' : 'info'); return; }
     const plan = packShootDays(list, capacity, placeOf, sentDays);
     const sent = Array.from(sentDays).sort((a, b) => a - b);
+    const staying = list.filter((sc) => sentDays.has(sc.shoot_day ?? 1));
+    const keptDays = new Set(staying.map((sc) => sc.shoot_day ?? 1)).size;
+    const free = list.length - staying.length;
+    const freeDays = plan.days - keptDays;
     const keptNote = sent.length ? ` Day${sent.length === 1 ? '' : 's'} ${sent.join(', ')} stay${sent.length === 1 ? 's' : ''} as ${sent.length === 1 ? 'it is' : 'they are'}: the call sheet has been sent.` : '';
-    if (!plan.updates.length) { toast(`Already grouped by location — ${plan.days} shoot day${plan.days === 1 ? '' : 's'}.`, 'info'); return; }
+    if (!plan.updates.length) {
+      const why = !free ? 'Nothing to move.' : `${sent.length ? 'The other scenes are already' : 'Already'} grouped by location — ${freeDays} shoot day${freeDays === 1 ? '' : 's'}.`;
+      toast(why + keptNote, 'info');
+      return;
+    }
     if (!await confirm({
       title: 'Auto-schedule?',
-      message: `Groups ${list.length} scenes by location into ${plan.days} day${plan.days === 1 ? '' : 's'} of up to ${pages(capacity)} pages, day scenes before night. ${plan.updates.length} scene${plan.updates.length === 1 ? '' : 's'} will move — you can drag any of them back.${keptNote}`,
+      message: `Groups ${free} scene${free === 1 ? '' : 's'} by location into ${freeDays} day${freeDays === 1 ? '' : 's'} of up to ${pages(capacity)} pages, day scenes before night. ${plan.updates.length} scene${plan.updates.length === 1 ? '' : 's'} will move — you can drag any of them back.${keptNote}`,
       confirmLabel: 'Reschedule',
       danger: false,
     })) return;
+    // A sheet may have been sent while the dialog was open: read again, and stop if the sent days are not the same.
+    try {
+      const now = (await studio.listCallSheets(project.id)).filter((r) => r.issued_at).map((r) => r.shoot_day);
+      if (now.length !== sentDays.size || now.some((d) => !sentDays.has(d))) {
+        await sheets.reload();
+        toast('A call sheet changed while you were deciding, so nothing was moved. Run auto-schedule again.', 'info');
+        return;
+      }
+    } catch {
+      toast('Could not check the call sheets, so nothing was moved. Try again.', 'error');
+      return;
+    }
     const origin = undoOrigin();
     setBusy(true);
     let failed = 0;
@@ -190,7 +210,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     }
     setBusy(false);
     if (moved.length) pushAutoUndo(moved, origin);
-    toast(failed ? `${failed} scene${failed === 1 ? '' : 's'} could not be moved — try again.` : `Scheduled into ${plan.days} days`, failed ? 'error' : 'success');
+    toast(failed ? `${failed} scene${failed === 1 ? '' : 's'} could not be moved — try again.` : `Scheduled — ${plan.days} shoot day${plan.days === 1 ? '' : 's'} with scenes`, failed ? 'error' : 'success');
   };
 
   const print = () => {

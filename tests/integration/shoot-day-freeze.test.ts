@@ -31,13 +31,16 @@ describe('shoot day numbers', () => {
     expect(sheet.error?.message).toMatch(/Day 1 has a sent call sheet/);
     const day = await cast.sam.client.from('shoot_days').update({ day_number: 4 }).eq('id', dayId);
     expect(day.error?.message).toMatch(/Day 1 has a sent call sheet/);
-    await cast.jordan.client.from('shoot_days').update({ day_number: 5 }).eq('id', dayId);
+    const crew = await cast.jordan.client.from('shoot_days').update({ day_number: 5 }).eq('id', dayId);
+    expect(crew.error?.message).toMatch(/Day 1 has a sent call sheet/);
     await cast.riley.client.from('shoot_days').update({ day_number: 6 }).eq('id', dayId);
     expect((await cast.sam.client.from('shoot_days').select('day_number').eq('id', dayId).single()).data?.day_number).toBe(1);
     expect((await cast.sam.client.from('call_sheets').select('shoot_day').eq('id', sheetId).single()).data?.shoot_day).toBe(1);
   });
 
   it('leave the date and the schedule editable', async () => {
+    const sceneId = (await cast.sam.client.from('scenes').insert({ project_id: projectId, scene_number: 1, title: 'Opening', shoot_day: 1 }).select('id').single()).data!.id;
+    for (const shoot_day of [2, 1]) expect((await cast.sam.client.from('scenes').update({ shoot_day }).eq('id', sceneId).select('shoot_day').single()).data?.shoot_day).toBe(shoot_day);
     expect((await cast.sam.client.from('shoot_days').update({ shoot_date: '2026-12-04' }).eq('id', dayId)).error).toBeNull();
     expect((await cast.sam.client.from('call_sheets').upsert({ project_id: projectId, shoot_day: 1, notes: 'Gate B' }, { onConflict: 'project_id,shoot_day' })).error).toBeNull();
   });
