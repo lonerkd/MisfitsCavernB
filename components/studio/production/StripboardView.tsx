@@ -19,6 +19,8 @@ import { lightNoteBrief } from '@/lib/film/sky';
 import { placeResolver } from '@/lib/film/places';
 import { scheduleDoc } from '@/lib/studio/schedule-print';
 import { printDocument } from '@/lib/print/print';
+import { PrintButton } from '@/components/ui/PrintButton';
+import { oneLinerDoc } from '@/lib/studio/oneliner-print';
 import { buildBoard, dayOutOfDays, pages, stripKind, STRIP_LABEL, type StripKind } from '@/lib/studio/stripboard';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { readable } from '@/lib/util/color';
@@ -203,6 +205,19 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     if (!ok) toast('Could not open the print dialog.', 'error');
   };
 
+  // The one-liner: one line per scene in shooting order, as paper, PDF or CSV.
+  const oneLiner = () => oneLinerDoc({
+    project: project.title,
+    accent: project.accent_color, logo: project.logo_url,
+    days: board.map((d) => ({
+      day: d.day,
+      date: dateOf.get(d.day) ?? null,
+      eighths: d.eighths,
+      scenes: d.scenes.map((sc) => ({ number: sc.scene_number, heading: sc.heading ?? sc.title ?? '', kind: stripKind(sc), cast: castOfScene(sc), eighths: eighthsOf(sc.est_duration) })),
+    })),
+    generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+  });
+
   // One set of drop handlers for every day; the day comes from the section's data-day.
   const dayOf = (e: React.DragEvent) => Number((e.currentTarget as HTMLElement).dataset.day);
   const onDayDragOver = (e: React.DragEvent) => {
@@ -243,6 +258,12 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
         </div>
         <button type="button" className={cx(s.btn, s.small)} onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={11} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</button>
         <button type="button" className={cx(s.btn, s.small)} onClick={print} disabled={!list.length}><Printer size={11} aria-hidden /> Print</button>
+        {list.length > 0 && (
+          <div role="group" aria-label="One-liner report" className={b.report}>
+            <span className={b.summary}>One-liner</span>
+            <PrintButton build={oneLiner} label="One-liner" />
+          </div>
+        )}
       </div>
 
       <div style={{ marginBottom: 14 }}>
