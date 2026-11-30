@@ -365,8 +365,10 @@ export default function EcosystemTaskbar() {
       if ((e.target as HTMLElement).closest('[data-taskbar]')) return;
       setProjectsOpen(false); setHeld(false); setPinned(false);
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    // Capture phase, so this runs before an open menu's own press-outside handler. That one changes state, React re-renders
+    // between the two listeners, and a bubble-phase listener here was replaced mid-press and never ran: the island stayed open.
+    document.addEventListener('mousedown', handler, true);
+    return () => document.removeEventListener('mousedown', handler, true);
   }, [projectsOpen, held, pinned]);
 
   // Typing shrinks it to a dot; it comes back when the keys stop.
