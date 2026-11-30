@@ -158,7 +158,8 @@ export function useProjectBrief(projectId: string | null | undefined, format: st
   return { questions, answers, context, script, implied, moves, loading, error, answer, reload };
 }
 
-/** Whether the signed-in user may change the brief: the owner, or a confirmed lead or contributor. */
+/** Whether the signed-in user may shape the project, as internal.can_shape_project decides it: the owner, or a confirmed lead
+ *  or contributor of a project that is not private. */
 export function useCanShape(projectId: string | null | undefined, isOwner: boolean): boolean {
   // For crew: the answer, tagged with the project it's for.
   const [crew, setCrew] = useState<{ projectId: string; ok: boolean } | null>(null);
@@ -168,8 +169,13 @@ export function useCanShape(projectId: string | null | undefined, isOwner: boole
     (async () => {
       const me = await awaitOSUser();
       if (!me) return;
-      const { data } = await supabase.from('project_crew').select('role, status').eq('project_id', projectId).eq('user_id', me.id).maybeSingle();
-      if (alive) setCrew({ projectId, ok: (data?.role === 'lead' || data?.role === 'contributor') && (data.status ?? 'confirmed') === 'confirmed' });
+      const [{ data }, { data: project }] = await Promise.all([
+        supabase.from('project_crew').select('role, status').eq('project_id', projectId).eq('user_id', me.id).maybeSingle(),
+        supabase.from('projects').select('visibility').eq('id', projectId).maybeSingle(),
+      ]);
+      // A project that could not be read gives no controls.
+      const open = !!project && project.visibility !== 'private';
+      if (alive) setCrew({ projectId, ok: open && (data?.role === 'lead' || data?.role === 'contributor') && (data.status ?? 'confirmed') === 'confirmed' });
     })();
     return () => { alive = false; };
   }, [projectId, isOwner]);
