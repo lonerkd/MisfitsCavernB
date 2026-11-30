@@ -49,7 +49,7 @@ type Status = (typeof STATUS_ORDER)[number];
  * company moves and who's called; cycle a scene planned → shot → wrapped.
  */
 export function StripboardView({ elementCounts, costs }: { elementCounts: Map<string, number>; costs: SceneCosts | null }) {
-  const { project, scenes, isOwner, castOf: castOfScene, openCard, doubtfulSceneOrdinals } = useStudio();
+  const { project, scenes, castOf: castOfScene, openCard, doubtfulSceneOrdinals } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
   // Schedule versions are saved, restored and removed with schedule.write (the database's rule, private projects included).

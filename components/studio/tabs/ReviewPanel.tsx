@@ -20,7 +20,7 @@ import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
 
 export function ReviewPanel() {
-  const { project, isOwner, scripts } = useStudio();
+  const { project, scripts } = useStudio();
   const { toast } = useToast();
   const confirm = useConfirm();
   const canShape = useCan(project.id, 'review.request');

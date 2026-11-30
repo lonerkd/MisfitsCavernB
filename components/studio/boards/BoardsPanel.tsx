@@ -59,7 +59,7 @@ async function paletteOf(srcs: string[]): Promise<string[]> {
 }
 
 export function BoardsPanel() {
-  const { project, userId, media, isOwner } = useStudio();
+  const { project, userId, media } = useStudio();
   const caps = useMyCapabilities(project.id);
   const canShape = caps.can('share.publish');
   const { toast } = useToast();

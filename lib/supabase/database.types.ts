@@ -6690,6 +6690,13 @@ export type Database = {
       };
       can_manage_channel: { Args: { cid: string }; Returns: boolean };
       can_post_channel: { Args: { cid: string }; Returns: boolean };
+      casting_character_names: {
+        Args: { p_project: string };
+        Returns: {
+          character_name: string;
+          id: string;
+        }[];
+      };
       decide_review: {
         Args: {
           p_decision: string;

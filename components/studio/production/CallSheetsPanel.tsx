@@ -89,7 +89,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
   const days = useMemo(() => Array.from(new Set(scenes.map((sc) => sc.shoot_day ?? 1))).sort((a, b) => a - b), [scenes]);
   const sheetFor = (day: number) => sheets.rows.find((x) => x.shoot_day === day);
   // Who's away on a dated day — seen by those who plan the production.
-  const { isOwner, userId: me } = useStudio();
+  const { userId: me } = useStudio();
   const canShape = useCan(project.id, 'schedule.write');
   const away = useProjectAvailability(project.id, canShape);
   const conflicts = useMemo(() => dayConflicts(sheets.rows, away), [sheets.rows, away]);
@@ -206,7 +206,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
 function IssueBar({ sheet, state, crew, acks, onIssued }: {
   sheet: CallSheet | undefined; state: IssueState; crew: CrewMember[]; acks: CallSheetAck[]; onIssued: (row: CallSheet) => void;
 }) {
-  const { project, isOwner } = useStudio();
+  const { project } = useStudio();
   const canIssue = useCan(project.id, 'callsheet.issue');
   const { toast } = useToast();
   const [note, setNote] = useState('');

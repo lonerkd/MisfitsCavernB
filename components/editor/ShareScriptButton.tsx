@@ -19,7 +19,7 @@ import type { StoredScript } from '@/lib/scriptos/storage';
 const label: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' };
 
 /** Whether this person may share this script: the rule the button and the island's Share action both follow. */
-export function useCanShareScript(script: StoredScript | null, projectCreatorId?: string | null): boolean {
+export function useCanShareScript(script: StoredScript | null, _projectCreatorId?: string | null): boolean {
   const { user } = useCurrentUser();
   const me = user?.id ?? null;
   const projectId = script?.project_id ?? null;
@@ -27,7 +27,7 @@ export function useCanShareScript(script: StoredScript | null, projectCreatorId?
   return !!script && !!me && (projectId ? canShape : script.user_id === me);
 }
 
-export function ShareScriptButton({ script, projectCreatorId }: { script: StoredScript | null; projectCreatorId?: string | null }) {
+export function ShareScriptButton({ script }: { script: StoredScript | null; projectCreatorId?: string | null }) {
   const { toast } = useToast();
   const confirm = useConfirm();
   const { user } = useCurrentUser();

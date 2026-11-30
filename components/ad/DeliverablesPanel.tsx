@@ -38,7 +38,7 @@ function download(blob: Blob, name: string) {
 }
 
 export function DeliverablesPanel() {
-  const { project, isOwner, scripts } = useStudio();
+  const { project, scripts } = useStudio();
   const { toast } = useToast();
   const canShape = useCan(project.id, 'review.request');
   const key = `ad-deliverables:${project.id}`;

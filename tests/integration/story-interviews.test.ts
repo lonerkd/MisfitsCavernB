@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject, setCraft } from './support/project';
+import { createCrewedProject } from './support/project';
 
 // The story interview (3.25): answers are per project, shaped by the owner,
 // read by the crew, invisible to outsiders.

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject, setCraft } from './support/project';
+import { createCrewedProject } from './support/project';
 
 // World building (4.11): one stored world per project. Owner writes, crew reads, outsiders nothing.
 let cast: Cast;

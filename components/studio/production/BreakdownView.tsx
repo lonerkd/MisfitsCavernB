@@ -39,7 +39,7 @@ import v from './breakdownView.module.css';
 import { BriefHints } from '@/components/brief/BriefHints';
 
 export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: string; username: string }>; onNavigate?: (view: string) => void }) {
-  const { project, scenes, scriptId, isOwner, castOf: castOfScene, doubtfulSceneOrdinals } = useStudio();
+  const { project, scenes, scriptId, castOf: castOfScene, doubtfulSceneOrdinals } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
   const bd = useBreakdown(project.id);

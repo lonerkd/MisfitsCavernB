@@ -5,7 +5,6 @@
 // the top and "Got it" to confirm they've seen this version. Read through
 // RLS: members of the production only.
 
-import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -73,8 +72,6 @@ export default function CallSheetPage() {
     return () => { alive = false; };
   }, [id, user?.id]);
 
-  const viewMode = useViewAs(project?.id);
-  const isOwner = effectiveOwner(!!project && project.creator_id === user?.id, viewMode);
   const canIssue = useCan(project?.id, 'callsheet.issue');
   // The crew see what was issued; a draft shows as it stands, marked as a draft.
   const snap: CallSheetSnapshot | null = useMemo(
