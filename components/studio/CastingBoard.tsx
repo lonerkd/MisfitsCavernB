@@ -54,6 +54,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   const chars = scriptChars.map((c) => ({ id: c.row?.id, name: c.name, color: c.color }));
   const loading = status === 'loading';
   const [castings, setCastings] = useState<Record<string, Casting>>({});
+  // The project whose castings have been read. Until then (and after a failed read) who is cast is unknown, not nobody:
+  // casting over a role that only looks open would replace the real casting, and undoing that would delete it.
+  const [readFor, setReadFor] = useState<string | null>(null);
   const findable = useMemo(() => chars.map((c) => ({ ...c, performer: castings[c.name.toUpperCase()]?.username ?? '' })), [chars, castings]);
   const { shown: shownChars } = useRecordFind(findable as unknown as Array<Record<string, unknown>>);
   const [selected, setSelected] = useState<string | null>(null);
@@ -89,8 +92,8 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     return next;
   }), []);
   const loadCastings = useCallback(() => getCastingsForProject(projectId).then(
-    (c) => { setCastings(c); mark('who is cast', false); },
-    () => mark('who is cast', true),
+    (c) => { setCastings(c); setReadFor(projectId); mark('who is cast', false); },
+    () => { setReadFor(null); mark('who is cast', true); },
   ), [projectId, mark]);
   useEffect(() => { void loadCastings(); }, [loadCastings, attempt]);
   useEffect(() => {
@@ -123,8 +126,11 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     return { sceneNums: inScenes.map((sc) => sc.scene_number).sort((a, b) => a - b), days };
   };
 
+  const known = readFor === projectId;
+
   const assign = async (crewUserId: string) => {
     if (!selected) return;
+    if (!known) { toast('Who is cast has not been read yet, so nothing was changed.', 'error'); return; }
     try {
       const casting = castings[selected.toUpperCase()];
       const origin = undoOrigin();
@@ -175,7 +181,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     void listAllCandidates(projectId).then((c) => { if (active) setSheetCands(c); }, () => { if (active) setSheetCands([]); });
     return () => { active = false; };
   }, [projectId, castings, notes, sheetTick]);
-  const sheetDoc = () => castingSheetDoc({
+  const sheetDoc = () => {
+    if (!known) throw new Error('Who is cast has not been read yet. A sheet printed now would show roles as uncast.');
+    return castingSheetDoc({
     project: project.title, accent: project.accent_color, logo: project.logo_url,
     generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
     roles: chars.map((c) => {
@@ -187,7 +195,8 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
         notes: sheetNotes.filter((n) => (c.id && n.character_id ? n.character_id === c.id : n.character_name === up)).map((n) => n.note),
       };
     }),
-  });
+    });
+  };
   const schedule = async () => {
     if (!selected || !auditionUser || !auditionAt) return;
     try {
@@ -206,7 +215,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   // A decision reads under its character's current name (the row keeps the name it was made under).
   const characterName = useMemo(() => new Map(storyCharacters.rows.map((c) => [c.id, c.name])), [storyCharacters.rows]);
   const sel = chars.find(c => c.name === selected) || null;
-  const castCount = unread.has('who is cast') ? '?' : chars.filter(c => castings[c.name.toUpperCase()]).length;
+  const castCount = !known ? '?' : chars.filter(c => castings[c.name.toUpperCase()]).length;
 
   return (
     <div style={{ marginTop: 8 }}>
@@ -233,7 +242,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   borderLeft: `3px solid ${c.color}`, borderRadius: 8, cursor: 'pointer',
                 }}>
                   <span style={{ flex: 1, fontFamily: 'var(--display)', fontSize: '1rem', letterSpacing: '-0.02em', color: active ? readable(c.color) : 'var(--fg)' }}>{c.name}</span>
-                  {cast ? (
+                  {!known ? (
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>unknown</span>
+                  ) : cast ? (
                     <span title={`Cast: ${cast.username || 'crew'}`} style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--success)', flexShrink: 0 }} />
                   ) : (
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>open</span>
@@ -259,7 +270,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                 <div style={{ fontFamily: 'var(--display)', fontSize: '1.8rem', letterSpacing: '-0.02em', color: sel.color, marginBottom: 20 }}>{sel.name}</div>
 
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Casting</div>
-                {cast ? (
+                {!known ? (
+                  <p role="status" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', marginBottom: 24 }}>Who is cast is not known yet.</p>
+                ) : cast ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, background: 'color-mix(in srgb, var(--ok) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 25%, transparent)', borderRadius: 8, marginBottom: 24 }}>
                     <Avatar src={cast.avatar_url} name={cast.username || 'Crew'} size={38} />
                     <div style={{ flex: 1 }}>
@@ -278,7 +291,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   </div>
                 )}
 
-                {assigning && (
+                {known && assigning && (
                   <div style={{ marginBottom: 24, padding: 12, background: 'var(--sunken)', borderRadius: 8 }}>
                     {crew.length === 0 ? (
                       <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No crew recruited yet — recruit talent in the Crew tab or post the role to Jobs.</span>
@@ -319,7 +332,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   </div>
                 )}
 
-                <CandidateShortlist projectId={projectId} character={sel.name} characterId={sel.id ?? null} userId={userId ?? null} canEdit={decides} crew={crew} onCast={(id) => void assign(id)} onChanged={() => setSheetTick((t) => t + 1)} />
+                <CandidateShortlist projectId={projectId} character={sel.name} characterId={sel.id ?? null} userId={userId ?? null} canEdit={decides} crew={crew} onCast={known ? (id) => void assign(id) : undefined} onChanged={() => setSheetTick((t) => t + 1)} />
 
                 {/* Notes, auditions and the history are written by the owner alone (the database's rule today). */}
                 {isOwner && crew.length > 0 && (
