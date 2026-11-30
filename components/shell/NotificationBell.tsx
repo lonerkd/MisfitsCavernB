@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
 import { Bell, Check, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { Notification, fetchNotifications, markRead, markAllRead, deleteNotification, typeEnabled } from '@/lib/supabase/notifications';
+import { Notification, fetchNotifications, markRead, markAllRead, deleteNotification, getNotificationPrefs, typeEnabled } from '@/lib/supabase/notifications';
+import { useToast } from '@/components/ui/Toast';
 import { awaitOSUser } from '@/lib/os';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useIslandPopover } from '@/lib/island/popover';
@@ -26,6 +27,8 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const pathname = usePathname();
   const [userId, setUserId] = useState<string | null>(null);
   const [items, setItems] = useState<Notification[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [whyOpen, setWhyOpen] = useState<string | null>(null);
@@ -51,7 +54,8 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const bellLabel = unread > 0 ? `Notifications, ${unread > 9 ? '9+' : unread} unread` : 'Notifications';
 
   const load = useCallback(async (uid: string) => {
-    setItems(await fetchNotifications(uid));
+    try { setItems(await fetchNotifications(uid)); setLoadFailed(false); }
+    catch (e) { console.error('Could not load notifications:', e); setLoadFailed(true); }
   }, []);
 
   useEffect(() => {
@@ -68,8 +72,10 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
       .channel(`notif-${userId}-${Math.random().toString(36).substring(2, 9)}`, { config: { private: true } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, (payload) => {
         const n = payload.new as Notification;
-        if (!typeEnabled(n.type)) return;
-        setItems(prev => [n, ...prev.filter(x => x.id !== n.id)].slice(0, 30));
+        // The person's own switches, read now (they may have just changed): without them a switched-off kind still arrived live,
+        // and one switched on that is off by default never did.
+        const show = () => setItems(prev => [n, ...prev.filter(x => x.id !== n.id)].slice(0, 30));
+        getNotificationPrefs(userId).then((prefs) => { if (typeEnabled(n.type, prefs)) show(); }, () => { if (typeEnabled(n.type)) show(); });
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -78,21 +84,35 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   useOnChange(pathname, () => setOpen(false));
 
   const openItem = async (n: Notification) => {
-    if (!n.read) { setItems(prev => prev.map(x => x.id === n.id ? { ...x, read: true } : x)); await markRead(n.id); }
+    if (!n.read) {
+      setItems(prev => prev.map(x => x.id === n.id ? { ...x, read: true } : x));
+      if (await markRead(n.id)) {
+        setItems(prev => prev.map(x => x.id === n.id ? { ...x, read: false } : x));
+        toast('Could not mark that notification as read.', 'error');
+      }
+    }
     setOpen(false);
     if (n.link) router.push(n.link);
   };
 
   const clearOne = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
+    const gone = items.find(x => x.id === id);
     setItems(prev => prev.filter(x => x.id !== id));
-    await deleteNotification(id);
+    if (await deleteNotification(id)) {
+      if (gone) setItems(prev => [...prev.filter(x => x.id !== id), gone].sort((a, b) => b.created_at.localeCompare(a.created_at)));
+      toast('Could not dismiss that notification.', 'error');
+    }
   };
 
   const allRead = async () => {
     if (!userId) return;
+    const unreadIds = new Set(items.filter(x => !x.read).map(x => x.id));
     setItems(prev => prev.map(x => ({ ...x, read: true })));
-    await markAllRead(userId);
+    if (await markAllRead(userId)) {
+      setItems(prev => prev.map(x => unreadIds.has(x.id) ? { ...x, read: false } : x));
+      toast('Could not mark them all as read.', 'error');
+    }
   };
 
   if (!userId || pathname === '/auth' || pathname === '/login') return null;
@@ -145,11 +165,17 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
             </div>
 
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
-              {items.length === 0 ? (
+              {loadFailed && (
+                <div role="alert" style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--fg-dim)', fontSize: 12 }}>
+                  Could not load your notifications.{' '}
+                  <button type="button" onClick={() => void load(userId)} style={{ background: 'none', border: 'none', color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}>Try again</button>
+                </div>
+              )}
+              {items.length === 0 ? (loadFailed ? null : (
                 <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--fg-dim)', fontSize: 12, fontFamily: 'var(--mono)' }}>
                   <Bell size={22} style={{ opacity: 0.3, marginBottom: 8 }} /><br />You&apos;re all caught up.
                 </div>
-              ) : items.map(n => (
+              )) : items.map(n => (
                 <div
                   key={n.id}
                   onClick={() => openItem(n)}

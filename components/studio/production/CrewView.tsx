@@ -90,7 +90,7 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
                     projectId={project.id} userId={m.user_id} name={m.profiles?.username || 'this person'} currentUserId={userId}
                     tier={(m.role as CrewTier) ?? 'contributor'} primaryCraft={m.craft ?? null}
                     extraCrafts={rights.extraCrafts[m.user_id] ?? []} overrides={rights.overrides[m.user_id] ?? {}}
-                    onChanged={() => setRightsTick((n) => n + 1)}
+                    onChanged={() => setRightsTick((n) => n + 1)} status={m.status}
                   />
                 ) : undefined}
               />

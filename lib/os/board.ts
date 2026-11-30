@@ -2,7 +2,7 @@
 // search. Pure — the page supplies the rows.
 
 import { computeProgress, type ProjectSignals } from './progress';
-import { PHASE_STATUS, type Phase } from './phases';
+import { PHASES, PHASE_STATUS, phasesFor, type Phase } from './phases';
 
 export interface Readiness {
   phaseLabel: string;
@@ -29,6 +29,19 @@ export function readinessOf(s: ProjectSignals | undefined | null, phase?: Phase)
     next: p.nextSteps[0]?.label ?? null,
     overall: p.totals.total ? p.totals.done / p.totals.total : 0,
   };
+}
+
+/**
+ * Why a card cannot move to a phase, or null when it can: a format with no phases (Notes) has nowhere to move, and a format that skips
+ * a phase (the phases are the format's own) has no such phase to be in. Unknown signals refuse nothing.
+ */
+export function moveRefusal(s: ProjectSignals | undefined | null, to: Phase): string | null {
+  const format = s?.format;
+  if (!format) return null;
+  const name = s.project_type ?? 'This kind of';
+  if (format.phased === false) return `A ${name} project has no phases, so it does not move between them.`;
+  if (phasesFor(format).some((p) => p.id === to)) return null;
+  return `A ${name} project has no ${PHASES.find((p) => p.id === to)?.label ?? to} phase.`;
 }
 
 /** The progress bar's width, a whole 0–100; null when there is nothing to measure (no milestones, or a bad total). */

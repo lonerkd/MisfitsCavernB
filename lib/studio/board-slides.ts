@@ -18,6 +18,8 @@ export interface Slide {
   caption?: string;
   /** What a non-image item is: "Video", "Audio", "PDF", "Link". */
   label?: string;
+  /** The card's annotation pins, in their numbered order. */
+  pins?: { n: number; text: string }[];
 }
 
 const KIND_LABEL: Record<string, string> = { image: 'Image', video: 'Video', audio: 'Audio', document: 'PDF', link: 'Link', note: 'Note' };
@@ -27,10 +29,17 @@ interface CardLike {
   media: { kind: string; title: string; notes?: string | null; external_url: string | null } | null;
   /** The signed address of the file, when there is one. */
   src: string | null;
+  pins?: { n: number; text: string }[];
 }
 
 export function toSlides(cards: readonly CardLike[]): Slide[] {
   return readingOrder(cards).map((c): Slide => {
+    const slide = slideOf(c);
+    return c.pins?.length ? { ...slide, pins: c.pins.map((p) => ({ n: p.n, text: p.text })) } : slide;
+  });
+}
+
+function slideOf(c: CardLike): Slide {
     const m = c.media;
     if (c.note) return { id: c.id, kind: 'note', title: 'Note', text: c.note };
     if (!m) return { id: c.id, kind: 'note', title: 'Removed', text: 'This library item was removed.' };
@@ -38,7 +47,6 @@ export function toSlides(cards: readonly CardLike[]): Slide[] {
     const caption = m.notes?.trim() || undefined;
     if (m.kind === 'image' && c.src) return { id: c.id, kind: 'image', title, src: c.src, caption };
     return { id: c.id, kind: 'link', title, label: KIND_LABEL[m.kind] ?? 'Item', href: m.external_url || c.src || undefined, caption };
-  });
 }
 
 /** A shared board's slides. Takes what the loader returned and nothing else. */
@@ -47,6 +55,8 @@ export function sharedSlides(board: Pick<SharedBoard, 'items'>, urls: Record<str
     id: i.id, x: i.x, y: i.y, note: i.note,
     media: i.media ? { kind: i.media.kind, title: i.media.title, external_url: i.media.external_url } : null,
     src: i.media?.storage_path ? urls[i.media.storage_path] ?? null : i.media?.kind === 'image' ? i.media.external_url : null,
+    // The loader gives them oldest first, which is the order the shared page numbers them in.
+    pins: (i.pins ?? []).map((p, n) => ({ n: n + 1, text: p.text })),
   })));
 }
 

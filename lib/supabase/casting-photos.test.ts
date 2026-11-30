@@ -39,6 +39,7 @@ describe('candidate photos', () => {
     await expect(attachCandidatePhoto(P, A, B)).rejects.toThrow('already on this candidate');
   });
   it('detaches by candidate and media', async () => {
+    h.selectData = [{ media_id: B }];
     await detachCandidatePhoto(A, B);
     expect(h.deletes).toEqual([['candidate_id', A], ['media_id', B]]);
   });

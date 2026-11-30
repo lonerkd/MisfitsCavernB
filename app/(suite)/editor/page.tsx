@@ -12,7 +12,7 @@ import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlac
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
 import { readingFormat } from '@/lib/scriptos/reading-format';
-import { createNewScript, type StoredScript } from '@/lib/scriptos/storage';
+import { createNewScript, readCompareScripts, type StoredScript } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
 import { toggleDualCaret } from '@/lib/scriptos/dual';
 import { scenePositions as positionsOfScenes, reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, stepScene, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
@@ -1201,6 +1201,7 @@ export default function EditorPage() {
           onClose={() => setShowCompare(false)}
           revisions={revisions}
           draft={content}
+          readOthers={() => readCompareScripts(currentScript?.project_id ?? undefined, currentScript?.id)}
           loading={!!currentScript && revisionsFor !== currentScript.id}
           projectTitle={activeProject?.title ?? 'Project'}
           scriptTitle={currentScript?.title ?? 'Script'}

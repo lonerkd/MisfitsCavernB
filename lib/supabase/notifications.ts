@@ -48,21 +48,27 @@ export async function notify(userId: string | null | undefined, n: { type: strin
 }
 
 export async function fetchNotifications(userId: string, limit = 30): Promise<Notification[]> {
-  const [{ data }, prefs] = await Promise.all([
+  const [{ data, error }, prefs] = await Promise.all([
     supabase.from('notifications').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(limit),
     getNotificationPrefs(userId),
   ]);
+  // A failed read is not an empty bell.
+  if (error) throw new Error(error.message);
   return ((data as Notification[]) || []).filter(nf => typeEnabled(nf.type, prefs));
 }
 
-export async function markRead(id: string) {
-  await supabase.from('notifications').update({ read: true }).eq('id', id);
+/** The bell's three writes: each returns the error message when it did not save, null when it did. */
+export async function markRead(id: string): Promise<string | null> {
+  const { error } = await supabase.from('notifications').update({ read: true }).eq('id', id);
+  return error ? error.message : null;
 }
 
-export async function markAllRead(userId: string) {
-  await supabase.from('notifications').update({ read: true }).eq('user_id', userId).eq('read', false);
+export async function markAllRead(userId: string): Promise<string | null> {
+  const { error } = await supabase.from('notifications').update({ read: true }).eq('user_id', userId).eq('read', false);
+  return error ? error.message : null;
 }
 
-export async function deleteNotification(id: string) {
-  await supabase.from('notifications').delete().eq('id', id);
+export async function deleteNotification(id: string): Promise<string | null> {
+  const { error } = await supabase.from('notifications').delete().eq('id', id);
+  return error ? error.message : null;
 }

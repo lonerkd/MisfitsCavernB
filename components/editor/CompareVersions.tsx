@@ -13,13 +13,15 @@ import { useToast } from '@/components/ui/Toast';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import {
-  changeRefs, collapseRows, compareScripts, effectiveKind, groupScenes,
+  changeRefs, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
   type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type WordPart,
 } from '@/lib/scriptos/compare';
 import { compareDoc } from '@/lib/studio/compare-print';
 import type { Revision } from '@/lib/scriptos/revisions';
 
 const DRAFT = 'draft';
+const OTHER = 'script:';
+type OtherScript = { id: string; title: string; content: string };
 
 const FILTERS: { id: ChangeFilter; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'dialogue', label: 'Dialogue' }, { id: 'action', label: 'Action' }, { id: 'heading', label: 'Scene headings' },
@@ -134,6 +136,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
         </span>
         <span style={{ fontSize: 13, fontFamily: 'var(--script)', color: 'var(--fg-strong)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {(scene.status === 'moved' || scene.moved) && scene.from !== null && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>{scene.from} → {scene.to}</span>}
+        {pageNote(scene) && <span title="Page the scene starts on (estimated)" style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>{pageNote(scene)}</span>}
         {scene.counts.added > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>+{scene.counts.added}</span>}
         {scene.counts.removed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>−{scene.counts.removed}</span>}
         {scene.counts.changed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>~{scene.counts.changed}</span>}
@@ -203,7 +206,7 @@ function Stats({ c }: { c: Comparison }) {
 }
 
 export function CompareVersions({
-  isOpen, onClose, revisions, draft, loading = false, projectTitle = 'Project', scriptTitle = 'Script', accent = null, logo = null,
+  isOpen, onClose, revisions, draft, loading = false, readOthers, projectTitle = 'Project', scriptTitle = 'Script', accent = null, logo = null,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -211,6 +214,8 @@ export function CompareVersions({
   draft: string;
   /** True while the locked revisions are still being read. */
   loading?: boolean;
+  /** Reads the other scripts (of the same project) that can be put on either side, as they are now. */
+  readOthers?: () => Promise<OtherScript[]>;
   projectTitle?: string;
   scriptTitle?: string;
   accent?: string | null;
@@ -222,8 +227,30 @@ export function CompareVersions({
     [...revisions].sort((a, b) => b.date.localeCompare(a.date)).map((r) => ({ id: r.id, label: r.label, date: r.date }))
   ), [revisions]);
 
+  // Read when Compare opens and again when a script is picked, so a script saved since is compared as it is now.
+  const [read, setRead] = useState<{ list: OtherScript[]; state: 'loading' | 'ready' | 'error' }>(() => ({ list: [], state: readOthers ? 'loading' : 'ready' }));
+  const others = read.list;
+  const reader = useRef(readOthers);
+  useEffect(() => { reader.current = readOthers; });
+  const latest = useRef(0);
+  const loadOthers = useCallback(() => {
+    if (!reader.current) return;
+    const mine = ++latest.current;
+    reader.current().then(
+      (list) => { if (mine === latest.current) setRead({ list, state: 'ready' }); },
+      () => {
+        if (mine !== latest.current) return;
+        // What was read earlier may be out of date: it is dropped, not shown as current.
+        setRead({ list: [], state: 'error' });
+        toast('Could not read the other scripts. Check your connection, then open Compare again.', 'error');
+      },
+    );
+  }, [toast]);
+  useEffect(() => { if (isOpen) loadOthers(); }, [isOpen, loadOthers]);
+
   const [fromId, setFromId] = useState<string>(() => versions[0]?.id ?? DRAFT);
   const [toId, setToId] = useState<string>(DRAFT);
+  // With no locked revision both sides start on the draft; choosing another script on either side is the comparison.
   const [filter, setFilter] = useState<ChangeFilter>('all');
   const [cursor, setCursor] = useState(-1);
   const [closed, setClosed] = useState<Set<string>>(new Set());
@@ -237,14 +264,19 @@ export function CompareVersions({
   const chosen = useRef(false);
   useEffect(() => { if (!chosen.current && versions[0]) setFromId(versions[0].id); }, [versions]);
 
-  const nameOf = useCallback((id: string) => (id === DRAFT ? 'Current draft' : versions.find((v) => v.id === id)?.label ?? 'That revision'), [versions]);
-  const textOf = (id: string) => (id === DRAFT ? draft : revisions.find((r) => r.id === id)?.snapshot ?? '');
+  const otherOf = (id: string) => (id.startsWith(OTHER) ? others.find((o) => OTHER + o.id === id) : undefined);
+  const nameOf = (id: string) => (id === DRAFT ? 'Current draft' : otherOf(id)?.title ?? versions.find((v) => v.id === id)?.label ?? 'That revision');
+  const textOf = (id: string) => (id === DRAFT ? draft : otherOf(id)?.content ?? revisions.find((r) => r.id === id)?.snapshot ?? '');
   const fromText = textOf(fromId);
   const toText = textOf(toId);
+  const gone = [fromId, toId].some((id) => id.startsWith(OTHER) && !otherOf(id));
+  // One version against itself compares nothing: ask for a second one.
+  const unpicked = fromId === toId || gone;
 
   const [comparison, failed] = useMemo((): [Comparison | null, boolean] => {
+    if (unpicked) return [null, false];
     try { return [compareScripts(fromText, toText), false]; } catch { return [null, true]; }
-  }, [fromText, toText]);
+  }, [fromText, toText, unpicked]);
   useEffect(() => { if (failed) toast('Could not compare these two versions.', 'error'); }, [failed, toast]);
 
   const refs = useMemo(() => (comparison ? changeRefs(comparison, filter) : []), [comparison, filter]);
@@ -295,16 +327,22 @@ export function CompareVersions({
       {label}
       <select
         value={value}
-        onChange={(e) => { chosen.current = true; onChange(e.target.value); resetView(); }}
+        onChange={(e) => { chosen.current = true; onChange(e.target.value); resetView(); if (e.target.value.startsWith(OTHER)) loadOthers(); }}
         style={{ background: 'color-mix(in srgb, var(--fg) 6%, transparent)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg-strong)', fontSize: 12, fontFamily: 'var(--mono)', maxWidth: stacked ? 'none' : 230, minHeight: 32 }}
       >
         <option value={DRAFT}>Current draft</option>
         {versions.map((v) => <option key={v.id} value={v.id}>{v.label}{v.date ? ` · ${when(v.date)}` : ''}</option>)}
+        {others.length > 0 && (
+          <optgroup label="Other scripts">
+            {others.map((o) => <option key={o.id} value={OTHER + o.id}>{o.title || 'Untitled'}</option>)}
+          </optgroup>
+        )}
       </select>
     </label>
   );
 
-  const nothingToCompare = !loading && revisions.length === 0;
+  const reading = loading || (revisions.length === 0 && read.state === 'loading');
+  const nothingToCompare = revisions.length === 0 && read.state === 'ready' && others.length === 0;
   const message = (text: string, role?: 'status') => <div role={role} style={{ padding: 28, textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>{text}</div>;
 
   return (
@@ -323,7 +361,8 @@ export function CompareVersions({
           <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 }}><X size={18} aria-hidden /></button>
         </div>
 
-        {loading ? message('Reading the versions…', 'status')
+        {reading ? message('Reading the versions…', 'status')
+          : revisions.length === 0 && read.state === 'error' ? message('The other scripts could not be read. Check your connection, then open Compare again.', 'status')
           : nothingToCompare ? message('Only one version so far — lock a revision or save a draft to compare.')
           : (
             <>
@@ -349,7 +388,7 @@ export function CompareVersions({
                 <button onClick={() => go(-1)} disabled={!refs.length} aria-keyshortcuts="P" style={{ ...BTN, opacity: refs.length ? 1 : 0.5 }}><span aria-hidden>↑ </span>Previous change</button>
                 <button onClick={() => go(1)} disabled={!refs.length} aria-keyshortcuts="N" style={{ ...BTN, opacity: refs.length ? 1 : 0.5 }}>Next change<span aria-hidden> ↓</span></button>
                 <span style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', minWidth: 90 }}>
-                  {refs.length ? (at >= 0 ? `${at + 1} of ${refs.length}` : `${refs.length} change${refs.length === 1 ? '' : 's'}`) : 'No changes'}
+                  {refs.length ? (at >= 0 ? `${at + 1} of ${refs.length}` : `${refs.length} change${refs.length === 1 ? '' : 's'}`) : unpicked ? '' : 'No changes'}
                 </span>
                 {!stacked && <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}><kbd>N</kbd> next · <kbd>P</kbd> previous</span>}
                 {comparison && (
@@ -368,7 +407,8 @@ export function CompareVersions({
               )}
 
               <div ref={bodyRef} style={{ flex: 1, overflowY: 'auto', padding: '6px 12px 20px' }}>
-                {!comparison ? message('These two versions could not be compared.')
+                {unpicked ? message(gone ? 'That script is not available. Pick another version.' : others.length ? 'Pick a script as Version A or Version B to compare.' : 'Pick two different versions to compare.', 'status')
+                  : !comparison ? message('These two versions could not be compared.')
                   : comparison.identical ? message(`No changes between ${nameOf(fromId)} and ${nameOf(toId)}.`)
                   : items.length === 0 || (refs.length === 0 && filter === 'all') ? message(comparison.renames.length ? 'Nothing else differs: the only change is the renamed character.' : 'No scenes differ.')
                   : refs.length === 0 ? message('Nothing differs under this filter.')

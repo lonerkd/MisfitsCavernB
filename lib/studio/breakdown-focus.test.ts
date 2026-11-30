@@ -144,3 +144,12 @@ describe('breakdownFocus', () => {
     expect(r.items.find((i) => i.id === 'casting-complete')?.detail).toBe('1 of 2 characters in a scene cast.');
   });
 });
+
+describe('an unread budget', () => {
+  it('says nothing about money: it is not the same as no budget', () => {
+    const base = facts(sig({ scripts: 1, scenes: 3, status: 'pre-production' }), { elements: { total: 2, needed: 0, sourcing: 0, ready: 2, unpriced: 0 } });
+    const ids = breakdownFocus({ ...base, budget: null }).items.map((i) => i.id);
+    expect(ids).not.toContain('budget-sync');
+    expect(ids).not.toContain('over-budget');
+  });
+});

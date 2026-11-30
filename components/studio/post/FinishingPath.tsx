@@ -13,7 +13,7 @@ import { useProgressContext } from '@/components/progress/LockedTool';
 import { useMyRole } from '@/lib/roles/capabilities';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import {
-  canAddSteps, finishSteps, isMine, lookalikes, missingSteps, nextStep, pathBadges, pathFor, tally,
+  canAddSteps, finishSteps, isMine, lookalikes, missingSteps, nextStep, oneFileNote, pathBadges, pathFor, setUpFailure, tally,
   type FinishStep, type StepState,
 } from '@/lib/os/finish';
 import type { Place } from '@/lib/os/progress';
@@ -99,7 +99,12 @@ export function FinishingPath({ items, people, onNavigate }: {
       rows.forEach((r) => items.upsertLocal(r));
       announceProgressChange(project.id);
       toast(`The ${format ?? ''} path is set up: ${rows.length} step${rows.length === 1 ? '' : 's'}.`.replace('  ', ' '), 'success');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not set up the path', 'error'); setAttempt((n) => n + 1); }
+    } catch (e) {
+      const failure = setUpFailure(e);
+      toast(failure.text, failure.kind);
+      if (failure.alreadyThere) await items.reload();
+      setAttempt((n) => n + 1);
+    }
     finally { setSeeding(false); }
   };
 
@@ -323,7 +328,11 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
           media={media}
           confirmLabel="Attach"
           onClose={() => setPicking(false)}
-          onPick={async (ids) => { if (ids[0]) await save({ asset_media_id: ids[0], asset_url: null }); }}
+          onPick={async (ids) => {
+            if (!ids[0] || !await save({ asset_media_id: ids[0], asset_url: null })) return;
+            const note = oneFileNote(ids.length);
+            if (note) toast(note, 'info');
+          }}
         />
       )}
     </li>
