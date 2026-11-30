@@ -67,7 +67,7 @@ test.describe('Crew craft (local Supabase)', () => {
     // The owner is told in words what the person will be able to do, before sending.
     await expect(page.getByRole('note', { name: 'What this person will be able to do' })).toContainText('Gaffer: You can read the project but not change it', { timeout: 30_000 });
     await page.getByLabel('What they can do here').selectOption('contributor');
-    await expect(page.getByRole('note', { name: 'What this person will be able to do' })).toContainText("Gaffer: You can add to and edit the project's tools");
+    await expect(page.getByRole('note', { name: 'What this person will be able to do' })).toContainText("Gaffer: You can work on the project");
     await page.getByLabel('What they can do here').selectOption('viewer');
     await page.getByRole('button', { name: 'Send Invitation' }).click();
 

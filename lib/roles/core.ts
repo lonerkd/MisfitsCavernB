@@ -12,7 +12,10 @@ export interface CapabilityDef {
   edits: boolean;
 }
 
-/** craft name → the capabilities it grants (public.craft_capabilities). */
+/**
+ * craft name → the capabilities it grants (public.craft_capabilities), plus one entry per access level, keyed
+ * `tierKey(level)`, for what the level gives whatever the craft (public.tier_capabilities).
+ */
 export type Templates = ReadonlyMap<string, ReadonlySet<string>>;
 
 export interface MemberRights {
@@ -23,7 +26,11 @@ export interface MemberRights {
   overrides: Readonly<Record<string, boolean>>;
 }
 
-export type CapabilitySource = 'craft' | 'granted' | 'removed' | 'tier' | null;
+/** craft: a craft gives it; level: the access level gives it; granted / removed: the owner's switch; tier: the ceiling stops it. */
+export type CapabilitySource = 'craft' | 'level' | 'granted' | 'removed' | 'tier' | null;
+
+/** The key under which an access level's own capabilities sit in `Templates`. */
+export const tierKey = (tier: CrewTier): string => `tier:${tier}`;
 
 export function templatesFrom(rows: ReadonlyArray<{ craft: string; capability: string }>): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
@@ -37,20 +44,21 @@ export function templatesFrom(rows: ReadonlyArray<{ craft: string; capability: s
 /** Why a member does or does not hold one capability: what the interface shows beside a switch. */
 export function capabilitySource(def: CapabilityDef, member: MemberRights, templates: Templates): CapabilitySource {
   const fromCraft = member.crafts.some((c) => templates.get(c)?.has(def.key));
+  const fromLevel = !!templates.get(tierKey(member.tier))?.has(def.key);
   const override = member.overrides[def.key];
-  const wanted = override ?? fromCraft;
+  const wanted = override ?? (fromCraft || fromLevel);
   if (wanted && def.edits && member.tier === 'viewer') return 'tier'; // would hold it, but the tier is the ceiling
   if (override === true) return 'granted';
-  if (override === false) return fromCraft ? 'removed' : null;
-  return fromCraft ? 'craft' : null;
+  if (override === false) return fromCraft || fromLevel ? 'removed' : null;
+  return fromCraft ? 'craft' : fromLevel ? 'level' : null;
 }
 
-/** The capabilities a confirmed member holds (the owner holds all: not modelled here). */
+/** The capabilities a confirmed member holds: the same rule as internal.member_has_capability (the owner holds all: not modelled here). */
 export function resolveCapabilities(defs: ReadonlyArray<CapabilityDef>, member: MemberRights, templates: Templates): Set<string> {
   const held = new Set<string>();
   for (const d of defs) {
     const s = capabilitySource(d, member, templates);
-    if (s === 'craft' || s === 'granted') held.add(d.key);
+    if (s === 'craft' || s === 'level' || s === 'granted') held.add(d.key);
   }
   return held;
 }
@@ -108,7 +116,7 @@ export function describeRole(a: { craft: string | null; tier: CrewTier; held: Re
     else cannot.push(`see ${s.thing}`);
   }
   const who = a.craft ?? (a.tier === 'viewer' ? 'Viewer' : 'Crew member');
-  const head = a.tier === 'viewer' ? 'You can read the project but not change it' : "You can add to and edit the project's tools";
+  const head = a.tier === 'viewer' ? 'You can read the project but not change it' : 'You can work on the project';
   let text = `${who}: ${head}${can.length ? `, and ${joinWords(can)}` : ''}.`;
   // "cannot see the budget, casting submissions or paperwork", then "or edit the budget": one verb per group.
   const unseen = cannot.filter((c) => c.startsWith('see ')).map((c) => c.slice(4));

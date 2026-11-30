@@ -209,3 +209,7 @@ begin
   return sent;
 end;
 $function$;
+
+-- The helpers above are for this file only (one session runs every migration).
+DROP FUNCTION pg_temp.drop_policies(text);
+DROP FUNCTION pg_temp.project_table(text, text[], text[], text[]);

@@ -5,12 +5,13 @@ import { X } from 'lucide-react';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { useToast } from '@/components/ui/Toast';
 import {
-  addCrewCraft, capabilitySource, groupByArea, loadCapabilityCatalog, removeCrewCraft, setCapabilityOverride,
+  addCrewCraft, capabilitySource, tierKey, groupByArea, loadCapabilityCatalog, removeCrewCraft, setCapabilityOverride,
   type CapabilityCatalog, type CrewTier,
 } from '@/lib/roles/capabilities';
 
 const SOURCE_NOTE: Record<string, string> = {
   craft: 'from their craft',
+  level: 'from their access level',
   granted: 'added by you',
   removed: 'removed by you',
   tier: 'view-only access cannot edit',
@@ -71,8 +72,8 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
                 <legend style={{ fontSize: 11, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 4 }}>{g.area}</legend>
                 {g.defs.map((d) => {
                   const source = capabilitySource(d, { tier, crafts, overrides }, catalog.templates);
-                  const held = source === 'craft' || source === 'granted';
-                  const fromCraft = crafts.some((c) => catalog.templates.get(c)?.has(d.key));
+                  const held = source === 'craft' || source === 'level' || source === 'granted';
+                  const fromCraft = crafts.some((c) => catalog.templates.get(c)?.has(d.key)) || !!catalog.templates.get(tierKey(tier))?.has(d.key);
                   return (
                     <label key={d.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, minHeight: 28, color: source === 'tier' ? 'var(--fg-dim)' : 'var(--fg)' }}>
                       <input type="checkbox" checked={held} disabled={busy || source === 'tier'} style={{ width: 16, height: 16, margin: 0 }}

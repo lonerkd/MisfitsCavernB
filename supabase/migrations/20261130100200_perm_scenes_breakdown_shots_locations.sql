@@ -61,3 +61,7 @@ REVOKE ALL ON FUNCTION internal.scenes_link_place_and_day(), internal.project_lo
   internal.castings_link_character(), internal.casting_auditions_link_character(), internal.casting_candidates_link_character(),
   internal.casting_history_link_character(), internal.casting_notes_link_character(), internal.production_records_unlink_scene()
   FROM PUBLIC, anon, authenticated;
+
+-- The helpers above are for this file only (one session runs every migration).
+DROP FUNCTION pg_temp.drop_policies(text);
+DROP FUNCTION pg_temp.project_table(text, text[], text[], text[]);

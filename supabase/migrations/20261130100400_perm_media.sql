@@ -210,3 +210,6 @@ CREATE POLICY "project-media: remove" ON storage.objects FOR DELETE TO authentic
   USING (bucket_id = 'project-media' AND (
     (owner_id = ((SELECT auth.uid()))::text AND internal.has_capability(internal.path_project_id(name), 'media.write'))
     OR internal.has_capability(internal.path_project_id(name), 'media.curate')));
+
+-- The helpers above are for this file only (one session runs every migration).
+DROP FUNCTION pg_temp.drop_policies(text);

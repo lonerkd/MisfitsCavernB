@@ -50,7 +50,7 @@ test.describe('Crew invitations (local Supabase)', () => {
     const [yes, no] = projects;
     await expect(card.getByRole('article', { name: `Invitation to ${yes.title}` })).toContainText('invited you as Gaffer · crew access');
     // The invitation says in words what they would be able to do, before they accept.
-    await expect(card.getByRole('article', { name: `Invitation to ${yes.title}` }).getByRole('note')).toContainText("Gaffer: You can add to and edit the project's tools", { timeout: 30_000 });
+    await expect(card.getByRole('article', { name: `Invitation to ${yes.title}` }).getByRole('note')).toContainText("Gaffer: You can work on the project", { timeout: 30_000 });
     await expect(card.getByRole('article', { name: `Invitation to ${yes.title}` }).getByRole('note')).toContainText('You cannot see');
     expect(await axeViolations(page)).toEqual([]);
 
@@ -62,7 +62,7 @@ test.describe('Crew invitations (local Supabase)', () => {
 
     // Joining puts the role on Your day: which project, the craft, and what it can and cannot do.
     const role = page.locator('[aria-labelledby="today-roles"]');
-    await expect(role.getByRole('article', { name: `Your role on ${yes.title}` })).toContainText("Gaffer: You can add to and edit the project's tools", { timeout: 30_000 });
+    await expect(role.getByRole('article', { name: `Your role on ${yes.title}` })).toContainText("Gaffer: You can work on the project", { timeout: 30_000 });
     await expect(role.getByRole('article', { name: `Your role on ${no.title}` })).toHaveCount(0);
 
     await card.getByRole('article', { name: `Invitation to ${no.title}` }).getByRole('button', { name: 'Decline' }).click();

@@ -247,3 +247,6 @@ begin
   return true;
 end;
 $function$;
+
+-- The helpers above are for this file only (one session runs every migration).
+DROP FUNCTION pg_temp.drop_policies(text);

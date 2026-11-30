@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capabilitySource, describeRole, groupByArea, resolveCapabilities, templatesFrom, type CapabilityDef, type MemberRights } from './core';
+import { capabilitySource, describeRole, groupByArea, resolveCapabilities, templatesFrom, tierKey, type CapabilityDef, type MemberRights } from './core';
 
 const DEFS: CapabilityDef[] = [
   { key: 'budget.read', label: 'See the budget', area: 'Budget', edits: false },
@@ -71,7 +71,7 @@ describe('describeRole', () => {
 
   it('says what a crew member with no craft can and cannot do', () => {
     const r = describeRole({ craft: null, tier: 'contributor', held: held(), defs });
-    expect(r.text).toBe("Crew member: You can add to and edit the project's tools. You cannot see the budget, casting submissions or paperwork.");
+    expect(r.text).toBe("Crew member: You can work on the project. You cannot see the budget, casting submissions or paperwork.");
     expect(r.can).toEqual([]);
   });
 
@@ -79,7 +79,7 @@ describe('describeRole', () => {
     const r = describeRole({ craft: 'Production accountant', tier: 'contributor', held: held('budget.read', 'budget.write', 'paperwork.read', 'paperwork.write'), defs });
     expect(r.can).toEqual(['run the budget', 'run paperwork']);
     expect(r.cannot).toEqual(['see casting submissions']);
-    expect(r.text).toBe("Production accountant: You can add to and edit the project's tools, and run the budget and run paperwork. You cannot see casting submissions.");
+    expect(r.text).toBe("Production accountant: You can work on the project, and run the budget and run paperwork. You cannot see casting submissions.");
   });
 
   it('a department head who only reads the budget can see it and cannot edit it', () => {
@@ -108,5 +108,33 @@ describe('describeRole', () => {
     // the same craft at view-only access cannot edit, so it is only "see the budget"
     const viewOnly = resolveCapabilities(defs, { tier: 'viewer', crafts: ['Production accountant'], overrides: {} }, templates);
     expect(describeRole({ craft: 'Production accountant', tier: 'viewer', held: viewOnly, defs }).can).toEqual(['see the budget']);
+  });
+});
+
+describe('access-level templates', () => {
+  const defs = [
+    { key: 'project.comment', label: 'Comment and take notes', area: 'Project', edits: false },
+    { key: 'project.contribute', label: 'Add to the project’s shared lists', area: 'Project', edits: true },
+    { key: 'crew.hire', label: 'Hire onto the project', area: 'Crew', edits: true },
+  ];
+  const templates = templatesFrom([
+    { craft: tierKey('viewer'), capability: 'project.comment' },
+    { craft: tierKey('contributor'), capability: 'project.comment' },
+    { craft: tierKey('contributor'), capability: 'project.contribute' },
+    { craft: tierKey('lead'), capability: 'crew.hire' },
+  ]);
+  it('gives a craftless member what their level gives, and says where it came from', () => {
+    const m = { tier: 'contributor' as const, crafts: [], overrides: {} };
+    expect([...resolveCapabilities(defs, m, templates)].sort()).toEqual(['project.comment', 'project.contribute']);
+    expect(capabilitySource(defs[1], m, templates)).toBe('level');
+  });
+  it('lets the owner take a level capability away', () => {
+    const m = { tier: 'lead' as const, crafts: [], overrides: { 'crew.hire': false } };
+    expect(capabilitySource(defs[2], m, templates)).toBe('removed');
+    expect(resolveCapabilities(defs, m, templates).has('crew.hire')).toBe(false);
+  });
+  it('keeps a viewer to what reads, even when the level template were to say otherwise', () => {
+    const odd = templatesFrom([{ craft: tierKey('viewer'), capability: 'project.contribute' }]);
+    expect(capabilitySource(defs[1], { tier: 'viewer', crafts: [], overrides: {} }, odd)).toBe('tier');
   });
 });

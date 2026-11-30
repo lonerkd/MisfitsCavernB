@@ -177,3 +177,7 @@ CREATE POLICY "deliverables change" ON public.deliverables FOR UPDATE TO authent
 
 -- ── The release ────────────────────────────────────────────────────────────────────────────────────────────────────────
 SELECT pg_temp.project_table('campaigns', 'release.write');
+
+-- The helpers above are for this file only (one session runs every migration).
+DROP FUNCTION pg_temp.drop_policies(text);
+DROP FUNCTION pg_temp.project_table(text, text);

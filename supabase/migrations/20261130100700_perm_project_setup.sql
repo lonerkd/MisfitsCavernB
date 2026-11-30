@@ -240,3 +240,6 @@ $function$;
 -- ── Nothing may ask the old questions again ────────────────────────────────────────────────────────────────────────────
 DROP FUNCTION internal.can_shape_project(uuid);
 DROP FUNCTION internal.is_project_member(uuid);
+
+-- The helpers above are for this file only (one session runs every migration).
+DROP FUNCTION pg_temp.drop_policies(text);

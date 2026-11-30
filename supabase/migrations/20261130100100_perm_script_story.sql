@@ -191,3 +191,8 @@ CREATE POLICY "realtime: topic writers"
       ELSE false
     END
   );
+
+-- The helpers above are for this file only (one session runs every migration).
+DROP FUNCTION pg_temp.drop_policies(text);
+DROP FUNCTION pg_temp.project_table(text, text);
+DROP FUNCTION pg_temp.script_table(text);

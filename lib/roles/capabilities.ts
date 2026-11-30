@@ -9,7 +9,7 @@ import { useViewAs, useViewAsRole } from '@/lib/os/viewAs';
 import { logActivity } from '@/lib/supabase/activity';
 import { logAuditAction } from '@/lib/supabase/audit';
 
-import { describeRole, resolveCapabilities, templatesFrom, type CapabilityDef, type CrewTier, type Templates } from './core';
+import { describeRole, resolveCapabilities, templatesFrom, tierKey, type CapabilityDef, type CrewTier, type Templates } from './core';
 
 export * from './core';
 
@@ -17,16 +17,19 @@ export interface CapabilityCatalog { defs: CapabilityDef[]; templates: Templates
 
 let catalogCache: Promise<CapabilityCatalog> | null = null;
 
-/** The capability list and each craft's template: reference data, fetched once per page load. */
+/** The capability list, each craft's template and each access level's: reference data, fetched once per page load. */
 export function loadCapabilityCatalog(force = false): Promise<CapabilityCatalog> {
   if (!catalogCache || force) {
     catalogCache = (async () => {
-      const [defs, tpl] = await Promise.all([
+      const [defs, tpl, tiers] = await Promise.all([
         supabase.from('capabilities').select('key, label, area, edits').order('area').order('key'),
         supabase.from('craft_capabilities').select('craft, capability'),
+        supabase.from('tier_capabilities').select('tier, capability'),
       ]);
-      if (defs.error || tpl.error) { catalogCache = null; throw new Error((defs.error ?? tpl.error)?.message || 'Could not load what roles can do'); }
-      return { defs: defs.data, templates: templatesFrom(tpl.data) };
+      const failed = defs.error ?? tpl.error ?? tiers.error;
+      if (failed) { catalogCache = null; throw new Error(failed.message || 'Could not load what roles can do'); }
+      const levelRows = tiers.data.map((r) => ({ craft: tierKey(r.tier as CrewTier), capability: r.capability }));
+      return { defs: defs.data, templates: templatesFrom([...tpl.data, ...levelRows]) };
     })();
   }
   return catalogCache;
