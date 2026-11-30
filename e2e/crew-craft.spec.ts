@@ -89,7 +89,9 @@ test.describe('Crew craft (local Supabase)', () => {
     await page.getByRole('button', { name: 'Production accountant', exact: true }).click();
     await expect.poll(async () => (await admin.from('project_crew_crafts').select('craft').eq('project_id', projectId).eq('user_id', guest.id)).data, { timeout: 30_000 })
       .toEqual([{ craft: 'Production accountant' }]);
-    await page.getByText(`What ${guest.name} can do`).click();
+    // The invitation is not accepted yet, so the card says what they will be able to do, and that they cannot yet.
+    await page.getByText(`What ${guest.name} will be able to do`).click();
+    await expect(page.getByText('They have not accepted the invitation yet').first()).toBeVisible();
     // Key grip and the accountant both let them see the budget; editing it is the accountant's, but they are view-only.
     await expect(page.getByLabel('See the budget')).toBeChecked();
     await expect(page.getByLabel('Edit the budget')).toBeDisabled();
