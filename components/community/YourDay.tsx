@@ -95,7 +95,8 @@ export function YourDay() {
         getLoungeUnread().catch((): LoungeUnread => ({ channels: {}, people: {} })),
         fetchNotifications(userId, 8).catch(() => [] as Notification[]),
         // A nicety for the owner: if it does not load, the cards simply show no flags.
-        getOwnerData(ownedIds, today).catch((): OwnerData | null => null),
+        // A failed read must not look like "nothing needs you": say so.
+        getOwnerData(ownedIds, today).catch((): OwnerData | null => { toast('Could not load your production alerts. Reload to try again.', 'error'); return null; }),
         // An open invitation is the one thing here someone is waiting on: if it does not load, say nothing rather than guess.
         getMyInvitations().catch((): CrewInvitation[] => []),
         // Your role on the projects you are crew on (not the ones you run): a nicety, so a failure shows none.

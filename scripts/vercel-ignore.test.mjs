@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll , vi } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,6 +21,9 @@ const ask = (env = {}) => spawnSync('bash', [SCRIPT], { cwd: dir, env: { ...clea
 
 beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'vi-')); git('init', '-q', '-b', 'main'); commit('app/page.tsx'); });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+// Each case builds a git repository with real git commands; on a busy machine that takes longer than the 5 s default.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 describe('vercel-ignore: a push builds only when it can change the app', () => {
   it('skips notes, docs and the agent files', () => {

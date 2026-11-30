@@ -462,11 +462,6 @@
       "count": 2
     }
   },
-  "components/studio/production/ShotListView.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "components/studio/production/StripboardView.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
