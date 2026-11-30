@@ -306,7 +306,9 @@ service), side by side with the original, formatting kept (translate
 dialogue and action, never element types); translation memory and a
 per-project glossary; translator comments, review/approval and credits;
 version sync (flag lines whose original changed); export bilingual scripts
-and subtitles (SRT/VTT from dialogue — table-read timings help); notes on
+and subtitles (**SRT/VTT from a screenplay's dialogue built 2026-11-29**, with
+estimated times, labelled; left: table-read timings, bilingual subtitles, a try in a
+player and an editing program); notes on
 cultural context. Also the suite's own interface in other languages (i18n) —
 not on the list, but a translator audience needs it.
 
@@ -386,7 +388,8 @@ watermark), FDX, Fountain, text; dual dialogue; scene numbers; revision
 colours (blue … cherry, `REVISION_COLORS`) with locked drafts; MORE/CONT'D
 on export; formats by project type.
 **FDX round-trip tests built 2026-11-21** (`lib/scriptos/fdx-roundtrip.test.ts`: 8 cases survive text -> FDX -> text with every line's type and text; the 4 losses it pinned are fixed (2026-11-21) and are now guards; **Real FDX elements built 2026-11-21** (`scriptToFdx` in `lib/scriptos/fdx-export.ts` (called by `export.ts`; it writes scene numbers and lengths since #734), `parseFdx` in `lib/scriptos/import.ts`, session note `2026-11-21-fdx-real-elements.md`): dual dialogue is a `<DualDialogue>` around both speakers (the importer restores the caret after the second name; a caret on its own line comes back as `NAME ^`, same meaning), centered text is an Action paragraph with `Alignment="Center"`, the title page is a real `<TitlePage>` with one paragraph per key (read back into `Title:`, `Credit:`, `Author:`... and for a Final Draft file without our labels: title, credit, author, then contact), sections and synopses are `General` paragraphs that keep their marker. **Not yet real, and why:** notes (`[[ ]]`), forced elements (`!`, `@`, `~`, `> transition`), page breaks and boneyard stay Fountain text in an Action or Transition paragraph, because I could not confirm what Final Draft reads (`<ScriptNote>` is the candidate); **the whole mapping is unverified in Final Draft itself** (open an exported file in Final Draft: do the dual columns, the centered line and the title page show?). **To add**: Movie Magic Screenwriter, Celtx
-and Highland import; RTF, ePub and HTML export; intercut, montage, series of
+and Highland import (skipped 2026-11-29: no sample file or specification in the
+repo; get real files first); RTF, ePub and HTML export; intercut, montage, series of
 shots and flashback/dream formatting; subtitled lines in another language;
 A/B pages, locked pages with asterisks, manual scene numbers (the parser
 reads `12A` but `sync_script_scenes` stores the position in the integer
@@ -401,7 +404,9 @@ rates, per-scene sheets, page eighths, scene duration, Day/Night and
 INT/EXT, stripboard with auto-schedule and company moves, Day out of days,
 call sheets, readiness, printable sheets, push to budget. **Built 2026-11-22:** emergency details on the call sheet (nearest hospital with address and phone, police, set medic; a new sheet copies the latest sheet's) in the issued snapshot, the change check, the crew's page and the print; and a "Text it" / "Copy" action per person (an `sms:` link, no provider). **Needs the owner:** an automatic nearest-hospital lookup (a places service) and sending call sheets by SMS from the server (an SMS provider) both cost money and are not built (parity gap 2).
 **To add**: suggested props, vehicles, wardrobe, VFX/SFX, stunts and animals
-from action lines (to accept — never tagged automatically); a one-liner;
+from action lines (to accept — never tagged automatically)
+(a **one-liner built 2026-11-29**: stripboard, Print / PDF and CSV; left: look at
+it in a browser, phone width included);
 location and props reports; proper PDF breakdown reports; export to Movie
 Magic Scheduling and Gorilla.
 
