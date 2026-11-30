@@ -8,6 +8,9 @@ describe('listSuitePriorRows reads every page', () => {
       const all: unknown[] = table === 'breakdown_elements' ? elements : table === 'breakdown_categories' ? [{ id: 'c1', key: 'props', label: 'Props' }] : [];
       const b = { select: () => b, eq: () => b, order: () => b, range: (from: number, to: number) => Promise.resolve({ data: all.slice(from, Math.min(to + 1, from + 1000)), error: null }) };
       return b;
+    }, rpc: () => {
+      const b = { select: () => b, range: () => Promise.resolve({ data: [], error: null }) };
+      return b;
     } };
     const got = await createStudioApi(db as never).listSuitePriorRows('p1', 's1');
     expect(got.failed).toEqual([]);

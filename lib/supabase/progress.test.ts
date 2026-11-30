@@ -83,12 +83,12 @@ describe('owner-only changes', () => {
     expect(heard).toEqual([{ projectId: 'p1' }]);
   });
 
-  it('a non-owner updates zero rows: it says so and announces nothing', async () => {
+  it('someone without the right updates zero rows: it says so and announces nothing', async () => {
     const heard = listenForEvents();
     useFake({ projects: { data: [] } });
-    await expect(setProjectPhase('p1', 'production')).rejects.toThrow('Only the project owner can change its phase');
-    await expect(setProjectFormat('p1', 'Short')).rejects.toThrow('Only the project owner can change its format');
-    await expect(setProjectLogline('p1', 'x')).rejects.toThrow('Only the project owner can change the logline');
+    await expect(setProjectPhase('p1', 'production')).rejects.toThrow('Changing the phase needs “Set up the project”');
+    await expect(setProjectFormat('p1', 'Short')).rejects.toThrow('Changing the format needs “Set up the project”');
+    await expect(setProjectLogline('p1', 'x')).rejects.toThrow('Changing the logline needs “Set up the project”');
     await expect(setProjectArchived('p1', true)).rejects.toThrow('Only the project owner can archive it');
     expect(heard).toEqual([]);
   });
