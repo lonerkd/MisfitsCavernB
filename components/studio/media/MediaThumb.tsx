@@ -52,7 +52,7 @@ export function MediaThumbVisual({ media, src }: { media: Pick<Media, 'kind' | '
       </>
     );
   }
-  if (media.storage_path && !src && !broken) return <span className={s.spinner} aria-label="Loading" />;
+  if (media.storage_path && !src && !broken) return <span className={s.spinner} role="status" aria-label="Loading" />;
   return (
     <span className={s.thumbIcon}>
       <KindIcon kind={media.kind} size={22} />
