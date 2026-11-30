@@ -191,7 +191,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   mine: boolean;
   onNavigate?: (place: Place) => boolean;
 }) {
-  const { project, userId, media, mediaById } = useStudio();
+  const { project, userId, isOwner, media, mediaById } = useStudio();
   const { toast } = useToast();
   const confirm = useConfirm();
   const [picking, setPicking] = useState(false);
@@ -246,7 +246,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
         <span className={s.itemTitle} style={{ fontWeight: 600 }}>{step.label}</span>
         <span className={cx(s.pathState, s[`pathState_${step.state}`])}>{STATE_LABEL[step.state]}</span>
         {mine && <span className={s.pathMine}>Yours</span>}
-        <button type="button" className={s.refRemoveInline} onClick={() => void remove()} aria-label={`Remove ${step.label}`}><Trash2 size={12} /></button>
+        {isOwner && <button type="button" className={s.refRemoveInline} onClick={() => void remove()} aria-label={`Remove ${step.label}`}><Trash2 size={12} /></button>}
       </div>
       {step.state !== 'done' && <p className={s.hint} style={{ margin: '2px 0 0 23px' }}>{step.hint}</p>}
       {step.state === 'lapsed' && <p className={s.hint} style={{ margin: '2px 0 0 23px', color: 'var(--warn)' }}>It was ticked, but what proved it is gone, so it does not count. Put it back, or reopen the step.</p>}

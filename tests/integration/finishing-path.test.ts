@@ -137,6 +137,30 @@ describe('the shape of the path', () => {
   });
 });
 
+describe('removing a step is the owner’s call', () => {
+  it('crew and outsiders cannot remove a path step, or move it away; crew still remove items typed by hand', async () => {
+    const left = async () => (await items(cast.sam.client).select('id').eq('id', ids['sound-mix'])).data;
+    expect((await items(cast.jordan.client).delete().eq('id', ids['sound-mix']).select('id')).data).toEqual([]);
+    await items(cast.riley.client).delete().eq('id', ids['sound-mix']);
+    expect(await left()).toHaveLength(1);
+    const mine = await cast.jordan.client.from('projects').insert({ title: 'Elsewhere', creator_id: cast.jordan.id }).select('id').single();
+    expect(mine.error).toBeNull();
+    expect((await items(cast.jordan.client).update({ project_id: mine.data!.id }).eq('id', ids['sound-mix'])).error?.message).toContain('keeps its place');
+    expect(await left()).toHaveLength(1);
+    const own = await items(cast.jordan.client).insert({ project_id: projectId, kind: 'stage', title: 'Back up the drives' }).select('id').single();
+    expect((await items(cast.jordan.client).delete().eq('id', own.data!.id).select('id')).data).toHaveLength(1);
+  });
+
+  it('the owner removes a path step, and deleting a project still takes its steps with it', async () => {
+    const added = await items(cast.sam.client).insert({ project_id: projectId, kind: 'deliverable', title: 'Trailer', step_key: 'trailer' }).select('id').single();
+    expect(added.error).toBeNull();
+    expect((await items(cast.sam.client).delete().eq('id', added.data!.id).select('id')).data).toHaveLength(1);
+    const temp = await cast.sam.client.from('projects').insert({ title: 'Short-lived', creator_id: cast.sam.id }).select('id').single();
+    expect((await items(cast.sam.client).insert({ project_id: temp.data!.id, kind: 'stage', title: 'Lock', step_key: 'picture-lock' })).error).toBeNull();
+    expect((await cast.sam.client.from('projects').delete().eq('id', temp.data!.id)).error).toBeNull();
+  });
+});
+
 describe('outsiders', () => {
   it('Riley sees no step, adds none and ticks none; anonymous callers cannot ask what a step needs', async () => {
     expect((await items(cast.riley.client).select('id').eq('project_id', projectId)).data).toEqual([]);

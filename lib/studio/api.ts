@@ -1281,8 +1281,13 @@ export function createStudioApi(db: Client) {
   }
 
   async function deletePostItem(id: string): Promise<void> {
-    const { error } = await db.from('post_items').delete().eq('id', id);
+    const { data, error } = await db.from('post_items').delete().eq('id', id).select('id');
     if (error) fail(error, 'Could not delete');
+    if (data?.length) return;
+    // Nothing removed and no error: either it is already gone, or the database kept it (a path step is the owner's to remove).
+    const { data: kept, error: readError } = await db.from('post_items').select('step_key').eq('id', id).maybeSingle();
+    if (readError) fail(readError, 'Could not delete');
+    if (kept) throw new StudioError(kept.step_key ? 'Only the project owner can remove a step of the finishing path.' : 'Could not delete');
   }
 
   // ── Links ────────────────────────────────────────────────────────────────

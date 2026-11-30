@@ -44,7 +44,7 @@ export interface FinishStepDef {
   roles: string[];
   /** Where the work is done. */
   place: Place;
-  /** Not every film has it: remove the step when it does not apply. */
+  /** Not every film has it: the project owner removes the step when it does not apply. */
   optional?: boolean;
 }
 
@@ -58,7 +58,7 @@ const DELIVERY_ROLES = ['Post supervisor', 'Producer'];
 export const FINISH_STEPS: Record<FinishKey, FinishStepDef> = {
   'picture-lock': stage('picture-lock', 'Lock the picture', 'Resolve the edit notes, then the owner locks the cut the film is finished on. Everything after it works to that cut.', 'edit', [],
     ['Editor', 'Director', 'Post supervisor'], POST),
-  vfx: stage('vfx', 'Finish the VFX shots', 'Every VFX shot on the list approved. No VFX in this film? Remove this step.', 'vfx', ['picture-lock'],
+  vfx: stage('vfx', 'Finish the VFX shots', 'Every VFX shot on the list approved. No VFX in this film? The project owner can remove this step.', 'vfx', ['picture-lock'],
     ['VFX artist', 'Post supervisor'], { kind: 'studio', tab: 'production', view: 'vfx' }, { optional: true }),
   'sound-mix': stage('sound-mix', 'Sound edit and mix', 'Approve every item on the spotting list, resolve the sound notes, then attach the mix.', 'sound', ['picture-lock'],
     ['Sound designer', 'Re-recording mixer', 'Post supervisor'], { kind: 'studio', tab: 'production', view: 'spotting' }, { asset: true, assetLabel: 'the mix' }),
@@ -194,7 +194,7 @@ export function blockerText(b: Blocker, ctx: { format?: string | null; step?: Fi
     case 'spots': return `${many(b.n, 'spotting item')} not approved yet`;
     case 'cues': return `${many(b.n, 'music cue')} not cleared yet`;
     case 'vfx': return `${many(b.n, 'VFX shot')} not approved yet`;
-    case 'vfx-none': return 'No VFX shots are logged: log them, or remove this step if the film has none';
+    case 'vfx-none': return 'No VFX shots are logged: log them. If the film has none, the project owner can remove this step';
     case 'asset': return `Attach ${(ctx.step && FINISH_STEPS[ctx.step].assetLabel) || 'the file'}`;
     default: return 'Not finished yet';
   }
