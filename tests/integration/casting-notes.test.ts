@@ -77,6 +77,7 @@ describe('casting notes follow the character (20261126000100)', () => {
 
 describe('a rename by crew carries the notes too', () => {
   it('Jordan (crew, not the creator) renames a character: the owner\'s note and a candidate follow the new name', async () => {
+    await setCraft(projectId, cast.jordan.id, 'Writer'); // renaming a character is the writers' (script.write)
     expect((await table(cast.sam.client).insert({ project_id: projectId, character_name: 'ORION', note: 'Quiet, then loud' })).error).toBeNull();
     const { data: ch } = await cast.sam.client.from('characters').select('id').eq('project_id', projectId).eq('name', 'ORION').single();
     expect(ch).not.toBeNull();
