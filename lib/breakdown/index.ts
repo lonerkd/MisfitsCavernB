@@ -44,7 +44,7 @@ export function useBreakdown(projectId: string | null) {
   const dismissed = useMemo(() => new Set(dismissals.rows.map((d) => d.name_key)), [dismissals.rows]);
   const elementById = useMemo(() => new Map(elements.rows.map((e) => [e.id, e])), [elements.rows]);
   const categoryById = useMemo(() => new Map(categories.rows.map((c) => [c.id, c])), [categories.rows]);
-  const status = [categories, elements, tags, dismissals].some((l) => l.status === 'loading') ? 'loading'
+  const status: 'loading' | 'error' | 'ready' = [categories, elements, tags, dismissals].some((l) => l.status === 'loading') ? 'loading'
     : [categories, elements, tags, dismissals].some((l) => l.status === 'error') ? 'error' : 'ready';
   const error = categories.error || elements.error || tags.error || dismissals.error;
 

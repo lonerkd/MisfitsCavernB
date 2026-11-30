@@ -24,7 +24,7 @@ vi.mock('./StudioContext', () => {
 });
 vi.mock('@/lib/roles/capabilities', () => ({ useMyCapabilities: () => ({ loading: false, can: () => true }) }));
 vi.mock('./production/useScriptCharacters', () => {
-  const v = { chars: [{ name: 'MAYA', color: '#000', row: { id: 'm' } }], status: 'ready' };
+  const v = { chars: [{ name: 'MAYA', color: 'var(--accent)', row: { id: 'm' } }], status: 'ready' };
   return { useScriptCharacters: () => v };
 });
 vi.mock('./toolFind', () => ({ useRecordFind: (rows: unknown[]) => ({ shown: rows }) }));
