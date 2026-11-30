@@ -92,6 +92,21 @@ export function useScriptExport({ currentScript, content, titlePage, toast, onDo
     } else if (format === 'pdf') {
       toast('Generating PDF...', 'info');
       exportScriptAsPdf({ ...currentScript, content }, titlePage).catch(() => toast('Could not make the PDF — check your connection and try again.', 'error'));
+    } else if (format === 'srt' || format === 'vtt') {
+      // Subtitles from the dialogue. A script has no timecode: the file's name and the message say the times are estimates.
+      void (async () => {
+        try {
+          const subs = await import('@/lib/scriptos/subtitles');
+          const { downloadText } = await import('@/lib/print/download');
+          const cues = subs.subtitleCues(content);
+          if (!cues.length) { toast('There is no dialogue to make subtitles from.', 'info'); return; }
+          const name = `${currentScript.title.replace(/[^a-z0-9]/gi, '_')}-estimated-times.${format}`;
+          const ok = format === 'srt' ? downloadText(name, subs.toSrt(cues), 'application/x-subrip') : downloadText(name, subs.toVtt(cues), 'text/vtt');
+          toast(ok ? 'Subtitles saved. Their times are estimates: re-time them against the cut.' : 'Could not save the file here.', ok ? 'success' : 'error');
+        } catch {
+          toast('Could not make the subtitles. Check your connection and try again.', 'error');
+        }
+      })();
     } else if (format === 'publish' || format === 'build' || format === 'md' || format === 'html') {
       // The publish step (BACKLOG 3.51): a video script's publish package, a game script's build sheet,
       // or an article's publish-ready file.
