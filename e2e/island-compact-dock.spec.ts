@@ -3,7 +3,7 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import type { Browser } from '@playwright/test';
 
 // The island at a narrow width (island_v2, local runs have it on): a window under 760 px with a
-// mouse keeps the dock and has no tab bar; a touch phone keeps the tab bar and has no dock.
+// mouse and a touch phone alike get the compact dock and no tab bar (the island is the one surface at every size).
 // Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
@@ -42,10 +42,14 @@ test.describe('Compact dock (local Supabase)', () => {
     expect(await page.evaluate(() => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--taskbar-height'), 10))).toBeGreaterThan(0);
   });
 
-  test('a touch phone keeps the tab bar and has no dock', async ({ browser }) => {
+  test('a touch phone has the compact dock, with Capture, and no tab bar', async ({ browser }) => {
     test.setTimeout(90_000);
     const page = await open(browser, PHONE);
-    await expect(page.locator('[data-mobile-tabbar]')).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('[data-taskbar] .mc-taskbar')).toBeHidden();
+    const dock = page.locator('[data-taskbar] .mc-taskbar');
+    await expect(dock).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('nav[aria-label="Suite"][data-taskbar]')).toHaveAttribute('data-compact', 'true');
+    await expect(page.locator('[data-mobile-tabbar]')).toHaveCount(0);
+    await expect(dock.getByRole('button', { name: 'Capture' })).toBeVisible();
+    await expect.poll(async () => { const b = (await dock.boundingBox())!; return b.x >= 0 && b.x + b.width <= 390; }).toBe(true);
   });
 });

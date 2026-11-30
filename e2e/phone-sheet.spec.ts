@@ -3,9 +3,8 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-// The phone's "Everything" sheet and the editor's tool strip: the page actions sit clear of the Places tiles, a swipe down from
-// the handle closes the sheet (a short drag does not), the page's own "New Project" band is a desk thing (the sheet carries it),
-// and the strip's More button stays on screen with the keyboard up. Opt-in: E2E_LOCAL_STACK=1.
+// The phone's island and the editor's tool strip: the page's own "New Project" band is a desk thing (the opened island carries
+// it, and it opens the same form), the opened island fits the screen, and the strip's More button stays on screen with the keyboard up. Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
@@ -18,17 +17,7 @@ async function fakeKeyboard(page: Page) {
   });
 }
 
-async function drag(page: Page, dy: number) {
-  const box = (await page.getByTestId('sheet-drag').boundingBox())!;
-  const x = box.x + box.width / 2, y = box.y + 12;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y + dy / 2, { steps: 5 });
-  await page.mouse.move(x, y + dy, { steps: 5 });
-  await page.mouse.up();
-}
-
-test.describe('The menu sheet and the editor strip on a phone (local Supabase)', () => {
+test.describe('The island and the editor strip on a phone (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
   let admin: SupabaseClient;
   const me = { id: '', email: `sheet.${TAG}@journey.test` };
@@ -46,34 +35,24 @@ test.describe('The menu sheet and the editor strip on a phone (local Supabase)',
     await admin.from('projects').delete().eq('id', projectId);
   });
 
-  test('the sheet: spacing, swipe down, and no duplicate New Project', async ({ browser }) => {
+  test('the opened island carries New Project; the page has no duplicate of it', async ({ browser }) => {
     test.setTimeout(120_000);
     const ctx = await browser.newContext(PHONE);
     const page = await ctx.newPage();
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/projects');
-    const tabs = page.locator('[data-mobile-tabbar]');
-    await expect(tabs).toBeVisible({ timeout: 30_000 });
+    const dock = page.locator('[data-taskbar] .mc-taskbar');
+    await expect(dock).toBeVisible({ timeout: 30_000 });
 
     // The page's own top "New Project" button is a desk thing.
     await expect(page.getByRole('button', { name: /^New Project$/ })).toBeHidden();
 
-    const dialog = page.getByRole('dialog', { name: 'Everything' });
-    await tabs.getByRole('button', { name: /^Menu/ }).click();
-    await expect(dialog).toBeVisible();
-    const action = dialog.getByRole('button', { name: '+ New Project' });
+    await dock.getByRole('button', { name: /^Open the island/ }).click();
+    const action = dock.getByRole('button', { name: '+ New Project' });
     await expect(action).toBeVisible();
-
-    // The page-action row does not touch the Places tiles.
-    const a = (await action.boundingBox())!;
-    const p = (await dialog.getByRole('navigation', { name: 'Places' }).boundingBox())!;
-    expect(p.y - (a.y + a.height)).toBeGreaterThanOrEqual(8);
-
-    // A short drag does not close it; a long one does.
-    await drag(page, 30);
-    await expect(dialog).toBeVisible();
-    await drag(page, 200);
-    await expect(dialog).toHaveCount(0);
+    await expect.poll(async () => { const b = (await dock.boundingBox())!; return b.x >= 0 && b.y >= 0 && b.x + b.width <= 390 && b.y + b.height <= 844; }).toBe(true);
+    await action.click();
+    await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
     await ctx.close();
   });
 

@@ -58,13 +58,13 @@ test.describe('The island: back, popovers, icon row (local Supabase)', () => {
     await expect(back(fresh)).toHaveAttribute('aria-label', /Back to (Projects|Project)/);
   });
 
-  test('the phone pill is fully shown or fully gone while scrolling, never half faded', async ({ browser }) => {
+  test('the phone island is fully shown or fully gone while scrolling, never half faded', async ({ browser }) => {
     test.setTimeout(120_000);
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     await signInAs(page, { email: owner.email, password: PASSWORD });
     await page.goto(`/projects/${projectId}`);
-    const pill = page.locator('[data-mobile-tabbar]');
+    const pill = surface(page);
     await expect(pill).toBeVisible({ timeout: 30_000 });
     for (const y of [0, 400, 1200, 300, 0]) {
       await page.evaluate((to) => window.scrollTo(0, to), y);
