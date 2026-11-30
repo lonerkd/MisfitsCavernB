@@ -26,9 +26,11 @@ CREATE TRIGGER post_items_step_stays BEFORE UPDATE OF project_id ON public.post_
 CREATE FUNCTION internal.post_items_step_adds()
  RETURNS trigger
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 begin
+  -- Definer: a trigger that runs as the person cannot reach schema internal. It reads only whether this project already has steps.
   if (select auth.uid()) is not null and exists (
     select 1 from added a
      where a.step_key is not null and not internal.is_project_creator(a.project_id)
