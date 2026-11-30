@@ -1,5 +1,6 @@
 import { StoredScript } from './storage';
 import { parseScript } from './parser';
+import { stripPrivate } from './private-text';
 import { serializeFountain } from './fountain-export';
 import { readingFormat } from './reading-format';
 
@@ -94,7 +95,7 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
     return exportDocumentPdf(script, titlePage);
   }
   const { jsPDF } = await import('jspdf');
-  const result = parseScript(script.content);
+  const result = parseScript(stripPrivate(script.content));
 
   const doc = new jsPDF({ unit: 'in', format: 'letter' });
   doc.setFont('courier', 'normal');

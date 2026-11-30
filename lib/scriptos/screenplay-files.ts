@@ -2,6 +2,7 @@
 // an email, a web page. The same parsed lines as every other export; what does not print (notes, boneyard, sections,
 // synopses) is left out, forced-element markers are taken off, and Fountain emphasis becomes real bold, italic and underline.
 import { parseScript } from './parser';
+import { stripPrivate } from './private-text';
 import { serializeLine } from './fountain-export';
 import { emphasisSegments, type EmphasisSegment } from './emphasis';
 import type { LineType } from './types';
@@ -31,7 +32,7 @@ function printedText(type: LineType, text: string): string {
 export function screenplayParts(content: string): FilePart[] {
   const out: FilePart[] = [];
   let blank = true; // nothing blank at the top
-  for (const line of parseScript(content).lines) {
+  for (const line of parseScript(stripPrivate(content)).lines) {
     if (SILENT.has(line.type)) continue;
     if (line.type === 'pagebreak') { out.push({ type: 'pagebreak', segments: [] }); blank = true; continue; }
     if (line.type === 'empty' || !line.text.trim()) {
