@@ -100,7 +100,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
                 project: project.title, accent: project.accent_color, logo: project.logo_url, lines: summary.lines.map((l) => ({ ...l, above: aboveIds.has(l.id) })), totals: summary.totals, labourPaid: summary.labour.paid, unassigned: summary.unassigned, format: money,
                 generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
               })} />} />
-            <BudgetApproval projectId={project.id} isOwner={isOwner} lines={lines} approvedAt={project.budget_approved_at} approvedTotal={project.budget_approved_total} approvedLines={project.budget_approved_lines} />
+            <BudgetApproval projectId={project.id} isOwner={isOwner} lines={lines} approvedAt={project.budget_approved_at} approvedTotal={project.budget_approved_total} approvedLines={project.budget_approved_lines} approvedBy={project.budget_approved_by} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
               {([
                 ['Planned', summary.totals.planned, summary.lines.some((l) => l.fringe) ? `Includes ${money(summary.lines.reduce((n, l) => n + l.fringe, 0))} of fringes` : undefined],
