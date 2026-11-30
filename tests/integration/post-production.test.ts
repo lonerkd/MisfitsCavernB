@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript, setVisibility } from './support/project';
+import { createCrewedProject, createScript, setVisibility, setCraft } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 import { parseScript } from '@/lib/scriptos/parser';
 
@@ -15,7 +15,7 @@ const TEXT = 'INT. CAVE - NIGHT\n\nSam lights a match.\n';
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Post'));
+  ({ projectId } = await createCrewedProject(cast, 'Post')); await setCraft(projectId, cast.jordan.id, 'Editor');
   const scriptId = await createScript(cast, projectId, TEXT);
   sceneId = (await createStudioApi(cast.sam.client).syncScriptScenes(scriptId, parseScript(TEXT).scenes))[0].id;
 });

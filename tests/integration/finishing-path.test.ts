@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { anonClient, createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // BACKLOG 3.52 (owner 2026-11-22): the finishing path. A post item with a step key is done only when the suite's records say so (a
 // locked cut, its notes resolved, the spotting approved, the steps before it done, its file attached); the database refuses Done
@@ -16,7 +16,7 @@ const step = (key: string) => (progress().then((p) => (p.finish as any[]).find((
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Finishing path'));
+  ({ projectId } = await createCrewedProject(cast, 'Finishing path')); await setCraft(projectId, cast.jordan.id, 'Editor');
   const rows = [
     { kind: 'stage', title: 'Lock the picture', department: 'edit', step_key: 'picture-lock', position: 0 },
     { kind: 'stage', title: 'Sound edit and mix', department: 'sound', step_key: 'sound-mix', position: 1 },
@@ -163,7 +163,7 @@ describe('removing a step is the owner’s call', () => {
 
 describe('adding steps back is the owner’s call', () => {
   it('crew set a path up the first time; afterwards only the owner adds a keyed step', async () => {
-    const { projectId: fresh } = await createCrewedProject(cast, 'First set-up');
+    const { projectId: fresh } = await createCrewedProject(cast, 'First set-up'); await setCraft(fresh, cast.jordan.id, 'Editor');
     const rows = [
       { project_id: fresh, kind: 'stage', title: 'Lock', step_key: 'picture-lock' },
       { project_id: fresh, kind: 'stage', title: 'Music', step_key: 'music' },
@@ -178,7 +178,7 @@ describe('adding steps back is the owner’s call', () => {
 
 describe('outsiders', () => {
   it('after every step is removed, only the owner sets the path up again, and nobody can erase that it was set up', async () => {
-    const { projectId: p } = await createCrewedProject(cast, 'Emptied path');
+    const { projectId: p } = await createCrewedProject(cast, 'Emptied path'); await setCraft(p, cast.jordan.id, 'Editor');
     const first = [{ project_id: p, kind: 'stage', title: 'Colour grade', department: 'color', step_key: 'colour-grade', position: 0 }];
     expect((await cast.jordan.client.from('post_paths').select('project_id').eq('project_id', p)).data).toEqual([]);
     // No row yet, so only the missing grant can refuse this.

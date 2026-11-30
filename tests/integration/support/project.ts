@@ -79,3 +79,10 @@ export async function setCraft(projectId: string, userId: string, craft: string 
   const { error } = await adminClient().from('project_crew').update({ craft, role }).eq('project_id', projectId).eq('user_id', userId);
   if (error) throw error;
 }
+
+/** Gives a crew member one more craft on a project (their rights are the union). Setup only: service role. */
+export async function addCraft(projectId: string, userId: string, craft: string) {
+  const { adminClient } = await import('./personas');
+  const { error } = await adminClient().from('project_crew_crafts').insert({ project_id: projectId, user_id: userId, craft });
+  if (error) throw error;
+}

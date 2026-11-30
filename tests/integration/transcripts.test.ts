@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, adminClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // Transcripts on library media and the paper edit built from them, as each
 // persona: the owner and crew transcribe and pick selects; outsiders see
@@ -25,7 +25,7 @@ const line = (media: string, position: number, text: string, extra: Record<strin
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Transcripts'));
+  ({ projectId } = await createCrewedProject(cast, 'Transcripts')); await setCraft(projectId, cast.jordan.id, 'Editor');
   interview = await addMedia(projectId, 'Ana interview', cast.sam);
   broll = await addMedia(projectId, 'Docks', cast.jordan);
   otherProjectId = (await adminClient().from('projects').insert({ title: 'Elsewhere', creator_id: cast.sam.id, status: 'post-production' }).select('id').single()).data!.id;
@@ -71,11 +71,13 @@ describe('transcript lines', () => {
     expect((await cast.sam.client.from('transcript_lines').update({ media_id: broll }).eq('id', data!.id).select('id')).error).not.toBeNull();
   });
 
-  it('crew remove their own lines; the owner removes any', async () => {
+  it('whoever works on post (the owner, an editor) removes any line; a member who does not removes none', async () => {
     const { data: samLine } = await cast.sam.client.from('transcript_lines').insert(line(interview, 9, 'Owner aside.')).select('id').single();
     const { data: jordanLine } = await cast.jordan.client.from('transcript_lines').insert(line(broll, 9, 'Crew aside.')).select('id').single();
+    await setCraft(projectId, cast.jordan.id, 'Production designer');
     await cast.jordan.client.from('transcript_lines').delete().eq('id', samLine!.id);
     expect((await cast.sam.client.from('transcript_lines').select('id').eq('id', samLine!.id)).data).toHaveLength(1);
+    await setCraft(projectId, cast.jordan.id, 'Editor');
     await cast.jordan.client.from('transcript_lines').delete().eq('id', jordanLine!.id);
     await cast.sam.client.from('transcript_lines').delete().eq('id', samLine!.id);
     expect((await cast.sam.client.from('transcript_lines').select('id').in('id', [samLine!.id, jordanLine!.id])).data).toEqual([]);
