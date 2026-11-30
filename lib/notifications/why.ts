@@ -15,6 +15,9 @@ const SENT_WHEN: Record<string, string> = {
   crew: 'It is about a crew: an invitation, an answer to one, or a request about access.',
   budget: 'Spend passed the planned budget on a project you own or whose budget you can edit.',
   permit: 'A shoot is coming at a location whose permit is still open. It goes to the project owner and leads.',
+  call_sheet_stale: 'An issued call sheet for a shoot in the next few days has changed since it went out. It goes to the project owner, leads and whoever issued it.',
+  cut_notes: 'A post step that locks the edit is due within a few days and edit notes are still open. It goes to the project owner and leads.',
+  budget_changed: 'A budget you approved has a different total or number of lines now. It goes to the project owner.',
   report: 'Something you reported was reviewed.',
 };
 
