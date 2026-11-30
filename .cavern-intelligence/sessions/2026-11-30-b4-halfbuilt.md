@@ -18,3 +18,14 @@ Verified: `npm run typecheck`; `npm run lint` (no errors after one fix, 7 warnin
 2 skipped; 1799 tests passed, 25 skipped. Not verified: nothing was looked at in a browser; no e2e run; the
 RTF has not been opened in a word processor; the reports and pins have not been printed on paper or to PDF.
 The full test suite and `npm run build` were not run.
+
+## After code review (on `claude/b4-batch`)
+
+Fixed, each with a test: notes and boneyard inside lines or over several lines are taken out of the RTF, web page,
+subtitle and screenplay PDF exports (`lib/scriptos/private-text.ts`); a cue keeps its extension with the dual caret;
+Compare reads the project's scripts when it opens and when one is picked, unsynced edits included, and asks for one
+instead of comparing a version with itself; printed pins match the board's card layout; the casting board shows roles as
+unknown, with no casting and no sheet, until the castings are read; the element and location reports wait for their
+lists; the location CSV has address, status and cast; `useCanShape` refuses crew of a private project.
+Still printing inline notes: the exports of the other formats (video, prose, game, podcast and the like) and the
+shooting-script PDF's siblings that were not checked here.
