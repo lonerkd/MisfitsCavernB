@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // Casting decision history (4.15): owner shapes, crew reads, outsiders nothing.
 let cast: Cast;
@@ -8,7 +8,7 @@ let projectId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Casting history'));
+  ({ projectId } = await createCrewedProject(cast, 'Casting history')); await setCraft(projectId, cast.jordan.id, 'Line producer');
 });
 afterAll(async () => { await destroyCast(cast); });
 

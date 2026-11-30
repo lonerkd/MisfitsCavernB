@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // Casting slice 2 (4.15): photos on a candidate and the audition day. Sam owns; Jordan is a Production designer (no casting.decide);
 // Cleo is a contributor Casting director (holds casting.decide); Riley is an outsider.
@@ -22,7 +22,7 @@ const addMedia = async (project: string, kind: string, title: string) => {
 beforeAll(async () => {
   cast = await createCast();
   cleo = await createPersona('cleo');
-  ({ projectId } = await createCrewedProject(cast, 'Casting photos'));
+  ({ projectId } = await createCrewedProject(cast, 'Casting photos')); await setCraft(projectId, cast.jordan.id, 'Line producer');
   ({ projectId: otherProject } = await createCrewedProject(cast, 'Casting photos elsewhere'));
   await adminClient().from('project_crew').insert({ project_id: projectId, user_id: cleo.id, role: 'contributor', craft: 'Casting director', status: 'confirmed' });
   const c = await cast.sam.client.from('casting_candidates').insert({ project_id: projectId, character_name: 'MAYA', name: 'Ana Reyes' }).select('id').single();
