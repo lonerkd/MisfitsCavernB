@@ -59,27 +59,60 @@ describe('a call sheet changed after it was issued', () => {
     expect(await notices(cast.jordan.id, 'call_sheet_stale')).toHaveLength(1);
     await setVisibility(cast, projectId, 'team');
   });
+
+  it('whoever issued it is told too, while they can still change the project', async () => {
+    const admin = adminClient();
+    must(await admin.from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id));
+    must(await cast.jordan.client.rpc('issue_call_sheet', { p_sheet: sheetId }));
+    must(await cast.sam.client.from('call_sheets').update({ notes: 'Gate B' }).eq('id', sheetId));
+    await run('stale_call_sheets');
+    expect(await notices(cast.jordan.id, 'call_sheet_stale')).toHaveLength(2);
+    // The same contributor, now view-only, hears nothing about a later version they once issued.
+    must(await cast.jordan.client.rpc('issue_call_sheet', { p_sheet: sheetId }));
+    must(await admin.from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id));
+    must(await cast.sam.client.from('call_sheets').update({ notes: 'Gate C' }).eq('id', sheetId));
+    await run('stale_call_sheets');
+    expect(await notices(cast.jordan.id, 'call_sheet_stale')).toHaveLength(2);
+    must(await admin.from('project_crew').update({ role: 'lead' }).eq('project_id', projectId).eq('user_id', cast.jordan.id));
+  });
 });
 
 describe('notes open when picture lock is due', () => {
   it('says nothing until the picture-lock step is due soon', async () => {
     const cut = must(await cast.sam.client.from('post_cuts').insert({ project_id: projectId, title: 'Fine cut', url: 'https://example.com/cut' }).select('id').single());
     must(await cast.sam.client.from('post_notes').insert({ project_id: projectId, cut_id: cut.data!.id, at_seconds: 3, body: 'Trim' }));
-    must(await cast.sam.client.from('post_items').insert({ project_id: projectId, kind: 'stage', step_key: 'picture-lock', title: 'Picture lock', due_date: day(20) }));
+    must(await cast.sam.client.from('post_items').insert({ project_id: projectId, kind: 'stage', step_key: 'picture-lock', title: 'Episode lock', due_date: day(20) }));
     await run('open_cut_notes');
     expect(await notices(cast.sam.id, 'cut_notes')).toHaveLength(0);
   });
 
-  it('then tells the owner and the lead once, by cut, count and date', async () => {
+  it('then tells the owner and the lead once, by the step\'s own title, count and date', async () => {
     must(await cast.sam.client.from('post_items').update({ due_date: day(2) }).eq('project_id', projectId).eq('step_key', 'picture-lock'));
     await run('open_cut_notes');
     await run('open_cut_notes');
     const sam = await notices(cast.sam.id, 'cut_notes');
     expect(sam).toHaveLength(1);
-    expect(sam[0].title).toBe('1 note open on Fine cut');
-    expect(sam[0].body).toContain(`picture lock is due ${day(2)}`);
+    expect(sam[0].title).toBe('1 edit note open: Episode lock');
+    expect(sam[0].body).toContain(`"Episode lock" is due ${day(2)}`);
     expect(await notices(cast.jordan.id, 'cut_notes')).toHaveLength(1);
     expect(await notices(cast.riley.id, 'cut_notes')).toHaveLength(0);
+  });
+
+  it('a done step is quiet while its proof holds, and speaks again when it lapses; only edit notes count', async () => {
+    const author = cast.sam.client;
+    must(await author.from('post_notes').update({ resolved_at: new Date().toISOString(), resolved_by: cast.sam.id }).eq('project_id', projectId));
+    must(await author.from('post_cuts').update({ locked_at: new Date().toISOString() }).eq('project_id', projectId));
+    must(await author.from('post_items').update({ status: 'done', due_date: day(3) }).eq('project_id', projectId).eq('step_key', 'picture-lock'));
+    const next = must(await author.from('post_cuts').insert({ project_id: projectId, title: 'Later cut', url: 'https://example.com/later' }).select('id').single());
+    const note = { project_id: projectId, cut_id: next.data!.id, at_seconds: 5, body: 'Again' };
+    must(await author.from('post_notes').insert({ ...note, department: 'sound' }));
+    await run('open_cut_notes');
+    expect(await notices(cast.sam.id, 'cut_notes')).toHaveLength(1);
+    must(await author.from('post_notes').insert({ ...note, department: 'edit' }));
+    await run('open_cut_notes');
+    const sam = await notices(cast.sam.id, 'cut_notes');
+    expect(sam).toHaveLength(2);
+    expect(sam.some((n) => n.body?.includes(`is due ${day(3)} and cannot be ticked while 1 edit note is open.`))).toBe(true);
   });
 });
 

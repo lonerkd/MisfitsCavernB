@@ -3,10 +3,11 @@
 -- run. They go to the people who can act, and never to a lead of a private project (who cannot open it).
 --
 --   call_sheet_stale  An issued call sheet for today or the next three days (by its issued date or its draft date) no longer matches
---                     what went out, so the crew hold an old one. Owner and confirmed leads (who issue). Once per issued version. Not the
+--                     what went out, so the crew hold an old one. Owner, confirmed leads and whoever issued it (while they can still change the project). Once per issued version. Not the
 --                     'call_sheet' type: that one is never held by quiet hours and goes to the crew.
---   cut_notes         The picture-lock step is due today or in the next three days, and the latest cut is not locked and has open notes.
---                     Owner (who locks) and confirmed leads. Once per cut and due date.
+--   cut_notes         The picture-lock step (named by its own title: formats call it different things) is due today or in the next three
+--                     days and edit notes are open, counted as post_step_blockers counts them, so the step cannot be ticked. A step stored
+--                     'done' is skipped only while its proof holds. Owner and confirmed leads. Once per step and due date.
 --   budget_changed    The budget no longer has the total or line count the owner approved (the rule the Money tool shows). The owner only
 --                     (who approves). Once per approval; approving again starts a new one.
 --
@@ -27,7 +28,7 @@ declare
   sent integer := 0;
 begin
   for r in
-    select s.id, s.project_id, s.shoot_day, s.version, s.issued,
+    select s.id, s.project_id, s.shoot_day, s.version, s.issued, s.issued_by,
            p.title as project_title, p.creator_id, p.visibility
     from public.call_sheets s
     join public.projects p on p.id = s.project_id
@@ -72,11 +73,16 @@ begin
         select pc.user_id from public.project_crew pc
          where pc.project_id = r.project_id and pc.user_id is not null and pc.role = 'lead'
            and coalesce(pc.status, 'confirmed') = 'confirmed' and r.visibility <> 'private'
+        union
+        -- Whoever issued it, while they can still open and change the project (can_shape_project's rule, for them).
+        select pc.user_id from public.project_crew pc
+         where pc.project_id = r.project_id and pc.user_id = r.issued_by and pc.role in ('lead', 'contributor')
+           and coalesce(pc.status, 'confirmed') = 'confirmed' and r.visibility <> 'private'
       ) x;
       sent := sent + 1;
     exception when others then
       -- One project's failure must not stop the rest of the run (its notice row is rolled back, so it is tried again).
-      null;
+      raise warning 'notify_stale_call_sheets: project %: % %', r.project_id, sqlstate, sqlerrm;
     end;
   end loop;
   return sent;
@@ -95,31 +101,32 @@ declare
   sent integer := 0;
 begin
   for r in
-    select i.project_id, i.due_date, c.id as cut_id, c.title as cut_title, n.open_notes,
+    select i.id as item_id, i.project_id, i.due_date, i.title as step_title, n.open_notes,
            p.title as project_title, p.creator_id, p.visibility
     from public.post_items i
     join public.projects p on p.id = i.project_id
     cross join lateral (
-      select k.id, k.title, k.locked_at from public.post_cuts k
-       where k.project_id = i.project_id order by k.created_at desc, k.id limit 1
-    ) c
-    cross join lateral (
-      select count(*) as open_notes from public.post_notes pn where pn.cut_id = c.id and pn.resolved_at is null
+      -- The same notes post_step_blockers counts against picture lock: open edit notes on any of the project's cuts.
+      select count(*) as open_notes from public.post_notes pn
+       where pn.project_id = i.project_id and pn.department = 'edit' and pn.resolved_at is null
     ) n
-    where i.step_key = 'picture-lock' and i.status <> 'done'
+    where i.step_key = 'picture-lock'
       and i.due_date between current_date and current_date + 3
-      and c.locked_at is null and n.open_notes > 0
+      and n.open_notes > 0
+      -- A stored 'done' counts only while its proof holds (as in project_progress).
+      and (i.status <> 'done' or cardinality(public.post_step_blockers(
+             i.project_id, i.step_key, i.kind, i.asset_media_id is not null or i.asset_url is not null)) > 0)
   loop
     begin
       insert into public.context_notices (project_id, kind, key)
-        values (r.project_id, 'cut-notes-open', r.cut_id::text || ':' || r.due_date::text)
+        values (r.project_id, 'cut-notes-open', r.item_id::text || ':' || r.due_date::text)
         on conflict do nothing;
       if not found then continue; end if;
       insert into public.notifications (user_id, type, title, body, link, created_by)
       select x.uid, 'cut_notes',
-             left(r.open_notes::text || case when r.open_notes = 1 then ' note' else ' notes' end || ' open on ' || r.cut_title, 120),
-             left(coalesce(r.project_title, 'A project') || ': picture lock is due ' || r.due_date::text || ', and the cut "' || r.cut_title
-                  || '" still has ' || r.open_notes::text || case when r.open_notes = 1 then ' open note.' else ' open notes.' end, 400),
+             left(r.open_notes::text || case when r.open_notes = 1 then ' edit note' else ' edit notes' end || ' open: ' || r.step_title, 120),
+             left(coalesce(r.project_title, 'A project') || ': "' || r.step_title || '" is due ' || r.due_date::text || ' and cannot be ticked while '
+                  || r.open_notes::text || case when r.open_notes = 1 then ' edit note is open.' else ' edit notes are open.' end, 600),
              '/studio?project=' || r.project_id::text || '&tab=post',
              null::uuid
       from (
@@ -132,7 +139,7 @@ begin
       sent := sent + 1;
     exception when others then
       -- One project's failure must not stop the rest of the run (its notice row is rolled back, so it is tried again).
-      null;
+      raise warning 'notify_open_cut_notes: project %: % %', r.project_id, sqlstate, sqlerrm;
     end;
   end loop;
   return sent;
@@ -176,7 +183,7 @@ begin
       sent := sent + 1;
     exception when others then
       -- One project's failure must not stop the rest of the run (its notice row is rolled back, so it is tried again).
-      null;
+      raise warning 'notify_budget_changed: project %: % %', r.project_id, sqlstate, sqlerrm;
     end;
   end loop;
   return sent;
@@ -229,7 +236,7 @@ begin
       sent := sent + 1;
     exception when others then
       -- One project's failure must not stop the rest of the run.
-      null;
+      raise warning 'notify_shoot_soon_permits: project %: % %', r.project_id, sqlstate, sqlerrm;
     end;
   end loop;
   return sent;
