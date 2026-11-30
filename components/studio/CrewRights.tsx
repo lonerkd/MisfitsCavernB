@@ -20,7 +20,7 @@ const SOURCE_NOTE: Record<string, string> = {
  * The owner's view of one crew member's rights: the crafts they hold besides their main one, and what each
  * capability comes from, with a switch for each. The database decides; this is the control and the explanation.
  */
-export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraCrafts, overrides, currentUserId, onChanged }: {
+export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraCrafts, overrides, currentUserId, onChanged, status }: {
   projectId: string;
   userId: string;
   name: string;
@@ -30,6 +30,8 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
   overrides: Record<string, boolean>;
   currentUserId: string;
   onChanged: () => void;
+  /** Their crew row's status: until it is confirmed they hold none of this (the database says so). */
+  status?: string | null;
 }) {
   const { toast } = useToast();
   const [catalog, setCatalog] = useState<CapabilityCatalog | null>(null);
@@ -40,6 +42,7 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
     return () => { alive = false; };
   }, []);
 
+  const confirmed = status == null || status === 'confirmed';
   const crafts = [...(primaryCraft ? [primaryCraft] : []), ...extraCrafts];
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -63,7 +66,12 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
       </div>
 
       <details>
-        <summary style={{ fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>What {name} can do</summary>
+        <summary style={{ fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>{confirmed ? `What ${name} can do` : status === 'declined' ? `What ${name} was offered` : `What ${name} will be able to do`}</summary>
+        {!confirmed && (
+          <p style={{ fontSize: 12, color: 'var(--warn)', margin: '6px 0 0' }}>
+            {status === 'declined' ? 'They declined the invitation, so they can do none of this.' : 'They have not accepted the invitation yet, so they can do none of this until they do.'}
+          </p>
+        )}
         {!catalog ? <p style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Loading…</p> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
             {groupByArea(catalog.defs).map((g) => (
