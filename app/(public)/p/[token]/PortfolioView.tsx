@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Film } from 'lucide-react';
 import { getPublicPortfolio } from '@/lib/supabase/portfolio';
+import { ReportButton } from '@/components/ui/ReportButton';
+import { signedInUserId } from '@/lib/supabase/reports';
 import EmptyState from '@/components/ui/EmptyState';
 import type { PublicProfile } from '@/lib/supabase/profiles';
 import type { PortfolioBlock } from '@/lib/supabase/portfolio';
@@ -20,6 +22,7 @@ interface MediaItem {
 
 interface Project {
   id: string;
+  user_id?: string;
   title: string;
   year: number | null;
   role: string | null;
@@ -37,6 +40,13 @@ export function PortfolioView({ token }: { token: string }) {
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  // Public pages load no session provider, so ask the auth client who is looking.
+  const [viewerId, setViewerId] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void signedInUserId().then((id) => { if (live) setViewerId(id); });
+    return () => { live = false; };
+  }, []);
   const [playingMedia, setPlayingMedia] = useState<MediaItem | null>(null);
 
   useEffect(() => {
@@ -402,6 +412,9 @@ export function PortfolioView({ token }: { token: string }) {
         padding: '28px 24px',
         textAlign: 'center',
       }}>
+        {viewerId && project.user_id !== viewerId && (
+          <div style={{ marginBottom: 12 }}><ReportButton kind="portfolio" targetId={project.id} /></div>
+        )}
         <FooterLink />
       </footer>
 

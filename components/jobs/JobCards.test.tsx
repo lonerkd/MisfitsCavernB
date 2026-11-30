@@ -8,6 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: nav.push }) }));
 vi.mock('@/lib/crafts/crafts', () => ({ useCrafts: () => ({ byName: new Map() }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/lib/supabase/reports', () => ({
+  KIND_NOUN: { job: 'job' },
   REASON_MAX: 300,
   reportItem: vi.fn(async () => ({ error: null, again: false })),
 }));
