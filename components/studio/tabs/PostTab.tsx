@@ -9,7 +9,7 @@ import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { getProjectTeam } from '@/lib/supabase/crew-management';
 import {
   studio, usePostItems, useSignedUrls, classifyUrl,
-  POST_DEPARTMENTS, POST_DEPT_LABEL, POST_STATUSES, STANDARD_POST,
+  POST_DEPARTMENTS, POST_DEPT_LABEL, POST_STATUSES,
   type PostCut, type PostDepartment, type PostItem, type PostNote, type PostStatus,
 } from '@/lib/studio';
 import { formatTimecode, parseTimecode } from '@/lib/studio/timecode';
@@ -22,6 +22,9 @@ import { TabHeader } from '../TabHeader';
 import { useRecordFind } from '../toolFind';
 import s from '../studio.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { useSearchParam } from '@/lib/hooks/useSearchParam';
+import type { Place } from '@/lib/os/progress';
+import { FinishingPath } from '../post/FinishingPath';
 
 type View = 'review' | 'paper' | 'pipeline';
 const DEPT_LABEL = POST_DEPT_LABEL;
@@ -46,9 +49,17 @@ function useProjectPeople(projectId: string, ownerId: string | undefined) {
  * Post-production: review cuts with timecoded notes tied to scenes and
  * departments, and run the post pipeline and deliverables to delivery.
  */
-export function PostTab() {
+export function PostTab({ onNavigate }: { onNavigate?: (place: Place) => boolean } = {}) {
   const { project } = useStudio();
-  const [view, setView] = useState<View>('review');
+  // A link can open the tab on the finishing path (?section=pipeline, from a milestone's Go).
+  const section = useSearchParam('section');
+  const [view, setViewRaw] = useState<View>(section === 'pipeline' ? 'pipeline' : 'review');
+  useOnChange(section, (next) => { if (next === 'pipeline' || next === 'review') setViewRaw(next); });
+  const setView = (v: View) => {
+    setViewRaw(v);
+    // Choosing a view by hand drops the link's section, so the next Go to the path is a change again.
+    if (section) { const url = new URL(window.location.href); url.searchParams.delete('section'); window.history.replaceState(null, '', url); }
+  };
   // A link to a moment of a cut (?cut=&t=, e.g. from a note in the script's margin).
   const [deepLink] = useState(() => {
     if (typeof window === 'undefined') return null;
@@ -63,9 +74,9 @@ export function PostTab() {
       <div className={s.chips} role="tablist" aria-label="Post views" style={{ marginBottom: 24 }}>
         <button type="button" role="tab" aria-selected={view === 'review'} className={cx(s.chip, view === 'review' && s.chipOn)} onClick={() => setView('review')}><Film size={12} /> Cut review</button>
         <button type="button" role="tab" aria-selected={view === 'paper'} className={cx(s.chip, view === 'paper' && s.chipOn)} onClick={() => setView('paper')}><FileText size={12} /> Paper edit</button>
-        <button type="button" role="tab" aria-selected={view === 'pipeline'} className={cx(s.chip, view === 'pipeline' && s.chipOn)} onClick={() => setView('pipeline')}><ListChecks size={12} /> Pipeline & deliverables</button>
+        <button type="button" role="tab" aria-selected={view === 'pipeline'} className={cx(s.chip, view === 'pipeline' && s.chipOn)} onClick={() => setView('pipeline')}><ListChecks size={12} /> Finishing path</button>
       </div>
-      {view === 'review' ? <ReviewView deepLink={deepLink} /> : view === 'paper' ? <PaperEdit /> : <PipelineView />}
+      {view === 'review' ? <ReviewView deepLink={deepLink} /> : view === 'paper' ? <PaperEdit /> : <PipelineView onNavigate={onNavigate} />}
     </section>
   );
 }
@@ -349,38 +360,23 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
 
 // ── Pipeline & deliverables ──────────────────────────────────────────────────
 
-function PipelineView() {
+function PipelineView({ onNavigate }: { onNavigate?: (place: Place) => boolean }) {
   const { project } = useStudio();
   const items = usePostItems(project.id);
   const people = useProjectPeople(project.id, project.creator_id);
-  const { toast } = useToast();
-  const [seeding, setSeeding] = useState(false);
-
-  const seed = async () => {
-    setSeeding(true);
-    try {
-      const rows = await studio.addPostItems(project.id, STANDARD_POST.map((x, i) => ({ ...x, position: i })));
-      rows.forEach((r) => items.upsertLocal(r));
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not set up the pipeline', 'error'); }
-    finally { setSeeding(false); }
-  };
 
   if (items.status === 'error') return <ErrorBar message={items.error ?? 'Could not load the pipeline'} onRetry={() => void items.reload()} />;
-  if (items.status === 'ready' && items.rows.length === 0) {
-    return (
-      <EmptyState
-        icon={<ListChecks size={26} />}
-        title="No post pipeline yet"
-        subtitle="Start from the standard stages and deliverables."
-        action={<button type="button" className={s.btnPrimary} onClick={() => void seed()} disabled={seeding}><Plus size={12} /> {seeding ? 'Setting up…' : 'Set up the standard pipeline'}</button>}
-      />
-    );
-  }
-
   return (
-    <div className={s.postCols}>
-      <ItemList kind="stage" title="Pipeline" items={items} people={people} />
-      <ItemList kind="deliverable" title="Deliverables" items={items} people={people} />
+    <div className={s.stack} style={{ gap: 18 }}>
+      <FinishingPath items={items} people={people} onNavigate={onNavigate} />
+      <div>
+        <h3 className={s.panelTitle} style={{ margin: '0 0 4px' }}>Your own items</h3>
+        <p className={s.hint} style={{ margin: '0 0 10px' }}>Anything the path does not cover. These are ticked by hand: nothing in the suite checks them.</p>
+        <div className={s.postCols}>
+          <ItemList kind="stage" title="Stages" items={items} people={people} />
+          <ItemList kind="deliverable" title="Deliverables" items={items} people={people} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -390,7 +386,8 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
   const { toast } = useToast();
   const confirm = useConfirm();
   const [draft, setDraft] = useState('');
-  const list = items.rows.filter((i) => i.kind === kind);
+  // Steps of the finishing path have their own rows above; this list is the items typed by hand.
+  const list = items.rows.filter((i) => i.kind === kind && !i.step_key);
   const done = list.filter((i) => i.status === 'done').length;
   const today = new Date().toISOString().slice(0, 10);
 
@@ -403,7 +400,7 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
     const t = draft.trim();
     if (!t) return;
     try {
-      const [row] = await studio.addPostItems(project.id, [{ kind, title: t, position: list.reduce((m, i) => Math.max(m, i.position), -1) + 1 }]);
+      const [row] = await studio.addPostItems(project.id, [{ kind, title: t, position: items.rows.reduce((m, i) => Math.max(m, i.position), -1) + 1 }]);
       items.upsertLocal(row); setDraft('');
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not add', 'error'); }
   };

@@ -19,13 +19,16 @@ import { lightNoteBrief } from '@/lib/film/sky';
 import { placeResolver } from '@/lib/film/places';
 import { scheduleDoc } from '@/lib/studio/schedule-print';
 import { printDocument } from '@/lib/print/print';
+import { PrintButton } from '@/components/ui/PrintButton';
+import { oneLinerDoc } from '@/lib/studio/oneliner-print';
 import { buildBoard, dayOutOfDays, pages, stripKind, STRIP_LABEL, type StripKind } from '@/lib/studio/stripboard';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { readable } from '@/lib/util/color';
 import { useStudio } from '../StudioContext';
+import { useCanShape } from '@/lib/brief';
 import { cx } from '../ui';
 import { DoodTable } from './DoodTable';
-import { takeSnapshot } from '@/lib/studio/schedule-versions';
+import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
 import dynamic from 'next/dynamic';
 
 // Loaded when the Schedule opens, not with every Studio tab.
@@ -49,10 +52,15 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const { project, scenes, isOwner, castOf: castOfScene, openCard, doubtfulSceneOrdinals } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
+  // Matches the schedule_versions write policies (internal.can_shape_project): the owner, or a confirmed lead or contributor on a project that is not private.
+  const shapes = useCanShape(project.id, isOwner);
+  const canVersion = canWriteVersions(isOwner, shapes, project.visibility);
   const confirm = useConfirm();
   const sheets = useCallSheets(project.id);
   const shootDays = useShootDays(project.id);
   const places = useProjectLocations(project.id);
+  // A sent call sheet fixes its day's number (the database refuses to change it); auto-schedule leaves that day as it is.
+  const sentDays = useMemo(() => new Set(sheets.rows.filter((r) => r.issued_at).map((r) => r.shoot_day)), [sheets.rows]);
   const settings = (project.settings ?? {}) as ProjectSettings;
   const [capacity, setCapacity] = useState(settings.dayLengthEighths ?? DEFAULT_DAY_CAPACITY_EIGHTHS);
   const [view, setView] = useState<'board' | 'dood'>('board');
@@ -157,14 +165,38 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   };
 
   const autoSchedule = async () => {
-    const plan = packShootDays(list, capacity, placeOf);
-    if (!plan.updates.length) { toast(`Already grouped by location — ${plan.days} shoot day${plan.days === 1 ? '' : 's'}.`, 'info'); return; }
+    // Without the call sheets we cannot tell which days are sent, so nothing is repacked.
+    if (sheets.status !== 'ready') { toast(sheets.status === 'error' ? 'The call sheets did not load, so nothing was moved. Reload and try again.' : 'Still loading the call sheets — try again in a moment.', sheets.status === 'error' ? 'error' : 'info'); return; }
+    const plan = packShootDays(list, capacity, placeOf, sentDays);
+    const sent = Array.from(sentDays).sort((a, b) => a - b);
+    const staying = list.filter((sc) => sentDays.has(sc.shoot_day ?? 1));
+    const keptDays = new Set(staying.map((sc) => sc.shoot_day ?? 1)).size;
+    const free = list.length - staying.length;
+    const freeDays = plan.days - keptDays;
+    const keptNote = sent.length ? ` Day${sent.length === 1 ? '' : 's'} ${sent.join(', ')} stay${sent.length === 1 ? 's' : ''} as ${sent.length === 1 ? 'it is' : 'they are'}: the call sheet has been sent.` : '';
+    if (!plan.updates.length) {
+      const why = !free ? 'Nothing to move.' : `${sent.length ? 'The other scenes are already' : 'Already'} grouped by location — ${freeDays} shoot day${freeDays === 1 ? '' : 's'}.`;
+      toast(why + keptNote, 'info');
+      return;
+    }
     if (!await confirm({
       title: 'Auto-schedule?',
-      message: `Groups ${list.length} scenes by location into ${plan.days} day${plan.days === 1 ? '' : 's'} of up to ${pages(capacity)} pages, day scenes before night. ${plan.updates.length} scene${plan.updates.length === 1 ? '' : 's'} will move — you can drag any of them back.`,
+      message: `Groups ${free} scene${free === 1 ? '' : 's'} by location into ${freeDays} day${freeDays === 1 ? '' : 's'} of up to ${pages(capacity)} pages, day scenes before night. ${plan.updates.length} scene${plan.updates.length === 1 ? '' : 's'} will move — you can drag any of them back.${keptNote}`,
       confirmLabel: 'Reschedule',
       danger: false,
     })) return;
+    // A sheet may have been sent while the dialog was open: read again, and stop if the sent days are not the same.
+    try {
+      const now = (await studio.listCallSheets(project.id)).filter((r) => r.issued_at).map((r) => r.shoot_day);
+      if (now.length !== sentDays.size || now.some((d) => !sentDays.has(d))) {
+        await sheets.reload();
+        toast('A call sheet changed while you were deciding, so nothing was moved. Run auto-schedule again.', 'info');
+        return;
+      }
+    } catch {
+      toast('Could not check the call sheets, so nothing was moved. Try again.', 'error');
+      return;
+    }
     const origin = undoOrigin();
     setBusy(true);
     let failed = 0;
@@ -178,7 +210,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     }
     setBusy(false);
     if (moved.length) pushAutoUndo(moved, origin);
-    toast(failed ? `${failed} scene${failed === 1 ? '' : 's'} could not be moved — try again.` : `Scheduled into ${plan.days} days`, failed ? 'error' : 'success');
+    toast(failed ? `${failed} scene${failed === 1 ? '' : 's'} could not be moved — try again.` : `Scheduled — ${plan.days} shoot day${plan.days === 1 ? '' : 's'} with scenes`, failed ? 'error' : 'success');
   };
 
   const print = () => {
@@ -198,6 +230,19 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     }));
     if (!ok) toast('Could not open the print dialog.', 'error');
   };
+
+  // The one-liner: one line per scene in shooting order, as paper, PDF or CSV.
+  const oneLiner = () => oneLinerDoc({
+    project: project.title,
+    accent: project.accent_color, logo: project.logo_url,
+    days: board.map((d) => ({
+      day: d.day,
+      date: dateOf.get(d.day) ?? null,
+      eighths: d.eighths,
+      scenes: d.scenes.map((sc) => ({ number: sc.scene_number, heading: sc.heading ?? sc.title ?? '', kind: stripKind(sc), cast: castOfScene(sc), eighths: eighthsOf(sc.est_duration) })),
+    })),
+    generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+  });
 
   // One set of drop handlers for every day; the day comes from the section's data-day.
   const dayOf = (e: React.DragEvent) => Number((e.currentTarget as HTMLElement).dataset.day);
@@ -239,10 +284,16 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
         </div>
         <button type="button" className={cx(s.btn, s.small)} onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={11} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</button>
         <button type="button" className={cx(s.btn, s.small)} onClick={print} disabled={!list.length}><Printer size={11} aria-hidden /> Print</button>
+        {list.length > 0 && (
+          <div role="group" aria-label="One-liner report" className={b.report}>
+            <span className={b.summary}>One-liner</span>
+            <PrintButton build={oneLiner} label="One-liner" />
+          </div>
+        )}
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <ScheduleVersions key={project.id} projectId={project.id} live={liveSnapshot} canWrite={isOwner} upsertScene={scenes.upsertLocal} upsertDay={shootDays.upsertLocal} onAnnounce={setAnnounce} />
+        <ScheduleVersions key={project.id} projectId={project.id} live={liveSnapshot} canWrite={canVersion} upsertScene={scenes.upsertLocal} upsertDay={shootDays.upsertLocal} onAnnounce={setAnnounce} />
       </div>
 
       <div aria-live="polite" className="sr-only">{announce}</div>
@@ -263,6 +314,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                   <Sky light={light} shootFrom={fd?.shootFrom} wrapAt={fd?.wrapAt} title={`Day ${d.day}`} titleId={`day-${d.day}`} width={230} height={150} compact
                   />
                   <div className={b.dayBody}>
+                  {sentDays.has(d.day) && <p className={s.hint}>Call sheet sent · Day {d.day} keeps its number</p>}
                   <input type="date" className={b.dayDateInput} aria-label={`Day ${d.day} date`} key={`${d.day}:${date ?? ''}`} defaultValue={date ?? ''}
                       onChange={(e) => { if (e.target.value || !e.target.validity.badInput) void setDate(d.day, e.target.value); }} />
                   {fd && (light || fd.notes.length > 0) && (
@@ -323,7 +375,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                           style={{ ['--k' as string]: KIND_COLOR[kind], ['--kt' as string]: readable(KIND_COLOR[kind]), minHeight: 44 + Math.min(e, 16) * 2 }}
                           draggable
                           tabIndex={0}
-                          aria-label={`Scene ${sc.scene_number}, ${sc.heading ?? sc.title}, ${pages(e)} pages${costed ? `, costs ${money(costed.total)}` : ''}, ${status}`}
+                          aria-label={`Scene ${sc.scene_number}, ${sc.heading ?? sc.title}, ${pages(e)} pages${costed ? `, costs ${money(costed.total)}` : ''}, ${status}${sc.doubtful ? ', script read doubtful' : ''}`}
                           aria-describedby="strip-help"
                           onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', sc.id); ev.dataTransfer.effectAllowed = 'move'; setDragId(sc.id); }}
                           onDragEnd={() => { setDragId(null); setDropDay(null); }}
@@ -338,6 +390,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                           <span className={b.pg}>{pages(e)}</span>
                           <span className={b.meta}>
                             <span className={b.kind}>{STRIP_LABEL[kind]}</span>
+                            {sc.doubtful && <span style={{ color: 'var(--warn)' }} title="The script read for this scene is doubtful. Review it in the editor (Doubtful reads).">⚠ review read</span>}
                             {cast.length > 0 && <span>{cast.length} cast</span>}
                             {els > 0 && <span>{els} element{els === 1 ? '' : 's'}</span>}
                             {costed && <span title={costed.unpriced > 0 ? `${costed.unpriced} element${costed.unpriced === 1 ? '' : 's'} with no price, so this is low` : costed.estimated > 0 ? `${money(costed.estimated)} of it is a default estimate` : undefined}>{money(costed.total)}</span>}

@@ -20,6 +20,11 @@ describe('the printed character bible', () => {
     expect(doc.blocks.filter((b) => b.type === 'section')).toHaveLength(2);
     expect(printHtml(characterBibleDoc({ ...base, characters: [] }))).toContain('No characters yet.');
   });
+  it('prints the card fields, the arc timeline in order and the named relationships', () => {
+    const html = printHtml(characterBibleDoc({ ...base, characters: [{ ...luis, card: [['Want', 'To go home']], beats: [{ label: 'Leaves', scene: 'Sc 3' }, { label: 'Returns', note: 'Too late' }], named: ['Rival of MAYA'] }] }));
+    for (const t of ['Want', 'To go home', 'Arc timeline', '1. Leaves (Sc 3)', '2. Returns: Too late', 'Named relationships', 'Rival of MAYA']) expect(html).toContain(t);
+    expect(html).not.toContain('Nothing written in the bible');
+  });
   it('has a table, so the CSV button has something to save', () => {
     expect(hasTable(characterBibleDoc({ ...base, characters: [maya] }))).toBe(true);
   });

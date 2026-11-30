@@ -10,6 +10,7 @@ import { YourDay } from '@/components/community/YourDay';
 import { HubFeed } from '@/components/community/HubFeed';
 import { CrewStrip } from '@/components/community/CrewStrip';
 import { WhenNear } from '@/components/community/WhenNear';
+import { NewNotesProject } from '@/components/community/NewNotesProject';
 import { HouseMusic } from '@/components/home/HouseMusic';
 
 function Section({ id, icon, title, children }: { id: string; icon: React.ReactNode; title: string; children: React.ReactNode }) {
@@ -26,6 +27,7 @@ export function SignedInHome() {
     <div>
       <YourDay />
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 16px 96px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <NewNotesProject />
         <Section id="home-hub" icon={<Newspaper size={14} aria-hidden />} title="What's new">
           <HubFeed />
         </Section>

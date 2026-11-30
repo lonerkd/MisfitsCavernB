@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownerRows, withScheduledDays, type OwnerData } from './owner';
+import { isOverBudget, ownerRows, unackedSheets, withScheduledDays, type OwnerData } from './owner';
 
 const TODAY = '2026-10-12';
 const projects = [{ id: 'a', title: 'Alpha', phase: 'development' }, { id: 'b', title: 'Bravo', phase: 'production' }];
@@ -74,5 +74,47 @@ describe('withScheduledDays', () => {
     const [row] = ownerRows([{ id: 'p1', title: 'Harbor', phase: 'production' }], data, '2026-11-02');
     expect(row.next).toEqual({ date: '2026-11-04', day: 1, issued: false });
     expect(row.needsYou).toBe(true);
+  });
+});
+
+describe('unackedSheets', () => {
+  const sheet = (over: Partial<Parameters<typeof unackedSheets>[0][number]> = {}) => ({ id: 's1', project_id: 'a', shoot_day: 1, shoot_date: '2026-10-14', version: 2, issued_at: '2026-10-10T00:00:00Z', ...over });
+  const crew = [{ project_id: 'a', user_id: 'u1' }, { project_id: 'a', user_id: 'u2' }, { project_id: 'a', user_id: null }, { project_id: 'b', user_id: 'u3' }];
+  const ack = (user_id: string, version = 2) => ({ call_sheet_id: 's1', user_id, version });
+
+  it('counts confirmed crew without an acknowledgement of the current version', () => {
+    expect(unackedSheets([sheet()], [], crew, [ack('u1'), ack('u2', 1), ack('stranger')], TODAY))
+      .toEqual([{ id: 's1', project_id: 'a', shoot_day: 1, date: '2026-10-14', waiting: 1, of: 2 }]);
+  });
+  it('leaves out a sheet everyone has seen, a draft, a past day and a project with no crew', () => {
+    expect(unackedSheets([sheet()], [], crew, [ack('u1'), ack('u2')], TODAY)).toEqual([]);
+    expect(unackedSheets([sheet({ issued_at: null })], [], crew, [], TODAY)).toEqual([]);
+    expect(unackedSheets([sheet({ shoot_date: '2026-10-01' })], [], crew, [], TODAY)).toEqual([]);
+    expect(unackedSheets([sheet({ project_id: 'z' })], [], crew, [], TODAY)).toEqual([]);
+  });
+  it('takes the date from the schedule when the day has one', () => {
+    expect(unackedSheets([sheet({ shoot_date: '2026-10-01' })], [{ project_id: 'a', day_number: 1, shoot_date: '2026-10-20' }], crew, [], TODAY)[0].date).toBe('2026-10-20');
+  });
+  it('reaches the owner row, which then needs them', () => {
+    const [row] = ownerRows([projects[0]], { ...none, unacked: unackedSheets([sheet()], [], crew, [], TODAY) }, TODAY);
+    expect(row.unacked).toHaveLength(1);
+    expect(row.needsYou).toBe(true);
+  });
+});
+
+describe('isOverBudget (the same rule as the over-budget alert)', () => {
+  const line = (amount: number, fringe_amount = 0) => ({ amount, fringe_amount });
+  it('is over only when spend is strictly more than the lines plus fringes', () => {
+    expect(isOverBudget([line(100, 20)], [{ amount: 120 }])).toBe(false);
+    expect(isOverBudget([line(100, 20)], [{ amount: 100 }, { amount: 20.01 }])).toBe(true);
+    expect(isOverBudget([line(0.1), line(0.2)], [{ amount: 0.3 }])).toBe(false);
+  });
+  it('is never over without a plan above zero', () => {
+    expect(isOverBudget([], [{ amount: 50 }])).toBe(false);
+    expect(isOverBudget([line(0)], [{ amount: 50 }])).toBe(false);
+  });
+  it('flags the owner row', () => {
+    const [row] = ownerRows([projects[0]], { ...none, overBudget: ['a'] }, TODAY);
+    expect(row).toMatchObject({ overBudget: true, needsYou: true });
   });
 });

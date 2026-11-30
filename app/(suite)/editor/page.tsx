@@ -53,6 +53,8 @@ import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
 import { SoundPanel } from '@/components/editor/SoundPanel';
 import { StoryInterview } from '@/components/story/StoryInterview';
+import { StoryFirstRun } from '@/components/story/StoryFirstRun';
+import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
 import { SceneMusic } from '@/components/editor/SceneMusic';
 import { isTableReadSupported } from '@/lib/scriptos/tableRead';
@@ -86,6 +88,7 @@ import { placeLineNotes } from '@/lib/studio/cutlines';
 import { sceneGutter } from '@/lib/film/gutter';
 import { costByScene } from '@/lib/breakdown';
 import { contextFromProject } from '@/lib/scriptos/context';
+import { suiteUse, withSuitePriors } from '@/lib/scriptos/suite-priors';
 import { previousDraftUse } from '@/lib/scriptos/previous-draft';
 import { latestRevision, withPreviousDraft } from '@/lib/scriptos/reading-context';
 import { DoubtfulReads } from '@/components/editor/DoubtfulReads';
@@ -97,7 +100,7 @@ import { typedWords, useWritingLoop } from '@/lib/writing';
 import { WritingLoopPanel, useSprint } from '@/components/editor/WritingLoop';
 import { useActivity } from '@/lib/island/activities';
 import { sprintActivity } from '@/lib/island/sprintActivity';
-import { useCharacters, useReadingCorrections, useProjectLocations, useLineOverrides, useReadingMemory, useSceneStates, useShootDays, type LineCutNote } from '@/lib/studio';
+import { useCharacters, useReadingCorrections, useProjectLocations, useLineOverrides, useReadingMemory, useSuitePriors, useSceneStates, useShootDays, type LineCutNote } from '@/lib/studio';
 
 import { useScriptOpening } from '@/components/editor/useScriptOpening';
 import { useScriptSaving } from '@/components/editor/useScriptSaving';
@@ -192,18 +195,24 @@ export default function EditorPage() {
   const locations = useProjectLocations(activeProject?.id ?? null);
   const lineOverrides = useLineOverrides(currentScript?.id ?? null);
   const { writerMemory, refresh: refreshWriterMemory } = useReadingMemory(sessionUser?.id ?? null);
+  // What the rest of the suite knows (the bible a person wrote, the breakdown's cast and things, the roles being cast): priors for
+  // the reader, under a person's own verdicts (lib/scriptos/suite-priors.ts). The Studio's sync reads with the same.
+  const suitePriors = useSuitePriors(currentScript?.project_id ?? null, currentScript?.id ?? null);
+  useEffect(() => {
+    if (suitePriors.failed) toast(`Could not load part of what the project knows (${suitePriors.failed}), so the script may be read without it`, 'error');
+  }, [suitePriors.failed, toast]);
   // The previous draft: the script's latest locked revision. It is read once for this context and kept (reading-context.ts), so a
   // keystroke re-reads only the text being typed; a line the earlier draft read with confidence is likelier read that way again.
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const earlierText = useMemo(() => latestRevision(revisions)?.snapshot ?? null, [revisions]);
-  const readContext = useMemo(() => withPreviousDraft(contextFromProject(
+  const readContext = useMemo(() => withPreviousDraft(withSuitePriors(contextFromProject(
     Object.values(castings),
     corrections.rows,
     writerMemory,
     lineOverrides.rows.map((r: { line_index: number; forced_type: string; line_text?: string | null }) => ({ line_index: r.line_index, forced_type: r.forced_type, line_text: r.line_text })),
     locations.rows.map((l: { name: string }) => ({ name: l.name })),
     undefined, // previousDraftCues
-  ), earlierText, scriptFormat), [castings, corrections.rows, writerMemory, lineOverrides.rows, locations.rows, earlierText, scriptFormat]);
+  ), suitePriors.priors), earlierText, scriptFormat), [castings, corrections.rows, writerMemory, lineOverrides.rows, locations.rows, suitePriors.priors, earlierText, scriptFormat]);
   const { lines, parsedScenes, charStats, lintIssues } = useMemo(() => {
     if (!parseSource) return { lines: [] as ScriptLine[], parsedScenes: [] as ParsedScene[], charStats: [] as CharacterStats[], lintIssues: [] as LintIssue[] };
     const result = parseScript(parseSource, readingFormat(scriptFormat), undefined, { context: readContext });
@@ -217,6 +226,7 @@ export default function EditorPage() {
   const doubts = useMemo(() => doubtfulReads(lines), [lines]);
   const knowledge = useMemo(() => scriptKnowledge({ lines, scenes: parsedScenes }), [lines, parsedScenes]);
   const previousDraftUsed = useMemo(() => previousDraftUse(lines), [lines]);
+  const suiteUsed = useMemo(() => suiteUse(lines, readContext.suite), [lines, readContext.suite]);
   // The scene a line belongs to: the last heading at or above it.
   const sceneAtLine = useCallback((line: number) => {
     let ordinal = -1;
@@ -273,6 +283,7 @@ export default function EditorPage() {
 
   const [sessionStartWords, setSessionStartWords] = useState(0);
   const [showStoryInterview, setShowStoryInterview] = useState(false);
+  const storyChoice = useStoryChoice(currentScript?.project_id ?? null);
   const [showGoToScene, setShowGoToScene] = useState(false);
   const [goToSceneNum, setGoToSceneNum] = useState('');
   const [showCompare, setShowCompare] = useState(false);
@@ -979,6 +990,8 @@ export default function EditorPage() {
             dialogueRatio={dialogueRatio} sceneWordCounts={sceneWordCounts} actStructure={actStructure}
             sceneCharMap={sceneCharMap} currentSceneIdx={currentSceneIdx} lintIssues={lintIssues}
             timing={timing} characterTiming={characterTiming} knowledge={knowledge} previousDraft={previousDraftUsed}
+            suite={suiteUsed} projectId={currentScript?.project_id ?? null} onCorrected={corrections.upsertLocal}
+            format={scriptFormat ?? null}
             onJumpToScene={jumpToScene}
             onReadFromScene={(i) => { const at = timing.scenes[i]?.start; if (at != null) { jumpToScene(i); startTableRead(at); } }}
             targetMinutes={typeof targetRuntime === 'number' ? targetRuntime : null}
@@ -1061,7 +1074,7 @@ export default function EditorPage() {
   );
 
   return (
-    <div style={{ ...(isMobile && phone.typing ? { position: 'fixed', top: phone.offset, left: 0, right: 0, height: phone.height, paddingTop: 'var(--mc-safe-top)', paddingBottom: phone.landscape ? 42 : 62 /* room for the tool strip */, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' } : { height: '100dvh', ...(isMobile && phone.landscape ? { paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' } : {}) }), boxSizing: 'border-box', overflow: 'hidden', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ ...(isMobile && phone.typing ? { position: 'fixed', top: phone.offset, left: 0, right: 0, height: phone.height, paddingTop: 'var(--mc-safe-top)', paddingBottom: phone.landscape ? 42 : 62 /* room for the tool strip */, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' } : { height: '100dvh', ...(isMobile ? { paddingBottom: phone.landscape ? 'calc(64px + env(safe-area-inset-bottom))' : 'calc(76px + env(safe-area-inset-bottom))' /* the island's room: the page's own foot is not added to a one-screen editor (globals.css) */ } : {}) }), boxSizing: 'border-box', overflow: 'hidden', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column' }}>
       <h1 className="sr-only">ScriptOS{currentScript?.title ? ` — ${currentScript.title}` : ''}</h1>
 
       {!focusMode && !(isMobile && phone.landscape && phone.typing) && (isMobile
@@ -1107,7 +1120,7 @@ export default function EditorPage() {
         </AnimatePresence>
 
         {/* The island floats over the page column alone, so only it makes room; the panels either side run to the foot of the screen. */}
-        <div className="mc-editor-center" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: 'var(--taskbar-height, 0px)', background: 'var(--bg)', position: 'relative' }}>
+        <div className="mc-editor-center" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: isMobile ? 0 : 'var(--taskbar-height, 0px)' /* a phone reserves the island's room once, below the status line (the root's padding) */, background: 'var(--bg)', position: 'relative' }}>
 
           {focusMode && (
             <button aria-label="Minimize" onClick={() => setFocusMode(false)} style={{
@@ -1116,6 +1129,15 @@ export default function EditorPage() {
             }}>
               <Minimize size={20} />
             </button>
+          )}
+
+          {activeView === 'write' && !focusMode && !(isMobile && phone.typing) && !!activeProject && activeProject.id === currentScript?.project_id && (
+            <StoryFirstRun
+              projectId={activeProject.id} projectType={activeProject.project_type ?? activeProject.type}
+              isOwner={!!sessionUser?.id && activeProject.creator_id === sessionUser.id}
+              scriptText={content} interviewLoaded={storyChoice.loaded} answered={storyChoice.answered}
+              onStart={() => setShowStoryInterview(true)}
+            />
           )}
 
                     {activeView === 'write' && <WriteView ctx={editorCtx} />}
@@ -1140,6 +1162,7 @@ export default function EditorPage() {
               scenesList={scenesList} lines={lines} sceneColors={sceneIndex.colors} sceneNotes={sceneIndex.notes}
               jumpToScene={jumpToScene} tagScene={sceneIndex.tag}
               onStoryInterview={() => setShowStoryInterview(true)}
+              story={storyChoice} onApplyStructure={applySkeleton}
             />
           )}
 
@@ -1205,7 +1228,7 @@ export default function EditorPage() {
           {showStoryInterview && (
             <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowStoryInterview(false)}>
               <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 20, padding: 32, width: 640, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                <StoryInterview projectId={currentScript?.project_id ?? ''} onApply={applySkeleton} />
+                <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} />
               </div>
             </div>
           )}

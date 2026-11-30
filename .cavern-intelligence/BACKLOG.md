@@ -10,6 +10,8 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 1. For the owner (outside the code)
 
+- **Decisions, 2026-11-29 (do not reopen):** (1) frosted mode is saved to the account (built; 3.48). (2) Only the project owner removes a built-in finishing-path step (built; 3.52). (3) Shoot days renumber until a call sheet is issued, then the numbers freeze (built, per day: a sent sheet fixes its own day, `20261129000600`; still open: deleting a sent sheet frees its number, and moving readers to `shoot_day_id`, 3.18 / plan 8). (4) No SMS for now. (5) Email is sent with Resend. (6) Places come from Google.
+
 - **Supabase usage** — the dashboard says the free-plan grace period is over
   (Organization › Usage: which line is over — likely egress or Realtime; the
   database, storage and request counts are well inside). Decide: trim it, or
@@ -94,6 +96,12 @@ Paper became the default theme and every screen was walked in it (2026-11-03: al
 
 ### 3.37 One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
 **Built 2026-11-15:** `e2e/support/stack.ts` — a Playwright fixture (`stack`, worker-scoped, so it works in `beforeAll`) that picks the backend (the local stack from `npx supabase status` with `E2E_LOCAL_STACK=1`; staging when `E2E_SUPABASE_URL`,… _(full text: `backlog-detail.md`, 3.37)_
+
+### 3.55 Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
+Eight read-only reviewers read every code merge since 1 November (docs excluded); the lead verified each finding in the code before acting. _(full text: `backlog-detail.md`, 3.55)_
+
+### 3.56 The plan-versus-code audit of 2026-11-28: what the plans say is open and the code confirms — M (cheap read-only agents; found by reading the code, not by running it)
+Six read-only agents compared all 30 plans in `plans/` and the wishlist and upgrade items against the code. _(full text: `backlog-detail.md`, 3.56)_
 
 ### 3.39 The 2026-11-07 audit: fix what it found, in order — M/L (owner request, 2026-11-07)
 The owner asked for a review of everything built 3–7 November for poor execution and fakes (much was done through a weaker model). _(full text: `backlog-detail.md`, 3.39)_
@@ -192,6 +200,9 @@ Nothing built. Translate a script into 50+ languages (a translation service), si
 
 ### 3.28 The Lounge overhaul and the platform hub — L (owner, 2026-10-25)
 A full redesign of the Lounge plus a platform-wide hub: *What's new*, *Learn*, *Status* (incidents), *Case studies*, *Help* (support cases). _(full text: `backlog-detail.md`, 3.28)_
+
+### 3.57 Owner alerts: fewer rows read per load — S (code review, 2026-11-29)
+The unacknowledged-call-sheet and over-budget alerts (`lib/supabase/today.ts`) page every issued call sheet, shoot day, budget line and expense of each owned project to the browser, on every load of Your day and each time the tab becomes visible. _(full text: `backlog-detail.md`, 3.57)_
 
 ### 3.25 Story interview — a guided path from idea to skeleton — S left (owner idea, 2026-10-20)
 A stored, resumable interview that builds the story's skeleton before dialogue is written and teaches the craft as it goes. _(full text: `backlog-detail.md`, 3.25)_

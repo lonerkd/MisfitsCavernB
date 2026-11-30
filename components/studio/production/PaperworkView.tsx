@@ -181,7 +181,9 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
     try { onChange(await studio.updateDocument(doc.id, patch)); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not save', 'error'); }
   };
-  // Notes can point at scenes, people, places, days, tasks, documents and media; what they mention becomes links on this document's card.
+  // Notes can point at scenes, characters, places, days, tasks, documents and media; what they mention becomes links on this document's card.
+  // Not at people: a document can be private to one person, so a mention notice could carry its words to someone who may not read it
+  // (hub tasks, which the whole project reads, are where a person is @mentioned).
   const saveNotes = async (tokenised: string) => {
     try {
       onChange(await studio.updateDocument(doc.id, { notes: tokenised || null }));

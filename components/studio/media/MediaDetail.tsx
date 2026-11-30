@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Globe, Trash2, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { ReportButton } from '@/components/ui/ReportButton';
 import { studio, useSignedUrls, mediaSrc, type Media } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { Modal, Toggle, cx } from '../ui';
@@ -205,6 +206,16 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
                   onClick={() => void save(item.lifecycle === 'archived' ? { lifecycle: 'working' } : { lifecycle: 'archived', shared: false })}>
                   {item.lifecycle === 'archived' ? 'Restore' : 'Archive'}
                 </button>
+              </div>
+            </>
+          )}
+
+          {item.created_by && item.created_by !== userId && (
+            <>
+              <div className={s.divider} />
+              <div className={s.row} style={{ justifyContent: 'space-between' }}>
+                <div className={s.hint}>Something wrong with this item? Tell the admins.</div>
+                <ReportButton kind="media" targetId={item.id} />
               </div>
             </>
           )}

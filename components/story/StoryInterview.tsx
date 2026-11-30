@@ -4,6 +4,7 @@ import { INTERVIEW_QUESTIONS, answeredCount, firstUnanswered, isComplete, buildS
 import { getStructure } from '@/lib/story/structures';
 import { StructurePicker } from '@/components/story/StructurePicker';
 import { getInterview, saveInterview } from '@/lib/supabase/story';
+import type { StoryChoice } from '@/lib/story/useStoryChoice';
 import { useToast } from '@/components/ui/Toast';
 
 const field: React.CSSProperties = { background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 10, width: '100%', font: 'inherit' };
@@ -16,15 +17,22 @@ type Saved = 'idle' | 'saving' | 'saved';
  * A guided path from idea to skeleton, one question at a time, each with the reason it is asked.
  * Answers save to the project (resumable); the skeleton is applied to the script by the caller.
  */
-export function StoryInterview({ projectId, onApply }: { projectId: string; onApply: (scenes: SkeletonScene[]) => void }) {
+export function StoryInterview({ projectId, choice, onApply }: { projectId: string; choice: StoryChoice; onApply: (scenes: SkeletonScene[]) => void }) {
   const { toast } = useToast();
   const [answers, setAnswers] = useState<Partial<InterviewAnswers>>({ turningPoints: [] });
-  const [structureId, setStructureId] = useState('three-act');
+  // The project's one choice, shared with the Outline. Never chosen reads as three-act.
+  const structureId = choice.shown ?? 'three-act';
+  const firstStructure = choice.loaded && choice.stored === null ? structureId : undefined;
+  const { noteSaved } = choice;
   const [step, setStep] = useState(0); // 0..n-1 a question, n the review
   const [loaded, setLoaded] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
   const [saved, setSaved] = useState<Saved>('idle');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const dirty = useRef(false);
+  // Counts this person's changes: a save only clears "dirty" when nothing was typed after it started.
+  const revision = useRef(0);
   const last = INTERVIEW_QUESTIONS.length;
 
   useEffect(() => {
@@ -32,19 +40,22 @@ export function StoryInterview({ projectId, onApply }: { projectId: string; onAp
     let alive = true;
     getInterview(projectId).then((r) => {
       if (!alive) return;
-      if (r) { setAnswers({ turningPoints: [], ...r.answers }); if (r.structureId && r.structureId !== 'none') setStructureId(r.structureId); setStep(Math.min(firstUnanswered(r.answers), last)); }
+      if (r) { setAnswers({ turningPoints: [], ...r.answers }); setStep(Math.min(firstUnanswered(r.answers), last)); }
+      setLoadError(null);
       setLoaded(true);
-    }, (e) => { if (alive) { toast(e instanceof Error ? e.message : 'Could not load the interview', 'error'); setLoaded(true); } });
+      // Unread answers are never shown as empty ones: typing over them would replace what is stored.
+    }, (e) => { if (alive) { const message = e instanceof Error ? e.message : 'Could not load the interview'; toast(message, 'error'); setLoadError(message); } });
     return () => { alive = false; };
-  }, [projectId, toast, last]);
+  }, [projectId, toast, last, attempt]);
 
   // Save a moment after the last change. Only a change by this person is saved, never the load itself.
   useEffect(() => {
     if (!loaded || !dirty.current || readOnly || !projectId) return;
     setSaved('saving');
     const t = setTimeout(() => {
-      saveInterview(projectId, structureId, answers).then(
-        () => { dirty.current = false; setSaved('saved'); },
+      const sent = revision.current;
+      saveInterview(projectId, answers, firstStructure).then(
+        () => { if (revision.current === sent) { dirty.current = false; setSaved('saved'); } noteSaved({ structureId: firstStructure, answered: answeredCount(answers) > 0 }); },
         (e) => {
           setSaved('idle');
           setReadOnly(true);
@@ -53,15 +64,27 @@ export function StoryInterview({ projectId, onApply }: { projectId: string; onAp
       );
     }, 600);
     return () => clearTimeout(t);
-  }, [projectId, structureId, answers, loaded, readOnly, toast]);
+  }, [projectId, firstStructure, answers, loaded, readOnly, toast, noteSaved]);
 
-  const change = (next: Partial<InterviewAnswers>) => { dirty.current = true; setAnswers((a) => ({ ...a, ...next })); };
+  const pickStructure = (id: string) => {
+    choice.choose(id).catch((e) => toast(`Structure not saved: ${e instanceof Error ? e.message : 'unknown error'}. Only the project owner can change it.`, 'error'));
+  };
+
+  const change = (next: Partial<InterviewAnswers>) => { dirty.current = true; revision.current += 1; setAnswers((a) => ({ ...a, ...next })); };
 
   if (!projectId) return <p style={{ color: 'var(--fg-muted)' }}>The interview belongs to a project. Open a script that is part of a project to use it.</p>;
-  if (!loaded) return <p style={{ color: 'var(--fg-muted)' }}>Loading the interview…</p>;
+  if (loadError || choice.error) {
+    return (
+      <div role="alert" style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
+        <p style={{ margin: 0, color: 'var(--fg-muted)' }}>Could not load the interview: {loadError ?? choice.error}</p>
+        <button type="button" style={quiet} onClick={() => { setLoadError(null); setAttempt((n) => n + 1); choice.retry(); }}>Retry</button>
+      </div>
+    );
+  }
+  if (!loaded || !choice.loaded) return <p style={{ color: 'var(--fg-muted)' }}>Loading the interview…</p>;
 
   const complete = isComplete(answers);
-  const structure = getStructure(structureId)!;
+  const structure = getStructure(structureId) ?? getStructure('none')!;
   const skeleton = complete ? buildSkeleton(answers, structure.beats) : [];
   const q = INTERVIEW_QUESTIONS[step];
   const done = answeredCount(answers);
@@ -105,7 +128,7 @@ export function StoryInterview({ projectId, onApply }: { projectId: string; onAp
         <div style={{ display: 'grid', gap: 10 }}>
           <label style={{ display: 'grid', gap: 4 }}>
             <span style={{ fontWeight: 600 }}>Structure to lay the story over</span>
-            <StructurePicker value={structureId} onChange={(id) => { dirty.current = true; setStructureId(id); }} />
+            <StructurePicker value={structureId} onChange={pickStructure} />
             <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{structure.description}</span>
           </label>
           {complete ? (

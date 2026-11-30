@@ -10,6 +10,9 @@ import { analyzeCharacters } from '@/lib/scriptos/characters';
 import { checkCharacters, warningsFor } from '@/lib/scriptos/character-checks';
 import { relationships, talksToMost, topCharacters, type RelationshipPair } from '@/lib/scriptos/relationships';
 import { characterBibleDoc } from '@/lib/studio/character-bible-print';
+import { filledFields } from '@/lib/characters/cards';
+import { beatsFor, relationshipsOf } from '@/lib/characters/arcs';
+import type { CharacterDepth } from '@/components/characters/CharacterCardDetail';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { CharacterWarnings } from '@/components/editor/CharacterWarnings';
 import { useStudio } from './StudioContext';
@@ -19,7 +22,7 @@ import s from './studio.module.css';
 
 const SHOWN = 15;
 
-export function CharacterInsights({ chars, reading }: { chars: ScriptCharacter[]; reading: { lines: ScriptLine[]; scenes: Scene[]; rejectedNames: string[] } }) {
+export function CharacterInsights({ chars, reading, depth }: { chars: ScriptCharacter[]; depth?: CharacterDepth; reading: { lines: ScriptLine[]; scenes: Scene[]; rejectedNames: string[] } }) {
   const { project, scriptId } = useStudio();
   const router = useRouter();
   const { lines, scenes, rejectedNames } = reading;
@@ -37,6 +40,9 @@ export function CharacterInsights({ chars, reading }: { chars: ScriptCharacter[]
       return {
         name: c.name, fullName: c.row?.full_name, age: c.row?.age, description: c.row?.description, backstory: c.row?.backstory,
         motivation: c.row?.motivation, arc: c.row?.arc, notes: c.row?.notes,
+        card: filledFields(depth?.cards.find((x) => x.character_id === c.row?.id)).map(([, label, text]) => [label, text] as [string, string]),
+        beats: c.row ? beatsFor(depth?.beats ?? [], c.row.id).map((b) => ({ label: b.label, note: b.note, scene: b.scene_ref })) : [],
+        named: c.row ? relationshipsOf(depth?.rels ?? [], c.row.id).map((r) => `${r.rel.kind}${r.outgoing ? ' of' : ' (named by)'} ${chars.find((x) => x.row?.id === r.otherId)?.name ?? 'unknown'}`) : [],
         scenes: st?.scenesIn.length ?? 0, lines: st?.dialogueLines ?? 0,
         talksTo: talksToMost(pairs, c.name, 3),
         warnings: warningsFor(warnings, c.name).map((w) => w.message),

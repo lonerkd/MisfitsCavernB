@@ -1,11 +1,18 @@
-// Moderation reports (public.reports): anyone signed in reports a message, a job
-// or a profile; an admin reads the queue and settles each one. A report only
-// records what someone said — it hides nothing by itself.
+// Moderation reports (public.reports): anyone signed in reports a message, a job,
+// a profile, a portfolio piece or a media item. An admin reads the queue and
+// settles each one. A report only records what someone said; it hides nothing
+// by itself.
 
 import { supabase } from './client';
 import { isSuspendedError, SUSPENDED_NOTICE, type ModerationAction } from '@/lib/moderation/moderation';
 
-export type ReportKind = 'message' | 'job' | 'profile';
+export type ReportKind = 'message' | 'job' | 'profile' | 'portfolio' | 'media';
+
+/** What each kind is called on screen. */
+export const KIND_NOUN: Record<ReportKind, string> = { message: 'message', job: 'job', profile: 'profile', portfolio: 'portfolio piece', media: 'media item' };
+
+/** Whether an admin can hide this kind (a portfolio piece or media item cannot be hidden yet; the database refuses). */
+export const canHide = (kind: ReportKind) => kind === 'message' || kind === 'job' || kind === 'profile';
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';
 export const REASON_MAX = 500;
 
@@ -27,6 +34,16 @@ export interface ReportRow {
 type RpcResult = Promise<{ data: unknown; error: { message: string } | null }>;
 const rpc = (fn: string, args: Record<string, unknown>): RpcResult =>
   (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => RpcResult).call(supabase, fn, args);
+
+/** Who is signed in, from the stored session (for public pages, which load no session provider); null when nobody is or it cannot be read. */
+export async function signedInUserId(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** Report something. Returns what to tell the person, or null on success; a repeat report is thanked, not refused. */
 export async function reportItem(kind: ReportKind, targetId: string, reason: string): Promise<{ error: string | null; again: boolean }> {
@@ -97,6 +114,15 @@ export async function getReportTarget(reportId: string): Promise<ReportTarget | 
   const { data, error } = await rpc('admin_report_target', { p_report: reportId });
   if (error) throw new Error(error.message);
   return ((data as ReportTarget[] | null)?.[0]) ?? null;
+}
+
+export interface ReportedItem { title: string; detail: string; share_token: string | null; external_url: string | null }
+
+/** What an admin reads of a reported portfolio piece or media item (admins only). Throws a readable message. */
+export async function readReportedItem(reportId: string): Promise<ReportedItem | null> {
+  const { data, error } = await supabase.rpc('admin_reported_item', { p_report: reportId });
+  if (error) throw new Error(error.message);
+  return (data?.[0] as ReportedItem | undefined) ?? null;
 }
 
 export interface ReportedMessage { content: string; sender_id: string; channel_uuid: string | null; created_at: string; hidden: boolean }

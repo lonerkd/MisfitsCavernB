@@ -1,0 +1,54 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+type Row = Record<string, unknown>;
+const h = vi.hoisted(() => ({ inserted: [] as Row[], insertError: null as null | { code?: string; message: string }, selectData: [] as Row[], signed: [] as Row[], deletes: [] as Array<[string, unknown]> }));
+
+vi.mock('./client', () => ({
+  supabase: {
+    from: () => {
+      const b: Record<string, unknown> = {
+        select: () => b, eq: (c: string, v: unknown) => { h.deletes.push([c, v]); return b; }, order: () => b, limit: () => b,
+        insert: (r: Row) => { if (!h.insertError) h.inserted.push(r); return Promise.resolve({ error: h.insertError }); },
+        delete: () => b,
+        then: (resolve: (v: unknown) => void) => resolve({ data: h.selectData, error: null }),
+      };
+      return b;
+    },
+    storage: { from: () => ({ createSignedUrls: () => Promise.resolve({ data: h.signed, error: null }) }) },
+  },
+}));
+
+import { attachCandidatePhoto, listCandidatePhotos, detachCandidatePhoto } from './casting';
+
+const A = '11111111-1111-4111-8111-111111111111';
+const B = '22222222-2222-4222-8222-222222222222';
+const P = '33333333-3333-4333-8333-333333333333';
+
+beforeEach(() => { h.inserted = []; h.insertError = null; h.selectData = []; h.signed = []; h.deletes = []; });
+
+describe('candidate photos', () => {
+  it('attaches with the project, candidate and media ids', async () => {
+    await attachCandidatePhoto(P, A, B);
+    expect(h.inserted).toEqual([{ project_id: P, candidate_id: A, media_id: B }]);
+  });
+  it('refuses a non-uuid before the round trip', async () => {
+    await expect(attachCandidatePhoto(P, 'x', B)).rejects.toThrow('Pick a candidate');
+  });
+  it('says plainly when the photo is already attached', async () => {
+    h.insertError = { code: '23505', message: 'dup' };
+    await expect(attachCandidatePhoto(P, A, B)).rejects.toThrow('already on this candidate');
+  });
+  it('detaches by candidate and media', async () => {
+    await detachCandidatePhoto(A, B);
+    expect(h.deletes).toEqual([['candidate_id', A], ['media_id', B]]);
+  });
+  it('groups photos by candidate with signed or external urls', async () => {
+    h.selectData = [
+      { candidate_id: A, media_id: B, media: { title: 'Headshot', storage_path: 'p/a.png', external_url: null } },
+      { candidate_id: A, media_id: P, media: { title: 'Ext', storage_path: null, external_url: 'https://x.test/i.jpg' } },
+    ];
+    h.signed = [{ path: 'p/a.png', signedUrl: 'https://signed/a', error: null }];
+    const out = await listCandidatePhotos(P);
+    expect(out[A].map((x) => x.url)).toEqual(['https://signed/a', 'https://x.test/i.jpg']);
+  });
+});

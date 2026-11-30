@@ -5,7 +5,7 @@ import { requestNoteFocus } from '@/lib/notes/focus';
 // its library, the screenplay's scenes and their references, production
 // planning, and what gets shared. Data lives in <StudioProvider> and stays live.
 
-import { ViewAsBanner, OutsiderPreview } from '@/components/projects/ViewAs';
+import { OutsiderPreview } from '@/components/projects/ViewAs';
 import { useViewAs } from '@/lib/os/viewAs';
 import { usePresence } from '@/lib/os/PresenceContext';
 import { ToolFindProvider, ToolHereContext } from '@/components/studio/toolFind';
@@ -22,7 +22,7 @@ import { scrollEdges } from '@/lib/studio/scroll-edges';
 import { StudioProvider } from '@/components/studio/StudioContext';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { visibleStudioTabs } from '@/lib/os/studio-tabs';
-import { PRODUCTION_VIEWS, STUDIO_TAB_TOOL, toolState, type Place, type ProductionView } from '@/lib/os/progress';
+import { PRODUCTION_VIEWS, STUDIO_TAB_TOOL, toolState, type Place, type ProductionView, type StudioSection } from '@/lib/os/progress';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { cx } from '@/components/studio/ui';
@@ -55,16 +55,18 @@ const ALL_TABS: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
 ];
 
 /** The open tab (and Production view), mirrored in ?tab=&view= so links and reloads land in the same place. */
-function useTab(valid: TabId[]): [TabId, ProductionView | null, (t: TabId, view?: ProductionView) => void] {
+function useTab(valid: TabId[]): [TabId, ProductionView | null, (t: TabId, view?: ProductionView, section?: StudioSection) => void] {
   // The address is the source of truth; choosing a tab rewrites it and re-renders.
   const params = new URLSearchParams(useLocationSearch());
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const t = params.get('tab') as TabId | null;
   const v = params.get('view') as ProductionView | null;
-  const setTab = useCallback((next: TabId, nextView?: ProductionView) => {
+  const setTab = useCallback((next: TabId, nextView?: ProductionView, section?: StudioSection) => {
     const url = new URL(window.location.href);
     url.searchParams.set('tab', next);
     if (nextView) url.searchParams.set('view', nextView); else url.searchParams.delete('view');
+    // A part of the tab to open on (the Post tab's finishing path); the tab reads it from the address.
+    if (section) url.searchParams.set('section', section); else url.searchParams.delete('section');
     window.history.replaceState(null, '', url);
     rerender();
   }, []);
@@ -126,13 +128,13 @@ export default function StudioPage() {
   const resetPeeked = () => setPeeked(new Set(linked?.tab ? [linked.tab] : []));
   useOnChange(activeProject?.id, resetPeeked);
   useOnChange(linked, resetPeeked);
-  const setTab = useCallback((t: TabId, v?: ProductionView) => {
-    setTabRaw(t, v);
+  const setTab = useCallback((t: TabId, v?: ProductionView, section?: StudioSection) => {
+    setTabRaw(t, v, section);
     void reloadProgress();
   }, [setTabRaw, reloadProgress]);
   const navigate = useCallback((place: Place) => {
     if (place.kind !== 'studio' || !tabs.some((t) => t.id === place.tab)) return false;
-    setTab(place.tab, place.view);
+    setTab(place.tab, place.view, place.section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return true;
   }, [setTab, tabs]);
@@ -164,6 +166,7 @@ export default function StudioPage() {
     <div className={cx(s.page, page.main)}>
       <h1 className="sr-only">Studio{activeProject ? ` — ${activeProject.title}` : ''}</h1>
       <GrainOverlay />
+      <div className={page.stickyHead}>
       <header className={page.bar}>
         <div className={page.barLeft}>
           {projects.length > 0 && (
@@ -205,6 +208,7 @@ export default function StudioPage() {
           </div>
         </nav>
       )}
+      </div>
 
       <div className={page.content}>
         {isLoading || (loading && !activeProject) ? (
@@ -225,7 +229,6 @@ export default function StudioPage() {
           activeProject.creator_id === user.id && viewMode === 'outsider' ? <OutsiderPreview projectId={activeProject.id} /> :
           <StudioProvider key={activeProject.id} project={activeProject} userId={user.id} onNavigate={(t, v) => navigate({ kind: 'studio', tab: t, view: v })}>
             <ProgressContext.Provider value={progressState}>
-              <ViewAsBanner projectId={activeProject.id} />
               <div role="tabpanel">
                 {tabLock && !peeked.has(tab) ? (
                   <LockedTool
@@ -249,7 +252,7 @@ export default function StudioPage() {
                     {tab === 'library' && <LibraryTab />}
                     {tab === 'scenes' && <ScenesTab />}
                     {tab === 'production' && <ProductionTab view={view ?? 'story'} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
-                    {tab === 'post' && <PostTab />}
+                    {tab === 'post' && <PostTab onNavigate={navigate} />}
                     {tab === 'promos' && <PromosTab />}
                     {tab === 'pitch' && <PitchTab />}
                     {tab === 'share' && <ShareTab />}

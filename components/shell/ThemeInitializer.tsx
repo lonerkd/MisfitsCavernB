@@ -31,6 +31,7 @@ export default function ThemeInitializer() {
     if (JSON.stringify(prefs.theme) === JSON.stringify(readLocalTheme())) return;
     writeLocalTheme(prefs.theme);
     applyTheme(prefs.theme);
+    window.dispatchEvent(new Event(THEME_EVENT)); // an open picker shows it, and the next change builds on it
   }, [loaded, prefs.theme]);
 
   return null;

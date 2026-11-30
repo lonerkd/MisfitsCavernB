@@ -1,4 +1,4 @@
-// Getting a campaign's copy out: one piece or the whole set, as plain text or (lib/ad/exportPdf.ts) a PDF
+// Getting a campaign's copy out: one piece or the whole set, as plain text or a PDF through the print kit (lib/ad/campaign-print.ts)
 // for the client's own tools. Everything here is pure: the panel fetches the copy and hands it in.
 import { DELIVERABLE_KINDS, isDeliverableKind } from './kinds';
 import { characterCount, COPY_SECTIONS, copyText, estimateSeconds, parseCopy, spokenWords, type CopySection } from './copy';

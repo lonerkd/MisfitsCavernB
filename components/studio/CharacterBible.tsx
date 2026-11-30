@@ -12,6 +12,9 @@ import { MediaThumbVisual } from './media/MediaThumb';
 import { MediaPicker } from './media/MediaPicker';
 import { MediaDetail } from './media/MediaDetail';
 import { cx } from './ui';
+import { CharacterCardDetail, useCharacterDepth } from '@/components/characters/CharacterCardDetail';
+import { CharacterCompare } from '@/components/characters/CharacterCompare';
+import { checkCharacters, warningsFor } from '@/lib/scriptos/character-checks';
 import s from './studio.module.css';
 
 const CharacterInsights = dynamic(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { ssr: false, loading: () => <p className={s.hint}>Loading what the script says…</p> });
@@ -24,6 +27,8 @@ export function CharacterBible() {
   const { toast } = useToast();
   const { chars, status, ensureRow, save, reading } = useScriptCharacters(scriptId, userId, scriptFormat);
   const looks = useCharacterMedia(project.id);
+  const depth = useCharacterDepth(project.id);
+  const checks = useMemo(() => checkCharacters(reading.lines, reading.scenes, { rejectedNames: reading.rejectedNames }), [reading]);
   const { shown: shownChars } = useRecordFind(useMemo(() => chars.map((c) => ({ name: c.name, full_name: c.row?.full_name ?? '', age: c.row?.age ?? '', arc: c.row?.arc ?? '', description: c.row?.description ?? '' })), [chars]));
   const shownNames = new Set(shownChars.map((c) => c.name));
   const [editing, setEditing] = useState<string | null>(null);
@@ -103,6 +108,7 @@ export function CharacterBible() {
                   {!c.row?.full_name && !c.row?.age && !c.row?.arc && !c.row?.description && <div className={s.dim}>No bio yet.</div>}
                 </div>
               )}
+              {warningsFor(checks, c.name).length > 0 && <div data-testid="card-warnings" style={{ marginTop: 6, fontSize: 11, color: 'var(--warn)' }}>{warningsFor(checks, c.name).map((w) => <div key={w.id}>{w.message}</div>)}</div>}
               <div className={s.refs} style={{ marginTop: 10 }}>
                 {charLooks.map((m) => (
                   <div key={m.id} className={s.ref} style={{ width: 64 }}>
@@ -114,12 +120,14 @@ export function CharacterBible() {
                 ))}
                 <button type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</button>
               </div>
+              <CharacterCardDetail projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} />
             </div>
           );
         })}
       </div>
 
-      {status === 'ready' && chars.length > 0 && <CharacterInsights chars={chars} reading={reading} />}
+      {status === 'ready' && chars.length > 1 && <CharacterCompare chars={chars} reading={reading} depth={depth} />}
+      {status === 'ready' && chars.length > 0 && <CharacterInsights chars={chars} reading={reading} depth={depth} />}
 
       {pickFor && (
         <MediaPicker

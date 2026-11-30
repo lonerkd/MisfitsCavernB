@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { listCandidates, addCandidate, updateCandidate, deleteCandidate, CANDIDATE_STATUSES, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
+import { listCandidates, addCandidate, updateCandidate, deleteCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, CANDIDATE_STATUSES, type CandidatePhoto, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 
 const label = (s: CandidateStatus) => (s === 'shortlisted' ? 'Shortlisted' : s === 'callback' ? 'Callback' : 'Passed');
 const field = { background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 } as const;
@@ -22,6 +22,26 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
   const [reel, setReel] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const [photos, setPhotos] = useState<Record<string, CandidatePhoto[]>>({});
+  const [library, setLibrary] = useState<Array<{ id: string; title: string | null }>>([]);
+  const loadPhotos = useCallback(() => listCandidatePhotos(projectId).then(setPhotos, (e) => { setPhotos({}); toast(e instanceof Error ? e.message : 'Could not load candidate photos', 'error'); }), [projectId, toast]);
+  useEffect(() => { void loadPhotos(); }, [loadPhotos]);
+  useEffect(() => {
+    if (!canEdit) return;
+    let active = true;
+    void listLibraryImages(projectId).then((l) => { if (active) setLibrary(l); }, () => { if (active) setLibrary([]); });
+    return () => { active = false; };
+  }, [projectId, canEdit]);
+  const attach = async (c: CastingCandidate, mediaId: string) => {
+    if (!mediaId) return;
+    try { await attachCandidatePhoto(projectId, c.id, mediaId); await loadPhotos(); onChanged?.(); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not add the photo', 'error'); }
+  };
+  const detach = async (c: CastingCandidate, mediaId: string) => {
+    try { await detachCandidatePhoto(c.id, mediaId); setPhotos((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not remove the photo', 'error'); }
+  };
 
   const load = useCallback(() => listCandidates(projectId, character, characterId ?? undefined).then(setRows, () => setRows([])), [projectId, character, characterId]);
   useEffect(() => { void load(); }, [load]);
@@ -57,6 +77,25 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
           {rows.map((c) => (
             <div key={c.id} data-testid="candidate" style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 8, display: 'grid', gap: 6, opacity: c.status === 'passed' ? 0.6 : 1 }}>
               <div style={{ fontSize: 13, fontWeight: 600 }}>{c.name}</div>
+              {(photos[c.id]?.length ?? 0) > 0 && (
+                <div data-testid="candidate-photos" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  {photos[c.id].map((ph) => (
+                    <span key={ph.media_id} style={{ position: 'relative', width: 56, height: 56, borderRadius: 8, overflow: 'hidden', background: 'var(--bg)', border: '1px solid var(--border)' }}>
+                      {ph.url
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? <img src={ph.url} alt={ph.title || `Photo of ${c.name}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        : <span style={{ fontSize: 11, color: 'var(--fg-dim)', padding: 2 }}>{ph.title || 'Photo'}</span>}
+                      {canEdit && <button type="button" onClick={() => void detach(c, ph.media_id)} aria-label={`Remove photo ${ph.title || ''} from ${c.name}`} style={{ position: 'absolute', top: 0, right: 0, background: 'var(--bg)', color: 'var(--fg)', border: 'none', cursor: 'pointer', fontSize: 11, lineHeight: 1, padding: '2px 4px' }}>×</button>}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {canEdit && (
+                <select value="" onChange={(e) => void attach(c, e.target.value)} aria-label={`Add a photo to ${c.name}`} style={field}>
+                  <option value="">{library.length ? 'Add photo from library…' : 'No images in the library'}</option>
+                  {library.filter((l) => !(photos[c.id] ?? []).some((x) => x.media_id === l.id)).map((l) => <option key={l.id} value={l.id}>{l.title || 'Untitled image'}</option>)}
+                </select>
+              )}
               {c.reel_url && <a href={c.reel_url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>Watch reel ↗</a>}
               {c.note && <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{c.note}</div>}
               {canEdit ? (

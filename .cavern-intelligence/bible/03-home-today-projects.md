@@ -62,7 +62,12 @@ One page per production (`app/(suite)/projects/[id]/page.tsx`, 1256 lines):
   never ticked — `lib/os/progress.ts`), the suggestion to move on when
   they're done ("Looks like Production — Move to Production / Not yet"),
   and the **toolkit**: every tool, open or "Opens in <phase>", with "Open
-  all" (owner).
+  all" (owner). Under the rail, the path's landmarks (*Earned · n/m*: Story
+  found, Ready to shoot, That's a wrap, Picture locked, Mixed, Graded,
+  Mastered, Delivered, Out in the world; only the format's own, earned from
+  the same data, `pathBadges` in `lib/os/finish.ts`); *Finish the post
+  pipeline* and *Deliver everything* name the next step of the finishing path
+  and what it waits on, and their Go opens Post › Finishing path.
 - **Project brief** (`BriefPanel`): the answers so far as a headline
   ("Drama · grounded · 14 min · festivals"), questions by phase, and **what
   moves it forward** (`nextMoves`): script vs target length, roles the

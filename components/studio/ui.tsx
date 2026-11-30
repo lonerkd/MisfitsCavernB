@@ -61,6 +61,8 @@ export function Modal({ title, onClose, children, actions, narrow, compact }: { 
     const focusables = () => Array.from(el?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? []).filter((n) => !n.hasAttribute('disabled'));
     (el?.querySelector<HTMLElement>('[data-autofocus]') ?? focusables()[0])?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // A dialog opened inside this one (a report, say) handles its own keys while it is up.
+      if (el?.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return; }
       if (e.key !== 'Tab') return;
       const list = focusables();

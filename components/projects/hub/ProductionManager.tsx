@@ -20,7 +20,7 @@ import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import { useEntities, syncMentions } from '@/lib/film/links';
 import { MentionInput, MentionText } from '@/components/film/Mentions';
-import { plain } from '@/lib/film/mentions';
+import { mentionablePeople, newlyMentionedPeople, plain } from '@/lib/film/mentions';
 
 const FESTIVAL_STATUSES: FestivalRow['status'][] = ['planned', 'submitted', 'accepted', 'rejected'];
 const FESTIVAL_STATUS_COLOR: Record<FestivalRow['status'], string> = {
@@ -34,13 +34,11 @@ async function fetchProjectPage(projectId: string) {
   return getProductionData(projectId);
 }
 
-export function ProductionManager({ projectId, projectTitle, accent, isOwner }: { projectId: string; projectTitle: string; accent: string; isOwner: boolean }) {
+export function ProductionManager({ projectId, projectTitle, accent, isOwner, visibility }: { projectId: string; projectTitle: string; accent: string; isOwner: boolean; visibility?: string | null }) {
   const { toast } = useToast();
   const entities = useEntities(projectId);
   const [userId, setUserId] = useState<string | null>(null);
-  // The budget is held by the roles that run the money: seeing it and changing it are separate (the database decides).
-  const caps = useMyCapabilities(projectId);
-  const noBudget = !caps.loading && !caps.can('budget.read');
+  const [capsAttempt, setCapsAttempt] = useState(0);
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [budget, setBudget] = useState<BudgetRow[]>([]);
   const [timeline, setTimeline] = useState<TimelineRow[]>([]);
@@ -91,14 +89,35 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
     catch (e) { setErr((e as { message?: string })?.message || 'That did not save.'); return false; }
   };
 
+  // Who a task can go to, and who can be @mentioned in one: the owner and the crew.
+  const people = [
+    ...(owner ? [owner] : []),
+    ...crew.filter(c => c.user_id !== owner?.id).map(c => ({ id: c.user_id, username: c.profiles?.username || 'Crew' })),
+  ];
+  // A mention tells the person the task's words, so it reaches only those who can read the project (never crew of a private project,
+  // never someone invited and not yet confirmed): see mentionablePeople.
+  const mentioned = mentionablePeople(owner ? { id: owner.id, username: owner.username } : null, crew.map(c => ({ user_id: c.user_id, status: c.status, username: c.profiles?.username || 'Crew' })), visibility);
+  const mentionable = mentioned.map(p => ({ id: p.id, label: p.username }));
+  const peopleIds = mentioned.map(p => p.id);
+  // A person mentioned in a task is told (once: saving the same text again tells nobody); a person is not a graph link.
+  const tellMentioned = async (before: string, after: string, verb: string) => {
+    const ids = newlyMentionedPeople(before, after, peopleIds);
+    if (!ids.length) return;
+    const me = people.find(p => p.id === userId)?.username || 'Someone';
+    const results = await Promise.all(ids.map(id => notify(id, { type: 'mention', title: `${me} mentioned you in a task`, body: `${plain(after)} · ${projectTitle}`, link: `/projects/${projectId}` }, userId)));
+    const failed = results.flatMap((e, i) => (e ? [{ name: people.find(p => p.id === ids[i])?.username || 'someone', e }] : []));
+    if (failed.length) toast(`The task was ${verb}, but ${failed.map(f => f.name).join(', ')} wasn’t told about the mention: ${failed[0].e}`, 'error');
+  };
+
   const addTask = async (title: string) => {
     let row: TaskRow | undefined;
     if (await attempt(async () => { row = await hub.addTask(projectId, title); })) {
       setTasks(p => [...p, row!]);
-      // A task is its own entity (written by a trigger); what it mentions becomes links.
+      // A task is its own entity (written by a trigger); what it mentions becomes links, and the people in it are told.
       if (title.includes('@[')) {
-        const problem = await syncMentions(projectId, row!.id, title);
+        const problem = await syncMentions(projectId, row!.id, title, peopleIds);
         if (problem) toast(`The task was added, but its mentions weren’t saved: ${problem}`, 'error');
+        await tellMentioned('', title, 'added');
       }
     }
   };
@@ -134,8 +153,9 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
     if (!await attempt(() => hub.updateTask(t.id, { title: next }))) return;
     setTasks(p => p.map(x => x.id === t.id ? { ...x, title: next } : x));
     setEditingTask(null);
-    const problem = await syncMentions(projectId, t.id, next);
+    const problem = await syncMentions(projectId, t.id, next, peopleIds);
     if (problem) toast(`The task was changed, but its mentions weren’t saved: ${problem}`, 'error');
+    await tellMentioned(t.title, next, 'changed');
   };
   const delTask = async (id: string) => {
     if (!await confirm('Delete this task? This cannot be undone.')) return;
@@ -203,11 +223,6 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
     saveFestivals(festivals.filter(f => f.id !== id));
   };
 
-  // Who a task can go to: the owner and the crew.
-  const people = [
-    ...(owner ? [owner] : []),
-    ...crew.filter(c => c.user_id !== owner?.id).map(c => ({ id: c.user_id, username: c.profiles?.username || 'Crew' })),
-  ];
 
   const totalBudget = budget.reduce((s, b) => s + Number(b.amount || 0) + Number(b.fringe_amount || 0), 0);
 
@@ -225,12 +240,12 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
               <button onClick={() => toggleTask(t)} aria-label="toggle" style={{ background: 'none', border: `1px solid ${t.completed ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.25)'}`, borderRadius: 4, width: 15, height: 15, cursor: 'pointer', color: 'var(--ok)', fontSize: 11, lineHeight: 1, flexShrink: 0 }}>{t.completed ? '✓' : ''}</button>
               {editingTask === t.id ? (
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <MentionInput entities={entities.rows} initial={t.title} keep label={`Text of task ${plain(t.title)}`} submitLabel="Save task text" placeholder="Task…" onSubmit={(v) => void saveTaskTitle(t, v)}
+                  <MentionInput entities={entities.rows} people={mentionable} initial={t.title} keep label={`Text of task ${plain(t.title)}`} submitLabel="Save task text" placeholder="Task…" onSubmit={(v) => void saveTaskTitle(t, v)}
                     style={{ background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '4px 6px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, outline: 'none' }}
                     buttonStyle={{ flexShrink: 0, background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '0 10px', cursor: 'pointer', fontSize: 11 }} />
                 </span>
               ) : (
-                <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: t.completed ? 'var(--fg-dim)' : 'var(--fg)', textDecoration: t.completed ? 'line-through' : 'none' }}><MentionText text={t.title} projectId={projectId} entities={entities.rows} /></span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: t.completed ? 'var(--fg-dim)' : 'var(--fg)', textDecoration: t.completed ? 'line-through' : 'none' }}><MentionText text={t.title} projectId={projectId} entities={entities.rows} people={mentionable} /></span>
               )}
               <button type="button" onClick={() => setEditingTask(editingTask === t.id ? null : t.id)} aria-label={editingTask === t.id ? `Cancel editing ${plain(t.title)}` : `Edit ${plain(t.title)}`} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textDecoration: 'underline' }}>{editingTask === t.id ? 'Cancel' : 'Edit'}</button>
               <Link href={`/studio?project=${projectId}&card=${t.id}`} aria-label={`Open the card for ${plain(t.title)}`} style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--violet)', textDecoration: 'underline', flexShrink: 0 }}>Card</Link>
@@ -259,7 +274,9 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
           ))}
           <MentionInput
             entities={entities.rows}
-            placeholder="Add a task… (type @ to mention a scene, person or file)"
+            people={mentionable}
+            placeholder="Add a task… (type @ to mention)"
+            label="Add a task (type @ to mention a scene, person or file)"
             onSubmit={(v) => void addTask(v)}
             style={{ background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, outline: 'none' }}
             buttonStyle={{ flexShrink: 0, background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}
@@ -267,14 +284,7 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
         </Panel>
 
         <Panel title="Budget" accent={accent} headerRight={totalBudget > 0 ? `$${totalBudget.toLocaleString()}` : undefined}>
-          {noBudget && <NeedsCapability projectId={projectId} capability="budget.read" lead="The budget is held by the people who run the money." />}
-          {!noBudget && (
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6 }}>
-              {budget.length === 0 ? 'No budget lines yet. ' : `${budget.length} budget line${budget.length === 1 ? '' : 's'}. `}
-              The budget lives in Studio › Money: lines, spend, vendors and what is left.
-              {' '}<Link href="/studio?tab=production&view=money" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--fg)', textDecoration: 'underline' }}>Open the budget</Link>
-            </p>
-          )}
+          <BudgetGate key={capsAttempt} projectId={projectId} isOwner={isOwner} budgetCount={budget.length} onRetry={() => setCapsAttempt(a => a + 1)} />
         </Panel>
 
         <Panel title="Timeline" accent={accent}>
@@ -371,6 +381,35 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner }: 
   );
 }
 
+/**
+ * The budget panel's permission gate. The budget is held by the roles that run the money: seeing it
+ * and changing it are separate (the database decides). Three honest states: the read failed (say so,
+ * offer a retry — never dress a network failure up as a refusal), the role lacks budget.read (the
+ * NeedsCapability explanation; the owner previewing as that role is not offered "Ask the owner"), or
+ * the person can see it (the way in).
+ */
+function BudgetGate({ projectId, isOwner, budgetCount, onRetry }: { projectId: string; isOwner: boolean; budgetCount: number; onRetry: () => void }) {
+  const caps = useMyCapabilities(projectId);
+  if (caps.error) {
+    return (
+      <p style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <span>Couldn’t check who can see the budget just now.</span>
+        <button type="button" onClick={onRetry} style={{ fontSize: 12, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: 'transparent', color: 'inherit', cursor: 'pointer' }}>Retry</button>
+      </p>
+    );
+  }
+  if (!caps.loading && !caps.can('budget.read')) {
+    return <NeedsCapability projectId={projectId} capability="budget.read" lead="The budget is held by the people who run the money." canAsk={!isOwner} />;
+  }
+  return (
+    <p style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6 }}>
+      {budgetCount === 0 ? 'No budget lines yet. ' : `${budgetCount} budget line${budgetCount === 1 ? '' : 's'}. `}
+      The budget lives in Studio › Money: lines, spend, vendors and what is left.
+      {' '}<Link href="/studio?tab=production&view=money" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--fg)', textDecoration: 'underline' }}>Open the budget</Link>
+    </p>
+  );
+}
+
 function Panel({ title, accent, headerRight, children }: { title: string; accent: string; headerRight?: string; children: React.ReactNode }) {
   return (
     <div style={{ background: 'var(--glass)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, padding: 16 }}>
@@ -398,20 +437,47 @@ function AddForm({ placeholder, second, fields, dateLabels, onSubmit, accent }: 
   const set = (i: number, v: string) => setVals(p => p.map((x, idx) => idx === i ? v : x));
   const submit = () => { onSubmit(vals); setVals(fields.map(() => '')); };
   const inputStyle: React.CSSProperties = { flex: 1, minWidth: 0, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, outline: 'none' };
+  const dateLabelStyle: React.CSSProperties = { display: 'block', fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 3 };
+  // A date input never shows its placeholder, so a date field squeezed onto the text field's row was
+  // an unlabelled blank box — and the fixed-width dates crushed the text field beside them ("Milest…").
+  // Now the text field gets a row of its own and each date gets a row with a real, visible label.
+  const dateLabelFor = (i: number) => (i === 1 ? (second || dateLabels?.[0] || '') : (dateLabels?.[1] || dateLabels?.[0] || ''));
+  const hasDates = fields.some(f => f === 'date');
+  const addButton = <button onClick={submit} aria-label="add" style={{ flexShrink: 0, background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>+</button>;
   return (
-    <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-      {fields.map((f, i) => (
-        <input
-          key={i}
-          type={f === 'number' ? 'number' : f === 'date' ? 'date' : 'text'}
-          value={vals[i]}
-          onChange={e => set(i, e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && submit()}
-          placeholder={i === 0 ? placeholder : i === 1 ? (second || dateLabels?.[0] || '') : (dateLabels?.[1] || '')}
-          style={{ ...inputStyle, flex: f === 'date' ? '0 0 110px' : f === 'number' ? '0 0 90px' : 1 }}
-        />
-      ))}
-      <button onClick={submit} aria-label="add" style={{ flexShrink: 0, background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>+</button>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+      <div style={{ display: 'flex', gap: 6 }}>
+        {fields.map((f, i) => f !== 'date' && (
+          <input
+            key={i}
+            type={f === 'number' ? 'number' : 'text'}
+            value={vals[i]}
+            onChange={e => set(i, e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && submit()}
+            placeholder={i === 0 ? placeholder : ''}
+            style={{ ...inputStyle, flex: f === 'number' ? '0 0 90px' : 1 }}
+          />
+        ))}
+        {!hasDates && addButton}
+      </div>
+      {hasDates && (
+        <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+          {fields.map((f, i) => f === 'date' && (
+            <label key={i} style={{ flex: 1, minWidth: 0 }}>
+              <span style={dateLabelStyle}>{dateLabelFor(i)}</span>
+              <input
+                type="date"
+                value={vals[i]}
+                onChange={e => set(i, e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && submit()}
+                aria-label={dateLabelFor(i)}
+                style={{ ...inputStyle, width: '100%', boxSizing: 'border-box' }}
+              />
+            </label>
+          ))}
+          {addButton}
+        </div>
+      )}
     </div>
   );
 }

@@ -64,6 +64,11 @@ export function buildSkeleton(a: InterviewAnswers, structureBeats: { name: strin
   });
 }
 
+/** A structure applied without the interview: each beat is a scene titled by what the beat is for. */
+export function templateSkeleton(beats: { name: string; position: number; purpose: string }[]): SkeletonScene[] {
+  return beats.map((b) => ({ title: b.purpose, beat: b.name, position: b.position }));
+}
+
 const beatMarker = (beat: string) => `[[Beat: ${beat}`;
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/\]+/g, ' ').trim();
 

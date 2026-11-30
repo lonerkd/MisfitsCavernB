@@ -26,7 +26,14 @@ The Cavern knows what no generic app does: the shoot day, who is called, which p
 
 ## Next slices, in order (each its own PR)
 
+> **Status (2026-11-28):** slice 2 (below) is built (migration `20261123000100`, `push_release_held`: one batched push when quiet hours end) and
+> slice 3 has its first check: a shoot soon with a permit still open (migration `20261123000300`, `notice_shoot_soon_permit`). Slice 3's
+> other checks (a call sheet changed since it was issued, notes open on a cut, budget moved since approved, a milestone) and slices 4 to 6
+> are not built.
+
 2. **Deliver what was held**: when quiet hours end, send one batched push ("3 things while you were away", each specific) instead of dropping them to the bell only. Needs a scheduled flush (pg_cron plus the existing dispatch route).
+> **2026-11-29:** the call sheet, cut notes and budget checks are built (migration `20261129000200`). "About to be locked" is read as the
+> picture-lock step being due within three days. The milestone check is not built.
 3. **Context notifications from the film graph**, evaluated daily per project, each only when something is genuinely at stake and never repeated for the same fact: a shoot in N days with an unconfirmed location or an open permit (the world checks already compute this), a call sheet changed since it was issued, notes still open on a cut the owner is about to lock, a budget that moved since it was approved, a milestone one step from done. Copy is specific; the link opens the exact place.
 4. **Timing from behaviour**: per person and kind, the hour they usually read things (from `read_at`), used to pick the send time inside the day's window; a minimum gap between two pushes; a daily cap with the urgent kinds exempt.
 5. **The person's view**: a "Why this?" line on each notification, per-kind switches for the new kinds, and a digest option (one summary a day, at a time they choose).
