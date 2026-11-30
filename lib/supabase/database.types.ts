@@ -6541,6 +6541,15 @@ export type Database = {
           suspended_reason: string;
         }[];
       };
+      admin_reported_item: {
+        Args: { p_report: string };
+        Returns: {
+          detail: string;
+          external_url: string;
+          share_token: string;
+          title: string;
+        }[];
+      };
       admin_reported_message: {
         Args: { p_report: string };
         Returns: {

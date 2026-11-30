@@ -1,6 +1,7 @@
 'use client';
 
-// /admin/reports — what people have reported (messages, jobs, profiles), newest
+// /admin/reports — what people have reported (messages, jobs, profiles, portfolio
+// pieces, media items), newest
 // first. A report hides nothing by itself: an admin looks, then hides the thing,
 // suspends its author (each with a reason, confirmed, audit-logged by the
 // database), or dismisses the report; a settled report says what was done and
@@ -12,7 +13,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { ProtectedPage } from '@/lib/os';
 import { useLoad } from '@/lib/hooks/useLoad';
-import { closeReportedJob, getReportTarget, listReports, moderateReport, readReportedMessage, reinstateUser, restoreContent, settleReport, targetHref, type ReportRow, type ReportStatus } from '@/lib/supabase/reports';
+import { canHide, closeReportedJob, getReportTarget, KIND_NOUN, listReports, moderateReport, readReportedItem, readReportedMessage, reinstateUser, restoreContent, settleReport, targetHref, type ReportRow, type ReportStatus } from '@/lib/supabase/reports';
 import { cleanReason, outcomeLabel, REASON_MAX } from '@/lib/moderation/moderation';
 import { useCurrentUser } from '@/lib/os';
 import { Button } from '@/components/ui/Button';
@@ -34,6 +35,24 @@ function ReportedMessage({ reportId, hidden }: { reportId: string; hidden: boole
   );
 }
 
+/** The reported portfolio piece or media item: its name, and the way to it when a link can open it. */
+function ReportedItem({ reportId, kind }: { reportId: string; kind: ReportRow['kind'] }) {
+  const item = useLoad(`item:${reportId}`, () => readReportedItem(reportId));
+  if (item.error) return <p role="alert" style={MUTED}>Could not read it; it may be gone.</p>;
+  if (!item.data) return item.loading ? <p style={MUTED}>Loading it…</p> : null;
+  const { title, detail, share_token, external_url } = item.data;
+  const link = { color: 'var(--accent)' };
+  return (
+    <p style={{ ...MUTED, overflowWrap: 'anywhere' }}>
+      “{title || 'Untitled'}” ({detail}).{' '}
+      {share_token ? <Link href={`/p/${share_token}`} style={link}>Open the piece</Link>
+        : external_url && /^https?:\/\//i.test(external_url) ? <a href={external_url} target="_blank" rel="noopener noreferrer" style={link}>Open its link</a>
+        : kind === 'portfolio' ? 'It is private now, so only its owner can see it.'
+        : 'An uploaded file inside a project: it has no link an admin can open.'}
+    </p>
+  );
+}
+
 /** One report: what it is, the state of the thing and its author, and what an admin can do about it. */
 function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; adminId: string | undefined; onChanged: () => void }) {
   const { toast } = useToast();
@@ -44,7 +63,7 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
   const t = target.data;
   const href = targetHref(r.kind, r.target_id);
   const open = r.status === 'open';
-  const thing = r.kind === 'profile' ? 'public page' : r.kind;
+  const thing = r.kind === 'profile' ? 'public page' : KIND_NOUN[r.kind];
 
   const run = async (work: () => Promise<string | null>, done: string, failed: string) => {
     setBusy(true);
@@ -96,7 +115,7 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
   return (
     <li style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline', fontSize: 13, color: 'var(--fg-muted)' }}>
-        <strong style={{ color: 'var(--fg)', textTransform: 'capitalize' }}>{r.kind}</strong>
+        <strong style={{ color: 'var(--fg)', textTransform: 'capitalize' }}>{KIND_NOUN[r.kind]}</strong>
         <span>reported by {r.reporter?.username ?? 'someone'}</span>
         <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString()}</time>
         {href ? <Link href={href} style={{ color: 'var(--accent)' }}>Look at it</Link> : null}
@@ -104,21 +123,22 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
       </div>
       <p style={{ margin: 0, fontSize: 15, overflowWrap: 'anywhere' }}>{r.reason}</p>
       {r.kind === 'message' && <ReportedMessage reportId={r.id} hidden={t?.hidden ?? false} />}
+      {(r.kind === 'portfolio' || r.kind === 'media') && <ReportedItem reportId={r.id} kind={r.kind} />}
       {t && (
         <p style={MUTED}>
-          By {t.author_name}{t.suspended ? ` (suspended${t.suspended_reason ? `: ${t.suspended_reason}` : ''})` : ''}. {t.hidden ? `The ${thing} is hidden.` : `The ${thing} is visible.`}
+          By {t.author_name}{t.suspended ? ` (suspended${t.suspended_reason ? `: ${t.suspended_reason}` : ''})` : ''}. {!canHide(r.kind) ? null : t.hidden ? `The ${thing} is hidden.` : `The ${thing} is visible.`}
         </p>
       )}
       {target.error ? <p role="alert" style={MUTED}>Could not read its state; it may be gone.</p> : null}
       {open && (
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>
-          Reason (needed to hide or suspend; kept in the audit log, and a hidden job shows it to its poster)
+          Reason ({canHide(r.kind) ? 'needed to hide or suspend' : 'needed to suspend'}; kept in the audit log, and a hidden job shows it to its poster)
           <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} disabled={busy}
             style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: 'transparent', color: 'var(--fg)', fontSize: 14 }} />
         </label>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {open && !t?.hidden && <Button variant="danger" disabled={busy} onClick={() => void hide()}>{r.kind === 'profile' ? 'Take the page down' : `Hide the ${r.kind}`}</Button>}
+        {open && canHide(r.kind) && !t?.hidden && <Button variant="danger" disabled={busy} onClick={() => void hide()}>{r.kind === 'profile' ? 'Take the page down' : `Hide the ${r.kind}`}</Button>}
         {open && !t?.suspended && <Button variant="danger" disabled={busy || !t} onClick={() => void suspend()}>Suspend the author</Button>}
         {open && r.kind === 'job' && <Button variant="ghost" disabled={busy} onClick={() => void closeJob()}>Close the job</Button>}
         {open && <Button variant="ghost" disabled={busy} onClick={() => void markResolved()}>Mark resolved</Button>}
@@ -155,7 +175,7 @@ export default function AdminReportsPage() {
         ) : reports.loading && !reports.data ? (
           <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>
         ) : rows.length === 0 ? (
-          <p style={{ color: 'var(--fg-muted)' }}>{tab === 'open' ? 'Nothing waiting. When someone flags a message, a job or a profile it shows here.' : `Nothing ${tab} yet.`}</p>
+          <p style={{ color: 'var(--fg-muted)' }}>{tab === 'open' ? 'Nothing waiting. When someone flags a message, a job, a profile, a portfolio piece or a media item it shows here.' : `Nothing ${tab} yet.`}</p>
         ) : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {rows.map((r) => <ReportCard key={r.id} report={r} adminId={user?.id} onChanged={reports.reload} />)}
