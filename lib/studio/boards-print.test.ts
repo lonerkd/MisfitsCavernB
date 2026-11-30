@@ -49,3 +49,18 @@ describe('pins on a printed board and in the slideshow', () => {
     expect(slide.pins).toEqual([{ n: 1, text: 'look' }]);
   });
 });
+
+describe('where a pin prints', () => {
+  const html = boardPrintHtml({ name: 'B' }, [item({ id: 'a', media_id: 'm' })], { titleOf: () => 'A still', srcOf: () => 'https://x.test/a.png', pinsOf: () => [{ n: 1, x: 90, y: 95, text: 'here' }] });
+  it('lays the card out as the board does: a 4:3 cover crop over a one-line caption', () => {
+    expect(html).toContain('.pic{width:100%;aspect-ratio:4/3;overflow:hidden');
+    expect(html).toContain('object-fit:cover');
+    expect(html).toContain('.card{position:absolute');
+    expect(html).toContain('padding:3px;box-sizing:border-box;line-height:1.5');
+    expect(html).toContain('white-space:nowrap');
+  });
+  it('places the mark against the whole card, after the caption, not inside the picture', () => {
+    expect(html).toContain('<div class="cap">A still</div><span class="pin" style="left:90%;top:95%">1.1</span></div>');
+    expect(html).not.toContain('.pic{position:relative}');
+  });
+});
