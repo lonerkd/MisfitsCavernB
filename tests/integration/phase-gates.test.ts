@@ -102,7 +102,7 @@ describe('archive-all with exceptions', () => {
 });
 
 describe('an archived item is never public', () => {
-  it('archiving, republishing and inserting archived all end unshared; only shapers can archive on insert', async () => {
+  it('archiving, republishing and inserting archived all end unshared; only curators can archive on insert', async () => {
     const id = await item('shared-one', { shared: true });
     await admin().from('media').update({ lifecycle: 'archived' }).eq('id', id);
     expect(await lifecycle(id)).toEqual({ lifecycle: 'archived', shared: false });
@@ -111,20 +111,21 @@ describe('an archived item is never public', () => {
     expect(await lifecycle(id)).toEqual({ lifecycle: 'archived', shared: false });
     const born = await item('born-archived', { lifecycle: 'archived', shared: true });
     expect(await lifecycle(born)).toEqual({ lifecycle: 'archived', shared: false });
-    // A viewer can add ordinary items but not archived ones.
+    // A viewer adds nothing to the library (media.write edits), archived or not.
     await admin().from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
-    expect((await cast.jordan.client.from('media').insert({ project_id: projectId, kind: 'link', title: 'v1', external_url: 'https://example.com/v1', created_by: cast.jordan.id })).error).toBeNull();
+    expect((await cast.jordan.client.from('media').insert({ project_id: projectId, kind: 'link', title: 'v1', external_url: 'https://example.com/v1', created_by: cast.jordan.id })).error).not.toBeNull();
     expect((await cast.jordan.client.from('media').insert({ project_id: projectId, kind: 'link', title: 'v2', external_url: 'https://example.com/v2', lifecycle: 'archived', created_by: cast.jordan.id })).error).not.toBeNull();
     await admin().from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
   });
 });
 
 describe('restoring and the library', () => {
-  it('someone who shapes the project can restore; a viewer and an outsider cannot archive or restore', async () => {
+  it('a curator (a production designer) can restore; a viewer and an outsider cannot archive or restore', async () => {
     expect((await cast.jordan.client.from('media').update({ lifecycle: 'working' }).eq('id', shelve)).error).toBeNull();
     expect((await lifecycle(shelve)).lifecycle).toBe('working');
     await admin().from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
-    expect((await cast.jordan.client.from('media').update({ lifecycle: 'archived' }).eq('id', shelve)).error).not.toBeNull();
+    await cast.jordan.client.from('media').update({ lifecycle: 'archived' }).eq('id', shelve); // a viewer's write finds no row it may change
+    expect((await lifecycle(shelve)).lifecycle).toBe('working');
     await cast.riley.client.from('media').update({ lifecycle: 'archived' }).eq('id', shelve); // no row visible: nothing changes
     expect((await lifecycle(shelve)).lifecycle).toBe('working');
     // A viewer can still rename an item (the guard only watches the lifecycle).

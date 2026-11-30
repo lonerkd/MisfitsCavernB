@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { addCraft, createCrewedProject } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 
 // A mood board's share link: anyone holding the exact link reads that one board and the images on it, nothing else.
@@ -18,6 +18,7 @@ let secretNote: string;
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Board links'));
+  await addCraft(projectId, cast.jordan.id, 'Story editor'); // share.publish
   const sam = createStudioApi(cast.sam.client);
   const boardMediaId = randomUUID();
   const otherMediaId = randomUUID();
@@ -47,7 +48,7 @@ afterAll(async () => {
 const anonApi = () => createStudioApi(anonClient());
 
 describe('the link', () => {
-  it('only people who shape the project can make, see or close it', async () => {
+  it('only people who publish share links can make, see or close it', async () => {
     const sam = createStudioApi(cast.sam.client);
     const jordan = createStudioApi(cast.jordan.client);
     const riley = createStudioApi(cast.riley.client);
@@ -57,7 +58,7 @@ describe('the link', () => {
     expect(share.token.length).toBeGreaterThanOrEqual(32);
     expect(await riley.getBoardShare(boardId)).toBeNull();
     await riley.closeBoardShare(boardId); // no row visible to them: it deletes nothing
-    // Crew who shape the project (a contributor, as for a script's link) see the same link.
+    // Crew who publish share links (here a story editor, as for a script's link) see the same link.
     expect((await jordan.getBoardShare(boardId))?.token).toBe(share.token);
     expect((await sam.getBoardShare(boardId))?.token).toBe(share.token);
   });

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, adminClient, anonClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { addCraft, createCrewedProject } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 
 // Board-level permissions, annotation pins and the expiring share link.
@@ -19,6 +19,8 @@ const setCrewRole = async (role: 'contributor' | 'viewer') => {
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Board access'));
+  // Jordan curates the library (a production designer) and also publishes links (a story editor's right).
+  await addCraft(projectId, cast.jordan.id, 'Story editor');
   const sam = createStudioApi(cast.sam.client);
   boardId = (await sam.createMoodBoard(projectId, cast.sam.id, 'Look', 'free')).board.id;
   const note = await sam.addBoardNote({ id: boardId, project_id: projectId }, cast.sam.id, 'A card to pin', []);
@@ -156,7 +158,7 @@ describe('an expiring share link', () => {
     await sam.closeBoardShare(boardId);
   });
 
-  it('only people who shape the project set it; a viewer and an outsider cannot, and no other column of the row can change', async () => {
+  it('only people who publish share links set it; a viewer and an outsider cannot, and no other column of the row can change', async () => {
     const sam = createStudioApi(cast.sam.client);
     const share = await sam.shareBoard({ id: boardId, project_id: projectId }, cast.sam.id);
     await expect(createStudioApi(cast.riley.client).setBoardShareExpiry(boardId, new Date(Date.now() + day).toISOString())).rejects.toThrow();
