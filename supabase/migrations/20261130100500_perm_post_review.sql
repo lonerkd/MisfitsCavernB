@@ -4,7 +4,7 @@
 --   post_items        post.write; removing a step of the finishing path stays the owner's (decision, BACKLOG 3.52)
 --   post_notes        a note on a cut: your own with project.comment; resolving or removing someone's: post.write
 --   transcript_lines  post.write
---   item_versions     review.request; confirming a client's decision also needs review.approve
+--   item_versions     review.request; confirming a client's decision needs review.approve (which alone may do only that)
 --   review_links      review.request (read included: a link is a key outsiders use)
 --   review_comments   your own, with project.comment, on a sent version you can see
 --   deliverables      review.request
@@ -66,7 +66,12 @@ begin
     raise exception 'This cut is locked. Unlock it first.' using errcode = '42501';
   end if;
 
-  if new.locked_at is not null then
+  -- Approving a cut is not editing it: anything but the lock needs post.write (the policy lets review.approve holders update).
+  if (new.title, new.url, new.media_id, new.project_id, new.created_by) is distinct from (old.title, old.url, old.media_id, old.project_id, old.created_by) then
+    perform internal.require_capability(old.project_id, 'post.write');
+  end if;
+
+  if new.locked_at is distinct from old.locked_at and new.locked_at is not null then
     perform internal.require_capability(old.project_id, 'review.approve');
     new.locked_at := now();
     new.locked_by := (select auth.uid());
@@ -111,8 +116,10 @@ SELECT pg_temp.drop_policies('item_versions');
 CREATE POLICY "item_versions read" ON public.item_versions FOR SELECT TO authenticated USING (internal.can_access_project(project_id));
 CREATE POLICY "item_versions add" ON public.item_versions FOR INSERT TO authenticated
   WITH CHECK (created_by = (SELECT auth.uid()) AND internal.has_capability(project_id, 'review.request'));
+-- review.request sends and confirms; review.approve alone may only confirm the client's decision (the guard keeps it to that).
 CREATE POLICY "item_versions change" ON public.item_versions FOR UPDATE TO authenticated
-  USING (internal.has_capability(project_id, 'review.request')) WITH CHECK (internal.has_capability(project_id, 'review.request'));
+  USING (internal.has_capability(project_id, 'review.request') OR internal.has_capability(project_id, 'review.approve'))
+  WITH CHECK (internal.has_capability(project_id, 'review.request') OR internal.has_capability(project_id, 'review.approve'));
 CREATE POLICY "item_versions remove" ON public.item_versions FOR DELETE TO authenticated
   USING (internal.has_capability(project_id, 'review.request') AND status = 'draft');
 
@@ -127,6 +134,12 @@ begin
      or new.script_id is distinct from old.script_id or new.project_id is distinct from old.project_id
      or new.created_by is distinct from old.created_by or new.created_at is distinct from old.created_at then
     raise exception 'A version cannot be rewritten' using errcode = '23514';
+  end if;
+  -- Someone who only approves (review.approve without review.request) confirms the client's decision and touches nothing else.
+  if (select auth.uid()) is not null and not internal.has_capability(new.project_id, 'review.request')
+     and (new.label, new.status, new.sent_at, new.guest_decision, new.guest_decided_at, new.guest_name)
+         is distinct from (old.label, old.status, old.sent_at, old.guest_decision, old.guest_decided_at, old.guest_name) then
+    raise exception 'That needs “Send work for review”' using errcode = '42501', hint = 'capability:review.request';
   end if;
   if new.status is distinct from old.status then
     if not (old.status = 'draft' and new.status = 'sent') then

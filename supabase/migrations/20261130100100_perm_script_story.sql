@@ -196,3 +196,27 @@ CREATE POLICY "realtime: topic writers"
 DROP FUNCTION pg_temp.drop_policies(text);
 DROP FUNCTION pg_temp.project_table(text, text);
 DROP FUNCTION pg_temp.script_table(text);
+
+-- A project script stays the project's: nobody moves it out (into their own scripts or another project), and nobody changes who
+-- wrote it. A personal script may still be brought into a project (the policy asks script.write there).
+CREATE FUNCTION internal.scripts_keep_home()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if (select auth.uid()) is null then
+    return new;
+  end if;
+  if new.created_by is distinct from old.created_by then
+    raise exception 'A script keeps its author' using errcode = '42501';
+  end if;
+  if old.project_id is not null and new.project_id is distinct from old.project_id then
+    raise exception 'A project''s script stays in the project' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$;
+REVOKE ALL ON FUNCTION internal.scripts_keep_home() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER scripts_keep_home BEFORE UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.scripts_keep_home();

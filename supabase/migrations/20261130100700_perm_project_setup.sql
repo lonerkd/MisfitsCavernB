@@ -48,8 +48,12 @@ declare
   v_settings jsonb;
   v_key text;
 begin
-  if jsonb_typeof(p_patch) is distinct from 'object' then
-    raise exception 'A settings patch is an object' using errcode = '22023';
+  -- Who may touch this project at all comes first, unconditionally: the per-key checks below run only for keys that exist.
+  if not internal.can_access_project(p_project_id) then
+    raise exception 'Project not found' using errcode = 'P0002';
+  end if;
+  if jsonb_typeof(p_patch) is distinct from 'object' or p_patch = '{}'::jsonb then
+    raise exception 'A settings patch is an object with at least one key' using errcode = '22023';
   end if;
   for v_key in select jsonb_object_keys(p_patch) loop
     perform internal.require_capability(p_project_id,
@@ -80,9 +84,9 @@ begin
   if (select auth.uid()) is null or internal.is_project_creator(old.id) then
     return new;
   end if;
-  if (new.creator_id, new.visibility, new.share_token, new.archived_at, new.is_sample, new.case_study_ok, new.budget_approved_at)
+  if (new.creator_id, new.visibility, new.share_token, new.archived_at, new.is_sample, new.case_study_ok, new.budget_approved_at, new.created_at)
      is distinct from
-     (old.creator_id, old.visibility, old.share_token, old.archived_at, old.is_sample, old.case_study_ok, old.budget_approved_at) then
+     (old.creator_id, old.visibility, old.share_token, old.archived_at, old.is_sample, old.case_study_ok, old.budget_approved_at, old.created_at) then
     raise exception 'Only the project owner can change this' using errcode = '42501';
   end if;
   if new.festival_submissions is distinct from old.festival_submissions then
@@ -219,6 +223,8 @@ begin
 
   -- One gate at a time per project: the second reads the first's result.
   select status into from_status from public.projects where id = p_project for update;
+  -- Archiving here is the gate's decision (project.setup, checked above), not a curator's: the lifecycle guard lets it through.
+  perform set_config('mc.phase_gate', 'on', true);
 
   if p_default = 'archive' then
     update public.media set lifecycle = 'archived'
@@ -228,6 +234,7 @@ begin
      where project_id = p_project and lifecycle = 'working' and id = any (ids);
   end if;
   get diagnostics archived_n = row_count;
+  perform set_config('mc.phase_gate', 'off', true);
   select count(*) into carried_n from public.media where project_id = p_project and lifecycle = 'working';
 
   update public.projects set status = p_to where id = p_project;

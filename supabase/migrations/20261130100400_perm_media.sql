@@ -4,7 +4,9 @@
 --                                        share.publish (was owner-only, by accident of the first author)
 --   mood_boards and their cards, pins    see: members (a private board: its creator and curators); edit: an open board with
 --                                        media.write, a locked or private one by its creator (with media.write) or a curator
---   mood_board_shares                    share.publish
+--   mood_board_shares                    share.publish, and seeing (read) or editing (write) the board itself
+--   a card or pin on a board shared by a live link     share.publish too: adding to it is publishing
+--   mood_boards                          maker and project are fixed; only the maker or a curator changes access
 --   project_audio_references             personal: yours; on a project: media.write to add tags or change, media.curate to
 --                                        remove someone else's
 --   sfx_assets                           yours; adding one to a project needs media.write
@@ -66,17 +68,55 @@ CREATE POLICY "mood_boards change" ON public.mood_boards FOR UPDATE TO authentic
               OR (internal.has_capability(project_id, 'media.write') AND (access = 'open' OR created_by = (SELECT auth.uid()))));
 CREATE POLICY "mood_boards remove" ON public.mood_boards FOR DELETE TO authenticated USING (internal.can_edit_board(id));
 
+-- A board keeps its maker and project; only its maker or a curator changes who may see and edit it. (The policy above lets
+-- anyone with media.write edit an open board; without this they could make it theirs, or lock it.)
+CREATE FUNCTION internal.mood_boards_keep_owner()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if (select auth.uid()) is null then
+    return new;
+  end if;
+  if new.created_by is distinct from old.created_by or new.project_id is distinct from old.project_id then
+    raise exception 'A board keeps its maker and its project' using errcode = '42501';
+  end if;
+  if new.access is distinct from old.access and old.created_by is distinct from (select auth.uid()) then
+    perform internal.require_capability(old.project_id, 'media.curate');
+  end if;
+  return new;
+end;
+$function$;
+REVOKE ALL ON FUNCTION internal.mood_boards_keep_owner() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER mood_boards_keep_owner BEFORE UPDATE ON public.mood_boards FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_keep_owner();
+
+-- Is the board open to outsiders by a live link? Then adding to it is publishing.
+CREATE FUNCTION internal.board_is_shared(bid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (select 1 from public.mood_board_shares s where s.board_id = bid and (s.expires_at is null or s.expires_at > now()));
+$function$;
+REVOKE ALL ON FUNCTION internal.board_is_shared(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION internal.board_is_shared(uuid) TO authenticated, service_role;
+
 SELECT pg_temp.drop_policies('mood_board_items');
 CREATE POLICY "mood_board_items read" ON public.mood_board_items FOR SELECT TO authenticated
   USING (internal.can_see_board(board_id)
          AND EXISTS (SELECT 1 FROM public.mood_boards b WHERE b.id = mood_board_items.board_id AND b.project_id = mood_board_items.project_id));
 CREATE POLICY "mood_board_items add" ON public.mood_board_items FOR INSERT TO authenticated
   WITH CHECK (created_by = (SELECT auth.uid()) AND internal.can_edit_board(board_id)
-              AND EXISTS (SELECT 1 FROM public.mood_boards b WHERE b.id = mood_board_items.board_id AND b.project_id = mood_board_items.project_id));
+              AND EXISTS (SELECT 1 FROM public.mood_boards b WHERE b.id = mood_board_items.board_id AND b.project_id = mood_board_items.project_id)
+              AND (NOT internal.board_is_shared(board_id) OR internal.has_capability(project_id, 'share.publish')));
 CREATE POLICY "mood_board_items change" ON public.mood_board_items FOR UPDATE TO authenticated
   USING (internal.can_edit_board(board_id))
   WITH CHECK (internal.can_edit_board(board_id)
-              AND EXISTS (SELECT 1 FROM public.mood_boards b WHERE b.id = mood_board_items.board_id AND b.project_id = mood_board_items.project_id));
+              AND EXISTS (SELECT 1 FROM public.mood_boards b WHERE b.id = mood_board_items.board_id AND b.project_id = mood_board_items.project_id)
+              AND (NOT internal.board_is_shared(board_id) OR internal.has_capability(project_id, 'share.publish')));
 CREATE POLICY "mood_board_items remove" ON public.mood_board_items FOR DELETE TO authenticated USING (internal.can_edit_board(board_id));
 
 SELECT pg_temp.drop_policies('mood_board_pins');
@@ -86,25 +126,32 @@ CREATE POLICY "mood_board_pins read" ON public.mood_board_pins FOR SELECT TO aut
 CREATE POLICY "mood_board_pins add" ON public.mood_board_pins FOR INSERT TO authenticated
   WITH CHECK (created_by = (SELECT auth.uid())
               AND EXISTS (SELECT 1 FROM public.mood_board_items i
-                           WHERE i.id = mood_board_pins.item_id AND i.project_id = mood_board_pins.project_id AND internal.can_edit_board(i.board_id)));
+                           WHERE i.id = mood_board_pins.item_id AND i.project_id = mood_board_pins.project_id AND internal.can_edit_board(i.board_id))
+              AND (NOT EXISTS (SELECT 1 FROM public.mood_board_items i WHERE i.id = mood_board_pins.item_id AND internal.board_is_shared(i.board_id))
+                   OR internal.has_capability(project_id, 'share.publish')));
 CREATE POLICY "mood_board_pins change" ON public.mood_board_pins FOR UPDATE TO authenticated
   USING (EXISTS (SELECT 1 FROM public.mood_board_items i
                   WHERE i.id = mood_board_pins.item_id AND i.project_id = mood_board_pins.project_id AND internal.can_edit_board(i.board_id)))
   WITH CHECK (EXISTS (SELECT 1 FROM public.mood_board_items i
-                       WHERE i.id = mood_board_pins.item_id AND i.project_id = mood_board_pins.project_id AND internal.can_edit_board(i.board_id)));
+                       WHERE i.id = mood_board_pins.item_id AND i.project_id = mood_board_pins.project_id AND internal.can_edit_board(i.board_id))
+              AND (NOT EXISTS (SELECT 1 FROM public.mood_board_items i WHERE i.id = mood_board_pins.item_id AND internal.board_is_shared(i.board_id))
+                   OR internal.has_capability(project_id, 'share.publish')));
 CREATE POLICY "mood_board_pins remove" ON public.mood_board_pins FOR DELETE TO authenticated
   USING (EXISTS (SELECT 1 FROM public.mood_board_items i
                   WHERE i.id = mood_board_pins.item_id AND i.project_id = mood_board_pins.project_id AND internal.can_edit_board(i.board_id)));
 
 SELECT pg_temp.drop_policies('mood_board_shares');
+-- A link is a key to one board: publishing it needs share.publish AND that board (seeing it to read its link, editing it to make,
+-- change or close one), so a publisher cannot reach a private board they are not allowed to see.
 CREATE POLICY "mood_board_shares read" ON public.mood_board_shares FOR SELECT TO authenticated
-  USING (internal.has_capability(project_id, 'share.publish'));
+  USING (internal.has_capability(project_id, 'share.publish') AND internal.can_see_board(board_id));
 CREATE POLICY "mood_board_shares add" ON public.mood_board_shares FOR INSERT TO authenticated
-  WITH CHECK (internal.has_capability(project_id, 'share.publish') AND created_by = (SELECT auth.uid()));
+  WITH CHECK (internal.has_capability(project_id, 'share.publish') AND internal.can_edit_board(board_id) AND created_by = (SELECT auth.uid()));
 CREATE POLICY "mood_board_shares change" ON public.mood_board_shares FOR UPDATE TO authenticated
-  USING (internal.has_capability(project_id, 'share.publish')) WITH CHECK (internal.has_capability(project_id, 'share.publish'));
+  USING (internal.has_capability(project_id, 'share.publish') AND internal.can_edit_board(board_id))
+  WITH CHECK (internal.has_capability(project_id, 'share.publish') AND internal.can_edit_board(board_id));
 CREATE POLICY "mood_board_shares remove" ON public.mood_board_shares FOR DELETE TO authenticated
-  USING (internal.has_capability(project_id, 'share.publish'));
+  USING (internal.has_capability(project_id, 'share.publish') AND internal.can_edit_board(board_id));
 
 -- ── The library ────────────────────────────────────────────────────────────────────────────────────────────────────────
 SELECT pg_temp.drop_policies('media');
@@ -150,7 +197,9 @@ CREATE OR REPLACE FUNCTION internal.media_lifecycle_guard()
 AS $function$
 begin
   if ((tg_op = 'INSERT' and new.lifecycle <> 'working') or (tg_op = 'UPDATE' and new.lifecycle is distinct from old.lifecycle))
-     and (select auth.uid()) is not null then
+     and (select auth.uid()) is not null
+     and current_setting('mc.phase_gate', true) is distinct from 'on' then
+    -- (advance_phase sets mc.phase_gate after checking project.setup: the gate archives, not the person.)
     perform internal.require_capability(new.project_id, 'media.curate');
   end if;
   if new.lifecycle = 'archived' then
