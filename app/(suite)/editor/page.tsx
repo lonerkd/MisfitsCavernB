@@ -53,6 +53,8 @@ import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
 import { SoundPanel } from '@/components/editor/SoundPanel';
 import { StoryInterview } from '@/components/story/StoryInterview';
+import { StoryFirstRun } from '@/components/story/StoryFirstRun';
+import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
 import { SceneMusic } from '@/components/editor/SceneMusic';
 import { isTableReadSupported } from '@/lib/scriptos/tableRead';
@@ -281,6 +283,7 @@ export default function EditorPage() {
 
   const [sessionStartWords, setSessionStartWords] = useState(0);
   const [showStoryInterview, setShowStoryInterview] = useState(false);
+  const storyChoice = useStoryChoice(currentScript?.project_id ?? null);
   const [showGoToScene, setShowGoToScene] = useState(false);
   const [goToSceneNum, setGoToSceneNum] = useState('');
   const [showCompare, setShowCompare] = useState(false);
@@ -1128,6 +1131,15 @@ export default function EditorPage() {
             </button>
           )}
 
+          {activeView === 'write' && !focusMode && !(isMobile && phone.typing) && !!activeProject && activeProject.id === currentScript?.project_id && (
+            <StoryFirstRun
+              projectId={activeProject.id} projectType={activeProject.project_type ?? activeProject.type}
+              isOwner={!!sessionUser?.id && activeProject.creator_id === sessionUser.id}
+              scriptText={content} interviewLoaded={storyChoice.loaded} answered={storyChoice.answered}
+              onStart={() => setShowStoryInterview(true)}
+            />
+          )}
+
                     {activeView === 'write' && <WriteView ctx={editorCtx} />}
 
                     {/* The beat timeline hugs the screen's left edge — only when the story map isn't open there already. */}
@@ -1150,6 +1162,7 @@ export default function EditorPage() {
               scenesList={scenesList} lines={lines} sceneColors={sceneIndex.colors} sceneNotes={sceneIndex.notes}
               jumpToScene={jumpToScene} tagScene={sceneIndex.tag}
               onStoryInterview={() => setShowStoryInterview(true)}
+              story={storyChoice} onApplyStructure={applySkeleton}
             />
           )}
 
@@ -1215,7 +1228,7 @@ export default function EditorPage() {
           {showStoryInterview && (
             <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowStoryInterview(false)}>
               <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 20, padding: 32, width: 640, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                <StoryInterview projectId={currentScript?.project_id ?? ''} onApply={applySkeleton} />
+                <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} />
               </div>
             </div>
           )}

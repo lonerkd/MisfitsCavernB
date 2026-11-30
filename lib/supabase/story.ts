@@ -8,7 +8,14 @@ export async function getInterview(projectId: string): Promise<{ structureId: st
   return { structureId: data.structure_id ?? 'none', answers: (data.answers ?? {}) as Partial<InterviewAnswers> };
 }
 
-export async function saveInterview(projectId: string, structureId: string, answers: Partial<InterviewAnswers>) {
-  const { error } = await supabase.from('story_interviews').upsert({ project_id: projectId, structure_id: structureId, answers, updated_at: new Date().toISOString() });
+/** Save the answers. The structure is written only when given: it is the project's one choice, saved by saveStructure. */
+export async function saveInterview(projectId: string, answers: Partial<InterviewAnswers>, structureId?: string) {
+  const { error } = await supabase.from('story_interviews').upsert({ project_id: projectId, ...(structureId ? { structure_id: structureId } : {}), answers, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+/** Save the project's structure choice, leaving the answers as they are. */
+export async function saveStructure(projectId: string, structureId: string) {
+  const { error } = await supabase.from('story_interviews').upsert({ project_id: projectId, structure_id: structureId, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
 }
