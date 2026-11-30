@@ -49,6 +49,9 @@ export interface SceneDiff {
   /** One-based scene numbers in each version (null where the scene is not in it). */
   from: number | null;
   to: number | null;
+  /** The page the scene starts on in each version (estimated, as the editor counts pages); null where it is not in it. */
+  pageBefore: number | null;
+  pageAfter: number | null;
   /** The part before the first heading (title page, FADE IN:). */
   preamble: boolean;
   rows: CompareRow[];
@@ -366,7 +369,7 @@ export function compareScripts(before: string, after: string): Comparison {
   const scenes: SceneDiff[] = [];
   const mkScene = (id: string, a: Seg | null, b: Seg | null, ai: number | null, bi: number | null, preamble = false): SceneDiff => ({
     id, heading: (b ?? a)!.heading, headingBefore: a?.heading ?? '', status: 'same', moved: false,
-    from: ai === null ? null : ai + 1, to: bi === null ? null : bi + 1, preamble, rows: diffScene(a, b), counts: { added: 0, removed: 0, changed: 0 },
+    from: ai === null ? null : ai + 1, to: bi === null ? null : bi + 1, pageBefore: null, pageAfter: null, preamble, rows: diffScene(a, b), counts: { added: 0, removed: 0, changed: 0 },
   });
 
   if (A.preamble.lines.length || B.preamble.lines.length) scenes.push(mkScene('preamble', A.preamble, B.preamble, null, null, true));
@@ -408,6 +411,8 @@ export function compareScripts(before: string, after: string): Comparison {
   const touched = new Set<number>();
 
   for (const s of scenes) {
+    if (s.from !== null) s.pageBefore = pageOf(runsA, A.scenes[s.from - 1].lines[0].at);
+    if (s.to !== null) s.pageAfter = pageOf(runsB, B.scenes[s.to - 1].lines[0].at);
     s.counts = countIn(s.rows);
     const edited = s.counts.added + s.counts.removed + s.counts.changed > 0;
     if (s.from === null && !s.preamble) s.status = 'added';
@@ -435,6 +440,15 @@ export function compareScripts(before: string, after: string): Comparison {
 
   const identical = scenes.every((s) => s.status === 'same' && !s.rows.some((r) => r.renamed)) && !renames.length && !touched.size;
   return { scenes, renames, stats, identical };
+}
+
+/** "p. 3", or "p. 3 → 4" when the scene now starts on another page; '' for the part before the first scene. */
+export function pageNote(s: Pick<SceneDiff, 'pageBefore' | 'pageAfter'>): string {
+  const a = s.pageBefore;
+  const b = s.pageAfter;
+  if (a !== null && b !== null && a !== b) return `p. ${a} → ${b}`;
+  const only = b ?? a;
+  return only === null ? '' : `p. ${only}`;
 }
 
 // ── filters, change list, collapsing ───────────────────────────────────────

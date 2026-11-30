@@ -1201,6 +1201,7 @@ export default function EditorPage() {
           onClose={() => setShowCompare(false)}
           revisions={revisions}
           draft={content}
+          others={scripts.filter((s) => s.id !== currentScript?.id && s.project_id === currentScript?.project_id)}
           loading={!!currentScript && revisionsFor !== currentScript.id}
           projectTitle={activeProject?.title ?? 'Project'}
           scriptTitle={currentScript?.title ?? 'Script'}

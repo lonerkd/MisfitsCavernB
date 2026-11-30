@@ -122,8 +122,8 @@ export function BoardsPanel() {
   const changeQuery = (v: string) => { setQuery(v); setCurrent(-1); };
   const slides = useMemo(() => toSlides(boardItems.map((i) => {
     const m = i.media_id ? mediaById.get(i.media_id) : undefined;
-    return { id: i.id, x: i.x, y: i.y, note: i.note, media: m ? { kind: m.kind, title: m.title, notes: m.notes, external_url: m.external_url } : null, src: srcOf(i) };
-  })), [boardItems, mediaById, srcOf]);
+    return { id: i.id, x: i.x, y: i.y, note: i.note, media: m ? { kind: m.kind, title: m.title, notes: m.notes, external_url: m.external_url } : null, src: srcOf(i), pins: pinsByItem.get(i.id) };
+  })), [boardItems, mediaById, srcOf, pinsByItem]);
 
   // The link belongs to people who shape the project: it is read only when the panel is opened.
   const shareBoardId = canShape && shareOpen ? active?.id ?? null : null;
@@ -310,7 +310,8 @@ export function BoardsPanel() {
 
   const print = () => {
     if (!active) return;
-    if (!printHtmlString(boardPrintHtml(active, boardItems, { titleOf: (i) => (i.media_id ? mediaById.get(i.media_id)?.title : '') || 'Untitled', srcOf, palette: colours }))) toast('Could not open the print dialog.', 'error');
+    if (pins.status === 'error') toast('The pins could not be loaded, so this print has none.', 'info');
+    if (!printHtmlString(boardPrintHtml(active, boardItems, { titleOf: (i) => (i.media_id ? mediaById.get(i.media_id)?.title : '') || 'Untitled', srcOf, palette: colours, pinsOf: (i) => pinsByItem.get(i.id) ?? [] }))) toast('Could not open the print dialog.', 'error');
   };
 
   const selected = boardItems.find((i) => i.id === selectedId) ?? null;

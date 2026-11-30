@@ -332,10 +332,10 @@ boards); a look-board per character (`character_media`); scene references
 **Built 2026-11-05 (slice 1):** boards as objects of their own (unlimited; types: free, character, location, tone, colour, each starting with note cards), library items and note cards arranged by drag or keyboard, resize, edit, colours read from the images, print / PDF, undo, live for the crew (Studio > Library > Mood boards; `20261105000000`).
 **Film search built 2026-11-05 (merged 2026-11-09):** Find references has a Films tab: look a film up by title, director or cinematographer (Wikidata, open data, no key), keep it in the library with its credits, and jump to stills of it (`lib/references/films.ts`, `/api/references/films`). Left: stills straight from the film (TMDB has them but its free tier is non-commercial: a licence is the owner's decision), search by description or look ("rainy neon streets": needs a semantic index), a film's palette, posters.
 **Board share link built 2026-11-17** (`/b/<token>`, migration `20261117000200`).
-**Built 2026-11-27 (migrations `20261127000500` expiry, `...000510` board access, `...000520` pins: apply to production then staging, then the drift check):** an expiring share link (never / 1 / 7 / 30 days, changeable; expired = unknown token, images stop too); a link preview image (`opengraph-image.tsx`); annotation pins (a note fixed to a spot on a card, numbered, live, on the shared page); board-level permissions (open / everyone sees and leads edit / only leads), enforced in row security. Persona tests `tests/integration/mood-board-access-pins.test.ts`, spec `e2e/board-pins-access.spec.ts`. **Left (small):** pins in the print/PDF and the slideshow; dragging a pin; per-person board grants (today three levels, not a list of people).
+**Built 2026-11-27 (migrations `20261127000500` expiry, `...000510` board access, `...000520` pins: apply to production then staging, then the drift check):** an expiring share link (never / 1 / 7 / 30 days, changeable; expired = unknown token, images stop too); a link preview image (`opengraph-image.tsx`); annotation pins (a note fixed to a spot on a card, numbered, live, on the shared page); board-level permissions (open / everyone sees and leads edit / only leads), enforced in row security. Persona tests `tests/integration/mood-board-access-pins.test.ts`, spec `e2e/board-pins-access.spec.ts`. **Built 2026-11-30:** pins print (marked on the card, listed under the board) and show under each slide, on the Studio and the shared page (look at both in a browser). **Left (small):** dragging a pin; per-person board grants (today three levels, not a list of people).
 **Search within a board and a slideshow built 2026-11-22** (no migration): a search field on a board (`/` jumps to it, Enter / Shift+Enter or the arrows step through the matches, Esc clears) finds a card by a note's text, an item's title, its notes (where a credit is kept), its tag, its source's host and its kind, highlights the matches and hides the rest (`lib/studio/board-search.ts`); **Slideshow** presents a board full screen in reading order, on the Studio's board and on the shared page (`components/boards/BoardSlideshow.tsx`, `lib/studio/board-slides.ts`; arrows and swipe, Space plays at 3 / 5 / 10 s, off by default). **To add**: Google Images import (licensing: prefer Openverse); AI mood suggestions and AI frame generation (an outside service: owner's call, 4.5 competitor note in the session log).
 
-**Left after the 2026-11-28 review of the pins, access and expiry work (each S):** (1) a pin's x/y is a percentage of the card box, which differs between the Studio (padded 4:3 crop with a caption row) and the shared page (natural aspect): render both with one shared pin-surface so a pin lands on the same part of the picture; (2) when a shaper makes a board private, a member who already has it open keeps editable controls until a reload (the Realtime update is not delivered once their RLS no longer sees the row): revalidate on a `mood_boards` event or drop a board that fails a re-fetch; (3) the expiry is computed from the browser's clock while the database enforces it with `now()`: send days and let the database add the interval; (4) a crew-only pin flag excluded from `get_shared_board` (pins are shown on the shared link today, and the pin mode now says so); (5) pins in print and the slideshow, and dragging a pin.
+**Left after the 2026-11-28 review of the pins, access and expiry work (each S):** (1) a pin's x/y is a percentage of the card box, which differs between the Studio (padded 4:3 crop with a caption row) and the shared page (natural aspect): render both with one shared pin-surface so a pin lands on the same part of the picture; (2) when a shaper makes a board private, a member who already has it open keeps editable controls until a reload (the Realtime update is not delivered once their RLS no longer sees the row): revalidate on a `mood_boards` event or drop a board that fails a re-fetch; (3) the expiry is computed from the browser's clock while the database enforces it with `now()`: send days and let the database add the interval; (4) a crew-only pin flag excluded from `get_shared_board` (pins are shown on the shared link today, and the pin mode now says so); (5) dragging a pin.
 
 ### 4.6 Budget and money
 **Built**: budget lines and actuals (project page, Studio › Money), vendors,
@@ -363,6 +363,8 @@ the places the editor jumped from (see `stepScene` / `resolveGoTo` /
 `stepHistory` in `lib/scriptos/`); **Alt + U / L** case the selection and
 **Alt + D** duplicate the line (`lib/scriptos/selection.ts`). **Version
 compare** (wishlist 4.12) is in too — see 4.12.
+**Built 2026-11-30:** command history and repeat: the search (Ctrl/⌘ K) opened with nothing typed leads with the last five
+commands run on this device, so Enter repeats the last one (look in a browser).
 **To add**: multi-cursor and block selection; macros; snippet expansion
 (stash → a typed trigger, needs a `script_stash.trigger` column);
 context-aware commands; percentages of a script (page / scene / character
@@ -379,7 +381,7 @@ speaks; each with a reason and a jump; dismissals device-local), who talks to
 whom (`lib/scriptos/relationships.ts`; list and SVG diagram in Studio ›
 Story), and the character bible as a PDF/CSV through the print kit. Spec
 `e2e/character-insights.spec.ts`. Details in `scriptos-engine.md`.
-**Slice 2 built 2026-11-28 (migrations `20261127000400`, `410`, `420`):** richer cards (`character_cards`: occupation, want, need, flaw, fear, voice), an arc timeline (`character_arcs`, reorderable beats with an optional scene reference), named relationships (`character_relationships`, one per pair whichever way written), comparing two characters, per-card warnings, and the new fields on the printed character bible. **To add (each S/M):** moving an arc beat as one write (it is two, a failure on the second leaves a tie the next move repairs); hide the edit controls from crew who cannot shape the project (a refused write toasts, but the buttons show); voice samples (with 4.14), wardrobe from the breakdown's wardrobe elements, relationship kinds per direction ("mentor of" / "student of" on one pair), arc beats linked to a scene id once scene ids are stable, the warnings in the editor's Stats panel, a shared (project) dismissal if co-writers should see one person's "on purpose", the phone-width pass.
+**Slice 2 built 2026-11-28 (migrations `20261127000400`, `410`, `420`):** richer cards (`character_cards`: occupation, want, need, flaw, fear, voice), an arc timeline (`character_arcs`, reorderable beats with an optional scene reference), named relationships (`character_relationships`, one per pair whichever way written), comparing two characters, per-card warnings, and the new fields on the printed character bible. **To add (each S/M):** moving an arc beat as one write (it is two, a failure on the second leaves a tie the next move repairs); (**built 2026-11-30:** crew who cannot shape the project see cards, arcs and relationships with no edit controls; the bio and look-board controls above them are unchanged); voice samples (with 4.14), wardrobe from the breakdown's wardrobe elements, relationship kinds per direction ("mentor of" / "student of" on one pair), arc beats linked to a scene id once scene ids are stable, the warnings in the editor's Stats panel, a shared (project) dismissal if co-writers should see one person's "on purpose", the phone-width pass.
 
 ### 4.9 Script formats, import and export
 **Built**: import PDF, FDX, Fountain, text; export PDF (title page,
@@ -388,7 +390,7 @@ colours (blue … cherry, `REVISION_COLORS`) with locked drafts; MORE/CONT'D
 on export; formats by project type.
 **FDX round-trip tests built 2026-11-21** (`lib/scriptos/fdx-roundtrip.test.ts`: 8 cases survive text -> FDX -> text with every line's type and text; the 4 losses it pinned are fixed (2026-11-21) and are now guards; **Real FDX elements built 2026-11-21** (`scriptToFdx` in `lib/scriptos/fdx-export.ts` (called by `export.ts`; it writes scene numbers and lengths since #734), `parseFdx` in `lib/scriptos/import.ts`, session note `2026-11-21-fdx-real-elements.md`): dual dialogue is a `<DualDialogue>` around both speakers (the importer restores the caret after the second name; a caret on its own line comes back as `NAME ^`, same meaning), centered text is an Action paragraph with `Alignment="Center"`, the title page is a real `<TitlePage>` with one paragraph per key (read back into `Title:`, `Credit:`, `Author:`... and for a Final Draft file without our labels: title, credit, author, then contact), sections and synopses are `General` paragraphs that keep their marker. **Not yet real, and why:** notes (`[[ ]]`), forced elements (`!`, `@`, `~`, `> transition`), page breaks and boneyard stay Fountain text in an Action or Transition paragraph, because I could not confirm what Final Draft reads (`<ScriptNote>` is the candidate); **the whole mapping is unverified in Final Draft itself** (open an exported file in Final Draft: do the dual columns, the centered line and the title page show?). **To add**: Movie Magic Screenwriter, Celtx
 and Highland import (skipped 2026-11-29: no sample file or specification in the
-repo; get real files first); RTF, ePub and HTML export; intercut, montage, series of
+repo; get real files first); ePub export (**RTF and a web page of a screenplay built 2026-11-30**; not yet opened in a word processor); intercut, montage, series of
 shots and flashback/dream formatting; subtitled lines in another language;
 A/B pages, locked pages with asterisks, manual scene numbers (the parser
 reads `12A` but `sync_script_scenes` stores the position in the integer
@@ -406,7 +408,8 @@ call sheets, readiness, printable sheets, push to budget. **Built 2026-11-22:** 
 from action lines (to accept — never tagged automatically)
 (a **one-liner built 2026-11-29**: stripboard, Print / PDF and CSV; left: look at
 it in a browser, phone width included);
-location and props reports; proper PDF breakdown reports; export to Movie
+(**element and location reports built 2026-11-30**: Studio › Production › Breakdown, Print / PDF and CSV;
+the element report follows the status filter and search, so props alone is a CSV filter or a search; look in a browser); export to Movie
 Magic Scheduling and Gorilla.
 
 ### 4.11 World building and locations
@@ -430,11 +433,10 @@ and a screen-reader announcement, and the change report through the print kit
 (Print / PDF and CSV). Logic: `lib/scriptos/compare.ts`; view:
 `components/editor/CompareVersions.tsx`; report: `lib/studio/compare-print.ts`;
 spec: `e2e/compare-versions.spec.ts`.
-**To add**: compare against an imported script or another script of the
-project (the view takes two texts, so it needs a source picker, S); a version
+**Built 2026-11-30:** another script of the project can be either side (those you created, as the editor lists them), and each scene shows the page it starts on and how that moved (screen and report). **To add**: compare against a file not yet imported; a version
 history of its own (autosaved versions: `script_versions` exists and nothing
-writes it, so it needs a decision and a migration to be used, M); page-number
-change tracking (how the page of each scene moved, S); accept/reject per change
+writes it, so it needs a decision and a migration to be used, M);
+accept/reject per change
 in a review mode (the diff modal has one against a revision; Compare does not,
 M); three-way merge and branches (with the CRDT idea in the bible's ScriptOS
 known gaps, L); a line-level move (a paragraph moved inside a scene reads as a
