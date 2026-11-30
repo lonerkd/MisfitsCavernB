@@ -210,7 +210,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
             </>
           )}
 
-          {item.created_by !== userId && (
+          {item.created_by && item.created_by !== userId && (
             <>
               <div className={s.divider} />
               <div className={s.row} style={{ justifyContent: 'space-between' }}>

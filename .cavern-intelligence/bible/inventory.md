@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**55 pages · 9 API routes · 121 tables · 85 database functions · 170 e2e specs**
+**55 pages · 9 API routes · 121 tables · 86 database functions · 170 e2e specs**
 
 ## Routes
 
@@ -27,7 +27,7 @@
 | `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (118) | 50 files · components: brand, formats, ui · lib: auth, formats, hooks, os, push, scriptos, studio, supabase, types, validation, writing | accessibility, admin-actions, admin-formats, admin-sweep |
 | `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (182) | 50 files · components: brand, hub, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, validation, writing | admin-actions, admin-sweep |
 | `/admin` | admin | `app/(suite)/admin/page.tsx` (298) | 44 files · components: brand, ui · lib: auth, formats, hooks, os, push, scriptos, studio, supabase, types, validation, writing | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
-| `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (188) | 47 files · components: brand, ui · lib: auth, formats, hooks, moderation, os, push, scriptos, studio, supabase, types, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, reports |
+| `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (193) | 47 files · components: brand, ui · lib: auth, formats, hooks, moderation, os, push, scriptos, studio, supabase, types, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, reports |
 | `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (93) | 46 files · components: brand, hub, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, validation, writing | admin-actions, admin-support-analytics, admin-sweep |
 | `/admin/users` | admin | `app/(suite)/admin/users/page.tsx` (280) | 43 files · components: brand, ui · lib: auth, formats, os, push, scriptos, studio, supabase, types, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
 | `/auth/callback` | public | `app/(suite)/auth/callback/page.tsx` (74) | 44 files · components: brand, ui · lib: auth, formats, os, push, scriptos, studio, supabase, types, validation, writing | **none** |
@@ -568,6 +568,7 @@
 | `admin_remove_brief_option` | called from a route |
 | `admin_remove_brief_question` | called from a route |
 | `admin_report_target` | internal (policies, triggers, other functions) |
+| `admin_reported_item` | called from a route |
 | `admin_reported_message` | called from a route |
 | `admin_set_suspended` | called from a route |
 | `advance_phase` | called from a route |

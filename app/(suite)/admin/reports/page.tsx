@@ -35,6 +35,8 @@ function ReportedMessage({ reportId, hidden }: { reportId: string; hidden: boole
   );
 }
 
+const MEDIA_FILE: Record<string, string> = { image: 'An image', video: 'A video', audio: 'An audio file', document: 'A document' };
+
 /** The reported portfolio piece or media item: its name, and the way to it when a link can open it. */
 function ReportedItem({ reportId, kind }: { reportId: string; kind: ReportRow['kind'] }) {
   const item = useLoad(`item:${reportId}`, () => readReportedItem(reportId));
@@ -48,7 +50,9 @@ function ReportedItem({ reportId, kind }: { reportId: string; kind: ReportRow['k
       {share_token ? <Link href={`/p/${share_token}`} style={link}>Open the piece</Link>
         : external_url && /^https?:\/\//i.test(external_url) ? <a href={external_url} target="_blank" rel="noopener noreferrer" style={link}>Open its link</a>
         : kind === 'portfolio' ? 'It is private now, so only its owner can see it.'
-        : 'An uploaded file inside a project: it has no link an admin can open.'}
+        : detail === 'note' ? 'A text note inside a project: its words are not shown here.'
+        : detail === 'link' ? 'A link item with no web address an admin can open.'
+        : `${MEDIA_FILE[detail] ?? 'A file'} uploaded to a project: an admin cannot open it from here.`}
     </p>
   );
 }
@@ -129,6 +133,7 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
           By {t.author_name}{t.suspended ? ` (suspended${t.suspended_reason ? `: ${t.suspended_reason}` : ''})` : ''}. {!canHide(r.kind) ? null : t.hidden ? `The ${thing} is hidden.` : `The ${thing} is visible.`}
         </p>
       )}
+      {r.kind === 'media' && !t && !target.loading && !target.error ? <p style={MUTED}>The author’s account is gone (or the item is), so there is nobody to suspend.</p> : null}
       {target.error ? <p role="alert" style={MUTED}>Could not read its state; it may be gone.</p> : null}
       {open && (
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>
@@ -139,7 +144,7 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {open && canHide(r.kind) && !t?.hidden && <Button variant="danger" disabled={busy} onClick={() => void hide()}>{r.kind === 'profile' ? 'Take the page down' : `Hide the ${r.kind}`}</Button>}
-        {open && !t?.suspended && <Button variant="danger" disabled={busy || !t} onClick={() => void suspend()}>Suspend the author</Button>}
+        {open && !t?.suspended && !(r.kind === 'media' && !t && !target.loading) && <Button variant="danger" disabled={busy || !t} onClick={() => void suspend()}>Suspend the author</Button>}
         {open && r.kind === 'job' && <Button variant="ghost" disabled={busy} onClick={() => void closeJob()}>Close the job</Button>}
         {open && <Button variant="ghost" disabled={busy} onClick={() => void markResolved()}>Mark resolved</Button>}
         {open && <Button variant="ghost" disabled={busy} onClick={() => void dismiss()}>Dismiss</Button>}

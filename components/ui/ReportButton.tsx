@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Flag } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
@@ -12,6 +12,32 @@ export function ReportButton({ kind, targetId, label = 'Report', style }: { kind
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+
+  // Its own Escape and Tab trap: it can sit inside another dialog, which stands aside while this one is up.
+  useEffect(() => {
+    if (!open) return;
+    const opener = openerRef.current;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); return; }
+      if (e.key !== 'Tab') return;
+      const el = dialogRef.current;
+      const list = Array.from(el?.querySelectorAll<HTMLElement>('textarea, button:not([disabled])') ?? []);
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      const outside = !el?.contains(document.activeElement);
+      if (e.shiftKey && (outside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (outside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      opener?.focus?.();
+    };
+  }, [open]);
 
   const send = async () => {
     if (busy) return;
@@ -26,11 +52,11 @@ export function ReportButton({ kind, targetId, label = 'Report', style }: { kind
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`${label} this ${KIND_NOUN[kind]}`} title={label} style={style ?? { display: 'inline-flex', background: 'none', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}>
+      <button ref={openerRef} type="button" onClick={() => setOpen(true)} aria-label={`${label} this ${KIND_NOUN[kind]}`} title={label} style={style ?? { display: 'inline-flex', background: 'none', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}>
         <Flag size={12} aria-hidden />
       </button>
       {open && (
-        <div role="dialog" aria-modal="true" aria-label={`Report this ${KIND_NOUN[kind]}`} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Report this ${KIND_NOUN[kind]}`}
           style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,0.55)' }}
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div style={{ width: 'min(420px, 100%)', background: 'var(--surface-solid, var(--bg))', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>

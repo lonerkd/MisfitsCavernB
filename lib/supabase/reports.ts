@@ -1,6 +1,7 @@
-// Moderation reports (public.reports): anyone signed in reports a message, a job
-// a profile, a portfolio piece or a media item; an admin reads the queue and settles each one. A report only
-// records what someone said — it hides nothing by itself.
+// Moderation reports (public.reports): anyone signed in reports a message, a job,
+// a profile, a portfolio piece or a media item. An admin reads the queue and
+// settles each one. A report only records what someone said; it hides nothing
+// by itself.
 
 import { supabase } from './client';
 import { isSuspendedError, SUSPENDED_NOTICE, type ModerationAction } from '@/lib/moderation/moderation';
