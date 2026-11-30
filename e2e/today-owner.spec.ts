@@ -79,7 +79,7 @@ test.describe.serial('Today for the owner (local Supabase)', () => {
     await signIn(page, crew);
     await page.goto('/community');
     await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('link', { name: new RegExp(`Flags ${TAG}`) })).toBeVisible();
+    await expect(page.getByRole('link', { name: new RegExp(`^Flags ${TAG}`) })).toBeVisible();
     await expect(page.getByRole('list', { name: `Flags ${TAG}: what needs you` })).toHaveCount(0);
   });
 });

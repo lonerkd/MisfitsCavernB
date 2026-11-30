@@ -299,7 +299,7 @@ export default function EcosystemTaskbar() {
   const navRef = useRef<HTMLDivElement>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const arrival = useRef<{ at: number; pill: DOMRect } | null>(null);
+  const arrival = useRef<{ at: number; pill: DOMRect; capture?: DOMRect } | null>(null);
   const swallowClick = useRef(false);
   const [hover, setHover] = useState(false);
   const [held, setHeld] = useState(false);       // a menu of the island's is open
@@ -365,8 +365,10 @@ export default function EcosystemTaskbar() {
       if ((e.target as HTMLElement).closest('[data-taskbar]')) return;
       setProjectsOpen(false); setHeld(false); setPinned(false);
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    // Capture phase, so this runs before an open menu's own press-outside handler. That one changes state, React re-renders
+    // between the two listeners, and a bubble-phase listener here was replaced mid-press and never ran: the island stayed open.
+    document.addEventListener('mousedown', handler, true);
+    return () => document.removeEventListener('mousedown', handler, true);
   }, [projectsOpen, held, pinned]);
 
   // Typing shrinks it to a dot; it comes back when the keys stop.
@@ -490,7 +492,7 @@ export default function EcosystemTaskbar() {
   if (noDock) return null;
 
   const openFromPointer = () => {
-    if (!deck && islandRef.current) arrival.current = { at: performance.now(), pill: islandRef.current.getBoundingClientRect() };
+    if (!deck && islandRef.current) arrival.current = { at: performance.now(), pill: islandRef.current.getBoundingClientRect(), capture: islandRef.current.querySelector('[data-capture]')?.getBoundingClientRect() };
     setHover(true);
     setTyping(false);
   };
@@ -525,8 +527,15 @@ export default function EcosystemTaskbar() {
   const onPress = (e: React.PointerEvent) => {
     swallowClick.current = false;
     if (e.pointerType === 'touch' || e.button !== 0 || !arriving(e)) return;
+    const was = arrival.current?.capture;
     arrival.current = null;
     swallowClick.current = true;
+    // Capture was already on the pill, and the opening deck moves it: a press where it was then still means Capture.
+    if (was && e.clientX >= was.left && e.clientX <= was.right && e.clientY >= was.top && e.clientY <= was.bottom) {
+      setCaptureStart(null);
+      setCapturing(true);
+      return;
+    }
     setPinned(true);
   };
   const onPressedClick = (e: React.MouseEvent) => {
@@ -768,7 +777,7 @@ export default function EcosystemTaskbar() {
 
             {/* Capture, beside the island on a phone — the pill's button, moved here with the surface. */}
             {compact && (
-              <button type="button" className={s.captureBtn} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setCaptureStart(null); setCapturing(true); }}>
+              <button type="button" data-capture className={s.captureBtn} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setCaptureStart(null); setCapturing(true); }}>
                 <Plus size={22} strokeWidth={2} aria-hidden />
                 {waiting > 0 && <span className={s.captureWaiting}>{waiting}</span>}
               </button>

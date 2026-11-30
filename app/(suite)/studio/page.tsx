@@ -32,7 +32,7 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 
 // Each tab's code loads when it's opened, so the Studio opens fast on a phone
 // (it used to ship every tab — the stripboard, money, post — up front).
-const tabLoading = () => <div className={page.tabLoading} aria-busy="true"><span className={s.spinner} aria-label="Loading" /></div>;
+const tabLoading = () => <div className={page.tabLoading} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
 const OverviewTab = dynamic(() => import('@/components/studio/tabs/OverviewTab').then((m) => m.OverviewTab), { loading: tabLoading });
 const LibraryTab = dynamic(() => import('@/components/studio/tabs/LibraryTab').then((m) => m.LibraryTab), { loading: tabLoading });
 const ScenesTab = dynamic(() => import('@/components/studio/tabs/ScenesTab').then((m) => m.ScenesTab), { loading: tabLoading });

@@ -87,13 +87,13 @@ test.describe('The suite on a phone (local Supabase)', () => {
     expect(violations, violations.join('\n')).toEqual([]);
 
     // The deck: tap the island open — the suite, and the project to work on.
-    await dock.getByRole('button', { name: /^Open the island/ }).click();
+    await dock.getByRole('button', { name: /^Open the island/ }).tap();
     await expect(dock.getByRole('link', { name: 'Studio' })).toBeVisible();
     await expect(dock.getByRole('link', { name: 'Lounge' })).toBeVisible();
-    await dock.getByRole('button', { name: 'Switch project' }).click();
+    await dock.getByRole('button', { name: 'Switch project' }).tap();
     await expect(dock.getByRole('option', { name: new RegExp(`Tidewater ${TAG}`) })).toBeVisible();
-    await dock.getByRole('option', { name: new RegExp(`Tidewater ${TAG}`) }).click();
-    await dock.getByRole('button', { name: 'Close the island' }).click();
+    await dock.getByRole('option', { name: new RegExp(`Tidewater ${TAG}`) }).tap();
+    await dock.getByRole('button', { name: 'Close the island' }).tap();
     await expect(dock.getByRole('link', { name: 'Studio' })).toBeHidden();
 
     // A long project name is what pushed the Lounge header off the screen and
@@ -115,7 +115,7 @@ test.describe('The suite on a phone (local Supabase)', () => {
     await page.getByRole('button', { name: /^More/ }).click();
     const more = page.getByRole('dialog', { name: 'More' });
     await expect(more).toBeVisible();
-    for (const label of ['Export PDF', 'Export FDX', 'Export FOUNTAIN', 'Export text', 'Save now', 'Find and replace']) await expect(more.getByRole('button', { name: label })).toBeVisible();
+    for (const label of ['Export PDF', 'Export Final Draft (.fdx)', 'Export Fountain (.fountain)', 'Export Text (.txt)', 'Save now', 'Find and replace']) await expect(more.getByRole('button', { name: label })).toBeVisible();
     for (const b of await more.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.keyboard.press('Escape');
     await expect(more).toHaveCount(0);
@@ -158,7 +158,7 @@ test.describe('The suite on a phone (local Supabase)', () => {
 
     // Capture a note into the project, from the island.
     await page.goto('/community');
-    await page.locator('nav.mc-dock').getByRole('button', { name: /Capture/ }).click();
+    await page.locator('nav.mc-dock').getByRole('button', { name: /Capture/ }).tap();
     const sheet = page.getByRole('dialog', { name: 'Capture' });
     await sheet.getByLabel('Project to capture into').selectOption(projectId);
     await sheet.getByRole('button', { name: 'Note' }).click();

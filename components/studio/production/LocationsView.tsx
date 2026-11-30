@@ -79,7 +79,7 @@ export function LocationsView() {
   };
 
   if (scenes.status === 'loading' && rows.length === 0) {
-    return <div style={{ minHeight: 160, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} aria-label="Loading the locations" /></div>;
+    return <div style={{ minHeight: 160, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading the locations" /></div>;
   }
 
   if (scenes.status !== 'loading' && rows.length === 0) {

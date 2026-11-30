@@ -48,6 +48,8 @@ test.describe.serial('Global chords (local Supabase)', () => {
     await signInAs(page, { email: user.email, password: PASSWORD });
 
     await page.goto('/community');
+    // The chords are bound once the shell has hydrated; the island on screen is the sign that it has.
+    await expect(page.locator('[data-taskbar]')).toBeVisible({ timeout: 30_000 });
     await page.keyboard.press('Control+\\');
     await page.waitForURL(/\/split/, { timeout: 30_000 });
     const pane = page.frameLocator('iframe').first();

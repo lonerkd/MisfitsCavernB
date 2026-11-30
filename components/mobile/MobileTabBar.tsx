@@ -216,7 +216,8 @@ export default function MobileTabBar() {
   // The home-screen shortcut and the share menu land on Today with what to
   // capture: open Capture with it, then tidy the address.
   const search = useLocationSearch();
-  const shared = useMemo(() => (authed && (pathname === '/' || pathname === '/community') ? fromShare(new URLSearchParams(search)) : null), [authed, pathname, search]);
+  // Only where the pill is the surface: elsewhere this took the shared text out of the address and then showed nothing.
+  const shared = useMemo(() => (phone && authed && (pathname === '/' || pathname === '/community') ? fromShare(new URLSearchParams(search)) : null), [phone, authed, pathname, search]);
   const sharedKey = shared ? search : '';
   // Open each share once — including one already in the address when this mounts.
   const [handledShare, setHandledShare] = useState('');
