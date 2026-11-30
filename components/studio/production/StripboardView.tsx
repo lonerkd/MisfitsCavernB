@@ -59,6 +59,8 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const sheets = useCallSheets(project.id);
   const shootDays = useShootDays(project.id);
   const places = useProjectLocations(project.id);
+  // A sent call sheet fixes its day's number (the database refuses to change it); auto-schedule leaves that day as it is.
+  const sentDays = useMemo(() => new Set(sheets.rows.filter((r) => r.issued_at).map((r) => r.shoot_day)), [sheets.rows]);
   const settings = (project.settings ?? {}) as ProjectSettings;
   const [capacity, setCapacity] = useState(settings.dayLengthEighths ?? DEFAULT_DAY_CAPACITY_EIGHTHS);
   const [view, setView] = useState<'board' | 'dood'>('board');
@@ -163,14 +165,38 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   };
 
   const autoSchedule = async () => {
-    const plan = packShootDays(list, capacity, placeOf);
-    if (!plan.updates.length) { toast(`Already grouped by location — ${plan.days} shoot day${plan.days === 1 ? '' : 's'}.`, 'info'); return; }
+    // Without the call sheets we cannot tell which days are sent, so nothing is repacked.
+    if (sheets.status !== 'ready') { toast(sheets.status === 'error' ? 'The call sheets did not load, so nothing was moved. Reload and try again.' : 'Still loading the call sheets — try again in a moment.', sheets.status === 'error' ? 'error' : 'info'); return; }
+    const plan = packShootDays(list, capacity, placeOf, sentDays);
+    const sent = Array.from(sentDays).sort((a, b) => a - b);
+    const staying = list.filter((sc) => sentDays.has(sc.shoot_day ?? 1));
+    const keptDays = new Set(staying.map((sc) => sc.shoot_day ?? 1)).size;
+    const free = list.length - staying.length;
+    const freeDays = plan.days - keptDays;
+    const keptNote = sent.length ? ` Day${sent.length === 1 ? '' : 's'} ${sent.join(', ')} stay${sent.length === 1 ? 's' : ''} as ${sent.length === 1 ? 'it is' : 'they are'}: the call sheet has been sent.` : '';
+    if (!plan.updates.length) {
+      const why = !free ? 'Nothing to move.' : `${sent.length ? 'The other scenes are already' : 'Already'} grouped by location — ${freeDays} shoot day${freeDays === 1 ? '' : 's'}.`;
+      toast(why + keptNote, 'info');
+      return;
+    }
     if (!await confirm({
       title: 'Auto-schedule?',
-      message: `Groups ${list.length} scenes by location into ${plan.days} day${plan.days === 1 ? '' : 's'} of up to ${pages(capacity)} pages, day scenes before night. ${plan.updates.length} scene${plan.updates.length === 1 ? '' : 's'} will move — you can drag any of them back.`,
+      message: `Groups ${free} scene${free === 1 ? '' : 's'} by location into ${freeDays} day${freeDays === 1 ? '' : 's'} of up to ${pages(capacity)} pages, day scenes before night. ${plan.updates.length} scene${plan.updates.length === 1 ? '' : 's'} will move — you can drag any of them back.${keptNote}`,
       confirmLabel: 'Reschedule',
       danger: false,
     })) return;
+    // A sheet may have been sent while the dialog was open: read again, and stop if the sent days are not the same.
+    try {
+      const now = (await studio.listCallSheets(project.id)).filter((r) => r.issued_at).map((r) => r.shoot_day);
+      if (now.length !== sentDays.size || now.some((d) => !sentDays.has(d))) {
+        await sheets.reload();
+        toast('A call sheet changed while you were deciding, so nothing was moved. Run auto-schedule again.', 'info');
+        return;
+      }
+    } catch {
+      toast('Could not check the call sheets, so nothing was moved. Try again.', 'error');
+      return;
+    }
     const origin = undoOrigin();
     setBusy(true);
     let failed = 0;
@@ -184,7 +210,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     }
     setBusy(false);
     if (moved.length) pushAutoUndo(moved, origin);
-    toast(failed ? `${failed} scene${failed === 1 ? '' : 's'} could not be moved — try again.` : `Scheduled into ${plan.days} days`, failed ? 'error' : 'success');
+    toast(failed ? `${failed} scene${failed === 1 ? '' : 's'} could not be moved — try again.` : `Scheduled — ${plan.days} shoot day${plan.days === 1 ? '' : 's'} with scenes`, failed ? 'error' : 'success');
   };
 
   const print = () => {
@@ -288,6 +314,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                   <Sky light={light} shootFrom={fd?.shootFrom} wrapAt={fd?.wrapAt} title={`Day ${d.day}`} titleId={`day-${d.day}`} width={230} height={150} compact
                   />
                   <div className={b.dayBody}>
+                  {sentDays.has(d.day) && <p className={s.hint}>Call sheet sent · Day {d.day} keeps its number</p>}
                   <input type="date" className={b.dayDateInput} aria-label={`Day ${d.day} date`} key={`${d.day}:${date ?? ''}`} defaultValue={date ?? ''}
                       onChange={(e) => { if (e.target.value || !e.target.validity.badInput) void setDate(d.day, e.target.value); }} />
                   {fd && (light || fd.notes.length > 0) && (

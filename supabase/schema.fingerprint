@@ -1897,6 +1897,7 @@ function internal.call_sheet_recipients(p_project uuid) body=3f4e888a5cccc2a106c
 function internal.call_sheet_snapshot(p_sheet uuid) body=ee03a6c775267accf1311fcc8acfa99c
 function internal.call_sheets_issue_guard() body=a2d2a9db32f7073a416b9a4a3b946187
 function internal.call_sheets_link_day() body=3c1981592353a6cfe1288e3d9addeeac
+function internal.call_sheets_number_frozen() body=9ccc8e452025b2a16272c4670dbb096b
 function internal.caller_is_admin() body=5f944de6198508cce77166df09c68ccc
 function internal.calls_link_character() body=723517674440598f8d5906d778acf13f
 function internal.can_access_project(pid uuid) body=2aac6f9812f7ccb960f846b5e03181ca
@@ -1988,6 +1989,7 @@ function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd
 function internal.scripts_share_guard() body=4844904f6f907f6451ef0a5b80e1bc3d
 function internal.seed_breakdown_categories(p_project uuid) body=a93a659529362bd028ddeb7291d6aeb3
 function internal.shoot_days_date_to_call_sheet() body=e4538e1cc3c6d9d0b9db85fb0895308e
+function internal.shoot_days_number_frozen() body=5bb36d08628b1c3c2cba2aa3f992efb6
 function internal.support_cases_touch() body=158b70a96b36cb267200eea958e42823
 function internal.support_messages_route() body=80bdbf1b14705cbcf694731f79062017
 function internal.support_messages_stamp() body=a7aa6cc02189b9eb6a6cbf130828cfba
@@ -2104,6 +2106,7 @@ grant function internal.call_sheet_recipients(p_project uuid) postgres
 grant function internal.call_sheet_snapshot(p_sheet uuid) postgres
 grant function internal.call_sheets_issue_guard() postgres
 grant function internal.call_sheets_link_day() postgres
+grant function internal.call_sheets_number_frozen() postgres
 grant function internal.caller_is_admin() anon,authenticated,postgres,service_role
 grant function internal.calls_link_character() postgres
 grant function internal.can_access_project(pid uuid) authenticated,postgres,service_role
@@ -2195,6 +2198,7 @@ grant function internal.schedule_versions_immutable() postgres
 grant function internal.scripts_share_guard() postgres
 grant function internal.seed_breakdown_categories(p_project uuid) postgres,service_role
 grant function internal.shoot_days_date_to_call_sheet() postgres
+grant function internal.shoot_days_number_frozen() postgres
 grant function internal.support_cases_touch() postgres
 grant function internal.support_messages_route() postgres
 grant function internal.support_messages_stamp() postgres
@@ -3340,6 +3344,7 @@ trigger CREATE TRIGGER budget_items_over_upd AFTER UPDATE OF amount, fringe_amou
 trigger CREATE TRIGGER budget_items_updated_at BEFORE UPDATE ON public.budget_items FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER call_sheets_issue_guard BEFORE INSERT OR UPDATE ON public.call_sheets FOR EACH ROW EXECUTE FUNCTION internal.call_sheets_issue_guard()
 trigger CREATE TRIGGER call_sheets_link_day BEFORE INSERT OR UPDATE OF shoot_day, shoot_date ON public.call_sheets FOR EACH ROW EXECUTE FUNCTION internal.call_sheets_link_day()
+trigger CREATE TRIGGER call_sheets_number_frozen BEFORE UPDATE OF shoot_day ON public.call_sheets FOR EACH ROW WHEN (((old.issued_at IS NOT NULL) AND (new.shoot_day IS DISTINCT FROM old.shoot_day))) EXECUTE FUNCTION internal.call_sheets_number_frozen()
 trigger CREATE TRIGGER call_sheets_updated_at BEFORE UPDATE ON public.call_sheets FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER calls_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.call_sheet_calls FOR EACH ROW EXECUTE FUNCTION internal.calls_link_character()
 trigger CREATE TRIGGER casting_audition_days_keep_author BEFORE UPDATE ON public.casting_audition_days FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_days_keep_author()
@@ -3450,6 +3455,7 @@ trigger CREATE TRIGGER schedule_versions_immutable BEFORE UPDATE ON public.sched
 trigger CREATE TRIGGER scripts_share_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.scripts_share_guard()
 trigger CREATE TRIGGER scripts_updated_at BEFORE UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER shoot_days_date_to_call_sheet AFTER UPDATE OF shoot_date ON public.shoot_days FOR EACH ROW WHEN (((pg_trigger_depth() < 1) AND (new.shoot_date IS DISTINCT FROM old.shoot_date))) EXECUTE FUNCTION internal.shoot_days_date_to_call_sheet()
+trigger CREATE TRIGGER shoot_days_number_frozen BEFORE UPDATE OF day_number ON public.shoot_days FOR EACH ROW WHEN ((new.day_number IS DISTINCT FROM old.day_number)) EXECUTE FUNCTION internal.shoot_days_number_frozen()
 trigger CREATE TRIGGER shoot_days_updated_at BEFORE UPDATE ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER support_cases_touch BEFORE INSERT OR UPDATE ON public.support_cases FOR EACH ROW EXECUTE FUNCTION internal.support_cases_touch()
 trigger CREATE TRIGGER support_messages_route AFTER INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.support_messages_route()

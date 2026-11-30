@@ -13,6 +13,21 @@ function daysOf(scenes: SchedulableScene[]) {
 }
 
 describe('packShootDays', () => {
+  it('leaves a day whose call sheet was sent alone, and packs around its number', () => {
+    const scenes = [scene(1, 'ROAD', 'DAY', 8, 2), scene(2, 'CAVE', 'DAY', 8, 1), scene(3, 'CAVE', 'DAY', 8, 3), scene(4, 'BARN', 'DAY', 8, 3)];
+    const plan = packShootDays(scenes, 40, undefined, new Set([2]));
+    const byId = new Map(scenes.map((s) => [s.id, s.shoot_day]));
+    for (const u of plan.updates) byId.set(u.id, u.shoot_day);
+    expect(byId.get('s1')).toBe(2);
+    expect([byId.get('s2'), byId.get('s3'), byId.get('s4')]).toEqual([1, 1, 3]);
+    expect(plan.days).toBe(3);
+  });
+
+  it('keeps a scene with no day on a sent day 1, where the board shows it', () => {
+    const plan = packShootDays([{ ...scene(1, 'CAVE'), shoot_day: null }], 40, undefined, new Set([1]));
+    expect(plan).toEqual({ days: 1, updates: [] });
+  });
+
   it('keeps each location on its own day(s)', () => {
     const { day } = daysOf([scene(1, 'CAVE'), scene(2, 'ROAD'), scene(3, 'CAVE')]);
     expect(day('s1')).toBe(day('s3'));
