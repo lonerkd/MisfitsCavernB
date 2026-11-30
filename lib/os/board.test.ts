@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EMPTY_SIGNALS, type ProjectSignals } from './progress';
-import { matchesQuery, readinessOf, sortProjects, type BoardCard } from './board';
+import { matchesQuery, moveRefusal, readinessOf, sortProjects, type BoardCard } from './board';
 
 const signals = (patch: Partial<ProjectSignals> = {}): ProjectSignals => ({ ...EMPTY_SIGNALS, status: 'concept', project_type: 'Feature', ...patch });
 
@@ -60,5 +60,22 @@ describe('searching the board', () => {
     expect(matchesQuery(p, 'NOIR short')).toBe(true);
     expect(matchesQuery(p, 'jordan singer')).toBe(true);
     expect(matchesQuery(p, 'noir western')).toBe(false);
+  });
+});
+
+describe('moving a card respects the kind of project', () => {
+  const format = (patch: Partial<NonNullable<ProjectSignals['format']>>) => ({ phase_labels: {}, skip_phases: [], skip_milestones: [], ...patch }) as NonNullable<ProjectSignals['format']>;
+
+  it('a project with no phases does not move', () => {
+    expect(moveRefusal(signals({ project_type: 'Notes', format: format({ phased: false }) }), 'production')).toContain('has no phases');
+  });
+  it('a format cannot be put in a phase it skips, and can in one it has', () => {
+    const blog = signals({ project_type: 'Blog / Newsletter', format: format({ skip_phases: ['production'] }) });
+    expect(moveRefusal(blog, 'production')).toBe('A Blog / Newsletter project has no Production phase.');
+    expect(moveRefusal(blog, 'delivery')).toBeNull();
+  });
+  it('refuses nothing it cannot know', () => {
+    expect(moveRefusal(undefined, 'production')).toBeNull();
+    expect(moveRefusal(signals(), 'production')).toBeNull();
   });
 });
