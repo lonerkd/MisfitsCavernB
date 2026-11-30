@@ -408,7 +408,8 @@ call sheets, readiness, printable sheets, push to budget. **Built 2026-11-22:** 
 from action lines (to accept — never tagged automatically)
 (a **one-liner built 2026-11-29**: stripboard, Print / PDF and CSV; left: look at
 it in a browser, phone width included);
-location and props reports; proper PDF breakdown reports; export to Movie
+(**element and location reports built 2026-11-30**: Studio › Production › Breakdown, Print / PDF and CSV;
+the element report follows the status filter and search, so props alone is a CSV filter or a search; look in a browser); export to Movie
 Magic Scheduling and Gorilla.
 
 ### 4.11 World building and locations
