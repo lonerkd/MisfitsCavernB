@@ -53,16 +53,19 @@ export function FinishingPath({ items, people, onNavigate }: {
   const missing = missingSteps(format, items.rows);
   // Asked only when it matters: someone who is not the owner, on a project with no step. null = not known (yet, or it failed).
   const empty = items.status === 'ready' && !items.rows.some((r) => r.step_key);
-  const [had, setHad] = useState<{ projectId: string; value: boolean } | null>(null);
+  const [had, setHad] = useState<{ projectId: string; value: boolean | 'failed' } | null>(null);
+  const [attempt, setAttempt] = useState(0); // asks again: Retry, or a set-up the database refused
   useEffect(() => {
     if (isOwner || !empty) return;
     let off = false;
     studio.hasHadPostPath(project.id)
       .then((value) => { if (!off) setHad({ projectId: project.id, value }); })
-      .catch(() => { if (!off) { setHad(null); toast('Could not check whether this path was set up before.', 'error'); } });
-    return () => { off = true; };
-  }, [isOwner, empty, project.id, toast]);
-  const setUpBefore = had?.projectId === project.id ? had.value : null;
+      .catch(() => { if (!off) setHad({ projectId: project.id, value: 'failed' }); });
+    // The answer is dropped with the question, so a path filled and emptied since is never judged by an old one.
+    return () => { off = true; setHad(null); };
+  }, [isOwner, empty, project.id, attempt]);
+  const answer = had?.projectId === project.id ? had.value : null;
+  const setUpBefore = typeof answer === 'boolean' ? answer : null;
   const badges = pathBadges(progressCtx?.progress ?? null, steps, format);
 
   // What a step needs is read by the database: ask again whenever something it reads changes here (a cut locked, a note resolved, a
@@ -96,7 +99,7 @@ export function FinishingPath({ items, people, onNavigate }: {
       rows.forEach((r) => items.upsertLocal(r));
       announceProgressChange(project.id);
       toast(`The ${format ?? ''} path is set up: ${rows.length} step${rows.length === 1 ? '' : 's'}.`.replace('  ', ' '), 'success');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not set up the path', 'error'); }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not set up the path', 'error'); setAttempt((n) => n + 1); }
     finally { setSeeding(false); }
   };
 
@@ -112,7 +115,9 @@ export function FinishingPath({ items, people, onNavigate }: {
         subtitle={`${path.filter((x) => x.kind === 'stage').map((x) => x.label).join(', ')}; then ${path.filter((x) => x.kind === 'deliverable').length} deliverables. Each step ticks only when the work behind it is real.`}
         action={canAddSteps(items.rows, isOwner, setUpBefore)
           ? <button type="button" className={s.btnPrimary} onClick={() => void seed()} disabled={seeding}><Plus size={12} /> {seeding ? 'Setting up…' : 'Set up the path'}</button>
-          : setUpBefore ? <p className={s.hint}>This path was set up before and its steps were removed. Only the project owner can set it up again.</p> : undefined}
+          : setUpBefore ? <p className={s.hint}>This path was set up before and its steps were removed. Only the project owner can set it up again.</p>
+          : answer === 'failed' ? <p className={s.hint}>Could not check whether you can set this path up. <button type="button" className={cx(s.btn, s.small)} onClick={() => setAttempt((n) => n + 1)}>Try again</button></p>
+          : undefined}
       />
     );
   }

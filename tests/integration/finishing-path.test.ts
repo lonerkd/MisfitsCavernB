@@ -181,11 +181,12 @@ describe('outsiders', () => {
     const { projectId: p } = await createCrewedProject(cast, 'Emptied path');
     const first = [{ project_id: p, kind: 'stage', title: 'Colour grade', department: 'color', step_key: 'colour-grade', position: 0 }];
     expect((await cast.jordan.client.from('post_paths').select('project_id').eq('project_id', p)).data).toEqual([]);
+    // No row yet, so only the missing grant can refuse this.
+    expect((await cast.sam.client.from('post_paths').insert({ project_id: p })).error?.code).toBe('42501');
     expect((await items(cast.jordan.client).insert(first)).error).toBeNull();
     expect((await items(cast.sam.client).delete().eq('project_id', p)).error).toBeNull();
     expect((await items(cast.jordan.client).insert(first)).error?.message).toMatch(/Only the project owner/);
     expect((await cast.jordan.client.from('post_paths').delete().eq('project_id', p)).error).not.toBeNull();
-    expect((await cast.sam.client.from('post_paths').insert({ project_id: projectId })).error).not.toBeNull();
     expect((await cast.jordan.client.from('post_paths').select('project_id').eq('project_id', p)).data).toHaveLength(1);
     expect((await cast.riley.client.from('post_paths').select('project_id').eq('project_id', p)).data).toEqual([]);
     expect((await anonClient().from('post_paths').select('project_id')).error).not.toBeNull();
