@@ -17,8 +17,8 @@ beforeAll(async () => {
   dana = await createPersona('dana');
   shared = ok(await cast.sam.client.from('projects').insert({ title: 'Handover', creator_id: cast.sam.id }).select('id').single()).data!.id;
   ok(await cast.sam.client.from('project_crew').insert([
-    { project_id: shared, user_id: cast.jordan.id, craft: 'Editor', status: 'confirmed' },
-    { project_id: shared, user_id: dana.id, craft: 'Writer', status: 'confirmed' },
+    { project_id: shared, user_id: cast.jordan.id, craft: 'Editor', role: 'contributor', status: 'confirmed' },
+    { project_id: shared, user_id: dana.id, craft: 'Writer', role: 'lead', status: 'confirmed' }, // a lead posts jobs (crew.hire)
   ]));
 });
 afterAll(async () => {

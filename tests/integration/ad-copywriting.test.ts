@@ -77,15 +77,14 @@ describe('advertising deliverables and references', () => {
     expect((await sam().from('ad_references').delete().eq('id', referenceId).select('id')).data).toEqual([]);
   });
 
-  it('keeps brand-rule text limited to shapers and prevents non-owners from editing it', async () => {
+  it('every member reads the brand kit (the copy checker uses it); only project.setup changes it; outsiders see none', async () => {
     const rule = await sam().from('brand_rules').insert({
       project_id: projectId, kind: 'must_include', text: 'Fresh from the cave', severity: 'blocker',
     }).select('id').single();
     expect(rule.error).toBeNull();
     await admin().from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
     expect((await cast.jordan.client.from('deliverables').select('script_id').eq('project_id', projectId)).data).toHaveLength(2);
-    expect((await cast.jordan.client.from('ad_references').select('id').eq('project_id', projectId)).data).toEqual([]);
-    expect((await cast.jordan.client.from('brand_rules').select('id').eq('project_id', projectId)).data).toEqual([]);
+    expect(((await cast.jordan.client.from('brand_rules').select('id').eq('project_id', projectId)).data ?? []).length).toBeGreaterThan(0);
     expect((await cast.jordan.client.from('brand_rules').insert({
       project_id: projectId, kind: 'never_say', text: 'Guaranteed', severity: 'blocker',
     })).error).not.toBeNull();
@@ -95,7 +94,7 @@ describe('advertising deliverables and references', () => {
     await admin().from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
   });
 
-  it('a reference can be linked to a piece by anyone on the project but unlinked only by people who shape it', async () => {
+  it('a reference link is removed by its maker or whoever sets up the project; a viewer and an outsider cannot', async () => {
     const ref = await sam().from('ad_references').insert({ project_id: projectId, kind: 'brand_guidelines', title: 'Guidelines', content: 'Warm. Direct.' }).select('id').single();
     expect(ref.error).toBeNull();
     const link = await sam().from('links').insert({ project_id: projectId, from_entity: scriptIds[0], to_entity: ref.data!.id, kind: 'reference' }).select('id').single();
@@ -103,8 +102,9 @@ describe('advertising deliverables and references', () => {
     await admin().from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
     expect((await cast.jordan.client.from('links').delete().eq('id', link.data!.id).select('id')).data).toEqual([]);
     expect((await cast.riley.client.from('links').delete().eq('id', link.data!.id).select('id')).data).toEqual([]);
-    await admin().from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
+    await admin().from('project_crew').update({ role: 'contributor', craft: 'Producer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
     expect((await cast.jordan.client.from('links').delete().eq('id', link.data!.id).select('id')).data).toHaveLength(1);
+    await admin().from('project_crew').update({ craft: 'Production designer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
   });
 
   it('an ad project with no deliverables yet cannot pass the gate', async () => {

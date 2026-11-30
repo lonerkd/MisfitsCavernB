@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { anonClient, createCast, destroyCast, type Cast, type Client } from './support/personas';
-import { createCrewedProject, createScript, setVisibility } from './support/project';
+import { addCraft, createCrewedProject, createScript, setCraft, setVisibility } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 import { parseScript } from '@/lib/scriptos/parser';
 import { computeProgress, toSignals } from '@/lib/os/progress';
@@ -21,6 +21,9 @@ const signalsFor = async (client: Client, id = projectId) => {
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Progress'));
+  // Jordan plans shots and the day (a first AD) and cuts (an editor).
+  await setCraft(projectId, cast.jordan.id, 'First assistant director');
+  await addCraft(projectId, cast.jordan.id, 'Editor');
 });
 
 afterAll(async () => {
