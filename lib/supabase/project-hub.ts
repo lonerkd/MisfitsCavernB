@@ -4,6 +4,7 @@
 // festivals and settings live on the project row, which only its owner can
 // change (RLS decides; these functions just ask).
 import { supabase } from './client';
+import { describeFailure } from '@/lib/studio/api';
 import type { Json, Tables } from './database.types';
 import type { ProjectSettings } from '@/lib/types/settings';
 
@@ -178,7 +179,7 @@ export async function deleteTask(id: string): Promise<void> {
 export async function addBudgetItem(projectId: string, userId: string | null, category: string, amount: number): Promise<BudgetRow> {
   const { data, error } = await supabase.from('budget_items')
     .insert({ project_id: projectId, category, amount, created_by: userId }).select('id,category,amount').single();
-  if (error) throw error;
+  if (error) throw new Error(describeFailure(error, 'Could not add the line'));
   return data as BudgetRow;
 }
 
@@ -188,8 +189,10 @@ export async function setBudgetActual(id: string, actual: number | null): Promis
 }
 
 export async function deleteBudgetItem(id: string): Promise<void> {
-  const { error } = await supabase.from('budget_items').delete().eq('id', id);
-  if (error) throw error;
+  const { data, error } = await supabase.from('budget_items').delete().eq('id', id).select('id');
+  if (error) throw new Error(describeFailure(error, 'Could not delete the line'));
+  // Row-level security answers a refused delete with no rows and no error.
+  if (!data?.length) throw new Error('Nothing was deleted: the line is gone, or you do not have “Edit the budget” on this project.');
 }
 
 // ── Milestones ───────────────────────────────────────────────────────────────

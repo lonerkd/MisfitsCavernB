@@ -148,6 +148,8 @@ export async function getMyRoles(userId: string, projectIds: string[]): Promise<
   })));
 }
 
+const OWNER_ONLY = 'Only the project owner changes what someone can do here.';
+
 export interface CrewRightsRows {
   /** user id → the other crafts they hold on this project. */
   extraCrafts: Record<string, string[]>;
@@ -171,7 +173,7 @@ export async function loadCrewRights(projectId: string): Promise<CrewRightsRows>
 /** Gives someone another craft on the project (the owner only: the database says so). */
 export async function addCrewCraft(projectId: string, userId: string, craft: string, currentUserId: string): Promise<void> {
   const { error } = await supabase.from('project_crew_crafts').insert({ project_id: projectId, user_id: userId, craft });
-  if (error) throw new Error(error.code === '23505' ? 'They already have that craft.' : error.message || 'Could not add the craft');
+  if (error) throw new Error(error.code === '23505' ? 'They already have that craft.' : error.code === '42501' ? OWNER_ONLY : error.message || 'Could not add the craft');
   void logActivity(`gave a crew member another craft: ${craft}`, 'project', projectId);
   await logAuditAction(currentUserId, 'crew_role_changed', 'project_crew', `${projectId}:${userId}`, { craft, action: 'craft_added' });
 }
@@ -190,12 +192,13 @@ export async function removeCrewCraft(projectId: string, userId: string, craft: 
  */
 export async function setCapabilityOverride(projectId: string, userId: string, capability: string, granted: boolean | null, currentUserId: string): Promise<void> {
   if (granted === null) {
-    const { error } = await supabase.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', userId).eq('capability', capability);
+    const { data, error } = await supabase.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', userId).eq('capability', capability).select('capability');
     if (error) throw new Error(error.message || 'Could not change what they can do');
+    if (!data?.length) throw new Error(OWNER_ONLY);
   } else {
     const { data, error } = await supabase.from('crew_capability_overrides')
       .upsert({ project_id: projectId, user_id: userId, capability, granted }, { onConflict: 'project_id,user_id,capability' }).select('capability');
-    if (error) throw new Error(error.message || 'Could not change what they can do');
+    if (error) throw new Error(error.code === '42501' ? OWNER_ONLY : error.message || 'Could not change what they can do');
     if (!data?.length) throw new Error('You cannot change what this person can do.');
   }
   void logActivity(`changed what a crew member can do (${capability})`, 'project', projectId);

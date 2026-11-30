@@ -175,6 +175,11 @@ const NEEDED_PERMISSION: Record<string, string> = {
   expenses: 'Edit the budget',
   vendors: 'Edit the budget',
   project_documents: 'Edit paperwork',
+  character_castings: 'Decide casting',
+  casting_candidates: 'Decide casting',
+  casting_candidate_photos: 'Decide casting',
+  casting_audition_days: 'Decide casting',
+  casting_audition_slots: 'Decide casting',
 };
 
 /** The words to show for a failed call. */

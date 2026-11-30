@@ -2,7 +2,7 @@
 // passes its browser client (lib/breakdown/index.ts), integration tests pass a
 // signed-in persona, so the tests exercise this exact code.
 
-import type { Client } from '@/lib/studio/api';
+import { describeFailure, type Client } from '@/lib/studio/api';
 import type { BreakdownCategory, BreakdownElement, ElementStatus, RememberedElement, SceneElementTag } from './core';
 import { categoryKey, nameKey } from './core';
 
@@ -114,17 +114,21 @@ export function createBreakdownApi(db: Client) {
     const { data: existing, error } = await db.from('budget_items').select('id, category, amount').eq('project_id', projectId).like('category', `${BUDGET_PREFIX}%`);
     if (error) fail(error, 'Could not load the budget');
     const want = new Map(costs.filter((c) => c.amount > 0).map((c) => [`${BUDGET_PREFIX}${c.label}`, Math.round(c.amount * 100) / 100]));
+    // A refused update or delete comes back as no rows and no error: counted as done, it would report a budget that never changed.
+    const budgetRefused = 'The budget was not changed: you do not have “Edit the budget” on this project.';
     let added = 0, updated = 0, removed = 0;
     for (const row of existing) {
       const amount = want.get(row.category);
       if (amount === undefined) {
-        const { error: e } = await db.from('budget_items').delete().eq('id', row.id);
+        const { data: gone, error: e } = await db.from('budget_items').delete().eq('id', row.id).select('id');
         if (e) fail(e, 'Could not update the budget');
+        if (!gone?.length) fail(null, budgetRefused);
         removed++;
       } else {
         if (Number(row.amount) !== amount) {
-          const { error: e } = await db.from('budget_items').update({ amount }).eq('id', row.id);
+          const { data: kept, error: e } = await db.from('budget_items').update({ amount }).eq('id', row.id).select('id');
           if (e) fail(e, 'Could not update the budget');
+          if (!kept?.length) fail(null, budgetRefused);
           updated++;
         }
         want.delete(row.category);
@@ -132,7 +136,7 @@ export function createBreakdownApi(db: Client) {
     }
     for (const [category, amount] of Array.from(want)) {
       const { error: e } = await db.from('budget_items').insert({ project_id: projectId, category, amount });
-      if (e) fail(e, 'Could not update the budget');
+      if (e) fail({ message: describeFailure(e, 'Could not update the budget') }, 'Could not update the budget');
       added++;
     }
     return { added, updated, removed };
