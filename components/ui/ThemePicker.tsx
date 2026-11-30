@@ -9,7 +9,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Monitor } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { saveUiPrefs, useUiPrefs } from '@/lib/os/uiPrefs';
+import { holdTheme, saveTheme, useUiPrefs } from '@/lib/os/uiPrefs';
 import { DEFAULT_CHOICE, THEMES, THEME_EVENT, applyTheme, isFrosted, readLocalTheme, withFrosted, writeLocalTheme, type ThemeChoice } from '@/lib/themes/themes';
 import t from './themePicker.module.css';
 import { Lamp } from '@/components/ui/DiscSwitch';
@@ -46,10 +46,17 @@ export function ThemePicker({ signedIn }: { signedIn: boolean }) {
   }, []);
 
   // After a failed read this device does not know what the account holds, so saving from here could overwrite it.
+  const [told, setTold] = useState(false); // once for each time the read is failing
   const keep = (next: ThemeChoice, what: string) => {
     if (!signedIn) return;
-    if (failed) { toast(`Could not read your account preferences, so the ${what} changed on this device only. Reload to save it to your account.`, 'error'); return; }
-    saveUiPrefs({ theme: next }).catch((e) => toast(e instanceof Error ? e.message : `Could not save the ${what} to your account`, 'error'));
+    if (failed) {
+      holdTheme(next);
+      if (!told) toast('Could not read your account preferences, so appearance changes stay on this device and are not saved to your account.', 'error');
+      setTold(true);
+      return;
+    }
+    setTold(false);
+    saveTheme(next, (e) => toast(e instanceof Error ? e.message : `Could not save the ${what} to your account`, 'error'));
   };
 
   const choose = (picked: ThemeChoice) => {

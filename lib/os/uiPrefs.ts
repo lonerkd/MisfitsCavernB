@@ -22,6 +22,12 @@ export const DEFAULT_UI_PREFS: UiPrefs = { show_all_tools: false, seen_tools: []
 const EVENT = 'mc:ui-prefs';
 let cache: Promise<UiPrefs> | null = null;
 
+// The theme last chosen on this page. No response may put an older one back: a save or a read that was already on its way
+// answers with what the account held before.
+let chosen: ThemeChoice | null = null;
+const withChosen = (p: UiPrefs): UiPrefs => (chosen ? { ...p, theme: chosen } : p);
+const announce = (p: UiPrefs) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: withChosen(p) })); };
+
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 function toPrefs(raw: unknown): UiPrefs {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -35,9 +41,11 @@ export function loadUiPrefs(): Promise<UiPrefs> {
     const { data, error } = await supabase.rpc('get_my_ui_prefs');
     // A failed read is not "no preferences": saving a list over it would erase what is stored.
     if (error) throw new Error(error.message);
-    return toPrefs(data);
+    const prefs = toPrefs(data);
+    announce(prefs); // every open view recovers, also one whose own read failed earlier
+    return prefs;
   })().catch((e) => { cache = null; throw e; });
-  return cache;
+  return cache.then(withChosen);
 }
 
 /** Save part of the prefs; every open view hears about it. */
@@ -46,8 +54,35 @@ export async function saveUiPrefs(patch: Partial<UiPrefs>): Promise<UiPrefs> {
   if (error) throw new Error(error.message);
   const next = toPrefs(data);
   cache = Promise.resolve(next);
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
-  return next;
+  announce(next);
+  return withChosen(next);
+}
+
+export const THEME_SAVE_DELAY = 500;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let send: (() => void) | null = null;
+let queue: Promise<unknown> = Promise.resolve();
+
+/** A theme chosen on this device and not (or not yet) saved. */
+export function holdTheme(theme: ThemeChoice) { chosen = theme; }
+
+/** Save the theme once the choosing settles (a colour drag is one save); saves go one at a time, so the last choice lands last. */
+export function saveTheme(theme: ThemeChoice, onError: (e: unknown) => void) {
+  holdTheme(theme);
+  if (timer) clearTimeout(timer);
+  send = () => {
+    if (timer) clearTimeout(timer);
+    timer = null; send = null;
+    queue = queue.then(() => saveUiPrefs({ theme })).catch((e) => { if (chosen === theme) onError(e); });
+  };
+  timer = setTimeout(send, THEME_SAVE_DELAY);
+}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => send?.());
+
+/** On sign-out the choice stops being anyone's, and a save still waiting is dropped. */
+function forgetTheme() {
+  if (timer) clearTimeout(timer);
+  timer = null; send = null; chosen = null;
 }
 
 /** Forget the cached prefs (on sign-in / sign-out). */
@@ -60,10 +95,11 @@ export function useUiPrefs() {
   useEffect(() => {
     let alive = true;
     loadUiPrefs().then((p) => { if (alive) { setPrefs(p); setFailed(false); setLoaded(true); } }).catch(() => { if (alive) { setFailed(true); setLoaded(true); } });
-    const on = (e: Event) => { setPrefs((e as CustomEvent<UiPrefs>).detail); setFailed(false); };
+    const on = (e: Event) => { setPrefs((e as CustomEvent<UiPrefs>).detail); setFailed(false); setLoaded(true); };
     window.addEventListener(EVENT, on);
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+        if (event === 'SIGNED_OUT') forgetTheme();
         resetUiPrefs();
         loadUiPrefs().then((p) => { if (alive) { setPrefs(p); setFailed(false); } }).catch(() => { if (alive) setFailed(true); });
       }

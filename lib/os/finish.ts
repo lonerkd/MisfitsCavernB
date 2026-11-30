@@ -149,6 +149,11 @@ export function missingSteps(format: string | null | undefined, existing: Readon
     .map((s, i) => ({ kind: s.kind, title: s.label, department: s.department, step_key: s.key, position: base + i }));
 }
 
+/** Anyone on the team may set a path up the first time; once it has steps, only the owner adds missing ones (the database's rule). */
+export function canAddSteps(existing: ReadonlyArray<{ step_key: string | null }>, isOwner: boolean): boolean {
+  return isOwner || !existing.some((r) => r.step_key);
+}
+
 /** Items typed by hand (no step key) that carry the name of a step the path would add: setting the path up would put a second one beside
  *  each. Returned so the person can be told, and keep or remove their own. Matching is by name, ignoring case and spacing. */
 export function lookalikes(format: string | null | undefined, existing: ReadonlyArray<{ step_key: string | null; title: string }>, adding: ReadonlyArray<{ title: string }>): string[] {

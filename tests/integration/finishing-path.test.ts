@@ -161,6 +161,21 @@ describe('removing a step is the owner’s call', () => {
   });
 });
 
+describe('adding steps back is the owner’s call', () => {
+  it('crew set a path up the first time; afterwards only the owner adds a keyed step', async () => {
+    const { projectId: fresh } = await createCrewedProject(cast, 'First set-up');
+    const rows = [
+      { project_id: fresh, kind: 'stage', title: 'Lock', step_key: 'picture-lock' },
+      { project_id: fresh, kind: 'stage', title: 'Music', step_key: 'music' },
+    ];
+    expect((await items(cast.jordan.client).insert(rows).select('id')).data).toHaveLength(2);
+    const again = { project_id: fresh, kind: 'stage', title: 'VFX', step_key: 'vfx' };
+    expect((await items(cast.jordan.client).insert(again)).error?.message).toContain('Only the project owner');
+    expect((await items(cast.jordan.client).insert({ project_id: fresh, kind: 'stage', title: 'Own item' })).error).toBeNull();
+    expect((await items(cast.sam.client).insert(again)).error).toBeNull();
+  });
+});
+
 describe('outsiders', () => {
   it('Riley sees no step, adds none and ticks none; anonymous callers cannot ask what a step needs', async () => {
     expect((await items(cast.riley.client).select('id').eq('project_id', projectId)).data).toEqual([]);

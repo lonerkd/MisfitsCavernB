@@ -13,7 +13,7 @@ import { useProgressContext } from '@/components/progress/LockedTool';
 import { useMyRole } from '@/lib/roles/capabilities';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import {
-  finishSteps, isMine, lookalikes, missingSteps, nextStep, pathBadges, pathFor, tally,
+  canAddSteps, finishSteps, isMine, lookalikes, missingSteps, nextStep, pathBadges, pathFor, tally,
   type FinishStep, type StepState,
 } from '@/lib/os/finish';
 import type { Place } from '@/lib/os/progress';
@@ -136,7 +136,7 @@ export function FinishingPath({ items, people, onNavigate }: {
           {!isOwner && myPart.length > 0 && (
             <button type="button" className={cx(s.chip, onlyMine && s.chipOn)} aria-pressed={onlyMine} onClick={() => setOnlyMine((v) => !v)}>Only mine</button>
           )}
-          {missing.length > 0 && (
+          {missing.length > 0 && canAddSteps(items.rows, isOwner) && (
             <button type="button" className={cx(s.btn, s.small)} onClick={() => void seed()} disabled={seeding}>
               <Plus size={11} /> Add {missing.length} missing step{missing.length === 1 ? '' : 's'}
             </button>
