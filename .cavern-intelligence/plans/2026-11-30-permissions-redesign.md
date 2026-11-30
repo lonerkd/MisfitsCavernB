@@ -1,236 +1,378 @@
-# Permissions redesign: `can_shape_project` delegates to capabilities (design, 2026-11-30)
+# Permissions, redesigned for the whole suite (2026-11-30)
 
-**Status: design only.** Nothing in this document is built: no code, migration or access rule has changed. The owner approved the direction ("can_shape_project delegating to capabilities: go, design the whole thing") and asked to see who gains and who loses before anything changes. This continues [the role model](2026-11-13-role-model.md) (steps 2 and 3 left `can_shape_project` alone on purpose: "doing that is a behaviour change").
+**Owner's brief (2026-11-30):** "design the whole thing", in depth, for everything in the project; site data is not live, so nothing needs preserving (no compatibility shims, no equivalence step); an outsider leak is still P0. The owner accepted D1–D5 of the first draft; on D2 ("a project's lead shouldn't be hiring lol but sure do that") the lead's hiring right is **one data row**, trivial to delete, and hiring otherwise comes from the craft.
 
-Every rule below was read from the **latest** definition in `supabase/migrations/` and cross-checked against the live policy list in `supabase/schema.fingerprint` (checked on `origin/main` at `331e7ebf`). Anything I could not check is marked **(unverified)**.
+This replaces the first draft of the same name (commit `78a262a0`), which only re-pointed `can_shape_project`. Its critique is section 0. Built in the migrations `20261130100000`–`20261130100700` (section 9 lists what each does).
+
+Sources read: the latest definition of every helper, policy and definer function in `supabase/migrations/`, the live list in `supabase/schema.fingerprint` (122 RLS tables, 364 policies, 6 buckets, the Realtime topic rules), the API routes, and every client mirror (`useCanShape`, `useMyCapabilities`, `canWriteVersions`, `canEditBoard`).
 
 ---
 
-## 1. In plain words (for the owner)
+## 0. What was wrong with the first draft
 
-**Today** there are two kinds of people on a project besides you: people who can *change* things (a "lead" or "contributor"; the database calls this `can_shape_project`) and people who can only *look* (a "viewer"). Lead and contributor are treated exactly the same. On top of that sits the role system built on 13–15 November: each person's craft (Producer, Gaffer, Writer…) gives them named permissions ("See the budget", "Issue call sheets"…), and you can switch any of them per person on the crew card. But only the budget, casting and paperwork listen to those permissions. Everything else still asks the old yes/no question: "is this person a lead or contributor?"
+1. **It kept the special case and renamed it.** `project.edit` ("work on the project") was `can_shape_project` under another name, and six unrelated things stayed on it (the brand kit, link tidying, who acknowledged a change, department records). A capability has to say *what* it protects.
+2. **It left the biggest hole as a "follow-up".** About 40 tables write through `can_access_project`, which counts a **view-only member** as a writer: the script, scenes, the schedule, call sheets, the breakdown, locations, shots, post, the library. A viewer could rewrite the script through the API. That is the main thing to fix, not a footnote.
+3. **It mapped uses, not areas.** Each place got the nearest capability, so the same table could be guarded by three ideas. The redesign starts from the suite's areas and gives each one read and write rules, then fits every table into an area.
+4. **It kept two words for one idea.** `is_project_member` and `can_access_project` differ only in leaving out the owner; four tables used one, the rest the other. One helper now.
+5. **Owner-only by accident.** Casting notes, casting history, auditions, the story interview, the world and change reviews were owner-only because their first author wrote `is_project_creator`, not because anyone decided it. Each is now in its area.
+6. **No way to prove coverage.** Nothing failed when a new table shipped with `can_access_project` on its write policies. The redesign adds a map and a test that fails for any table or policy without a rule.
 
-**The change:** the old yes/no question stops being a fixed rule and becomes a permission like the others, and each place that used it asks for the specific permission that fits. So a gaffer who is a contributor can still do the general work of the project, but can no longer, for example, issue call sheets, approve hours, send signing requests or post jobs that hire people onto the project. Those go to the roles whose job it is, and you can still grant any of them to anyone in one click (the existing "Ask the owner" button and the crew card already do this).
+---
 
-**Who gains:** nobody outside the project, nobody invited-but-not-accepted, and nobody on a private project. The only gain is small: a view-only member whose role already lets them **read the paperwork** (a producer or coordinator you invited as view-only) will also see the paperwork's signing requests and its activity lines, which today only contributors see. They already see the documents themselves.
+## 1. The model in plain words
 
-**Who loses:** contributors and leads lose the specific actions their craft does not cover. The biggest losers are people with **no craft set**, or a craft with no permissions yet (Actor, Stunt performer, Voice actor, Investor, Press, Distributor or festival guest): they keep general work and lose the rest. You (the owner) lose nothing. Section 3 has the full table.
+- **The owner** (whoever created the project) can do everything, always. A few things only the owner can do, by design (section 4).
+- **Everyone else on a project** is a crew row with an **access level** (`lead`, `contributor`, `viewer`), a **status** (`pending`, `confirmed`, `declined`) and one or more **crafts** (a primary `project_crew.craft`, extras in `project_crew_crafts`).
+- **What a person can do** is a set of named **capabilities**. They come from three places, added up:
+  1. their access level's template (`tier_capabilities`, data);
+  2. each of their crafts' templates (`craft_capabilities`, data);
+  3. the owner's per-person switches (`crew_capability_overrides`), which win both ways.
+- **The ceiling:** a viewer never holds a capability that changes project data (`capabilities.edits = true`), however it was granted. A viewer can still hold read capabilities (an investor who sees the budget) and comment.
+- **Only confirmed counts.** A pending or declined invitee holds nothing and reads nothing.
+- **Visibility** (`projects.visibility`):
+  - `private`: the owner only. Crew rows exist but count for nothing.
+  - `team` (the default): the owner and confirmed crew.
+  - `link`, `public`: the same for the data; outsiders get a public page **only** through definer functions that return chosen fields (`get_shared_project`, `get_public_showcase`, the share-token functions). No table policy lets an outsider read a project row.
+- **Reading** ordinary project data needs only membership (`can_access_project`). **Sensitive reads** (budget, casting submissions, paperwork, review links, schedule versions) need a capability. **Every write** needs a capability, or is a person's own row (section 3).
+- **Project type does not change the rules.** Film, series, advert, copywriting, YouTube, podcast and prose projects use the same areas. A format that has no use for a tool does not show it. Creator-lane titles (Host, Account lead, Sponsor) are labels on the same crafts (`lib/roles/toolkit.ts`).
 
-**Two real holes this closes** (found while mapping, both inside a project, neither reaches an outsider):
-1. **Anyone who can change the project can cast an actor through a job post**, even though casting itself needs "Decide casting": they post a casting call, accept the applicant, and the hiring function casts them (`respond_to_application` is a definer function and writes `character_castings` past its policy).
-2. **Signing requests** (who signs what, and their names) are readable and creatable by every contributor, while the paperwork they belong to is limited to roles with "See paperwork". The paperwork activity lines leak the same way.
+---
 
-### Decisions you need to make (each with my recommendation)
+## 2. The capability catalogue (23)
 
-| # | Question | My recommendation |
+Names are `area.verb`. **E** = edits (a viewer can never hold it).
+
+| Key | Label | E | Protects |
+|---|---|---|---|
+| `project.setup` | Set up the project | E | the brief, brand kit and client references, project settings, advancing the phase |
+| `project.contribute` | Add to the project's shared lists | E | to-dos, set log, links between things, department records |
+| `project.comment` | Comment and take notes | – | margin notes, project notes, notes on cuts, review comments, starting a project channel |
+| `script.write` | Write the script and story | E | scripts and their parts, characters, the story bible, beats, the world, the story interview, reading corrections, change reviews |
+| `breakdown.write` | Tag the breakdown | E | breakdown elements and categories, who is in each scene, continuity states |
+| `shots.write` | Plan shots | E | the shot list |
+| `schedule.write` | Edit the schedule | E | shoot days, the stripboard, schedule versions, call sheet drafts, milestones, crew's dates away |
+| `callsheet.issue` | Issue call sheets | E | issuing and re-issuing a call sheet |
+| `locations.write` | Edit locations | E | locations, scouts, permit records |
+| `media.write` | Add to the library and boards | E | uploads, open boards, references on scenes and characters, music and sound references |
+| `media.curate` | Curate the library and locked boards | E | archiving, locked and private boards, others' uploads |
+| `share.publish` | Publish share links | E | anything an outsider can open by link: board links, a script's link, the published lookbook |
+| `budget.read` | See the budget | – | budget lines, fringes, vendors, expenses, purchase orders, claims |
+| `budget.write` | Run the budget | E | the same, plus everyone's hours |
+| `casting.read` | See casting submissions | – | candidates, photos, auditions, audition days, casting notes and history |
+| `casting.decide` | Decide casting | E | the same, and who plays whom |
+| `paperwork.read` | See paperwork | – | documents, signing requests, papers |
+| `paperwork.write` | Run paperwork | E | the same |
+| `crew.hire` | Hire onto the project | E | posting a job for the project and accepting an applicant into the crew |
+| `post.write` | Work on post | E | cuts, the finishing path, transcripts, VFX shots, music cues, editorial records |
+| `review.request` | Send work for review | E | versions, review links, ad deliverables |
+| `review.approve` | Approve cuts and versions | E | locking a cut, confirming a version the client decided |
+| `release.write` | Run the release | E | campaigns |
+
+Removed: `media.approve` (unused; its meaning is now `media.curate` and `review.approve`).
+
+### Access-level templates (`tier_capabilities`)
+
+| Level | Capabilities |
+|---|---|
+| viewer | `project.comment` |
+| contributor | `project.comment`, `project.contribute` |
+| lead | `project.comment`, `project.contribute`, `crew.hire` ← **the one row the owner may want gone**: `delete from public.tier_capabilities where tier = 'lead' and capability = 'crew.hire'` (an admin can do it from the database; it is data, not code) |
+
+D1 (a member with no craft gets general work only) is this table: a craftless contributor holds exactly comment and contribute.
+
+### Craft templates (`craft_capabilities`), every craft
+
+Tier capabilities are added on top. A dash means "nothing beyond the access level".
+
+| Department | Craft | Capabilities |
 |---|---|---|
-| D1 | What does a member with **no craft** (or a craft with no permissions, like Actor or Investor) get? | Keep **general work** only (a new permission "Work on the project" that every lead and contributor holds by default) and nothing area-specific. The crew card already nudges you to set a craft, and you can grant anything per person. |
-| D2 | Should **lead** mean more than contributor? (Today they are identical.) | Yes, one thing: a lead can **hire onto the project** (department heads hire their own team). Everything else stays the same as a contributor. |
-| D3 | Who holds the **four new permissions** by default? | *Work on the project*: every lead and contributor. *Answer the project brief*: Producer, Line producer, Production manager, Showrunner, Director, Writer, Story producer. *Publish share links* (board and script links to outsiders): those seven plus Story editor and Post supervisor. *Hire onto the project*: Producer, Line producer, Production manager, Production coordinator, Showrunner, Director, Casting director, plus every lead (D2). |
-| D4 | **Character cards, arcs and relationships** become writers' work ("Write the script"). Producers, ADs and department heads keep reading them but stop editing. OK? | Yes. They are the story bible; the script supervisor and the director already have the permission or can be granted it. |
-| D5 | A view-only member who can read paperwork also reads **signing requests** (the one gain). OK? | Yes: it matches the documents they already read. The alternative (require "Edit paperwork") makes the gain zero but hides the signing status from the people who check it. |
+| Writing | Writer | script.write, media.write, review.request |
+| | Story editor | script.write, media.write, review.request, share.publish |
+| | Showrunner | project.setup, script.write, breakdown.write, media.write, media.curate, share.publish, review.request, review.approve, budget.read, casting.read, crew.hire, release.write |
+| | Story producer | project.setup, script.write, media.write, share.publish, review.request, casting.read |
+| Direction | Director | project.setup, script.write, shots.write, media.write, media.curate, share.publish, review.request, review.approve, casting.read, casting.decide |
+| | First assistant director | breakdown.write, shots.write, schedule.write, callsheet.issue, media.write |
+| | Second assistant director | schedule.write, callsheet.issue, media.write |
+| | Script supervisor | breakdown.write, media.write |
+| Production | Producer | project.setup, breakdown.write, schedule.write, callsheet.issue, locations.write, media.write, media.curate, share.publish, budget.read, budget.write, casting.read, casting.decide, paperwork.read, paperwork.write, crew.hire, review.request, review.approve, release.write |
+| | Line producer | breakdown.write, schedule.write, callsheet.issue, locations.write, media.write, share.publish, budget.read, budget.write, casting.read, paperwork.read, paperwork.write, crew.hire, review.request |
+| | Production manager | breakdown.write, schedule.write, callsheet.issue, locations.write, media.write, budget.read, budget.write, casting.read, paperwork.read, paperwork.write, crew.hire, review.request |
+| | Production coordinator | schedule.write, callsheet.issue, locations.write, media.write, budget.read, casting.read, paperwork.read, paperwork.write, crew.hire |
+| | Production accountant | budget.read, budget.write, paperwork.read, paperwork.write |
+| | Production assistant | media.write |
+| | Location manager | locations.write, media.write, paperwork.read, paperwork.write |
+| | Casting director | casting.read, casting.decide, media.write, paperwork.read, crew.hire |
+| Camera | Director of photography | shots.write, media.write, budget.read |
+| | Camera operator | shots.write, media.write |
+| | First / Second assistant camera, Steadicam operator, Drone operator, DIT, Stills photographer | media.write |
+| Lighting & grip | Gaffer, Key grip | media.write, budget.read |
+| | Electrician, Grip | media.write |
+| Sound | Production sound mixer | media.write, budget.read |
+| | Boom operator | media.write |
+| | Sound designer | media.write, post.write, budget.read |
+| | Re-recording mixer | media.write, post.write |
+| Art | Production designer | breakdown.write, media.write, media.curate, budget.read |
+| | Art director | breakdown.write, media.write, budget.read |
+| | Set decorator, Prop master | breakdown.write, media.write |
+| Wardrobe, hair & makeup | Costume designer | breakdown.write, media.write, budget.read |
+| | Wardrobe assistant | media.write |
+| | Makeup artist, Hair stylist, SFX makeup artist | breakdown.write, media.write |
+| Editorial & post | Editor | post.write, media.write, review.request |
+| | Assistant editor, Colorist, VFX artist, Motion designer | post.write, media.write |
+| | Post supervisor | post.write, media.write, media.curate, share.publish, review.request, review.approve, budget.read |
+| Music | Composer | post.write, media.write |
+| | Music supervisor | post.write, media.write, budget.read, paperwork.read, paperwork.write |
+| Performance | Actor, Stunt performer, Voice actor | – (they read the project; their own call, sides and documents) |
+| Outside | Client | review.approve (as a contributor; a client invited as a viewer approves through the review link) |
+| | Investor | budget.read (works for a viewer: it is a read) |
+| | Distributor or festival guest, Press | – |
+| Other | Multi-hyphenate, Other | media.write |
 
-Before the step that removes access, I will list the real members on production who would lose something (a read-only query; numbers are **unverified** today: the last count, 2026-11-14, was one member of 24 without a craft) so you can set crafts or grant permissions first.
+**Multi-craft** is the union. **Department scoping** (a gaffer sees only lighting's budget lines) is not in this design: the budget has no department column to key on (section 10).
 
 ---
 
-## 2. Inventory: every use of `can_shape_project` today
+## 3. Rule vocabulary
 
-### 2.1 The helpers as they are now (latest definitions)
+Every policy is one of these, and nothing else:
 
-| Helper | Latest definition | Rule |
+| Rule | Meaning | Helper |
 |---|---|---|
-| `internal.can_shape_project(pid)` | `20261015040416_crew_permissions_fix.sql` | creator, or a crew row with `role in ('lead','contributor')`, `status` confirmed (null counts as confirmed), on a project whose `visibility <> 'private'` |
-| `internal.can_access_project(pid)` | `20261114000200_invitations_answered.sql` | creator, or a confirmed crew row (any tier, viewer included) on a non-private project |
-| `internal.is_project_member(pid)` | `20261114000200_invitations_answered.sql` | a confirmed crew row on a non-private project (not the creator) |
-| `internal.is_project_creator(pid)` | `20260926000000_baseline.sql` | `projects.creator_id = auth.uid()` |
-| `internal.has_capability(pid, cap)` | `20261113000200_capabilities.sql` | the capability exists, and: creator → all; else a confirmed crew row on a non-private project, where an `edits` capability also needs `lead`/`contributor`, and the per-person override (`crew_capability_overrides`) wins over the union of the primary craft's and the extra crafts' (`project_crew_crafts`) templates |
-| `public.my_capabilities(pid)` | same | the caller's capability keys |
+| **member** | can open the project | `internal.can_access_project(project_id)` |
+| **cap(x)** | holds capability x on the project | `internal.has_capability(project_id, 'x')` |
+| **own** | the row is the caller's (`created_by`, `user_id`, `added_by`… = `auth.uid()`) | inline |
+| **own + cap(x)** | your own row, and you hold x (you cannot keep editing after losing the right) | inline |
+| **owner** | the project's creator, for the few things only an owner does (section 4) | `internal.is_project_creator(project_id)` |
+| **script(read / write)** | through the script: a personal script's author, or member / `script.write` on the script's project | `internal.can_access_script`, `internal.can_write_script` |
+| **channel** | the Lounge's own rules | `can_view_channel`, `can_post_channel`, `can_manage_channel` |
+| **admin** | a platform admin | `internal.caller_is_admin()` |
+| **anyone** | reference data readable by all | `true` |
+| **rpc** | no direct write: a definer function writes, and checks its own rule | — |
+| **service** | no policy: only the service role or a trigger writes | — |
 
-**The private-project rule** is the same in all of them and stays: on a private project only the creator has any access; crew rows (any tier, any craft, any override) count for nothing.
+Changing **someone else's** row in an area anyone may add to needs that area's curate or manage capability (`media.curate` for uploads, `project.setup` for notes and links, `schedule.write` for set log entries, `post.write` for cut notes). One pattern, stated once.
 
-Capabilities today (15, `20261113000200`): `script.write`, `breakdown.write`, `schedule.write`, `callsheet.issue`, `locations.write`, `media.write` (all edits), `media.approve` (not edits), `budget.read` (no), `budget.write` (edits), `casting.read` (no), `casting.decide` (edits), `paperwork.read` (no), `paperwork.write` (edits), `review.request` (edits), `review.approve` (no). No later migration adds, removes or changes a capability or a template row (checked: no other `INSERT`/`DELETE` on `capabilities` or `craft_capabilities`). Templates are admin-editable data, so **production's rows may differ from the migration (unverified)**.
+`can_shape_project` and `is_project_member` are **dropped**.
 
-Crafts with **no template row** (they hold nothing): Actor, Stunt performer, Voice actor, Investor, Distributor or festival guest, Press, and any craft an admin added later **(unverified)**.
+---
 
-### 2.2 Policies (live, from `schema.fingerprint`)
+## 4. Owner-only, by decision
 
-R = read (SELECT), I = insert, U = update, D = delete. "Proposed" is the capability the rule would ask for. *New* marks the four new capabilities (section 2.5).
+The owner holds every capability, and these are not capabilities at all (no one can be granted them):
 
-| Table | Policy (op) | What it protects | Proposed |
-|---|---|---|---|
-| `activity_feed` | "activity insert" (I), "activity view" (R): rows with `metadata.audience = 'shapers'` | only the paperwork writes use that audience (`lib/studio/api.ts` 1104–1144) | `paperwork.read` (the `'shapers'` audience is reread as "paperwork") |
-| `ad_references` | "ad references read" (R) | an ad project's client references (written by the owner only) | `project.edit` *new*, no change in who |
-| `brand_rules` | "brand rules read" (R) | the ad project's brand kit (owner writes) | `project.edit` |
-| `entities` | "entities read" (R), the `kind = 'brand_rule'` branch | the brand rules' graph mirror | `project.edit` |
-| `budget_fringes` | add (I), change (U), remove (D): `can_shape AND has_capability('budget.write')` | the budget's fringes | `budget.write` alone (the `can_shape` half is redundant: an edits capability already requires lead/contributor) — no change in who |
-| `budget_item_fringes` | add (I), remove (D): same pair | fringes on a line | `budget.write` alone — no change |
-| `change_acknowledgements` | "change acks view" (R), others' rows | who has said "seen" to a director's change | `project.edit` (unchanged); candidate for `callsheet.issue` later |
-| `character_arcs` | insert (I), update (U), delete (D) | the story bible | `script.write` |
-| `character_cards` | insert, update, delete | the story bible | `script.write` |
-| `character_relationships` | insert, update, delete | the story bible | `script.write` |
-| `deliverables` | insert (I), update (U; only `kind, max_chars, max_seconds, words_per_second, notes` are granted) | an ad piece's specs | `review.request` |
-| `item_versions` | "versions update" (U: send, confirm the client's decision), "versions delete" (D, drafts) | the review cycle; `item_versions_guard` allows only draft→sent and confirming after the guest decided | `review.request` |
-| `jobs` | "Authenticated users create jobs" (I) when `project_id` is set | posting a job that hires onto the project | `crew.hire` *new* |
-| `links` | "links delete" (D, someone else's link), "reference links delete" (D) | tidying the graph's links | `project.edit` |
-| `mood_boards` | view (R, `private` boards), insert/update/delete (`view` and `private` boards) | boards that are not open to everyone | `media.write` |
-| `mood_board_items` | insert/update/delete on non-open boards | cards on those boards | `media.write` |
-| `mood_board_pins` | insert/update/delete on non-open boards | pins on those cards | `media.write` |
-| `mood_board_shares` | view, insert, update, delete | a board's public link (outsiders read through it) | `share.publish` *new* |
-| `production_records` | add (I), edit (U), remove (D): `can_shape AND (kind not money OR budget.write)` | department records (gear, permits, wraps, props…) and the money kinds | non-money kinds: `project.edit` (unchanged); money kinds: `budget.write` alone (no change) |
-| `project_audio_references` | "audio refs insert" (I, tagging a scene or role), "audio refs update" (U) | music tags on the project's soundtrack | `media.write` |
-| `project_brief` | insert, update, delete | the project brief every tool adapts to | `brief.write` *new* |
-| `review_links` | read, insert, update, delete | client review links (a token outsiders use) | `review.request` |
-| `schedule_versions` | add (I), remove (D); view (R) is `can_shape OR schedule.write` | named snapshots of the stripboard | `schedule.write` for all four (view is unchanged in who: `schedule.write` already implies shaping) |
-| `signing_requests` | read (R), create (I) | documents sent to a person to sign | read `paperwork.read`, create `paperwork.write` |
+- delete the project, transfer it, change its visibility (`projects` update and delete, `transfer_project`);
+- invite, change and remove crew; set crafts; switch someone's capabilities (`project_crew`, `project_crew_crafts`, `crew_capability_overrides`). A person may remove themselves.
+- set the finishing path up again once it has been emptied, and remove a step from it (owner decision, BACKLOG 3.52);
+- decide credit requests from outsiders (`credit_requests`).
 
-Storage (`storage.objects`): **no live policy uses `can_shape_project`**. `project-papers` moved to `paperwork.write`/`can_read_paper` in `20261114000100` (its first version in `20260928100000_documents.sql` is superseded). `project-media` uses `can_access_project`/`is_project_creator`.
+Why not a capability: whoever can change rights can give themselves any right, so rights stay with the owner. A producer who runs the crew asks the owner through "Ask the owner" (`request_capability`).
 
-Realtime (`realtime.messages`, `20261116000300_private_realtime_all.sql`): **no topic rule uses it** (topics use `can_access_script`, `can_view_channel`, `can_access_project`). But `postgres_changes` follows each table's SELECT policy, so narrowing a read policy above (review links, signing requests, boards, brand rules) also narrows who receives those live events. That is the intended effect; the persona tests should include one realtime check for `signing_requests`.
+---
 
-Superseded uses (not live, listed so nobody re-reads them as current): `money.sql` (vendors, expenses, timesheets), `documents.sql` (project_documents, papers bucket), `advisor_fixes.sql` 115–119, `hiring_loop.sql` (first `respond_to_application`), `phase_gates.sql` (first `media_lifecycle_guard`), `production_records.sql` (first version).
+## 5. Every table
 
-### 2.3 Functions and triggers (latest definitions)
+`R / I / U / D` = read, insert, update, delete. This table is also `lib/roles/access-map.ts`; the coverage test (section 7) holds the two together.
 
-| Function | File | What `can_shape_project` decides there | Proposed |
-|---|---|---|---|
-| `public.issue_call_sheet` (definer RPC) | `20260928060000_call_sheets_issue.sql` | who may issue a call sheet (error text: "Only the owner and leads issue call sheets") | `callsheet.issue` |
-| `internal.notify_stale_call_sheets` | `20261129000200_context_notices_slice_3.sql` | inlines the shape rule to decide whether the sheet's issuer still gets the "stale" notice | `callsheet.issue`, through the new `member_has_capability` (2.5) |
-| `public.project_availability` (definer RPC) | `20260929030000_availability.sql` | who sees crew's dates away | `schedule.write` |
-| `internal.timesheets_guard` (trigger) | `20261015_timesheets_guard_sync.sql` (sorts after `20261015040416`; **ordering by the CLI unverified**, both versions agree on this point) | who may set a rate and a status other than "submitted" | `budget.write` (the timesheet *policies* already use it since `20261114000100`) |
-| `public.respond_to_application` (definer RPC) | `20261019000000_hiring_integrity.sql` | whether accepting an applicant may add them to the project's crew (and cast them for a casting call) | `crew.hire`; a casting call additionally needs `casting.decide` |
-| `public.void_signing` (definer RPC) | `20261118000200_signing_requests.sql` | who may void a pending signing request | `paperwork.write` |
-| `internal.scripts_share_guard` (trigger) | `20261006000000_script_share_links.sql` | who may turn on a project script's public link | `share.publish` |
-| `internal.media_lifecycle_guard` (trigger) | `20261031000100_phase_gates_fixes.sql` | who may archive or restore a library item (archiving takes it off the share link) | `media.write` |
+### 5.1 Project data
 
-Also relevant (they do not call `can_shape_project` but copy `has_capability`'s logic by hand, so they drift if it changes): `internal.budget_check_over` (latest `20261127000200_review_fixes.sql`, earlier copies in `20261121001000` and `20261122000500`) decides who hears an over-budget alert by inlining the `budget.write` rule for *other* users. The redesign gives them one helper (2.5).
+| Table | R | I | U | D |
+|---|---|---|---|---|
+| `projects` | owner or member | own (`creator_id`) | owner | owner |
+| `project_crew` | own or member | owner | owner | owner or own (leave) |
+| `project_crew_crafts` | own or member | owner | — | owner |
+| `crew_capability_overrides` | own or owner | owner | owner | owner |
+| `project_brief` | member | cap(project.setup) | cap(project.setup) | cap(project.setup) |
+| `brand_rules` | member | cap(project.setup) + own | cap(project.setup) | cap(project.setup) |
+| `ad_references` | member | cap(project.setup) + own | cap(project.setup) | cap(project.setup) and draft |
+| `phase_gates` | member | rpc `advance_phase` (project.setup) | — | — |
+| `scripts` (project) | member | cap(script.write) + own | cap(script.write) | cap(script.write) and (own or cap(project.setup)) |
+| `scripts` (personal) | own | own | own | own |
+| `script_characters`, `script_metadata`, `script_revisions` | script(read) | script(write) | script(write) | script(write) |
+| `script_stash` | script(read) | own + script(write) | — | script(write) |
+| `script_annotations` | member | own + cap(project.comment) | — | own or cap(project.setup) |
+| `notes` | own; project scope: member; writer scope: script(read) | own, and private: personal or member; project: cap(project.comment); writer: script(write) | own | own, or project scope and cap(project.setup) |
+| `characters` | member | cap(script.write) | cap(script.write) | cap(script.write) |
+| `character_cards`, `character_arcs`, `character_relationships` | member | cap(script.write) + own | cap(script.write) | cap(script.write) |
+| `character_media` | member | cap(media.write) + own | — | own + cap(media.write), or cap(media.curate) |
+| `character_castings` | member | cap(casting.decide) | cap(casting.decide) | cap(casting.decide) |
+| `story_interviews` | member | cap(script.write) | cap(script.write) | — |
+| `project_beats`, `worlds` | member | cap(script.write) | cap(script.write) | cap(script.write) |
+| `reading_corrections`, `reading_line_overrides` | member | cap(script.write) | cap(script.write) | cap(script.write) |
+| `change_reviews` | member | cap(script.write) | cap(script.write) | cap(script.write) |
+| `scenes` | member | cap(script.write) | cap(script.write) or cap(breakdown.write) or cap(schedule.write) | cap(script.write) |
+| `scene_characters` | member | cap(script.write) or cap(breakdown.write) | same | same |
+| `scene_states`, `scene_state_elements` | member | cap(breakdown.write) | cap(breakdown.write) | cap(breakdown.write) |
+| `breakdown_elements`, `breakdown_categories`, `breakdown_dismissals`, `scene_elements` | member | cap(breakdown.write) | cap(breakdown.write) | cap(breakdown.write) |
+| `shots` | member | cap(shots.write) | cap(shots.write) | cap(shots.write) |
+| `project_locations` | member | cap(locations.write) | cap(locations.write) | cap(locations.write) |
+| `shoot_days` | member | cap(schedule.write) | cap(schedule.write) | cap(schedule.write) |
+| `schedule_versions` | cap(schedule.write) | cap(schedule.write) + own | — (immutable) | cap(schedule.write) |
+| `call_sheets`, `call_sheet_calls` | member | cap(schedule.write) | cap(schedule.write) (issue columns only through rpc `issue_call_sheet`, callsheet.issue) | cap(schedule.write) |
+| `call_sheet_acks` | member | rpc `ack_call_sheet` (member) | — | — |
+| `change_acknowledgements` | own or cap(schedule.write) | own + member | — | own |
+| `timeline_items` | member | cap(schedule.write) | cap(schedule.write) | cap(schedule.write) |
+| `project_tasks` | member | cap(project.contribute) | cap(project.contribute) | cap(project.contribute) |
+| `set_log` | member | own + cap(project.contribute) | own + cap(project.contribute), or cap(schedule.write) | same as U |
+| `links` | member | own + cap(project.contribute) | — | own, or cap(project.setup) |
+| `entities` | member | service (triggers) | service | service |
+| `activity_feed` | own; member when no audience; cap(audience) when the row names one | own + member (and holds the audience it names) | — | — |
+| `production_records` | member, and the kind's read capability if it has one | the kind's write capability + own | the kind's write capability | the kind's write capability |
+| `media` | member | own + cap(media.write) | own + cap(media.write), or cap(media.curate); archiving needs media.curate and sharing needs share.publish (trigger) | own + cap(media.write), or cap(media.curate) |
+| `scene_media` | member | own + cap(media.write) | cap(media.write) | own + cap(media.write), or cap(media.curate) |
+| `mood_boards` | member, and (not private, or own, or cap(media.curate)) | own + cap(media.write); a locked or private board needs cap(media.curate) | open board: cap(media.write); else own + cap(media.write), or cap(media.curate) | same as U |
+| `mood_board_items`, `mood_board_pins` | as their board | own + the board's edit rule | the board's edit rule | the board's edit rule |
+| `mood_board_shares` | cap(share.publish) | cap(share.publish) + own | cap(share.publish) | cap(share.publish) |
+| `project_audio_references` | own, or member | own + (personal, or cap(media.write)) | personal own, or cap(media.write) | own, or cap(media.curate) |
+| `sfx_assets` | own, or member | own + (personal, or cap(media.write)) | own | own |
+| `post_cuts` | member | own + cap(post.write) | cap(post.write) (locking needs review.approve, trigger) | own + cap(post.write), or cap(review.approve) |
+| `post_items` | member | cap(post.write) (re-setting an emptied path: owner, trigger) | cap(post.write) | cap(post.write); a step: owner (restrictive) |
+| `post_notes` | member | own + cap(project.comment) | own, or cap(post.write) (resolving) | own, or cap(post.write) |
+| `post_paths` | member | trigger | — | — |
+| `transcript_lines` | member | own + cap(post.write) | cap(post.write) | cap(post.write) |
+| `item_versions` | member | own + cap(review.request) | cap(review.request); confirming also cap(review.approve) (trigger) | cap(review.request), drafts only |
+| `review_links` | cap(review.request) | cap(review.request) + own | cap(review.request) | cap(review.request) |
+| `review_comments` | the version is visible | own + cap(project.comment), on a sent version | — | — |
+| `deliverables` | member | cap(review.request) | cap(review.request) | — |
+| `campaigns` | member | cap(release.write) | cap(release.write) | cap(release.write) |
+| `budget_items`, `budget_fringes`, `budget_item_fringes`, `vendors`, `expenses` | cap(budget.read) | cap(budget.write) | cap(budget.write) | cap(budget.write) |
+| `timesheets` | own, or cap(budget.write) | own + member | own while submitted, or cap(budget.write); rates and decisions only cap(budget.write) (trigger) | same as U |
+| `casting_candidates`, `casting_candidate_photos`, `casting_auditions`, `casting_audition_days`, `casting_audition_slots`, `casting_notes`, `casting_history` | cap(casting.read) | cap(casting.decide) | cap(casting.decide) | cap(casting.decide) |
+| `project_documents` | cap(paperwork.read), or a document about you | cap(paperwork.write) | cap(paperwork.write) | cap(paperwork.write) |
+| `signing_requests` | cap(paperwork.read) | cap(paperwork.write) + own, pending only | rpc (`void_signing`: paperwork.write; `sign_document`, `decline_signing`: token) | — |
+| `guide_progress` | own | own + member | own | own |
+| `credit_requests` | own or owner | own, an outsider to the project | owner | own while pending, or owner |
+| `budget_alerts`, `context_notices` | service | service | service | service |
 
-### 2.4 Client mirrors
+**The production-record kinds** move from a CHECK list into a table, `production_record_kinds (kind, write_capability, read_capability)`, so the rule is data and a new kind cannot ship without one:
 
-`useCanShape(projectId, isOwner)` (`lib/brief/index.ts` 162) reads the caller's `project_crew` row and answers `lead|contributor` and confirmed. Its callers, and the capability each should ask through `useMyCapabilities().can(...)` (`lib/roles/capabilities.ts`):
-
-| Caller | Gates | Proposed |
+| Kinds | Write | Read |
 |---|---|---|
-| `app/(suite)/projects/[id]/page.tsx` 51 | editing the brief | `brief.write` |
-| `app/(suite)/call/[id]/page.tsx` 78; `CallSheetsPanel.tsx` 210 | issue, "Edit in Studio" | `callsheet.issue` |
-| `CallSheetsPanel.tsx` 93; `CrewView.tsx` 45 | crew's dates away (`useProjectAvailability`) | `schedule.write` |
-| `app/(suite)/editor/page.tsx` 191; `app/(suite)/soundtrack/page.tsx` 44 | music tags | `media.write` |
-| `components/ad/BrandKitPanel.tsx` 23 | reading the brand kit | `project.edit` |
-| `components/ad/DeliverablesPanel.tsx` 43 | deliverable specs | `review.request` |
-| `components/editor/ShareScriptButton.tsx` 26, 36 | the script's public link | `share.publish` |
-| `components/studio/boards/BoardsPanel.tsx` 63 (+ `canEditBoard`, `lib/studio/boards.ts` 91) | editing non-open boards; the "Share link" button | `media.write`; share link `share.publish` |
-| `components/studio/media/MediaDetail.tsx` 28 | Archive / Restore | `media.write` |
-| `StripboardView.tsx` 56 + `canWriteVersions` (`lib/studio/schedule-versions.ts` 109) | saving, restoring, deleting schedule versions | `schedule.write` |
-| `components/studio/tabs/ReviewPanel.tsx` 26 | send, delete draft, confirm, review links | `review.request` |
+| `purchaseOrders`, `claims` | budget.write | budget.read |
+| `safety`, `risks`, `comms`, `rehearsals` | schedule.write | member |
+| `scouts`, `permits` | locations.write | member |
+| `directorNotes` | script.write | member |
+| `extras` | casting.decide | member |
+| `vfxShots`, `editorial`, `cues`, `spotting` | post.write | member |
+| `gear`, `wraps`, `cameraReports`, `soundReports`, `mediaOffloads`, `stills`, `costumes`, `makeup`, `scriptNotes` | project.contribute | member |
 
-Already on capabilities (no change): `MoneyView` (`runsBudget` = `budget.write` for hours), `PaperworkView` (`paperwork.write`), `PoView`, `ClaimsView`, `CastingBoard`, `ProductionManager`, `BreakdownView` and `ScenesTab` (`budget.read`). Pure (`lib/roles/core.ts`): `resolveCapabilities`, `describeRole`, which must learn the tier baseline (2.5) so the crew card and the role sentence match the database.
+### 5.2 Personal, community and platform tables (unchanged; listed so the map is complete)
 
-### 2.5 The design
-
-1. **Four new capabilities** (all `edits = true`, so a viewer can never hold them, however granted):
-   `project.edit` "Work on the project" (area Project), `brief.write` "Answer the project brief" (Project), `share.publish` "Publish share links" (Sharing), `crew.hire` "Hire onto the project" (Crew).
-2. **Tier templates as data**: a new table `tier_capabilities (tier, capability)` beside `craft_capabilities`, same policies (everyone reads, admin writes). Seed: `lead → project.edit, crew.hire`; `contributor → project.edit` (D1, D2). `has_capability` takes the union of the tier's and the crafts' templates, then the override, then the ceiling, exactly as now.
-3. **One rule, two entry points**: `internal.member_has_capability(pid, uid, cap)` holds the logic; `has_capability(pid, cap)` becomes `member_has_capability(pid, (select auth.uid()), cap)`. The over-budget alert and the stale-call-sheet notice use it instead of hand-copied joins. (`member_has_capability` is `internal`, not callable through the API; it goes on the definer allowlist, `database-and-security.md` §2.D, with "answers for a named user; only other definer functions call it".)
-4. **`can_shape_project(pid)` becomes `has_capability(pid, 'project.edit')`.** With the tier seed above this is the same set of people as today (creator; confirmed lead/contributor; non-private). The difference: the owner can now switch "Work on the project" off for one person on the crew card.
-5. **Each use moves to its own capability** (tables 2.2 and 2.3), area by area, in the order of section 5. What stays on `can_shape_project` at the end: `ad_references`, `brand_rules`, the brand-rule entities, `links` tidying, `change_acknowledgements` view, and non-money `production_records`. (Scoping production records by kind to department capabilities is a later step, not part of this redesign.)
-6. **`useCanShape` becomes `can('project.edit')`** in step 1 (so it also follows "View as", which it ignores today), then disappears as each caller moves.
+| Table | Rule |
+|---|---|
+| `profiles` | anyone reads; own writes |
+| `calendar_feeds`, `push_subscriptions`, `spotify_connections`, `reading_memory`, `unavailability`, `hub_reads`, `lounge_reads`, `writing_days`, `portfolio_laurels` | own |
+| `notifications` | own reads, updates, deletes; insert through `can_notify` |
+| `portfolio_projects`, `portfolio_blocks`, `portfolio_media` | own writes; public pages readable by anyone |
+| `jobs`, `job_applications` | the jobs board's rules; a job **for a project** needs cap(crew.hire) |
+| `channels`, `channel_members`, `messages`, `discord_integrations` | channel; a **project** channel is started with cap(project.comment) |
+| `audit_logs`, `client_errors`, `hidden_messages`, `reports`, `support_cases`, `support_case_messages`, `hub_posts`, `hub_incident_updates` | admin, plus own where a person files one |
+| `capabilities`, `crafts`, `craft_capabilities`, `tier_capabilities`, `production_record_kinds`, `brief_questions`, `budget_templates`, `channel_presets`, `project_formats` | anyone reads; admin writes |
 
 ---
 
-## 3. Who gains and who loses
+## 6. Everything that is not a table
 
-Computed from the templates in `20261113000200_capabilities.sql` plus the recommended seeds for the new capabilities (D1–D3). "=" unchanged, "−" loses, "+" gains. Today every lead and contributor has every column; viewers, pending/declined invitees and outsiders have none.
+### 6.1 Storage
 
-Columns: **Gen** general work (brand kit, link tidying, who-acknowledged, department records) · **Brief** · **Story** character cards/arcs/relationships · **Rev** versions, review links, ad deliverables · **Share** public board and script links · **Boards** non-open boards, archive library items, music tags · **Sched** schedule versions and crew dates away · **Call** issue call sheets · **Hours** approve hours and set rates · **Sign** signing requests (read / create, void) and paperwork activity · **Hire** post a project job and hire.
-
-| Who | Gen | Brief | Story | Rev | Share | Boards | Sched | Call | Hours | Sign | Hire |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Owner** (creator) | = | = | = | = | = | = | = | = | = | = | = |
-| Contributor · Producer | = | = | − | = | = | = | = | = | = | = | = |
-| Contributor · Line producer / Production manager | = | = | − | = | = | = | = | = | = | = | = |
-| Contributor · Showrunner | = | = | = | = | = | = | − | − | − | − | = |
-| Contributor · Writer | = | = | = | = | = | = | − | − | − | − | − |
-| Contributor · Story editor | = | − | = | = | = | = | − | − | − | − | − |
-| Contributor · Director | = | = | = | = | = | = | − | − | − | − | = |
-| Contributor · First AD | = | − | − | − | − | = | = | = | − | − | − |
-| Contributor · Second AD | = | − | − | − | − | = | = | = | − | − | − |
-| Contributor · Production coordinator | = | − | − | − | − | = | = | = | − | = | = |
-| Contributor · Production accountant | = | − | − | − | − | − | − | − | = | = | − |
-| Contributor · Location manager | = | − | − | − | − | = | − | − | − | = | − |
-| Contributor · Casting director | = | − | − | − | − | = | − | − | − | read =, create − | = |
-| Contributor · DP, Gaffer, Key grip, Production designer, Art director, Costume designer, Sound mixer, Sound designer | = | − | − | − | − | = | − | − | − | − | − |
-| Contributor · other crew crafts with only `media.write` (camera, grip, art, wardrobe, makeup, PA, script supervisor, composer…) | = | − | − | − | − | = | − | − | − | − | − |
-| Contributor · Editor | = | − | − | = | − | = | − | − | − | − | − |
-| Contributor · Post supervisor | = | − | − | = | = | = | = | − | − | − | − |
-| Contributor · Music supervisor | = | − | − | − | − | = | − | − | − | = | − |
-| Contributor · Client | = | − | − | − | − | − | − | − | − | − | − |
-| Contributor · Actor, Stunt performer, Voice actor, Investor, Press, Distributor (no template) | = | − | − | − | − | − | − | − | − | − | − |
-| Contributor · **no craft** | = (D1) | − | − | − | − | − | − | − | − | − | − |
-| **Lead** · any craft | as the contributor row, and **Hire =** (D2) | | | | | | | | | | |
-| **Viewer** · craft with `paperwork.read` (Producer, Line producer, Production manager, Coordinator, Accountant, Location manager, Casting director, Music supervisor) | nothing today; after, only the Sign read | | | | | | | | | **+ read** (D5) | |
-| **Viewer** · any other craft, or none | nothing today, nothing after | | | | | | | | | | |
-| **Pending or declined** invitee | nothing today, nothing after (`has_capability` requires confirmed) | | | | | | | | | | |
-| **Outsider** (Riley) | nothing today, nothing after | | | | | | | | | | |
-| **Anyone on a private project** except the owner | nothing today, nothing after | | | | | | | | | | |
-
-Notes on the table:
-- "Story −" for producers is D4. "Hours −" means only that a contributor without `budget.write` can no longer set a rate or a decided status on their *own* new timesheet (the guard allowed it; the policies already stop them touching anyone else's).
-- Any "−" can be undone per person by the owner (crew card switch, or the "Ask the owner" request from the person), with no deploy.
-- Multi-craft people get the union (a writer-director has both rows).
-- **No row gains anything except D5**, and every gain is inside a project the person already reads. No outsider, invitee or private-project crew gains anything, because `has_capability` keeps the creator / confirmed / non-private gate.
-
----
-
-## 4. Where the interface and the database disagree today
-
-| # | Disagreement | Effect | Fixed by |
+| Bucket | Read | Upload | Delete |
 |---|---|---|---|
-| 1 | Casting through a job post: `respond_to_application` (definer) casts an applicant for a casting call when the poster can shape the project; `character_castings` itself needs `casting.decide`. | Any contributor can recast a character the casting board would refuse them. | Step 3 (`crew.hire`, and `casting.decide` for a casting call) |
-| 2 | `signing_requests` read/create and `void_signing` use `can_shape_project`; `PaperworkView` shows signing only with `paperwork.write`; documents need `paperwork.read`. | Every contributor can read who signed what and create signing requests through the API. | Step 2 |
-| 3 | Paperwork activity (`audience: 'shapers'`) is visible to all contributors; paperwork is capability-scoped. | Titles of paperwork actions reach people who cannot read paperwork. | Step 2 |
-| 4 | `issue_call_sheet` says "Only the owner and leads issue call sheets" but allows any contributor; the `callsheet.issue` capability exists and is unused; the UI gates on `useCanShape`. | The message, the role sentence and the rule disagree. | Step 5 |
-| 5 | `timesheets_guard` decides approvals and rates with `can_shape_project`; the timesheet policies and `MoneyView` use `budget.write`. | A contributor can set their own rate on a new entry. | Step 4 |
-| 6 | `useCanShape` ignores "View as" (the owner previewing a role still sees every shaping control), while the capability screens follow the preview. | The preview is half true. | Step 1 |
-| 7 | `useCanShape` ignores the private-project rule. | Harmless today (crew cannot open a private project at all), but a wrong mirror. | Step 1 |
-| 8 | `budget_fringes`, `budget_item_fringes`, money `production_records`: `can_shape AND budget.write`; `schedule_versions` view: `can_shape OR schedule.write`. | Redundant halves; no wrong answer. | Step 1 |
-| 9 | `budget_check_over` (three hand-copied versions over time) inlines `has_capability` for other users. | Drifts silently when the rule changes (it would miss the new tier templates). | Step 1 |
-| 10 | **Outside this redesign, recorded so it is not lost:** about 40 tables write through `can_access_project` alone, which includes view-only members: `scenes`, `scripts` (update), `shoot_days`, `call_sheets`, `call_sheet_calls`, `breakdown_elements`, `breakdown_categories`, `project_locations`, `media` (update), `campaigns`, `characters`, `post_*`, `set_log`, `shots`, `timeline_items`, `worlds` and others (full list: `grep "^policy public" supabase/schema.fingerprint` filtered to INSERT/UPDATE/DELETE/ALL with `can_access_project` and no shape or capability). `item_versions` insert is the same. | A viewer can change the script, the schedule and the breakdown through the API; the capabilities `script.write`, `breakdown.write`, `schedule.write`, `locations.write`, `media.write` exist and are unused there. Whether the interface hides these controls from viewers is **unverified**. | Not this plan: a follow-up ("the viewer ceiling"), after this one lands. It is the bigger change and needs its own who-loses table. |
-| 11 | `lib/os/types.ts` 97 and `lib/os/guards.tsx` 6 say every permission is mirrored by `useCanShape`. | Stale comments. | Step 9 |
+| `project-media` (private) | member (path's project); shared items through `is_shared_media_object` | cap(media.write) | own + cap(media.write), or cap(media.curate) |
+| `project-papers` (private) | `can_read_paper` (paperwork.read, or a paper about you) | cap(paperwork.write) | cap(paperwork.write) |
+| `sfx_library` | own | own folder | own |
+| `assets`, `studio-assets`, `sfx-library` (public, legacy) | anyone by URL | none (no policy) | none |
+
+### 6.2 Realtime (`realtime.messages`)
+
+`postgres_changes` follows each table's SELECT policy, so the table rules above decide who hears what. Topic rules:
+
+| Topic | Join (read) | Send |
+|---|---|---|
+| `script_<id>` (Yjs edits, appended beats) | script(read) | **script(write)**: a viewer could otherwise broadcast edits that a writer's editor applies and saves |
+| `presence:project_<id>` | member | member |
+| `project:`, `activity:`, `prod-records:`, `notes_` | member (notes: script or project) | — |
+| Lounge topics (`typing`, `voice`, `chan`, `thread`, `dm`, `lounge-*`, `notif-`, `live:`) | unchanged | unchanged |
+
+### 6.3 Definer RPCs that touch a project
+
+| Function | Rule |
+|---|---|
+| `issue_call_sheet` | cap(callsheet.issue) |
+| `send_call_sheet_reminders` | service (cron) |
+| `ack_call_sheet` | member, own |
+| `advance_phase` | cap(project.setup) |
+| `patch_project_settings` | cap(project.setup) |
+| `transfer_project` | owner |
+| `project_availability` | cap(schedule.write) |
+| `respond_to_application` | the job's poster, cap(crew.hire), and cap(casting.decide) when the job casts a character |
+| `void_signing` | cap(paperwork.write) |
+| `sign_document`, `decline_signing`, `get_signing`, `get_review`, `add_review_comment`, `decide_review`, `get_shared_*`, `calendar_feed` | a token, not a person (unchanged) |
+| `request_capability`, `my_capabilities`, `my_crew_invitations`, `respond_to_crew_invitation`, `project_context` | the caller about themselves (unchanged) |
+| `get_person_credits`, `get_portfolio_page`, `get_press_kit` | public projects, or member (unchanged) |
+
+Internal definer helpers that answer for **another** person (the over-budget alert, the stale call-sheet notice) call `internal.member_has_capability(project, user, capability)`, the one implementation `has_capability` also uses, so a rule change reaches them.
+
+### 6.4 API routes
+
+| Route | Key | Rule |
+|---|---|---|
+| `/api/discord/notify`, `/api/discord/test` | service, after verifying the caller's token | channel rules (`canSeeChannel`) |
+| `/api/push/dispatch` | service | a shared secret (`PUSH_DISPATCH_SECRET`), called by the database |
+| `/api/calendar/[token]` | anon | the feed's token |
+| `/api/links`, `/api/references/*`, `/api/time` | none | no project data |
+
+### 6.5 The interface
+
+One mirror: `useMyCapabilities(projectId).can(key)` (`lib/roles/capabilities.ts`), which answers from `my_capabilities` (the database's own answer) or, while the owner previews a role, from the same templates (now including the access level's). `useCanShape` is removed. Each tool asks the capability of its area (`lib/roles/access-map.ts`), and:
+
+- **without the write capability, a tool is read-only**: no add, edit, delete, drag or upload controls, and one quiet line (`NeedsCapability`) that says which permission it needs, with **Ask the owner**;
+- **without a read capability** (budget, casting submissions, paperwork) the tool says so instead of looking empty;
+- **a refusal from the database** names the permission: RPCs raise `42501` with `HINT = 'capability:<key>'`; `lib/roles/denied.ts` reads that hint (or, for a row-level refusal, the table and operation through the access map) so the message says "That needs “Edit the schedule”".
 
 ---
 
-## 5. Rollout: small migrations, each with persona tests, and rollback
+## 7. Proving it
 
-Rules for every step (RULES 4, 5): a new migration (never edit a merged one), snapshot and types in the same PR, a persona test in `tests/integration/` per step (owner ✅, the role that keeps it ✅, the role that loses it ❌, viewer ❌ unless D5, pending ❌, outsider Riley ❌, a crew member on a private project ❌), the matching UI change in the same PR, applied to production then staging from the file as written, then the drift check. One PR open at a time for this work (deploy budget).
+`lib/roles/access-coverage.test.ts` (plain `npm run test`, no database) reads `supabase/schema.fingerprint` and `lib/roles/access-map.ts` and fails when:
 
-| Step | Migration | Behaviour change | Persona tests |
-|---|---|---|---|
-| **0** | none | none | A read-only query on production: confirmed lead/contributor members with no craft or a template-less craft, and the production `craft_capabilities` rows compared to the migration. The owner sets crafts or grants before step 2. |
-| **1** | `…_capabilities_tier_and_delegate.sql`: the four capabilities and their craft seeds (D3); `tier_capabilities` + seed (D1, D2); `member_has_capability`; `has_capability` rewritten on it; `can_shape_project` → `has_capability(pid,'project.edit')`; `budget_check_over` and the notice use `member_has_capability`; drop the redundant halves (item 8) | **None** for existing people (proved by test). New: the owner can switch "Work on the project" off per person. | An equivalence test: for owner, lead, contributor, viewer, pending, declined, outsider, and crew on a private project, `can_shape_project` answers as before; plus "override project.edit off → refused". `lib/roles/core.ts` learns tier templates (unit). `useCanShape` → `can('project.edit')`. Performance: `EXPLAIN ANALYZE` a 1,000-row `entities` and `production_records` read before and after (**unverified**: `has_capability` is costlier per row than the old helper). |
-| **2** | `…_paperwork_signing_by_capability.sql`: `signing_requests` R → `paperwork.read`, I → `paperwork.write`; `void_signing` → `paperwork.write`; activity `'shapers'` → `paperwork.read` | Holes 2, 3 closed; D5 gain | `signing-requests.test.ts`, a new activity case; one realtime case (a contributor without paperwork does not receive a signing insert) |
-| **3** | `…_hiring_by_capability.sql`: `jobs` insert with a project → `crew.hire`; `respond_to_application` → `crew.hire`, and `casting.decide` when the job names a character | Hole 1 closed | `hiring.test.ts` (a gaffer contributor ❌ posting, a lead ✅, a coordinator ✅, a coordinator ❌ casting through a job) |
-| **4** | `…_timesheets_guard_by_capability.sql`: the guard uses `budget.write` | item 5 | `money.test.ts` |
-| **5** | `…_callsheets_schedule_by_capability.sql`: `issue_call_sheet`, the stale notice → `callsheet.issue`; `schedule_versions`, `project_availability` → `schedule.write`; the error text says the permission | item 4 | `call-sheets.test.ts`, `call-sheet-safety.test.ts`, `schedule-versions.test.ts`, `availability.test.ts` (and the other call-sheet tests that issue as Jordan get Jordan a First AD craft) |
-| **6** | `…_review_and_sharing_by_capability.sql`: `review_links`, `item_versions` U/D, `deliverables` → `review.request`; `mood_board_shares`, `scripts_share_guard` → `share.publish` | outward links held by fewer people | `versions-reviews`, `review-audiences`, `approval-gates`, `ad-copywriting`, `mood-board-shares`, the script share test |
-| **7** | `…_story_and_brief_by_capability.sql`: `character_*` → `script.write`; `project_brief` → `brief.write` | D4 | `character-cards.test.ts`, `brief.test.ts` |
-| **8** | `…_boards_library_by_capability.sql`: non-open boards, items, pins, `media_lifecycle_guard`, audio refs → `media.write` | small (crafts without `media.write`) | `mood-boards`, `mood-board-access-pins`, `audio-tags`, a phase-gates archive case |
-| **9** | none | docs: `database-and-security.md` (helpers, allowlist rows for every RPC above), `conventions.md`, stale comments (item 11); remove `useCanShape` when it has no callers | the browser specs `e2e/view-as-role.spec.ts` and `e2e/role-scoped-money.spec.ts` extended with one previewed role per step |
+1. a table with RLS is missing from the map, or the map names a table that does not exist;
+2. a policy mentions `can_shape_project` or `is_project_member`;
+3. a write policy on a project table has no capability, ownership, owner or admin rule in it (the viewer hole cannot come back);
+4. a capability the map names for a table and operation is not in that operation's policies;
+5. a policy names a capability that is not in the catalogue (`CAPABILITY_KEYS`);
+6. a policy is open to `anon` on a table the map does not mark public.
 
-Existing persona tests that give Jordan only `contributor` and no craft will fail at steps 2–8 by design: each step gives Jordan the craft that does the work (as steps 3a–3c did) and adds a "contributor with an unrelated craft" ❌ case.
-
-**Rollback.**
-- *Per person, instantly, no deploy:* the owner grants the capability on the crew card (an override). This covers any single person who lost something they need.
-- *Per step:* a new forward migration that restores the previous policy and function text from the earlier migration file (each step only re-points policies, so the restore is mechanical). Because `can_shape_project` keeps its name throughout, "restore" means pointing the policies back at it.
-- *Step 1:* a forward migration that sets `can_shape_project` back to the `20261015040416` body; the new tables and capabilities can stay (unused rows grant nothing once nothing reads them).
-- Every step is additive to data (no rows are deleted), so no rollback needs a data restore.
+The integration test `tests/integration/permissions-matrix.test.ts` holds the database's catalogue, tier templates and production-record kinds against `lib/roles/access-map.ts`, and walks the personas over one real write per area: the owner ✅, a contributor holding it ✅, a contributor without it ❌, a viewer ❌, a viewer granted it by override ❌ (the ceiling), a pending invitee ❌, the same holder on a private project ❌, an outsider ❌ (reads too).
 
 ---
 
-## Unverified, in one place
+## 8. Decisions taken (owner, 2026-11-30)
 
-- Production's `craft_capabilities` and `crafts` rows (admin-editable; they may differ from the migrations).
-- How many production members have no craft or a template-less craft (last count 1 of 24, 2026-11-14).
-- Which of the two `timesheets_guard` versions the Supabase CLI treats as latest (both use `can_shape_project` the same way).
-- Whether the interface hides script, schedule and breakdown edits from viewers (item 10).
-- The per-row cost of `has_capability` in the policies that would call it (step 1 measures it).
-- Old `activity_feed` rows with `audience = 'shapers'` that are not paperwork (the code writes that audience only for paperwork; old data was not checked).
+- D1 a craftless member gets comment and contribute only; D2 lead adds `crew.hire` as one deletable row; D3 the holders of the new capabilities are in the craft table above; D4 the story bible is writers' work; D5 a reader of paperwork reads signing requests.
+- Nothing is preserved: craft templates are rebuilt, `media.approve` is removed, old policies are replaced wholesale.
+
+---
+
+## 9. Build order
+
+Each migration replaces every policy on the tables it covers (a block drops them by table, so no old name survives), adds its persona tests, and is followed by the matching interface change and a commit.
+
+| Migration | What |
+|---|---|
+| `20261130100000_perm_catalogue` | the catalogue (23), `tier_capabilities`, every craft template, `production_record_kinds`, `member_has_capability`, `has_capability` on it, `can_write_script`, `require_capability` (the 42501 + hint helper) |
+| `20261130100100_perm_script_story` | scripts and their parts, characters and the story bible, beats, world, interview, reading corrections, change reviews, notes, margin notes, the script Realtime topic |
+| `20261130100200_perm_scenes_breakdown_shots_locations` | scenes, scene characters and states, the breakdown, shots, locations |
+| `20261130100300_perm_schedule` | shoot days, schedule versions, call sheets, milestones, to-dos, set log, acknowledgements, `issue_call_sheet`, `project_availability`, the stale notice |
+| `20261130100400_perm_media` | the library, boards, shares, scene and character references, audio and sound references, the `project-media` bucket, the media guard |
+| `20261130100500_perm_post_review` | cuts, the finishing path, cut notes, transcripts, versions, review links and comments, deliverables, campaigns |
+| `20261130100600_perm_money_casting_paperwork` | budget halves cleaned, timesheets guard, every casting table, signing requests, `void_signing`, hiring (`jobs`, `respond_to_application`) |
+| `20261130100700_perm_project_setup` | brief, brand kit, references, settings, phases, production records through kinds, links, entities, activity audience, project channels, credit requests, castings read; drops `can_shape_project` and `is_project_member` |
+
+**Rollback:** each step is a migration, so a forward migration can restore the previous policies from the earlier files. Per person, the owner can grant any capability at once (crew card, or the "Ask the owner" request).
+
+---
+
+## 10. Left out on purpose (BACKLOG)
+
+- **Department scoping inside an area** (a gaffer sees only lighting's budget lines; a costume designer tags only wardrobe): needs a department key on budget lines and breakdown categories.
+- **Viewer presence on the script channel**: a viewer can join and read the live script but cannot send, so their cursor does not show. A separate presence-only topic would allow it.
+- **Per-row "assigned to me" writes** (ticking a to-do assigned to you without `project.contribute`): not needed while every contributor holds it.
