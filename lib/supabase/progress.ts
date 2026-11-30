@@ -55,7 +55,7 @@ export async function setProjectArchived(projectId: string, archived: boolean): 
 export async function setProjectPhase(projectId: string, phase: Phase): Promise<void> {
   const { data, error } = await supabase.from('projects').update({ status: PHASE_STATUS[phase] }).eq('id', projectId).select('id');
   if (error) throw new Error(error.message || 'Could not change the phase');
-  if (!data?.length) throw new Error('Only the project owner can change its phase');
+  if (!data?.length) throw new Error('Changing the phase needs “Set up the project”');
   announceProgressChange(projectId);
 }
 
@@ -94,7 +94,7 @@ export async function listWorkingMedia(projectId: string): Promise<Array<{ id: s
 export async function setProjectFormat(projectId: string, format: string): Promise<void> {
   const { data, error } = await supabase.from('projects').update({ project_type: format }).eq('id', projectId).select('id');
   if (error) throw new Error(error.message || 'Could not change the format');
-  if (!data?.length) throw new Error('Only the project owner can change its format');
+  if (!data?.length) throw new Error('Changing the format needs “Set up the project”');
   announceProgressChange(projectId);
 }
 
@@ -102,7 +102,7 @@ export async function setProjectFormat(projectId: string, format: string): Promi
 export async function setProjectLogline(projectId: string, logline: string): Promise<void> {
   const { data, error } = await supabase.from('projects').update({ description: logline.trim() }).eq('id', projectId).select('id');
   if (error) throw new Error(error.message || 'Could not save the logline');
-  if (!data?.length) throw new Error('Only the project owner can change the logline');
+  if (!data?.length) throw new Error('Changing the logline needs “Set up the project”');
   announceProgressChange(projectId);
 }
 
@@ -117,7 +117,7 @@ export async function setProjectLogo(projectId: string, logoUrl: string): Promis
   if (next && !isLogoUrl(next)) throw new Error('The logo must be an https link to an image.');
   const { data, error } = await supabase.from('projects').update({ logo_url: next || null }).eq('id', projectId).select('logo_url');
   if (error) throw new Error(error.message || 'Could not save the logo');
-  if (!data?.length) throw new Error('Only the project owner can change the logo');
+  if (!data?.length) throw new Error('Changing the logo needs “Set up the project”');
   announceProgressChange(projectId);
   return data[0].logo_url;
 }

@@ -209,7 +209,7 @@ export function OutlineView({
   const structureId = story.projectId ? story.shown ?? 'none' : preview;
   const pickStructure = (id: string) => {
     if (!story.projectId) { setPreview(id); return; }
-    story.choose(id).catch((e) => toast(`Structure not saved: ${e instanceof Error ? e.message : 'unknown error'}. Only the project owner can change it.`, 'error'));
+    story.choose(id).catch((e) => toast(`Structure not saved: ${e instanceof Error ? e.message : 'unknown error'}. It needs “Write the script and story”.`, 'error'));
   };
   // The colour palette is closed until a scene's tag is pressed: six dots on every row were noise, and each is a 44 pt target on a phone.
   const [paletteFor, setPaletteFor] = useState<number | null>(null);

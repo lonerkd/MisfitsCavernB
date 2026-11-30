@@ -154,7 +154,7 @@ export function BrandKitPanel() {
           ))}
         </div>
       )}
-      {!canManage && <p className={s.hint} style={{ marginTop: 12 }}>Only the project owner can change references and rules.</p>}
+      {!canManage && <p className={s.hint} style={{ marginTop: 12 }}>Changing references and rules needs “Set up the project”.</p>}
     </section>
   );
 }

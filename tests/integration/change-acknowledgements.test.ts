@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // A person a director's change touches says "seen". Sam owns, Jordan is crew, Riley is outside.
 let cast: Cast;
@@ -9,7 +9,7 @@ const NOTE = 'note-1';
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Change acks'));
+  ({ projectId } = await createCrewedProject(cast, 'Change acks')); await setCraft(projectId, cast.jordan.id, 'First assistant director');
 });
 afterAll(async () => { await destroyCast(cast); });
 
@@ -27,7 +27,7 @@ describe('acknowledging a director’s change', () => {
     expect((await anonClient().from('change_acknowledgements').insert({ project_id: projectId, note_id: NOTE, user_id: cast.riley.id })).error).not.toBeNull();
   });
 
-  it('the owner and the people who shape the project (Jordan is a contributor) see everyone’s; an outsider and anon see none', async () => {
+  it('the owner and the people who run the schedule (Jordan is a first AD) see everyone’s; an outsider and anon see none', async () => {
     expect((await cast.sam.client.from('change_acknowledgements').select('user_id').eq('note_id', NOTE)).data).toHaveLength(2);
     expect((await cast.jordan.client.from('change_acknowledgements').select('user_id').eq('note_id', NOTE)).data).toHaveLength(2);
     expect((await cast.riley.client.from('change_acknowledgements').select('user_id').eq('note_id', NOTE)).data).toEqual([]);

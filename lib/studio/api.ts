@@ -1024,7 +1024,7 @@ export function createStudioApi(db: Client) {
     if (error) fail(error, 'Could not remove the spend');
   }
 
-  /** Your own hours, or everyone's for the owner and leads (RLS). */
+  /** Your own hours, or everyone's with “Run the budget” (RLS). */
   async function listTimesheets(projectId: string): Promise<Timesheet[]> {
     const { data, error } = await db.from('timesheets').select('*').eq('project_id', projectId).order('work_date', { ascending: false });
     if (error) fail(error, 'Could not load timesheets');
@@ -1172,7 +1172,7 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
-  /** Lock a cut (it freezes: no edits, no delete, no new notes) or unlock it. Only the project owner can; the database says so. */
+  /** Lock a cut (it freezes: no edits, no delete, no new notes) or unlock it. It needs “Approve cuts and versions”; the database says so. */
   async function setCutLocked(id: string, locked: boolean): Promise<PostCut> {
     const { data, error } = await db.from('post_cuts').update({ locked_at: locked ? new Date().toISOString() : null }).eq('id', id).select('*').single();
     if (error) fail(error, locked ? 'Could not lock the cut' : 'Could not unlock the cut');

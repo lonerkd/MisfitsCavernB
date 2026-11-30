@@ -53,7 +53,7 @@ export async function addBrandRule(rule: Pick<StoredBrandRule, 'project_id' | 'k
 export async function deleteBrandRule(id: string): Promise<string | null> {
   const { data, error } = await supabase.from('brand_rules').delete().eq('id', id).select('id');
   if (error) return error.message;
-  return data.length ? null : 'Only the project owner can remove this rule.';
+  return data.length ? null : 'Removing a rule needs “Set up the project”.';
 }
 
 export async function listReferenceLinks(scriptId: string): Promise<Array<{ id: string; to_entity: string }>> {

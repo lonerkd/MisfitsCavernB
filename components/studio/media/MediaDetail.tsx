@@ -24,8 +24,10 @@ type Field = 'title' | 'board' | 'notes';
 
 /** Everything about one library item: preview, details, scene links, publishing. */
 export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: () => void }) {
-  const { project, userId, isOwner, media, links, scenes, mediaById, scenesByMedia, openCard } = useStudio();
+  const { project, userId, media, links, scenes, mediaById, scenesByMedia, openCard } = useStudio();
   const canShape = useCan(project.id, 'media.curate');
+  const canWrite = useCan(project.id, 'media.write');
+  const publishes = useCan(project.id, 'share.publish');
   const { toast } = useToast();
   const confirm = useConfirm();
   const item = mediaById.get(mediaId);
@@ -92,7 +94,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
     }
   };
 
-  const canDelete = isOwner || item.created_by === userId;
+  const canDelete = canShape || (canWrite && item.created_by === userId);
   const remove = async () => {
     const n = linkedSceneIds.length;
     const ok = await confirm({
@@ -187,9 +189,9 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
               <div className={s.row} style={{ justifyContent: 'space-between' }}>
                 <div>
                   <div className={s.optionName}><Globe size={13} /> Include in share link</div>
-                  <div className={s.hint}>{item.lifecycle === 'archived' ? 'Archived items are not shared. Restore it first.' : isOwner ? 'Viewers of your share link see this item (never the notes).' : 'Only the project owner decides what is shared.'}</div>
+                  <div className={s.hint}>{item.lifecycle === 'archived' ? 'Archived items are not shared. Restore it first.' : publishes ? 'Viewers of your share link see this item (never the notes).' : 'Sharing it needs “Publish share links”.'}</div>
                 </div>
-                 <Toggle on={item.shared} disabled={!isOwner || item.lifecycle === 'archived'} label="Include in share link" onChange={(next) => void save({ shared: next })} />
+                 <Toggle on={item.shared} disabled={!publishes || item.lifecycle === 'archived'} label="Include in share link" onChange={(next) => void save({ shared: next })} />
               </div>
             </>
           )}

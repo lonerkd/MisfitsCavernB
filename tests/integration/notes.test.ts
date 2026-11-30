@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, setCraft } from './support/project';
 
 // Notes in three layers: private (only the author), project (the project's people), writer (the people who can open the
 // script). Sam owns the project, Jordan is crew, Riley is an outsider.
@@ -21,7 +21,7 @@ const inbox = async (who: Who) =>
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Notes'));
+  ({ projectId } = await createCrewedProject(cast, 'Notes')); await setCraft(projectId, cast.jordan.id, 'Writer');
   ({ projectId: otherProjectId } = await createCrewedProject(cast, 'Another film'));
   scriptId = await createScript(cast, projectId, 'INT. KITCHEN - DAY\n\nMAYA\nOne.\n');
   otherScriptId = await createScript(cast, otherProjectId, 'INT. GARDEN - DAY\n');

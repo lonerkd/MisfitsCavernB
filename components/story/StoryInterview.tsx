@@ -59,7 +59,7 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
         (e) => {
           setSaved('idle');
           setReadOnly(true);
-          toast(`Not saved: ${e instanceof Error ? e.message : 'unknown error'}. Only the project owner can change the interview.`, 'error');
+          toast(`Not saved: ${e instanceof Error ? e.message : 'unknown error'}. It needs “Write the script and story”.`, 'error');
         },
       );
     }, 600);
@@ -67,7 +67,7 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
   }, [projectId, firstStructure, answers, loaded, readOnly, toast, noteSaved]);
 
   const pickStructure = (id: string) => {
-    choice.choose(id).catch((e) => toast(`Structure not saved: ${e instanceof Error ? e.message : 'unknown error'}. Only the project owner can change it.`, 'error'));
+    choice.choose(id).catch((e) => toast(`Structure not saved: ${e instanceof Error ? e.message : 'unknown error'}. It needs “Write the script and story”.`, 'error'));
   };
 
   const change = (next: Partial<InterviewAnswers>) => { dirty.current = true; revision.current += 1; setAnswers((a) => ({ ...a, ...next })); };

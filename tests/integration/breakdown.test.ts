@@ -34,13 +34,12 @@ describe('categories', () => {
     expect(renamed).toMatchObject({ label: 'Hand props', unit_cost: 40 });
   });
 
-  it('crew add categories; only the owner deletes one (it takes its elements with it)', async () => {
+  it('whoever tags the breakdown adds and deletes categories (a deleted one takes its elements with it)', async () => {
     const jordan = createBreakdownApi(cast.jordan.client);
     const cats = await jordan.listCategories(projectId);
     const added = await jordan.addCategory(projectId, 'Weapons', '#b91c1c', new Set(cats.map((c) => c.key)), cats.length);
     expect(added.key).toBe('weapons');
-    await expect(jordan.deleteCategory(added.id)).rejects.toThrow(/owner/);
-    await createBreakdownApi(cast.sam.client).deleteCategory(added.id);
+    await expect(jordan.deleteCategory(added.id)).resolves.not.toThrow();
   });
 
   it('rejects malformed colours and costs', async () => {

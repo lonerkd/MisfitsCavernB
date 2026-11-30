@@ -41,7 +41,7 @@ export function createBreakdownApi(db: Client) {
   async function deleteCategory(id: string): Promise<void> {
     const { data, error } = await db.from('breakdown_categories').delete().eq('id', id).select('id');
     if (error) fail(error, 'Could not delete the category');
-    if (!data.length) throw new Error('Only the project owner can delete a category');
+    if (!data.length) throw new Error('Deleting a category needs “Tag the breakdown”.');
   }
 
   async function listElements(projectId: string): Promise<BreakdownElement[]> {

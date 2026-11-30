@@ -60,11 +60,13 @@ describe('purchase orders and insurance claims follow the budget', () => {
 
   it('a role with no budget sees neither kind, and cannot add one, but every other tool is as before', async () => {
     await setJordan(null);
-    expect(await kinds(jordan())).toEqual(['permits']);
+    expect(await kinds(jordan())).toEqual(['permits']); // reads every kind but the money ones
     const po = await jordan().from('production_records').insert({ project_id: projectId, kind: 'purchaseOrders', item_id: 'po-3', data: {} });
     expect(po.error).not.toBeNull();
-    const permit = await jordan().from('production_records').insert({ project_id: projectId, kind: 'permits', item_id: 'pm-2', data: {} });
-    expect(permit.error).toBeNull();
+    // Every contributor keeps the shared department records (gear is project.contribute).
+    const gear = await jordan().from('production_records').insert({ project_id: projectId, kind: 'gear', item_id: 'g-2', data: {} });
+    expect(gear.error).toBeNull();
+    await cast.sam.client.from('production_records').delete().eq('project_id', projectId).eq('item_id', 'g-2');
   });
 
   it('the owner can grant the money to one person, and take it back', async () => {
@@ -79,7 +81,7 @@ describe('purchase orders and insurance claims follow the budget', () => {
     expect(add.error).toBeNull();
     await sam.from('production_records').delete().eq('project_id', projectId).eq('item_id', 'cl-3');
     await sam.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id);
-    expect(await kinds(jordan())).toEqual(['permits']);
+    expect(await kinds(jordan())).toEqual(['permits']); // reads every kind but the money ones
   });
 
   it('a view-only accountant reads them and cannot change them (the tier is the ceiling)', async () => {

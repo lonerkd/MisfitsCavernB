@@ -102,9 +102,8 @@ describe('writing links', () => {
     expect((await cast.sam.client.from('links').insert(link)).error).not.toBeNull();
   });
 
-  it('the creator removes their own link; someone who shapes the project removes any; a viewer cannot remove others', async () => {
-    // Jordan as a viewer: reads and attaches, but doesn't shape the project.
-    await admin().from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
+  it('the creator removes their own link; whoever sets up the project removes any; others cannot remove someone else’s', async () => {
+    // Jordan, a contributor without project.setup, attaches and removes their own links only.
     const mine = (await cast.jordan.client.from('links').insert({ project_id: projectId, from_entity: sceneId, to_entity: taskId, kind: 'for' }).select('id').single()).data!.id;
     const sams = (await cast.sam.client.from('links').insert({ project_id: projectId, from_entity: characterId, to_entity: taskId, kind: 'for' }).select('id').single()).data!.id;
     await cast.jordan.client.from('links').delete().eq('id', sams);
@@ -113,6 +112,9 @@ describe('writing links', () => {
     expect((await admin().from('links').select('id').eq('id', mine)).data).toEqual([]);
     await cast.sam.client.from('links').delete().eq('id', sams);
     expect((await admin().from('links').select('id').eq('id', sams)).data).toEqual([]);
+    // A viewer attaches nothing (project.contribute edits).
+    await admin().from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
+    expect((await cast.jordan.client.from('links').insert({ project_id: projectId, from_entity: sceneId, to_entity: taskId, kind: 'for' })).error).not.toBeNull();
     await admin().from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
   });
 });
