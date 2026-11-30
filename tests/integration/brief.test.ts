@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, setCraft } from './support/project';
 import type { BriefOption } from '@/lib/brief/core';
 import type { Json } from '@/lib/supabase/database.types';
 
@@ -39,7 +39,7 @@ let projectId: string;
 beforeAll(async () => {
   cast = await createCast();
   vic = await createPersona('vic');
-  ({ projectId } = await createCrewedProject(cast, 'Brief'));
+  ({ projectId } = await createCrewedProject(cast, 'Brief')); await setCraft(projectId, cast.jordan.id, 'Producer');
   expect((await cast.sam.client.from('project_crew').insert({ project_id: projectId, user_id: vic.id, role: 'viewer', status: 'confirmed' })).error).toBeNull();
 });
 
@@ -137,7 +137,7 @@ describe('what the suite knows (project_context)', () => {
     const { data, error } = await cast.jordan.client.rpc('project_context', { p_project: projectId });
     expect(error).toBeNull();
     const c = data as Record<string, unknown>;
-    expect(c).toMatchObject({ scenes: 2, exteriors: 1, night_exteriors: 1, locations: 2, crew: 2, viewers: 1, crafts: ['Production designer'] });
+    expect(c).toMatchObject({ scenes: 2, exteriors: 1, night_exteriors: 1, locations: 2, crew: 2, viewers: 1, crafts: ['Producer'] });
     expect((c.breakdown as Record<string, { label: string; n: number }>).stunts).toEqual({ label: 'Stunts', n: 0 });
 
     expect((await cast.riley.client.rpc('project_context', { p_project: projectId })).data).toBeNull();

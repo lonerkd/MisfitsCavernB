@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { anonClient, createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 
 // The film graph, step 1: a scene's place and day are real linked rows, kept
@@ -12,7 +12,7 @@ let otherProjectId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Film graph days'));
+  ({ projectId } = await createCrewedProject(cast, 'Film graph days')); await setCraft(projectId, cast.jordan.id, 'Production manager');
   ({ projectId: otherProjectId } = await createCrewedProject(cast, 'Another film'));
 });
 afterAll(async () => { await destroyCast(cast); });

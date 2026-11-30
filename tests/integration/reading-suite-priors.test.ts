@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, setCraft } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 import { suitePriorsFromRows } from '@/lib/scriptos/suite-priors';
 
@@ -14,7 +14,7 @@ let scriptId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Suite priors'));
+  ({ projectId } = await createCrewedProject(cast, 'Suite priors')); await setCraft(projectId, cast.jordan.id, 'Writer');
   scriptId = await createScript(cast, projectId, 'INT. MOTEL ROOM - NIGHT\n\nTHE BRIEFCASE\nIt sits open.\n\nMAYA\nWhere is it?\n');
   const sam = cast.sam.client;
   const bible = await sam.from('script_characters').insert([

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // World building (4.11): one stored world per project. Owner writes, crew reads, outsiders nothing.
 let cast: Cast;
@@ -22,11 +22,11 @@ describe('worlds', () => {
     expect(data.locations).toHaveLength(1);
   });
 
-  it('crew can read but not shape it', async () => {
+  it('crew who do not write the story read it but cannot shape it', async () => {
     const { data } = await table(cast.jordan.client).select('locations').eq('project_id', projectId).single();
     expect(data.locations).toHaveLength(1);
-    const { error } = await table(cast.jordan.client).update({ locations: [] }).eq('project_id', projectId);
-    expect(error).not.toBeNull();
+    const { data: changed } = await table(cast.jordan.client).update({ locations: [] }).eq('project_id', projectId).select('project_id');
+    expect(changed ?? []).toEqual([]);
   });
 
   it('an outsider sees nothing and writes nothing; anon too', async () => {

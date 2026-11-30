@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, adminClient, type Cast } from './support/personas';
-import { createCrewedProject, createScript, setVisibility } from './support/project';
+import { createCrewedProject, createScript, setVisibility, setCraft } from './support/project';
 
 // Suite-wide privacy rules (migration 20260926030000), as each persona.
 let cast: Cast;
@@ -8,7 +8,7 @@ let projectId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Privacy'));
+  ({ projectId } = await createCrewedProject(cast, 'Privacy')); await setCraft(projectId, cast.jordan.id, 'Showrunner');
   const sam = cast.sam.client;
   await sam.from('budget_items').insert({ project_id: projectId, category: 'Camera', amount: 1200 });
   await sam.from('project_tasks').insert({ project_id: projectId, title: 'Lock locations' });
@@ -117,7 +117,7 @@ describe('profile privacy', () => {
 
 describe('script access follows the project', () => {
   it('a crew member removed from the project loses the scripts they wrote there', async () => {
-    const { projectId: pid } = await createCrewedProject(cast, 'Removal');
+    const { projectId: pid } = await createCrewedProject(cast, 'Removal'); await setCraft(pid, cast.jordan.id, 'Writer');
     const { data: s, error } = await cast.jordan.client.from('scripts')
       .insert({ title: 'Jordan draft', content: 'x', project_id: pid, created_by: cast.jordan.id, last_edited_by: cast.jordan.id })
       .select('id').single();

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // Promo campaigns as personas: any platform the team names (no preset list),
 // three stages, bounded names and money; outsiders see nothing.
@@ -10,7 +10,7 @@ let campaignId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Campaigns'));
+  ({ projectId } = await createCrewedProject(cast, 'Campaigns')); await setCraft(projectId, cast.jordan.id, 'Producer');
 });
 
 afterAll(async () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // Availability as personas: everyone keeps their own dates away. Sam, who
 // runs the production, sees when Jordan (on the crew) is away — the dates,
@@ -12,7 +12,7 @@ const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOStri
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Away days'));
+  ({ projectId } = await createCrewedProject(cast, 'Away days')); await setCraft(projectId, cast.jordan.id, 'Second assistant director');
 });
 afterAll(async () => { await destroyCast(cast); });
 

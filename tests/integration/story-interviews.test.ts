@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // The story interview (3.25): answers are per project, shaped by the owner,
 // read by the crew, invisible to outsiders.
@@ -26,12 +26,12 @@ describe('story interview', () => {
     expect(data).toMatchObject({ structure_id: 'three-act', answers });
   });
 
-  it('crew can read but not shape it', async () => {
+  it('crew who do not write the story read it but cannot shape it', async () => {
     const { data } = await table(cast.jordan.client).select('answers').eq('project_id', projectId).single();
     expect(data?.answers).toMatchObject(answers);
-    const { error } = await table(cast.jordan.client)
-      .update({ answers: { premise: 'hacked' } }).eq('project_id', projectId);
-    expect(error).not.toBeNull();
+    const { data: changed } = await table(cast.jordan.client)
+      .update({ answers: { premise: 'hacked' } }).eq('project_id', projectId).select('project_id');
+    expect(changed ?? []).toEqual([]);
   });
 
   it('an outsider sees nothing and writes nothing; anon too', async () => {

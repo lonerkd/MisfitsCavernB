@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, setCraft } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 import { parseScript } from '@/lib/scriptos/parser';
 
@@ -25,7 +25,7 @@ async function addImage(who: Cast['sam'], project: string, title: string) {
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Storyboard'));
+  ({ projectId } = await createCrewedProject(cast, 'Storyboard')); await setCraft(projectId, cast.jordan.id, 'Director of photography');
   ({ projectId: otherProjectId } = await createCrewedProject(cast, 'Other storyboard'));
   const scriptId = await createScript(cast, projectId, TEXT);
   sceneId = (await createStudioApi(cast.sam.client).syncScriptScenes(scriptId, parseScript(TEXT).scenes))[0].id;

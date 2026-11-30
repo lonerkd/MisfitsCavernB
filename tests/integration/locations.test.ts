@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 
 // Locations as personas, through the Studio data layer the app uses: the
@@ -10,7 +10,7 @@ let projectId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Locations'));
+  ({ projectId } = await createCrewedProject(cast, 'Locations')); await setCraft(projectId, cast.jordan.id, 'Location manager');
 });
 afterAll(async () => { await destroyCast(cast); });
 

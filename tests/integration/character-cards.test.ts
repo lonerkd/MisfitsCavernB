@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject, createScript, setVisibility } from './support/project';
+import { createCrewedProject, createScript, setVisibility, setCraft } from './support/project';
 
 // Character cards (4.8 slice 2, 20261127000400): read = anyone who can access the project; write = whoever shapes it.
 let cast: Cast;
@@ -10,7 +10,7 @@ let otherCharacterId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Character cards'));
+  ({ projectId } = await createCrewedProject(cast, 'Character cards')); await setCraft(projectId, cast.jordan.id, 'Writer');
   await setVisibility(cast, projectId, 'team');
   const scriptId = await createScript(cast, projectId);
   const c = await cast.sam.client.from('script_characters').insert({ script_id: scriptId, name: 'MAYA' }).select('id').single();

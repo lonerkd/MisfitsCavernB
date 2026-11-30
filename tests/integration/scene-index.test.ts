@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, setCraft } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 import { parseScript } from '@/lib/scriptos/parser';
 
@@ -16,7 +16,7 @@ const scenesOf = (text: string) => parseScript(text).scenes;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Scene Index'));
+  ({ projectId } = await createCrewedProject(cast, 'Scene Index')); await setCraft(projectId, cast.jordan.id, 'Writer');
   scriptId = await createScript(cast, projectId, V1);
 });
 

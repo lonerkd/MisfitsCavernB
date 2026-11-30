@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // Call sheets reach the crew, as personas: Sam (owner) issues; Jordan (crew,
 // cast as MAYA) gets their own call and confirms; Casey (a viewer) is told
@@ -16,7 +16,7 @@ const notes = async (who: Persona) =>
 beforeAll(async () => {
   cast = await createCast();
   casey = await createPersona('casey');
-  ({ projectId } = await createCrewedProject(cast, 'Night Shoot'));
+  ({ projectId } = await createCrewedProject(cast, 'Night Shoot')); await setCraft(projectId, cast.jordan.id, 'First assistant director');
   const admin = adminClient();
   await admin.from('project_crew').insert({ project_id: projectId, user_id: casey.id, role: 'viewer', status: 'confirmed' });
   await admin.from('character_castings').insert({ project_id: projectId, character_name: 'MAYA', crew_user_id: cast.jordan.id, created_by: cast.sam.id });
@@ -31,10 +31,10 @@ beforeAll(async () => {
 afterAll(async () => { await destroyCast({ ...cast, casey }); });
 
 describe('issuing a call sheet', () => {
-  it('needs a date, and only the owner and leads can', async () => {
+  it('needs a date, and only someone who issues call sheets can', async () => {
     expect((await cast.sam.client.rpc('issue_call_sheet', { p_sheet: sheetId })).error?.message).toMatch(/Date the shoot day/);
     await cast.sam.client.from('call_sheets').update({ shoot_date: '2026-11-03' }).eq('id', sheetId);
-    expect((await casey.client.rpc('issue_call_sheet', { p_sheet: sheetId })).error?.message).toMatch(/owner and leads/);
+    expect((await casey.client.rpc('issue_call_sheet', { p_sheet: sheetId })).error?.message).toMatch(/Issue call sheets/);
     expect((await cast.riley.client.rpc('issue_call_sheet', { p_sheet: sheetId })).error?.message).toMatch(/not found/);
   });
 
