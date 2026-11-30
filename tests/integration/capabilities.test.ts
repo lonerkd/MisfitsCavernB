@@ -1,16 +1,17 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
 import { createCrewedProject } from './support/project';
+import { CAPABILITY_KEYS } from '@/lib/roles/access-map';
 
-// Role model, step 2: what a craft lets a person do, as named capabilities (public.my_capabilities).
-// Sam owns, Jordan is crew (a contributor), Riley is outside. Nothing reads these yet: no access changes.
+// What a person may do on a project, as named capabilities (public.my_capabilities): the access level's template, each craft's,
+// then the owner's switches, under the ceiling (plan: .cavern-intelligence/plans/2026-11-30-permissions-redesign.md).
+// Sam owns, Jordan is crew, Riley is outside.
 let cast: Cast;
 let projectId: string;
 
-const ALL = [
-  'breakdown.write', 'budget.read', 'budget.write', 'callsheet.issue', 'casting.decide', 'casting.read', 'locations.write',
-  'media.approve', 'media.write', 'paperwork.read', 'paperwork.write', 'review.approve', 'review.request', 'schedule.write', 'script.write',
-];
+const ALL = [...CAPABILITY_KEYS].sort();
+/** What every contributor holds from the access level alone. */
+const CONTRIBUTOR = ['project.comment', 'project.contribute'];
 
 beforeAll(async () => {
   cast = await createCast();
@@ -67,7 +68,9 @@ describe('who holds what', () => {
     ['Casting director', ['casting.read', 'casting.decide'], ['budget.read', 'schedule.write']],
     ['Writer', ['script.write', 'review.request'], ['budget.read', 'schedule.write', 'casting.read']],
     ['Producer', ['budget.write', 'casting.decide', 'callsheet.issue', 'review.approve', 'paperwork.write'], []],
-    ['Post supervisor', ['media.approve', 'review.approve', 'budget.read'], ['budget.write', 'casting.read']],
+    ['Post supervisor', ['media.curate', 'review.approve', 'budget.read', 'post.write'], ['budget.write', 'casting.read']],
+    ['Line producer', ['crew.hire', 'budget.write', 'share.publish'], ['project.setup', 'casting.decide']],
+    ['Director', ['project.setup', 'shots.write', 'casting.decide'], ['budget.read', 'crew.hire', 'schedule.write']],
   ])('%s', async (craft, has, hasNot) => {
     await setJordan(craft);
     const c = await caps('jordan');
@@ -75,16 +78,28 @@ describe('who holds what', () => {
     for (const no of hasNot) expect(c).not.toContain(no);
   });
 
-  it('a client can approve and nothing else; an actor and a person with no craft hold none', async () => {
+  it('a client approves; an actor and a person with no craft hold only what the access level gives', async () => {
     await setJordan('Client');
-    expect(await caps('jordan')).toEqual(['media.approve', 'review.approve']);
+    expect(await caps('jordan')).toEqual([...CONTRIBUTOR, 'review.approve']);
     await setJordan('Actor');
-    expect(await caps('jordan')).toEqual([]);
+    expect(await caps('jordan')).toEqual(CONTRIBUTOR);
     await setJordan(null);
-    expect(await caps('jordan')).toEqual([]);
+    expect(await caps('jordan')).toEqual(CONTRIBUTOR);
   });
 
-  it('a pending or declined member, and a member of a private project, hold none (as with can_shape_project)', async () => {
+  it('a lead also hires (one row of tier_capabilities); a viewer only comments', async () => {
+    await setJordan(null, 'lead');
+    expect(await caps('jordan')).toEqual(['crew.hire', ...CONTRIBUTOR]);
+    await setJordan(null, 'viewer');
+    expect(await caps('jordan')).toEqual(['project.comment']);
+  });
+
+  it('an investor viewing the project sees the budget (a read passes the ceiling)', async () => {
+    await setJordan('Investor', 'viewer');
+    expect(await caps('jordan')).toEqual(['budget.read', 'project.comment']);
+  });
+
+  it('a pending or declined member, and a member of a private project, hold none', async () => {
     await setJordan('Producer', 'contributor', 'pending');
     expect(await caps('jordan')).toEqual([]);
     await setJordan('Producer', 'contributor', 'declined');
@@ -105,7 +120,7 @@ describe('several crafts on one project', () => {
     const add = await cast.sam.client.from('project_crew_crafts').insert({ project_id: projectId, user_id: cast.jordan.id, craft: 'Director' });
     expect(add.error).toBeNull();
     const c = await caps('jordan');
-    expect(c).toEqual(expect.arrayContaining(['script.write', 'casting.decide', 'media.approve']));
+    expect(c).toEqual(expect.arrayContaining(['script.write', 'casting.decide', 'media.curate']));
     expect((await cast.sam.client.from('project_crew_crafts').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id).eq('craft', 'Director')).error).toBeNull();
     expect(await caps('jordan')).not.toContain('casting.decide');
   });
@@ -136,6 +151,7 @@ describe('the owner’s per-person overrides', () => {
     expect(c).toContain('callsheet.issue');
     expect(c).not.toContain('budget.read');
     expect(c).toContain('media.write'); // the rest of the template stands
+    expect(c).toEqual(expect.arrayContaining(CONTRIBUTOR)); // and the access level's
     expect((await cast.sam.client.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id)).error).toBeNull();
     expect(await caps('jordan')).toContain('budget.read');
   });
@@ -154,11 +170,11 @@ describe('the owner’s per-person overrides', () => {
 
   it('the tier is the ceiling: a view-only member never holds a capability that edits, even when granted; reads and approvals stand', async () => {
     await setJordan('Production designer', 'viewer');
-    expect(await caps('jordan')).toEqual(['budget.read']); // media.write edits, so it is gone
+    expect(await caps('jordan')).toEqual(['budget.read', 'project.comment']); // media.write edits, so it is gone
     expect((await override('callsheet.issue', true)).error).toBeNull(); // the owner may try
-    expect((await override('review.approve', true)).error).toBeNull();
+    expect((await override('casting.read', true)).error).toBeNull();
     const c = await caps('jordan');
     expect(c).not.toContain('callsheet.issue');
-    expect(c).toEqual(['budget.read', 'review.approve']);
+    expect(c).toEqual(['budget.read', 'casting.read', 'project.comment']);
   });
 });
