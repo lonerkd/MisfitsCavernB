@@ -25,8 +25,11 @@ export function serializeLine(l: ScriptLine): string {
 
     case 'character': {
       const name = (l.meta?.characterName as string) || raw.replace(/^[@^]\s*/, '');
-      const inline = raw.match(/\([^)]*\)\s*$/);
-      return `${name.toUpperCase()}${inline ? ' ' + inline[0] : ''}`;
+      // The dual-dialogue caret ends the cue, after any extension: take it off to find them, and put it back.
+      const bare = raw.replace(/\s*\^\s*$/, '');
+      const dual = bare !== raw && bare ? ' ^' : '';
+      const extensions = bare.match(/(?:\([^)]*\)\s*)+$/)?.[0].trim();
+      return `${name.replace(/\s*\([^)]*\)|\s*\^\s*$/g, '').toUpperCase()}${extensions ? ' ' + extensions : ''}${dual}`;
     }
 
     case 'dialogue':

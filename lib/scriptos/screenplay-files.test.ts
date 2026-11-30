@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screenplayHtml, screenplayParts, screenplayRtf } from './screenplay-files';
+import { canonicalizeFountain } from './fountain-export';
 
 const SCRIPT = `INT. CAFÉ - DAY #4#
 
@@ -41,5 +42,17 @@ describe('screenplay as RTF and HTML', () => {
     expect(html).not.toContain('<script>');
     expect(html).toContain('<strong>very</strong>');
     expect(html).toContain('class="centered"');
+  });
+});
+
+describe('a cue that ends with the dual caret', () => {
+  const dual = 'BOB\nHi.\n\nALICE (V.O.) ^\nYo.\n';
+  it('keeps its extension in the Rich Text and web page, without the caret', () => {
+    const cues = screenplayParts(dual).filter((p) => p.type === 'character').map((p) => p.segments.map((s) => s.text).join(''));
+    expect(cues).toEqual(['BOB', 'ALICE (V.O.)']);
+  });
+  it('keeps its extension and its caret in Fountain', () => {
+    expect(canonicalizeFountain(dual)).toContain('ALICE (V.O.) ^');
+    expect(canonicalizeFountain('MAYA (V.O.) (CONT’D)\nYo.\n')).toContain('MAYA (V.O.) (CONT’D)');
   });
 });
