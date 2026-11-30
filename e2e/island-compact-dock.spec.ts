@@ -40,6 +40,9 @@ test.describe('Compact dock (local Supabase)', () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(700);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(700);
     expect(await page.evaluate(() => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--taskbar-height'), 10))).toBeGreaterThan(0);
+    // A mouse going straight to Capture gets Capture: the island opening under the pointer must not swallow the press.
+    await dock.getByRole('button', { name: 'Capture' }).click();
+    await expect(page.getByRole('dialog', { name: 'Capture' })).toBeVisible({ timeout: 10_000 });
   });
 
   test('a touch phone has the compact dock, with Capture, and no tab bar', async ({ browser }) => {
