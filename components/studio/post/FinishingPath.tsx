@@ -51,6 +51,18 @@ export function FinishingPath({ items, people, onNavigate }: {
   const steps = useMemo(() => finishSteps(signals), [signals]);
   const rowById = useMemo(() => new Map(items.rows.map((r) => [r.id, r])), [items.rows]);
   const missing = missingSteps(format, items.rows);
+  // Asked only when it matters: someone who is not the owner, on a project with no step. null = not known (yet, or it failed).
+  const empty = items.status === 'ready' && !items.rows.some((r) => r.step_key);
+  const [had, setHad] = useState<{ projectId: string; value: boolean } | null>(null);
+  useEffect(() => {
+    if (isOwner || !empty) return;
+    let off = false;
+    studio.hasHadPostPath(project.id)
+      .then((value) => { if (!off) setHad({ projectId: project.id, value }); })
+      .catch(() => { if (!off) { setHad(null); toast('Could not check whether this path was set up before.', 'error'); } });
+    return () => { off = true; };
+  }, [isOwner, empty, project.id, toast]);
+  const setUpBefore = had?.projectId === project.id ? had.value : null;
   const badges = pathBadges(progressCtx?.progress ?? null, steps, format);
 
   // What a step needs is read by the database: ask again whenever something it reads changes here (a cut locked, a note resolved, a
@@ -98,7 +110,9 @@ export function FinishingPath({ items, people, onNavigate }: {
         icon={<Route size={26} />}
         title={`The ${format ?? 'film'} path`}
         subtitle={`${path.filter((x) => x.kind === 'stage').map((x) => x.label).join(', ')}; then ${path.filter((x) => x.kind === 'deliverable').length} deliverables. Each step ticks only when the work behind it is real.`}
-        action={<button type="button" className={s.btnPrimary} onClick={() => void seed()} disabled={seeding}><Plus size={12} /> {seeding ? 'Setting up…' : 'Set up the path'}</button>}
+        action={canAddSteps(items.rows, isOwner, setUpBefore)
+          ? <button type="button" className={s.btnPrimary} onClick={() => void seed()} disabled={seeding}><Plus size={12} /> {seeding ? 'Setting up…' : 'Set up the path'}</button>
+          : setUpBefore ? <p className={s.hint}>This path was set up before and its steps were removed. Only the project owner can set it up again.</p> : undefined}
       />
     );
   }
@@ -136,7 +150,7 @@ export function FinishingPath({ items, people, onNavigate }: {
           {!isOwner && myPart.length > 0 && (
             <button type="button" className={cx(s.chip, onlyMine && s.chipOn)} aria-pressed={onlyMine} onClick={() => setOnlyMine((v) => !v)}>Only mine</button>
           )}
-          {missing.length > 0 && canAddSteps(items.rows, isOwner) && (
+          {missing.length > 0 && canAddSteps(items.rows, isOwner, setUpBefore) && (
             <button type="button" className={cx(s.btn, s.small)} onClick={() => void seed()} disabled={seeding}>
               <Plus size={11} /> Add {missing.length} missing step{missing.length === 1 ? '' : 's'}
             </button>

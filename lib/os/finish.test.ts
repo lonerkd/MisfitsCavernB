@@ -239,8 +239,10 @@ describe('lookalikes', () => {
 
 describe('adding steps', () => {
   it('is open for a first set-up, and the owner’s once the path has steps', () => {
-    expect(canAddSteps([{ step_key: null }], false)).toBe(true);
-    expect(canAddSteps([{ step_key: 'music' }], false)).toBe(false);
-    expect(canAddSteps([{ step_key: 'music' }], true)).toBe(true);
+    expect(canAddSteps([{ step_key: null }], false, false)).toBe(true);
+    expect(canAddSteps([{ step_key: null }], false, true)).toBe(false);
+    expect(canAddSteps([], false, null)).toBe(false);
+    expect(canAddSteps([{ step_key: 'music' }], false, false)).toBe(false);
+    expect(canAddSteps([{ step_key: 'music' }], true, true)).toBe(true);
   });
 });

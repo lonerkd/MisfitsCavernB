@@ -149,9 +149,10 @@ export function missingSteps(format: string | null | undefined, existing: Readon
     .map((s, i) => ({ kind: s.kind, title: s.label, department: s.department, step_key: s.key, position: base + i }));
 }
 
-/** Anyone on the team may set a path up the first time; once it has steps, only the owner adds missing ones (the database's rule). */
-export function canAddSteps(existing: ReadonlyArray<{ step_key: string | null }>, isOwner: boolean): boolean {
-  return isOwner || !existing.some((r) => r.step_key);
+/** Anyone on the team may set a path up the first time; after that only the owner adds steps, even when all were removed (the
+ *  database's rule). `setUpBefore` is null while that is not known, and then only the owner is offered it. */
+export function canAddSteps(existing: ReadonlyArray<{ step_key: string | null }>, isOwner: boolean, setUpBefore: boolean | null): boolean {
+  return isOwner || (setUpBefore === false && !existing.some((r) => r.step_key));
 }
 
 /** Items typed by hand (no step key) that carry the name of a step the path would add: setting the path up would put a second one beside
