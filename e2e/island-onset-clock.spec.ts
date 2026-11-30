@@ -79,10 +79,12 @@ test.describe('The island says where the shoot day is (local Supabase)', () => {
       await picker.waitFor();
       if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
       await page.goto('/today');
-      const link = page.locator('[data-mobile-tabbar]').getByRole('link', { name: /^On set · Day 1/ });
+      const dock = page.locator('[data-taskbar] .mc-taskbar');
+      const link = dock.getByRole('link', { name: /^On set · Day 1/ });
       await expect(link).toBeVisible({ timeout: 30_000 });
       await expect.poll(async () => { const b = await link.boundingBox(); return b ? b.x + b.width : 9999; }).toBeLessThanOrEqual(320);
-      const capture = await page.locator('[data-mobile-tabbar]').getByRole('button', { name: /Capture/ }).boundingBox();
+      await expect.poll(async () => (await link.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(0);
+      const capture = await dock.getByRole('button', { name: 'Capture' }).boundingBox();
       expect(capture && capture.x + capture.width).toBeLessThanOrEqual(320);
     } finally { await ctx.close(); await browser.close(); }
   });

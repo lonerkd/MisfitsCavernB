@@ -29,7 +29,7 @@ export function MediaViewer({ media, src, playerRef }: { media: Pick<Media, 'kin
     );
   }
   if (media.storage_path && !src) {
-    return <div className={s.viewer}><span className={s.spinner} aria-label="Loading" /></div>;
+    return <div className={s.viewer}><span className={s.spinner} role="status" aria-label="Loading" /></div>;
   }
   if (media.kind === 'image' && src) {
     // eslint-disable-next-line @next/next/no-img-element -- signed storage URL (short-lived token; the optimizer would cache one copy per signature)

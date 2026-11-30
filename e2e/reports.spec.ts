@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
-import type { Browser } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Moderation: a member flags someone's job; the admin finds it in /admin/reports,
@@ -43,11 +43,17 @@ test.describe.serial('Reports (local Supabase)', () => {
     return { ctx, page };
   };
 
+  /** Report lives in the card's "More actions" menu: this spec's own job, not whichever card is first. */
+  const report = async (page: Page) => {
+    await page.getByRole('button', { name: `More actions for Free gig ${TAG}` }).click({ timeout: 30_000 });
+    await page.getByRole('menuitem', { name: 'Report', exact: true }).click();
+  };
+
   test('a member reports a job; a second report from them is thanked, not duplicated', async ({ browser }) => {
     test.setTimeout(120_000);
     const member = await signIn(browser, users.member.email);
     await member.page.goto('/jobs');
-    await member.page.getByRole('button', { name: 'Report this job' }).first().click({ timeout: 30_000 });
+    await report(member.page);
     const dialog = member.page.getByRole('dialog', { name: 'Report this job' });
     const reason = dialog.getByLabel(/What is wrong/);
     await expect(async () => { await reason.fill('Asks for money up front'); await expect(reason).toHaveValue('Asks for money up front', { timeout: 1000 }); }).toPass({ timeout: 20_000 });
@@ -55,7 +61,7 @@ test.describe.serial('Reports (local Supabase)', () => {
     await expect(member.page.getByText('Thanks — the admins will look at it.')).toBeVisible({ timeout: 20_000 });
     expect((await admin.from('reports').select('reporter_id, kind, reason, status').eq('target_id', jobId)).data).toEqual([{ reporter_id: users.member.id, kind: 'job', reason: 'Asks for money up front', status: 'open' }]);
 
-    await member.page.getByRole('button', { name: 'Report this job' }).first().click();
+    await report(member.page);
     const again = member.page.getByRole('dialog', { name: 'Report this job' }).getByLabel(/What is wrong/);
     await expect(async () => { await again.fill('Still bad'); await expect(again).toHaveValue('Still bad', { timeout: 1000 }); }).toPass({ timeout: 10_000 });
     await member.page.getByRole('button', { name: 'Send report' }).click();

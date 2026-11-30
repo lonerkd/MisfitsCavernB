@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 
-const phone = vi.hoisted(() => ({ typing: false }));
+const phone = vi.hoisted(() => ({ typing: false, surface: 'pill', search: '' }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -16,11 +16,11 @@ vi.mock('@/lib/island/routes', () => ({ islandRoute: () => ({ title: 'Community'
 vi.mock('@/lib/island/onset', () => ({ ON_SET_HREF: '/onset' }));
 vi.mock('@/lib/island/useOnSet', () => ({ useOnSet: () => null }));
 vi.mock('@/lib/island/useIslandCondition', () => ({ useIslandCondition: () => ({ label: '', kind: 'ok' }) }));
-vi.mock('@/lib/island/useIslandSurface', () => ({ useIslandSurface: () => 'pill' }));
+vi.mock('@/lib/island/useIslandSurface', () => ({ useIslandSurface: () => phone.surface }));
 vi.mock('@/lib/supabase/messages', () => ({ getLoungeUnread: () => Promise.resolve({ channels: {}, people: {} }) }));
-vi.mock('@/lib/hooks/useSearchParam', () => ({ useLocationSearch: () => '' }));
+vi.mock('@/lib/hooks/useSearchParam', () => ({ useLocationSearch: () => phone.search }));
 vi.mock('@/lib/os/usePhone', async (orig) => ({ ...(await orig<typeof import('@/lib/os/usePhone')>()), usePhoneLayout: () => ({ phone: true, landscape: false, keyboard: phone.typing ? 300 : 0, typing: phone.typing, height: 500, offset: 0 }) }));
-vi.mock('./Capture', () => ({ CaptureSheet: () => null, fromShare: () => null, useOutbox: () => [] }));
+vi.mock('./Capture', () => ({ CaptureSheet: () => null, fromShare: (q: URLSearchParams) => (q.get('text') ? { kind: 'note' } : null), useOutbox: () => [] }));
 
 import MobileTabBar from './MobileTabBar';
 
@@ -70,5 +70,25 @@ describe('MobileTabBar and the keyboard', () => {
       expect(bar(container).getAttribute('data-keyboard'), type).toBe('down');
       expect(bar(container).hasAttribute('inert'), type).toBe(false);
     }
+  });
+});
+
+describe('MobileTabBar and a share in the address', () => {
+  beforeEach(() => { cleanup(); phone.typing = false; phone.surface = 'pill'; phone.search = '?text=hello'; });
+  afterAll(() => { phone.surface = 'pill'; phone.search = ''; });
+
+  it('takes it out of the address where the pill is the surface', () => {
+    const tidy = vi.spyOn(history, 'replaceState');
+    render(<MobileTabBar />);
+    expect(tidy).toHaveBeenCalledWith(history.state, '', '/');
+    tidy.mockRestore();
+  });
+
+  it('leaves it alone where the pill is not shown', () => {
+    phone.surface = 'dock';
+    const tidy = vi.spyOn(history, 'replaceState');
+    render(<MobileTabBar />);
+    expect(tidy).not.toHaveBeenCalled();
+    tidy.mockRestore();
   });
 });
