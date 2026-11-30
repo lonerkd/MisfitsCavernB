@@ -69,7 +69,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
   const [formatDraft, setFormatDraft] = useState<string | null>(null);
   const [gate, setGate] = useState<{ index: number; items: GateItem[] } | null>(null);
   const style = accentVars(accent);
-  const { prefs: uiPrefs, save: saveUiPrefs } = useUiPrefs();
+  const { prefs: uiPrefs, loaded: prefsLoaded, failed: prefsFailed, save: saveUiPrefs } = useUiPrefs();
 
   // Celebrate phases reached since this device last saw the project
   // (the first visit only records where it is).
@@ -97,7 +97,8 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
   }
 
   const suggested = suggestPhase(signals, progress, localDay());
-  const suggestion = suggested && !uiPrefs.dismissed.includes(`${projectId}:${progress.phases[suggested.index].id}`) ? suggested : null;
+  // Not offered until the dismissed list has been read: "Not yet" saves the whole list.
+  const suggestion = prefsLoaded && !prefsFailed && suggested && !uiPrefs.dismissed.includes(`${projectId}:${progress.phases[suggested.index].id}`) ? suggested : null;
   const notYet = async (index: number) => {
     const key = `${projectId}:${progress.phases[index].id}`;
     try { await saveUiPrefs({ dismissed: [...uiPrefs.dismissed.filter((d) => d !== key), key].slice(-200) }); }
