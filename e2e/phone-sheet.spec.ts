@@ -47,11 +47,11 @@ test.describe('The island and the editor strip on a phone (local Supabase)', () 
     // The page's own top "New Project" button is a desk thing.
     await expect(page.getByRole('button', { name: /^New Project$/ })).toBeHidden();
 
-    await dock.getByRole('button', { name: /^Open the island/ }).click();
+    await dock.getByRole('button', { name: /^Open the island/ }).tap();
     const action = dock.getByRole('button', { name: '+ New Project' });
     await expect(action).toBeVisible();
     await expect.poll(async () => { const b = (await dock.boundingBox())!; return b.x >= 0 && b.y >= 0 && b.x + b.width <= 390 && b.y + b.height <= 844; }).toBe(true);
-    await action.click();
+    await action.tap();
     await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
     await ctx.close();
   });

@@ -29,7 +29,7 @@ test.describe('Home routing (local Supabase)', () => {
       await page.goto('/');
       await expect(page.getByRole('heading', { name: "What's new", exact: true })).toBeVisible({ timeout: 30_000 });
       const island = page.getByRole('navigation', { name: 'Suite' });
-      await island.getByRole('button', { name: /^Open the island/ }).click();
+      await island.getByRole('button', { name: /^Open the island/ }).tap();
       await expect(island.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Front page' })).toHaveCount(0);
     } finally {

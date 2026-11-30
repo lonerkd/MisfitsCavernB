@@ -56,7 +56,7 @@ test.describe('View as a role (local Supabase)', () => {
     await expect(page.locator('#money-spend')).toBeVisible({ timeout: 30_000 });
     const mine = page.getByRole('group', { name: 'Your tools' });
     await expect(mine.getByRole('button')).toHaveText(['Money', 'Purchase orders', 'Paperwork', 'Insurance claims']);
-    await expect(page.getByRole('note', { name: /still lacks/ })).toContainText('No invoices, cash-flow or Excel');
+    await expect(page.getByRole('note', { name: /still lacks/ })).toContainText('No invoices, and nothing reads or writes Movie Magic Budgeting files');
 
     // The suite is a lens, not a wall: every other tool is still there.
     await page.getByRole('button', { name: /^All tools/ }).click();
