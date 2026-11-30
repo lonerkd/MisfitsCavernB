@@ -1,4 +1,19 @@
 import { supabase } from './client';
+import { describeFailure } from '@/lib/studio/api';
+
+/** A failed write in words a person can act on (a refused one names the permission where one permission decides it). */
+function refused(error: { message: string; code?: string }, fallback: string): never {
+  throw new Error(describeFailure(error, fallback));
+}
+
+/** Row-level security answers a refused update or delete with no rows and no error: that is not a save. */
+function changed(res: { data: unknown[] | null; error: { message: string; code?: string } | null }, fallback: string, why: string) {
+  if (res.error) refused(res.error, fallback);
+  if (!res.data?.length) throw new Error(why);
+}
+
+const DECIDES = 'Nothing changed: it is gone, or you do not have “Decide casting” on this project.';
+const OWNER_KEEPS = 'Nothing changed: it is gone, or you are not the project owner.';
 
 export interface Casting {
   id: string;
@@ -69,19 +84,32 @@ export async function setCasting(projectId: string, characterId: string, charact
     )
     .select()
     .single();
-  if (error) throw error;
-  await logCastingHistory(projectId, characterId, characterName, 'cast', createdBy);
-  return data;
+  if (error) refused(error, 'Could not cast');
+  return { ...data, historyRecorded: await recorded(projectId, characterId, characterName, 'cast', createdBy) };
+}
+
+/** The casting itself is saved by now. The history has its own rule (today the owner alone writes it), so its refusal is reported, not
+ *  thrown: throwing would say the casting failed when it did not. */
+async function recorded(projectId: string, characterId: string, characterName: string, action: string, actorId?: string): Promise<boolean> {
+  try { await logCastingHistory(projectId, characterId, characterName, action, actorId); return true; }
+  catch (e) { console.warn('Casting history was not recorded:', e); return false; }
 }
 
 export async function removeCasting(projectId: string, characterId: string, characterName: string, actorId?: string) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('character_castings')
     .delete()
     .eq('project_id', projectId)
-    .eq('character_name', characterName.toUpperCase());
-  if (error) throw error;
-  await logCastingHistory(projectId, characterId, characterName, 'released', actorId);
+    .eq('character_name', characterName.toUpperCase())
+    .select('id');
+  if (error) refused(error, 'Could not reopen the role');
+  if (!data?.length) {
+    const left = await supabase.from('character_castings').select('id').eq('project_id', projectId).eq('character_name', characterName.toUpperCase());
+    if (left.error) refused(left.error, 'Could not reopen the role');
+    if (left.data?.length) throw new Error(DECIDES);
+    return { historyRecorded: true }; // nobody was cast: nothing to record
+  }
+  return { historyRecorded: await recorded(projectId, characterId, characterName, 'released', actorId) };
 }
 
 export interface CastingHistoryEntry { id: string; character_name: string; character_id: string | null; action: string; created_at: string | null }
@@ -165,12 +193,11 @@ export async function addCastingNote(projectId: string, characterName: string, n
       // makes the row from the name. Sending the name as character_id fails the uuid column.
       ...(characterId && UUID.test(characterId) ? { character_id: characterId } : {}),
     });
-  if (error) throw error;
+  if (error) refused(error, 'Could not add the note');
 }
 
 export async function deleteCastingNote(id: string) {
-  const { error } = await supabase.from('casting_notes').delete().eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_notes').delete().eq('id', id).select('id'), 'Could not remove the note', OWNER_KEEPS);
 }
 
 export interface CastingAudition { id: string; crew_user_id: string; scheduled_at: string; notes: string | null; character_id: string | null }
@@ -204,12 +231,11 @@ export async function scheduleAudition(projectId: string, characterName: string,
       // As with notes: no id yet, no problem — the casting_auditions_link_character trigger links by name.
       ...(characterId && UUID.test(characterId) ? { character_id: characterId } : {}),
     });
-  if (error) throw error;
+  if (error) refused(error, 'Could not schedule the audition');
 }
 
 export async function cancelAudition(id: string) {
-  const { error } = await supabase.from('casting_auditions').delete().eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_auditions').delete().eq('id', id).select('id'), 'Could not cancel the audition', OWNER_KEEPS);
 }
 
 export type CandidateStatus = 'shortlisted' | 'callback' | 'passed';
@@ -255,17 +281,15 @@ export async function addCandidate(projectId: string, characterName: string, inp
     // As with notes: no id yet, no problem — the casting_candidates_link_character trigger links by name.
     ...(input.character_id && UUID.test(input.character_id) ? { character_id: input.character_id } : {}),
   });
-  if (error) throw error;
+  if (error) refused(error, 'Could not add the candidate');
 }
 
 export async function updateCandidate(id: string, patch: Partial<Pick<CastingCandidate, 'status' | 'note'>>) {
-  const { error } = await supabase.from('casting_candidates').update(patch).eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_candidates').update(patch).eq('id', id).select('id'), 'Could not save the candidate', DECIDES);
 }
 
 export async function deleteCandidate(id: string) {
-  const { error } = await supabase.from('casting_candidates').delete().eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_candidates').delete().eq('id', id).select('id'), 'Could not remove the candidate', DECIDES);
 }
 
 export async function listAllCandidates(projectId: string): Promise<Array<CastingCandidate & { character_name: string }>> {
@@ -318,7 +342,7 @@ export async function attachCandidatePhoto(projectId: string, candidateId: strin
   const { error } = await supabase.from('casting_candidate_photos').insert({ project_id: projectId, candidate_id: candidateId, media_id: mediaId });
   if (error) {
     if (error.code === '23505') throw new Error('That photo is already on this candidate');
-    throw error;
+    refused(error, 'Could not attach the photo');
   }
 }
 
@@ -359,19 +383,17 @@ export async function createAuditionDay(projectId: string, input: { day_date: st
   }).select('id').single();
   if (error) {
     if (error.code === '23505') throw new Error('There is already an audition day on that date');
-    throw error;
+    refused(error, 'Could not add the audition day');
   }
   return data.id;
 }
 
 export async function updateAuditionDay(id: string, patch: { general_call?: string; slot_minutes?: number; location_address?: string | null; notes?: string | null }) {
-  const { error } = await supabase.from('casting_audition_days').update(patch).eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_audition_days').update(patch).eq('id', id).select('id'), 'Could not save the audition day', DECIDES);
 }
 
 export async function deleteAuditionDay(id: string) {
-  const { error } = await supabase.from('casting_audition_days').delete().eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_audition_days').delete().eq('id', id).select('id'), 'Could not delete the audition day', DECIDES);
 }
 
 export async function addAuditionSlot(projectId: string, dayId: string, candidateId: string, slotTime: string, notes?: string) {
@@ -379,29 +401,25 @@ export async function addAuditionSlot(projectId: string, dayId: string, candidat
   const { error } = await supabase.from('casting_audition_slots').insert({ project_id: projectId, day_id: dayId, candidate_id: candidateId, slot_time: slotTime, notes: notes?.trim() || null });
   if (error) {
     if (error.code === '23505') throw new Error('That candidate is already on this day');
-    throw error;
+    refused(error, 'Could not add the time');
   }
 }
 
 export async function updateAuditionSlot(id: string, patch: { slot_time?: string; notes?: string | null }) {
-  const { error } = await supabase.from('casting_audition_slots').update(patch).eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_audition_slots').update(patch).eq('id', id).select('id'), 'Could not save the time', DECIDES);
 }
 
 export async function removeAuditionSlot(id: string) {
-  const { error } = await supabase.from('casting_audition_slots').delete().eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_audition_slots').delete().eq('id', id).select('id'), 'Could not remove the time', DECIDES);
 }
 
 /** Mark the day issued. Returns the moment, so the caller can tell the candidates who are on the platform. */
 export async function issueAuditionDay(id: string, userId: string): Promise<string> {
   const at = new Date().toISOString();
-  const { error } = await supabase.from('casting_audition_days').update({ issued_at: at, issued_by: userId }).eq('id', id);
-  if (error) throw error;
+  changed(await supabase.from('casting_audition_days').update({ issued_at: at, issued_by: userId }).eq('id', id).select('id'), 'Could not issue the day', DECIDES);
   return at;
 }
 
 export async function detachCandidatePhoto(candidateId: string, mediaId: string) {
-  const { error } = await supabase.from('casting_candidate_photos').delete().eq('candidate_id', candidateId).eq('media_id', mediaId);
-  if (error) throw error;
+  changed(await supabase.from('casting_candidate_photos').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the photo', DECIDES);
 }

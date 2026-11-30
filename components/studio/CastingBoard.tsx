@@ -21,6 +21,7 @@ import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { MediaThumbVisual } from './media/MediaThumb';
 import { readable } from '@/lib/util/color';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { ErrorBar } from './ui';
 import { CandidateShortlist } from './CandidateShortlist';
 import { AuditionDays } from './AuditionDays';
 
@@ -38,9 +39,11 @@ function castingCallHref(projectTitle: string, character: string, fp: { sceneNum
   return `/jobs?${new URLSearchParams({ title: `Casting: ${character}`, role: 'Actor', character, description }).toString()}`;
 }
 
+const NOT_IN_HISTORY = 'The decision history is written by the project owner only, so this one is not in it.';
+
 /** Who plays whom: characters from the selected script, cast from the crew. */
 export function CastingBoard({ crew }: { crew: CrewRow[] }) {
-  const { project, userId, scriptId, scriptFormat, scenes, mediaById } = useStudio();
+  const { project, userId, isOwner, scriptId, scriptFormat, scenes, mediaById } = useStudio();
   const projectId = project.id;
   // Everyone on the crew sees who is cast; deciding it is `casting.decide` (the database says so).
   const caps = useMyCapabilities(projectId);
@@ -51,6 +54,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   const chars = scriptChars.map((c) => ({ id: c.row?.id, name: c.name, color: c.color }));
   const loading = status === 'loading';
   const [castings, setCastings] = useState<Record<string, Casting>>({});
+  // The project whose castings have been read. Until then (and after a failed read) who is cast is unknown, not nobody:
+  // casting over a role that only looks open would replace the real casting, and undoing that would delete it.
+  const [readFor, setReadFor] = useState<string | null>(null);
   const findable = useMemo(() => chars.map((c) => ({ ...c, performer: castings[c.name.toUpperCase()]?.username ?? '' })), [chars, castings]);
   const { shown: shownChars } = useRecordFind(findable as unknown as Array<Record<string, unknown>>);
   const [selected, setSelected] = useState<string | null>(null);
@@ -76,25 +82,40 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   }, [characterLooks.rows, mediaById]);
   const signed = useSignedUrls(characterLooks.rows.map((l) => mediaById.get(l.media_id)?.storage_path));
 
-  const loadCastings = useCallback(() => getCastingsForProject(projectId).then(setCastings, () => { /* shown as open roles */ }), [projectId]);
-  useEffect(() => { void loadCastings(); }, [loadCastings]);
+  // What could not be read is said: a failed read must not show as roles still open, or as no notes, auditions or decisions.
+  const [unread, setUnread] = useState<ReadonlySet<string>>(new Set());
+  const [attempt, setAttempt] = useState(0);
+  const mark = useCallback((what: string, failed: boolean) => setUnread((cur) => {
+    if (cur.has(what) === failed) return cur;
+    const next = new Set(cur);
+    if (failed) next.add(what); else next.delete(what);
+    return next;
+  }), []);
+  const loadCastings = useCallback(() => getCastingsForProject(projectId).then(
+    (c) => { setCastings(c); setReadFor(projectId); mark('who is cast', false); },
+    () => { setReadFor(null); mark('who is cast', true); },
+  ), [projectId, mark]);
+  useEffect(() => { void loadCastings(); }, [loadCastings, attempt]);
   useEffect(() => {
-    void listCastingHistory(projectId).then(setHistory, () => setHistory([]));
-  }, [projectId, castings]);
+    void listCastingHistory(projectId).then(
+      (h) => { setHistory(h); mark('the history', false); },
+      () => { setHistory([]); mark('the history', true); },
+    );
+  }, [projectId, castings, attempt, mark]);
   const selectedId = useMemo(() => chars.find((c) => c.name === selected)?.id ?? null, [chars, selected]);
   useEffect(() => {
     if (!selected) return;
     let active = true;
     void listCastingNotes(projectId, selected, selectedId).then(
-      (n) => { if (active) setNotes(n); },
-      () => { if (active) setNotes([]); },
+      (n) => { if (active) { setNotes(n); mark('the notes', false); } },
+      () => { if (active) { setNotes([]); mark('the notes', true); } },
     );
     void listAuditions(projectId, selected, selectedId).then(
-      (a) => { if (active) setAuditions(a); },
-      () => { if (active) setAuditions([]); },
+      (a) => { if (active) { setAuditions(a); mark('the auditions', false); } },
+      () => { if (active) { setAuditions([]); mark('the auditions', true); } },
     );
     return () => { active = false; };
-  }, [projectId, selected, selectedId, castings]);
+  }, [projectId, selected, selectedId, castings, attempt, mark]);
   // The script's characters changed: keep the selection if it's still one of them.
   useOnChange(scriptChars, () => setSelected((prev) => (prev && chars.some((c) => c.name === prev) ? prev : chars[0]?.name ?? null)));
 
@@ -105,14 +126,17 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     return { sceneNums: inScenes.map((sc) => sc.scene_number).sort((a, b) => a - b), days };
   };
 
+  const known = readFor === projectId;
+
   const assign = async (crewUserId: string) => {
     if (!selected) return;
+    if (!known) { toast('Who is cast has not been read yet, so nothing was changed.', 'error'); return; }
     try {
       const casting = castings[selected.toUpperCase()];
       const origin = undoOrigin();
       const who = selected;
       const before = casting?.crew_user_id ?? null;
-      await setCasting(projectId, casting?.character_id || selected, selected, crewUserId, userId!);
+      const saved = await setCasting(projectId, casting?.character_id || selected, selected, crewUserId, userId!);
       pushUndo(`Cast ${who}`, async () => {
         if (before) await setCasting(projectId, casting?.character_id || who, who, before, userId!);
         else await removeCasting(projectId, casting?.character_id || who, who, userId!);
@@ -121,7 +145,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
       logActivity(`cast a performer as ${selected}`, 'project', projectId);
       await loadCastings();
       setAssigning(false);
-      toast(`Cast ${selected}`, 'success');
+      toast(saved.historyRecorded ? `Cast ${selected}` : `Cast ${selected}. ${NOT_IN_HISTORY}`, 'success');
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not cast', 'error'); }
   };
   const clearCasting = async (name: string) => {
@@ -129,11 +153,11 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
       const casting = castings[name.toUpperCase()];
       if (!casting) return;
       const origin = undoOrigin();
-      await removeCasting(projectId, casting.character_id, name, userId!);
+      const removed = await removeCasting(projectId, casting.character_id, name, userId!);
       pushUndo(`Reopened casting for ${name}`, async () => { await setCasting(projectId, casting.character_id, name, casting.crew_user_id, userId!); await loadCastings(); }, origin);
       logActivity(`reopened casting for ${name}`, 'project', projectId); 
       await loadCastings(); 
-      toast(`${name} reopened`, 'info'); 
+      toast(removed.historyRecorded ? `${name} reopened` : `${name} reopened. ${NOT_IN_HISTORY}`, 'info'); 
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not update', 'error'); }
   };
@@ -157,7 +181,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     void listAllCandidates(projectId).then((c) => { if (active) setSheetCands(c); }, () => { if (active) setSheetCands([]); });
     return () => { active = false; };
   }, [projectId, castings, notes, sheetTick]);
-  const sheetDoc = () => castingSheetDoc({
+  const sheetDoc = () => {
+    if (!known) throw new Error('Who is cast has not been read yet. A sheet printed now would show roles as uncast.');
+    return castingSheetDoc({
     project: project.title, accent: project.accent_color, logo: project.logo_url,
     generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
     roles: chars.map((c) => {
@@ -169,7 +195,8 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
         notes: sheetNotes.filter((n) => (c.id && n.character_id ? n.character_id === c.id : n.character_name === up)).map((n) => n.note),
       };
     }),
-  });
+    });
+  };
   const schedule = async () => {
     if (!selected || !auditionUser || !auditionAt) return;
     try {
@@ -188,7 +215,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   // A decision reads under its character's current name (the row keeps the name it was made under).
   const characterName = useMemo(() => new Map(storyCharacters.rows.map((c) => [c.id, c.name])), [storyCharacters.rows]);
   const sel = chars.find(c => c.name === selected) || null;
-  const castCount = chars.filter(c => castings[c.name.toUpperCase()]).length;
+  const castCount = !known ? '?' : chars.filter(c => castings[c.name.toUpperCase()]).length;
 
   return (
     <div style={{ marginTop: 8 }}>
@@ -197,6 +224,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', fontWeight: 400 }}>· {castCount}/{chars.length} cast · from ScriptOS</span>
         <span style={{ marginLeft: 'auto' }}><PrintButton label="the casting sheet" build={sheetDoc} /></span>
       </div>
+      {unread.size > 0 && <div style={{ marginBottom: 12 }}><ErrorBar message={`Could not read ${Array.from(unread).join(', ')}. What shows below is incomplete.`} onRetry={() => setAttempt((n) => n + 1)} /></div>}
       <AuditionDays projectId={projectId} projectTitle={project.title} accent={project.accent_color} logo={project.logo_url} userId={userId ?? null} canEdit={decides} refreshKey={sheetTick} />
       {loading && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Loading…</div>}
       {!loading && chars.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Write characters in ScriptOS to populate the casting board.</div>}
@@ -214,7 +242,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   borderLeft: `3px solid ${c.color}`, borderRadius: 8, cursor: 'pointer',
                 }}>
                   <span style={{ flex: 1, fontFamily: 'var(--display)', fontSize: '1rem', letterSpacing: '-0.02em', color: active ? readable(c.color) : 'var(--fg)' }}>{c.name}</span>
-                  {cast ? (
+                  {!known ? (
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>unknown</span>
+                  ) : cast ? (
                     <span title={`Cast: ${cast.username || 'crew'}`} style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--success)', flexShrink: 0 }} />
                   ) : (
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>open</span>
@@ -240,7 +270,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                 <div style={{ fontFamily: 'var(--display)', fontSize: '1.8rem', letterSpacing: '-0.02em', color: sel.color, marginBottom: 20 }}>{sel.name}</div>
 
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Casting</div>
-                {cast ? (
+                {!known ? (
+                  <p role="status" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', marginBottom: 24 }}>Who is cast is not known yet.</p>
+                ) : cast ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, background: 'color-mix(in srgb, var(--ok) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 25%, transparent)', borderRadius: 8, marginBottom: 24 }}>
                     <Avatar src={cast.avatar_url} name={cast.username || 'Crew'} size={38} />
                     <div style={{ flex: 1 }}>
@@ -259,7 +291,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   </div>
                 )}
 
-                {assigning && (
+                {known && assigning && (
                   <div style={{ marginBottom: 24, padding: 12, background: 'var(--sunken)', borderRadius: 8 }}>
                     {crew.length === 0 ? (
                       <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No crew recruited yet — recruit talent in the Crew tab or post the role to Jobs.</span>
@@ -300,9 +332,10 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   </div>
                 )}
 
-                <CandidateShortlist projectId={projectId} character={sel.name} characterId={sel.id ?? null} userId={userId ?? null} canEdit={decides} crew={crew} onCast={(id) => void assign(id)} onChanged={() => setSheetTick((t) => t + 1)} />
+                <CandidateShortlist projectId={projectId} character={sel.name} characterId={sel.id ?? null} userId={userId ?? null} canEdit={decides} crew={crew} onCast={known ? (id) => void assign(id) : undefined} onChanged={() => setSheetTick((t) => t + 1)} />
 
-                {crew.length > 0 && (
+                {/* Notes, auditions and the history are written by the owner alone (the database's rule today). */}
+                {isOwner && crew.length > 0 && (
                   <div style={{ display: 'flex', gap: 6, marginBottom: 24 }}>
                     <select value={auditionUser} onChange={(e) => setAuditionUser(e.target.value)} aria-label="Candidate" style={{ flex: 1, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 }}>
                       <option value="">Candidate…</option>
@@ -315,18 +348,18 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
 
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Auditions</div>
                 <div style={{ display: 'grid', gap: 6, marginBottom: 24 }}>
-                  {auditions.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>None scheduled.</div>}
+                  {auditions.length === 0 && !unread.has('the auditions') && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>None scheduled.</div>}
                   {auditions.map((a) => (
                     <div key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.07)', borderRadius: 8 }}>
                       <span style={{ flex: 1, fontSize: 12 }}>{new Date(a.scheduled_at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                      <button type="button" onClick={() => void cancelAud(a.id)} aria-label="Cancel audition" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>
+                      {isOwner && <button type="button" onClick={() => void cancelAud(a.id)} aria-label="Cancel audition" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>}
                     </div>
                   ))}
                 </div>
 
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>History</div>
                 <div style={{ display: 'grid', gap: 4, marginBottom: 24 }}>
-                  {history.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No decisions yet.</div>}
+                  {history.length === 0 && !unread.has('the history') && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No decisions yet.</div>}
                   {history.slice(0, 8).map((h) => {
                     const { name, was } = historyName(h, (id) => characterName.get(id));
                     return (
@@ -353,17 +386,18 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
 
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Notes</div>
                 <div style={{ display: 'grid', gap: 6, marginBottom: 24 }}>
-                  {notes.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No notes yet.</div>}
+                  {notes.length === 0 && !unread.has('the notes') && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No notes yet.</div>}
                   {notes.map((n) => (
                     <div key={n.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.07)', borderRadius: 8 }}>
                       <span style={{ flex: 1, fontSize: 12 }}>{n.note}</span>
-                      <button onClick={() => void removeNote(n.id)} aria-label="Remove note" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>
+                      {isOwner && <button onClick={() => void removeNote(n.id)} aria-label="Remove note" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>}
                     </div>
                   ))}
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  {!isOwner && <div style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Casting notes and auditions are written by the project owner.</div>}
+                  {isOwner && <div style={{ display: 'flex', gap: 6 }}>
                     <input value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} placeholder="Add a note…" style={{ flex: 1, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg)', fontSize: 12 }} />
                     <button onClick={() => void addNote()} disabled={!noteDraft.trim()} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Add</button>
-                  </div>
+                  </div>}
                 </div>
 
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Footprint</div>

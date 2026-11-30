@@ -13,7 +13,7 @@ import { getProjectCardFacts, getUserProjects } from '@/lib/supabase/projects';
 
 import { fetchProjectsSignals, setProjectArchived } from '@/lib/supabase/progress';
 import type { ProjectSignals } from '@/lib/os/progress';
-import { SORTS, matchesQuery as matches, percentOf, readinessOf, sortProjects, type Readiness, type SortKey } from '@/lib/os/board';
+import { SORTS, matchesQuery as matches, percentOf, moveRefusal, readinessOf, sortProjects, type Readiness, type SortKey } from '@/lib/os/board';
 import { startProject } from '@/lib/onboarding/onboarding';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
@@ -513,6 +513,8 @@ export default function ProjectsPage() {
   const handleDropProject = async (projectId: string, targetPhase: Phase) => {
     const oldList = [...projectsList];
     const targetProj = projectsList.find(p => p.id === projectId);
+    const refusal = moveRefusal(targetProj?.signals, targetPhase);
+    if (refusal) { toast(refusal, 'info'); return; }
     setProjectsList(prev => prev.map(p => p.id === projectId ? { ...p, phase: targetPhase, readiness: readinessOf(p.signals, targetPhase) } : p));
 
     try {

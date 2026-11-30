@@ -2,7 +2,7 @@
 
 // The richer half of a character card (4.8 slice 2): the craft fields (occupation, want, need, flaw, fear, voice), the arc timeline and
 // the named relationships. Everything here is stored (character_cards, character_arcs, character_relationships); every save checks its
-// error and says so. A person who may not shape the project gets the database's refusal as a toast.
+// error and says so. A person who may not shape the project reads them, with no controls to change them.
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -38,8 +38,8 @@ export function useCharacterDepth(projectId: string): CharacterDepth {
 
 const area: React.CSSProperties = { fontSize: 11 };
 
-export function CharacterCardDetail({ projectId, userId, char, all, depth, ensureRow }: {
-  projectId: string; userId: string; char: ScriptCharacter; all: ScriptCharacter[]; depth: CharacterDepth; ensureRow: (c: ScriptCharacter) => Promise<SavedCharacter>;
+export function CharacterCardDetail({ projectId, userId, char, all, depth, ensureRow, canShape }: {
+  canShape: boolean; projectId: string; userId: string; char: ScriptCharacter; all: ScriptCharacter[]; depth: CharacterDepth; ensureRow: (c: ScriptCharacter) => Promise<SavedCharacter>;
 }) {
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -126,32 +126,32 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
               </div>
             ) : (
               <div className={s.mono} style={{ fontSize: 11, color: 'var(--fg-muted)', lineHeight: 1.7 }}>
-                {filled.length === 0 && <div className={s.dim}>No card yet: what they want, need, fear, and how they talk.</div>}
+                {filled.length === 0 && <div className={s.dim}>No card yet{canShape ? ': what they want, need, fear, and how they talk' : ''}.</div>}
                 {filled.map(([k, label, text]) => <div key={k}><span className={s.dim}>{label}:</span> <span style={{ color: 'var(--fg)' }}>{text}</span></div>)}
-                <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => setEditing(draftFromCard(card))}>{filled.length ? 'Edit card' : 'Fill the card'}</button>
+                {canShape && <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => setEditing(draftFromCard(card))}>{filled.length ? 'Edit card' : 'Fill the card'}</button>}
               </div>
             )}
           </section>
 
           <section aria-label={`${char.name} arc`}>
             <div className={s.panelTitle} style={{ margin: 0 }}>Arc</div>
-            {beats.length === 0 && <p className={s.hint} style={{ margin: '4px 0' }}>No beats yet. Start with where they begin and where they end.</p>}
+            {beats.length === 0 && <p className={s.hint} style={{ margin: '4px 0' }}>No beats yet.{canShape ? ' Start with where they begin and where they end.' : ''}</p>}
             <ol style={{ listStyle: 'none', margin: '6px 0', padding: 0, borderLeft: `2px solid ${char.color}`, display: 'grid', gap: 8 }}>
               {beats.map((b, i) => (
                 <li key={b.id} data-testid="arc-beat" style={{ paddingLeft: 10, fontSize: 12 }}>
                   <div className={s.row} style={{ justifyContent: 'space-between', gap: 4 }}>
                     <span style={{ color: 'var(--fg)' }}>{b.label}{b.scene_ref ? <span className={s.dim}> · {b.scene_ref}</span> : null}</span>
-                    <span className={s.row} style={{ gap: 2 }}>
+                    {canShape && <span className={s.row} style={{ gap: 2 }}>
                       <button type="button" className={s.iconBtn} disabled={busy || i === 0} onClick={() => void move(b, -1)} aria-label={`Move ${b.label} earlier`}><ArrowUp size={11} /></button>
                       <button type="button" className={s.iconBtn} disabled={busy || i === beats.length - 1} onClick={() => void move(b, 1)} aria-label={`Move ${b.label} later`}><ArrowDown size={11} /></button>
                       <button type="button" className={s.iconBtn} onClick={() => void removeBeat(b)} aria-label={`Remove ${b.label}`}><Trash2 size={11} /></button>
-                    </span>
+                    </span>}
                   </div>
                   {b.note && <div style={{ color: 'var(--fg-muted)', fontSize: 11 }}>{b.note}</div>}
                 </li>
               ))}
             </ol>
-            <div className={s.stack} style={{ gap: 6 }}>
+            {canShape && <div className={s.stack} style={{ gap: 6 }}>
               <input className={s.input} style={{ padding: '6px 8px', ...area }} aria-label="Beat" placeholder="A beat: where they change" value={beatLabel} onChange={(e) => setBeatLabel(e.target.value)} maxLength={200} />
               <div className={s.row} style={{ gap: 6 }}>
                 <input className={s.input} style={{ padding: '6px 8px', ...area, flex: 1 }} aria-label="Beat note" placeholder="Note" value={beatNote} onChange={(e) => setBeatNote(e.target.value)} maxLength={1000} />
@@ -161,7 +161,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
                 <button type="button" className={cx(s.btnPrimary, s.small)} disabled={busy || !beatLabel.trim()} onClick={() => void add(beatLabel)}><Plus size={11} /> Add beat</button>
                 {beats.length === 0 && BEAT_STARTERS.map((l) => <button key={l} type="button" className={cx(s.btnGhost, s.small)} disabled={busy} onClick={() => void add(l)}>{l}</button>)}
               </div>
-            </div>
+            </div>}
           </section>
 
           <section aria-label={`${char.name} relationships`}>
@@ -171,11 +171,11 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
               {rels.map(({ rel, otherId, outgoing }) => (
                 <li key={rel.id} data-testid="named-relationship" className={s.row} style={{ justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--fg)' }}>{outgoing ? `${rel.kind} · ` : 'Named by '}{nameOf(otherId)}{outgoing ? '' : ` as ${rel.kind.toLowerCase()}`}</span>
-                  <button type="button" className={s.iconBtn} onClick={() => void removeRel(rel)} aria-label={`Remove ${rel.kind} with ${nameOf(otherId)}`}><Trash2 size={11} /></button>
+                  {canShape && <button type="button" className={s.iconBtn} onClick={() => void removeRel(rel)} aria-label={`Remove ${rel.kind} with ${nameOf(otherId)}`}><Trash2 size={11} /></button>}
                 </li>
               ))}
             </ul>
-            {others.length > 0 && (
+            {canShape && others.length > 0 && (
               <div className={s.row} style={{ flexWrap: 'wrap', gap: 6 }}>
                 <select className={s.input} style={{ padding: '6px 8px', ...area }} aria-label="Relationship" value={relKind} onChange={(e) => setRelKind(e.target.value)}>
                   {RELATIONSHIP_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}

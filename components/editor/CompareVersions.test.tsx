@@ -108,3 +108,32 @@ describe('Compare versions', () => {
     expect(screen.getByRole('button', { name: /CSV: the change report/ })).toBeTruthy();
   });
 });
+
+describe('Compare with another script', () => {
+  const other = { id: 'o1', title: 'Pilot, alternate', content: V1 };
+  const pick = () => fireEvent.change(screen.getByLabelText('Version A'), { target: { value: 'script:o1' } });
+
+  it('asks for a script when there is no locked revision, then compares the draft with it', async () => {
+    open([], V2, { readOthers: async () => [other] });
+    expect(await screen.findByText('Pick a script as Version A or Version B to compare.')).toBeTruthy();
+    expect(screen.queryByText(/No changes/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Print \/ PDF/ })).toBeNull();
+    pick();
+    expect(await screen.findByRole('button', { name: /INT. HALL - DAY/ })).toBeTruthy();
+    expect(screen.getByText('A · Pilot, alternate')).toBeTruthy();
+  });
+
+  it('reads the script again when it is picked, so what was saved since is compared', async () => {
+    let calls = 0;
+    open([], V2, { readOthers: async () => [{ ...other, content: ++calls === 1 ? V1 : V2 }] });
+    await screen.findByText('Pick a script as Version A or Version B to compare.');
+    pick();
+    expect(await screen.findByText('No changes between Pilot, alternate and Current draft.')).toBeTruthy();
+    expect(calls).toBe(2);
+  });
+
+  it('says so when the other scripts cannot be read', async () => {
+    open([], V2, { readOthers: async () => { throw new Error('offline'); } });
+    expect(await screen.findByText(/The other scripts could not be read/)).toBeTruthy();
+  });
+});

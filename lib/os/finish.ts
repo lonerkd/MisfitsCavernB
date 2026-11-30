@@ -155,6 +155,22 @@ export function canAddSteps(existing: ReadonlyArray<{ step_key: string | null }>
   return isOwner || (setUpBefore === false && !existing.some((r) => r.step_key));
 }
 
+/**
+ * What to say when setting the path up fails. 23505 is the one-step-per-key index: someone else set it up (or added the same steps) in
+ * the meantime, so the steps are there and this is news, not an error.
+ */
+export function setUpFailure(e: unknown): { text: string; kind: 'info' | 'error'; alreadyThere: boolean } {
+  if (typeof e === 'object' && e !== null && (e as { code?: unknown }).code === '23505') {
+    return { text: 'The path was already set up by someone else. Here it is.', kind: 'info', alreadyThere: true };
+  }
+  return { text: e instanceof Error ? e.message : 'Could not set up the path', kind: 'error', alreadyThere: false };
+}
+
+/** A step holds one file: what to say when more than one was picked (null when only one was). */
+export function oneFileNote(picked: number): string | null {
+  return picked > 1 ? `A step takes one file: the first of the ${picked} you picked is attached.` : null;
+}
+
 /** Items typed by hand (no step key) that carry the name of a step the path would add: setting the path up would put a second one beside
  *  each. Returned so the person can be told, and keep or remove their own. Matching is by name, ignoring case and spacing. */
 export function lookalikes(format: string | null | undefined, existing: ReadonlyArray<{ step_key: string | null; title: string }>, adding: ReadonlyArray<{ title: string }>): string[] {

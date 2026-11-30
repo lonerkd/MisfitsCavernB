@@ -13,6 +13,7 @@ import { MediaPicker } from './media/MediaPicker';
 import { MediaDetail } from './media/MediaDetail';
 import { cx } from './ui';
 import { CharacterCardDetail, useCharacterDepth } from '@/components/characters/CharacterCardDetail';
+import { useCanShape } from '@/lib/brief';
 import { CharacterCompare } from '@/components/characters/CharacterCompare';
 import { checkCharacters, warningsFor } from '@/lib/scriptos/character-checks';
 import s from './studio.module.css';
@@ -23,7 +24,9 @@ type Draft = { full_name: string; age: string; arc: string; description: string 
 
 /** Character bible for the selected script, with a look-board per character. */
 export function CharacterBible() {
-  const { project, userId, scriptId, scriptFormat, media, mediaById } = useStudio();
+  const { project, userId, scriptId, scriptFormat, media, mediaById, isOwner } = useStudio();
+  // Cards, arcs and relationships take can_shape_project in the database: others read them without controls that would be refused.
+  const canShape = useCanShape(project.id, isOwner);
   const { toast } = useToast();
   const { chars, status, ensureRow, save, reading } = useScriptCharacters(scriptId, userId, scriptFormat);
   const looks = useCharacterMedia(project.id);
@@ -120,7 +123,7 @@ export function CharacterBible() {
                 ))}
                 <button type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</button>
               </div>
-              <CharacterCardDetail projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} />
+              <CharacterCardDetail canShape={canShape} projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} />
             </div>
           );
         })}

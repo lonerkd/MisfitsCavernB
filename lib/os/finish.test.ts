@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { canAddSteps,
+import { canAddSteps, oneFileNote, setUpFailure,
   DELIVERABLE_KEYS, FINISH_PATHS, FINISH_STEPS, PIPELINE, STAGE_KEYS,
   blockerPlace, blockerText, finishSteps, isMine, missingSteps, nextStep, parseBlocker, pathBadges, pathFor, refusalText, stepLabel,
   tally, toFinishSignals, type FinishKey, type FinishSignal, lookalikes } from './finish';
@@ -244,5 +244,16 @@ describe('adding steps', () => {
     expect(canAddSteps([], false, null)).toBe(false);
     expect(canAddSteps([{ step_key: 'music' }], false, false)).toBe(false);
     expect(canAddSteps([{ step_key: 'music' }], true, true)).toBe(true);
+  });
+});
+
+describe('setting the path up and attaching to it', () => {
+  it('a second person racing the first is told the path is there, not shown a database message', () => {
+    expect(setUpFailure(Object.assign(new Error('That already exists.'), { code: '23505' }))).toMatchObject({ kind: 'info', alreadyThere: true });
+    expect(setUpFailure(new Error('No connection'))).toEqual({ text: 'No connection', kind: 'error', alreadyThere: false });
+  });
+  it('says when only the first of several picked files was attached', () => {
+    expect(oneFileNote(1)).toBeNull();
+    expect(oneFileNote(3)).toContain('first of the 3');
   });
 });
