@@ -13,13 +13,14 @@ import { useToast } from '@/components/ui/Toast';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import {
-  changeRefs, collapseRows, compareScripts, effectiveKind, groupScenes,
+  changeRefs, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
   type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type WordPart,
 } from '@/lib/scriptos/compare';
 import { compareDoc } from '@/lib/studio/compare-print';
 import type { Revision } from '@/lib/scriptos/revisions';
 
 const DRAFT = 'draft';
+const OTHER = 'script:';
 
 const FILTERS: { id: ChangeFilter; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'dialogue', label: 'Dialogue' }, { id: 'action', label: 'Action' }, { id: 'heading', label: 'Scene headings' },
@@ -134,6 +135,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
         </span>
         <span style={{ fontSize: 13, fontFamily: 'var(--script)', color: 'var(--fg-strong)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {(scene.status === 'moved' || scene.moved) && scene.from !== null && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>{scene.from} → {scene.to}</span>}
+        {pageNote(scene) && <span title="Page the scene starts on (estimated)" style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>{pageNote(scene)}</span>}
         {scene.counts.added > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>+{scene.counts.added}</span>}
         {scene.counts.removed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>−{scene.counts.removed}</span>}
         {scene.counts.changed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>~{scene.counts.changed}</span>}
@@ -203,7 +205,7 @@ function Stats({ c }: { c: Comparison }) {
 }
 
 export function CompareVersions({
-  isOpen, onClose, revisions, draft, loading = false, projectTitle = 'Project', scriptTitle = 'Script', accent = null, logo = null,
+  isOpen, onClose, revisions, draft, loading = false, others = [], projectTitle = 'Project', scriptTitle = 'Script', accent = null, logo = null,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -211,6 +213,8 @@ export function CompareVersions({
   draft: string;
   /** True while the locked revisions are still being read. */
   loading?: boolean;
+  /** Other scripts (of the same project) that can be put on either side. */
+  others?: { id: string; title: string; content: string }[];
   projectTitle?: string;
   scriptTitle?: string;
   accent?: string | null;
@@ -224,6 +228,7 @@ export function CompareVersions({
 
   const [fromId, setFromId] = useState<string>(() => versions[0]?.id ?? DRAFT);
   const [toId, setToId] = useState<string>(DRAFT);
+  // With no locked revision both sides start on the draft; choosing another script on either side is the comparison.
   const [filter, setFilter] = useState<ChangeFilter>('all');
   const [cursor, setCursor] = useState(-1);
   const [closed, setClosed] = useState<Set<string>>(new Set());
@@ -237,8 +242,9 @@ export function CompareVersions({
   const chosen = useRef(false);
   useEffect(() => { if (!chosen.current && versions[0]) setFromId(versions[0].id); }, [versions]);
 
-  const nameOf = useCallback((id: string) => (id === DRAFT ? 'Current draft' : versions.find((v) => v.id === id)?.label ?? 'That revision'), [versions]);
-  const textOf = (id: string) => (id === DRAFT ? draft : revisions.find((r) => r.id === id)?.snapshot ?? '');
+  const otherOf = (id: string) => (id.startsWith(OTHER) ? others.find((o) => OTHER + o.id === id) : undefined);
+  const nameOf = (id: string) => (id === DRAFT ? 'Current draft' : otherOf(id)?.title ?? versions.find((v) => v.id === id)?.label ?? 'That revision');
+  const textOf = (id: string) => (id === DRAFT ? draft : otherOf(id)?.content ?? revisions.find((r) => r.id === id)?.snapshot ?? '');
   const fromText = textOf(fromId);
   const toText = textOf(toId);
 
@@ -300,11 +306,16 @@ export function CompareVersions({
       >
         <option value={DRAFT}>Current draft</option>
         {versions.map((v) => <option key={v.id} value={v.id}>{v.label}{v.date ? ` · ${when(v.date)}` : ''}</option>)}
+        {others.length > 0 && (
+          <optgroup label="Other scripts">
+            {others.map((o) => <option key={o.id} value={OTHER + o.id}>{o.title || 'Untitled'}</option>)}
+          </optgroup>
+        )}
       </select>
     </label>
   );
 
-  const nothingToCompare = !loading && revisions.length === 0;
+  const nothingToCompare = !loading && revisions.length === 0 && others.length === 0;
   const message = (text: string, role?: 'status') => <div role={role} style={{ padding: 28, textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>{text}</div>;
 
   return (

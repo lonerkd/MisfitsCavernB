@@ -432,11 +432,10 @@ and a screen-reader announcement, and the change report through the print kit
 (Print / PDF and CSV). Logic: `lib/scriptos/compare.ts`; view:
 `components/editor/CompareVersions.tsx`; report: `lib/studio/compare-print.ts`;
 spec: `e2e/compare-versions.spec.ts`.
-**To add**: compare against an imported script or another script of the
-project (the view takes two texts, so it needs a source picker, S); a version
+**Built 2026-11-30:** another script of the project can be either side (those you created, as the editor lists them), and each scene shows the page it starts on and how that moved (screen and report). **To add**: compare against a file not yet imported; a version
 history of its own (autosaved versions: `script_versions` exists and nothing
-writes it, so it needs a decision and a migration to be used, M); page-number
-change tracking (how the page of each scene moved, S); accept/reject per change
+writes it, so it needs a decision and a migration to be used, M);
+accept/reject per change
 in a review mode (the diff modal has one against a revision; Compare does not,
 M); three-way merge and branches (with the CRDT idea in the bible's ScriptOS
 known gaps, L); a line-level move (a paragraph moved inside a scene reads as a

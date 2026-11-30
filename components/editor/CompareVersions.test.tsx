@@ -108,3 +108,12 @@ describe('Compare versions', () => {
     expect(screen.getByRole('button', { name: /CSV: the change report/ })).toBeTruthy();
   });
 });
+
+describe('Compare with another script', () => {
+  it('compares the draft with another script of the project, with no locked revision', () => {
+    open([], V2, { others: [{ id: 'o1', title: 'Pilot, alternate', content: V1 }] });
+    fireEvent.change(screen.getByLabelText('Version A'), { target: { value: 'script:o1' } });
+    expect(screen.getByRole('button', { name: /INT. HALL - DAY/ })).toBeTruthy();
+    expect(screen.getByText('A · Pilot, alternate')).toBeTruthy();
+  });
+});
