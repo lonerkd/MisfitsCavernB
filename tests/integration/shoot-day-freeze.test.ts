@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setCraft } from './support/project';
 
 // A sent call sheet fixes its day's number (owner decision, 2026-11-29): for the owner and crew alike. Before it is sent
 // the number can change; the date and what shoots that day still can afterwards. Riley (outsider) changes nothing.
@@ -11,7 +11,7 @@ let dayId: string;
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Frozen Days'));
+  ({ projectId } = await createCrewedProject(cast, 'Frozen Days')); await setCraft(projectId, cast.jordan.id, 'Second assistant director');
   sheetId = (await cast.sam.client.from('call_sheets').insert({ project_id: projectId, shoot_day: 1, shoot_date: '2026-12-03' }).select('id').single()).data!.id;
   dayId = (await cast.sam.client.from('shoot_days').select('id').eq('project_id', projectId).eq('day_number', 1).single()).data!.id;
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
-import { createCrewedProject, setVisibility } from './support/project';
+import { createCrewedProject, setCraft, setVisibility } from './support/project';
 import type { Json } from '@/lib/supabase/database.types';
 
 // The activity feed carries titles of beats, scenes and campaigns. It must be
@@ -45,15 +45,16 @@ describe('activity feed', () => {
     expect(await sees(cast.riley, data!.id)).toBe(false);
   });
 
-  it('paperwork activity is visible only to shapers and its author', async () => {
-    const { data, error } = await log(cast.sam, 'updated production paperwork', { project_id: projectId, audience: 'shapers' });
+  it('paperwork activity is visible only to people who read paperwork, and its author', async () => {
+    await setCraft(projectId, cast.jordan.id, 'Production accountant');
+    const { data, error } = await log(cast.sam, 'updated production paperwork', { project_id: projectId, audience: 'paperwork.read' });
     expect(error).toBeNull();
     expect(await sees(cast.sam, data!.id)).toBe(true);
     expect(await sees(cast.jordan, data!.id)).toBe(true);
     expect(await sees(casey, data!.id)).toBe(false);
     expect(await sees(cast.riley, data!.id)).toBe(false);
 
-    const denied = await log(casey, 'updated production paperwork', { project_id: projectId, audience: 'shapers' });
+    const denied = await log(casey, 'updated production paperwork', { project_id: projectId, audience: 'paperwork.read' });
     expect(denied.error).not.toBeNull();
   });
 

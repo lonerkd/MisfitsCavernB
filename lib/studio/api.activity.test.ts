@@ -49,7 +49,7 @@ describe('Studio activity', () => {
 
     await api.addDocument(projectId, { kind: 'contract', title: doc.title });
 
-    expect(logActivity).toHaveBeenCalledWith('added production paperwork', 'project_document', doc.id, { project_id: projectId, audience: 'shapers' });
+    expect(logActivity).toHaveBeenCalledWith('added production paperwork', 'project_document', doc.id, { project_id: projectId, audience: 'paperwork.read' });
     expect(JSON.stringify(logActivity.mock.calls)).not.toContain(doc.title);
   });
 });

@@ -1107,21 +1107,21 @@ export function createStudioApi(db: Client) {
   async function addDocument(projectId: string, fields: DocumentFields & Pick<ProjectDocument, 'kind' | 'title'>): Promise<ProjectDocument> {
     const { data, error } = await db.from('project_documents').insert({ project_id: projectId, ...fields }).select('*').single();
     if (error) fail(error, 'Could not add the document');
-    void logActivity('added production paperwork', 'project_document', data.id, { project_id: projectId, audience: 'shapers' });
+    void logActivity('added production paperwork', 'project_document', data.id, { project_id: projectId, audience: 'paperwork.read' });
     return data;
   }
 
   async function updateDocument(id: string, patch: DocumentFields): Promise<ProjectDocument> {
     const { data, error } = await db.from('project_documents').update(patch).eq('id', id).select('*').single();
     if (error) fail(error, 'Could not update the document');
-    void logActivity('updated production paperwork', 'project_document', data.id, { project_id: data.project_id, audience: 'shapers' });
+    void logActivity('updated production paperwork', 'project_document', data.id, { project_id: data.project_id, audience: 'paperwork.read' });
     return data;
   }
 
   async function deleteDocument(doc: Pick<ProjectDocument, 'id' | 'project_id' | 'storage_path'>): Promise<void> {
     const { error } = await db.from('project_documents').delete().eq('id', doc.id);
     if (error) fail(error, 'Could not remove the document');
-    void logActivity('removed production paperwork', 'project_document', doc.id, { project_id: doc.project_id, audience: 'shapers' });
+    void logActivity('removed production paperwork', 'project_document', doc.id, { project_id: doc.project_id, audience: 'paperwork.read' });
     if (doc.storage_path) await db.storage.from(PAPERS_BUCKET).remove([doc.storage_path]);
   }
 
@@ -1147,7 +1147,7 @@ export function createStudioApi(db: Client) {
       fail(error, 'Could not save the file');
     }
     if (doc.storage_path) await db.storage.from(PAPERS_BUCKET).remove([doc.storage_path]);
-    void logActivity('attached a file to production paperwork', 'project_document', data.id, { project_id: doc.project_id, audience: 'shapers' });
+    void logActivity('attached a file to production paperwork', 'project_document', data.id, { project_id: doc.project_id, audience: 'paperwork.read' });
     return data;
   }
 
