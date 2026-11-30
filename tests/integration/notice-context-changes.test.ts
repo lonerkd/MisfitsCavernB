@@ -23,7 +23,7 @@ const must = <T extends { error: unknown }>(res: T): T => { if (res.error) throw
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Context changes'));
-  must(await adminClient().from('project_crew').update({ role: 'lead' }).eq('project_id', projectId).eq('user_id', cast.jordan.id));
+  must(await adminClient().from('project_crew').update({ role: 'lead', craft: 'First assistant director' }).eq('project_id', projectId).eq('user_id', cast.jordan.id));
 });
 afterAll(async () => { await destroyCast(cast); });
 

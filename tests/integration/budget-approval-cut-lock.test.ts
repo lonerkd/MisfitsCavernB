@@ -65,12 +65,14 @@ describe('budget approval', () => {
 describe('locking a cut', () => {
   let cutId: string;
   const cut = (c: any) => c.from('post_cuts');
+  // Refused: an error, or a policy that filters the row away (crew without the right never reach it).
+  const refused = (r: { error: unknown; data: unknown[] | null }) => !!r.error || !(r.data ?? []).length;
 
-  it('only the owner locks; the database stamps who and when', async () => {
+  it('only someone who approves cuts (review.approve) locks; the database stamps who and when', async () => {
     const ins = await cut(cast.sam.client).insert({ project_id: projectId, title: 'Assembly', url: 'https://example.com/a' }).select('id').single();
     expect(ins.error).toBeNull();
     cutId = ins.data.id;
-    expect((await cut(cast.jordan.client).update({ locked_at: new Date().toISOString() }).eq('id', cutId)).error).not.toBeNull();
+    expect(refused(await cut(cast.jordan.client).update({ locked_at: new Date().toISOString() }).eq('id', cutId).select('id'))).toBe(true);
     const lock = await cut(cast.sam.client).update({ locked_at: '2000-01-01T00:00:00Z', locked_by: cast.riley.id }).eq('id', cutId);
     expect(lock.error).toBeNull();
     const { data } = await cut(cast.sam.client).select('locked_at, locked_by').eq('id', cutId).single();
@@ -81,7 +83,7 @@ describe('locking a cut', () => {
 
   it('a locked cut cannot be edited, deleted or given a new note, by anyone', async () => {
     for (const who of [cast.sam, cast.jordan]) {
-      expect((await cut(who.client).update({ title: 'Changed' }).eq('id', cutId)).error).not.toBeNull();
+      expect(refused(await cut(who.client).update({ title: 'Changed' }).eq('id', cutId).select('id'))).toBe(true);
       // RLS may filter a delete to nothing (no error) for crew; the owner's delete reaches the trigger and is refused. Either way it stays.
       await cut(who.client).delete().eq('id', cutId);
       expect((await cut(cast.sam.client).select('id').eq('id', cutId)).data).toHaveLength(1);
@@ -90,7 +92,7 @@ describe('locking a cut', () => {
     expect((await cut(cast.sam.client).select('title').eq('id', cutId).single()).data.title).toBe('Assembly');
   });
 
-  it('crew cannot unlock; the owner can, and the cut works again', async () => {
+  it('crew without review.approve cannot unlock; the owner can, and the cut works again', async () => {
     await cut(cast.jordan.client).update({ locked_at: null }).eq('id', cutId);
     expect((await cut(cast.sam.client).select('locked_at').eq('id', cutId).single()).data.locked_at).not.toBeNull();
     expect((await cut(cast.sam.client).update({ locked_at: null }).eq('id', cutId)).error).toBeNull();

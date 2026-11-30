@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, setCraft } from './support/project';
 
 // Versions and the guest review link (D1). The database takes the snapshot; a
 // sent version can't be rewritten; a guest holds only a token and reaches the
@@ -30,7 +30,7 @@ async function send(id: string) {
 
 beforeAll(async () => {
   cast = await createCast();
-  ({ projectId } = await createCrewedProject(cast, 'Review project'));
+  ({ projectId } = await createCrewedProject(cast, 'Review project')); await setCraft(projectId, cast.jordan.id, 'Writer');
   scriptId = await createScript(cast, projectId, 'INT. KITCHEN - DAY\n\nFirst draft.');
   otherScript = await createScript(cast, projectId, 'EXT. ROOF - NIGHT\n\nAnother piece.');
   const a = await newVersion();
@@ -74,15 +74,16 @@ describe('versions', () => {
     expect((await sam().from('item_versions').update({ status: 'draft' }).eq('id', sent)).error).not.toBeNull();
   });
 
-  it('a viewer can propose a version but not send one; Riley can do neither', async () => {
+  it('a viewer cannot propose or send a version (review.request edits); Riley can do neither', async () => {
+    const draft = await newVersion(cast.jordan.client);
+    expect(draft.error).toBeNull();
     await admin().from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
-    const proposed = await newVersion(cast.jordan.client);
-    expect(proposed.error).toBeNull();
-    await cast.jordan.client.from('item_versions').update({ status: 'sent' }).eq('id', proposed.data!.id);
-    expect((await admin().from('item_versions').select('status').eq('id', proposed.data!.id).single()).data!.status).toBe('draft');
+    expect((await newVersion(cast.jordan.client)).error).not.toBeNull();
+    await cast.jordan.client.from('item_versions').update({ status: 'sent' }).eq('id', draft.data!.id);
+    expect((await admin().from('item_versions').select('status').eq('id', draft.data!.id).single()).data!.status).toBe('draft');
     expect((await cast.riley.client.from('item_versions').insert({ project_id: projectId, script_id: scriptId })).error).not.toBeNull();
     expect((await cast.riley.client.from('item_versions').select('id').eq('project_id', projectId)).data).toEqual([]);
-    await admin().from('item_versions').delete().eq('id', proposed.data!.id);
+    await admin().from('item_versions').delete().eq('id', draft.data!.id);
     await admin().from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
   });
 });

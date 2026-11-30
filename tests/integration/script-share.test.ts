@@ -111,10 +111,11 @@ describe('script share links — the token is the only way in', () => {
     const before = await tokenOf(scriptId);
     const riley = await cast.riley.client.from('scripts').update({ share_token: 'riley-owns-this' }).eq('id', scriptId).select('id');
     expect(riley.data ?? []).toEqual([]);
-    const jordan = await cast.jordan.client.from('scripts').update({ share_token: 'jordan-rotates' }).eq('id', scriptId);
-    expect(jordan.error).not.toBeNull();
-    const jordanOff = await cast.jordan.client.from('scripts').update({ shared: false }).eq('id', scriptId);
-    expect(jordanOff.error).not.toBeNull();
+    // A viewer's write is filtered away (no row) or refused: either way the link stays as it was.
+    const jordan = await cast.jordan.client.from('scripts').update({ share_token: 'jordan-rotates' }).eq('id', scriptId).select('id');
+    expect(!!jordan.error || !(jordan.data ?? []).length).toBe(true);
+    const jordanOff = await cast.jordan.client.from('scripts').update({ shared: false }).eq('id', scriptId).select('id');
+    expect(!!jordanOff.error || !(jordanOff.data ?? []).length).toBe(true);
     expect(await tokenOf(scriptId)).toBe(before);
   });
 
@@ -144,8 +145,8 @@ describe('script share links — the token is the only way in', () => {
     expect(await lookup(token)).toEqual([]);
   });
 
-  it('a lead on the project may share; the owner of a solo script may share it', async () => {
-    const promote = await cast.sam.client.from('project_crew').update({ role: 'lead' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
+  it('crew who publish share links (a story editor) may share; the owner of a solo script may share it', async () => {
+    const promote = await cast.sam.client.from('project_crew').update({ role: 'contributor', craft: 'Story editor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
     expect(promote.error).toBeNull();
     const lead = await cast.jordan.client.from('scripts').update({ shared: true }).eq('id', scriptId);
     expect(lead.error).toBeNull();
