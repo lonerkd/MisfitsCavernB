@@ -1262,6 +1262,13 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
+  /** Whether this project has ever had a finishing path (then only the owner sets it up again). */
+  async function hasHadPostPath(projectId: string): Promise<boolean> {
+    const { data, error } = await db.from('post_paths').select('project_id').eq('project_id', projectId).maybeSingle();
+    if (error) fail(error, 'Could not read the finishing path');
+    return !!data;
+  }
+
   async function addPostItems(projectId: string, items: Array<Pick<PostItem, 'kind' | 'title'> & Partial<Pick<PostItem, 'department' | 'position' | 'step_key'>>>): Promise<PostItem[]> {
     const { data, error } = await db.from('post_items').insert(items.map((i) => ({ project_id: projectId, ...i }))).select('*');
     if (error) fail(error, 'Could not add to the pipeline');
@@ -1353,7 +1360,7 @@ export function createStudioApi(db: Client) {
     listCallSheets, saveCallSheet, listCalls, saveCall, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, listSuitePriorRows, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
     listSetLog, getDayClock, addSetLog, updateSetLog, deleteSetLog,
     listCuts, addCut, setCutLocked, deleteCut, listPostNotes, addPostNote, listLineCutNotes, setPostNoteResolved, deletePostNote,
-    listPostItems, addPostItems, updatePostItem, deletePostItem,
+    listPostItems, hasHadPostPath, addPostItems, updatePostItem, deletePostItem,
     listSceneMedia, linkMedia, unlinkMedia,
     listCharacterMedia, linkCharacterMedia, unlinkCharacterMedia,
     getLookbook,

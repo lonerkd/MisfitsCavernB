@@ -197,7 +197,7 @@ Twenty Production views keep a simple list per project (the Editorial handoff (i
   migration's. Items typed by hand (no key, and every item from before) are
   *Your own items*, ticked by hand as before. Only the project owner removes a
   built-in step, and adds missing ones once the path is set up (the database's
-  rule; others see neither control). Anyone on the team may set it up first.
+  rule; others see neither control). Anyone on the team may set it up first; after that only the owner does, even when every step was removed (`post_paths` records the first set-up; crew are told why there is no button).
 
 ## 7. Advertising and copywriting
 

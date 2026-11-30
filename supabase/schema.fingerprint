@@ -644,6 +644,8 @@ column post_notes.project_id uuid not null
 column post_notes.resolved_at timestamp with time zone
 column post_notes.resolved_by uuid
 column post_notes.scene_id uuid
+column post_paths.project_id uuid not null
+column post_paths.set_up_at timestamp with time zone default now() not null
 column production_records.character_id uuid
 column production_records.created_at timestamp with time zone default now() not null
 column production_records.created_by uuid default auth.uid()
@@ -1572,6 +1574,8 @@ constraint post_notes.post_notes_pkey PRIMARY KEY (id)
 constraint post_notes.post_notes_resolved_by_fkey FOREIGN KEY (resolved_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint post_notes.post_notes_resolved_check CHECK (((resolved_at IS NULL) = (resolved_by IS NULL)))
 constraint post_notes.post_notes_scene_fkey FOREIGN KEY (scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (scene_id)
+constraint post_paths.post_paths_pkey PRIMARY KEY (project_id)
+constraint post_paths.post_paths_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint production_records.production_records_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint production_records.production_records_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint production_records.production_records_data_check CHECK (((jsonb_typeof(data) = 'object'::text) AND (pg_column_size(data) <= 20000)))
@@ -1961,7 +1965,7 @@ function internal.portfolio_laurels_guard() body=92df427843493295fdf81484d546132
 function internal.portfolio_pin_limit() body=4e0816ac860ac4927edf856512e82b69
 function internal.post_cuts_lock_guard() body=cb4c503568cd13e93f2dd0ab7d5677b2
 function internal.post_items_path_guard() body=747cb81834109ffa5b1a0d47df45ff37
-function internal.post_items_step_adds() body=6463652e1d9e0cb261c15af87304c419
+function internal.post_items_step_adds() body=6fa262b24b78ed1dcebeb45c26a12d9f
 function internal.post_items_step_stays() body=d62d714d0263d80c4e2ebe9caa89ed3e
 function internal.post_notes_guard() body=b1e66dd8d22ccaed960bda9b54dc1dfb
 function internal.post_notes_lock_guard() body=13d130d16173c011e242c93b8c8355db
@@ -2713,6 +2717,7 @@ index CREATE UNIQUE INDEX post_cuts_pkey ON public.post_cuts USING btree (id)
 index CREATE UNIQUE INDEX post_items_pkey ON public.post_items USING btree (id)
 index CREATE UNIQUE INDEX post_items_step_key_idx ON public.post_items USING btree (project_id, step_key) WHERE (step_key IS NOT NULL)
 index CREATE UNIQUE INDEX post_notes_pkey ON public.post_notes USING btree (id)
+index CREATE UNIQUE INDEX post_paths_pkey ON public.post_paths USING btree (project_id)
 index CREATE UNIQUE INDEX production_records_pkey ON public.production_records USING btree (id)
 index CREATE UNIQUE INDEX production_records_unique ON public.production_records USING btree (project_id, kind, item_id)
 index CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)
@@ -3012,6 +3017,7 @@ policy public.post_notes "post_notes delete" PERMISSIVE DELETE to authenticated 
 policy public.post_notes "post_notes insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (resolved_at IS NULL))
 policy public.post_notes "post_notes update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.post_notes "post_notes view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.post_paths "post_paths read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.production_records "production records add" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.write'::text)))
 policy public.production_records "production records edit" PERMISSIVE UPDATE to authenticated using (internal.can_shape_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.write'::text))) check (internal.can_shape_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.write'::text)))
 policy public.production_records "production records remove" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.write'::text))) check -
@@ -3272,6 +3278,7 @@ rls portfolio_projects enabled=true forced=false
 rls post_cuts enabled=true forced=false
 rls post_items enabled=true forced=false
 rls post_notes enabled=true forced=false
+rls post_paths enabled=true forced=false
 rls production_records enabled=true forced=false
 rls profiles enabled=true forced=false
 rls project_audio_references enabled=true forced=false

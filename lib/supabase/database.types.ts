@@ -3779,6 +3779,30 @@ export type Database = {
           },
         ];
       };
+      post_paths: {
+        Row: {
+          project_id: string;
+          set_up_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          project_id: string;
+          set_up_at?: string;
+        };
+        Update: {
+          project_id?: string;
+          set_up_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "post_paths_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: true;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       production_records: {
         Row: {
           character_id: string | null;
