@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { addScriptCharacter, listScriptCharacters, updateScriptCharacter } from '@/lib/supabase/scripts';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { parseScript } from '@/lib/scriptos/parser';
@@ -35,13 +35,17 @@ export function useScriptCharacters(scriptId: string | null, userId: string, for
   const status: 'loading' | 'ready' | 'error' = !scriptId ? 'ready' : loaded?.scriptId !== scriptId ? 'loading' : loaded.ok ? 'ready' : 'error';
   const chars = scriptId ? loadedChars : NO_CHARS;
 
+  // The newest read wins: a slower answer for the script that was open before must not fill the cast of this one.
+  const latest = useRef(0);
   const load = useCallback(() => {
+    const request = ++latest.current;
     if (!scriptId) return Promise.resolve();
     return Promise.all([
       fetchScriptContent(scriptId),
       listScriptCharacters(scriptId),
       loadReadingContext(scriptId), // the cast, the "not a character" verdicts, the places and the previous draft: read as the editor reads
     ]).then(([text, saved, context]) => {
+      if (request !== latest.current) return;
       const byName = new Map(saved.map((r) => [r.name, r]));
       const result = parseScript(text, readingFormat(format), undefined, { context });
       setReading({ lines: result.lines, scenes: result.scenes, rejectedNames: [...(context.rejectedNames ?? [])] });
@@ -52,7 +56,7 @@ export function useScriptCharacters(scriptId: string | null, userId: string, for
         return { name, row, color: row?.color || CHARACTER_PALETTE[i % CHARACTER_PALETTE.length] };
       }));
       setLoaded({ scriptId, ok: true });
-    }).catch(() => setLoaded({ scriptId, ok: false }));
+    }).catch(() => { if (request === latest.current) setLoaded({ scriptId, ok: false }); });
   }, [scriptId, format]);
 
   useEffect(() => { void load(); }, [load]);

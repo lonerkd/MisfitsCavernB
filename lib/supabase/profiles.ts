@@ -1,4 +1,5 @@
 import { supabase } from './client';
+import { notify } from './notifications';
 import { logActivity } from './activity';
 import type { TablesInsert } from './database.types';
 import type { Session } from '@supabase/supabase-js';
@@ -140,7 +141,7 @@ const TIER_WORD: Record<'lead' | 'contributor' | 'viewer', string> = { lead: 'le
  * public.crafts). They are two columns because they are two things: writing a craft into the
  * tier is refused by the database.
  */
-export async function inviteToCrew(projectId: string, userId: string, role: 'lead' | 'contributor' | 'viewer', craft?: string | null) {
+export async function inviteToCrew(projectId: string, userId: string, role: 'lead' | 'contributor' | 'viewer', craft?: string | null, onNotifyError?: (message: string) => void) {
   const { data, error } = await supabase
     .from('project_crew')
     .insert([{
@@ -158,17 +159,15 @@ export async function inviteToCrew(projectId: string, userId: string, role: 'lea
   const as = craft || TIER_WORD[role];
   void logActivity(`invited a crew member as ${as}`, 'project', projectId);
 
-  try {
-    const { data: proj } = await supabase.from('projects').select('title').eq('id', projectId).single();
-    await supabase.from('notifications').insert({
-      user_id: userId,
-      type: 'crew',
-      title: `You were added as ${as}`,
-      body: proj?.title ? `On “${proj.title}”.` : 'You were invited to a project crew.',
-      link: '/projects',
-      read: false,
-    });
-  } catch {  }
+  const { data: proj } = await supabase.from('projects').select('title').eq('id', projectId).single();
+  // The link goes to Your day, where the invitation is answered: until then the person cannot open the project.
+  const failed = await notify(userId, {
+    type: 'crew',
+    title: `You were invited as ${as}`,
+    body: `${proj?.title ? `To “${proj.title}”.` : 'To a project crew.'} Accept or decline it under Invitations.`,
+    link: '/',
+  });
+  if (failed) onNotifyError?.(failed);
   return data;
 }
 

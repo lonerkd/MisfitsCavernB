@@ -1,7 +1,7 @@
 'use client';
 
 // Getting a script in and out of the editor: import (Fountain, FDX, PDF, text)
-// and export (text, Fountain, FDX, PDF). Extracted from the editor page so the
+// and export (text, Fountain, FDX, PDF, RTF, a web page). Extracted from the editor page so the
 // page only wires them to its state.
 
 import { useCallback } from 'react';
@@ -92,6 +92,22 @@ export function useScriptExport({ currentScript, content, titlePage, toast, onDo
     } else if (format === 'pdf') {
       toast('Generating PDF...', 'info');
       exportScriptAsPdf({ ...currentScript, content }, titlePage).catch(() => toast('Could not make the PDF — check your connection and try again.', 'error'));
+    } else if (format === 'rtf' || format === 'webpage') {
+      void (async () => {
+        try {
+          const files = await import('@/lib/scriptos/screenplay-files');
+          const { downloadText } = await import('@/lib/print/download');
+          const base = currentScript.title.replace(/[^a-z0-9]/gi, '_');
+          const page = { ...titlePage, title: titlePage?.title || currentScript.title || 'Untitled' };
+          const ext = format === 'rtf' ? 'rtf' : 'html';
+          const ok = format === 'rtf'
+            ? downloadText(`${base}.${ext}`, files.screenplayRtf(content, page), 'application/rtf')
+            : downloadText(`${base}.${ext}`, files.screenplayHtml(content, page), 'text/html');
+          toast(ok ? `Exported as .${ext}` : 'Could not save the file here.', ok ? 'success' : 'error');
+        } catch {
+          toast('Could not make that file. Check your connection and try again.', 'error');
+        }
+      })();
     } else if (format === 'srt' || format === 'vtt') {
       // Subtitles from the dialogue. A script has no timecode: the file's name and the message say the times are estimates.
       void (async () => {

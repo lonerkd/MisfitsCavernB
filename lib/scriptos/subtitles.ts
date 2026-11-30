@@ -5,6 +5,7 @@
 // speeches advances the clock at a page a minute, as timing.ts measures it.
 // A draft to translate from or re-time against the cut, not a delivery file. Pure.
 import { parseScript } from './parser';
+import { stripPrivate } from './private-text';
 import { emphasisSegments } from './emphasis';
 import { LINES_PER_PAGE, DEFAULT_SECONDS_PER_PAGE, printedLines, type TimedLine } from './timing';
 
@@ -83,7 +84,7 @@ export function cuesFromLines(script: TimedLine[]): SubtitleCue[] {
   return cues;
 }
 
-export const subtitleCues = (content: string): SubtitleCue[] => cuesFromLines(parseScript(content).lines);
+export const subtitleCues = (content: string): SubtitleCue[] => cuesFromLines(parseScript(stripPrivate(content)).lines);
 
 function stamp(ms: number, decimal: ',' | '.'): string {
   const p = (n: number, w = 2) => String(n).padStart(w, '0');

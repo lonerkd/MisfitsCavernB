@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boardPrintHtml } from './boards-print';
 import type { MoodBoardItem } from './api';
+import { toSlides } from './board-slides';
 
 const item = (o: Partial<MoodBoardItem>): MoodBoardItem => ({ id: 'i', board_id: 'b', project_id: 'p', media_id: null, note: null, x: 5, y: 5, w: 24, z: 0, created_by: null, created_at: '', updated_at: '', ...o });
 
@@ -30,5 +31,36 @@ describe('boardPrintHtml', () => {
     expect(html).toContain('@page{size:A4 landscape;margin:12mm}');
     expect(html).toContain('.board{position:relative;width:min(100%,250mm);aspect-ratio:16/10;');
     expect(html).toContain('break-inside:avoid');
+  });
+});
+
+describe('pins on a printed board and in the slideshow', () => {
+  it('marks each pinned card and lists the pins under the board, escaped', () => {
+    const html = boardPrintHtml({ name: 'B' }, [item({ id: 'a', media_id: 'm' }), item({ id: 'b', note: 'plain' })], {
+      titleOf: () => 'A still', srcOf: () => 'https://x.test/a.png',
+      pinsOf: (i) => (i.id === 'a' ? [{ n: 1, x: 40, y: 250, text: '<b>this lamp</b>' }] : []),
+    });
+    expect(html).toContain('left:40%;top:100%">1.1</span>');
+    expect(html).toContain('1. A still');
+    expect(html).toContain('&lt;b&gt;this lamp');
+  });
+  it('carries a card’s pins onto its slide', () => {
+    const [slide] = toSlides([{ id: 'a', x: 0, y: 0, note: 'n', media: null, src: null, pins: [{ n: 1, text: 'look' }] }]);
+    expect(slide.pins).toEqual([{ n: 1, text: 'look' }]);
+  });
+});
+
+describe('where a pin prints', () => {
+  const html = boardPrintHtml({ name: 'B' }, [item({ id: 'a', media_id: 'm' })], { titleOf: () => 'A still', srcOf: () => 'https://x.test/a.png', pinsOf: () => [{ n: 1, x: 90, y: 95, text: 'here' }] });
+  it('lays the card out as the board does: a 4:3 cover crop over a one-line caption', () => {
+    expect(html).toContain('.pic{width:100%;aspect-ratio:4/3;overflow:hidden');
+    expect(html).toContain('object-fit:cover');
+    expect(html).toContain('.card{position:absolute');
+    expect(html).toContain('padding:3px;box-sizing:border-box;line-height:1.5');
+    expect(html).toContain('white-space:nowrap');
+  });
+  it('places the mark against the whole card, after the caption, not inside the picture', () => {
+    expect(html).toContain('<div class="cap">A still</div><span class="pin" style="left:90%;top:95%">1.1</span></div>');
+    expect(html).not.toContain('.pic{position:relative}');
   });
 });

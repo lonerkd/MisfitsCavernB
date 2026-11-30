@@ -41,8 +41,9 @@ export interface FocusFacts {
   /** Scenes with at least one element tagged. */
   scenesTagged: number;
   elements: { total: number; needed: number; sourcing: number; ready: number; unpriced: number };
-  /** `estimate` is what the breakdown costs; `fromBreakdown` is what its pushed lines add up to in the budget. */
-  budget: { lines: number; planned: number; actual: number; estimate: number; fromBreakdown: number };
+  /** `estimate` is what the breakdown costs; `fromBreakdown` is what its pushed lines add up to in the budget. Null when the
+   *  budget has not been read (still loading, the read failed, or the person's role holds none): then nothing is said about it. */
+  budget: { lines: number; planned: number; actual: number; estimate: number; fromBreakdown: number } | null;
 }
 
 const MAX = 5;
@@ -116,7 +117,7 @@ export function breakdownFocus(f: FocusFacts): BreakdownFocus {
 
   // 3. Money, from the breakdown's own numbers.
   const b = f.budget;
-  if (started('budget') && f.elements.total > 0) {
+  if (b && started('budget') && f.elements.total > 0) {
     if (b.planned > 0 && b.actual > b.planned) {
       add({
         id: 'over-budget', kind: 'blocker', title: 'Over budget',

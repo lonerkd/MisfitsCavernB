@@ -1,5 +1,6 @@
 import { StoredScript } from './storage';
 import { parseScript } from './parser';
+import { stripPrivate } from './private-text';
 import { serializeFountain } from './fountain-export';
 import { readingFormat } from './reading-format';
 
@@ -8,7 +9,7 @@ import { readingFormat } from './reading-format';
  *  a game script offers its build sheet (BACKLOG 3.51). Fountain is a screenplay notation, so none of them offer it. */
 export function exportChoicesFor(format: string | null | undefined): string[] {
   const f = readingFormat(format);
-  if (f === 'screenplay') return ['fountain', 'fdx', 'pdf', 'txt', 'srt', 'vtt'];
+  if (f === 'screenplay') return ['fountain', 'fdx', 'pdf', 'rtf', 'webpage', 'txt', 'srt', 'vtt'];
   if (f === 'video-script') return ['pdf', 'publish', 'txt'];
   if (f === 'prose') return ['pdf', 'md', 'html', 'txt'];
   if (f === 'game-script') return ['pdf', 'build', 'txt'];
@@ -22,6 +23,8 @@ export function exportChoiceLabel(choice: string): string {
     case 'fdx': return 'Final Draft (.fdx)';
     case 'pdf': return 'PDF';
     case 'txt': return 'Text (.txt)';
+    case 'rtf': return 'Rich Text (.rtf)';
+    case 'webpage': return 'Web page (.html)';
     case 'srt': return 'Subtitles, estimated times (.srt)';
     case 'vtt': return 'Subtitles, estimated times (.vtt)';
     case 'publish': return 'Publish package (.md)';
@@ -92,7 +95,7 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
     return exportDocumentPdf(script, titlePage);
   }
   const { jsPDF } = await import('jspdf');
-  const result = parseScript(script.content);
+  const result = parseScript(stripPrivate(script.content));
 
   const doc = new jsPDF({ unit: 'in', format: 'letter' });
   doc.setFont('courier', 'normal');

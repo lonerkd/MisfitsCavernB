@@ -13,9 +13,10 @@ import p from './progress.module.css';
  * (profiles.ui_prefs.seen_tools).
  */
 export function ToolIntro({ tool, accent, style }: { tool: ToolState | null; accent?: string | null; style?: React.CSSProperties }) {
-  const { prefs, loaded, save } = useUiPrefs();
+  const { prefs, loaded, failed, save } = useUiPrefs();
   const [gone, setGone] = useState(false);
-  if (!tool || !loaded || gone || !tool.unlocked || tool.phaseIndex === 0 || prefs.seen_tools.includes(tool.id)) return null;
+  // After a failed read the stored list is unknown: saving over it would erase it.
+  if (!tool || !loaded || failed || gone || !tool.unlocked || tool.phaseIndex === 0 || prefs.seen_tools.includes(tool.id)) return null;
   const Icon = TOOL_ICON[tool.id];
   const dismiss = () => {
     setGone(true);

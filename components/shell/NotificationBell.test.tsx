@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 type N = { id: string; read: boolean; title: string; body: string; created_at: string; type: string; link: string | null };
-const feed = vi.hoisted(() => ({ items: [] as unknown[] }));
+const feed = vi.hoisted(() => ({ items: [] as unknown[], fail: false, writeError: null as string | null }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/community' }));
 vi.mock('@/lib/os', () => ({ awaitOSUser: () => Promise.resolve({ id: 'u1' }) }));
 vi.mock('@/lib/supabase/client', () => {
@@ -11,8 +11,11 @@ vi.mock('@/lib/supabase/client', () => {
   return { supabase: { channel: () => channel, removeChannel: () => {} } };
 });
 vi.mock('@/lib/supabase/notifications', () => ({
-  fetchNotifications: () => Promise.resolve(feed.items), markRead: vi.fn(), markAllRead: vi.fn(), deleteNotification: vi.fn(), typeEnabled: () => true,
+  fetchNotifications: () => (feed.fail ? Promise.reject(new Error('offline')) : Promise.resolve(feed.items)),
+  markRead: vi.fn(), markAllRead: vi.fn(), deleteNotification: () => Promise.resolve(feed.writeError), typeEnabled: () => true, getNotificationPrefs: vi.fn(),
 }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 import NotificationBell from './NotificationBell';
 
 // The bell now asks which island surface it sits on (its panel fits a phone differently); jsdom has no
@@ -20,7 +23,7 @@ import NotificationBell from './NotificationBell';
 window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia;
 
 const note = (i: number, read = false): N => ({ id: `n${i}`, read, title: 't', body: 'b', created_at: new Date().toISOString(), type: 'x', link: null });
-afterEach(cleanup);
+afterEach(() => { cleanup(); feed.fail = false; feed.writeError = null; toast.mockClear(); });
 
 // WCAG 2.5.3 Label in Name: the badge's visible number is part of the button's accessible name.
 describe('the bell names its badge', () => {
@@ -64,5 +67,24 @@ describe('the bell is honest about a held push', () => {
     const lines = await screen.findAllByTestId('delivery-note');
     expect(lines).toHaveLength(1);
     expect(lines[0].textContent).toMatch(/quiet hours/);
+  });
+});
+
+describe('the bell does not pretend', () => {
+  it('a list that failed to load is not "all caught up"', async () => {
+    feed.fail = true;
+    render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Notifications/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load your notifications');
+    expect(screen.queryByText(/all caught up/)).toBeNull();
+  });
+  it('a dismissal that did not save puts the notification back and says so', async () => {
+    feed.items = [{ ...note(1, true), title: 'Kept' }];
+    feed.writeError = 'offline';
+    render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Notifications/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Could not dismiss that notification.', 'error'));
+    expect(screen.getByText('Kept')).toBeTruthy();
   });
 });

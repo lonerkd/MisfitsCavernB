@@ -32,14 +32,17 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
   const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [versions, setVersions] = useState<ScheduleVersion[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
   const [comparing, setComparing] = useState<string | null>(null);
 
+  // A failed load leaves the list unknown (null) and says why: "No versions yet" over versions that did not load is a lie.
   const load = useCallback(async () => {
+    setLoadError(null);
     try { setVersions(await scheduleVersions.listVersions(projectId)); }
-    catch (e) { setVersions([]); toast(e instanceof Error ? e.message : 'Could not load the versions', 'error'); }
-  }, [projectId, toast]);
+    catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load the versions'); }
+  }, [projectId]);
   const toggle = () => {
     if (!open && versions === null) void load();
     setOpen(!open);
@@ -55,7 +58,8 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
     setBusy(true);
     try {
       const v = await scheduleVersions.saveVersion(projectId, label, live);
-      setVersions((cur) => [v, ...(cur ?? [])]);
+      // Only added to a list that was read; an unread one is read again, so the rest are not left out.
+      if (versions === null) void load(); else setVersions((cur) => [v, ...(cur ?? [])]);
       setLabel('');
       toast(`Saved “${v.label}”`, 'success');
       onAnnounce(`Saved schedule version ${v.label}.`);
@@ -129,7 +133,8 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
           ) : (
             <p className={b.hint}>Saving and restoring versions is for the owner, and for leads and contributors on a project that is not private.</p>
           )}
-          {versions === null && <p className={b.hint}>Loading…</p>}
+          {versions === null && !loadError && <p className={b.hint}>Loading…</p>}
+          {versions === null && loadError && <p className={b.hint} role="alert">{loadError} <button type="button" className={cx(s.btn, s.small)} onClick={() => void load()}>Try again</button></p>}
           {versions && versions.length === 0 && <p className={b.hint}>No versions yet. Save one before you try a different order.</p>}
           {versions && versions.length > 0 && (
             <ul className={b.versionList} aria-label="Saved versions">

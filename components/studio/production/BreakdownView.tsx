@@ -8,7 +8,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { useToast } from '@/components/ui/Toast';
 import { ElementCard, STATUS_LABEL, money } from '@/components/breakdown/ElementCard';
 import { catStyle } from '@/components/breakdown/CategoryChips';
-import { studio, useExpenses, useShootDays, useTimesheets, type BudgetItem } from '@/lib/studio';
+import { LOCATION_STATUS, studio, useExpenses, useProjectLocations, useShootDays, useTimesheets, type BudgetItem } from '@/lib/studio';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { breakdownFocus, type FocusAction } from '@/lib/studio/breakdown-focus';
@@ -21,9 +21,11 @@ import { eighthsOf } from '@/lib/studio/shoot-days';
 import { pages, stripKind, STRIP_LABEL } from '@/lib/studio/stripboard';
 import type { SceneRow } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
-import { Modal, cx } from '../ui';
+import { ErrorBar, Modal, cx } from '../ui';
 import { breakdownDoc } from '@/lib/studio/breakdown-print';
 import { printDocument } from '@/lib/print/print';
+import { PrintButton } from '@/components/ui/PrintButton';
+import { assertReportRead, elementReportDoc, locationReportDoc } from '@/lib/studio/breakdown-reports';
 import s from '../studio.module.css';
 import v from './breakdownView.module.css';
 
@@ -61,16 +63,23 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   const caps = useMyCapabilities(project.id);
   const seesBudget = caps.can('budget.read');
   const expenses = useExpenses(project.id);
-  const [budgetLines, setBudgetLines] = useState<BudgetItem[]>([]);
+  // Null until read: an unread budget is not an empty one, and the tab says nothing about money until it knows.
+  const [budgetRead, setBudgetRead] = useState<{ projectId: string; lines: BudgetItem[] | null } | null>(null);
+  const [budgetAttempt, setBudgetAttempt] = useState(0);
   useEffect(() => {
+    if (!seesBudget) return;
     let live = true;
-    if (seesBudget) studio.listBudgetLines(project.id).then((r) => { if (live) setBudgetLines(r); }).catch(() => { if (live) setBudgetLines([]); });
-    else Promise.resolve().then(() => { if (live) setBudgetLines([]); });
+    studio.listBudgetLines(project.id)
+      .then((lines) => { if (live) setBudgetRead({ projectId: project.id, lines }); })
+      .catch(() => { if (live) setBudgetRead({ projectId: project.id, lines: null }); });
     return () => { live = false; };
-  }, [project.id, seesBudget, pushNonce]);
+  }, [project.id, seesBudget, pushNonce, budgetAttempt]);
+  const budgetNow = seesBudget && budgetRead?.projectId === project.id ? budgetRead : null;
+  const budgetLines = budgetNow?.lines ?? null;
 
   // Labour logged on each dated shoot day (what the person can see: the owner and the money tool's readers see everyone's hours).
   const shootDays = useShootDays(project.id);
+  const places = useProjectLocations(project.id);
   const timesheets = useTimesheets(project.id);
   const labour = useMemo(() => {
     const dated = new Map<number, string>();
@@ -89,8 +98,8 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
 
   const focus = useMemo(() => {
     const taggedScenes = new Set(bd.tags.rows.map((t) => t.scene_id));
-    const money = moneySummary(budgetLines, expenses.rows, timesheets.rows);
-    const fromBreakdown = budgetLines.filter((l) => l.category.startsWith(BUDGET_PREFIX)).reduce((n, l) => n + Number(l.amount), 0);
+    const money = budgetLines ? moneySummary(budgetLines, expenses.rows, timesheets.rows) : null;
+    const fromBreakdown = (budgetLines ?? []).filter((l) => l.category.startsWith(BUDGET_PREFIX)).reduce((n, l) => n + Number(l.amount), 0);
     return breakdownFocus({
       signals, progress, scriptId,
       scenes: scenes.rows.length,
@@ -102,7 +111,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         ready,
         unpriced,
       },
-      budget: { lines: budgetLines.length, planned: money.totals.planned, actual: money.totals.committed + money.totals.paid, estimate: total, fromBreakdown },
+      budget: budgetLines && money ? { lines: budgetLines.length, planned: money.totals.planned, actual: money.totals.committed + money.totals.paid, estimate: total, fromBreakdown } : null,
     });
   }, [signals, progress, scriptId, scenes.rows, bd.tags.rows, elements, ready, unpriced, total, budgetLines, expenses.rows, timesheets.rows]);
 
@@ -164,6 +173,40 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
     if (!ok) toast('Could not open the print dialog.', 'error');
   };
 
+  const today = () => new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const reportHead = () => ({ project: project.title, accent: project.accent_color, logo: project.logo_url, generated: today() });
+
+  // What is on screen: the status filter and the search narrow the element report too.
+  const elementReport = () => {
+    assertReportRead([['the breakdown', bd.status], ['the scenes', scenes.status]]);
+    return elementReportDoc({
+    ...reportHead(),
+    showing: [status === 'all' ? '' : `${STATUS_LABEL[status]} only`, q.trim() ? `names with "${q.trim()}"` : ''].filter(Boolean).join(', ') || undefined,
+    elements: [...categories].sort((x, y) => x.position - y.position).flatMap((c) => elements.filter((e) => e.category_id === c.id && visible(e)).map((e) => {
+      const where = scenesOf.get(e.id) ?? [];
+      return {
+        category: c.label, name: e.name, status: STATUS_LABEL[e.status],
+        scenes: where.map((x) => x.scene_number), days: where.map((x) => x.shoot_day ?? 1),
+        cost: e.cost != null ? money(e.cost) : c.unit_cost ? `${money(c.unit_cost)} (category rate)` : '',
+      };
+    })),
+    });
+  };
+
+  const locationReport = () => {
+    // Without the records the report would show places as having no address.
+    assertReportRead([['the scenes', scenes.status], ['the locations’ records', places.status]]);
+    const nameOfId = new Map(places.rows.map((r) => [r.id, r.name]));
+    return locationReportDoc({
+      ...reportHead(),
+      records: places.rows.map((r) => ({ name: r.name, address: r.address, status: LOCATION_STATUS.find((x) => x.id === r.status)?.label })),
+      scenes: scenes.rows.map((sc) => ({
+        number: sc.scene_number, heading: sc.heading ?? sc.title ?? '', place: (sc.location_id ? nameOfId.get(sc.location_id) : undefined) ?? sc.location ?? '',
+        kind: STRIP_LABEL[stripKind(sc)], eighths: eighthsOf(sc.est_duration), day: sc.shoot_day ?? 1, cast: castOfScene(sc),
+      })),
+    });
+  };
+
   // The group-by tabs stand on their own const: with nothing tagged yet they are also shown over the empty
   // state, because the By scene sheets (and their doubtful-read notes) must stay reachable before anything
   // is tagged — a doubtful scene is exactly the one whose tags may all be missing.
@@ -182,6 +225,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   return (
     <div>
       <BreakdownFocus focus={focus} projectId={project.id} onAction={onFocusAction} readinessHref="/studio?tab=production&view=readiness" />
+      {budgetNow && !budgetNow.lines && <ErrorBar message="Could not read the budget, so nothing is said about it here." onRetry={() => setBudgetAttempt((n) => n + 1)} />}
       <div className={v.top}>
         <div className={v.totals}>
           <div className={v.total}><div className={v.totalValue}>{elements.length}</div><div className={v.totalLabel}>Elements</div></div>
@@ -193,6 +237,12 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         <button type="button" className={cx(s.btn, s.small)} onClick={() => setEditing(true)}><Settings2 size={11} aria-hidden /> Categories & rates</button>
         <button type="button" className={cx(s.btn, s.small)} onClick={pushToBudget} disabled={pushing || !elements.length} title="Write the breakdown’s cost per category into the project budget"><DollarSign size={11} aria-hidden /> {pushing ? 'Updating…' : 'Push to budget'}</button>
         <button type="button" className={cx(s.btn, s.small)} onClick={printSheets} disabled={!scenes.rows.length}><Printer size={11} aria-hidden /> Breakdown sheets</button>
+      </div>
+      <div className={v.top} role="group" aria-label="Reports">
+        <span className={s.hint}>Element report</span>
+        <PrintButton label="the element report" build={elementReport} />
+        <span className={s.hint}>Location report</span>
+        <PrintButton label="the location report" build={locationReport} />
       </div>
 
       <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['breakdown']} style={{ marginBottom: 16 }} />

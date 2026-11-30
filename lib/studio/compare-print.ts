@@ -1,7 +1,7 @@
 // The printed change report for two versions of a script: the numbers first, then every changed scene with what went in and
 // what came out. Built on the print kit; pure — the Compare view hands over the comparison it shows.
 import type { PrintBlock, PrintDoc } from '@/lib/print/kit';
-import { effectiveKind, sceneVisible, type ChangeFilter, type Comparison, type SceneDiff } from '@/lib/scriptos/compare';
+import { effectiveKind, pageNote, sceneVisible, type ChangeFilter, type Comparison, type SceneDiff } from '@/lib/scriptos/compare';
 
 export interface CompareReportInput {
   project: string;
@@ -34,7 +34,8 @@ function sceneBlock(scene: SceneDiff, filter: ChangeFilter): PrintBlock {
     { key: 'change', label: 'Change', width: '11%' }, { key: 'line', label: 'Line', width: '11%' },
     { key: 'before', label: 'Before' }, { key: 'after', label: 'After' },
   ], rows });
-  return { type: 'section', title: `${name} — ${status}`, blocks };
+  const page = pageNote(scene);
+  return { type: 'section', title: `${name} — ${status}${page ? ` (${page})` : ''}`, blocks };
 }
 
 export function compareDoc(i: CompareReportInput): PrintDoc {

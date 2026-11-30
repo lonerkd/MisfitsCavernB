@@ -163,7 +163,8 @@ export function RecruitModal({ isOpen, onClose, projectId, onSuccess }: { isOpen
     if (!selectedUser || !projectId) return;
     setLoading(true);
     try {
-      await inviteToCrew(projectId, selectedUser.id, access, craft);
+      await inviteToCrew(projectId, selectedUser.id, access, craft,
+        (reason) => toast(`Invited, but ${selectedUser.username || 'they'} wasn’t notified: ${reason}`, 'error'));
       toast(`Invited ${selectedUser.username || 'member'}${craft ? ` as ${craft}` : ' to the crew'}`, 'success');
       onSuccess();
       onClose();

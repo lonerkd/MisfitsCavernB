@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeRefs, collapseRows, compareScripts, cueName, groupScenes, headingKey, sceneVisible, typeLines } from './compare';
+import { changeRefs, collapseRows, compareScripts, pageNote, cueName, groupScenes, headingKey, sceneVisible, typeLines } from './compare';
 
 const S1 = `INT. KITCHEN - DAY
 
@@ -188,3 +188,16 @@ describe('compareScripts', () => {
   });
 });
 
+describe('page each scene starts on', () => {
+  it('shows how a scene moved down the pages', () => {
+    const filler = Array.from({ length: 70 }, (_, i) => `Action line ${i}.`).join('\n\n');
+    const before = 'INT. ONE - DAY\n\nShort.\n\nINT. TWO - DAY\n\nSame.\n';
+    const after = `INT. ONE - DAY\n\n${filler}\n\nINT. TWO - DAY\n\nSame.\n`;
+    const two = compareScripts(before, after).scenes.find((s) => s.heading === 'INT. TWO - DAY')!;
+    expect(two.pageBefore).toBe(1);
+    expect(two.pageAfter).toBeGreaterThan(1);
+    expect(pageNote(two)).toBe(`p. 1 → ${two.pageAfter}`);
+    expect(pageNote({ pageBefore: null, pageAfter: 2 })).toBe('p. 2');
+    expect(pageNote({ pageBefore: null, pageAfter: null })).toBe('');
+  });
+});

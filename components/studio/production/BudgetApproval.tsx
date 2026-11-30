@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BadgeCheck } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { setBudgetApproved } from '@/lib/supabase/budget-approval';
+import { budgetApproverName, setBudgetApproved } from '@/lib/supabase/budget-approval';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import { useProject } from '@/lib/os';
 import { money, type BudgetItem } from '@/lib/studio';
@@ -26,14 +26,22 @@ export function approvalState(
  * The owner's Approve button for the budget (BACKLOG 3.52). The database stamps who, when, and the total and line count at that moment, so
  * a later change to a line reads "changed since approved" until the owner approves again. Everyone who sees the budget sees the state.
  */
-export function BudgetApproval({ projectId, isOwner, lines, approvedAt, approvedTotal, approvedLines, approvedByName }: {
+export function BudgetApproval({ projectId, isOwner, lines, approvedAt, approvedTotal, approvedLines, approvedBy }: {
   projectId: string; isOwner: boolean; lines: readonly BudgetItem[];
-  approvedAt: string | null | undefined; approvedTotal: number | null | undefined; approvedLines: number | null | undefined; approvedByName?: string | null;
+  approvedAt: string | null | undefined; approvedTotal: number | null | undefined; approvedLines: number | null | undefined; approvedBy?: string | null;
 }) {
   const { toast } = useToast();
   const confirm = useConfirm();
   const { refreshProject } = useProject();
   const [busy, setBusy] = useState(false);
+  const [approver, setApprover] = useState<{ id: string; name: string | null } | null>(null);
+  useEffect(() => {
+    if (!approvedBy) return;
+    let live = true;
+    budgetApproverName(approvedBy).then((name) => { if (live) setApprover({ id: approvedBy, name }); }).catch(() => {});
+    return () => { live = false; };
+  }, [approvedBy]);
+  const approvedByName = approver && approver.id === approvedBy ? approver.name : null;
   const state = approvalState(approvedAt, approvedTotal, approvedLines, lines);
   const total = lines.reduce((n, l) => n + Number(l.amount ?? 0) + Number(l.fringe_amount ?? 0), 0);
 

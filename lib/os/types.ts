@@ -77,6 +77,7 @@ export interface Project {
   archived_at?: string | null;
   /** The owner approved the budget (the database stamps these; BACKLOG 3.52). */
   budget_approved_at?: string | null;
+  budget_approved_by?: string | null;
   budget_approved_total?: number | null;
   budget_approved_lines?: number | null;
 }

@@ -15,6 +15,7 @@ import { listMediaBy } from '@/lib/supabase/media';
 import { awaitOSUser } from '@/lib/os';
 import { HIT_KINDS, hitTarget, searchSuite, searchable, type HitKind, type SearchHit } from '@/lib/search/search';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { readRecent, rememberCommand, withRecent } from '@/lib/os/recent-commands';
 
 const HIT_ICON: Record<HitKind, React.ReactNode> = {
   project: <Film size={15} />, script: <FileText size={15} />, scene: <Clapperboard size={15} />, character: <UserRound size={15} />,
@@ -55,6 +56,7 @@ export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [sel, setSel] = useState(0);
+  const [recent, setRecent] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -91,7 +93,7 @@ export default function CommandPalette() {
 
   useOnChange(pathname, () => setOpen(false));
 
-  useOnChange(open, (o) => { if (o) { setQuery(''); setSel(0); } });
+  useOnChange(open, (o) => { if (o) { setQuery(''); setSel(0); setRecent(readRecent()); } });
 
   useEffect(() => {
     if (open) {
@@ -201,7 +203,10 @@ export default function CommandPalette() {
   }, [projects, router, scripts, assets, hits, setActiveProject, isAdmin]);
 
   const filtered = useMemo(() => {
-    const list = commands.filter(c => c.found || fuzzy(query, `${c.label} ${c.keywords || ''} ${c.group}`));
+    // With nothing typed, what was run last leads: opening the search and pressing Enter repeats it.
+    const list = query.trim()
+      ? commands.filter(c => c.found || fuzzy(query, `${c.label} ${c.keywords || ''} ${c.group}`))
+      : withRecent(commands, recent);
     // Shortcuts are found by their keys or their name (Ctrl Z, cmd k, caps q, undo): the first few, and Enter opens the panel on them.
     const keys: Command[] = query.trim()
       ? shortcuts(isMac()).filter((x) => matchesShortcut(query, x)).slice(0, 6).map((x, i) => ({
@@ -211,7 +216,7 @@ export default function CommandPalette() {
       : [];
     // Typed like a key press (ctrl z, caps q), the shortcuts lead, so Enter opens the one asked for; otherwise they follow the results.
     return looksLikeKeys(query) ? [...keys, ...list.slice(0, 80)] : [...list.slice(0, 80), ...keys];
-  }, [commands, query]);
+  }, [commands, query, recent]);
 
   const groups = useMemo(() => {
     const m: { group: string; items: Command[] }[] = [];
@@ -223,13 +228,19 @@ export default function CommandPalette() {
     return m;
   }, [filtered]);
 
+  const run = (c: Command | undefined) => {
+    if (!c) return;
+    rememberCommand(c.id);
+    c.run();
+  };
+
   // The selection never points past the list (it shrinks as you type).
   const cur = Math.min(sel, Math.max(0, filtered.length - 1));
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSel(Math.min(filtered.length - 1, cur + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setSel(Math.max(0, cur - 1)); }
-    else if (e.key === 'Enter') { e.preventDefault(); filtered[cur]?.run(); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(filtered[cur]); }
   };
 
   useEffect(() => {
@@ -284,7 +295,7 @@ export default function CommandPalette() {
                         key={c.id}
                         data-idx={idx}
                         onMouseEnter={() => setSel(idx)}
-                        onClick={() => c.run()}
+                        onClick={() => run(c)}
                         style={{
                           width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 10px', borderRadius: 8,
                           background: active ? 'rgba(232, 67, 26,0.12)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left',
