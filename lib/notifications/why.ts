@@ -5,6 +5,10 @@ import { typeSwitch } from './prefs';
 import { isUrgent } from './quiet';
 
 const SENT_WHEN: Record<string, string> = {
+  reply: 'Someone sent you a direct message, or replied in a thread you started in the Lounge.',
+  mention: 'Someone wrote your @name in a Lounge channel or a project task.',
+  task: 'A task on a project was assigned to you.',
+  casting: 'You were given an audition time on a project.',
   call_sheet: 'A call sheet you are on was issued, or its reminder went out.',
   application: 'It is about a job application: one sent to your posting, or an answer to yours.',
   hub: 'Misfits Cavern posted an announcement, which goes to every account.',
