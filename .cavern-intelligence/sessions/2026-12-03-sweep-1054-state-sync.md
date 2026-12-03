@@ -1,6 +1,6 @@
 # Sweep 2026-12-03 10:54 CST — STATE sync
 
-**What this run found:** no merges by anyone else since the 09:54 sweep — the only merge since then is #898 (squash `2dd0206`), merged by the 09:54 sweep itself at 10:05 CST. No new PRs, no new scheduled runs. Open queue still ZERO.
+**What this run found:** no merges by anyone else since the 09:54 sweep — the only merge since then is #898 (squash `2dd0206`), merged by the 09:54 sweep itself at 10:05 CST. No new PRs, no new review-relevant scheduled runs (the Agent autopilot's daily handoff fired at 16:12 UTC and its dispatch job skipped — see below). Open queue still ZERO.
 
 **✅ #898 MERGED by the 09:54 sweep** (docs(intel): sync STATE — #897 merged, main CI green on 26e8163; squash `2dd0206`).
 
