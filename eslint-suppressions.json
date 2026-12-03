@@ -320,9 +320,6 @@
   "components/jobs/PostModal.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "components/lounge/ChannelModals.tsx": {

@@ -8,7 +8,7 @@ import { DollarSign, ChevronRight, Flag, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Textarea } from '@/components/ui/Textarea';
-import { type JobWithRelations as Job } from '@/lib/supabase/jobs';
+import { rateLabel, type JobWithRelations as Job } from '@/lib/supabase/jobs';
 import { readable } from '@/lib/util/color';
 import { removedNote } from '@/lib/moderation/moderation';
 import { useCrafts } from '@/lib/crafts/crafts';
@@ -157,7 +157,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         {job.rate && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, color: readable(color) }}>
-            <DollarSign size={10} /> {job.rate}/hr
+            <DollarSign size={10} /> {rateLabel(job.rate, job.rate_type)}
           </div>
         )}
         <div style={{ marginLeft: 'auto' }}>

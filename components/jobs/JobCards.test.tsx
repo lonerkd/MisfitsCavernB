@@ -123,8 +123,23 @@ describe('JobCard (J1: the rebuilt card)', () => {
     expect(screen.queryByRole('button', { name: /Apply/ })).toBeNull();
   });
 
-  it('the rate still renders as posted (the unit fix is J2, not this slice)', () => {
+});
+
+describe('JobCard (J2: the rate tells the truth)', () => {
+  it('an hourly posting renders /hr — rows posted before units existed carry the hourly default', () => {
     renderCard();
     expect(screen.getByText(/2800\/hr/)).toBeTruthy();
+  });
+
+  it('a day rate renders /day, not /hr', () => {
+    renderCard({ rate: 500, rate_type: 'daily' });
+    expect(screen.getByText(/500\/day/)).toBeTruthy();
+    expect(screen.queryByText(/\/hr/)).toBeNull();
+  });
+
+  it('a flat fee renders as flat, with no per-unit suffix', () => {
+    renderCard({ rate_type: 'fixed' });
+    expect(screen.getByText(/2800 flat/)).toBeTruthy();
+    expect(screen.queryByText(/\/hr/)).toBeNull();
   });
 });
