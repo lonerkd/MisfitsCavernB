@@ -60,6 +60,10 @@ export interface PillTransient {
 interface PillContextValue {
 
   kbActive: boolean;
+  /** The same Caps Lock state as kbActive, but written synchronously in the key listener itself — a key
+   *  handler can read it during the very dispatch that follows the Caps Lock press, before React has
+   *  re-rendered with the state. kbActive stays the render-time truth; this is the event-time truth. */
+  kbActiveRef: React.RefObject<boolean>;
 
   descriptor: PillDescriptor | null;
   setDescriptor: (d: PillDescriptor | null) => void;
@@ -98,10 +102,14 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   const [kbActive, setKbActive] = useState(false);
+  const kbRef = useRef(false);
   useEffect(() => {
     const sync = (e: KeyboardEvent) => {
       if (typeof e.getModifierState !== 'function') return;
-      setKbActive(e.getModifierState('CapsLock'));
+      // The ref is written here, inside the event dispatch, so it is already true when the NEXT keydown
+      // is handled — a state update would only land with the re-render that follows.
+      kbRef.current = e.getModifierState('CapsLock');
+      setKbActive(kbRef.current);
     };
     window.addEventListener('keydown', sync);
     window.addEventListener('keyup', sync);
@@ -141,7 +149,7 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={{
-      kbActive,
+      kbActive, kbActiveRef: kbRef,
       descriptor, setDescriptor,
       activeDescriptor, zoneChain, zoneActive: zones.length > 0,
       pushZone, updateZone, popZone, pinZone, clearPin,
@@ -156,6 +164,15 @@ export function usePill(): PillContextValue {
   const c = useContext(Ctx);
   if (!c) throw new Error('usePill must be used within a PillProvider');
   return c;
+}
+
+/**
+ * Whether Caps Lock is on for this key event: the tracked state (kbActiveRef, written synchronously
+ * by the provider's listener) or the event's own word for it. A key handler that gates on this never
+ * waits on a re-render or an effect having run since the state changed.
+ */
+export function capsLockOn(tracked: boolean, e: KeyboardEvent): boolean {
+  return tracked || (typeof e.getModifierState === 'function' && e.getModifierState('CapsLock'));
 }
 
 /**

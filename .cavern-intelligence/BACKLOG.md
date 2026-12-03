@@ -213,3 +213,6 @@ Selectable structures to lay a skeleton over: three-act, five-act (Freytag), the
 
 ### 3.27 Open core: the license and the free / paid boundary — M (owner decision; lawyer review)
 The repository is already public (license: proprietary `LICENSE`, all rights reserved). _(full text: `backlog-detail.md`, 3.27)_
+
+### 3.58 The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
+A set of owner specs written 2026-11-26 outside the repo (workspace files, named per bullet) was never recorded here, so sessions that only read this list could not see it; this section is that set, one bullet per open slice. _(full text: `backlog-detail.md`, 3.58)_
