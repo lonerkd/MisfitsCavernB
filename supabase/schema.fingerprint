@@ -94,11 +94,16 @@ column budget_items.amount numeric(12,2) default 0 not null
 column budget_items.category text not null
 column budget_items.created_at timestamp with time zone default now()
 column budget_items.created_by uuid
+column budget_items.currency text
 column budget_items.description text default ''::text
 column budget_items.fringe_amount numeric(12,2) default 0 not null
+column budget_items.fx_rate numeric(12,6)
 column budget_items.id uuid default uuid_generate_v4() not null
 column budget_items.job_id uuid
 column budget_items.kind text default 'line'::text not null
+column budget_items.lab_days numeric(8,2)
+column budget_items.lab_person text
+column budget_items.lab_rate numeric(12,2)
 column budget_items.pd_days numeric(8,2)
 column budget_items.pd_people numeric(8,2)
 column budget_items.pd_rate numeric(12,2)
@@ -330,6 +335,7 @@ column craft_capabilities.craft text not null
 column crafts.above_the_line boolean default false not null
 column crafts.color text not null
 column crafts.created_at timestamp with time zone default now() not null
+column crafts.default_day_rate numeric(12,2)
 column crafts.department text not null
 column crafts.name text not null
 column crafts.position integer default 0 not null
@@ -709,6 +715,7 @@ column project_brief.updated_at timestamp with time zone default now() not null
 column project_brief.value jsonb not null
 column project_crew.craft text
 column project_crew.created_at timestamp with time zone default now()
+column project_crew.day_rate numeric(12,2)
 column project_crew.id uuid default uuid_generate_v4() not null
 column project_crew.invited_by uuid
 column project_crew.project_id uuid not null
@@ -780,6 +787,7 @@ column projects.budget_approved_total numeric(14,2)
 column projects.case_study_ok boolean default false not null
 column projects.created_at timestamp with time zone default now()
 column projects.creator_id uuid not null
+column projects.currency text default 'CAD'::text not null
 column projects.description text
 column projects.end_date date
 column projects.festival_submissions jsonb default '[]'::jsonb
@@ -1050,6 +1058,13 @@ column support_cases.page text
 column support_cases.status text default 'open'::text not null
 column support_cases.subject text not null
 column support_cases.updated_at timestamp with time zone default now() not null
+column tax_profiles.basis text not null
+column tax_profiles.created_at timestamp with time zone default now() not null
+column tax_profiles.id uuid default gen_random_uuid() not null
+column tax_profiles.jurisdiction text not null
+column tax_profiles.kind text not null
+column tax_profiles.name text not null
+column tax_profiles.percent numeric(7,3) not null
 column timeline_items.assigned_to uuid
 column timeline_items.created_at timestamp with time zone default now()
 column timeline_items.created_by uuid
@@ -1177,10 +1192,12 @@ constraint budget_item_fringes.budget_item_fringes_fringe_fkey FOREIGN KEY (frin
 constraint budget_item_fringes.budget_item_fringes_item_fkey FOREIGN KEY (budget_item_id, project_id) REFERENCES budget_items(id, project_id) ON DELETE CASCADE
 constraint budget_item_fringes.budget_item_fringes_pkey PRIMARY KEY (budget_item_id, fringe_id)
 constraint budget_items.budget_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint budget_items.budget_items_fx_check CHECK (((fx_rate IS NULL) OR (fx_rate > (0)::numeric)))
 constraint budget_items.budget_items_id_project_key UNIQUE (id, project_id)
 constraint budget_items.budget_items_job_id_fkey FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL
-constraint budget_items.budget_items_kind_check CHECK ((kind = ANY (ARRAY['line'::text, 'per_diem'::text])))
-constraint budget_items.budget_items_per_diem_check CHECK (((kind = 'line'::text) OR ((pd_days IS NOT NULL) AND (pd_rate IS NOT NULL) AND (pd_people IS NOT NULL) AND (pd_days >= (0)::numeric) AND (pd_rate >= (0)::numeric) AND (pd_people >= (0)::numeric))))
+constraint budget_items.budget_items_kind_check CHECK ((kind = ANY (ARRAY['line'::text, 'per_diem'::text, 'labour'::text])))
+constraint budget_items.budget_items_labour_check CHECK (((kind <> 'labour'::text) OR ((lab_days IS NOT NULL) AND (lab_rate IS NOT NULL) AND (lab_days >= (0)::numeric) AND (lab_rate >= (0)::numeric))))
+constraint budget_items.budget_items_per_diem_check CHECK (((kind <> 'per_diem'::text) OR ((pd_days IS NOT NULL) AND (pd_rate IS NOT NULL) AND (pd_people IS NOT NULL) AND (pd_days >= (0)::numeric) AND (pd_rate >= (0)::numeric) AND (pd_people >= (0)::numeric))))
 constraint budget_items.budget_items_pkey PRIMARY KEY (id)
 constraint budget_items.budget_items_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint budget_templates.budget_templates_description_len CHECK ((char_length(description) <= 200))
@@ -1345,6 +1362,7 @@ constraint craft_capabilities.craft_capabilities_capability_fkey FOREIGN KEY (ca
 constraint craft_capabilities.craft_capabilities_craft_fkey FOREIGN KEY (craft) REFERENCES crafts(name) ON UPDATE CASCADE ON DELETE CASCADE
 constraint craft_capabilities.craft_capabilities_pkey PRIMARY KEY (craft, capability)
 constraint crafts.crafts_color_check CHECK ((color ~ '^#[0-9a-fA-F]{6}$'::text))
+constraint crafts.crafts_default_day_rate_check CHECK (((default_day_rate IS NULL) OR (default_day_rate >= (0)::numeric)))
 constraint crafts.crafts_department_len CHECK (((char_length(btrim(department)) >= 1) AND (char_length(btrim(department)) <= 40)))
 constraint crafts.crafts_name_len CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))
 constraint crafts.crafts_pkey PRIMARY KEY (name)
@@ -1612,6 +1630,7 @@ constraint project_brief.project_brief_pkey PRIMARY KEY (project_id, question)
 constraint project_brief.project_brief_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint project_brief.project_brief_question_fkey FOREIGN KEY (question) REFERENCES brief_questions(key) ON UPDATE CASCADE ON DELETE CASCADE
 constraint project_crew.project_crew_craft_fkey FOREIGN KEY (craft) REFERENCES crafts(name) ON UPDATE CASCADE ON DELETE SET NULL
+constraint project_crew.project_crew_day_rate_check CHECK (((day_rate IS NULL) OR (day_rate >= (0)::numeric)))
 constraint project_crew.project_crew_invited_by_fkey FOREIGN KEY (invited_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_crew.project_crew_pkey PRIMARY KEY (id)
 constraint project_crew.project_crew_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -1659,6 +1678,7 @@ constraint project_tasks.project_tasks_pkey PRIMARY KEY (id)
 constraint project_tasks.project_tasks_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint projects.projects_budget_approved_by_fkey FOREIGN KEY (budget_approved_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint projects.projects_creator_id_fkey FOREIGN KEY (creator_id) REFERENCES profiles(id) ON DELETE CASCADE
+constraint projects.projects_currency_check CHECK ((char_length(currency) = 3))
 constraint projects.projects_logo_url_https CHECK (((logo_url IS NULL) OR ((logo_url ~ '^https://[^[:space:]]+$'::text) AND (char_length(logo_url) <= 500))))
 constraint projects.projects_pkey PRIMARY KEY (id)
 constraint projects.projects_project_type_fkey FOREIGN KEY (project_type) REFERENCES project_formats(name) ON UPDATE CASCADE
@@ -1836,6 +1856,12 @@ constraint support_cases.support_cases_page_check CHECK (((page IS NULL) OR (cha
 constraint support_cases.support_cases_pkey PRIMARY KEY (id)
 constraint support_cases.support_cases_status_check CHECK ((status = ANY (ARRAY['open'::text, 'waiting'::text, 'resolved'::text])))
 constraint support_cases.support_cases_subject_check CHECK (((char_length(btrim(subject)) >= 1) AND (char_length(btrim(subject)) <= 200)))
+constraint tax_profiles.tax_profiles_basis_check CHECK ((basis = ANY (ARRAY['all_lines'::text, 'labour'::text])))
+constraint tax_profiles.tax_profiles_kind_check CHECK ((kind = ANY (ARRAY['tax'::text, 'credit'::text])))
+constraint tax_profiles.tax_profiles_name_key UNIQUE (name)
+constraint tax_profiles.tax_profiles_name_len CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))
+constraint tax_profiles.tax_profiles_percent_check CHECK (((percent >= (0)::numeric) AND (percent <= (100)::numeric)))
+constraint tax_profiles.tax_profiles_pkey PRIMARY KEY (id)
 constraint timeline_items.timeline_items_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES profiles(id) ON DELETE SET NULL
 constraint timeline_items.timeline_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint timeline_items.timeline_items_pkey PRIMARY KEY (id)
@@ -2782,6 +2808,8 @@ index CREATE UNIQUE INDEX spotify_connections_pkey ON public.spotify_connections
 index CREATE UNIQUE INDEX story_interviews_pkey ON public.story_interviews USING btree (project_id)
 index CREATE UNIQUE INDEX support_case_messages_pkey ON public.support_case_messages USING btree (id)
 index CREATE UNIQUE INDEX support_cases_pkey ON public.support_cases USING btree (id)
+index CREATE UNIQUE INDEX tax_profiles_name_key ON public.tax_profiles USING btree (name)
+index CREATE UNIQUE INDEX tax_profiles_pkey ON public.tax_profiles USING btree (id)
 index CREATE UNIQUE INDEX timeline_items_pkey ON public.timeline_items USING btree (id)
 index CREATE UNIQUE INDEX timesheets_day_key ON public.timesheets USING btree (project_id, user_id, work_date)
 index CREATE UNIQUE INDEX timesheets_pkey ON public.timesheets USING btree (id)
@@ -3125,6 +3153,10 @@ policy public.support_case_messages "support case messages read" PERMISSIVE SELE
 policy public.support_cases "support cases insert" PERMISSIVE INSERT to authenticated using - check ((opened_by = ( SELECT auth.uid() AS uid)) AND (status = 'open'::text))
 policy public.support_cases "support cases read" PERMISSIVE SELECT to authenticated using ((opened_by = ( SELECT auth.uid() AS uid)) OR internal.caller_is_admin()) check -
 policy public.support_cases "support cases update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
+policy public.tax_profiles "tax profiles admin add" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
+policy public.tax_profiles "tax profiles admin change" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
+policy public.tax_profiles "tax profiles admin remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
+policy public.tax_profiles "tax profiles view" PERMISSIVE SELECT to authenticated using true check -
 policy public.timeline_items "timeline_items access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.timesheets "timesheets change" PERMISSIVE UPDATE to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) AND (status = 'submitted'::text)) OR internal.has_capability(project_id, 'budget.write'::text)) check (((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) OR internal.has_capability(project_id, 'budget.write'::text))
 policy public.timesheets "timesheets log own" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
@@ -3320,6 +3352,7 @@ rls spotify_connections enabled=true forced=false
 rls story_interviews enabled=true forced=false
 rls support_case_messages enabled=true forced=false
 rls support_cases enabled=true forced=false
+rls tax_profiles enabled=true forced=false
 rls timeline_items enabled=true forced=false
 rls timesheets enabled=true forced=false
 rls transcript_lines enabled=true forced=false
