@@ -1,0 +1,13 @@
+# Sweep 2026-12-03 08:54 CST — STATE sync
+
+**What this run found:** no new merges, no new PRs, no new scheduled runs since the 07:54 run. HEAD still `a304fd3` (the #896 squash). Open queue still ZERO.
+
+**✅ Main CI GREEN on `a304fd3`** (CI run 47123120094, push, Dec 3 14:07 UTC: checks/database/sbom/history/changes success; Supabase Preview failure = standing; secret scan 47123120060 + SBOM 47123120039 success) — resolves the in-progress item the 07:54 sweep left open.
+
+**STATE.md sync in this PR:** handoff now records HEAD `a304fd3`, #896 merged, main CI green on `a304fd3`; drift bullet now says no drift run on `a304fd3` yet (docs-only, push trigger path-filtered to `supabase/**`). Nothing else changed on main: BACKLOG `4343ea28…` (23,393 bytes), backlog-detail `b8807957…` (195,906 bytes), `.perch/mcp.json` `7a03977e…` — all unchanged. Migrations still 179 files, newest `20261203000100_jobs_rate_type_daily.sql`; production through `20261203000100`, staging recorded through `20261127000800`, unverified.
+
+**🔴 Nightly review still DOWN — third consecutive failure** (runs 46506553504, 46813372779, 47075420176; diagnosis already posted on #868 by the 03:54 run). No new scheduled run since. **Nightly e2e:** the 19th run (47025436810) is still the latest; the 20th is due Dec 3 ~21:09 CST. #731 open, 42 comments, unchanged. #868 open, 2 comments, unchanged.
+
+**Notes for the owning session:** #892 was risk/high and Copilot's "changes recommended" (two moderate issues — the My Jobs rate filter ineffective, location needs returning an undefined place target) stood open at merge; the owner merged it anyway, so the follow-up is his session's, not this sweep's. #892 also removes 3 eslint suppressions (baseline shrinks). #890 was merged with Copilot's two moderate issues still open (mount-to-effect window; stale Caps Lock refs) — same, the owner's call. The `island-projects-keys` first-attempt race fix is now on main; proven only by the next nightly (20th due Dec 3 ~21:09 CST).
+
+Gmail triage: newest mail Dec 3 08:04 CST is Copilot's approval of #896 (already merged); 08:03 the risk/low comment on #896; 08:02 the Claude review `startup_failure` on the sweep branch (b54527d) — not a required check, same pattern — plus the Vercel comment; no new failure mail; no new GitGuardian mail since Nov 25. More issue_comment-triggered Claude review runs on main (47122464934 success, 47122197100 success, 47122185925 cancelled) completed with no review recorded on any open PR — same pattern, no action. The Copilot Code Review run 47122206445 (dynamic event on b54527d) completed success — on an already-merged head, moot.
