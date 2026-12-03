@@ -1,6 +1,6 @@
 # Sweep 2026-12-03 09:54 CST — STATE sync
 
-**What this run found:** no new merges, no new PRs, no new scheduled runs since the 08:54 run. HEAD is now `26e8163` (the #897 squash, merged by the 08:54 sweep). Open queue still ZERO.
+**What this run found:** no merges by anyone else since the 08:54 sweep — the only merge since then is #897 (squash `26e8163`), merged by the 08:54 sweep itself at 09:04 CST. No new PRs, no new scheduled runs. Open queue still ZERO.
 
 **✅ #897 MERGED by the 08:54 sweep** (docs(intel): sync STATE — #896 merged, main CI green on a304fd3; squash `26e8163`).
 
