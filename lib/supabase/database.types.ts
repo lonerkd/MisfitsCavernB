@@ -501,11 +501,16 @@ export type Database = {
           category: string;
           created_at: string | null;
           created_by: string | null;
+          currency: string | null;
           description: string | null;
           fringe_amount: number;
+          fx_rate: number | null;
           id: string;
           job_id: string | null;
           kind: string;
+          lab_days: number | null;
+          lab_person: string | null;
+          lab_rate: number | null;
           pd_days: number | null;
           pd_people: number | null;
           pd_rate: number | null;
@@ -520,11 +525,16 @@ export type Database = {
           category: string;
           created_at?: string | null;
           created_by?: string | null;
+          currency?: string | null;
           description?: string | null;
           fringe_amount?: number;
+          fx_rate?: number | null;
           id?: string;
           job_id?: string | null;
           kind?: string;
+          lab_days?: number | null;
+          lab_person?: string | null;
+          lab_rate?: number | null;
           pd_days?: number | null;
           pd_people?: number | null;
           pd_rate?: number | null;
@@ -538,11 +548,16 @@ export type Database = {
           category?: string;
           created_at?: string | null;
           created_by?: string | null;
+          currency?: string | null;
           description?: string | null;
           fringe_amount?: number;
+          fx_rate?: number | null;
           id?: string;
           job_id?: string | null;
           kind?: string;
+          lab_days?: number | null;
+          lab_person?: string | null;
+          lab_rate?: number | null;
           pd_days?: number | null;
           pd_people?: number | null;
           pd_rate?: number | null;
@@ -1957,6 +1972,7 @@ export type Database = {
           above_the_line: boolean;
           color: string;
           created_at: string;
+          default_day_rate: number | null;
           department: string;
           name: string;
           position: number;
@@ -1966,6 +1982,7 @@ export type Database = {
           above_the_line?: boolean;
           color: string;
           created_at?: string;
+          default_day_rate?: number | null;
           department: string;
           name: string;
           position?: number;
@@ -1974,6 +1991,7 @@ export type Database = {
           above_the_line?: boolean;
           color?: string;
           created_at?: string;
+          default_day_rate?: number | null;
           department?: string;
           name?: string;
           position?: number;
@@ -4129,6 +4147,7 @@ export type Database = {
         Row: {
           craft: string | null;
           created_at: string | null;
+          day_rate: number | null;
           id: string;
           invited_by: string | null;
           project_id: string;
@@ -4140,6 +4159,7 @@ export type Database = {
         Insert: {
           craft?: string | null;
           created_at?: string | null;
+          day_rate?: number | null;
           id?: string;
           invited_by?: string | null;
           project_id: string;
@@ -4150,6 +4170,7 @@ export type Database = {
         Update: {
           craft?: string | null;
           created_at?: string | null;
+          day_rate?: number | null;
           id?: string;
           invited_by?: string | null;
           project_id?: string;
@@ -4496,6 +4517,7 @@ export type Database = {
           case_study_ok: boolean;
           created_at: string | null;
           creator_id: string;
+          currency: string;
           description: string | null;
           end_date: string | null;
           festival_submissions: Json | null;
@@ -4523,6 +4545,7 @@ export type Database = {
           case_study_ok?: boolean;
           created_at?: string | null;
           creator_id: string;
+          currency?: string;
           description?: string | null;
           end_date?: string | null;
           festival_submissions?: Json | null;
@@ -4549,6 +4572,7 @@ export type Database = {
           case_study_ok?: boolean;
           created_at?: string | null;
           creator_id?: string;
+          currency?: string;
           description?: string | null;
           end_date?: string | null;
           festival_submissions?: Json | null;
@@ -6074,6 +6098,37 @@ export type Database = {
           status?: string;
           subject?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tax_profiles: {
+        Row: {
+          basis: string;
+          created_at: string;
+          id: string;
+          jurisdiction: string;
+          kind: string;
+          name: string;
+          percent: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          basis: string;
+          created_at?: string;
+          id?: string;
+          jurisdiction: string;
+          kind: string;
+          name: string;
+          percent: number;
+        };
+        Update: {
+          basis?: string;
+          created_at?: string;
+          id?: string;
+          jurisdiction?: string;
+          kind?: string;
+          name?: string;
+          percent?: number;
         };
         Relationships: [];
       };
