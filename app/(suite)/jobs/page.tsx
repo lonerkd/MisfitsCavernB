@@ -13,7 +13,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import EmptyState from '@/components/ui/EmptyState';
 import { usePillStage } from '@/lib/os/PillContext';
 import { useProject } from '@/lib/os';
-import { applyToJob, closeJob, listJobsPostedBy, listMyApplications, listOpenJobs, type JobWithRelations as Job, type MyApplication } from '@/lib/supabase/jobs';
+import { applyToJob, closeJob, listJobsPostedBy, listMyApplications, listOpenJobs, rateTypeOf, RATE_TYPE_OPTIONS, type JobRateType, type JobWithRelations as Job, type MyApplication } from '@/lib/supabase/jobs';
 import { logAuditAction } from '@/lib/supabase/audit';
 import { notify } from '@/lib/supabase/notifications';
 import { readable } from '@/lib/util/color';
@@ -37,6 +37,7 @@ export default function JobsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [rateFilter, setRateFilter] = useState<'' | JobRateType>('');
   const { crafts, byName: craftByName } = useCrafts();
   const [showPost, setShowPost] = useState(() => !!(searchParams.get('title') || searchParams.get('role')));
   const [user, setUser] = useState<any>(null);
@@ -120,7 +121,8 @@ export default function JobsPage() {
     const q = search.toLowerCase();
     const matchSearch = !q || j.title.toLowerCase().includes(q) || j.description?.toLowerCase().includes(q);
     const matchRole = !roleFilter || j.role === roleFilter;
-    return matchSearch && matchRole;
+    const matchRate = !rateFilter || rateTypeOf(j) === rateFilter;
+    return matchSearch && matchRole && matchRate;
   });
 
   usePillStage(
@@ -130,7 +132,7 @@ export default function JobsPage() {
       accent: '#8b5cf6',
       fields: [
         { label: 'Open', value: `${jobs.length}`, color: 'var(--jobs-text)' },
-        ...(roleFilter ? [{ label: 'Shown', value: `${filtered.length}` }] : []),
+        ...(roleFilter || rateFilter ? [{ label: 'Shown', value: `${filtered.length}` }] : []),
         ...(user ? [{ label: 'Mine', value: `${myJobs.length}` }] : []),
       ],
       actions: user ? [
@@ -142,6 +144,9 @@ export default function JobsPage() {
   // The filter lists the crafts that have postings, in the crafts list's order.
   const roleCounts = jobs.reduce<Record<string, number>>((acc, j) => { acc[j.role] = (acc[j.role] ?? 0) + 1; return acc; }, {});
   const postedCrafts = [...crafts.filter((c) => roleCounts[c.name]).map((c) => c.name), ...Object.keys(roleCounts).filter((r) => !craftByName.has(r))];
+  // …and the rate shapes that have postings (J2: the board filters by unit).
+  const rateCounts = jobs.reduce<Record<JobRateType, number>>((acc, j) => { const t = rateTypeOf(j); acc[t] = (acc[t] ?? 0) + 1; return acc; }, { hourly: 0, daily: 0, fixed: 0 });
+  const postedRateTypes = RATE_TYPE_OPTIONS.filter((o) => rateCounts[o.value] > 0);
 
   return (
     <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh' }}>
@@ -272,6 +277,57 @@ export default function JobsPage() {
               </button>
             );
           })}
+
+          {postedRateTypes.length > 1 && (
+            <>
+              <div className="mc-hide-phone" style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', margin: '24px 0 16px' }}>
+                Filter by Rate
+              </div>
+
+              <button
+                onClick={() => setRateFilter('')}
+                style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  width: '100%', padding: '8px 10px', borderRadius: 8,
+                  background: !rateFilter ? 'rgba(var(--ink-rgb), 0.06)' : 'transparent',
+                  border: 'none', cursor: 'pointer', marginBottom: 4,
+                  color: !rateFilter ? 'var(--fg)' : 'var(--fg-dim)',
+                  fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+                  textTransform: 'var(--caps)', textAlign: 'left',
+                  transition: 'background 0.2s, color 0.2s',
+                }}
+              >
+                All Rates
+                <span style={{ fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{loading ? '' : jobs.length}</span>
+              </button>
+
+              {postedRateTypes.map(o => {
+                const active = rateFilter === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    onClick={() => setRateFilter(active ? '' : o.value)}
+                    style={{
+                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                      width: '100%', padding: '8px 10px', borderRadius: 8,
+                      background: active ? 'rgba(139,92,246,0.08)' : 'transparent',
+                      border: 'none', cursor: 'pointer', marginBottom: 2,
+                      color: active ? 'var(--jobs-text)' : 'var(--fg-dim)',
+                      fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+                      textTransform: 'var(--caps)', textAlign: 'left',
+                      transition: 'background 0.2s, color 0.2s',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ width: 5, height: 5, borderRadius: '50%', background: active ? 'var(--jobs-color)' : 'var(--fg-dim)', flexShrink: 0, boxShadow: active ? '0 0 6px var(--jobs-color)' : 'none' }} />
+                      {o.label}
+                    </div>
+                    <span style={{ fontSize: 'max(8px, var(--mc-min-font, 0px))', color: active ? 'var(--jobs-text)' : 'var(--fg-dim)' }}>{rateCounts[o.value]}</span>
+                  </button>
+                );
+              })}
+            </>
+          )}
         </div>
 
         <div style={{ flex: 1, padding: '32px 32px 100px', maxWidth: 800 }}>
@@ -321,9 +377,9 @@ export default function JobsPage() {
                 <EmptyState
                   icon={<Briefcase size={28} />}
                   title="No role matches"
-                  subtitle={`${jobs.length} open role${jobs.length === 1 ? '' : 's'} — none for this search or craft.`}
+                  subtitle={`${jobs.length} open role${jobs.length === 1 ? '' : 's'} — none for this search, craft or rate.`}
                   action={
-                    <button onClick={() => { setSearch(''); setRoleFilter(''); }} style={{
+                    <button onClick={() => { setSearch(''); setRoleFilter(''); setRateFilter(''); }} style={{
                       padding: '10px 22px', borderRadius: 9999,
                       background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.3)',
                       color: 'var(--violet)', cursor: 'pointer',

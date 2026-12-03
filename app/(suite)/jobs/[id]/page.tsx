@@ -7,7 +7,7 @@ import { useParams } from 'next/navigation';
 import { Textarea } from '@/components/ui/Textarea';
 import { notify } from '@/lib/supabase/notifications';
 import { useToast } from '@/components/ui/Toast';
-import { applyToJob, getJob, hasApplied, listApplications, respondToApplication, type JobApplication as Application, type JobWithRelations as Job } from '@/lib/supabase/jobs';
+import { applyToJob, getJob, hasApplied, listApplications, rateLabel, respondToApplication, type JobApplication as Application, type JobWithRelations as Job } from '@/lib/supabase/jobs';
 import Avatar from '@/components/ui/Avatar';
 import { awaitOSUser } from '@/lib/os';
 import { removedNote } from '@/lib/moderation/moderation';
@@ -245,7 +245,7 @@ export default function JobDetailPage() {
             {job.rate && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>
                 <DollarSign size={12} />
-                <span>${job.rate}/hr</span>
+                <span>${rateLabel(job.rate, job.rate_type)}</span>
               </div>
             )}
             <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
