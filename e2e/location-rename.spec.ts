@@ -31,7 +31,7 @@ test.describe('Renaming a location (local Supabase)', () => {
       await picker.waitFor();
       if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
 
-      await page.getByRole('button', { name: /KITCHEN/ }).click();
+      await page.getByRole('button', { name: /^KITCHEN/ }).click();
       const name = page.getByLabel(/Name \(every scene at this place follows\)/);
       await name.fill('Diner');
       await name.blur();
