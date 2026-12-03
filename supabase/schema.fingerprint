@@ -1433,7 +1433,7 @@ constraint jobs.jobs_hidden_by_fkey FOREIGN KEY (hidden_by) REFERENCES profiles(
 constraint jobs.jobs_hidden_reason_check CHECK (((hidden_reason IS NULL) OR (char_length(hidden_reason) <= 500)))
 constraint jobs.jobs_pkey PRIMARY KEY (id)
 constraint jobs.jobs_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-constraint jobs.jobs_rate_type_check CHECK ((rate_type = ANY (ARRAY['hourly'::text, 'fixed'::text])))
+constraint jobs.jobs_rate_type_check CHECK ((rate_type = ANY (ARRAY['hourly'::text, 'daily'::text, 'fixed'::text])))
 constraint jobs.jobs_role_fkey FOREIGN KEY (role) REFERENCES crafts(name) ON UPDATE CASCADE
 constraint jobs.jobs_status_check CHECK ((status = ANY (ARRAY['open'::text, 'in-progress'::text, 'closed'::text])))
 constraint links.links_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
