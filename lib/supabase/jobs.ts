@@ -1,5 +1,31 @@
 import { supabase } from './client';
 
+/** The unit a posting's rate is in (jobs_rate_type_check, widened by migration 20261203000100). */
+export type JobRateType = 'hourly' | 'daily' | 'fixed';
+
+export const RATE_TYPE_OPTIONS: { value: JobRateType; label: string }[] = [
+  { value: 'hourly', label: 'Per hour' },
+  { value: 'daily', label: 'Per day' },
+  { value: 'fixed', label: 'Flat' },
+];
+
+/**
+ * A posting's rate unit. Rows posted before the unit existed carry the
+ * column default, so anything missing or unrecognised reads as 'hourly' —
+ * the rate renders as it was posted until the poster edits it.
+ */
+export function rateTypeOf(job: { rate_type?: string | null }): JobRateType {
+  return job.rate_type === 'daily' || job.rate_type === 'fixed' ? job.rate_type : 'hourly';
+}
+
+/** The rate with its true unit: "2800/hr", "500/day", "2800 flat". */
+export function rateLabel(rate: number, rateType?: string | null): string {
+  const unit = rateTypeOf({ rate_type: rateType });
+  if (unit === 'daily') return `${rate}/day`;
+  if (unit === 'fixed') return `${rate} flat`;
+  return `${rate}/hr`;
+}
+
 export interface DBJob {
   id: string;
   project_id: string;
@@ -7,6 +33,8 @@ export interface DBJob {
   description?: string;
   role: string;
   rate?: number;
+  /** The unit `rate` is in; the column defaults to 'hourly'. */
+  rate_type?: JobRateType;
   status: 'open' | 'in-progress' | 'closed';
   created_by: string;
   created_at: string;
@@ -25,7 +53,7 @@ export interface JobWithRelations extends DBJob {
   application_count?: number;
 }
 
-export async function createJob(projectId: string, userId: string, title: string, role: string, description = '', rate?: number, budgetItemId?: string) {
+export async function createJob(projectId: string, userId: string, title: string, role: string, description = '', rate?: number, budgetItemId?: string, rateType: JobRateType = 'hourly') {
   const { data, error } = await supabase
     .from('jobs')
     .insert({
@@ -34,6 +62,7 @@ export async function createJob(projectId: string, userId: string, title: string
       description,
       role,
       rate,
+      rate_type: rateType,
       created_by: userId,
       status: 'open',
       budget_item_id: budgetItemId ?? null,
@@ -60,6 +89,8 @@ export interface NewPosting {
   role: string;
   description: string;
   rate: number | null;
+  /** The unit `rate` is in; hourly when unset, matching the column default. */
+  rateType?: JobRateType;
   projectId: string | null;
   /** A casting call: accepting an applicant casts them in this role of the project. */
   character: string | null;
@@ -73,6 +104,7 @@ export async function postJob(p: NewPosting): Promise<string> {
     description: p.description,
     role: p.role,
     rate: p.rate,
+    rate_type: p.rateType ?? 'hourly',
     project_id: p.projectId,
     character_name: p.character,
     created_by: p.userId,

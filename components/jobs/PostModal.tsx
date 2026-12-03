@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
-import { postJob } from '@/lib/supabase/jobs';
+import { postJob, RATE_TYPE_OPTIONS, type JobRateType } from '@/lib/supabase/jobs';
 import { logAuditAction } from '@/lib/supabase/audit';
 import { logActivity } from '@/lib/supabase/activity';
 import { type Craft } from '@/lib/crafts/crafts';
@@ -25,7 +25,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
   initialCharacter?: string;
 }) {
   const character = projectId && initialCharacter ? initialCharacter : null;
-  const [form, setForm] = useState({ title: initialTitle || '', description: initialDescription || '', role: initialRole || '', rate: '' });
+  const [form, setForm] = useState({ title: initialTitle || '', description: initialDescription || '', role: initialRole || '', rate: '', rateType: 'hourly' as JobRateType });
   const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -39,6 +39,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
         description: form.description,
         role: form.role,
         rate: form.rate ? parseFloat(form.rate) : null,
+        rateType: form.rateType,
         projectId,
         character,
         userId,
@@ -62,7 +63,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex: 'var(--z-modal)',
-        background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(16px)',
+        background: 'var(--scrim-flat)', backdropFilter: 'blur(16px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: 20,
       }}
@@ -131,23 +132,55 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
           />
 
           <div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 8 }}>Hourly Rate (optional)</div>
-            <div style={{ position: 'relative' }}>
-              <DollarSign size={12} color="rgba(var(--fg-rgb), 0.25)" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
-              <input
-                type="number"
-                value={form.rate}
-                onChange={e => setForm(f => ({ ...f, rate: e.target.value }))}
-                placeholder="0.00"
-                style={{
-                  width: '100%', padding: '12px 14px 12px 32px',
-                  background: 'rgba(var(--ink-rgb), 0.04)',
-                  border: '1px solid rgba(var(--ink-rgb), 0.08)',
-                  borderRadius: 8, color: 'var(--fg)',
-                  fontFamily: 'var(--mono)', fontSize: 12,
-                  outline: 'none', boxSizing: 'border-box',
-                }}
-              />
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 8 }}>Rate (optional)</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ position: 'relative', flex: '1 1 140px' }}>
+                <DollarSign size={12} color="rgba(var(--fg-rgb), 0.25)" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="number"
+                  aria-label="Rate amount"
+                  value={form.rate}
+                  onChange={e => setForm(f => ({ ...f, rate: e.target.value }))}
+                  placeholder="0.00"
+                  style={{
+                    width: '100%', padding: '12px 14px 12px 32px',
+                    background: 'rgba(var(--ink-rgb), 0.04)',
+                    border: '1px solid rgba(var(--ink-rgb), 0.08)',
+                    borderRadius: 8, color: 'var(--fg)',
+                    fontFamily: 'var(--mono)', fontSize: 12,
+                    outline: 'none', boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+              <div role="radiogroup" aria-label="Rate unit" style={{
+                display: 'flex', alignItems: 'center', gap: 2,
+                background: 'rgba(var(--ink-rgb), 0.04)',
+                border: '1px solid rgba(var(--ink-rgb), 0.08)',
+                borderRadius: 8, padding: 3,
+              }}>
+                {RATE_TYPE_OPTIONS.map(o => {
+                  const active = form.rateType === o.value;
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setForm(f => ({ ...f, rateType: o.value }))}
+                      style={{
+                        padding: '8px 12px', borderRadius: 4, border: 'none', cursor: 'pointer',
+                        background: active ? 'var(--jobs-color)' : 'transparent',
+                        color: active ? '#fff' : 'var(--fg-dim)',
+                        fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+                        textTransform: 'var(--caps)', fontWeight: active ? 600 : 400,
+                        transition: 'background 0.2s, color 0.2s',
+                      }}
+                    >
+                      {o.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

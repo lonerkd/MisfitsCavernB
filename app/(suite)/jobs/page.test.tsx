@@ -33,6 +33,13 @@ vi.mock('@/lib/supabase/notifications', () => ({ notify: h.notify }));
 vi.mock('@/lib/supabase/jobs', () => ({
   applyToJob: h.applyToJob,
   closeJob: vi.fn(),
+  RATE_TYPE_OPTIONS: [
+    { value: 'hourly', label: 'Per hour' },
+    { value: 'daily', label: 'Per day' },
+    { value: 'fixed', label: 'Flat' },
+  ],
+  rateTypeOf: (job: { rate_type?: string | null }) =>
+    job.rate_type === 'daily' || job.rate_type === 'fixed' ? job.rate_type : 'hourly',
   listJobsPostedBy: () => Promise.resolve([]),
   listMyApplications: () => Promise.resolve([]),
   listOpenJobs: () => Promise.resolve([{ id: 'job-1', title: 'Gaffer wanted', role: 'Gaffer', status: 'open', created_by: 'poster-1', profiles: null, projects: null }]),
