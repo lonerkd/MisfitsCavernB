@@ -14,7 +14,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { splitHref } from '@/lib/split/pane';
 import { useProject, useSession } from '@/lib/os';
 import { closeTopOverlay } from '@/lib/os/overlayStack';
-import { usePill } from '@/lib/os/PillContext';
+import { usePill, capsLockOn } from '@/lib/os/PillContext';
 import { getProjectModules, type EcosystemModules } from '@/lib/types/settings';
 import { useTransientContext } from '@/lib/island/transientContext';
 import { islandMode, isDeck, isEditable, isTypingKey } from '@/lib/island/mode';
@@ -185,7 +185,7 @@ export default function EcosystemTaskbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { activeProject } = useProject();
-  const { activeDescriptor, zoneActive, zoneChain, transient, kbActive, clearPin, emit } = usePill();
+  const { activeDescriptor, zoneActive, zoneChain, transient, kbActive, kbActiveRef, clearPin, emit } = usePill();
 
   const noDock = pathname === '/login' || pathname === '/auth' || pathname === '/privacy' || pathname === '/terms'
     // The split screen has its own bar; each pane is a full page without chrome.
@@ -452,6 +452,11 @@ export default function EcosystemTaskbar() {
 
   // ── The Caps Lock layer: the deck, on keys ───────────────────────────────
   const onDeckKey = useEffectEvent((e: KeyboardEvent) => {
+    // The gate lives in the handler, not in whether the listener below has been re-registered since
+    // Caps Lock changed: the tracked state is written synchronously by the pill context's own listener,
+    // so the first key after Caps Lock engages is heard — it cannot fall between the deck showing
+    // (a render) and its keys being heard (what used to be a separate effect's subscription).
+    if (noDock || capsDismissed || !capsLockOn(kbActiveRef.current, e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || isEditable(e.target)) return;
     const key = (e.key ?? '').toLowerCase();
     const done = () => { e.preventDefault(); };
@@ -482,12 +487,15 @@ export default function EcosystemTaskbar() {
     if (key === 'arrowleft' || key === '[') { done(); setKbFocusIndex(i => (i - 1 + controls.length) % controls.length); return; }
     if (key === 'enter' && kbFocusIndex >= 0 && controls[kbFocusIndex]) { done(); controls[kbFocusIndex].run(); }
   });
+  // Registered once, on mount: onDeckKey itself decides whether a key is the deck's (see its gate).
+  // Subscribing only while Caps Lock was on left the gap this fixes — the subscription ran in an effect
+  // after the render that showed the deck, and a key dispatched in between (the island-projects-keys
+  // flake: fails cold, passes on the warm retry) reached no handler at all.
   useEffect(() => {
-    if (noDock || !kbActive || capsDismissed) return;
     const handler = (e: KeyboardEvent) => onDeckKey(e);
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [noDock, kbActive, capsDismissed]);
+  }, []);
 
   if (noDock) return null;
 
