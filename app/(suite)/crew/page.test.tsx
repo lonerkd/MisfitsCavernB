@@ -8,11 +8,15 @@ const h = vi.hoisted(() => ({
   activeProject: null as { id: string; title: string } | null,
   listDirectory: vi.fn(),
   getProjectCrew: vi.fn(),
+  stages: [] as unknown[],
 }));
 
 vi.mock('@/lib/os', () => ({
   useProject: () => ({ activeProject: h.activeProject }),
   awaitOSUser: () => Promise.resolve({ id: 'viewer-1' }),
+}));
+vi.mock('@/lib/os/PillContext', () => ({
+  usePillStage: (d: unknown) => { h.stages.push(d); },
 }));
 vi.mock('@/lib/hooks/usePresence', () => ({ useOnlinePresence: () => new Set<string>(['p1']) }));
 vi.mock('@/lib/supabase/profiles', () => ({ listDirectory: h.listDirectory }));
@@ -35,6 +39,7 @@ const member = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   h.activeProject = null;
+  h.stages = [];
   h.listDirectory.mockReset().mockResolvedValue([profile()]);
   h.getProjectCrew.mockReset().mockResolvedValue([]);
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -59,6 +64,19 @@ describe('CrewPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'pick craft' }));
     await waitFor(() =>
       expect(h.listDirectory).toHaveBeenLastCalledWith({ search: '', role: 'Editor', availability: 'BUSY' }));
+  });
+
+  it('describes itself to the island — a stage of its own, like Jobs has', async () => {
+    render(<CrewPage />);
+    expect(await screen.findByText('Ada')).toBeTruthy();
+    // The last stage the page published is the settled one (the hook
+    // republishes as the read lands, like the Jobs board's does).
+    const stage = h.stages[h.stages.length - 1] as {
+      module: string; title?: string; fields?: { label: string; value: string }[];
+    };
+    expect(stage).toMatchObject({ module: 'crew', title: 'Crew' });
+    expect(stage.fields).toContainEqual({ label: 'Shown', value: '1' });
+    expect(stage.fields).toContainEqual({ label: 'Open to work', value: '1' });
   });
 
   it('debounces the search text before querying', async () => {
