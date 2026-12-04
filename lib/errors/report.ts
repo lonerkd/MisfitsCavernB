@@ -21,7 +21,7 @@ export interface ErrorReport {
 const IGNORE = [
   /^ResizeObserver loop/i,
   /^Script error\.?$/i, // cross-origin script, no detail
-  /Loading chunk \d+ failed/i, // a deploy replaced the build mid-visit; the next load is fine
+  /Loading chunk \d+ failed/i, // deploy skew — not logged; lib/errors/chunkReload heals it with one guarded reload instead
   /NEXT_REDIRECT|NEXT_NOT_FOUND/,
   /AbortError|The user aborted a request/i,
   /extension:\/\//i,
