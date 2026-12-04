@@ -54,6 +54,18 @@ export function readable(color: string, min = 4.5, darkBg = DARK_PANEL): string 
   return light === dark ? dark : `light-dark(${light}, ${dark})`;
 }
 
+/**
+ * A colour at partial strength, for tints and glows. Appending a hex alpha
+ * (`` `${color}30` ``) only works for literal hex colours: fed a theme token
+ * (`var(--accent)`) or a `readable()` string (`light-dark(…)`) it builds
+ * invalid CSS that the browser drops without a word — the tint simply never
+ * renders. `color-mix` accepts any colour, so the tint survives every theme.
+ * `pct` is the colour's own share: 19 ≈ the old `30` hex alpha, 25 ≈ `40`.
+ */
+export function tint(color: string, pct: number): string {
+  return `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+}
+
 /** Black or white text for a fill of `readable(color)` — in any theme. */
 export function textOnReadable(color: string): string {
   if (!hex6(color)) return textOn(color);

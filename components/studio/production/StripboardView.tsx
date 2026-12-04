@@ -22,6 +22,7 @@ import { printDocument } from '@/lib/print/print';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { oneLinerDoc } from '@/lib/studio/oneliner-print';
 import { buildBoard, dayOutOfDays, pages, stripKind, STRIP_LABEL, type StripKind } from '@/lib/studio/stripboard';
+import { proposeBoard } from '@/lib/studio/stripboard-proposal';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { readable } from '@/lib/util/color';
 import { useStudio } from '../StudioContext';
@@ -74,6 +75,35 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const placeOf = useMemo(() => placeResolver(places.rows), [places.rows]);
   const board = useMemo(() => buildBoard(list, capacity, castOfScene, placeOf), [list, capacity, castOfScene, placeOf]);
   const dood = useMemo(() => dayOutOfDays(board), [board]);
+  // Dispersal (D-3): while the board is still one undifferentiated day and no call sheet has
+  // been sent, the script itself offers a first board — proposeBoard's packing, which on a
+  // location-rich script runs far shorter than auto-schedule's one-location-per-day packing.
+  // The offer is a suggestion: nothing moves until someone takes it.
+  const [offerDismissed, setOfferDismissed] = useState(false);
+  const proposal = useMemo(() => proposeBoard(list, capacity), [list, capacity]);
+  const boardIsOneDay = useMemo(() => new Set(list.map((sc) => sc.shoot_day ?? 1)).size <= 1, [list]);
+  const offer = !offerDismissed && sheets.status === 'ready' && sentDays.size === 0 && list.length >= 2 && boardIsOneDay && proposal.length >= 2 ? proposal : null;
+  const applyProposal = async () => {
+    if (!offer) return;
+    const origin = undoOrigin();
+    setBusy(true);
+    let failed = 0;
+    const moved: Array<{ id: string; was: number | null; now: number }> = [];
+    for (const d of offer) {
+      for (const id of d.sceneIds) {
+        const sc = list.find((x) => x.id === id);
+        if (!sc || (sc.shoot_day ?? 1) === d.day) continue;
+        try {
+          scenes.upsertLocal(await studio.updateScene(id, { shoot_day: d.day }));
+          moved.push({ id, was: sc.shoot_day ?? null, now: d.day });
+        } catch { failed++; }
+      }
+    }
+    setBusy(false);
+    if (moved.length) pushAutoUndo(moved, origin);
+    if (failed) toast(`${failed} scene${failed === 1 ? '' : 's'} could not be moved — the rest are scheduled.`, 'error');
+    else toast(`Scheduled — ${offer.length} shoot days from your script`, 'success');
+  };
   // Each day as the film graph sees it: its date, where it shoots, the light there, what fights it.
   const film = useMemo(
     () => new Map(filmDays({ scenes: list, days: shootDays.rows, places: places.rows, sheets: sheets.rows, viewerZone: deviceZone() }).map((d) => [d.number, d])),
@@ -291,6 +321,18 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           </div>
         )}
       </div>
+
+      {offer && (
+        <section aria-label="A first board from your script" style={{ marginBottom: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontWeight: 600 }}>A first board: {offer.length} days</div>
+            <div className={s.hint}>{list.length} scenes placed across {new Set(offer.flatMap((d) => d.locations)).size} locations, grouped by location, day before night — from the script, no typing.</div>
+          </div>
+          <span className={b.spacer} />
+          <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void applyProposal()}>{busy ? 'Scheduling…' : 'Use this board'}</button>
+          <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => setOfferDismissed(true)}>Not now</button>
+        </section>
+      )}
 
       <div style={{ marginBottom: 14 }}>
         <ScheduleVersions key={project.id} projectId={project.id} live={liveSnapshot} canWrite={canVersion} upsertScene={scenes.upsertLocal} upsertDay={shootDays.upsertLocal} onAnnounce={setAnnounce} />
