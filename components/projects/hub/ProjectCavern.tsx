@@ -76,7 +76,7 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
         onClick={() => onDismiss(room.top!)}
         style={{
           position: 'absolute', right: 8, bottom: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          width: 22, height: 22, borderRadius: 9999, padding: 0, cursor: 'pointer',
+          width: 26, height: 26, borderRadius: 9999, padding: 0, cursor: 'pointer',
           background: 'var(--bg-2)', border: '1px solid var(--border)', color: 'var(--fg-dim)',
         }}
       >

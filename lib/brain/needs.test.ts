@@ -58,6 +58,7 @@ describe('the scene needs', () => {
     const need = byId(r.needs, 'scenes:location');
     expect(need).toMatchObject({ domain: 'scenes', capability: null, unblocks: 1, count: 1 });
     expect(need?.detail).toContain('HARBOR');
+    expect(need?.detail).toMatch(/^Lock down /);
     expect(need?.place).toEqual({ kind: 'studio', tab: 'production', view: 'locations' });
   });
 
@@ -93,6 +94,10 @@ describe('the scene needs', () => {
     expect(byId(r.needs, 'scenes:shots')).toMatchObject({ unblocks: 2 });
     expect(byId(r.needs, 'scenes:date-days')).toMatchObject({ count: 1, unblocks: 1 });
     expect(byId(r.needs, 'scenes:date-unscheduled')).toMatchObject({ count: 1, unblocks: 1 });
+    // The what-to-do list speaks in verbs, like Cast and Break down do (a status line here read as a report, not a next step).
+    expect(byId(r.needs, 'scenes:shots')?.detail).toBe('Plan shots for 2 scenes');
+    expect(byId(r.needs, 'scenes:date-days')?.detail).toBe('Date day 2');
+    expect(byId(r.needs, 'scenes:date-unscheduled')?.detail).toBe('Schedule 1 scene');
   });
 
   it('references never become a need, and wrapped scenes need nothing', () => {

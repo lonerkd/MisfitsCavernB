@@ -35,6 +35,8 @@ test.describe('Choosing a project with the keys (local Supabase)', () => {
     const page = await ctx.newPage();
     await signInAs(page, { email: owner.email, password: PASSWORD });
     await page.goto('/community');
+    // The key handlers are bound once the shell has hydrated; the effect that binds them sets a marker on the page (a press before then is lost).
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
     const list = page.getByRole('listbox', { name: 'Projects' });
     const options = list.getByRole('option');
 
