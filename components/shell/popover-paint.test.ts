@@ -27,6 +27,7 @@ describe('island popovers share the solid panel paint', () => {
   it('the sound popover takes the class and no longer paints a surface inline', () => {
     expect(audio).toContain('className="island-popover"');
     expect(audio).not.toContain("background: 'var(--surface)'");
-    expect(audio).not.toContain("backdropFilter: 'var(--frost, none)'");
+    // The blur itself stays on the --frost token (S-D7): every frost switch governs it.
+    expect(audio).toContain("backdropFilter: 'var(--frost, none)'");
   });
 });

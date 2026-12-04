@@ -20,3 +20,10 @@ The dock's own frost is untouched — frost is a keeper; panels are
 not glass.
 
 Pins: components/shell/popover-paint.test.ts (3).
+
+Reconciliation (same night): the sound player's blur is pinned by
+S-D7 to the --frost token — the token is how every frost switch,
+reduced transparency included, governs blur. So the class carries
+paint only (background, border, shadow); both popovers keep an
+inline backdropFilter reading var(--frost, none). One paint
+mechanism, one blur mechanism, no ghosting either way.

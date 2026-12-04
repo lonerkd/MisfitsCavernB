@@ -71,7 +71,7 @@ export default function GlobalAudioWidget() {
             style={{
               ...panelFit,
               borderRadius: 14,
-              overflow: 'hidden auto', maxHeight: 'var(--island-room, 70vh)',
+              overflow: 'hidden auto', maxHeight: 'var(--island-room, 70vh)', backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)',
               zIndex: 9000
             }}
           >

@@ -93,6 +93,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
       className="island-popover"
       style={{
         ...fit,
+        backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)',
         borderRadius: 14,
         padding: 10,
         maxHeight: 'min(60vh, 420px, var(--island-room, 60vh))',
