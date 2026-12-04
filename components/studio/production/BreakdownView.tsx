@@ -22,10 +22,11 @@ import { pages, stripKind, STRIP_LABEL } from '@/lib/studio/stripboard';
 import type { SceneRow } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { ErrorBar, Modal, cx } from '../ui';
-import { breakdownDoc } from '@/lib/studio/breakdown-print';
-import { printDocument } from '@/lib/print/print';
+// The print-sheet and report builders load on demand (see printSheets
+// and the report factories below): they are click-time weight, and the
+// Studio page sits at its bundle cap.
 import { PrintButton } from '@/components/ui/PrintButton';
-import { assertReportRead, elementReportDoc, locationReportDoc } from '@/lib/studio/breakdown-reports';
+type ReportsMod = typeof import('@/lib/studio/breakdown-reports');
 import s from '../studio.module.css';
 import v from './breakdownView.module.css';
 
@@ -37,9 +38,19 @@ import v from './breakdownView.module.css';
  * the categories and their unit costs are set.
  */
 import { BriefHints } from '@/components/brief/BriefHints';
+import dynamic from 'next/dynamic';
+
+// The "From your script" offers load on demand: their engine and UI
+// stay out of the Studio page's first-load graph (the page sits at its
+// bundle cap), and the section simply appears when the chunk lands.
+const ScriptSuggestions = dynamic(
+  () => import('./ScriptSuggestions').then((m) => m.ScriptSuggestions),
+  { ssr: false },
+);
+
 
 export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: string; username: string }>; onNavigate?: (view: string) => void }) {
-  const { project, scenes, scriptId, isOwner, castOf: castOfScene, doubtfulSceneOrdinals } = useStudio();
+  const { project, scenes, scriptId, isOwner, castOf: castOfScene, doubtfulSceneOrdinals, sceneLines } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
   const bd = useBreakdown(project.id);
@@ -50,6 +61,16 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   const [editing, setEditing] = useState(false);
   const [pushing, setPushing] = useState(false);
   const [pushNonce, setPushNonce] = useState(0);
+  // The report builders ride in their own chunk; the factories below
+  // ask for a beat if a print lands before the chunk does.
+  const [reportMods, setReportMods] = useState<ReportsMod | null>(null);
+  useEffect(() => {
+    let alive = true;
+    import('@/lib/studio/breakdown-reports')
+      .then((m) => { if (alive) setReportMods(m); })
+      .catch(() => { /* the factories surface the miss on demand */ });
+    return () => { alive = false; };
+  }, []);
 
   const categories = bd.categories.rows;
   const elements = bd.elements.rows;
@@ -154,7 +175,11 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
     else { setMode('category'); setQ(''); setStatus(elements.some((e) => e.status === 'needed') ? 'needed' : 'sourcing'); }
   };
 
-  const printSheets = () => {
+  const printSheets = async () => {
+    const [{ breakdownDoc }, { printDocument }] = await Promise.all([
+      import('@/lib/studio/breakdown-print'),
+      import('@/lib/print/print'),
+    ]);
     const ordered = [...categories].sort((x, y) => x.position - y.position);
     const ok = printDocument(breakdownDoc({
       project: project.title,
@@ -178,8 +203,9 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
 
   // What is on screen: the status filter and the search narrow the element report too.
   const elementReport = () => {
-    assertReportRead([['the breakdown', bd.status], ['the scenes', scenes.status]]);
-    return elementReportDoc({
+    if (!reportMods) throw new Error('The report is still loading — give it a beat and try again.');
+    reportMods.assertReportRead([['the breakdown', bd.status], ['the scenes', scenes.status]]);
+    return reportMods.elementReportDoc({
     ...reportHead(),
     showing: [status === 'all' ? '' : `${STATUS_LABEL[status]} only`, q.trim() ? `names with "${q.trim()}"` : ''].filter(Boolean).join(', ') || undefined,
     elements: [...categories].sort((x, y) => x.position - y.position).flatMap((c) => elements.filter((e) => e.category_id === c.id && visible(e)).map((e) => {
@@ -194,10 +220,11 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   };
 
   const locationReport = () => {
+    if (!reportMods) throw new Error('The report is still loading — give it a beat and try again.');
     // Without the records the report would show places as having no address.
-    assertReportRead([['the scenes', scenes.status], ['the locations’ records', places.status]]);
+    reportMods.assertReportRead([['the scenes', scenes.status], ['the locations’ records', places.status]]);
     const nameOfId = new Map(places.rows.map((r) => [r.id, r.name]));
-    return locationReportDoc({
+    return reportMods.locationReportDoc({
       ...reportHead(),
       records: places.rows.map((r) => ({ name: r.name, address: r.address, status: LOCATION_STATUS.find((x) => x.id === r.status)?.label })),
       scenes: scenes.rows.map((sc) => ({
@@ -246,6 +273,8 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
       </div>
 
       <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['breakdown']} style={{ marginBottom: 16 }} />
+
+      <ScriptSuggestions projectId={project.id} bd={bd} scenes={scenes.rows} sceneLines={sceneLines} castOf={castOfScene} doubtful={doubtfulSceneOrdinals} />
 
       {elements.length === 0 && mode === 'category' ? (
         <>
