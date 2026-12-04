@@ -10,8 +10,9 @@
 // ranking — never a second derivation.
 
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import type { CavernRoom } from '@/lib/brain/cavern';
+import type { ProjectNeed } from '@/lib/brain/needs';
 import type { Recommendations } from '@/lib/brain/rank';
 import { placeHref } from '@/lib/os/progress';
 
@@ -21,16 +22,17 @@ const STATE_WORD: Record<CavernRoom['state'], string> = {
   unlit: 'Not read',
 };
 
-function RoomChamber({ room, projectId }: { room: CavernRoom; projectId: string }) {
+function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; projectId: string; onDismiss?: (need: ProjectNeed) => void }) {
   const target = room.top?.place ?? room.home;
   const blocked = room.state === 'blocked';
   const flowing = room.state === 'flowing';
   const tint = blocked ? 'var(--warn)' : flowing ? 'var(--ok)' : 'var(--fg-dim)';
   return (
+    <div style={{ position: 'relative', display: 'flex' }}>
     <Link
       href={placeHref(target, projectId)}
       style={{
-        display: 'flex', flexDirection: 'column', gap: 6, minHeight: 96,
+        display: 'flex', flexDirection: 'column', gap: 6, minHeight: 96, flex: 1,
         padding: '14px 16px', borderRadius: 14, textDecoration: 'none', color: 'inherit',
         border: room.state === 'unlit'
           ? '1px dashed var(--border)'
@@ -66,15 +68,38 @@ function RoomChamber({ room, projectId }: { room: CavernRoom; projectId: string 
         <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--fg-dim)' }}>The brain has not read this room yet.</span>
       )}
     </Link>
+    {blocked && room.top && onDismiss && (
+      <button
+        type="button"
+        aria-label={`Dismiss: ${room.top.detail}`}
+        title="Dismiss — the brain stops surfacing this for you"
+        onClick={() => onDismiss(room.top!)}
+        style={{
+          position: 'absolute', right: 8, bottom: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          width: 22, height: 22, borderRadius: 9999, padding: 0, cursor: 'pointer',
+          background: 'var(--bg-2)', border: '1px solid var(--border)', color: 'var(--fg-dim)',
+        }}
+      >
+        <X size={12} aria-hidden />
+      </button>
+    )}
+    </div>
   );
 }
 
-export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent }: {
+export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, onDismiss }: {
   projectId: string;
   rooms: CavernRoom[];
   next: Recommendations;
   blockedScenes: number;
   accent: string;
+  /**
+   * Dismiss a need into the viewer's own memory (Global Brain layer 2):
+   * it stops surfacing for them — in the next-up line and on the room's
+   * door. The room itself stays marked: the cavern is the project's
+   * state, not the viewer's task list. Absent, no dismiss is offered.
+   */
+  onDismiss?: (need: ProjectNeed) => void;
 }) {
   const marked = rooms.filter((r) => r.state === 'blocked');
   const top = next.items[0] ?? null;
@@ -114,11 +139,27 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent }:
               </Link>
               {next.items.length > 1 && <span style={{ color: 'var(--fg-dim)' }}> · +{next.items.length - 1} more</span>}
               <ArrowRight size={13} aria-hidden style={{ marginLeft: 6, verticalAlign: '-2px', color: 'var(--fg-dim)' }} />
+              {onDismiss && (
+                <button
+                  type="button"
+                  aria-label={`Dismiss: ${top.detail}`}
+                  title="Dismiss — the brain stops surfacing this for you"
+                  onClick={() => onDismiss(top)}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 10, padding: 0,
+                    background: 'none', border: 'none', cursor: 'pointer', verticalAlign: 'baseline',
+                    fontSize: 12.5, color: 'var(--fg-dim)',
+                  }}
+                >
+                  <X size={12} aria-hidden style={{ alignSelf: 'center' }} />
+                  Dismiss
+                </button>
+              )}
             </p>
           )}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
-          {rooms.map((room) => <RoomChamber key={room.domain} room={room} projectId={projectId} />)}
+          {rooms.map((room) => <RoomChamber key={room.domain} room={room} projectId={projectId} onDismiss={onDismiss} />)}
         </div>
       </div>
     </section>
