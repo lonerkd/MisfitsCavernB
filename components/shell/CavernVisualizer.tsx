@@ -12,6 +12,7 @@ import { asLight, dominantColour, WARM, type Rgb } from '@/lib/cavern/palette';
 import { guideInput, heightOf, isAuto, newRunner, NO_INPUT, stepRunner, type Input, type Runner } from '@/lib/cavern/runner';
 import { makeSpores, stepSpores, type Spore } from '@/lib/cavern/spores';
 import { BURST_LIFE, drawScene, RUNNER_AT, type BurstMote } from './cavernScene';
+import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import v from './visualizer.module.css';
 
 const mmss = (ms: number) => { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -293,7 +294,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       {mini ? (
         <div className={v.miniBar}>
           <button type="button" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={v.miniBtn}>{isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}</button>
-          <span className={v.miniTitle}>{trackLine}<span ref={miniText} className={v.miniTally} /></span>
+          <span className={v.miniTitle}><ScrollingTitle text={trackLine} /><span ref={miniText} className={v.miniTally} /></span>
           {onExpand && <button type="button" aria-label="Open the cavern full screen" title="Full screen" onClick={onExpand} className={v.miniBtn}><Maximize2 size={14} /></button>}
           <button type="button" aria-label="Close the cavern" title="Close" onClick={onClose} className={v.miniBtn}><X size={14} /></button>
         </div>
@@ -316,7 +317,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
             <div className={v.row}>
               {art ? <Image src={art} alt="" width={64} height={64} className={v.art} /> : <div className={v.art}><Disc size={26} /></div>}
               <div className={v.meta}>
-                <div className={v.title}>{trackLine}</div>
+                <ScrollingTitle text={trackLine} className={v.title} />
                 <div className={v.artist}>{currentTrack?.artists.map((a) => a.name).join(', ') ?? 'Start a song from the player or Spotify.'}</div>
               </div>
               <button type="button" aria-label="Previous track" onClick={prevTrack} className={v.btn}><SkipBack size={20} /></button>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Disc, Maximize2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
+import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 
 /**
  * The corner player's panel: what is playing, the transport, a thin progress line, the full-screen cavern and a way to the Sound
@@ -23,7 +24,7 @@ export function MiniPlayer({ onFull, onNavigate }: { onFull: () => void; onNavig
         {art ? <Image src={art} alt="" width={44} height={44} style={{ borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
           : <div style={{ width: 44, height: 44, borderRadius: 8, background: 'var(--sunken)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Disc size={18} style={{ opacity: 0.4 }} /></div>}
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 14, color: 'var(--fg)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{track?.name ?? 'Nothing playing'}</div>
+          <ScrollingTitle text={track?.name ?? 'Nothing playing'} style={{ fontSize: 14, color: 'var(--fg)' }} />
           <div style={{ fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {track ? (s.elsewhere ? `on ${s.elsewhere.name}` : track.artists?.map((a) => a.name).join(', ')) : 'Find something on the Sound page'}
           </div>

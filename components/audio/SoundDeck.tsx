@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useCavern } from '@/lib/cavern/CavernContext';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { listAudioRefs, listSceneChoices } from '@/lib/supabase/audio';
 import { ListenWithoutPremium } from './ListenWithoutPremium';
 
@@ -123,7 +124,7 @@ export function SoundDeck({ projectId = null }: { projectId?: string | null }) {
         {art ? <Image src={art} alt="" width={88} height={88} className={`${phone ? 'w-16 h-16' : 'w-[88px] h-[88px]'} rounded-lg object-cover shrink-0`} />
           : <div className={`${phone ? 'w-16 h-16' : 'w-[88px] h-[88px]'} rounded-lg bg-[rgba(var(--ink-rgb),0.05)] flex items-center justify-center shrink-0`}><Disc size={26} className="opacity-40" /></div>}
         <div className="min-w-0 flex-1 basis-48">
-          <div className={`mc-title ${phone ? 'text-lg' : 'text-xl'} truncate`}>{track.name}</div>
+          <ScrollingTitle text={track.name} className={`mc-title ${phone ? 'text-lg' : 'text-xl'}`} />
           <div className="mc-text text-xs text-[var(--fg-dim)] truncate">
             {track.artists?.map((a) => a.name).join(', ')}
           </div>
