@@ -31,6 +31,13 @@ column audit_logs.resource_id text
 column audit_logs.resource_type text not null
 column audit_logs.user_agent text
 column audit_logs.user_id uuid
+column brain_decisions.created_at timestamp with time zone default now() not null
+column brain_decisions.decision text not null
+column brain_decisions.need_id text not null
+column brain_decisions.project_id uuid not null
+column brain_decisions.reason text
+column brain_decisions.updated_at timestamp with time zone default now() not null
+column brain_decisions.user_id uuid not null
 column brand_rules.created_at timestamp with time zone default now() not null
 column brand_rules.created_by uuid default auth.uid()
 column brand_rules.id uuid default gen_random_uuid() not null
@@ -1140,6 +1147,12 @@ constraint ad_references.ad_references_status_check CHECK ((status = ANY (ARRAY[
 constraint ad_references.ad_references_title_check CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 160)))
 constraint audit_logs.audit_logs_pkey PRIMARY KEY (id)
 constraint audit_logs.audit_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE SET NULL
+constraint brain_decisions.brain_decisions_decision_check CHECK ((decision = ANY (ARRAY['dismissed'::text, 'approved'::text, 'deferred'::text])))
+constraint brain_decisions.brain_decisions_need_id_check CHECK (((char_length(need_id) >= 1) AND (char_length(need_id) <= 160)))
+constraint brain_decisions.brain_decisions_pkey PRIMARY KEY (project_id, need_id, user_id)
+constraint brain_decisions.brain_decisions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint brain_decisions.brain_decisions_reason_check CHECK (((reason IS NULL) OR (char_length(reason) <= 500)))
+constraint brain_decisions.brain_decisions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint brand_rules.brand_rules_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint brand_rules.brand_rules_id_project_id_key UNIQUE (id, project_id)
 constraint brand_rules.brand_rules_kind_check CHECK ((kind = ANY (ARRAY['must_include'::text, 'never_say'::text, 'tone_note'::text, 'legal_line'::text])))
@@ -2326,6 +2339,7 @@ index CREATE INDEX activity_feed_project_idx ON public.activity_feed USING btree
 index CREATE INDEX ad_references_approved_by_idx ON public.ad_references USING btree (approved_by)
 index CREATE INDEX ad_references_created_by_idx ON public.ad_references USING btree (created_by)
 index CREATE INDEX ad_references_project_idx ON public.ad_references USING btree (project_id, status, kind)
+index CREATE INDEX brain_decisions_user_idx ON public.brain_decisions USING btree (user_id, project_id)
 index CREATE INDEX brand_rules_created_by_idx ON public.brand_rules USING btree (created_by)
 index CREATE INDEX brand_rules_project_idx ON public.brand_rules USING btree (project_id, kind)
 index CREATE INDEX breakdown_categories_project_idx ON public.breakdown_categories USING btree (project_id, "position")
@@ -2628,6 +2642,7 @@ index CREATE UNIQUE INDEX activity_feed_pkey ON public.activity_feed USING btree
 index CREATE UNIQUE INDEX ad_references_id_project_id_key ON public.ad_references USING btree (id, project_id)
 index CREATE UNIQUE INDEX ad_references_pkey ON public.ad_references USING btree (id)
 index CREATE UNIQUE INDEX audit_logs_pkey ON public.audit_logs USING btree (id)
+index CREATE UNIQUE INDEX brain_decisions_pkey ON public.brain_decisions USING btree (project_id, need_id, user_id)
 index CREATE UNIQUE INDEX brand_rules_id_project_id_key ON public.brand_rules USING btree (id, project_id)
 index CREATE UNIQUE INDEX brand_rules_pkey ON public.brand_rules USING btree (id)
 index CREATE UNIQUE INDEX brand_rules_project_id_kind_text_key ON public.brand_rules USING btree (project_id, kind, text)
@@ -2828,6 +2843,10 @@ policy public.ad_references "ad references read" PERMISSIVE SELECT to authentica
 policy public.ad_references "ad references update" PERMISSIVE UPDATE to authenticated using (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))) check (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid)))))
 policy public.audit_logs "audit_logs admins read" PERMISSIVE SELECT to authenticated using internal.caller_is_admin() check -
 policy public.audit_logs "audit_logs insert own" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
+policy public.brain_decisions "brain decisions add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
+policy public.brain_decisions "brain decisions change" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
+policy public.brain_decisions "brain decisions remove" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.brain_decisions "brain decisions view" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.brand_rules "brand rules delete" PERMISSIVE DELETE to authenticated using (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = brand_rules.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))) check -
 policy public.brand_rules "brand rules insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = brand_rules.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))))
 policy public.brand_rules "brand rules read" PERMISSIVE SELECT to authenticated using internal.can_shape_project(project_id) check -
@@ -3240,6 +3259,7 @@ realtime public.transcript_lines
 rls activity_feed enabled=true forced=false
 rls ad_references enabled=true forced=false
 rls audit_logs enabled=true forced=false
+rls brain_decisions enabled=true forced=false
 rls brand_rules enabled=true forced=false
 rls breakdown_categories enabled=true forced=false
 rls breakdown_dismissals enabled=true forced=false
@@ -3371,6 +3391,7 @@ trigger CREATE TRIGGER ad_reference_entity_delete AFTER DELETE ON public.ad_refe
 trigger CREATE TRIGGER ad_reference_entity_sync AFTER INSERT OR UPDATE OF project_id, title ON public.ad_references FOR EACH ROW EXECUTE FUNCTION internal.ad_entity_sync()
 trigger CREATE TRIGGER ad_reference_guard BEFORE INSERT OR UPDATE ON public.ad_references FOR EACH ROW EXECUTE FUNCTION internal.ad_reference_guard()
 trigger CREATE TRIGGER audio_refs_guard BEFORE INSERT OR UPDATE ON public.project_audio_references FOR EACH ROW EXECUTE FUNCTION internal.audio_refs_guard()
+trigger CREATE TRIGGER brain_decisions_touch_updated_at BEFORE UPDATE ON public.brain_decisions FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER brand_rule_entity_delete AFTER DELETE ON public.brand_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_entity_sync()
 trigger CREATE TRIGGER brand_rule_entity_sync AFTER INSERT OR UPDATE OF project_id, kind ON public.brand_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_entity_sync()
 trigger CREATE TRIGGER brand_rules_touch_updated_at BEFORE UPDATE ON public.brand_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
