@@ -111,7 +111,7 @@ const S: StepDef[] = [
     how: ['Set a daily page count and keep it.', 'Leave notes like [FIX] instead of stopping.', 'Check the runtime estimate as you go.'],
     watch: 'If the runtime estimate runs far past your target, cut scenes now, not in the edit.',
   } },
-  { id: 'table-read', phase: 'development', title: 'Hold a table read', place: editor, hours: 2, teams: ['small', 'crew'], text: {
+  { id: 'table-read', phase: 'development', title: 'Hold a table read', place: editor, hours: 2, teams: ['small', 'crew'], auto: (s) => s.scenes > 0 && s.scenes_read * 5 >= s.scenes * 4, text: {
     do: 'Have people read the script aloud; listen.',
     tip: 'Don’t read a part yourself — listen and take notes.',
     why: 'Hearing it is the fastest way to find flat dialogue, confusing moments and scenes that run long.',
@@ -178,7 +178,7 @@ const S: StepDef[] = [
     why: 'A documentary is only as good as the access and trust its subjects give it.',
     how: ['List who the film needs: the main subject, witnesses, experts.', 'Meet them; explain what you’re making.', 'Note what they’ll let you film, and when.'],
   } },
-  { id: 'access', phase: 'development', title: 'Secure access and consent', place: view('paperwork'), hours: 3, text: {
+  { id: 'access', phase: 'development', title: 'Secure access and consent', place: view('paperwork'), hours: 3, auto: (s) => s.documents_done > 0 && s.documents_open === 0, text: {
     do: 'Get releases and location agreements before you film.',
     tip: 'Consent before the camera rolls — always.',
     why: 'Without signed releases you can’t show the film to anyone. With them, festivals and platforms can take it.',
@@ -267,7 +267,7 @@ const S: StepDef[] = [
     how: ['Drag scenes onto shoot days on the stripboard.', 'Group by location, then by cast.', 'Date the day and issue its call sheet.'],
     watch: 'Plan fewer pages a day than you think. First days always run slow.',
   } },
-  { id: 'paperwork', phase: 'pre-production', title: 'Sort the paperwork', place: view('paperwork'), hours: 3, text: {
+  { id: 'paperwork', phase: 'pre-production', title: 'Sort the paperwork', place: view('paperwork'), hours: 3, auto: (s) => s.documents_done > 0 && s.documents_open === 0, text: {
     do: 'Releases for everyone on camera, permits, insurance, deal memos.',
     tip: 'Paperwork lists what’s still needed — work down that list.',
     why: 'Festivals, platforms and buyers ask for these. Missing a release can keep a finished film off every screen.',

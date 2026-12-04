@@ -125,7 +125,7 @@ describe('progress', () => {
     expect(wrapped.next?.id).toBe('crew');
     // With pre-production all done, what development left behind comes next.
     const pre = WORKFLOW_BY_ID.short.steps.filter((id) => STEPS[id].phase === 'pre-production');
-    const done = guide({ signals: sig({ status: 'pre-production', crew: 1, crew_confirmed: 1, castings: 1, shots: 1, budget_lines: 1, call_sheets: 1, call_sheets_issued: 1, breakdown_elements: 1, revisions: 1, locations: 1, locations_confirmed: 1, permits_open: 0 }), ticked: pre });
+    const done = guide({ signals: sig({ status: 'pre-production', crew: 1, crew_confirmed: 1, castings: 1, shots: 1, budget_lines: 1, call_sheets: 1, call_sheets_issued: 1, breakdown_elements: 1, revisions: 1, locations: 1, locations_confirmed: 1, permits_open: 0, documents: 1, documents_done: 1, documents_open: 0 }), ticked: pre });
     expect(done.next?.phase).toBe('development');
   });
 });
@@ -177,5 +177,31 @@ describe('reading the saved answers', () => {
     expect(toGuideProfile({ experience: 'first' })).toEqual({ hours: 8, experience: 'first', team: 'small' });
     expect(toGuideProfile({ experience: 'seasoned', hours: 40, team: 'crew', depth: 'tips' })).toEqual({ hours: 40, experience: 'seasoned', team: 'crew', depth: 'tips' });
     expect(toGuideProfile({ experience: 'some', hours: 500, team: 'army', depth: 'deep' })).toEqual({ hours: 8, experience: 'some', team: 'small' });
+  });
+});
+
+describe('steps that prove themselves (one path, slice 1)', () => {
+  const small = { wf: 'short', profile: me({ team: 'small' }) } as const;
+
+  it('a table read is held once most scenes have a read time, and a hand tick does not count for it', () => {
+    expect(step(guide({ ...small, signals: sig({ scenes: 10, scenes_read: 3 }) }), 'table-read').done).toBe(false);
+    expect(step(guide({ ...small, signals: sig({ scenes: 10, scenes_read: 8 }) }), 'table-read').done).toBe(true);
+    expect(step(guide({ ...small, signals: sig({ scenes: 0, scenes_read: 0 }) }), 'table-read').done).toBe(false);
+    const ticked = step(guide({ ...small, signals: sig({ scenes: 10, scenes_read: 1 }), ticked: ['table-read'] }), 'table-read');
+    expect(ticked.done).toBe(false);
+    expect(ticked.auto).toBe(true);
+  });
+
+  it('the paperwork is sorted when something is on the list and nothing is still needed or pending', () => {
+    const paperwork = (o: Partial<ProjectSignals>) => step(guide({ signals: sig(o) }), 'paperwork').done;
+    expect(paperwork({ documents: 0 })).toBe(false);
+    expect(paperwork({ documents: 3, documents_done: 1, documents_open: 2 })).toBe(false);
+    expect(paperwork({ documents: 3, documents_done: 3, documents_open: 0 })).toBe(true);
+  });
+
+  it('consent is secured on the same proof, for a documentary', () => {
+    const access = (o: Partial<ProjectSignals>) => step(guide({ wf: 'documentary', signals: sig(o) }), 'access').done;
+    expect(access({ documents_done: 2, documents_open: 1 })).toBe(false);
+    expect(access({ documents_done: 2, documents_open: 0 })).toBe(true);
   });
 });
