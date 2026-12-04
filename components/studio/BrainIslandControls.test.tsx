@@ -3,6 +3,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import type { BrainControl } from '@/lib/brain';
+import { clearSharedBrainReads } from '@/lib/brain/assemble';
 import type { StudioTab } from '@/lib/os/progress';
 
 // The island's controls, wired through the ONE shared assembly: the
@@ -128,6 +129,7 @@ function wire() {
 }
 
 beforeEach(() => {
+  clearSharedBrainReads();
   vi.clearAllMocks();
   t.scenes = [];
   t.proposal = [];

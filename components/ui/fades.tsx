@@ -44,14 +44,25 @@ export function useClampFade<T extends HTMLElement = HTMLDivElement>(fade: numbe
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setClipped(el.scrollHeight > el.clientHeight + 1);
-    update();
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1);
+    // Measuring reads layout; a list of clamped cards that all changed at
+    // once would force a reflow per card. Fold every trigger of one frame
+    // into a single read.
+    let frame = 0;
+    const update = () => {
+      if (frame || typeof requestAnimationFrame === 'undefined') { if (!frame) measure(); return; }
+      frame = requestAnimationFrame(() => { frame = 0; measure(); });
+    };
+    measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
     ro?.observe(el);
     const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(update) : null;
     mo?.observe(el, { childList: true, subtree: true, characterData: true });
     void document.fonts?.ready.then(update);
-    return () => { ro?.disconnect(); mo?.disconnect(); };
+    return () => {
+      ro?.disconnect(); mo?.disconnect();
+      if (frame && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(frame);
+    };
   }, []);
   return { ref, clipped, style: clipped ? clampFadeMask(fade) : EMPTY_STYLE };
 }
