@@ -11,8 +11,18 @@ import { ProjectBrainLine } from './ProjectBrainLine';
 vi.mock('@/lib/brain/assemble', () => ({ fetchBrainInput: vi.fn() }));
 vi.mock('@/lib/roles/capabilities', () => ({ useMyCapabilities: vi.fn() }));
 
+const mem = vi.hoisted(() => ({
+  rows: [] as Array<{ need_id: string; decision: string; reason: string | null; created_at: string; updated_at: string }>,
+}));
+vi.mock('@/lib/os/hooks', () => ({ useCurrentUser: () => ({ user: { id: 'me' }, isAuthenticated: true, isGuest: false, isAdmin: false }) }));
+vi.mock('@/lib/supabase/brain-decisions', () => ({
+  listMyBrainDecisions: async () => mem.rows,
+  recordBrainDecision: async () => {},
+  clearBrainDecision: async () => {},
+}));
+
 afterEach(() => { cleanup(); });
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => { vi.clearAllMocks(); mem.rows = []; });
 
 const fetchMock = vi.mocked(fetchBrainInput);
 const capsMock = vi.mocked(useMyCapabilities);
@@ -78,6 +88,15 @@ describe('ProjectBrainLine — the brain on Home, quiet by decision', () => {
   it('a need this viewer cannot act on stays quiet — it is someone else’s line', async () => {
     fetchMock.mockResolvedValue(assembly(new Set()));
     capsMock.mockReturnValue(caps([]));
+    const { container } = render(<ProjectBrainLine projectId="p1" isOwner={false} />);
+    await settle();
+    expect(container.textContent).toBe('');
+  });
+
+  it('a need I dismissed — my persisted memory — never becomes the line', async () => {
+    fetchMock.mockResolvedValue(assembly(new Set()));
+    capsMock.mockReturnValue(caps(['casting.decide']));
+    mem.rows = [{ need_id: 'scenes:cast', decision: 'dismissed', reason: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }];
     const { container } = render(<ProjectBrainLine projectId="p1" isOwner={false} />);
     await settle();
     expect(container.textContent).toBe('');
