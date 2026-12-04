@@ -14,7 +14,7 @@ import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { breakdownFocus, type FocusAction } from '@/lib/studio/breakdown-focus';
 import { BreakdownFocus } from './BreakdownFocus';
 import { labourByDay, moneySummary, money as formatMoney } from '@/lib/studio/money';
-import { breakdown, BUDGET_PREFIX, costByCategory, costByScene, costOfScenes, useBreakdown, ELEMENT_STATUSES, type BreakdownCategory, type BreakdownElement, type BreakdownState, type ElementStatus } from '@/lib/breakdown';
+import { breakdown, BUDGET_PREFIX, costByCategory, costByScene, costOfScenes, suggestForProject, useBreakdown, useBreakdownMemory, ELEMENT_STATUSES, type BreakdownCategory, type BreakdownElement, type BreakdownState, type ElementStatus, type ProjectSuggestion } from '@/lib/breakdown';
 import { useProject } from '@/lib/os';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import { eighthsOf } from '@/lib/studio/shoot-days';
@@ -38,8 +38,107 @@ import v from './breakdownView.module.css';
  */
 import { BriefHints } from '@/components/brief/BriefHints';
 
+/**
+ * From your script (D-1): the elements the script's action names, computed
+ * over the whole project by lib/breakdown/disperse and offered here, ranked
+ * — certainty first, then coverage. Nothing is written until someone accepts:
+ * accepting tags the element in every scene that named it, through the same
+ * tag path a hand tag takes; dismissing files the name away for this project.
+ */
+function ScriptSuggestions({ projectId, bd, scenes, sceneLines, castOf, doubtful }: {
+  projectId: string;
+  bd: BreakdownState;
+  scenes: Array<{ id: string; ordinal: number | null }>;
+  sceneLines: Map<string, Array<{ type: string; text: string }>>;
+  castOf: (scene: { id: string }) => string[];
+  doubtful: Set<number>;
+}) {
+  const { toast } = useToast();
+  const memory = useBreakdownMemory(projectId);
+  const [busy, setBusy] = useState<string | null>(null);
+  const suggestions = useMemo(() => {
+    if (bd.status !== 'ready') return [];
+    const dispersalScenes = scenes.map((row) => {
+      const lines = sceneLines.get(row.id) ?? [];
+      return {
+        id: row.id,
+        actionText: lines.filter((l) => l.type === 'action').map((l) => l.text).join('\n'),
+        characters: castOf(row),
+        confidence: row.ordinal != null && doubtful.has(row.ordinal) ? 40 : undefined,
+      };
+    });
+    return suggestForProject({
+      scenes: dispersalScenes,
+      elements: bd.elements.rows,
+      categories: bd.categories.rows,
+      tags: bd.tags.rows,
+      dismissed: bd.dismissed,
+      memory,
+    });
+  }, [bd.status, bd.elements.rows, bd.categories.rows, bd.tags.rows, bd.dismissed, scenes, sceneLines, castOf, doubtful, memory]);
+
+  if (!suggestions.length) return null;
+  const shown = suggestions.slice(0, 10);
+  const sure = suggestions.filter((x) => x.reason !== 'detected');
+  const categoryLabel = (id: string) => bd.categoryById.get(id)?.label ?? '';
+
+  const accept = async (one: ProjectSuggestion) => {
+    setBusy(one.name);
+    try {
+      for (const sceneId of one.sceneIds) await breakdown.tag(sceneId, one.name, one.categoryId);
+      toast(`${one.name} tagged in ${one.sceneIds.length} ${one.sceneIds.length === 1 ? 'scene' : 'scenes'}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not tag that', 'error');
+    } finally { setBusy(null); }
+  };
+  const acceptSure = async () => {
+    setBusy('*');
+    try {
+      for (const one of sure) {
+        for (const sceneId of one.sceneIds) await breakdown.tag(sceneId, one.name, one.categoryId);
+      }
+      toast(`${sure.length} sure ones tagged from the script`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not tag those', 'error');
+    } finally { setBusy(null); }
+  };
+  const dismiss = async (one: ProjectSuggestion) => {
+    try { await breakdown.dismiss(projectId, one.name); } catch (e) { toast(e instanceof Error ? e.message : 'Could not dismiss that', 'error'); }
+  };
+
+  return (
+    <section aria-label="From your script" style={{ marginBottom: 16, border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: '12px 14px' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+        <h3 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: 0 }}>From your script</h3>
+        <span className={s.hint}>{suggestions.length} {suggestions.length === 1 ? 'element' : 'elements'} the script names, untagged</span>
+        <span className={v.spacer} />
+        {sure.length > 1 && (
+          <button type="button" className={cx(s.btn, s.small)} disabled={busy != null} onClick={() => void acceptSure()}>
+            {busy === '*' ? 'Tagging…' : `Accept the sure ones (${sure.length})`}
+          </button>
+        )}
+      </div>
+      <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'grid', gap: 6 }}>
+        {shown.map((one) => (
+          <li key={one.name} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ fontWeight: 600 }}>{one.name}</span>
+            <span className={s.hint}>{categoryLabel(one.categoryId)}</span>
+            <span className={s.hint}>{one.sceneIds.length} {one.sceneIds.length === 1 ? 'scene' : 'scenes'}{one.reason === 'detected' ? ' · new in the script' : ''}</span>
+            <span className={v.spacer} />
+            <button type="button" className={cx(s.btn, s.small)} disabled={busy != null} onClick={() => void accept(one)}>
+              {busy === one.name ? 'Tagging…' : 'Tag it'}
+            </button>
+            <button type="button" className={cx(s.btn, s.small)} disabled={busy != null} onClick={() => void dismiss(one)}>Dismiss</button>
+          </li>
+        ))}
+      </ul>
+      {suggestions.length > shown.length && <p className={s.hint} style={{ margin: '8px 0 0' }}>…and {suggestions.length - shown.length} more, as these are settled.</p>}
+    </section>
+  );
+}
+
 export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: string; username: string }>; onNavigate?: (view: string) => void }) {
-  const { project, scenes, scriptId, isOwner, castOf: castOfScene, doubtfulSceneOrdinals } = useStudio();
+  const { project, scenes, scriptId, isOwner, castOf: castOfScene, doubtfulSceneOrdinals, sceneLines } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
   const bd = useBreakdown(project.id);
@@ -246,6 +345,8 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
       </div>
 
       <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['breakdown']} style={{ marginBottom: 16 }} />
+
+      <ScriptSuggestions projectId={project.id} bd={bd} scenes={scenes.rows} sceneLines={sceneLines} castOf={castOfScene} doubtful={doubtfulSceneOrdinals} />
 
       {elements.length === 0 && mode === 'category' ? (
         <>
