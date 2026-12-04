@@ -4,9 +4,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import React from 'react';
 import { ScriptAnalytics } from './ScriptAnalytics';
 import { EditorRightPanels, type EditorRightPanelsProps } from './EditorSidePanels';
+import { BoardView } from './EditorCenterViews';
+import { PillProvider } from '@/lib/os/PillContext';
 import { parseScript } from '@/lib/scriptos/parser';
 import { analyzeCharacters } from '@/lib/scriptos/characters';
-import { timeScript, timeCharacters } from '@/lib/scriptos/timing';
+import { formatRuntime, timeScript, timeCharacters } from '@/lib/scriptos/timing';
 import { sceneWordCounts, sceneCharacters, actStructure } from '@/lib/scriptos/sceneviews';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 
@@ -64,9 +66,10 @@ describe('ScriptAnalytics (the old centre Stats view, in the Script section)', (
   it('keeps the numbers the Stats view showed', () => {
     render(analytics());
     const root = screen.getByTestId('script-analytics');
-    for (const label of ['Words', 'Runtime', 'Scenes', 'Cast', 'Balance']) expect(within(root).getAllByText(label).length).toBeGreaterThan(0);
+    for (const label of ['Words', 'Runtime', 'Scenes', 'Cast']) expect(within(root).getAllByText(label).length).toBeGreaterThan(0);
     expect(within(root).getByText('2 locations')).toBeTruthy();
-    expect(within(root).getByText('50%')).toBeTruthy();
+    // The dialogue split the Balance card used to repeat lives in the Dialogue vs Action bar.
+    expect(within(root).getByText('50% Dialogue')).toBeTruthy();
     expect(within(root).getByText('Pilot')).toBeTruthy();
   });
 
@@ -104,9 +107,9 @@ describe('the rail’s Script section', () => {
     const b = build();
     return {
       rightPanel: 'script', setRightPanel: () => {}, activeView: 'write', currentSceneIdx: 0, scenesList: b.scenesList,
-      getSceneType, sceneTypeColor, sceneWordCounts: b.sceneWordCounts, sceneCharMap: b.sceneCharMap as never, insertElement: () => {},
-      writingPanel: null, wordCount: b.wordCount, pageEst: b.pageEst, dialogueRatio: 50, typewriterMode: false, setTypewriterMode: () => {},
-      nightModePreview: false, setNightModePreview: () => {}, chars: b.chars, charStats: b.charStats, handleLockRevision: () => {},
+      getSceneType, sceneTypeColor, sceneWordCounts: b.sceneWordCounts, sceneRuntimes: b.timing.scenes.map((x) => x.runtime), sceneCharMap: b.sceneCharMap as never, insertElement: () => {},
+      writingPanel: null, typewriterMode: false, setTypewriterMode: () => {},
+      nightModePreview: false, setNightModePreview: () => {}, charStats: b.charStats, handleLockRevision: () => {},
       revisions: [], onViewRevision: () => {}, setContent: () => {}, toast: () => {}, showSceneNumbers: false, setShowSceneNumbers: () => {},
       showWatermark: false, setShowWatermark: () => {}, lintIssues: [], stash: { rows: [], status: 'ready' } as never,
       textareaRef: { current: null }, currentScript: { title: 'Pilot', id: 's' },
@@ -125,5 +128,94 @@ describe('the rail’s Script section', () => {
   it('does not render the analytics on the other sections', () => {
     render(<EditorRightPanels {...props({ rightPanel: 'scene', analyticsPanel: <div data-testid="a" /> })} />);
     expect(screen.queryByTestId('a')).toBeNull();
+  });
+});
+
+describe('the Script section does not repeat its numbers', () => {
+  // Peter, Dec 3 2026: the script breakdown/analysis "is repeating the
+  // action/dialogue and the character count and the time estimations". The
+  // rail stacked three copies of the same numbers: the Analytics cards, the
+  // "Script stats" list (with its own runtime math), and a words÷185 time
+  // column in the scene table. Each number now has one home.
+  const railProps = (over: Partial<EditorRightPanelsProps> = {}): EditorRightPanelsProps => {
+    const b = build();
+    return {
+      rightPanel: 'script', setRightPanel: () => {}, activeView: 'write', currentSceneIdx: 0, scenesList: b.scenesList,
+      getSceneType, sceneTypeColor, sceneWordCounts: b.sceneWordCounts, sceneRuntimes: b.timing.scenes.map((x) => x.runtime), sceneCharMap: b.sceneCharMap as never, insertElement: () => {},
+      writingPanel: null, typewriterMode: false, setTypewriterMode: () => {},
+      nightModePreview: false, setNightModePreview: () => {}, charStats: b.charStats, handleLockRevision: () => {},
+      revisions: [], onViewRevision: () => {}, setContent: () => {}, toast: () => {}, showSceneNumbers: false, setShowSceneNumbers: () => {},
+      showWatermark: false, setShowWatermark: () => {}, lintIssues: [], stash: { rows: [], status: 'ready' } as never,
+      textareaRef: { current: null }, currentScript: { title: 'Pilot', id: 's' },
+      analyticsPanel: analytics(),
+      ...over,
+    };
+  };
+
+  it('has no second stats list repeating the character count, runtime and dialogue split', () => {
+    render(<EditorRightPanels {...railProps()} />);
+    expect(screen.queryByText('Script stats')).toBeNull();
+    expect(screen.queryByText('Characters')).toBeNull();
+    expect(screen.queryByText('Est. Runtime')).toBeNull();
+    expect(screen.queryByText('Dialogue/Action')).toBeNull();
+  });
+
+  it('shows the dialogue/action split once, in its own bar', () => {
+    render(analytics());
+    const root = screen.getByTestId('script-analytics');
+    expect(within(root).queryByText('Balance')).toBeNull();
+    expect(within(root).getAllByText('50% Dialogue')).toHaveLength(1);
+    expect(within(root).getAllByText('50% Action')).toHaveLength(1);
+  });
+
+  it('times each scene in the breakdown table with the one timing estimate, not words ÷ 185', () => {
+    const b = build();
+    // The fixture must actually separate the two formulas, or this pin is vacuous.
+    const wc = b.sceneWordCounts[0];
+    const oldSecs = Math.round((wc / 185) * 60);
+    const oldStr = oldSecs >= 60 ? `${Math.floor(oldSecs / 60)}m${oldSecs % 60}s` : `${oldSecs}s`;
+    expect(oldStr).not.toBe(formatRuntime(b.timing.scenes[0].runtime));
+
+    render(analytics());
+    const table = screen.getByRole('region', { name: 'Scene breakdown' });
+    const row = within(table).getByText(/KITCHEN/).parentElement as HTMLElement;
+    expect(row.textContent).toContain(formatRuntime(b.timing.scenes[0].runtime));
+    expect(row.textContent).not.toContain(oldStr);
+  });
+});
+
+describe('the one time estimate reaches the writing surfaces too', () => {
+  it('the Now Writing card times the scene with the timing module, not words ÷ 185', () => {
+    const b = build();
+    const props = (over: Partial<EditorRightPanelsProps> = {}): EditorRightPanelsProps => ({
+      rightPanel: 'scene', setRightPanel: () => {}, activeView: 'write', currentSceneIdx: 0, scenesList: b.scenesList,
+      getSceneType, sceneTypeColor, sceneWordCounts: b.sceneWordCounts, sceneRuntimes: b.timing.scenes.map((x) => x.runtime), sceneCharMap: b.sceneCharMap as never, insertElement: () => {},
+      writingPanel: null, typewriterMode: false, setTypewriterMode: () => {},
+      nightModePreview: false, setNightModePreview: () => {}, charStats: b.charStats, handleLockRevision: () => {},
+      revisions: [], onViewRevision: () => {}, setContent: () => {}, toast: () => {}, showSceneNumbers: false, setShowSceneNumbers: () => {},
+      showWatermark: false, setShowWatermark: () => {}, lintIssues: [], stash: { rows: [], status: 'ready' } as never,
+      textareaRef: { current: null }, currentScript: { title: 'Pilot', id: 's' },
+      ...over,
+    });
+    render(<EditorRightPanels {...props()} />);
+    expect(screen.getByText(`${b.sceneWordCounts[0]}w · ${formatRuntime(b.timing.scenes[0].runtime)}`)).toBeTruthy();
+  });
+
+  it('a board card times its scene with the timing module, not words ÷ 185', () => {
+    const b = build();
+    const { lines } = parseScript(SCRIPT);
+    render(
+      <PillProvider>
+        <BoardView
+          scenesList={b.scenesList} lines={lines} sceneColors={[null, null]} sceneNotes={['', '']}
+          sceneWordCounts={b.sceneWordCounts} sceneRuntimes={b.timing.scenes.map((x) => x.runtime)}
+          dragSceneIdx={null} setDragSceneIdx={() => {}} dropSceneIdx={null} setDropSceneIdx={() => {}}
+          jumpToScene={() => {}} setSceneNote={() => {}} reorderScenes={() => {}}
+        />
+      </PillProvider>,
+    );
+    expect(screen.getByText(`${b.sceneWordCounts[0]}w · ${formatRuntime(b.timing.scenes[0].runtime)}`)).toBeTruthy();
+    const wc = b.sceneWordCounts[0];
+    expect(screen.queryByText(`${wc}w · ~${Math.max(1, Math.round((wc / 185) * 0.8))}m`)).toBeNull();
   });
 });

@@ -5,11 +5,12 @@ import { Lamp } from '@/components/ui/DiscSwitch';
 import React, { useState } from 'react';
 import type { LiveRows } from '@/lib/studio/live';
 import { addToStash, removeFromStash, type StashItem } from '@/lib/scriptos/stash';
-import { Wand2, History, AlertCircle, Bookmark, ClipboardList, Settings, Tags, BarChart3, ChevronDown, ChevronRight, Music, Lightbulb, Images, StickyNote } from 'lucide-react';
+import { Wand2, History, AlertCircle, Bookmark, Settings, Tags, BarChart3, ChevronDown, ChevronRight, Music, Lightbulb, Images, StickyNote } from 'lucide-react';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import { REVISION_COLORS, type Revision } from '@/lib/scriptos/revisions';
 import type { CharacterStats } from '@/lib/scriptos/characters';
 import { slugPlace } from '@/lib/scriptos/rename';
+import { formatRuntime } from '@/lib/scriptos/timing';
 import type { GutterItem } from '@/lib/film/gutter';
 
 const CHARACTER_COLOR = '#ffaa00';
@@ -45,18 +46,16 @@ export interface EditorRightPanelsProps {
   getSceneType: (scene: ScriptLine) => { isInt: boolean; isExt: boolean; isDay: boolean; isNight: boolean };
   sceneTypeColor: (scene: ScriptLine) => string;
   sceneWordCounts: number[];
+  /** Per scene, by index in scenesList: the timing module's runtime in seconds — the one time estimate, as everywhere else. */
+  sceneRuntimes: number[];
   sceneCharMap: string[][];
   insertElement: (type: string) => void;
   /** Today's words, streak, sprint and badges (components/editor/WritingLoop). */
   writingPanel: React.ReactNode;
-  wordCount: number;
-  pageEst: number;
-  dialogueRatio: number;
   typewriterMode: boolean;
   setTypewriterMode: (v: boolean) => void;
   nightModePreview: boolean;
   setNightModePreview: (v: boolean) => void;
-  chars: string[];
   charStats: CharacterStats[];
   /** Rename a character everywhere: its cues in the text and its row in the production. Resolves to a sentence when it cannot. */
   onRenameCharacter?: (from: string, to: string) => Promise<string | null>;
@@ -133,10 +132,10 @@ function SectionHeader({
 
 export function EditorRightPanels({
   rightPanel, setRightPanel, activeView, currentSceneIdx, scenesList,
-  getSceneType, sceneTypeColor, sceneWordCounts, sceneCharMap, insertElement,
-  writingPanel, wordCount,
-  pageEst, dialogueRatio, typewriterMode, setTypewriterMode, nightModePreview,
-  setNightModePreview, chars, charStats, handleLockRevision, revisions, onViewRevision, onCompare,
+  getSceneType, sceneTypeColor, sceneWordCounts, sceneRuntimes, sceneCharMap, insertElement,
+  writingPanel,
+  typewriterMode, setTypewriterMode, nightModePreview,
+  setNightModePreview, charStats, handleLockRevision, revisions, onViewRevision, onCompare,
   setContent, toast, showSceneNumbers, setShowSceneNumbers, showWatermark,
   setShowWatermark, lintIssues, stash, textareaRef, currentScript,
   referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, readingPanel, analyticsPanel, showBreakdown = true, currentStory = null, onRenameCharacter, onRenamePlace, loadPlaceNames,
@@ -144,7 +143,6 @@ export function EditorRightPanels({
   const TYPE_COLORS = { character: CHARACTER_COLOR };
 
   const [analyticsOpen, setAnalyticsOpen] = useState(true);
-  const [breakdownOpen, setBreakdownOpen] = useState(true);
   const [charsOpen, setCharsOpen] = useState(false);
   const [knownPlaces, setKnownPlaces] = useState<string[]>([]);
   const [placeRename, setPlaceRename] = useState<{ value: string; error: string | null; busy: boolean } | null>(null);
@@ -195,8 +193,7 @@ export function EditorRightPanels({
                       const color = sceneTypeColor(scene);
                       const wc = sceneWordCounts[currentSceneIdx] || 0;
                       const chars = sceneCharMap[currentSceneIdx] || [];
-                      const estSecs = Math.max(1, Math.round(wc / 185 * 60));
-                      const estTime = estSecs >= 60 ? `${Math.floor(estSecs/60)}m ${estSecs%60}s` : `${estSecs}s`;
+                      const estTime = formatRuntime(sceneRuntimes[currentSceneIdx] ?? 0);
                       const typeTag = `${isInt?'INT':isExt?'EXT':'?'} · ${isDay?'DAY':isNight?'NIGHT':'?'}`;
                       return (
                         <div style={{
@@ -307,22 +304,6 @@ export function EditorRightPanels({
                         {analyticsOpen && analyticsPanel}
                       </div>
                     )}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <SectionHeader icon={ClipboardList} label="Script stats" open={breakdownOpen} onToggle={() => setBreakdownOpen(o => !o)} />
-                      {breakdownOpen && (
-                        <>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, padding: '0 4px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--fg-muted)' }}><span>Scenes</span><span style={{ color: 'var(--fg-strong)', fontFamily: 'var(--mono)' }}>{scenesList.length}</span></div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--fg-muted)' }}><span>Characters</span><span style={{ color: 'var(--fg-strong)', fontFamily: 'var(--mono)' }}>{chars.length}</span></div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--fg-muted)' }}><span>Est. Runtime</span><span style={{ color: 'var(--fg-strong)', fontFamily: 'var(--mono)' }}>~{Math.ceil(pageEst * 0.8)} min</span></div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--fg-muted)' }}><span>Pages</span><span style={{ color: 'var(--fg-strong)', fontFamily: 'var(--mono)' }}>{pageEst}</span></div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--fg-muted)' }}><span>Words</span><span style={{ color: 'var(--fg-strong)', fontFamily: 'var(--mono)' }}>{wordCount.toLocaleString()}</span></div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--fg-muted)' }}><span>Dialogue/Action</span><span style={{ color: 'var(--fg-strong)', fontFamily: 'var(--mono)' }}>{dialogueRatio}% / {100 - dialogueRatio}%</span></div>
-                          </div>
-                        </>
-                      )}
-                    </div>
-
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       <SectionHeader icon={BarChart3} label="Character Report" count={charStats.length || null} color={CHARACTER_COLOR} open={charsOpen} onToggle={() => setCharsOpen(o => !o)} />
                       {charsOpen && (
