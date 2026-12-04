@@ -24,10 +24,10 @@ import { usePhoneLayout } from '@/lib/os/usePhone';
 
 // The Library is its own tab: loaded when it is opened, so the page's first load stays light.
 const SceneTimeline = dynamic(() => import('@/components/audio/SceneTimeline').then((m) => m.SceneTimeline), {
-  loading: () => <div className="animate-pulse h-24 w-full rounded-xl bg-[var(--sunken)]" />,
+  loading: () => <div className="animate-pulse h-24 w-full rounded-xl" style={{ background: 'var(--surface)' }} />,
 });
 const SoundLibrary = dynamic(() => import('@/components/audio/SoundLibrary').then((m) => m.SoundLibrary), {
-  loading: () => <div className="animate-pulse h-16 w-full rounded-xl bg-[var(--sunken)]" />,
+  loading: () => <div className="animate-pulse h-16 w-full rounded-xl" style={{ background: 'var(--surface)' }} />,
 });
 
 export default function SoundtrackPage() {
@@ -237,7 +237,9 @@ function SoundtrackContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {searchResults.map((item: any) => (
                   <SpotifyPreview key={item.id} kind={item.type === 'playlist' ? 'playlist' : item.type === 'album' ? 'album' : 'track'} id={item.id} label={item.name}>{(previewButton, previewFrame) => (
-                  <div className="p-3 md:p-4 rounded-xl border border-[rgba(var(--ink-rgb),0.06)] bg-[var(--sunken)] group hover:bg-[rgba(var(--ink-rgb),0.05)] transition-colors">
+                  <div className="p-3 md:p-4 rounded-xl border border-[rgba(var(--ink-rgb),0.06)] group transition-colors" style={{ background: 'var(--surface)' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.05)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--surface)'; }}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4 overflow-hidden">
                       {(item.album?.images?.[2]?.url || item.images?.[0]?.url) ? (
