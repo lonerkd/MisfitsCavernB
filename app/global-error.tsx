@@ -6,10 +6,17 @@
 // sent to the suite's log (Admin › Errors).
 
 import { useEffect } from 'react';
+import { maybeReloadForChunkError } from '@/lib/errors/chunkReload';
 import { reportError } from '@/lib/errors/report';
 
 export default function GlobalError({ error }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => { void reportError('render', error, error?.digest); }, [error]);
+  useEffect(() => {
+    // Even here, a stale-build chunk failure heals with one guarded
+    // automatic reload (lib/errors/chunkReload) instead of stranding
+    // the visit on this page.
+    maybeReloadForChunkError(error);
+    void reportError('render', error, error?.digest);
+  }, [error]);
 
   return (
     <html lang="en">
