@@ -33,7 +33,10 @@
 
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
-import { brainControls, projectNeeds, useBrainMemory, type BrainControl, type BrainViewer } from '@/lib/brain';
+import { brainControls, breakdownSuggestions, ISLAND_BRAIN_LIMIT, projectNeeds, stripboardSuggestion, suggestionControls, useBrainMemory, type BrainControl, type BrainSuggestion, type BrainViewer } from '@/lib/brain';
+import { useBreakdown, useBreakdownMemory } from '@/lib/breakdown';
+import { suggestForProject } from '@/lib/breakdown/disperse';
+import { proposeBoard } from '@/lib/studio/stripboard-proposal';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { fetchBrainInput, type BrainAssembly } from '@/lib/brain/assemble';
 import { useCurrentUser } from '@/lib/os/hooks';
@@ -47,7 +50,7 @@ export function BrainIslandControls({ shownTabs, onControls }: {
   shownTabs: ReadonlySet<StudioTab>;
   onControls: (controls: BrainControl[]) => void;
 }) {
-  const { project, userId, isOwner } = useStudio();
+  const { project, userId, isOwner, scenes, sceneLines, castOf, doubtfulSceneOrdinals } = useStudio();
   const { caps } = useMyCapabilities(project.id);
   const mode = useViewAs(project.id);
   const me = useCurrentUser().user;
@@ -83,9 +86,46 @@ export function BrainIslandControls({ shownTabs, onControls }: {
   }, [project.id, userId, isOwner, mode, role]);
 
   const { state: guidance } = useGuidance(project.id, project.settings?.guidanceOff === true);
+
+  // The suggestion lane (D-2): what the script offers, computed from the
+  // same data the surfaces themselves use — the breakdown's dispersal
+  // over the Studio's scene lines, and the stripboard proposal over the
+  // assembly's rows while no board has started. Offers, not blockers:
+  // they fill only the deck slots the needs leave free.
+  const bd = useBreakdown(project.id);
+  const bdMemory = useBreakdownMemory(project.id);
+  const lane = useMemo(() => {
+    const out: BrainSuggestion[] = [];
+    if (assembly && !assembly.strip.started) {
+      const offer = stripboardSuggestion(proposeBoard(assembly.strip.scenes));
+      if (offer) out.push(offer);
+    }
+    if (bd.status === 'ready' && scenes.status === 'ready') {
+      const dispersalScenes = scenes.rows.map((row) => {
+        const lines = sceneLines.get(row.id) ?? [];
+        return {
+          id: row.id,
+          actionText: lines.filter((l) => l.type === 'action').map((l) => l.text).join('\n'),
+          characters: castOf(row),
+          confidence: row.ordinal != null && doubtfulSceneOrdinals.has(row.ordinal) ? 40 : undefined,
+        };
+      });
+      out.push(...breakdownSuggestions(suggestForProject({
+        scenes: dispersalScenes,
+        elements: bd.elements.rows,
+        categories: bd.categories.rows,
+        tags: bd.tags.rows,
+        dismissed: bd.dismissed,
+        memory: bdMemory,
+      })));
+    }
+    return out;
+  }, [assembly, bd, scenes, sceneLines, castOf, doubtfulSceneOrdinals, bdMemory]);
+
   const controls = useMemo(
-    () => (assembly
-      ? brainControls(projectNeeds(assembly.scenes, assembly.input).needs, viewer, {
+    () => {
+      if (!assembly) return [];
+      const needs = brainControls(projectNeeds(assembly.scenes, assembly.input).needs, viewer, {
         dismissed: memory.dismissed,
         guidance,
         // Only what Studio can open: a Studio place on a shown tab. Any
@@ -98,11 +138,21 @@ export function BrainIslandControls({ shownTabs, onControls }: {
       }).map((c) => ({
         ...c,
         dismiss: () => {
-          dismissNeed(c.need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error'));
+          dismissNeed(c.need!.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error'));
         },
-      }))
-      : []),
-    [assembly, viewer, shownTabs, memory.dismissed, dismissNeed, toast, guidance],
+      }));
+      const offers = suggestionControls(lane, {
+        dismissed: memory.dismissed,
+        limit: ISLAND_BRAIN_LIMIT - needs.length,
+      }).map((c) => ({
+        ...c,
+        dismiss: () => {
+          dismissNeed(c.suggestion!.id).catch(() => toast('Could not save that dismissal — the offer will stay for now.', 'error'));
+        },
+      }));
+      return [...needs, ...offers];
+    },
+    [assembly, viewer, shownTabs, memory.dismissed, dismissNeed, toast, guidance, lane],
   );
 
   // Report only when the visible shape changes (the usePillStage idiom).

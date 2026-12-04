@@ -31,6 +31,7 @@ const scenes: ReadinessScene[] = [{ id: 'a', status: 'planned', shoot_day: 1 }];
 
 const assembly = (cast: Set<string>): BrainAssembly => ({
   scenes,
+  strip: { scenes: [], started: true },
   input: {
     cast,
     castOf: () => ['MAYA'],
@@ -68,6 +69,7 @@ describe('ProjectBrainLine — the brain on Home, quiet by decision', () => {
     // rendering its link read place.kind of undefined.
     fetchMock.mockResolvedValue({
       scenes: [{ id: 'a', status: 'planned', shoot_day: 1, location: 'Harbor' }],
+      strip: { scenes: [], started: true },
       input: {
         cast: new Set(['MAYA']),
         castOf: () => ['MAYA'],

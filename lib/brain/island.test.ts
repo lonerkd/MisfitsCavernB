@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ProjectNeed } from './needs';
 import type { BrainViewer } from './rank';
-import { brainControls, ISLAND_BRAIN_LIMIT } from './island';
+import { brainControls, ISLAND_BRAIN_LIMIT, suggestionControls } from './island';
 
 const need = (patch: Partial<ProjectNeed> & { id: string }): ProjectNeed => ({
   domain: 'scenes',
@@ -92,5 +92,27 @@ describe('the island’s brain controls (B2)', () => {
     ];
     const controls = brainControls(needs, viewer([]), { where: (n) => n.place.kind === 'studio' && n.place.tab !== 'pitch' });
     expect(ids(controls)).toEqual(['need:shown-b', 'need:shown-c']);
+  });
+
+  describe('suggestionControls (D-2’s lane)', () => {
+    const offer = (id: string, weight: number) => ({
+      id, kind: 'breakdown' as const, label: `Offer ${id}`, weight,
+      place: { kind: 'studio', tab: 'production', view: 'breakdown' } as const,
+    });
+
+    it('ranks by weight, carries the suggestion, and honours the limit', () => {
+      const controls = suggestionControls([offer('a', 1), offer('b', 9), offer('c', 4)], { limit: 2 });
+      expect(controls.map((c) => c.id)).toEqual(['suggestion:b', 'suggestion:c']);
+      expect(controls[0].suggestion?.id).toBe('b');
+      expect(controls[0].need).toBeUndefined();
+      expect(controls[0].label).toBe('Offer b');
+    });
+
+    it('a dismissed offer is filtered out, and no free slot means no controls', () => {
+      const offers = [offer('a', 1), offer('b', 9)];
+      expect(suggestionControls(offers, { dismissed: new Set(['b']), limit: 2 }).map((c) => c.id)).toEqual(['suggestion:a']);
+      expect(suggestionControls(offers, { limit: 0 })).toEqual([]);
+      expect(suggestionControls(offers, {})).toEqual([]);
+    });
   });
 });
