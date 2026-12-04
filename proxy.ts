@@ -76,7 +76,7 @@ export async function proxy(request: NextRequest) {
     // to /auth, matching the no-session outcome, rather than 500ing.
     console.error('Middleware: missing Supabase env vars, redirecting to /auth');
     const redirectUrl = new URL('/auth', request.url);
-    redirectUrl.searchParams.set('redirect', path);
+    redirectUrl.searchParams.set('redirect', path + request.nextUrl.search);
     return NextResponse.redirect(redirectUrl);
   }
 
@@ -105,7 +105,11 @@ export async function proxy(request: NextRequest) {
   if (!user) {
     if (flagNeedsAdmin && !isAdminPath && !isProtectedPath) return flagOff(request, path);
     const redirectUrl = new URL('/auth', request.url);
-    redirectUrl.searchParams.set('redirect', path);
+    // The whole address, query included — the suite's deep links live in the
+    // query (/studio?tab=…&view=…), and the in-app gate (useOSGate) already
+    // saves pathname + search. Saving only the pathname landed people on the
+    // right page's default view instead of where they were actually headed.
+    redirectUrl.searchParams.set('redirect', path + request.nextUrl.search);
     return NextResponse.redirect(redirectUrl);
   }
 

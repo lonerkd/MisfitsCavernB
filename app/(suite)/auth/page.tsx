@@ -17,6 +17,7 @@ import { withTimeout } from '@/lib/supabase/withTimeout';
 import { checkPasswordWeakness, checkHibpBreach } from '@/lib/account/password-strength';
 import { logPasswordBreach } from '@/lib/logging';
 import { RECOVERY_PATH, recoveryErrorMessage } from '@/lib/auth/recovery';
+import { authNextCookie, safeRedirectTarget } from '@/lib/auth/redirect';
 import { supabase } from '@/lib/supabase/client';
 import { Flag } from '@/components/Flag';
 
@@ -61,9 +62,10 @@ export default function AuthPage() {
   }, []);
 
   // ── Where to land after auth ─────────────────────────────────────
-  // middleware.ts sends gated visitors here as /auth?redirect=<path>. Honour it
-  // (same-origin absolute paths only — never a protocol-relative or /auth-loop
-  // target), instead of dumping everyone on /projects.
+  // proxy.ts sends gated visitors here as /auth?redirect=<the whole address,
+  // query included>. Honour it (safeRedirectTarget: same-origin absolute paths
+  // only — never a protocol-relative or /auth-loop target), instead of dumping
+  // everyone on /projects.
   const { status } = useSession();
   const raw = useSearchParam('redirect') || '';
   // /auth?forgot=1 opens straight on the reset form (the expired-link page links here).
@@ -73,7 +75,7 @@ export default function AuthPage() {
   // New accounts land on surfaces that work without projects: /welcome, /community, /hub.
   // Everything else requires at least one project and will bounce.
   // Existing accounts honour the redirect param (e.g. /studio after a gated visit).
-  const redirectTo = raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/auth') ? raw : '/';
+  const redirectTo = safeRedirectTarget(raw);
   const isNewSurface = redirectTo === '/welcome' || redirectTo === '/' || redirectTo === '/community' || redirectTo === '/hub';
 
   // Navigate when the session is actually established in the OS store — not on a
@@ -223,6 +225,8 @@ export default function AuthPage() {
     setNotice('');
   };
 
+  const heading = authHeading(mode);
+
   return (
     <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, position: 'relative' }}>
       <GrainOverlay />
@@ -275,7 +279,7 @@ export default function AuthPage() {
             lineHeight: 1,
             margin: '0 0 10px',
           }}>
-            {authHeading(mode)[0]}<br /><span style={{ color: 'var(--accent)' }}>{authHeading(mode)[1]}</span>
+            {heading[0]}{heading[1] && (<><br /><span style={{ color: 'var(--accent)' }}>{heading[1]}</span></>)}
           </h1>
           <p style={{ fontFamily: 'var(--serif)', fontSize: '0.95rem', fontStyle: 'italic', color: 'var(--fg-muted)', margin: 0 }}>
             {mode === 'signin' ? 'Good to see you again, misfit.' : mode === 'signup' ? 'Join the cavern.' : 'Forgot it? It happens.'}
@@ -453,6 +457,11 @@ export default function AuthPage() {
             type="button"
             onClick={async () => {
 
+              // The destination rides across the provider hop in a cookie the
+              // callback recalls — the redirect address itself stays the bare
+              // /auth/callback that has always worked, so a gated visit's
+              // target is no longer dropped at the provider.
+              if (redirectTo !== '/') document.cookie = authNextCookie(redirectTo);
               const { error } = await supabase.auth.signInWithOAuth({
                 provider: 'discord',
                 options: { redirectTo: `${window.location.origin}/auth/callback` }
