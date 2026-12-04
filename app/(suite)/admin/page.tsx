@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { getPlatformStats } from '@/lib/supabase/stats';
+import { getAdminQueues } from '@/lib/supabase/admin-queues';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { ProtectedPage } from '@/lib/os';
 import { useCurrentUser } from '@/lib/os';
@@ -12,6 +13,7 @@ import Link from 'next/link';
 export default function AdminDashboard() {
   const { isAdmin } = useCurrentUser();
   const { data, loading, error } = useLoad('stats', getPlatformStats);
+  const queues = useLoad('admin-queues', getAdminQueues);
   useEffect(() => { if (error) console.error('Failed to load stats:', error); }, [error]);
   const stats = {
     totalUsers: data?.users ?? 0,
@@ -199,6 +201,51 @@ export default function AdminDashboard() {
             </Link>
           </div>
 
+          <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', margin: '0 0 16px' }}>
+            WAITING ON YOU
+          </h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 40 }}>
+            {[
+              { label: 'Open reports', value: queues.data?.openReports ?? null, href: '/admin/reports', sub: queues.data?.oldestReportDays ? `oldest waiting ${queues.data.oldestReportDays}d` : 'flagged content to settle' },
+              { label: 'Support needs an answer', value: queues.data?.supportWaiting ?? null, href: '/admin/support', sub: 'member cases, oldest first' },
+              { label: 'Errors, last 24 hours', value: queues.data?.errors24h ?? null, href: '/admin/errors', sub: 'crashes the app reported' },
+              { label: 'Hub drafts', value: queues.data?.hubDrafts ?? null, href: '/admin/hub', sub: "What's new, not yet live" },
+              { label: 'New sign-ups, 7 days', value: queues.data?.signups7d ?? null, href: '/admin/users', sub: 'accounts just created' },
+            ].map(card => (
+              <Link
+                key={card.label}
+                href={card.href}
+                style={{
+                  padding: 20,
+                  background: 'rgba(var(--ink-rgb), 0.02)',
+                  border: '1px solid rgba(var(--ink-rgb), 0.1)',
+                  borderRadius: 8,
+                  textDecoration: 'none',
+                  color: 'var(--fg)',
+                  display: 'block',
+                }}
+              >
+                <div
+                  aria-busy={queues.loading}
+                  style={{ fontSize: '1.8rem', fontFamily: 'var(--display)', fontWeight: 700, color: card.value ? 'var(--accent)' : 'var(--fg)', minHeight: '2.2rem' }}
+                >
+                  {queues.loading
+                    ? <div className="skeleton" aria-hidden="true" style={{ height: '1.8rem', width: 56, borderRadius: 4 }} />
+                    : card.value ?? '—'}
+                </div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginTop: 8 }}>
+                  {card.label}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--fg-muted)', marginTop: 4 }}>
+                  {card.sub}
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', margin: '0 0 16px' }}>
+            PLATFORM TOTALS
+          </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 24, marginBottom: 40 }}>
             {[
               { label: 'Total Users', value: stats.totalUsers, icon: Users },
