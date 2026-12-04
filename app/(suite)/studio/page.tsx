@@ -167,7 +167,11 @@ export default function StudioPage() {
             ...brain.map((c, i) => ({ id: c.id, label: c.label, ...(i === 0 ? { slot: 'jump' as const } : {}), onClick: () => { navigate(c.place); } })),
             { id: 'note', slot: 'note' as const, label: 'Add a note', onClick: () => { setTab('overview'); requestNoteFocus(); } },
             { id: 'next-tab', slot: 'view', label: 'Next tab →', onClick: () => setTab(tabs[(tabs.findIndex((t) => t.id === tab) + 1) % tabs.length].id) },
-            ...(tab !== 'share' ? [{ id: 'open-share', slot: 'share' as const, label: 'Share tab', onClick: () => setTab('share') }] : []),
+            // No standing Share action (owner, Dec 3 2026: "idk why share tab is in the island so
+            // prominently"). The deck is a contextual expansion, not a preset few: the share key
+            // belongs to whatever context holds something shareable and claims it — a permanent
+            // Share pill on every tab was furniture, not context. The Share tab itself is one
+            // click away in the tab bar above.
           ],
         }
       : null,
