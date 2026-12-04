@@ -364,7 +364,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
   );
 }
 
-function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
+export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
   progress: ProjectProgress;
   phaseIndex: number;
   projectId: string;
@@ -377,7 +377,7 @@ function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
   return (
     <ul className={p.list}>
       {phase.milestones.map((m) => (
-        <li key={m.id} className={`${p.milestone} ${m.done ? p.milestoneDone : ''}`}>
+        <li key={m.id} className={`${p.milestone} ${m.done ? p.milestoneDone : ''} ${m.id === next ? p.milestoneNow : ''}`}>
           <span className={`${p.check} ${m.done ? p.checkDone : ''}`} aria-hidden><Check size={11} strokeWidth={3} /></span>
           <div style={{ minWidth: 0 }}>
             <div className={p.mLabel}>
