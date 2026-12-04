@@ -49,6 +49,13 @@ describe('proxy redirects', () => {
     expect(target(await go('/studio'))).toBe('/auth?redirect=%2Fstudio');
   });
 
+  it('keeps the deep link’s query in the sign-in redirect, like the in-app gate does', async () => {
+    state.user = null;
+    expect(target(await go('/studio?tab=production&view=cast')))
+      .toBe('/auth?redirect=%2Fstudio%3Ftab%3Dproduction%26view%3Dcast');
+    expect(target(await go('/projects/abc?from=share'))).toBe('/auth?redirect=%2Fprojects%2Fabc%3Ffrom%3Dshare');
+  });
+
   it('sends a member who opens an admin screen straight home, and lets an admin in', async () => {
     expect(target(await go('/admin/users'))).toBe('/');
     state.admin = true;
