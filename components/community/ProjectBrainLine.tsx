@@ -14,6 +14,9 @@ import { fetchBrainInput } from '@/lib/brain/assemble';
 import { useBrainMemory } from '@/lib/brain/memory';
 import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend } from '@/lib/brain/rank';
+import { useGuidance } from '@/lib/guides/useGuidance';
+import { getProjectRow } from '@/lib/supabase/project-hub';
+import type { ProjectSettings } from '@/lib/types/settings';
 import { useCurrentUser } from '@/lib/os/hooks';
 import { placeHref } from '@/lib/os/progress';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
@@ -23,9 +26,14 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
   const me = useCurrentUser().user;
   const memory = useBrainMemory(projectId, me?.id ?? null);
   const [read, setRead] = useState<ProjectNeeds | null>(null);
+  const [projectOff, setProjectOff] = useState(false);
+  const { state: guidance } = useGuidance(projectId, projectOff);
 
   useEffect(() => {
     let alive = true;
+    getProjectRow(projectId)
+      .then((row) => { if (alive) setProjectOff((row?.settings as ProjectSettings | null)?.guidanceOff === true); })
+      .catch(() => { /* the project's switch unread is the default: on */ });
     fetchBrainInput(projectId, {
       viewer: { userId: me?.id ?? null, isOwner, role: me?.role ?? null },
     })
@@ -38,7 +46,7 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
 
   if (!read || caps.loading) return null;
   // My memory rides on the ranking: a need I dismissed never becomes the line.
-  const rec = recommend(read.needs, { capabilities: caps.caps, isOwner }, { dismissed: memory.dismissed });
+  const rec = recommend(read.needs, { capabilities: caps.caps, isOwner }, { dismissed: memory.dismissed, guidance });
   if (rec.quiet) return null;
   const top = rec.items[0];
 
