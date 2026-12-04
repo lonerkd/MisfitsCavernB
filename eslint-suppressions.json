@@ -152,7 +152,7 @@
       "count": 5
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 1
     },
     "no-restricted-syntax": {
       "count": 1
@@ -304,11 +304,6 @@
       "count": 1
     },
     "prefer-const": {
-      "count": 1
-    }
-  },
-  "components/editor/useEditUndo.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
