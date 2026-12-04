@@ -94,7 +94,7 @@ export function SoundDeck({ projectId = null }: { projectId?: string | null }) {
   // Nothing loaded: the slim strip. No scrubber, no dead transport — one line and the gear.
   if (!track) {
     return (
-      <section aria-label="Now playing" className={`${phone ? 'mb-4 px-3 py-2' : 'mb-6 px-4 py-2'} rounded-2xl border border-[rgba(var(--ink-rgb),0.08)] bg-[var(--sunken)]`} data-compact={phone ? (landscape ? 'landscape' : 'portrait') : undefined}>
+      <section aria-label="Now playing" className={`${phone ? 'mb-4 px-3 py-2' : 'mb-6 px-4 py-2'} rounded-2xl border border-[rgba(var(--ink-rgb),0.08)]`} style={{ background: 'var(--surface)' }} data-compact={phone ? (landscape ? 'landscape' : 'portrait') : undefined}>
         <div className="flex items-center gap-3">
           {lastPlayed?.art
             ? <Image src={lastPlayed.art} alt="" width={36} height={36} className="w-9 h-9 rounded-md object-cover shrink-0" />
@@ -119,7 +119,7 @@ export function SoundDeck({ projectId = null }: { projectId?: string | null }) {
   }
 
   return (
-    <section aria-label="Now playing" className={`${phone ? 'mb-4 p-3' : 'mb-8 p-4 md:p-5'} rounded-2xl border border-[rgba(var(--ink-rgb),0.08)] bg-[var(--sunken)]`} data-compact={phone ? (landscape ? 'landscape' : 'portrait') : undefined}>
+    <section aria-label="Now playing" className={`${phone ? 'mb-4 p-3' : 'mb-8 p-4 md:p-5'} rounded-2xl border border-[rgba(var(--ink-rgb),0.08)]`} style={{ background: 'var(--surface)' }} data-compact={phone ? (landscape ? 'landscape' : 'portrait') : undefined}>
       <div className={`flex flex-wrap items-center ${phone ? 'gap-3' : 'gap-4'}`}>
         {art ? <Image src={art} alt="" width={88} height={88} className={`${phone ? 'w-16 h-16' : 'w-[88px] h-[88px]'} rounded-lg object-cover shrink-0`} />
           : <div className={`${phone ? 'w-16 h-16' : 'w-[88px] h-[88px]'} rounded-lg bg-[rgba(var(--ink-rgb),0.05)] flex items-center justify-center shrink-0`}><Disc size={26} className="opacity-40" /></div>}
