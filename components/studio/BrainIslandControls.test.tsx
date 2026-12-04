@@ -58,8 +58,16 @@ vi.mock('@/lib/os/hooks', () => ({
 }));
 
 import { BrainIslandControls } from './BrainIslandControls';
+import type { BriefQuestion } from '@/lib/brief/core';
 
 const ALL_TABS = new Set<StudioTab>(['overview', 'library', 'scenes', 'production', 'post', 'promos', 'pitch', 'share']);
+
+/** One unanswered brief question in the given phase — an open brief need, whose fix place is the hub. */
+const question = (phase: BriefQuestion['phase'], key: string, label: string): BriefQuestion => ({
+  key, phase, label, hint: '', kind: 'one',
+  options: [{ id: 'a', label: 'A' }], unit: null, min_value: null, max_value: null,
+  ask_when: {}, position: 1,
+});
 
 const scene = { id: 's1', status: null, shoot_day: 1, location: null, location_id: null };
 
@@ -161,5 +169,34 @@ describe('the island’s brain controls, wired through the shared assembly', () 
     render(<BrainIslandControls shownTabs={new Set<StudioTab>(['overview', 'scenes'])} onControls={onControls} />);
     const controls = await reported(onControls);
     expect(controls.map((c) => c.id)).not.toContain('need:scenes:cast');
+  });
+
+  // The owner's Dec 3 2026 deck: both pills were brief needs, and both were
+  // dead — the brief is answered on the hub, and Studio's navigator can only
+  // switch Studio tabs, so a brief control rendered, took the jump key, and
+  // did nothing. Studio offers only what Studio can open; the brief belongs
+  // to the hub's context (HubIslandControls), where it works.
+  it('a brief-only project offers Studio nothing — the brief is the hub’s context, not Studio’s', async () => {
+    t.loadQuestions.mockResolvedValue([
+      question('development', 'when', "When it's set"),
+      question('pre-production', 'budget-level', 'Budget level'),
+    ]);
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    expect(controls).toEqual([]);
+  });
+
+  it('brief needs never eat Studio’s slots: the Studio need below them still surfaces', async () => {
+    t.loadQuestions.mockResolvedValue([
+      question('development', 'when', "When it's set"),
+      question('pre-production', 'budget-level', 'Budget level'),
+    ]);
+    t.budgetLines = [{ id: 'b1', category: 'Camera', description: 'Camera package', amount: 0 }];
+    t.caps = new Set(['budget.write']);
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    expect(controls.map((c) => c.id)).toEqual(['need:budget:unestimated']);
   });
 });

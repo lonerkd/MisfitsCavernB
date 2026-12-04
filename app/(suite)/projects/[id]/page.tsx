@@ -30,6 +30,7 @@ import { LogoEditor } from '@/components/progress/LogoEditor';
 import { DeptWindow, ScriptPreview, AssetPreview, CrewPreview, TimelinePreview, PortfolioPreview, DistributionPreview } from '@/components/projects/hub/DeptWindow';
 import { useProjectHubData } from '@/components/projects/hub/useProjectHubData';
 import { ProjectCavern } from '@/components/projects/hub/ProjectCavern';
+import { HubIslandControls } from '@/components/projects/hub/HubIslandControls';
 import { useProjectBrain } from '@/components/projects/hub/useProjectBrain';
 import { useGuideView } from '@/components/guides/useGuideView';
 import { HubTopBar } from '@/components/projects/hub/HubTopBar';
@@ -206,6 +207,12 @@ export default function ProjectHubPage() {
             <ProjectCavern projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color} />
           </motion.div>
         )}
+
+        {/* The brain's next-ups on the island (Dec 3 2026): the hub can open
+            every fix place, so the needs the Studio deck must refuse are
+            offered here. Renders nothing; publishes only while the brain
+            has something for this viewer. */}
+        <HubIslandControls projectId={id} title={project.title} accent={project.color} next={brain.next} />
 
         {/*
           Grid layout — control room:

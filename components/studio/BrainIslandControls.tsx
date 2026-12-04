@@ -12,6 +12,17 @@
 // same beat the hub's brain runs on. Quiet when the brain is quiet:
 // when nothing is actionable for this viewer it reports an empty list
 // and the island keeps its static controls.
+//
+// Contextual, not preset: Studio offers only the needs Studio itself
+// can open — a fix place on one of its shown tabs. A need whose fix
+// lives elsewhere (the brief is answered on the hub, a guide step may
+// live in the editor) is NOT offered here: the page's navigator can
+// only switch Studio tabs, so such a control rendered, took the jump
+// key, and did nothing (owner, Dec 3 2026 — both pills on his deck
+// were brief needs, and both were dead). Those needs are offered on
+// the hub instead (HubIslandControls), the one surface that can open
+// every fix place. The gate runs before the deck's limit, so a need
+// Studio cannot open never eats one of its two slots.
 
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { brainControls, projectNeeds, type BrainControl, type BrainViewer } from '@/lib/brain';
@@ -62,9 +73,12 @@ export function BrainIslandControls({ shownTabs, onControls }: {
   const controls = useMemo(
     () => (assembly
       ? brainControls(projectNeeds(assembly.scenes, assembly.input).needs, viewer, {
+        // Only what Studio can open: a Studio place on a shown tab. Any
+        // other place (the hub's brief, the editor) is another surface's
+        // context — offered there, never rendered dead here.
         where: (need) => {
           const place = need.place;
-          return place.kind !== 'studio' || shownTabs.has(place.tab);
+          return place.kind === 'studio' && shownTabs.has(place.tab);
         },
       })
       : []),
