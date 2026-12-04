@@ -15,7 +15,7 @@
 }
 
 .head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
-.eyebrow { font-family: var(--mono); font-size: max(9px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
+.eyebrow { font-family: var(--mono); font-size: max(11px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 .title { font-family: var(--display); font-size: clamp(1.15rem, 2vw, 1.4rem); letter-spacing: -0.02em; line-height: 1.15; color: var(--fg); margin: 4px 0 0; font-weight: 400; }
 .summary { font-family: var(--mono); font-size: 12px; color: var(--fg-muted); margin: 5px 0 0; line-height: 1.45; }
 .count { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
@@ -50,7 +50,7 @@
 /* ── The brief ────────────────────────────── */
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
 .tab {
-  font-family: var(--mono); font-size: max(9px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); padding: 5px 10px;
+  font-family: var(--mono); font-size: max(11px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); padding: 5px 10px;
   border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--fg-muted); cursor: pointer;
 }
 .tab[aria-selected='true'] { color: var(--fg); border-color: var(--pa-line); background: var(--pa-dim); }
