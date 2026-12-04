@@ -20,3 +20,5 @@ Known limits carried forward, stated plainly:
 - Crew days in the labour plan: non-cast crew are priced on every shoot day on the board — there is no per-crew call data yet; noted in code as the honest first-slice assumption.
 
 Verification: full local suite, typecheck, full lint and production build on the pooled tree (numbers in the PR body); `eslint-suppressions.json` unchanged vs main.
+
+Gate note: this pool exceeds the reviewable-size limit (1,681 added lines), so PR #907 carries the gate's "Large change:" declaration in its body — the five slices were verified separately, then as one tree.
