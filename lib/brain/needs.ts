@@ -108,7 +108,7 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     const names = Array.from(places).filter(Boolean).sort();
     needs.push({
       id: 'scenes:location', domain: 'scenes', label: 'Location',
-      detail: `${list(names)} — ${scenesWord(locationBlocked.length)} blocked`,
+      detail: `Lock down ${list(names)} — ${scenesWord(locationBlocked.length)} blocked`,
       capability: null, unblocks: locationBlocked.length, count: names.length, place: SCENE_PLACE.location,
     });
   }
@@ -158,7 +158,7 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
   if (shotsBlocked.length) {
     needs.push({
       id: 'scenes:shots', domain: 'scenes', label: 'Shots',
-      detail: `No shots planned for ${scenesWord(shotsBlocked.length)}`,
+      detail: `Plan shots for ${scenesWord(shotsBlocked.length)}`,
       capability: null, unblocks: shotsBlocked.length, count: shotsBlocked.length, place: SCENE_PLACE.shots,
     });
   }
@@ -170,14 +170,14 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     if (undatedDays.length) {
       needs.push({
         id: 'scenes:date-days', domain: 'scenes', label: 'Date',
-        detail: `Day${undatedDays.length === 1 ? '' : 's'} ${undatedDays.slice(0, 5).join(', ')}${undatedDays.length > 5 ? '…' : ''} ha${undatedDays.length === 1 ? 's' : 've'} no date`,
+        detail: `Date day${undatedDays.length === 1 ? '' : 's'} ${undatedDays.slice(0, 5).join(', ')}${undatedDays.length > 5 ? '…' : ''}`,
         capability: null, unblocks: dateBlocked.length - unscheduled, count: undatedDays.length, place: SCENE_PLACE.date,
       });
     }
     if (unscheduled) {
       needs.push({
         id: 'scenes:date-unscheduled', domain: 'scenes', label: 'Date',
-        detail: `${scenesWord(unscheduled)} not scheduled`,
+        detail: `Schedule ${scenesWord(unscheduled)}`,
         capability: null, unblocks: unscheduled, count: unscheduled, place: SCENE_PLACE.date,
       });
     }
