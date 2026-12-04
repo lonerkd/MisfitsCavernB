@@ -29,7 +29,6 @@ function RoomChamber({ room, projectId }: { room: CavernRoom; projectId: string 
   return (
     <Link
       href={placeHref(target, projectId)}
-      aria-label={`${room.label}: ${STATE_WORD[room.state]}${room.top ? ` — ${room.top.detail}` : ''}`}
       style={{
         display: 'flex', flexDirection: 'column', gap: 6, minHeight: 96,
         padding: '14px 16px', borderRadius: 14, textDecoration: 'none', color: 'inherit',

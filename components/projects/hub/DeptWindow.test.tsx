@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { TimelinePreview } from './DeptWindow';
+import { DeptWindow, TimelinePreview } from './DeptWindow';
 import type { MilestoneRow } from '@/lib/supabase/project-hub';
 
 afterEach(() => { cleanup(); });
@@ -29,6 +29,24 @@ describe('TimelinePreview — the Schedule window', () => {
   it('a timeline with no end date says so, without inventing a countdown', () => {
     render(<TimelinePreview deadline="" milestones={[item]} />);
     expect(screen.getByText('No end date set')).toBeTruthy();
+  });
+});
+
+describe('DeptWindow — the whole window is the button', () => {
+  it('one link covers the card; the footer Open pill is only the cue', () => {
+    render(
+      <DeptWindow title="Screenplay" tag="Script" color="#e8431a" href="/studio?tab=script"
+        stats={[{ label: 'Pages', value: 0 }]} preview={<div>preview body</div>} />,
+    );
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(1);
+    const link = screen.getByRole('link', { name: 'Open Screenplay' });
+    expect(link.getAttribute('href')).toBe('/studio?tab=script');
+    // Stretched over the whole card, above the (non-interactive) preview.
+    // (jsdom keeps `inset` as the shorthand rather than expanding longhands.)
+    expect(link.style.position).toBe('absolute');
+    expect(link.style.zIndex).toBe('1');
+    expect(link.style.inset).toBe('0px');
   });
 });
 
