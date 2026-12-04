@@ -87,6 +87,19 @@ describe('islandRoute', () => {
   it('falls back to the route’s own name', () => {
     expect(islandRoute('/some-new-page').title).toBe('some new page');
   });
+
+  // The Jobs board is where the owner goes to hire, and Crew is the place the
+  // hiring flow points at: the route table has to carry a person from either
+  // one to the other, by a real href the router serves — this pairing is the
+  // path that was reported dead from Jobs.
+  it('pairs Jobs and Crew: each offers the other by a routed href', () => {
+    expect(islandRoute('/jobs', false).links).toContainEqual({ id: 'go-crew', label: 'Crew', href: '/crew' });
+    expect(islandRoute('/jobs/abc', false).links.map((l) => l.href)).toEqual(['/jobs', '/crew']);
+    const crew = islandRoute('/crew', false);
+    expect(crew.title).toBe('Crew');
+    expect(crew.links).toContainEqual({ id: 'go-jobs', label: 'Jobs board', href: '/jobs' });
+    expect(islandRoute('/crew/abc', false).title).toBe('Crew member');
+  });
 });
 
 describe('island size', () => {
