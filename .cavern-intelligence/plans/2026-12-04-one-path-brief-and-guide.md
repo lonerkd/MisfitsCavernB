@@ -18,11 +18,21 @@ Owner, 2026-12-04: the Brief and the Guide should be unified, and the logic behi
 
 **Production gets day logic.** Read the issued call sheet, the day's wrap state, media added on the day (backup), hours logged; the path's current step on a shoot day is the day's.
 
+## How it should feel (owner, 2026-12-04: "manual stuff needs to be achieved during the process of building a project, not a screen of questions, like a Duolingo that builds with you")
+
+The path is not a form and not a checklist you tick afterwards. It is **one small thing at a time, done where the work is**, with the project growing as each one lands:
+
+- **One step on screen: the Next card.** The hub, the island and the editor show the one current step with one action. Finishing it (or answering it) moves the card to the next; a session is three to five of these, then a stop with the progress shown, not a wall.
+- **Questions arrive when they matter, one at a time.** The Brief's twenty questions stop being a screen. Each is asked at the moment its answer changes something you can see: the first night exterior in the script asks "will you shoot nights?" and the answer adds the roles and breakdown categories right then; a logline saved asks genre and tone; a cast list asks who is on camera. The rules that exist (`ask_when`, `implies`, `detect`) gain event triggers (`ask_after`: a script saved, a scene added, a role cast), and an answer is one tap, applied immediately, undoable.
+- **A manual step is done by doing it in the tool.** "Hold a table read" opens the read and finishing it completes the step (slice 1 reads the data); a step with no data to read is an inline "I did this" on the Next card, not a trip to a panel. Learning steps are a card you read in place.
+- **Feedback is immediate and small.** The progress ring moves, the project visibly fills in (roles appear, the breakdown gains categories, the cavern's rooms turn), the streak and earned badges that already exist (`lib/writing`, the Earned row) mark it. Never guilt, as in the notification plan.
+- **The panels become a map.** Phase, Brief and Guide collapse to one Path map you can open to see everything and jump anywhere; the default view is the Next card.
+
 ## Slices, in order
 
 1. **Steps that prove themselves.** Extend `phase_signals` with the facts the manual steps need (script pages, brief answered, table read ran, pitch deck exists, version approved, consents signed, media on set, permits cleared) and give each a data rule in `steps.ts`. A migration, solo; engine tests per rule; `phase_signals` is the one place a signal is computed.
 2. **Project-level ticks.** `guide_progress` for steps with no data, shared across the project.
-3. **One panel.** Merge the Brief and Guide panels into the Path with the Brief as its setup drawer; the brain's Next up reads the path.
+3. **The Next card and questions in context.** One step at a time on the hub, island and editor; the Brief's questions move out of the panel into event-triggered, one-tap cards (`ask_after`); the Brief and Guide panels become one Path map; the brain's Next up reads the path.
 4. **Production day.** The shoot-day path from the call sheet, wrap and hours.
 5. **Support.** Each step's help (why, how, what to watch) stays at the depth the person chose; add the hint's place link and a short "why this now" from the dependency it unblocks.
 
