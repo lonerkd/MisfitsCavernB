@@ -306,7 +306,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
   const [dragOver, setDragOver] = useState(false);
 
   return (
-    <div className="mc-board-col" style={{ minWidth: 260, flex: '0 0 260px' }}>
+    <div className="mc-board-col" data-empty={projects.length === 0 || undefined} style={{ minWidth: 260, flex: '0 0 260px' }}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: 8,
         marginBottom: 14, padding: '0 2px',
@@ -341,6 +341,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
       </div>
 
       <div
+        className="mc-board-drop"
         onDragOver={e => { e.preventDefault(); if (!dragOver) setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={e => {
@@ -578,7 +579,7 @@ export default function ProjectsPage() {
         paddingRight: 24,
         overflowX: 'auto',
         minHeight: '100vh',
-      }} className="mc-board">
+      }} className="mc-board" data-has-shown={shown.length > 0 || undefined}>
         {!loaded ? (
           <div style={{ display: 'flex', gap: 18, padding: '4px 2px' }}>
             {[0, 1, 2, 3].map(c => (
