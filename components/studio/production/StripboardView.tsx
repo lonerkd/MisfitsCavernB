@@ -373,6 +373,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                           ref={(el) => { if (el) stripRefs.current.set(sc.id, el); else stripRefs.current.delete(sc.id); }}
                           className={cx(b.strip, dragId === sc.id && b.dragging, status === 'wrapped' && b.wrapped)}
                           style={{ ['--k' as string]: KIND_COLOR[kind], ['--kt' as string]: readable(KIND_COLOR[kind]), minHeight: 44 + Math.min(e, 16) * 2 }}
+                          data-cursor="grab"
                           draggable
                           tabIndex={0}
                           aria-label={`Scene ${sc.scene_number}, ${sc.heading ?? sc.title}, ${pages(e)} pages${costed ? `, costs ${money(costed.total)}` : ''}, ${status}${sc.doubtful ? ', script read doubtful' : ''}`}
