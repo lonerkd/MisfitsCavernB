@@ -137,3 +137,8 @@ export async function patchProjectSettings(projectId: string, patch: Partial<Pro
 export async function setUnlockAllTools(projectId: string, unlockAll: boolean): Promise<void> {
   await patchProjectSettings(projectId, { unlockAllTools: unlockAll });
 }
+
+/** Owner only (RLS): guidance off on this project, for everyone, or back on (WF-1). */
+export async function setProjectGuidanceOff(projectId: string, off: boolean): Promise<void> {
+  await patchProjectSettings(projectId, { guidanceOff: off });
+}

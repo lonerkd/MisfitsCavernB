@@ -20,7 +20,15 @@ import { getProjectModules } from '@/lib/types/settings';
 import { usePillStage } from '@/lib/os/PillContext';
 import { scrollEdges } from '@/lib/studio/scroll-edges';
 import { StudioProvider } from '@/components/studio/StudioContext';
-import { BrainIslandControls } from '@/components/studio/BrainIslandControls';
+import dynamic from 'next/dynamic';
+
+// The brain's island controls load on demand: their read (assembly,
+// memory, guidance) is deck furniture, not first paint — and the Studio
+// page sits at its bundle cap, so the weight rides in its own chunk.
+const BrainIslandControls = dynamic(
+  () => import('@/components/studio/BrainIslandControls').then((m) => m.BrainIslandControls),
+  { ssr: false },
+);
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { visibleStudioTabs } from '@/lib/os/studio-tabs';

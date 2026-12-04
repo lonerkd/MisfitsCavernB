@@ -27,6 +27,8 @@ import type { Place } from '../os/progress';
 import type { ProjectNeed } from './needs';
 
 /** Who is looking: their resolved capabilities on this project, and whether it is theirs. */
+import { guidancePushes, type GuidanceState } from '../guides/guidance';
+
 export interface BrainViewer {
   capabilities: ReadonlySet<string>;
   isOwner: boolean;
@@ -41,6 +43,13 @@ export interface RecommendOptions {
   at?: Place;
   /** Needs the viewer has dismissed — never nagged twice. */
   dismissed?: ReadonlySet<string>;
+  /**
+   * The viewer's guidance state on this project (WF-1). While guidance
+   * may not push at them — off, or muted on this project — the brief and
+   * guide needs stay out of the push surfaces; every other domain is
+   * untouched, and the panels themselves are doors, not pushes.
+   */
+  guidance?: GuidanceState | null;
   /** Keep only the top this many, after ranking. */
   limit?: number;
 }
@@ -96,8 +105,10 @@ export function recommend(
   viewer: BrainViewer,
   options: RecommendOptions = {},
 ): Recommendations {
-  const { at, dismissed, limit } = options;
+  const { at, dismissed, limit, guidance } = options;
+  const pushes = guidancePushes(guidance);
   const items = rankNeeds(needs).filter((need) => {
+    if (!pushes && (need.domain === 'brief' || need.domain === 'guide')) return false;
     if (dismissed?.has(need.id)) return false;
     if (!canActOn(need, viewer)) return false;
     if (at && !samePlace(need.place, at)) return false;

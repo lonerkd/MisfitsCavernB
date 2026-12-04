@@ -273,6 +273,9 @@ export default function SettingsPage() {
           <Row label="Show every tool" hint="Open every tool in every project at once, instead of each arriving with its phase. You can also open everything in a single project from its phase panel." control={
             <Toggle on={uiPrefs.show_all_tools} onChange={(v) => { void saveUiPrefs({ show_all_tools: v }).catch((e: any) => flash(e?.message || 'Could not save that setting', false)); }} />
           } />
+          <Row label="Guidance" hint="The guided pass: the project's guide, the brief's nudges, and the brain's brief and guide callouts. Off stops all of it, everywhere — the brief and every tool stay put. Per project, you can mute the callouts or, on your own productions, turn guidance off from the guide panel." control={
+            <Toggle on={!uiPrefs.guidance.off} onChange={(v) => { void saveUiPrefs({ guidance: { ...uiPrefs.guidance, off: !v } }).catch((e) => flash(e instanceof Error ? e.message : 'Could not save that setting', false)); }} />
+          } />
           <Row label="Project guides" hint={guideSummary} control={
             <button type="button" style={ghostBtn} aria-label={editingGuide ? 'Close project guides' : 'Edit project guides'} aria-expanded={editingGuide} onClick={() => setEditingGuide((v) => !v)}>{editingGuide ? 'CLOSE' : 'EDIT'}</button>
           } />

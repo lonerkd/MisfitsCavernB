@@ -15,6 +15,7 @@ import { cavernRooms, domainsRead, type CavernRoom } from '@/lib/brain/cavern';
 import { useBrainMemory, type BrainDecision } from '@/lib/brain/memory';
 import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend, type Recommendations } from '@/lib/brain/rank';
+import { useGuidance } from '@/lib/guides/useGuidance';
 import { useCurrentUser } from '@/lib/os';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 
@@ -38,7 +39,7 @@ const QUIET: Recommendations = { items: [], quiet: true };
 
 export function useProjectBrain(
   projectId: string,
-  opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string; viewer?: BrainViewerContext },
+  opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string; viewer?: BrainViewerContext; guidanceOff?: boolean },
 ): ProjectBrain {
   const caps = useMyCapabilities(projectId);
   const { user } = useCurrentUser();
@@ -77,11 +78,12 @@ export function useProjectBrain(
   // The rooms stay the project's truth (a room is marked whoever can fix
   // it); the ranking is the viewer's — and their memory rides on it: a
   // need they dismissed never surfaces for them again.
+  const { state: guidance } = useGuidance(projectId, opts.guidanceOff ?? false);
   const next = useMemo(
     () => (read && !caps.loading
-      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner }, { dismissed: memory.dismissed })
+      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner }, { dismissed: memory.dismissed, guidance })
       : QUIET),
-    [read, caps.loading, caps.caps, opts.isOwner, memory.dismissed],
+    [read, caps.loading, caps.caps, opts.isOwner, memory.dismissed, guidance],
   );
 
   return {

@@ -22,6 +22,8 @@ export interface ProjectSettings {
   modules: EcosystemModules;
   /** Open every tool now instead of phase by phase (lib/os/progress). */
   unlockAllTools?: boolean;
+  /** Guidance off for this project, for everyone (WF-1): the owner's call, like unlockAllTools. */
+  guidanceOff?: boolean;
   /** How many pages the crew shoots in a day, in eighths (stripboard, auto-schedule). */
   dayLengthEighths?: number;
   /** Per-shoot-day meal plans (catering). */
