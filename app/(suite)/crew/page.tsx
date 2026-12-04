@@ -7,6 +7,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import Avatar from '@/components/ui/Avatar';
 import { useOnlinePresence } from '@/lib/hooks/usePresence';
 import { useProject } from '@/lib/os';
+import { usePillStage } from '@/lib/os/PillContext';
 import { getProjectCrew, type CrewMember } from '@/lib/supabase/crew-management';
 import { listDirectory, type Profile } from '@/lib/supabase/profiles';
 import { awaitOSUser } from '@/lib/os';
@@ -98,6 +99,22 @@ export default function CrewPage() {
         location: m.location,
         discord: m.discord_username,
       }));
+
+  // Crew describes itself to the island, like Jobs and the other first-class
+  // places do: without a stage the island only had the route table's fallback
+  // for this page — a name and a borrowed link — so Crew sat outside the
+  // suite's routing while every place around it was in it.
+  usePillStage({
+    module: 'crew',
+    title: 'Crew',
+    accent: '#10b981',
+    fields: mode === 'project'
+      ? [{ label: 'On this project', value: `${projectCrew.length}` }]
+      : [
+          { label: 'Shown', value: `${displayList.length}` },
+          { label: 'Open to work', value: `${displayList.filter((m) => m.statusOpen).length}` },
+        ],
+  });
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)' }}>
