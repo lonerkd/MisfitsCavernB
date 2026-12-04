@@ -18,6 +18,7 @@ import { startProject } from '@/lib/onboarding/onboarding';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
+import { useEdgeFades } from '@/components/ui/fades';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { useProject, type Phase, mapStatusToPhase, PHASE_STATUS, PHASES } from '@/lib/os';
@@ -390,6 +391,10 @@ export default function ProjectsPage() {
   const { toast } = useToast();
   const { setActiveProject } = useProject();
   const router = useRouter();
+  // The board scrolls sideways: the side that still hides columns dissolves
+  // (the house edge fade), and the fade lifts at the end so the last column
+  // settles instead of reading as cut off into empty space.
+  const { ref: boardRef, left: boardMoreLeft, right: boardMoreRight } = useEdgeFades<HTMLDivElement>();
 
   usePillStage(
     {
@@ -572,14 +577,14 @@ export default function ProjectsPage() {
             New Project
           </button>
       </div>
-      <div style={{
+      <div ref={boardRef} data-more-left={boardMoreLeft || undefined} data-more-right={boardMoreRight || undefined} style={{
         paddingTop: 16,
         paddingBottom: 'calc(var(--taskbar-height, 94px) + 20px)',
         paddingLeft: 24,
         paddingRight: 24,
         overflowX: 'auto',
         minHeight: '100vh',
-      }} className="mc-board" data-has-shown={shown.length > 0 || undefined}>
+      }} className="mc-board mc-edge-fade" data-has-shown={shown.length > 0 || undefined}>
         {!loaded ? (
           <div style={{ display: 'flex', gap: 18, padding: '4px 2px' }}>
             {[0, 1, 2, 3].map(c => (

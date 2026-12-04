@@ -1,6 +1,7 @@
 'use client';
 
 import { ReportButton } from '@/components/ui/ReportButton';
+import { FadeClamp } from '@/components/ui/fades';
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useNow } from '@/lib/hooks/useNow';
@@ -143,7 +144,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
       )}
 
       {job.description && (
-        <div style={{
+        <FadeClamp style={{
           fontFamily: 'var(--serif)', fontSize: 13, lineHeight: 1.65,
           color: 'var(--fg-dim)',
           display: '-webkit-box', WebkitLineClamp: 3,
@@ -151,7 +152,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
           marginBottom: 16,
         }}>
           {job.description}
-        </div>
+        </FadeClamp>
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>

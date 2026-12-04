@@ -2,6 +2,7 @@
 
 import { readable } from '@/lib/util/color';
 import { Lamp } from '@/components/ui/DiscSwitch';
+import { FadeClamp } from '@/components/ui/fades';
 import React, { useState } from 'react';
 import type { LiveRows } from '@/lib/studio/live';
 import { addToStash, removeFromStash, type StashItem } from '@/lib/scriptos/stash';
@@ -489,7 +490,7 @@ export function EditorRightPanels({
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                               {stash.rows.map(item => (
                                 <div key={item.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.05)', borderRadius: 8, padding: '10px' }}>
-                                  <div style={{ fontSize: 12, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', whiteSpace: 'pre-wrap', maxHeight: 80, overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.text}</div>
+                                  <FadeClamp style={{ fontSize: 12, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', whiteSpace: 'pre-wrap', maxHeight: 80, overflow: 'hidden' }}>{item.text}</FadeClamp>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
                                     <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>{new Date(item.created_at).toLocaleDateString()}</span>
                                     <div style={{ display: 'flex', gap: 8 }}>
