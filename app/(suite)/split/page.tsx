@@ -174,6 +174,7 @@ function Split({ search }: { search: string }) {
             {i === 1 && (
               <div
                 role="separator"
+                data-cursor="resize"
                 tabIndex={0}
                 aria-label="Resize the panes"
                 aria-orientation={column ? 'horizontal' : 'vertical'}
