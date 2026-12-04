@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { contrastRatio, readable, readableOn, textOn, textOnReadable } from './color';
+import { contrastRatio, readable, readableOn, textOn, textOnReadable, tint } from './color';
 
 const sides = (v: string) => {
   const m = v.match(/^light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)$/);
@@ -179,6 +179,20 @@ describe('readable accents', () => {
 
   it('passes through what it cannot parse', () => {
     expect(readable('var(--accent)')).toBe('var(--accent)');
+  });
+});
+
+describe('tint', () => {
+  it('mixes any colour toward transparent at the asked strength', () => {
+    expect(tint('#e8431a', 19)).toBe('color-mix(in srgb, #e8431a 19%, transparent)');
+    expect(tint('var(--accent)', 25)).toBe('color-mix(in srgb, var(--accent) 25%, transparent)');
+  });
+
+  it('stays valid for the strings the hex-alpha suffix silently dropped', () => {
+    // `${color}30` on either of these is invalid CSS — no tint, no error.
+    for (const c of ['var(--accent)', readable('#e8431a'), 'rgba(var(--fg-rgb), 0.6)']) {
+      expect(tint(c, 19)).toBe(`color-mix(in srgb, ${c} 19%, transparent)`);
+    }
   });
 });
 
