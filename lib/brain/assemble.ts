@@ -113,10 +113,58 @@ async function guideForViewer(
   });
 }
 
+// The shared read. Home draws one brain line per project and the island
+// reads the same project again, each a ~25-query assembly: on a profile with
+// several projects that was a hundred-plus requests on every load and every
+// window focus. A surface that only needs the viewer's read (no held brief or
+// guide) asks for `shared`: concurrent asks for the same project and viewer
+// ride one assembly, a fresh one is reused for a short while, and at most two
+// assemblies run at once, so the page's own requests are not starved.
+const SHARED_TTL_MS = 20_000;
+const SHARED_MAX_RUNNING = 2;
+const sharedReads = new Map<string, { at: number; promise: Promise<BrainAssembly | null> }>();
+let running = 0;
+const waiting: Array<() => void> = [];
+
+async function throttled<T>(job: () => Promise<T>): Promise<T> {
+  if (running >= SHARED_MAX_RUNNING) await new Promise<void>((go) => waiting.push(go));
+  running += 1;
+  try {
+    return await job();
+  } finally {
+    running -= 1;
+    waiting.shift()?.();
+  }
+}
+
+/** Forget the shared reads (a save that changes the read, or a test). One project, or all. */
+export function clearSharedBrainReads(projectId?: string): void {
+  if (!projectId) { sharedReads.clear(); return; }
+  for (const key of [...sharedReads.keys()]) if (key.startsWith(`${projectId}|`)) sharedReads.delete(key);
+}
+
 /** The one assembly: a project's needs-read input, or null when the base read could not be gathered. */
 export async function fetchBrainInput(
   projectId: string,
   extras: BrainExtras = {},
+  opts: { shared?: boolean } = {},
+): Promise<BrainAssembly | null> {
+  // Only a viewer-only ask can be shared: a held brief or guide makes the read the caller's own.
+  if (!opts.shared || extras.brief || extras.guide) return assemble(projectId, extras);
+  const v = extras.viewer;
+  const key = `${projectId}|${v?.userId ?? ''}|${v?.isOwner ? 1 : 0}|${v?.role ?? ''}`;
+  const hit = sharedReads.get(key);
+  if (hit && Date.now() - hit.at < SHARED_TTL_MS) return hit.promise;
+  const promise = throttled(() => assemble(projectId, extras));
+  sharedReads.set(key, { at: Date.now(), promise });
+  // A failed or empty read is not kept: the next ask tries again.
+  void promise.then((r) => { if (!r && sharedReads.get(key)?.promise === promise) sharedReads.delete(key); }, () => { if (sharedReads.get(key)?.promise === promise) sharedReads.delete(key); });
+  return promise;
+}
+
+async function assemble(
+  projectId: string,
+  extras: BrainExtras,
 ): Promise<BrainAssembly | null> {
   // The base bundle — the scene read everything else hangs off. The
   // project's signals ride along: not part of the base (the scene read

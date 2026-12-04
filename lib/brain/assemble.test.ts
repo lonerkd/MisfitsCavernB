@@ -3,7 +3,7 @@ import { EMPTY_SIGNALS } from '../os/progress';
 import type { BriefQuestion } from '../brief/core';
 import { cavernRooms, domainsRead } from './cavern';
 import { projectNeeds } from './needs';
-import { fetchBrainInput, type BrainViewerContext } from './assemble';
+import { clearSharedBrainReads, fetchBrainInput, type BrainViewerContext } from './assemble';
 
 // The one assembly, fed by mocked wrappers: every domain's bundle is a
 // knob, so the tests can prove the full read assembles — and that a
@@ -87,6 +87,7 @@ function wireFullHouse() {
 }
 
 beforeEach(() => {
+  clearSharedBrainReads();
   vi.clearAllMocks();
   wireFullHouse();
 });
@@ -180,5 +181,52 @@ describe('the shared assembly (global brain, layer 1)', () => {
     const assembly = await fetchBrainInput('p1', { viewer: OWNER });
     expect(assembly).not.toBeNull();
     expect(assembly!.input.guide).toBeUndefined();
+  });
+});
+
+describe('the shared read (one assembly for Home, the island and the hub)', () => {
+  it('concurrent asks for one project and viewer ride one assembly', async () => {
+    const [a, b, c] = await Promise.all([
+      fetchBrainInput('p1', { viewer: OWNER }, { shared: true }),
+      fetchBrainInput('p1', { viewer: OWNER }, { shared: true }),
+      fetchBrainInput('p1', { viewer: OWNER }, { shared: true }),
+    ]);
+    expect(a).not.toBeNull();
+    expect(b).toBe(a);
+    expect(c).toBe(a);
+    expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(1);
+  });
+
+  it('a different project or viewer is its own assembly', async () => {
+    await fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
+    await fetchBrainInput('p2', { viewer: OWNER }, { shared: true });
+    await fetchBrainInput('p1', { viewer: { ...OWNER, isOwner: false } }, { shared: true });
+    expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(3);
+  });
+
+  it('a held brief makes the read the caller\'s own: never shared', async () => {
+    await fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
+    await fetchBrainInput('p1', { viewer: OWNER, brief: { questions: [], answers: {}, format: 'film' } as never }, { shared: true });
+    expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(2);
+  });
+
+  it('an unshared ask always reads fresh', async () => {
+    await fetchBrainInput('p1', { viewer: OWNER });
+    await fetchBrainInput('p1', { viewer: OWNER });
+    expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(2);
+  });
+
+  it('a failed read is not kept: the next ask tries again', async () => {
+    t.studio.listProjectScenes.mockRejectedValueOnce(new Error('down'));
+    expect(await fetchBrainInput('p1', { viewer: OWNER }, { shared: true })).toBeNull();
+    await Promise.resolve();
+    expect(await fetchBrainInput('p1', { viewer: OWNER }, { shared: true })).not.toBeNull();
+  });
+
+  it('clearing forgets a project so a save shows up at once', async () => {
+    await fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
+    clearSharedBrainReads('p1');
+    await fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
+    expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(2);
   });
 });
