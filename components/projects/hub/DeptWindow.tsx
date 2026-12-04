@@ -55,6 +55,11 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
         opacity: hovered ? 1 : 0.5, transition: 'opacity 0.4s',
       }} />
 
+      {/* The whole window is the button (owner rule, Dec 3): one stretched link
+          covers the card; the footer's Open pill below is only the visual cue.
+          The previews render no interactive elements, so nothing is blocked. */}
+      <Link href={href} aria-label={`Open ${title}`} style={{ position: 'absolute', inset: 0, zIndex: 1, borderRadius: 14 }} />
+
       <div style={{
         padding: '10px 14px',
         borderBottom: `1px solid ${hovered ? tint(color, 9) : 'rgba(var(--ink-rgb), 0.04)'}`,
@@ -87,20 +92,18 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
             </div>
           ))}
         </div>
-        <Link href={href} style={{ textDecoration: 'none' }}>
-          <motion.div
-            whileHover={{ scale: 1.06, x: 2 }}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 5,
-              fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-              textTransform: 'var(--caps)', color: ink,
-              padding: '6px 12px', borderRadius: 9999,
-              background: tint(color, 7), border: `1px solid ${tint(color, 16)}`,
-            }}
-          >
-            Open <ExternalLink size={9} />
-          </motion.div>
-        </Link>
+        <motion.div
+          aria-hidden
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 5,
+            fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+            textTransform: 'var(--caps)', color: ink,
+            padding: '6px 12px', borderRadius: 9999,
+            background: tint(color, 7), border: `1px solid ${tint(color, 16)}`,
+          }}
+        >
+          Open <ExternalLink size={9} />
+        </motion.div>
       </div>
     </motion.div>
   );

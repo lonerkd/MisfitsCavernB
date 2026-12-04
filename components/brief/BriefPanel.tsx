@@ -70,7 +70,7 @@ export function Question({ q, value, disabled, onAnswer, found = [] }: { q: Brie
   );
 }
 
-function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit }: { m: Move; brief: ProjectBrief; projectTitle: string; format: string | null; onAsk: (key: string) => void; onAdd: (question: string, option: string) => void; canEdit: boolean }) {
+function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit, question, value, open, onToggle, onAnswerInline, found = [] }: { m: Move; brief: ProjectBrief; projectTitle: string; format: string | null; onAsk: (key: string) => void; onAdd: (question: string, option: string) => void; canEdit: boolean; question?: BriefQuestion; value?: BriefValue; open: boolean; onToggle: () => void; onAnswerInline: (v: BriefValue | null) => void; found?: Evidence[] }) {
   const Icon = ICON[m.kind];
   return (
     <li className={`${b.move} ${b[m.kind]}`}>
@@ -80,7 +80,7 @@ function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit }: { m
         <p className={b.moveDetail}>{m.detail}</p>
         <div className={b.moveActions}>
           {m.kind === 'ask' && m.question && (
-            <button type="button" className={b.link} onClick={() => onAsk(m.question!)}>Answer <ArrowRight size={11} aria-hidden /></button>
+            <button type="button" className={b.link} aria-expanded={question ? open : undefined} onClick={() => (question ? onToggle() : onAsk(m.question!))}>{open ? 'Close' : 'Answer'} <ArrowRight size={11} aria-hidden /></button>
           )}
           {canEdit && m.suggest?.map((sg) => (
             <button key={sg.option} type="button" className={b.link} onClick={() => onAdd(sg.question, sg.option)} aria-label={`Add ${sg.label} to the brief`}>
@@ -95,6 +95,11 @@ function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit }: { m
           ))}
           {m.href && m.kind !== 'ask' && <Link className={b.link} href={m.href}>{m.action ?? 'Open'} <ArrowRight size={11} aria-hidden /></Link>}
         </div>
+        {open && question && (
+          <div className={b.inlineAnswer}>
+            <Question q={question} value={value} disabled={!canEdit} onAnswer={onAnswerInline} found={found} />
+          </div>
+        )}
       </div>
     </li>
   );
@@ -141,7 +146,18 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
     const q = visible.find((x) => x.key === key);
     if (!q) return;
     setTab(q.phase);
-    requestAnimationFrame(() => document.getElementById(`brief-q-${key}`)?.querySelector<HTMLElement>('button, input')?.focus());
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`brief-q-${key}`);
+      el?.scrollIntoView({ block: 'center' });
+      el?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true });
+    });
+  };
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const answerInline = (key: string, kind: BriefQuestion['kind']) => (v: BriefValue | null) => {
+    void answer(key, v);
+    // A single-pick or committed number is done once answered; a multi-pick
+    // stays open so more options can be added without re-opening the card.
+    if (kind !== 'many') setOpenKey(null);
   };
 
   if (brief.loading && !brief.questions.length) return <div className="skeleton" style={{ height: 220, borderRadius: 20 }} role="status" aria-busy="true" aria-label="Loading the brief" />;
@@ -166,7 +182,17 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
           ) : (
             <>
               <ul className={b.moves} aria-label="Next moves">
-                {shown.map((m) => <MoveItem key={m.id} m={m} brief={brief} projectTitle={projectTitle} format={format} onAsk={goTo} onAdd={addOption} canEdit={canEdit} />)}
+                {shown.map((m) => {
+                  const q = m.question ? visible.find((x) => x.key === m.question) : undefined;
+                  return (
+                    <MoveItem key={m.id} m={m} brief={brief} projectTitle={projectTitle} format={format} onAsk={goTo} onAdd={addOption} canEdit={canEdit}
+                      question={q} value={m.question ? brief.answers[m.question] : undefined}
+                      open={openKey === m.id}
+                      onToggle={() => setOpenKey((k) => (k === m.id ? null : m.id))}
+                      onAnswerInline={q && m.question ? answerInline(m.question, q.kind) : () => {}}
+                      found={m.question ? (brief.script?.evidence ?? []).filter((e) => e.question === m.question) : []} />
+                  );
+                })}
               </ul>
               {moves.length > 5 && (
                 <button type="button" className={`${b.more} mc-hit`} onClick={() => setShowAll((v) => !v)}>

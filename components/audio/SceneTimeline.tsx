@@ -215,7 +215,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
       </div>
 
       {!ready || !timeline ? (
-        <div className="animate-pulse h-24 w-full rounded-xl bg-[var(--sunken)]" />
+        <div className="animate-pulse h-24 w-full rounded-xl" style={{ background: 'var(--surface)' }} />
       ) : timeline.scenes.length === 0 ? (
         <p className="mc-text text-[var(--fg-dim)]">This script has no scenes yet. Write a scene heading (INT. / EXT.) in the editor and it appears here.</p>
       ) : (
@@ -291,7 +291,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
 
   function detail(scene: NonNullable<typeof timeline>['scenes'][number]) {
     return (
-            <section className={`${phone.phone ? '' : 'p-5 rounded-2xl border border-[rgba(var(--ink-rgb),0.08)] bg-[var(--sunken)]'} space-y-4`} aria-label={`Scene ${scene.number}`}>
+            <section className={`${phone.phone ? '' : 'p-5 rounded-2xl border border-[rgba(var(--ink-rgb),0.08)]'} space-y-4`} style={phone.phone ? undefined : { background: 'var(--surface)' }} aria-label={`Scene ${scene.number}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="mc-title text-lg">{scene.number}. {scene.heading}</h3>
