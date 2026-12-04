@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { clearSharedBrainReads } from '@/lib/brain/assemble';
 
-const nav = vi.hoisted(() => ({ path: '/' }));
-vi.mock('next/navigation', () => ({ usePathname: () => nav.path }));
+const nav = vi.hoisted(() => ({ path: '/', query: '' }));
+vi.mock('next/navigation', () => ({ usePathname: () => nav.path, useSearchParams: () => new URLSearchParams(nav.query) }));
 vi.mock('@/lib/brain/assemble', () => ({ clearSharedBrainReads: vi.fn() }));
 
 const calls: string[] = [];
@@ -22,6 +22,18 @@ describe('ActivityBridges', () => {
     const { rerender } = render(<ActivityBridges />);
     expect(clear).not.toHaveBeenCalled();
     nav.path = '/';
+    rerender(<ActivityBridges />);
+    expect(clear).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets them on a query-only navigation too (the Studio moves between tools with ?tab=)', () => {
+    const clear = vi.mocked(clearSharedBrainReads);
+    clear.mockClear();
+    nav.path = '/studio';
+    nav.query = 'tab=production';
+    const { rerender } = render(<ActivityBridges />);
+    expect(clear).not.toHaveBeenCalled();
+    nav.query = 'tab=scenes';
     rerender(<ActivityBridges />);
     expect(clear).toHaveBeenCalledTimes(1);
   });
