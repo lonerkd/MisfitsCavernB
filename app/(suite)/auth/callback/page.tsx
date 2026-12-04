@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { ensureProfile } from '@/lib/supabase/profiles';
+import { clearAuthNextCookie, recalledAuthTarget } from '@/lib/auth/redirect';
 import type { Session } from '@supabase/supabase-js';
 
 /** A brand-new account: its first sign-in is its creation. */
@@ -18,6 +19,12 @@ export default function AuthCallback() {
 
   useEffect(() => {
 
+    // Where the person was actually headed, remembered in a cookie by the
+    // sign-in page before the provider hop and recalled — once — here.
+    // Until it was carried, this page could only ever land on the home page.
+    const target = recalledAuthTarget(document.cookie);
+    document.cookie = clearAuthNextCookie();
+
     let done = false;
     const finish = (path: string, session?: Session) => {
       if (done) return;
@@ -31,7 +38,7 @@ export default function AuthCallback() {
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) finish('/', session);
+      if (session) finish(target, session);
     });
 
     (async () => {
@@ -39,10 +46,10 @@ export default function AuthCallback() {
       const code = url.searchParams.get('code');
       if (code) {
         const { data } = await supabase.auth.exchangeCodeForSession(code);
-        if (data?.session) { finish('/', data.session); return; }
+        if (data?.session) { finish(target, data.session); return; }
       }
       const { data: { session } } = await supabase.auth.getSession();
-      if (session) finish('/', session);
+      if (session) finish(target, session);
     })();
 
     const timeout = setTimeout(() => finish('/auth'), 5000);
