@@ -76,7 +76,7 @@ export function BrainIslandControls({ shownTabs, onControls }: {
     const run = async () => {
       const gathered = await fetchBrainInput(project.id, {
         viewer: { userId, isOwner: effectiveOwner(isOwner, mode), role },
-      });
+      }, { shared: true });
       if (alive) setAssembly(gathered);
     };
     void run();

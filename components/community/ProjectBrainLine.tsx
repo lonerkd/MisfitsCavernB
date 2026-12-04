@@ -36,7 +36,7 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
       .catch(() => { /* the project's switch unread is the default: on */ });
     fetchBrainInput(projectId, {
       viewer: { userId: me?.id ?? null, isOwner, role: me?.role ?? null },
-    })
+    }, { shared: true })
       .then((assembly) => {
         if (alive && assembly) setRead(projectNeeds(assembly.scenes, assembly.input));
       })
