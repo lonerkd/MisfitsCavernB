@@ -18,6 +18,7 @@ import {
 } from '@/lib/guides';
 import { GuideSetup } from './GuideSetup';
 import { useGuideView } from './useGuideView';
+import { useGuidance } from '@/lib/guides/useGuidance';
 import g from './guides.module.css';
 
 const hrs = (n: number) => (n < 1 ? `${n * 60} min` : `${n}h`);
@@ -57,7 +58,7 @@ function StepItem({ step, projectId, open, busy, onTick }: {
   );
 }
 
-export function GuidePanel({ projectId, signals, isOwner, format, structure, accent, userId, role }: {
+export function GuidePanel({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff }: {
   projectId: string;
   signals: ProjectSignals;
   isOwner: boolean;
@@ -66,6 +67,10 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   accent?: string;
   userId: string | null;
   role: string | null;
+  /** The project's own guidance switch (projects.settings.guidanceOff), read by the page. */
+  projectOff?: boolean;
+  /** The owner flipping the project's switch; absent, the switch is read-only here. */
+  onProjectOff?: (off: boolean) => void;
 }) {
   const { toast } = useToast();
   // The guide's computation is shared with the project brain (useGuideView):
@@ -77,6 +82,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   // Which "Every step" phase is open; null follows the phase the guide says is current. A press is
   // state, not a <details> attribute React keeps resetting — the controlled-open rows snapped back.
   const [openPhase, setOpenPhase] = useState<number | null>(null);
+  const guidance = useGuidance(projectId, projectOff);
 
   if (!loaded || !userId || !progressLoaded) return null;
 
@@ -96,6 +102,26 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
     const rest = progress.done.filter((x) => x !== step.id);
     void change({ done: done ? [...rest, step.id] : rest }, 'Could not tick that step');
   };
+
+  if (guidance.state.off) {
+    return (
+      <section id="guide" className={`${g.panel} ${g.slim}`} style={accentVars(accent)} aria-label="Guide">
+        <p className={g.eyebrow}>{guidance.state.projectOff ? 'Guidance is off on this project' : 'Your guidance is off'}</p>
+        <p className={g.pace} style={{ margin: '2px 0 8px' }}>
+          {guidance.state.projectOff
+            ? 'The guided pass is off for everyone on this production. The brief and every tool stay exactly where they were.'
+            : 'You turned guidance off — it stays off everywhere until you turn it back on. The brief and every tool stay exactly where they were.'}
+        </p>
+        {guidance.state.projectOff
+          ? (isOwner && onProjectOff && (
+            <button type="button" className={g.ghost} onClick={() => onProjectOff(false)}><BookOpen size={11} aria-hidden /> Turn guidance on</button>
+          ))
+          : (
+            <button type="button" className={g.ghost} onClick={() => guidance.setAccountOff(false)}><BookOpen size={11} aria-hidden /> Turn my guidance on</button>
+          )}
+      </section>
+    );
+  }
 
   if (progress.hidden) {
     return (
@@ -145,6 +171,12 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
             {options.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}
           </select>
           <button type="button" className={g.ghost} aria-expanded={tuning} onClick={() => setTuning((v) => !v)}><Settings2 size={11} aria-hidden /> Tune</button>
+          <button type="button" className={g.ghost} aria-pressed={guidance.state.muted} onClick={() => guidance.setMuted(!guidance.state.muted)}>
+            {guidance.state.muted ? 'Unmute pushes' : 'Mute pushes'}
+          </button>
+          {isOwner && onProjectOff && (
+            <button type="button" className={g.ghost} onClick={() => onProjectOff(true)}>Guidance off for this project</button>
+          )}
           <button type="button" className={g.ghost} disabled={busy} onClick={() => change({ hidden: true })}>Put away</button>
         </div>
       </div>

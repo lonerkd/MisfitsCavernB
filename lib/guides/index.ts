@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 
 export * from './profile';
+export * from './guidance';
 export * from './steps';
 export * from './workflows';
 export * from './engine';

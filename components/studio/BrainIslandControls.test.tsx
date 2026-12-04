@@ -47,7 +47,15 @@ vi.mock('@/lib/supabase/progress', () => ({ fetchProjectSignals: t.fetchProjectS
 vi.mock('@/lib/supabase/crew-management', () => ({ getMyCraftOn: t.getMyCraftOn }));
 vi.mock('@/lib/brief', () => ({ loadQuestions: t.loadQuestions, loadAnswers: t.loadAnswers }));
 vi.mock('@/lib/guides', () => ({ loadGuideProgress: t.loadGuideProgress }));
-vi.mock('@/lib/os/uiPrefs', () => ({ loadUiPrefs: t.loadUiPrefs }));
+vi.mock('@/lib/os/uiPrefs', () => ({
+  loadUiPrefs: t.loadUiPrefs,
+  // WF-1: the component resolves the viewer's guidance state from their
+  // prefs — the default here is guidance on, as a fresh account reads.
+  useUiPrefs: () => ({
+    prefs: { guidance: { off: false, mutedProjects: [] as string[] } },
+    loaded: true, failed: false, save: vi.fn(),
+  }),
+}));
 vi.mock('@/lib/roles/capabilities', () => ({
   useMyCapabilities: () => ({ caps: t.caps, can: (key: string) => t.caps.has(key), loading: false, error: false }),
 }));

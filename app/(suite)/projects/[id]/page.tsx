@@ -15,6 +15,8 @@ import { updateProjectVisibility } from '@/lib/supabase/projects';
 import { phaseIndexIn, useProject, useCurrentUser } from '@/lib/os';
 import { findFormat, formatPhases, useFormats } from '@/lib/formats/formats';
 import { getProjectModules } from '@/lib/types/settings';
+import { useGuidance } from '@/lib/guides/useGuidance';
+import { setProjectGuidanceOff } from '@/lib/supabase/progress';
 import { useOnlinePresence } from '@/lib/hooks/usePresence';
 import { HereLine } from '@/components/studio/HereLine';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
@@ -70,7 +72,18 @@ export default function ProjectHubPage() {
     isOwner: ownerSoFar, format: briefFormat, structure: guideStructure,
     userId: me?.id ?? null, role: me?.role ?? null,
   });
+  // WF-1: the project's own guidance switch, and this viewer's resolved
+  // state over it — the brief's nudges, the guide panel and the brain's
+  // pushes all read the same state.
+  const projectGuidanceOff = project?.settings?.guidanceOff === true;
+  const guidance = useGuidance(id, projectGuidanceOff);
+  const flipProjectGuidance = (off: boolean) => {
+    void setProjectGuidanceOff(id, off)
+      .then(() => refreshProject(id))
+      .catch(() => toast('Could not save that — guidance stays as it was.', 'error'));
+  };
   const brain = useProjectBrain(id, {
+    guidanceOff: projectGuidanceOff,
     isOwner: ownerSoFar,
     viewer: { userId: me?.id ?? null, isOwner: ownerSoFar, role: me?.role ?? null },
     extras: {
@@ -187,7 +200,7 @@ export default function ProjectHubPage() {
         {isRealProject && progressState.progress && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
             <BriefPanel brief={brief} projectTitle={project.title} format={briefFormat} phase={progressState.progress.current.id}
-              canEdit={canShape} accent={project.accent || 'var(--accent)'} />
+              canEdit={canShape} accent={project.accent || 'var(--accent)'} guidanceOff={guidance.state.off} />
           </motion.div>
         )}
 
@@ -195,7 +208,8 @@ export default function ProjectHubPage() {
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
             <GuidePanel projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
               structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
-              accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null} />
+              accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null}
+              projectOff={projectGuidanceOff} onProjectOff={ownerView ? flipProjectGuidance : undefined} />
           </motion.div>
         )}
 
