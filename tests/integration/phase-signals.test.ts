@@ -84,4 +84,50 @@ describe('project_progress: the new signals', () => {
     for (const f of ['Advertising', 'YouTube']) for (const m of ['locations', 'permits']) expect(skips.get(f), `${f} skips ${m}`).toContain(m);
     expect(skips.get('Commercial')).not.toContain('locations');
   });
+
+  it('scenes_read counts the scenes a table read timed, and not a removed one', async () => {
+    const admin = adminClient();
+    const before = await progress();
+    const rows = await admin.from('scenes').insert([
+      { project_id: projectId, scene_number: 21, title: 'READ A', heading: 'INT. READ A - DAY', read_seconds: 60, read_at: new Date().toISOString() },
+      { project_id: projectId, scene_number: 22, title: 'READ B', heading: 'INT. READ B - DAY' },
+    ]).select('id');
+    expect(rows.error).toBeNull();
+    const after = await progress();
+    expect(after.scenes_read).toBe(before.scenes_read + 1);
+    expect(after.scenes).toBe(before.scenes + 2);
+    // A removed scene counts toward neither side.
+    const removed = await admin.from('scenes').insert({ project_id: projectId, scene_number: 23, title: 'READ C', heading: 'INT. READ C - DAY', read_seconds: 30, read_at: new Date().toISOString(), removed_at: new Date().toISOString() });
+    expect(removed.error).toBeNull();
+    const last = await progress();
+    expect(last.scenes_read).toBe(after.scenes_read);
+    expect(last.scenes).toBe(after.scenes);
+  });
+
+  it('the paperwork list: rows, done ones, and the ones still needed or pending; crew read it, an outsider gets nothing', async () => {
+    const admin = adminClient();
+    const base = await progress();
+    const ins = await admin.from('project_documents').insert([
+      { project_id: projectId, kind: 'release', title: 'Release: MAYA', status: 'done' },
+      { project_id: projectId, kind: 'permit', title: 'Permit: PIER', status: 'pending' },
+      { project_id: projectId, kind: 'insurance', title: 'Insurance', status: 'needed' },
+    ]);
+    expect(ins.error).toBeNull();
+    const p = await progress();
+    expect(p.documents).toBe(base.documents + 3);
+    expect(p.documents_done).toBe(base.documents_done + 1);
+    expect(p.documents_open).toBe(base.documents_open + 2);
+    // A document attached to Jordan is readable by Jordan (its own policy), but nothing else is: his count is the partial list his
+    // row-level security allows, never the owner's whole list.
+    await admin.from('project_documents').insert({ project_id: projectId, kind: 'release', title: 'Release: JORDAN', status: 'done', person_id: cast.jordan.id });
+    const crew = ((await cast.jordan.client.rpc('project_progress', { p_project: projectId })).data ?? {}) as Record<string, number>;
+    expect(crew.documents).toBeLessThan(base.documents + 4);
+    expect(crew.documents_open).toBe(0);
+    expect((await progress()).documents).toBe(base.documents + 4);
+    // (Riley is confirmed crew on this project by an earlier case, so the outsider check uses another project.)
+    const { projectId: other } = await createCrewedProject(cast, 'Phase signals, paperwork, other');
+    await adminClient().from('project_documents').insert({ project_id: other, kind: 'release', title: 'Release', status: 'done' });
+    const outsider = await cast.riley.client.rpc('project_progress', { p_project: other });
+    expect(outsider.data ?? null).toBeNull();
+  });
 });
