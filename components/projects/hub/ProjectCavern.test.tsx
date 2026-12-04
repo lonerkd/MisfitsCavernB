@@ -95,6 +95,9 @@ describe('ProjectCavern — the hub cavern', () => {
       const button = screen.getByRole('button', { name: 'Dismiss: Cast MAYA — 2 scenes blocked' });
       fireEvent.click(button);
       expect(onDismiss).toHaveBeenCalledWith(expect.objectContaining({ id: 'scenes:cast' }));
+      // WCAG 2.2 target size: the little round door button is at least 24 px (it was 22 and failed the accessibility spec).
+      expect(parseInt(button.style.width, 10)).toBeGreaterThanOrEqual(24);
+      expect(parseInt(button.style.height, 10)).toBeGreaterThanOrEqual(24);
       // The room stays marked — the cavern is the project’s state, not the viewer’s list.
       expect(screen.getByText('1 need')).toBeTruthy();
     });

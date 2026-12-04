@@ -197,6 +197,27 @@ describe('the shared read (one assembly for Home, the island and the hub)', () =
     expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(1);
   });
 
+  it('a read still pending past the TTL is still shared; the TTL starts when it lands', async () => {
+    vi.useFakeTimers();
+    try {
+      let release!: () => void;
+      const slow = new Promise<never[]>((go) => { release = () => go([]); });
+      t.studio.listProjectScenes.mockReturnValueOnce(slow);
+      const first = fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
+      await vi.advanceTimersByTimeAsync(60_000); // far past the TTL while the read is still out
+      const second = fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
+      release();
+      expect(await second).toBe(await first);
+      expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(1);
+      // landed just now: reused; ten seconds later: read again
+      await fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
+      expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(11_000);
+      await fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
+      expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(2);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('a different project or viewer is its own assembly', async () => {
     await fetchBrainInput('p1', { viewer: OWNER }, { shared: true });
     await fetchBrainInput('p2', { viewer: OWNER }, { shared: true });

@@ -120,7 +120,7 @@ async function guideForViewer(
 // guide) asks for `shared`: concurrent asks for the same project and viewer
 // ride one assembly, a fresh one is reused for a short while, and at most two
 // assemblies run at once, so the page's own requests are not starved.
-const SHARED_TTL_MS = 20_000;
+const SHARED_TTL_MS = 10_000;
 const SHARED_MAX_RUNNING = 2;
 const sharedReads = new Map<string, { at: number; promise: Promise<BrainAssembly | null> }>();
 let running = 0;
@@ -137,7 +137,7 @@ async function throttled<T>(job: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Forget the shared reads (a save that changes the read, or a test). One project, or all. */
+/** Forget the shared reads (the route changed, a save changed the read, or a test). One project, or all. */
 export function clearSharedBrainReads(projectId?: string): void {
   if (!projectId) { sharedReads.clear(); return; }
   for (const key of [...sharedReads.keys()]) if (key.startsWith(`${projectId}|`)) sharedReads.delete(key);
@@ -154,11 +154,15 @@ export async function fetchBrainInput(
   const v = extras.viewer;
   const key = `${projectId}|${v?.userId ?? ''}|${v?.isOwner ? 1 : 0}|${v?.role ?? ''}`;
   const hit = sharedReads.get(key);
+  // A pending read is always reusable; a settled one for the TTL after it settled.
   if (hit && Date.now() - hit.at < SHARED_TTL_MS) return hit.promise;
+  const entry = { at: Number.POSITIVE_INFINITY, promise: null as unknown as Promise<BrainAssembly | null> };
   const promise = throttled(() => assemble(projectId, extras));
-  sharedReads.set(key, { at: Date.now(), promise });
-  // A failed or empty read is not kept: the next ask tries again.
-  void promise.then((r) => { if (!r && sharedReads.get(key)?.promise === promise) sharedReads.delete(key); }, () => { if (sharedReads.get(key)?.promise === promise) sharedReads.delete(key); });
+  entry.promise = promise;
+  sharedReads.set(key, entry);
+  const forget = () => { if (sharedReads.get(key) === entry) sharedReads.delete(key); };
+  // The TTL starts when the read lands. A failed or empty read is not kept: the next ask tries again.
+  void promise.then((r) => { if (r) entry.at = Date.now(); else forget(); }, forget);
   return promise;
 }
 

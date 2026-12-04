@@ -1,4 +1,7 @@
 'use client';
+import { Suspense, useEffect } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { clearSharedBrainReads } from '@/lib/brain/assemble';
 import { useSyncActivity } from '@/lib/island/useSyncActivity';
 import { useCallActivity } from '@/lib/island/useCallActivity';
 import { useMusicActivity } from '@/lib/island/useMusicActivity';
@@ -10,9 +13,21 @@ import { useMusicActivity } from '@/lib/island/useMusicActivity';
  * re-render this and not the whole island. The island itself re-renders only when what is held actually changes
  * (the activity store).
  */
-export function ActivityBridges(): null {
+export function ActivityBridges() {
   useSyncActivity();
   useCallActivity();
   useMusicActivity();
+  return <Suspense fallback={null}><ForgetReadsOnNavigation /></Suspense>;
+}
+
+/**
+ * The brain's shared reads (Home's lines, the island) live for one page view: a save on a tool must show up on the next one.
+ * A page view is the path and the query: the Studio moves between its tools with `?tab=` and `?view=` alone.
+ * (Its own component, in a Suspense boundary, because reading the query opts a page out of static rendering.)
+ */
+function ForgetReadsOnNavigation(): null {
+  const pathname = usePathname();
+  const search = useSearchParams()?.toString() ?? '';
+  useEffect(() => () => clearSharedBrainReads(), [pathname, search]);
   return null;
 }

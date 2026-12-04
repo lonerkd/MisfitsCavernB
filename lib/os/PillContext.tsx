@@ -113,7 +113,9 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('keydown', sync);
     window.addEventListener('keyup', sync);
+    document.documentElement.dataset.keysBound = '1'; // the sign, for a browser spec, that a key pressed now is heard
     return () => {
+      delete document.documentElement.dataset.keysBound;
       window.removeEventListener('keydown', sync);
       window.removeEventListener('keyup', sync);
     };

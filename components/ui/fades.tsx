@@ -49,7 +49,9 @@ export function useClampFade<T extends HTMLElement = HTMLDivElement>(fade: numbe
     // once would force a reflow per card. Fold every trigger of one frame
     // into a single read.
     let frame = 0;
+    let disposed = false;
     const update = () => {
+      if (disposed) return;
       if (frame || typeof requestAnimationFrame === 'undefined') { if (!frame) measure(); return; }
       frame = requestAnimationFrame(() => { frame = 0; measure(); });
     };
@@ -60,6 +62,7 @@ export function useClampFade<T extends HTMLElement = HTMLDivElement>(fade: numbe
     mo?.observe(el, { childList: true, subtree: true, characterData: true });
     void document.fonts?.ready.then(update);
     return () => {
+      disposed = true;
       ro?.disconnect(); mo?.disconnect();
       if (frame && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(frame);
     };
