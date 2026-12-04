@@ -14,6 +14,7 @@ import { fetchBrainInput, type BrainExtras, type BrainViewerContext } from '@/li
 import { cavernRooms, domainsRead, type CavernRoom } from '@/lib/brain/cavern';
 import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend, type Recommendations } from '@/lib/brain/rank';
+import { useGuidance } from '@/lib/guides/useGuidance';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 
 export interface ProjectBrain {
@@ -30,7 +31,7 @@ const QUIET: Recommendations = { items: [], quiet: true };
 
 export function useProjectBrain(
   projectId: string,
-  opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string; viewer?: BrainViewerContext },
+  opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string; viewer?: BrainViewerContext; guidanceOff?: boolean },
 ): ProjectBrain {
   const caps = useMyCapabilities(projectId);
   // The latest extras, for the fetch below and its focus refreshes; synced
@@ -64,11 +65,12 @@ export function useProjectBrain(
   const mine = fetched?.projectId === projectId ? fetched : null;
   const read = mine?.read ?? null;
 
+  const { state: guidance } = useGuidance(projectId, opts.guidanceOff ?? false);
   const next = useMemo(
     () => (read && !caps.loading
-      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner })
+      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner }, { guidance })
       : QUIET),
-    [read, caps.loading, caps.caps, opts.isOwner],
+    [read, caps.loading, caps.caps, opts.isOwner, guidance],
   );
 
   return { loading: !mine, read, rooms: mine?.rooms ?? null, next };

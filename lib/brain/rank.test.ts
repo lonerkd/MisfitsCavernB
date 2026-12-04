@@ -176,3 +176,28 @@ describe('over the real read (B0 + B1)', () => {
     expect(r.quiet).toBe(true);
   });
 });
+
+describe('the guidance gate (WF-1)', () => {
+  const needs = [
+    need({ id: 'brief:logline', domain: 'brief' }),
+    need({ id: 'guide:step-1', domain: 'guide' }),
+    need({ id: 'scenes:cast', domain: 'scenes' }),
+  ];
+
+  it('with no guidance state resolved, brief and guide needs surface as always', () => {
+    expect(ids(recommend(needs, viewer()).items)).toEqual(['brief:logline', 'guide:step-1', 'scenes:cast']);
+    expect(ids(recommend(needs, viewer(), { guidance: null }).items)).toEqual(['brief:logline', 'guide:step-1', 'scenes:cast']);
+  });
+
+  it('while guidance may not push — off or muted — brief and guide needs stay out, the rest untouched', () => {
+    const off = { off: true, projectOff: false, muted: false };
+    const muted = { off: false, projectOff: false, muted: true };
+    expect(ids(recommend(needs, viewer(), { guidance: off }).items)).toEqual(['scenes:cast']);
+    expect(ids(recommend(needs, viewer(), { guidance: muted }).items)).toEqual(['scenes:cast']);
+  });
+
+  it('guidance on keeps them', () => {
+    const on = { off: false, projectOff: false, muted: false };
+    expect(ids(recommend(needs, viewer(), { guidance: on }).items)).toEqual(['brief:logline', 'guide:step-1', 'scenes:cast']);
+  });
+});

@@ -110,13 +110,15 @@ function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit, quest
  * phase — beside what would move it forward now, read from the brief and
  * everything the suite already knows about the project.
  */
-export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent }: {
+export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent, guidanceOff = false }: {
   brief: ProjectBrief;
   projectTitle: string;
   format: string | null;
   phase: Phase;
   canEdit: boolean;
   accent?: string | null;
+  /** WF-1: guidance is off for this viewer — the "what moves it forward" nudges go quiet; the brief itself stays. */
+  guidanceOff?: boolean;
 }) {
   const { toast } = useToast();
   const [tab, setTab] = useState<Phase>(phase);
@@ -177,7 +179,9 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
       <div className={b.cols}>
         <div>
           <h3 className={b.sectionTitle}>What moves it forward</h3>
-          {moves.length === 0 ? (
+          {guidanceOff ? (
+            <p className={b.empty}>Guidance is off — these nudges are quiet. The brief itself is all here, whenever you want it.</p>
+          ) : moves.length === 0 ? (
             <p className={b.empty}>Nothing pressing — the brief and the project agree. Keep going.</p>
           ) : (
             <>

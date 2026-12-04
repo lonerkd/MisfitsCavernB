@@ -26,6 +26,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { brainControls, projectNeeds, type BrainControl, type BrainViewer } from '@/lib/brain';
+import { useGuidance } from '@/lib/guides/useGuidance';
 import { fetchBrainInput, type BrainAssembly } from '@/lib/brain/assemble';
 import { useCurrentUser } from '@/lib/os/hooks';
 import type { StudioTab } from '@/lib/os/progress';
@@ -70,9 +71,11 @@ export function BrainIslandControls({ shownTabs, onControls }: {
     return () => { alive = false; window.removeEventListener('focus', onFocus); };
   }, [project.id, userId, isOwner, mode, role]);
 
+  const { state: guidance } = useGuidance(project.id, project.settings?.guidanceOff === true);
   const controls = useMemo(
     () => (assembly
       ? brainControls(projectNeeds(assembly.scenes, assembly.input).needs, viewer, {
+        guidance,
         // Only what Studio can open: a Studio place on a shown tab. Any
         // other place (the hub's brief, the editor) is another surface's
         // context — offered there, never rendered dead here.
@@ -82,7 +85,7 @@ export function BrainIslandControls({ shownTabs, onControls }: {
         },
       })
       : []),
-    [assembly, viewer, shownTabs],
+    [assembly, viewer, shownTabs, guidance],
   );
 
   // Report only when the visible shape changes (the usePillStage idiom).

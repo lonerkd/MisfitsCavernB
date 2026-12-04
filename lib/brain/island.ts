@@ -13,6 +13,7 @@
 import type { Place } from '../os/progress';
 import type { ProjectNeed } from './needs';
 import { recommend, type BrainViewer } from './rank';
+import type { GuidanceState } from '../guides/guidance';
 
 /** One island control, as data: the surface binds the navigation. */
 export interface BrainControl {
@@ -32,6 +33,8 @@ export const ISLAND_BRAIN_LIMIT = 2;
 export interface BrainControlOptions {
   /** Needs the viewer has dismissed — never nagged twice (B1's feedback). */
   dismissed?: ReadonlySet<string>;
+  /** The viewer's guidance state (WF-1) — brief/guide needs stay out while it says no pushes. */
+  guidance?: GuidanceState | null;
   /** Keep only the top this many controls, after ranking and filtering. */
   limit?: number;
   /** This surface's own gate, applied before the limit. */
@@ -50,7 +53,7 @@ export function brainControls(
 ): BrainControl[] {
   const limit = options.limit ?? ISLAND_BRAIN_LIMIT;
   if (limit <= 0) return [];
-  const { items } = recommend(needs, viewer, { dismissed: options.dismissed });
+  const { items } = recommend(needs, viewer, { dismissed: options.dismissed, guidance: options.guidance });
   const kept = options.where ? items.filter(options.where) : items;
   return kept.slice(0, limit).map((need) => ({
     id: `need:${need.id}`,

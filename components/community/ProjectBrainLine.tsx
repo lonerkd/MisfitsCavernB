@@ -13,6 +13,9 @@ import Link from 'next/link';
 import { fetchBrainInput } from '@/lib/brain/assemble';
 import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend } from '@/lib/brain/rank';
+import { useGuidance } from '@/lib/guides/useGuidance';
+import { getProjectRow } from '@/lib/supabase/project-hub';
+import type { ProjectSettings } from '@/lib/types/settings';
 import { useCurrentUser } from '@/lib/os/hooks';
 import { placeHref } from '@/lib/os/progress';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
@@ -21,9 +24,14 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
   const caps = useMyCapabilities(projectId);
   const me = useCurrentUser().user;
   const [read, setRead] = useState<ProjectNeeds | null>(null);
+  const [projectOff, setProjectOff] = useState(false);
+  const { state: guidance } = useGuidance(projectId, projectOff);
 
   useEffect(() => {
     let alive = true;
+    getProjectRow(projectId)
+      .then((row) => { if (alive) setProjectOff((row?.settings as ProjectSettings | null)?.guidanceOff === true); })
+      .catch(() => { /* the project's switch unread is the default: on */ });
     fetchBrainInput(projectId, {
       viewer: { userId: me?.id ?? null, isOwner, role: me?.role ?? null },
     })
@@ -35,7 +43,7 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
   }, [projectId, isOwner, me?.id, me?.role]);
 
   if (!read || caps.loading) return null;
-  const rec = recommend(read.needs, { capabilities: caps.caps, isOwner });
+  const rec = recommend(read.needs, { capabilities: caps.caps, isOwner }, { guidance });
   if (rec.quiet) return null;
   const top = rec.items[0];
 
