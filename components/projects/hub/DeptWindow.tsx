@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import { type MilestoneRow } from '@/lib/supabase/project-hub';
-import { readable } from '@/lib/util/color';
+import { readable, tint } from '@/lib/util/color';
 import type { ProjectHubViewModel } from './types';
 
 interface DeptWindowProps {
@@ -38,26 +38,26 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
       style={{
         gridColumn: span === 'double' ? 'span 2' : 'span 1',
         background: 'var(--glass)',
-        border: `1px solid ${hovered ? color + '30' : 'rgba(var(--ink-rgb), 0.06)'}`,
+        border: `1px solid ${hovered ? tint(color, 19) : 'rgba(var(--ink-rgb), 0.06)'}`,
         borderRadius: 14,
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         transition: 'border-color 0.4s',
-        boxShadow: hovered ? `0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px ${color}18` : 'none',
+        boxShadow: hovered ? `0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px ${tint(color, 9)}` : 'none',
         position: 'relative',
       }}
     >
       <div style={{
         position: 'absolute', top: -40, right: -40, width: 140, height: 140,
         borderRadius: '50%', pointerEvents: 'none',
-        background: `radial-gradient(circle, ${color}12 0%, transparent 65%)`,
+        background: `radial-gradient(circle, ${tint(color, 7)} 0%, transparent 65%)`,
         opacity: hovered ? 1 : 0.5, transition: 'opacity 0.4s',
       }} />
 
       <div style={{
         padding: '10px 14px',
-        borderBottom: `1px solid ${hovered ? color + '18' : 'rgba(var(--ink-rgb), 0.04)'}`,
+        borderBottom: `1px solid ${hovered ? tint(color, 9) : 'rgba(var(--ink-rgb), 0.04)'}`,
         display: 'flex', alignItems: 'center', gap: 8,
         transition: 'border-color 0.4s', flexShrink: 0,
       }}>
@@ -95,7 +95,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
               fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
               textTransform: 'var(--caps)', color: ink,
               padding: '6px 12px', borderRadius: 9999,
-              background: `${color}12`, border: `1px solid ${color}28`,
+              background: tint(color, 7), border: `1px solid ${tint(color, 16)}`,
             }}
           >
             Open <ExternalLink size={9} />
@@ -141,7 +141,7 @@ export function AssetPreview({ concepts, scenes }: { concepts: number; scenes: n
       {total > 0 ? (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} style={{ aspectRatio: '1/1', borderRadius: 8, background: i < filled ? `${palette[i]}22` : 'rgba(var(--ink-rgb), 0.03)', border: `1px solid ${i < filled ? palette[i] + '44' : 'rgba(var(--ink-rgb), 0.05)'}` }} />
+            <div key={i} style={{ aspectRatio: '1/1', borderRadius: 8, background: i < filled ? tint(palette[i], 13) : 'rgba(var(--ink-rgb), 0.03)', border: `1px solid ${i < filled ? tint(palette[i], 27) : 'rgba(var(--ink-rgb), 0.05)'}` }} />
           ))}
         </div>
       ) : (

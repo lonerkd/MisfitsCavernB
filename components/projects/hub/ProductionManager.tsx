@@ -21,6 +21,7 @@ import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import { useEntities, syncMentions } from '@/lib/film/links';
 import { MentionInput, MentionText } from '@/components/film/Mentions';
 import { mentionablePeople, newlyMentionedPeople, plain } from '@/lib/film/mentions';
+import { tint } from '@/lib/util/color';
 
 const FESTIVAL_STATUSES: FestivalRow['status'][] = ['planned', 'submitted', 'accepted', 'rejected'];
 const FESTIVAL_STATUS_COLOR: Record<FestivalRow['status'], string> = {
@@ -34,8 +35,12 @@ async function fetchProjectPage(projectId: string) {
   return getProductionData(projectId);
 }
 
-export function ProductionManager({ projectId, projectTitle, accent, isOwner, visibility }: { projectId: string; projectTitle: string; accent: string; isOwner: boolean; visibility?: string | null }) {
+export function ProductionManager({ projectId, projectTitle, accent, rawAccent, isOwner, visibility }: { projectId: string; projectTitle: string; accent: string; rawAccent?: string | null; isOwner: boolean; visibility?: string | null }) {
   const { toast } = useToast();
+  // Tints mix from the accent as the owner chose it, never from `accent`
+  // itself: that string is readable() output (a light-dark() pair), and an
+  // alpha suffixed onto it is invalid CSS — the buttons rendered untinted.
+  const tintBase = rawAccent || 'var(--accent)';
   const entities = useEntities(projectId);
   const [userId, setUserId] = useState<string | null>(null);
   const [capsAttempt, setCapsAttempt] = useState(0);
@@ -242,7 +247,7 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner, vi
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <MentionInput entities={entities.rows} people={mentionable} initial={t.title} keep label={`Text of task ${plain(t.title)}`} submitLabel="Save task text" placeholder="Task…" onSubmit={(v) => void saveTaskTitle(t, v)}
                     style={{ background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '4px 6px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, outline: 'none' }}
-                    buttonStyle={{ flexShrink: 0, background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '0 10px', cursor: 'pointer', fontSize: 11 }} />
+                    buttonStyle={{ flexShrink: 0, background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '0 10px', cursor: 'pointer', fontSize: 11 }} />
                 </span>
               ) : (
                 <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: t.completed ? 'var(--fg-dim)' : 'var(--fg)', textDecoration: t.completed ? 'line-through' : 'none' }}><MentionText text={t.title} projectId={projectId} entities={entities.rows} people={mentionable} /></span>
@@ -279,7 +284,7 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner, vi
             label="Add a task (type @ to mention a scene, person or file)"
             onSubmit={(v) => void addTask(v)}
             style={{ background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, outline: 'none' }}
-            buttonStyle={{ flexShrink: 0, background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}
+            buttonStyle={{ flexShrink: 0, background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}
           />
         </Panel>
 
@@ -296,7 +301,7 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner, vi
               <DelBtn onClick={() => delTimeline(tl.id)} />
             </Row>
           ))}
-          <AddForm placeholder="Milestone" fields={['text', 'date', 'date']} dateLabels={['Start', 'End']} onSubmit={(v) => v[0] && addTimeline(v[0], v[1], v[2])} accent={accent} />
+          <AddForm placeholder="Milestone" fields={['text', 'date', 'date']} dateLabels={['Start', 'End']} onSubmit={(v) => v[0] && addTimeline(v[0], v[1], v[2])} accent={accent} rawAccent={rawAccent} />
         </Panel>
 
         <Panel title="Crew" accent={accent}>
@@ -310,7 +315,7 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner, vi
               {isOwner && <DelBtn onClick={() => delCrew(c.id)} />}
             </Row>
           ))}
-          {isOwner && <AddCrewForm accent={accent} onAdd={addCrew} />}
+          {isOwner && <AddCrewForm accent={accent} rawAccent={rawAccent} onAdd={addCrew} />}
         </Panel>
 
         <Panel title="Portfolio" accent={accent}>
@@ -350,7 +355,7 @@ export function ProductionManager({ projectId, projectTitle, accent, isOwner, vi
               {isOwner && <DelBtn onClick={() => delFestival(f.id)} />}
             </Row>
           ))}
-          {isOwner && <AddForm placeholder="Festival name" fields={['text', 'date']} dateLabels={['Deadline']} onSubmit={(v) => v[0] && addFestival(v[0], v[1])} accent={accent} />}
+          {isOwner && <AddForm placeholder="Festival name" fields={['text', 'date']} dateLabels={['Deadline']} onSubmit={(v) => v[0] && addFestival(v[0], v[1])} accent={accent} rawAccent={rawAccent} />}
         </Panel>
 
         {isOwner && <Panel title="Settings" accent={accent}>
@@ -432,7 +437,8 @@ function DelBtn({ onClick }: { onClick: () => void }) {
   return <button type="button" onClick={onClick} aria-label="Delete" style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 13, lineHeight: 1, flexShrink: 0, minWidth: 24, minHeight: 24 }} onMouseEnter={e => (e.currentTarget.style.opacity = '1')} onMouseLeave={e => (e.currentTarget.style.opacity = '0.7')}>×</button>;
 }
 
-function AddForm({ placeholder, second, fields, dateLabels, onSubmit, accent }: { placeholder: string; second?: string; fields: string[]; dateLabels?: string[]; onSubmit: (vals: string[]) => void; accent: string }) {
+function AddForm({ placeholder, second, fields, dateLabels, onSubmit, accent, rawAccent }: { placeholder: string; second?: string; fields: string[]; dateLabels?: string[]; onSubmit: (vals: string[]) => void; accent: string; rawAccent?: string | null }) {
+  const tintBase = rawAccent || 'var(--accent)';
   const [vals, setVals] = useState<string[]>(fields.map(() => ''));
   const set = (i: number, v: string) => setVals(p => p.map((x, idx) => idx === i ? v : x));
   const submit = () => { onSubmit(vals); setVals(fields.map(() => '')); };
@@ -443,7 +449,7 @@ function AddForm({ placeholder, second, fields, dateLabels, onSubmit, accent }: 
   // Now the text field gets a row of its own and each date gets a row with a real, visible label.
   const dateLabelFor = (i: number) => (i === 1 ? (second || dateLabels?.[0] || '') : (dateLabels?.[1] || dateLabels?.[0] || ''));
   const hasDates = fields.some(f => f === 'date');
-  const addButton = <button onClick={submit} aria-label="add" style={{ flexShrink: 0, background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>+</button>;
+  const addButton = <button onClick={submit} aria-label="add" style={{ flexShrink: 0, background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>+</button>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
       <div style={{ display: 'flex', gap: 6 }}>
@@ -483,7 +489,8 @@ function AddForm({ placeholder, second, fields, dateLabels, onSubmit, accent }: 
 }
 
 /** Add someone by username, with their craft on this project. */
-function AddCrewForm({ accent, onAdd }: { accent: string; onAdd: (username: string, craft: string | null) => Promise<void> }) {
+function AddCrewForm({ accent, rawAccent, onAdd }: { accent: string; rawAccent?: string | null; onAdd: (username: string, craft: string | null) => Promise<void> }) {
+  const tintBase = rawAccent || 'var(--accent)';
   const [username, setUsername] = useState('');
   const [craft, setCraft] = useState<string | null>(null);
   const submit = async () => {
@@ -497,7 +504,7 @@ function AddCrewForm({ accent, onAdd }: { accent: string; onAdd: (username: stri
       <label className="sr-only" htmlFor="add-crew-username">Username</label>
       <input id="add-crew-username" value={username} onChange={e => setUsername(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void submit(); }} placeholder="Username" style={{ ...MINI_INPUT, padding: '6px 8px', fontSize: 11 }} />
       <CraftPicker label="Their craft" value={craft} onChange={setCraft} placeholder="Their craft (optional)" noneLabel="No craft" />
-      <button type="button" onClick={() => void submit()} disabled={!username.trim()} style={{ background: `${accent}1a`, border: `1px solid ${accent}40`, color: accent, borderRadius: 8, padding: '5px 10px', cursor: username.trim() ? 'pointer' : 'default', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)' }}>ADD TO CREW</button>
+      <button type="button" onClick={() => void submit()} disabled={!username.trim()} style={{ background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '5px 10px', cursor: username.trim() ? 'pointer' : 'default', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)' }}>ADD TO CREW</button>
     </div>
   );
 }

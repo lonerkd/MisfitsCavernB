@@ -9,6 +9,7 @@ import { useInPane, projectPairSearch } from '@/lib/split/pane';
 import { readPartner } from '@/lib/split/pair';
 import { Columns2 } from 'lucide-react';
 import { useScrollToHash } from '@/lib/util/scrollToHash';
+import { tint } from '@/lib/util/color';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { TwoPanesOffer } from '@/components/projects/TwoPanesOffer';
 import { updateProjectVisibility } from '@/lib/supabase/projects';
@@ -134,7 +135,7 @@ export default function ProjectHubPage() {
 
       <div style={{
         position: 'fixed', top: 0, left: 0, right: 0, height: '50vh', pointerEvents: 'none', zIndex: 0,
-        background: `radial-gradient(ellipse at 50% -20%, ${project.color}0a 0%, transparent 65%)`,
+        background: `radial-gradient(ellipse at 50% -20%, ${tint(project.accent || 'var(--accent)', 4)} 0%, transparent 65%)`,
       }} />
 
       {/* Back, title and project live in the island; the top strip is status
@@ -344,7 +345,7 @@ export default function ProjectHubPage() {
         )}
 
         {isRealProject && <div id="production" />}
-        {isRealProject && <ProductionManager projectId={id} projectTitle={project.title} accent={project.color} isOwner={ownerView} visibility={project.visibility} />}
+        {isRealProject && <ProductionManager projectId={id} projectTitle={project.title} accent={project.color} rawAccent={project.accent} isOwner={ownerView} visibility={project.visibility} />}
       </div>
 
       <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }`}</style>
