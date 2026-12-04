@@ -259,10 +259,18 @@ body.custom-cursor-active * {
   .mc-hide-phone { display: none !important; }
 }
 
-/* The production board on a phone: one phase a screen, swiped across. */
+/* The production board on a phone: one phase a screen, swiped across. A phase with nothing in it
+   is not a page: the swipe walked through full screens of empty drop area and settled on one,
+   instead of on the last project (owner's shots, 2026-12-03). Only the phases that hold projects
+   page, so the last page ends at the last project; the desk keeps every column, where an empty
+   phase is a drop target. The drop area's tall minimum is a desk size too: on a phone a column is
+   exactly its cards, so the list ends at the last card instead of trailing into empty space below
+   it. A swipe at the end of the board stops there instead of dragging against the page behind. */
 @media (max-width: 760px) {
-  .mc-board { scroll-snap-type: x mandatory; padding-left: 16px !important; padding-right: 16px !important; scroll-padding: 0 16px; }
+  .mc-board { scroll-snap-type: x mandatory; padding-left: 16px !important; padding-right: 16px !important; scroll-padding: 0 16px; overscroll-behavior-x: contain; }
   .mc-board-col { min-width: calc(100vw - 48px) !important; flex-basis: calc(100vw - 48px) !important; scroll-snap-align: start; }
+  .mc-board[data-has-shown] .mc-board-col[data-empty] { display: none; }
+  .mc-board-drop { min-height: 0 !important; }
 }
 
 /* A project page on a phone. */
@@ -293,6 +301,12 @@ body.custom-cursor-active * {
   .mc-lounge-backdrop { display: block; position: fixed; inset: 0; z-index: 199; background: rgba(0,0,0,0.35); }
 }
 
+/* The Lounge's own scrollers never scroll sideways: their rows are built to ellipsize, so a
+   sideways drag on the channel rail or the crew column could only drag the panel into the empty
+   space beside it (owner's shots, 2026-12-03). Their scroll ends stop there too, instead of
+   chaining the gesture to whatever sits behind them. */
+.mc-lounge-rail-scroll, .mc-lounge-crew, .mc-lounge-thread { overflow-x: hidden; overscroll-behavior: contain; }
+
 /* Lounge on a phone: one pane at a time — the list (channels, then people)
    or the conversation, full width, the composer above the tab bar. A phone held sideways (wider than 760 px, under 500 px tall) gets
    the same panes: the three desk columns left it a message column about 300 px wide and 150 px tall. */
@@ -302,7 +316,7 @@ body.custom-cursor-active * {
   .mc-lounge-top { padding: 0 12px !important; gap: 8px; }
   .mc-lounge-online { display: none !important; }
   .mc-lounge-body { flex: 1 1 auto !important; min-height: 0; height: auto; }
-  .mc-lounge-body[data-pane='list'] { flex-direction: column; overflow-y: auto !important; }
+  .mc-lounge-body[data-pane='list'] { flex-direction: column; overflow-y: auto !important; overflow-x: hidden; overscroll-behavior: contain; }
   .mc-lounge-body[data-pane='list'] .mc-lounge-chat { display: none !important; }
   .mc-lounge-body[data-pane='list'] .mc-lounge-channels { width: 100% !important; border-right: 0 !important; flex-shrink: 0; }
   .mc-lounge-body[data-pane='list'] .mc-lounge-crew { width: 100% !important; border-left: 0 !important; overflow: visible !important; }
