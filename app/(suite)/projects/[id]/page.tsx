@@ -190,7 +190,7 @@ export default function ProjectHubPage() {
 
         {/* The project's cavern leads the page (owner decision, Nov 26 2026: above the stat sections; and Dec 4 2026: above
             the phase, brief and guide panels too): what needs this viewer first, the tracking below it, as Home does. */}
-        {brain.loading && !brain.rooms && <div className="skeleton" aria-hidden style={{ height: 132, borderRadius: 20, marginBottom: 24 }} />}
+        {brain.loading && !brain.rooms && <div className="skeleton" aria-hidden style={{ height: phone.phone ? 560 : 296, borderRadius: 20, marginBottom: 24 }} />}
         {brain.rooms && brain.read && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
             <ProjectCavern

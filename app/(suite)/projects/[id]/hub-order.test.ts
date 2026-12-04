@@ -17,5 +17,7 @@ describe('the project hub order', () => {
 
   it('holds the cavern\'s place while the brain reads, so the panels do not jump down when it lands', () => {
     expect(page).toMatch(/brain\.loading && !brain\.rooms && <div className="skeleton"/);
+    // ...at about the height the cavern takes on this layout (measured: ~295 px on a desk, 600+ on a phone), not a token strip.
+    expect(page).toMatch(/height: phone\.phone \? 560 : 296/);
   });
 });
