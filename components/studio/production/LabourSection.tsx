@@ -93,7 +93,7 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
   };
 
   return (
-    <section aria-label="Labour: rates by days" className={s.stack} style={{ gap: 12 }}>
+    <section aria-label="Labour" className={s.stack} style={{ gap: 12 }}>
       <ToolHeader icon={<Users size={16} />} eyebrow="Money" title="Labour · rates × days" accent={project.accent_color}
         purpose="What the cast and crew cost: a day rate for each person, against the days they work."
         summary={plan ? <>{money(plan.total)} planned{plan.unratedDays ? ` · ${plan.unratedDays} days with no rate` : ''}</> : undefined} />

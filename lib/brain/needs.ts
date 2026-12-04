@@ -134,7 +134,7 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     if (unbroken.length) {
       needs.push({
         id: 'scenes:breakdown', domain: 'scenes', label: 'Breakdown',
-        detail: `${scenesWord(unbroken.length)} not broken down`,
+        detail: `Break down ${scenesWord(unbroken.length)}`,
         capability: null, unblocks: unbroken.length, count: unbroken.length, place: SCENE_PLACE.elements,
       });
     }
