@@ -90,16 +90,13 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
       animate={{ opacity: 1, x: compact ? 0 : '-50%', y: 0, scale: 1 }}
       exit={{ opacity: 0, x: compact ? 0 : '-50%', y: 10, scale: 0.95 }}
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      className="island-popover"
       style={{
         ...fit,
-        background: 'var(--surface)',
-        backdropFilter: 'blur(28px)',
-        border: '1px solid rgba(var(--ink-rgb), 0.08)',
         borderRadius: 14,
         padding: 10,
         maxHeight: 'min(60vh, 420px, var(--island-room, 60vh))',
         overflowY: 'auto',
-        boxShadow: '0 24px 60px rgba(0,0,0,0.7)',
         zIndex: 10,
       }}
     >
