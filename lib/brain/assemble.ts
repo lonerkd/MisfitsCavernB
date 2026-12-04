@@ -1,26 +1,45 @@
-// Assembling the project brain's read outside the Studio (Project Brain
-// B3): the same data Readiness and the production views read — scenes and
-// who is in them, the breakdown, shots, the schedule, the casting pipeline,
-// the paperwork, the money — fetched once through the lib wrappers, so the
-// hub and Home can run the one needs-read (needs.ts) without the Studio's
-// context. The brief and the guide are the caller's to supply (the hub
-// already holds both); everything else is gathered here.
+// Assembling the project brain's read — the ONE assembly (Project Brain
+// B3, completed by Global Brain layer 1): every domain the needs-read
+// (needs.ts) accepts, gathered once through the lib wrappers, so the
+// hub, Home and the Studio's island all run the same read over the same
+// facts and can never argue from private subsets. The scene graph, the
+// breakdown, the casting pipeline, the paperwork, the money, the brief
+// and the guide — if a surface wants the brain, this is where its input
+// comes from.
+//
+// Caller-held data wins: a surface that already holds the brief or the
+// guide (the hub loads both for its own panels) passes them in and the
+// assembly does not fetch them again. Everything else the assembly
+// fetches itself — the brief from its loaders, the guide computed for
+// the viewer the caller names (the guide is a per-person view: their
+// profile, their saved progress, their craft on the project).
 //
 // Failure honesty, per domain: the scene bundle is the read's base — if
 // any of it fails to load, there is no read at all (null), never a cavern
-// drawn from half a project. Each further domain joins only when its whole
-// bundle loaded; a domain that failed stays out of the input, so its room
-// stays dark (cavern.ts) instead of glowing with an unverified peace.
+// drawn from half a project. Each further domain joins only when its
+// whole bundle loaded; a domain that failed stays out of the input, so
+// its room stays dark (cavern.ts) instead of glowing with an unverified
+// peace.
 
 import { breakdown } from '../breakdown';
+import { loadAnswers, loadQuestions } from '../brief';
+import type { Answers } from '../brief/core';
 import { castByScene } from '../film/cast';
 import { dateOfDayMap } from '../film/dates';
 import { placeResolver } from '../film/places';
+import { loadGuideProgress } from '../guides';
+import { computeGuide, workflowById, type GuideView } from '../guides/engine';
+import { departmentOf } from '../guides/steps';
+import { pickWorkflow } from '../guides/workflows';
+import { loadUiPrefs } from '../os/uiPrefs';
+import type { ProjectSignals } from '../os/progress';
 import { studio } from '../studio';
 import { locationKey } from '../studio/locations';
 import type { ReadinessScene } from '../studio/readiness';
 import { getCastingsForProject, listAllCandidates } from '../supabase/casting';
+import { getMyCraftOn } from '../supabase/crew-management';
 import { getProductionData, getProjectRow } from '../supabase/project-hub';
+import { fetchProjectSignals } from '../supabase/progress';
 import { listSigningRequests } from '../supabase/signing';
 import type { ProjectNeedsInput } from './needs';
 
@@ -29,23 +48,74 @@ export interface BrainAssembly {
   input: ProjectNeedsInput;
 }
 
-/** What the caller already holds: the brief it loaded, the guide it computed. */
+/**
+ * Who the read is for, when the caller knows them: the guide is computed
+ * from this viewer's own profile and progress, so a surface that wants
+ * guide needs in the shared read names its viewer here.
+ */
+export interface BrainViewerContext {
+  userId: string | null;
+  isOwner: boolean;
+  /** The viewer's role words ('Director', 'Editor') — their department when they hold no craft on the project. */
+  role: string | null;
+}
+
+/** What the caller already holds: the brief it loaded, the guide it computed, the viewer it serves. */
 export interface BrainExtras {
   brief?: ProjectNeedsInput['brief'];
   guide?: ProjectNeedsInput['guide'];
+  viewer?: BrainViewerContext;
 }
 
 const attempt = async <T,>(p: Promise<T>): Promise<T | null> => {
   try { return await p; } catch { return null; }
 };
 
+/**
+ * The guide for one viewer, computed the way the GuidePanel computes it
+ * (useGuideView): their guide profile from their preferences, their
+ * saved progress on this project, the workflow that fits, their craft
+ * (or role) as their department. Null when any piece failed to load or
+ * no guide applies to them — the domain stays out of the read either
+ * way, honestly.
+ */
+async function guideForViewer(
+  projectId: string,
+  viewer: BrainViewerContext,
+  signals: ProjectSignals,
+  answers: Answers | undefined,
+): Promise<GuideView | null> {
+  const [prefs, progress] = await Promise.all([
+    attempt(loadUiPrefs()),
+    attempt(loadGuideProgress(projectId)),
+  ]);
+  const profile = prefs?.guide ?? null;
+  if (!profile || !progress) return null;
+  // On someone else's project, the guide follows your craft on it.
+  let craft: string | null = null;
+  if (!viewer.isOwner && viewer.userId) {
+    craft = await attempt(getMyCraftOn(projectId, viewer.userId));
+  }
+  const workflow = workflowById(progress.workflow)
+    ?? pickWorkflow(signals.project_type, profile.experience ?? 'some', viewer.isOwner);
+  const structure = typeof answers?.structure === 'string' ? answers.structure : null;
+  return computeGuide({
+    workflow, profile, signals, ticked: progress.done, structure,
+    dept: departmentOf(craft ?? viewer.role),
+  });
+}
+
 /** The one assembly: a project's needs-read input, or null when the base read could not be gathered. */
 export async function fetchBrainInput(
   projectId: string,
   extras: BrainExtras = {},
 ): Promise<BrainAssembly | null> {
-  // The base bundle — the scene read everything else hangs off.
-  const [scenes, characters, links, castings, elements, tags, shots, sheets, days] = await Promise.all([
+  // The base bundle — the scene read everything else hangs off. The
+  // project's signals ride along: not part of the base (the scene read
+  // stands without them), but the brief's format and the guide's ground
+  // both come from them, so the domains that need them join only when
+  // they land.
+  const [scenes, characters, links, castings, elements, tags, shots, sheets, days, signals] = await Promise.all([
     attempt(studio.listProjectScenes(projectId)),
     attempt(studio.listCharacters(projectId)),
     attempt(studio.listSceneCharacters(projectId)),
@@ -55,6 +125,7 @@ export async function fetchBrainInput(
     attempt(studio.listShots(projectId)),
     attempt(studio.listCallSheets(projectId)),
     attempt(studio.listShootDays(projectId)),
+    attempt(fetchProjectSignals(projectId)),
   ]);
   if (!scenes || !characters || !links || !castings || !elements || !tags || !shots || !sheets || !days) return null;
 
@@ -79,8 +150,23 @@ export async function fetchBrainInput(
     refsByScene: new Map(),
     dateOfDay: dateOfDayMap(days, sheets),
   };
-  if (extras.brief) input.brief = extras.brief;
-  if (extras.guide) input.guide = extras.guide;
+
+  // The brief: the caller's own when it holds one (the hub's reloads on
+  // every answer); otherwise the catalogue and the project's answers,
+  // with the format the signals name. It joins only whole — questions
+  // without answers, or either without the format they are filtered
+  // by, would be a read nobody verified.
+  if (extras.brief) {
+    input.brief = extras.brief;
+  } else if (signals) {
+    const [questions, answers] = await Promise.all([
+      attempt(loadQuestions()),
+      attempt(loadAnswers(projectId)),
+    ]);
+    if (questions && answers) {
+      input.brief = { questions, answers, format: signals.project_type };
+    }
+  }
 
   // References never block a scene, so their failure costs the read nothing.
   const media = await attempt(studio.listSceneMedia(projectId));
@@ -128,6 +214,16 @@ export async function fetchBrainInput(
   ]);
   if (lines && spend && hours && projectRow) {
     input.budget = { lines, spend, hours, approved: projectRow.budget_approved_at != null };
+  }
+
+  // The guide: the caller's own computed view when it holds one (the
+  // hub's panel and the brain share that one computation); otherwise
+  // computed here for the named viewer, from the same pieces.
+  if (extras.guide) {
+    input.guide = extras.guide;
+  } else if (extras.viewer && signals) {
+    const view = await attempt(guideForViewer(projectId, extras.viewer, signals, input.brief?.answers));
+    if (view) input.guide = view;
   }
 
   return { scenes, input };

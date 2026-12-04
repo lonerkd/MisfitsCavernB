@@ -10,7 +10,7 @@
 // brief itself reloads on.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchBrainInput, type BrainExtras } from '@/lib/brain/assemble';
+import { fetchBrainInput, type BrainExtras, type BrainViewerContext } from '@/lib/brain/assemble';
 import { cavernRooms, domainsRead, type CavernRoom } from '@/lib/brain/cavern';
 import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend, type Recommendations } from '@/lib/brain/rank';
@@ -30,7 +30,7 @@ const QUIET: Recommendations = { items: [], quiet: true };
 
 export function useProjectBrain(
   projectId: string,
-  opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string },
+  opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string; viewer?: BrainViewerContext },
 ): ProjectBrain {
   const caps = useMyCapabilities(projectId);
   // The latest extras, for the fetch below and its focus refreshes; synced
@@ -38,13 +38,15 @@ export function useProjectBrain(
   // so a changed key fetches with the changed extras.
   const extrasRef = useRef(opts.extras);
   useEffect(() => { extrasRef.current = opts.extras; }, [opts.extras]);
+  const viewerRef = useRef(opts.viewer);
+  useEffect(() => { viewerRef.current = opts.viewer; }, [opts.viewer]);
   const [fetched, setFetched] = useState<{ projectId: string; read: ProjectNeeds | null; rooms: CavernRoom[] | null } | null>(null);
   const extrasKey = opts.extrasKey ?? '';
 
   useEffect(() => {
     let alive = true;
     const run = async () => {
-      const assembly = await fetchBrainInput(projectId, extrasRef.current);
+      const assembly = await fetchBrainInput(projectId, { ...extrasRef.current, viewer: viewerRef.current });
       if (!alive) return;
       if (!assembly) {
         setFetched({ projectId, read: null, rooms: null });
