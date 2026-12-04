@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useChunkReload } from '@/lib/errors/useChunkReload';
 
 export default function StudioError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useChunkReload(error);
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 }}>
       <div style={{ fontFamily: 'var(--display)', fontSize: '2rem', letterSpacing: '-0.02em', color: 'var(--accent)' }}>STUDIO ERROR</div>
