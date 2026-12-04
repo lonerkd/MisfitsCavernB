@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { Pin, PinOff, Search, X } from 'lucide-react';
 import { getPinnedMessages, searchLounge, type LoungeHit } from '@/lib/supabase/messages';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
+import { FadeClamp } from '@/components/ui/fades';
 
 const panelStyle: React.CSSProperties = {
   position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 400px)', background: 'var(--surface)',
@@ -116,9 +117,9 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
               <span>· {when(h.created_at)}</span>
               {h.parent_message_id && <span>· in a thread</span>}
             </span>
-            <span style={{ fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.55, color: 'rgba(var(--fg-rgb), 0.85)', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+            <FadeClamp as="span" style={{ fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.55, color: 'rgba(var(--fg-rgb), 0.85)', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               <Marked text={h.content} query={query} />
-            </span>
+            </FadeClamp>
           </button>
         ))}
       </div>
