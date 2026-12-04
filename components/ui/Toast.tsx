@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, X, AlertCircle } from 'lucide-react';
+import { tint } from '@/lib/util/color';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -68,7 +69,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 gap: 10,
                 padding: '12px 18px',
                 background: 'var(--glass)',
-                border: `1px solid ${colors[t.type]}30`,
+                border: `1px solid ${tint(colors[t.type], 19)}`,
                 borderRadius: 'var(--r-sm)',
                 backdropFilter: 'blur(20px) saturate(1.4)',
                 WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
