@@ -70,6 +70,9 @@ describe('the scene needs', () => {
       }),
     );
     expect(byId(r.needs, 'scenes:breakdown')).toMatchObject({ unblocks: 1, count: 1 });
+    // The readiness surface speaks this detail verbatim (e2e readiness.spec
+    // looks for "Break down 2 scenes") — the imperative is the contract.
+    expect(byId(r.needs, 'scenes:breakdown')?.detail).toBe('Break down 1 scene');
     const elements = byId(r.needs, 'scenes:elements');
     expect(elements).toMatchObject({ unblocks: 1, count: 1 });
     expect(elements?.detail).toContain('Coat');

@@ -24,6 +24,13 @@ export interface BrainControl {
   place: Place;
   /** The need behind the control. */
   need: ProjectNeed;
+  /**
+   * Dismiss this need for the viewer — their own memory (Global Brain
+   * layer 2), so it never surfaces for them again. Bound by the surface
+   * that owns the decision store, never by this pure derivation; absent
+   * when the surface cannot offer it.
+   */
+  dismiss?: () => void;
 }
 
 /** How many needs the island carries at once — the deck is a glance, not a list. */
