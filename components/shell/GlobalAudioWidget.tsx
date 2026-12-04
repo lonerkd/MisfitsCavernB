@@ -72,7 +72,7 @@ export default function GlobalAudioWidget() {
               background: 'var(--surface)',
               border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 14,
               boxShadow: '0 24px 60px rgba(0,0,0,0.8)',
-              overflow: 'hidden auto', maxHeight: 'var(--island-room, 70vh)', backdropFilter: 'blur(30px)',
+              overflow: 'hidden auto', maxHeight: 'var(--island-room, 70vh)', backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)',
               zIndex: 9000
             }}
           >
