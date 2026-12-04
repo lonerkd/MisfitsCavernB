@@ -204,7 +204,10 @@ export default function ProjectHubPage() {
             first, the departments' numbers below it. */}
         {brain.rooms && brain.read && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
-            <ProjectCavern projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color} />
+            <ProjectCavern
+              projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color}
+              onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
+            />
           </motion.div>
         )}
 

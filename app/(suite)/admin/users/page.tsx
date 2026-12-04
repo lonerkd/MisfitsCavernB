@@ -16,6 +16,7 @@ interface UserRow {
   status: 'OPEN' | 'BUSY';
   is_admin?: boolean;
   suspended?: boolean;
+  is_sample?: boolean;
   created_at: string;
 }
 
@@ -196,6 +197,7 @@ export default function AdminUsersPage() {
                           {user.is_admin && <Shield size={12} style={{ color: 'var(--accent)' }} />}
                           {user.username}
                           {user.suspended && <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, border: '1px solid var(--danger)', color: 'var(--danger)' }}>Suspended</span>}
+                          {user.is_sample && <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, border: '1px solid var(--fg-muted)', color: 'var(--fg-muted)' }}>Sample</span>}
                         </div>
                       </td>
                       <td style={{ padding: 16 }}>
