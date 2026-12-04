@@ -6619,6 +6619,7 @@ export type Database = {
           created_at: string;
           id: string;
           is_admin: boolean;
+          is_sample: boolean;
           role: string;
           status: string;
           suspended: boolean;

@@ -23,9 +23,17 @@
 // the hub instead (HubIslandControls), the one surface that can open
 // every fix place. The gate runs before the deck's limit, so a need
 // Studio cannot open never eats one of its two slots.
+//
+// The viewer's own memory rides along (Global Brain layer 2): the needs
+// this person has dismissed — read from their decision log, the
+// database's, so it is the same on every device — never become controls,
+// and every control carries the way to dismiss its need into that log.
+// The memory belongs to the signed-in person, not the previewed role:
+// previewing as crew must not read (or write) the crew member's log.
 
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { brainControls, projectNeeds, type BrainControl, type BrainViewer } from '@/lib/brain';
+import { useToast } from '@/components/ui/Toast';
+import { brainControls, projectNeeds, useBrainMemory, type BrainControl, type BrainViewer } from '@/lib/brain';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { fetchBrainInput, type BrainAssembly } from '@/lib/brain/assemble';
 import { useCurrentUser } from '@/lib/os/hooks';
@@ -44,6 +52,9 @@ export function BrainIslandControls({ shownTabs, onControls }: {
   const mode = useViewAs(project.id);
   const me = useCurrentUser().user;
   const role = me?.role ?? null;
+  const { toast } = useToast();
+  const memory = useBrainMemory(project.id, me?.id ?? null);
+  const dismissNeed = memory.dismiss;
 
   // Who is looking: the database's capabilities (the previewed role's,
   // while the owner previews one), and ownership as the preview sees it —
@@ -75,6 +86,7 @@ export function BrainIslandControls({ shownTabs, onControls }: {
   const controls = useMemo(
     () => (assembly
       ? brainControls(projectNeeds(assembly.scenes, assembly.input).needs, viewer, {
+        dismissed: memory.dismissed,
         guidance,
         // Only what Studio can open: a Studio place on a shown tab. Any
         // other place (the hub's brief, the editor) is another surface's
@@ -83,9 +95,14 @@ export function BrainIslandControls({ shownTabs, onControls }: {
           const place = need.place;
           return place.kind === 'studio' && shownTabs.has(place.tab);
         },
-      })
+      }).map((c) => ({
+        ...c,
+        dismiss: () => {
+          dismissNeed(c.need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error'));
+        },
+      }))
       : []),
-    [assembly, viewer, shownTabs, guidance],
+    [assembly, viewer, shownTabs, memory.dismissed, dismissNeed, toast, guidance],
   );
 
   // Report only when the visible shape changes (the usePillStage idiom).

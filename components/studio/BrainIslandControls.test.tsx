@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
 import type { BrainControl } from '@/lib/brain';
 import type { StudioTab } from '@/lib/os/progress';
 
@@ -13,6 +13,8 @@ const t = vi.hoisted(() => ({
   caps: new Set<string>(),
   scenes: [] as Array<Record<string, unknown>>,
   budgetLines: [] as Array<Record<string, unknown>>,
+  decisions: [] as Array<{ need_id: string; decision: string; reason: string | null; created_at: string; updated_at: string }>,
+  record: vi.fn(async (..._args: unknown[]) => undefined),
   studio: {
     listProjectScenes: vi.fn(), listCharacters: vi.fn(), listSceneCharacters: vi.fn(),
     listShots: vi.fn(), listCallSheets: vi.fn(), listShootDays: vi.fn(), listSceneMedia: vi.fn(),
@@ -64,6 +66,11 @@ vi.mock('@/lib/os/viewAs', () => ({
 vi.mock('@/lib/os/hooks', () => ({
   useCurrentUser: () => ({ user: { id: 'u1', role: null } }),
 }));
+vi.mock('@/lib/supabase/brain-decisions', () => ({
+  listMyBrainDecisions: async () => t.decisions,
+  recordBrainDecision: (...args: unknown[]) => t.record(...args),
+  clearBrainDecision: async () => {},
+}));
 
 import { BrainIslandControls } from './BrainIslandControls';
 import type { BriefQuestion } from '@/lib/brief/core';
@@ -112,6 +119,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   t.scenes = [];
   t.budgetLines = [];
+  t.decisions = [];
   t.caps = new Set();
   wire();
 });
@@ -206,5 +214,34 @@ describe('the island’s brain controls, wired through the shared assembly', () 
     render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
     const controls = await reported(onControls);
     expect(controls.map((c) => c.id)).toEqual(['need:budget:unestimated']);
+  });
+});
+
+describe('the island’s memory (layer 2)', () => {
+  it('a need I already dismissed — persisted in my decision log — is never offered again', async () => {
+    t.scenes = [scene];
+    t.caps = new Set(['casting.decide']);
+    t.decisions = [{ need_id: 'scenes:cast', decision: 'dismissed', reason: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }];
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    expect(controls.map((c) => c.id)).not.toContain('need:scenes:cast');
+  });
+
+  it('every control carries its dismissal, and using it writes the decision to my log', async () => {
+    t.scenes = [scene];
+    t.caps = new Set(['casting.decide']);
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    const cast = controls.find((c) => c.id === 'need:scenes:cast');
+    expect(cast?.dismiss).toBeTypeOf('function');
+    await act(async () => { cast!.dismiss!(); });
+    expect(t.record).toHaveBeenCalledWith('p1', 'scenes:cast', 'u1', 'dismissed', undefined);
+    // And once dismissed, the control leaves the deck.
+    await waitFor(() => {
+      const calls = onControls.mock.calls as Array<[BrainControl[]]>;
+      expect(calls[calls.length - 1][0].map((c) => c.id)).not.toContain('need:scenes:cast');
+    });
   });
 });

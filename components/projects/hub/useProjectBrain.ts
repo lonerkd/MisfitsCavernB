@@ -12,9 +12,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchBrainInput, type BrainExtras, type BrainViewerContext } from '@/lib/brain/assemble';
 import { cavernRooms, domainsRead, type CavernRoom } from '@/lib/brain/cavern';
+import { useBrainMemory, type BrainDecision } from '@/lib/brain/memory';
 import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend, type Recommendations } from '@/lib/brain/rank';
 import { useGuidance } from '@/lib/guides/useGuidance';
+import { useCurrentUser } from '@/lib/os';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 
 export interface ProjectBrain {
@@ -25,6 +27,12 @@ export interface ProjectBrain {
   rooms: CavernRoom[] | null;
   /** What surfaces for this viewer, ranked — quiet when nothing does. */
   next: Recommendations;
+  /** This viewer's own decision log on the project (their memory, layer 2). */
+  decisions: BrainDecision[];
+  /** Dismiss a need into the viewer's memory — it stops surfacing for them. Throws when the save fails. */
+  dismiss: (needId: string) => Promise<void>;
+  /** Take a decision back — the need can surface for this viewer again. Throws when the save fails. */
+  clearDecision: (needId: string) => Promise<void>;
 }
 
 const QUIET: Recommendations = { items: [], quiet: true };
@@ -34,6 +42,8 @@ export function useProjectBrain(
   opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string; viewer?: BrainViewerContext; guidanceOff?: boolean },
 ): ProjectBrain {
   const caps = useMyCapabilities(projectId);
+  const { user } = useCurrentUser();
+  const memory = useBrainMemory(projectId, user?.id ?? null);
   // The latest extras, for the fetch below and its focus refreshes; synced
   // in an effect (never during render), declared before the fetch effect
   // so a changed key fetches with the changed extras.
@@ -65,13 +75,19 @@ export function useProjectBrain(
   const mine = fetched?.projectId === projectId ? fetched : null;
   const read = mine?.read ?? null;
 
+  // The rooms stay the project's truth (a room is marked whoever can fix
+  // it); the ranking is the viewer's — and their memory rides on it: a
+  // need they dismissed never surfaces for them again.
   const { state: guidance } = useGuidance(projectId, opts.guidanceOff ?? false);
   const next = useMemo(
     () => (read && !caps.loading
-      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner }, { guidance })
+      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner }, { dismissed: memory.dismissed, guidance })
       : QUIET),
-    [read, caps.loading, caps.caps, opts.isOwner, guidance],
+    [read, caps.loading, caps.caps, opts.isOwner, memory.dismissed, guidance],
   );
 
-  return { loading: !mine, read, rooms: mine?.rooms ?? null, next };
+  return {
+    loading: !mine, read, rooms: mine?.rooms ?? null, next,
+    decisions: memory.decisions, dismiss: memory.dismiss, clearDecision: memory.clear,
+  };
 }

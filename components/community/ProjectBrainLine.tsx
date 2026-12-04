@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fetchBrainInput } from '@/lib/brain/assemble';
+import { useBrainMemory } from '@/lib/brain/memory';
 import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend } from '@/lib/brain/rank';
 import { useGuidance } from '@/lib/guides/useGuidance';
@@ -23,6 +24,7 @@ import { useMyCapabilities } from '@/lib/roles/capabilities';
 export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
   const caps = useMyCapabilities(projectId);
   const me = useCurrentUser().user;
+  const memory = useBrainMemory(projectId, me?.id ?? null);
   const [read, setRead] = useState<ProjectNeeds | null>(null);
   const [projectOff, setProjectOff] = useState(false);
   const { state: guidance } = useGuidance(projectId, projectOff);
@@ -43,7 +45,8 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
   }, [projectId, isOwner, me?.id, me?.role]);
 
   if (!read || caps.loading) return null;
-  const rec = recommend(read.needs, { capabilities: caps.caps, isOwner }, { guidance });
+  // My memory rides on the ranking: a need I dismissed never becomes the line.
+  const rec = recommend(read.needs, { capabilities: caps.caps, isOwner }, { dismissed: memory.dismissed, guidance });
   if (rec.quiet) return null;
   const top = rec.items[0];
 
