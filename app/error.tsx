@@ -2,10 +2,27 @@
 
 import Link from 'next/link';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useChunkReload } from '@/lib/errors/useChunkReload';
 import { reportError } from '@/lib/errors/report';
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // A stale-build chunk failure heals itself with one automatic reload
+  // onto the current build (lib/errors/chunkReload); anything else is
+  // reported and shown as before. The recogniser is imported on demand
+  // too (this boundary rides in every page's bundle, and /studio's budget
+  // has no room for it statically): until it answers, the page shows the
+  // generic copy and no error details, so a chunk failure never flashes
+  // its raw message before the reload lands.
+  useChunkReload(error);
+  const [chunk, setChunk] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import('@/lib/errors/chunkPattern')
+      .then((m) => { if (live) setChunk(m.isChunkLoadError(error)); })
+      .catch(() => { if (live) setChunk(false); });
+    return () => { live = false; };
+  }, [error]);
   useEffect(() => {
     console.error('Unhandled page error:', error);
     void reportError('render', error, error?.digest);
@@ -23,12 +40,16 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         This page hit an unexpected error.
       </h1>
       <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-muted)', maxWidth: 440 }}>
-        Nothing else on the site is affected. Try again, or head back home.
+        {chunk
+          ? 'The Cavern was just updated to a new version. Reloading you onto it now — your work is saved as you go.'
+          : 'Nothing else on the site is affected. Try again, or head back home.'}
       </p>
+      {chunk === false && (
       <div style={{ background: 'rgba(255,0,0,0.1)', border: '1px solid rgba(255,0,0,0.2)', padding: '12px', borderRadius: '8px', color: 'var(--danger)', fontFamily: 'var(--mono)', fontSize: 11, maxWidth: 600, wordBreak: 'break-all', textAlign: 'left' }}>
         <strong>Error Details:</strong> {error?.message || 'Unknown Error'} <br/>
         {error?.digest && <span style={{opacity: 0.7}}>Digest: {error.digest}</span>}
       </div>
+      )}
       <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
         <button
           onClick={() => window.location.reload()}
