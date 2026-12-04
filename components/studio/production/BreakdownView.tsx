@@ -14,7 +14,7 @@ import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { breakdownFocus, type FocusAction } from '@/lib/studio/breakdown-focus';
 import { BreakdownFocus } from './BreakdownFocus';
 import { labourByDay, moneySummary, money as formatMoney } from '@/lib/studio/money';
-import { breakdown, BUDGET_PREFIX, costByCategory, costByScene, costOfScenes, suggestForProject, useBreakdown, useBreakdownMemory, ELEMENT_STATUSES, type BreakdownCategory, type BreakdownElement, type BreakdownState, type ElementStatus, type ProjectSuggestion } from '@/lib/breakdown';
+import { breakdown, BUDGET_PREFIX, costByCategory, costByScene, costOfScenes, useBreakdown, useBreakdownMemory, ELEMENT_STATUSES, type BreakdownCategory, type BreakdownElement, type BreakdownState, type ElementStatus, type ProjectSuggestion } from '@/lib/breakdown';
 import { useProject } from '@/lib/os';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import { eighthsOf } from '@/lib/studio/shoot-days';
@@ -56,8 +56,14 @@ function ScriptSuggestions({ projectId, bd, scenes, sceneLines, castOf, doubtful
   const { toast } = useToast();
   const memory = useBreakdownMemory(projectId);
   const [busy, setBusy] = useState<string | null>(null);
-  const suggestions = useMemo(() => {
-    if (bd.status !== 'ready') return [];
+  // The dispersal engine loads on demand: the suggester's weight stays
+  // out of the Studio page's first-load graph (the page sits at its
+  // bundle cap), and the offers simply appear when the module lands.
+  const [loaded, setLoaded] = useState<ProjectSuggestion[]>([]);
+  const suggestions = bd.status === 'ready' ? loaded : [];
+  useEffect(() => {
+    if (bd.status !== 'ready') return;
+    let alive = true;
     const dispersalScenes = scenes.map((row) => {
       const lines = sceneLines.get(row.id) ?? [];
       return {
@@ -67,14 +73,20 @@ function ScriptSuggestions({ projectId, bd, scenes, sceneLines, castOf, doubtful
         confidence: row.ordinal != null && doubtful.has(row.ordinal) ? 40 : undefined,
       };
     });
-    return suggestForProject({
-      scenes: dispersalScenes,
-      elements: bd.elements.rows,
-      categories: bd.categories.rows,
-      tags: bd.tags.rows,
-      dismissed: bd.dismissed,
-      memory,
-    });
+    import('@/lib/breakdown/disperse')
+      .then((m) => {
+        if (!alive) return;
+        setLoaded(m.suggestForProject({
+          scenes: dispersalScenes,
+          elements: bd.elements.rows,
+          categories: bd.categories.rows,
+          tags: bd.tags.rows,
+          dismissed: bd.dismissed,
+          memory,
+        }));
+      })
+      .catch(() => { if (alive) setLoaded([]); });
+    return () => { alive = false; };
   }, [bd.status, bd.elements.rows, bd.categories.rows, bd.tags.rows, bd.dismissed, scenes, sceneLines, castOf, doubtful, memory]);
 
   if (!suggestions.length) return null;
