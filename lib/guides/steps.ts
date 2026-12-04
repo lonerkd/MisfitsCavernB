@@ -32,6 +32,8 @@ export interface StepDef {
   milestone?: string;
   /** Ticks itself when this is true of the project. */
   auto?: (s: ProjectSignals) => boolean;
+  /** With `auto`: while this is true there is no data to read the step from, so a hand tick counts (a project that needs no paperwork). */
+  tickable?: (s: ProjectSignals) => boolean;
   /** The basics — shown only at walkthrough depth. */
   learn?: boolean;
   /** Only for these team sizes. */
@@ -178,7 +180,7 @@ const S: StepDef[] = [
     why: 'A documentary is only as good as the access and trust its subjects give it.',
     how: ['List who the film needs: the main subject, witnesses, experts.', 'Meet them; explain what you’re making.', 'Note what they’ll let you film, and when.'],
   } },
-  { id: 'access', phase: 'development', title: 'Secure access and consent', place: view('paperwork'), hours: 3, auto: (s) => s.documents_done > 0 && s.documents_open === 0, text: {
+  { id: 'access', phase: 'development', title: 'Secure access and consent', place: view('paperwork'), hours: 3, auto: (s) => s.documents_done > 0 && s.documents_open === 0, tickable: (s) => s.documents === 0, text: {
     do: 'Get releases and location agreements before you film.',
     tip: 'Consent before the camera rolls — always.',
     why: 'Without signed releases you can’t show the film to anyone. With them, festivals and platforms can take it.',
@@ -267,7 +269,7 @@ const S: StepDef[] = [
     how: ['Drag scenes onto shoot days on the stripboard.', 'Group by location, then by cast.', 'Date the day and issue its call sheet.'],
     watch: 'Plan fewer pages a day than you think. First days always run slow.',
   } },
-  { id: 'paperwork', phase: 'pre-production', title: 'Sort the paperwork', place: view('paperwork'), hours: 3, auto: (s) => s.documents_done > 0 && s.documents_open === 0, text: {
+  { id: 'paperwork', phase: 'pre-production', title: 'Sort the paperwork', place: view('paperwork'), hours: 3, auto: (s) => s.documents_done > 0 && s.documents_open === 0, tickable: (s) => s.documents === 0, text: {
     do: 'Releases for everyone on camera, permits, insurance, deal memos.',
     tip: 'Paperwork lists what’s still needed — work down that list.',
     why: 'Festivals, platforms and buyers ask for these. Missing a release can keep a finished film off every screen.',

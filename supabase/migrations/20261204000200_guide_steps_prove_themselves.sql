@@ -1,7 +1,9 @@
 -- One path (BACKLOG 3.57, slice 1): steps that prove themselves. project_progress gains the facts the Guide's hand-ticked steps
 -- can be read from: how many scenes the team has table-read (`scenes_read`) and the state of the paperwork list
--- (`documents`, `documents_done`, `documents_open`). Same function, same privileges, still SECURITY INVOKER (a viewer who cannot
--- read the documents sees zero, as they do for every other count here). Nothing else changes.
+-- (`documents`, `documents_done`, `documents_open`). Same function, same privileges, still SECURITY INVOKER. The paperwork counts
+-- are what the viewer's own row-level security lets them read (the documents policy: people who run the project, plus rows attached
+-- to the viewer), so for a crew member they are a partial list; the Guide therefore only reads them for the person who ticks the step.
+-- Nothing else changes.
 CREATE OR REPLACE FUNCTION public.project_progress(p_project uuid)
  RETURNS jsonb
  LANGUAGE sql

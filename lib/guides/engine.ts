@@ -98,8 +98,9 @@ export function computeGuide(input: GuideInput): GuideView {
     const def = withStructure(applyOverride(base, workflow.overrides?.[id]), input.structure);
     if (!applies(def, input, depth, skipped)) continue;
     const milestone = def.milestone ? MILESTONES.find((m) => m.id === def.milestone) : undefined;
-    const auto = !!(milestone || def.auto);
-    const done = milestone ? milestone.done(s) : def.auto ? def.auto(s) : ticked.has(id);
+    const handTick = !milestone && !!def.auto && !!def.tickable?.(s);
+    const auto = !!(milestone || def.auto) && !handTick;
+    const done = milestone ? milestone.done(s) : def.auto ? def.auto(s) || (handTick && ticked.has(id)) : ticked.has(id);
     const raw = milestone?.progress?.(s) ?? null;
     const progress = raw && raw.of > 0 ? raw : null;
     const share = done ? 0 : progress ? 1 - Math.min(progress.value, progress.of) / progress.of : 1;

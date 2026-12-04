@@ -199,6 +199,15 @@ describe('steps that prove themselves (one path, slice 1)', () => {
     expect(paperwork({ documents: 3, documents_done: 3, documents_open: 0 })).toBe(true);
   });
 
+  it('a project with nothing on the paperwork list can still tick it by hand; once there is a list, only the list counts', () => {
+    const none = guide({ signals: sig({ documents: 0 }), ticked: ['paperwork'] });
+    expect(step(none, 'paperwork').done).toBe(true);
+    expect(step(none, 'paperwork').auto).toBe(false);
+    const listed = guide({ signals: sig({ documents: 2, documents_done: 1, documents_open: 1 }), ticked: ['paperwork'] });
+    expect(step(listed, 'paperwork').done).toBe(false);
+    expect(step(listed, 'paperwork').auto).toBe(true);
+  });
+
   it('consent is secured on the same proof, for a documentary', () => {
     const access = (o: Partial<ProjectSignals>) => step(guide({ wf: 'documentary', signals: sig(o) }), 'access').done;
     expect(access({ documents_done: 2, documents_open: 1 })).toBe(false);
