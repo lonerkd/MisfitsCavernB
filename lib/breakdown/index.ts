@@ -11,6 +11,7 @@ import { createBreakdownApi } from './api';
 import { EMPTY_MEMORY, indexMemory, type BreakdownCategory, type BreakdownElement, type BreakdownMemory, type SceneElementTag } from './core';
 
 export * from './core';
+export * from './disperse';
 export type { ElementPatch, CategoryPatch } from './api';
 export { BUDGET_PREFIX } from './api';
 export const breakdown = createBreakdownApi(supabase);
