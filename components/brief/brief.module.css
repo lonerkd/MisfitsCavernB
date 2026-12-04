@@ -36,6 +36,7 @@
 .moveTitle { font-size: 13px; color: var(--fg); line-height: 1.4; margin: 0; }
 .moveDetail { font-size: 12px; color: var(--fg-muted); line-height: 1.5; margin: 3px 0 0; }
 .moveActions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.inlineAnswer { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .link {
   display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track);
   color: var(--fg); text-decoration: none; padding: 4px 9px; border-radius: 99px; border: 1px solid var(--pa-line);
