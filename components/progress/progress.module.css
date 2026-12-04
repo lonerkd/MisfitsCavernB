@@ -28,7 +28,7 @@
 }
 
 .head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; position: relative; }
-.eyebrow { font-family: var(--mono); font-size: max(9px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
+.eyebrow { font-family: var(--mono); font-size: max(11px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 .phaseName { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.02em; line-height: 1; color: var(--fg); margin: 4px 0 0; font-weight: 400; }
 .summary { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); margin-top: 6px; }
 .headText { flex: 1; min-width: 180px; }
@@ -62,22 +62,23 @@
 /* ── Milestones ──────────────────────────────────────── */
 .cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; margin-top: 18px; position: relative; }
 @media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
-.sectionTitle { font-family: var(--mono); font-size: max(9px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0 0 10px; font-weight: 400; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.sectionTitle { font-family: var(--mono); font-size: max(11px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0 0 10px; font-weight: 400; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .sectionHeading { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; margin: 0; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .milestone {
   display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: start;
-  padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: rgba(var(--fg-rgb), 0.02);
+  padding: 11px 13px; border-radius: 14px; border: 1px solid var(--border); background: var(--sunken);
 }
 .milestoneDone { background: transparent; border-color: transparent; }
+.milestoneNow { border-color: var(--pa-line); background: var(--pa-dim); }
 .check {
   width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(var(--fg-rgb), 0.3);
   display: grid; place-items: center; margin-top: 1px; color: transparent;
 }
 .checkDone { background: var(--ok); border-color: var(--ok); color: var(--bg); }
-.mLabel { font-family: var(--mono); font-size: 11px; color: var(--fg); }
-.milestoneDone .mLabel { color: var(--fg-muted); text-decoration: line-through; text-decoration-color: rgba(var(--fg-rgb), 0.35); }
-.mHint { font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-dim); margin-top: 3px; line-height: 1.45; }
+.mLabel { font-size: 14px; line-height: 1.35; color: var(--fg-strong, var(--fg)); }
+.milestoneDone .mLabel { color: var(--fg-muted); }
+.mHint { font-size: max(12px, var(--mc-min-font, 0px)); color: var(--fg-dim); margin-top: 3px; line-height: 1.45; }
 .bar { height: 3px; border-radius: 4px; background: rgba(var(--fg-rgb), 0.08); margin-top: 7px; overflow: hidden; }
 .barFill { height: 100%; background: var(--pa); border-radius: 4px; transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .go {
