@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { PixelLoader } from '@/components/brand/PixelLoader';
+import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import type { Activity, ActivityTone } from '@/lib/island/activities';
 import s from './island.module.css';
 
@@ -28,7 +29,9 @@ export function ActivityLabel({ activity }: { activity: Activity }) {
     <span className={s.activity} role={activity.kind === 'timer' ? undefined : 'status'}>
       <span className={s.activityHead}>
         {inFlight && <PixelLoader variant="spin" size={14} label={`${activity.title} — in progress`} />}
-        <span className={s.activityTitle}>{activity.title}</span>
+        {activity.kind === 'music'
+          ? <ScrollingTitle text={activity.title} className={s.activityTitle} />
+          : <span className={s.activityTitle}>{activity.title}</span>}
       </span>
       {activity.detail && <span className={s.activityDetail}>{activity.detail}</span>}
       {pct !== null && (
