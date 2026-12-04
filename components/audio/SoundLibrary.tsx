@@ -135,7 +135,7 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
       )}
 
       {!ready ? (
-        <div className="animate-pulse h-16 w-full rounded-xl bg-[var(--sunken)]" />
+        <div className="animate-pulse h-16 w-full rounded-xl" style={{ background: 'var(--surface)' }} />
       ) : items.length === 0 ? (
         <div className="p-6 md:p-12 rounded-2xl border border-dashed border-[rgba(var(--ink-rgb),0.1)] text-center">
           <Music size={32} className="opacity-20 mb-4 mx-auto" />
@@ -147,7 +147,7 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
       ) : (
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {shown.map((i) => (
-            <li key={i.key} className="p-4 rounded-xl border border-[rgba(var(--ink-rgb),0.06)] bg-[var(--sunken)] text-[var(--fg)]">
+            <li key={i.key} className="p-4 rounded-xl border border-[rgba(var(--ink-rgb),0.06)] text-[var(--fg)]" style={{ background: 'var(--surface)' }}>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-4 overflow-hidden">
                   <button type="button" aria-label={`Play ${i.title}`} onClick={() => play(i)}
