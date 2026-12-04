@@ -78,7 +78,10 @@ const list = (names: string[], max = 3) =>
 const scenesWord = (n: number) => `${n} scene${n === 1 ? '' : 's'}`;
 
 // Where each scene check is fixed — the same places Readiness sends people.
-const SCENE_PLACE: Record<string, Place> = {
+// The keys are named in the type on purpose: Record<string, Place> let a
+// misspelt key (SCENE_PLACE.place) read as undefined and crash Home; with
+// the keys listed, a wrong key is a compile error instead.
+const SCENE_PLACE: { cast: Place; location: Place; elements: Place; shots: Place; date: Place } = {
   cast: { kind: 'studio', tab: 'production', view: 'crew' },
   location: { kind: 'studio', tab: 'production', view: 'locations' },
   elements: { kind: 'studio', tab: 'production', view: 'breakdown' },
@@ -106,7 +109,7 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     needs.push({
       id: 'scenes:location', domain: 'scenes', label: 'Location',
       detail: `${list(names)} — ${scenesWord(locationBlocked.length)} blocked`,
-      capability: null, unblocks: locationBlocked.length, count: names.length, place: SCENE_PLACE.place,
+      capability: null, unblocks: locationBlocked.length, count: names.length, place: SCENE_PLACE.location,
     });
   }
 

@@ -4,6 +4,7 @@ import type { GuideView } from '../guides/engine';
 import { WORKFLOW_BY_ID } from '../guides/workflows';
 import type { Phase } from '../os/phases';
 import type { ReadinessScene } from '../studio/readiness';
+import { placeHref } from '../os/progress';
 import { projectNeeds, type ProjectNeed, type ProjectNeedsInput } from './needs';
 
 const scene = (id: string, patch: Partial<ReadinessScene> = {}): ReadinessScene => ({ id, status: 'planned', shoot_day: 1, ...patch });
@@ -47,6 +48,17 @@ describe('the scene needs', () => {
     expect(need?.detail).toContain('ZED');
     expect(r.blockedScenes).toBe(2);
     expect(r.clear).toBe(false);
+  });
+
+  it('a scene whose location is not ready surfaces the location need, placed at Locations', () => {
+    const r = projectNeeds(
+      [scene('a', { location: 'Harbor' })],
+      input({ locations: new Map() }),
+    );
+    const need = byId(r.needs, 'scenes:location');
+    expect(need).toMatchObject({ domain: 'scenes', capability: null, unblocks: 1, count: 1 });
+    expect(need?.detail).toContain('HARBOR');
+    expect(need?.place).toEqual({ kind: 'studio', tab: 'production', view: 'locations' });
   });
 
   it('an unbroken scene and a scene waiting on elements are different needs', () => {
@@ -295,5 +307,113 @@ describe('the whole read', () => {
     expect(domains.indexOf('paperwork')).toBeLessThan(domains.indexOf('budget'));
     expect(domains.indexOf('budget')).toBeLessThan(domains.indexOf('brief'));
     expect(r.clear).toBe(false);
+  });
+});
+
+describe('every need carries its place', () => {
+  // Home crashed on 2026-12-03 because the location need was built with a
+  // place that did not exist (SCENE_PLACE.place): ProjectBrainLine follows
+  // the top need's place through placeHref, which reads place.kind. Every
+  // need this read can emit, in every domain, must carry a place that
+  // placeHref can follow — this block fires every need kind and checks.
+  const expectPlaces = (needs: ProjectNeed[]) => {
+    expect(needs.length).toBeGreaterThan(0);
+    for (const n of needs) {
+      expect(n.place, n.id).toBeDefined();
+      expect(placeHref(n.place, 'p1'), n.id).toBeTruthy();
+    }
+  };
+
+  it('every scene need: location, cast, breakdown, elements, shots, both date needs', () => {
+    const r = projectNeeds(
+      [scene('a', { location: 'Harbor', shoot_day: 2 }), scene('b', { shoot_day: null })],
+      input({
+        castOf: () => ['MAYA', 'ZED'],
+        elementsByScene: new Map([['b', [{ name: 'Coat', status: 'sourcing' as const }]]]),
+        shotsByScene: new Map(),
+        locations: new Map(),
+        dateOfDay: new Map([[1, '2026-10-03']]),
+      }),
+    );
+    expect(r.needs.map((n) => n.id)).toEqual(expect.arrayContaining([
+      'scenes:location', 'scenes:cast', 'scenes:breakdown', 'scenes:elements',
+      'scenes:shots', 'scenes:date-days', 'scenes:date-unscheduled',
+    ]));
+    expectPlaces(r.needs);
+  });
+
+  it('casting, paperwork and signing needs', () => {
+    const r = projectNeeds(
+      [scene('a', { location_id: 'loc1' })],
+      input({
+        candidates: [{ character_name: 'ZED', status: 'shortlisted' }],
+        paperwork: {
+          docs: [],
+          locations: [{ id: 'loc1', name: 'Harbor', permit: 'needed' }],
+          castings: [{ character_name: 'MAYA', crew_user_id: 'u1' }],
+          crew: [{ user_id: 'u1', username: 'Ana', craft: 'Actor' }],
+        },
+        signing: [{ status: 'pending', title: 'Location agreement' }],
+        shotsByScene: new Map(),
+      }),
+    );
+    expect(r.needs.map((n) => n.id)).toEqual(expect.arrayContaining([
+      'casting:ZED', 'paperwork:permit:loc1', 'paperwork:signing',
+    ]));
+    expectPlaces(r.needs);
+  });
+
+  it('budget needs: unpriced lines, pending timesheets, the missing approval', () => {
+    const r = projectNeeds([scene('a')], input({
+      budget: {
+        lines: [{ id: 'l1', category: 'Catering', amount: null }],
+        spend: [],
+        hours: [{ user_id: 'u1', hours: 6, rate: 25, status: 'submitted' }],
+        approved: false,
+      },
+    }));
+    expect(r.needs.map((n) => n.id)).toEqual(expect.arrayContaining([
+      'budget:unestimated', 'budget:timesheets', 'budget:approve',
+    ]));
+    expectPlaces(r.needs);
+  });
+
+  it('brief needs', () => {
+    const r = projectNeeds([scene('a')], input({
+      brief: {
+        questions: [{ key: 'genre', phase: 'development', label: 'Genre', hint: '', kind: 'one', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], unit: null, min_value: null, max_value: null, ask_when: {}, position: 0 }],
+        answers: {},
+        format: 'film',
+      },
+    }));
+    expect(r.needs.map((n) => n.id)).toEqual(['brief:development']);
+    expectPlaces(r.needs);
+  });
+
+  it('guide needs take their place from the step itself', () => {
+    const gstep = (id: string, phaseIndex: number, done: boolean) => ({
+      id, title: `Step ${id}`, phase: PHASES_FOR_TEST[phaseIndex], phaseIndex,
+      place: { kind: 'studio', tab: 'scenes' } as const, hours: 2, done, auto: false, learn: false,
+      progress: null, text: { do: 'Do it' },
+    });
+    const guide: GuideView = {
+      workflow: WORKFLOW_BY_ID['short'],
+      depth: 'tips',
+      phases: [
+        { id: 'development', label: 'Development', index: 0, steps: [gstep('s1', 0, false)], done: 0, total: 1 },
+        { id: 'pre-production', label: 'Pre-Production', index: 1, steps: [gstep('s2', 1, false)], done: 0, total: 1 },
+        { id: 'production', label: 'Production', index: 2, steps: [], done: 0, total: 0 },
+      ],
+      currentIndex: 1,
+      next: null,
+      thisWeek: [],
+      hoursLeft: 4,
+      weeksLeft: 1,
+      totals: { done: 0, total: 2 },
+    };
+    guide.next = guide.phases[1].steps[0] as GuideView['next'];
+    const r = projectNeeds([scene('a')], input({ guide }));
+    expect(r.needs.map((n) => n.id)).toEqual(['guide:s1', 'guide:s2']);
+    expectPlaces(r.needs);
   });
 });
