@@ -131,6 +131,11 @@
 /* Always mounted (the audio player lives here and must keep playing); only shown on the deck. */
 .nav { display: none; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 2px; padding: calc(7px * var(--island-scale)) 10px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); }
 .island[data-deck='true'] .nav { display: flex; }
+/* On the deck the strip is the card's top row, and the dots that ride its buttons — the projects pip,
+   the bell's count — sit at the buttons' top corners, hard against the card's top edge, where the
+   border and the corner curve cut them (the owner's landscape shot, Dec 3, 2026). The open deck gives
+   the row headroom inside the card; the resting bar keeps its slim padding. */
+.island[data-deck='true'] .nav { padding-top: calc(12px * var(--island-scale)); }
 .strip { display: flex; align-items: center; gap: 2px; }
 /* The icon row never wraps (an orphaned icon on its own line). Where the viewport cannot hold it at full size,
    the buttons tighten, and below that the least important one (the front page) steps aside. */
@@ -201,7 +206,7 @@
    and Sign Out slid past the bar's end. */
 .dock[data-compact='true'] .hints { display: none; }
 .dock[data-compact='true'] .key { display: none; }
-.dock[data-compact='true'] .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.dock[data-compact='true'] .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
 .dock[data-compact='true'] .nav::-webkit-scrollbar { display: none; }
 .dock[data-compact='true'] .handle { min-width: 0; }
 .dock[data-compact='true'] .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -214,6 +219,14 @@
    Open (the deck up) is exempt: stacking is its shape. */
 .dock[data-compact='true']:not([data-island='open']) .main { flex-wrap: nowrap; }
 .dock[data-compact='true']:not([data-island='open']) .inline { flex-wrap: nowrap; overflow: hidden; }
+/* Open, the deck's main row wraps and centres — and Capture, riding in that flow, wrapped onto a
+   centred line of its own under the controls, a white disc wedged in the middle of the card (the
+   owner's landscape shot, Dec 3, 2026: "capture alone caused this"). On the compact surface the open
+   deck takes Capture out of the flow and docks it at the card's bottom-right corner — the end-of-the-row
+   place it holds on the pill — and the main row keeps that corner clear of its controls. Collapsed is
+   untouched: there Capture stays in the row, at its end. */
+.dock[data-compact='true'] .island[data-deck='true'] .main { padding-right: 68px; }
+.dock[data-compact='true'] .island[data-deck='true'] .captureBtn { position: absolute; right: 12px; bottom: calc(8px * var(--island-scale)); margin-left: 0; z-index: 2; }
 @media (max-width: 1000px) {
   .activity { min-width: 0; }
   .activityTitle, .activityDetail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
@@ -229,7 +242,7 @@
 @media (pointer: coarse) and (max-height: 500px) {
   .dock .hints { display: none; }
   .dock .key { display: none; }
-  .dock .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .dock .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
   .dock .nav::-webkit-scrollbar { display: none; }
   .dock .slot[data-tip]::after { display: none; }
   .dock .title { max-width: 34vw; }
