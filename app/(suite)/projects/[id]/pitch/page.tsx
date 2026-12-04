@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { FadeClamp } from '@/components/ui/fades';
 import { ExternalLink, Copy, Plus, Trash2, GripVertical, Image as ImageIcon, Film, DollarSign, Users, FileText, Type, Video, Globe } from 'lucide-react';
 import { getProjectRow } from '@/lib/supabase/project-hub';
 import { useToast } from '@/components/ui/Toast';
@@ -549,7 +550,7 @@ function BlockPreview({ block }: { block: PortfolioBlock }) {
       return (
         <div>
           <div style={previewTitle}>{block.title}</div>
-          {block.body && <div style={{ ...previewBody, whiteSpace: 'pre-wrap', maxHeight: 66, overflow: 'hidden' }}>{block.body}</div>}
+          {block.body && <FadeClamp style={{ ...previewBody, whiteSpace: 'pre-wrap', maxHeight: 66, overflow: 'hidden' }}>{block.body}</FadeClamp>}
         </div>
       );
     case 'scene':
