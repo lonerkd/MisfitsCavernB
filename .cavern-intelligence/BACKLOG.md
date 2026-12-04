@@ -205,6 +205,9 @@ A full redesign of the Lounge plus a platform-wide hub: *What's new*, *Learn*, *
 ### 3.57 Owner alerts: fewer rows read per load — S (code review, 2026-11-29)
 The unacknowledged-call-sheet and over-budget alerts (`lib/supabase/today.ts`) page every issued call sheet, shoot day, budget line and expense of each owned project to the browser, on every load of Your day and each time the tab becomes visible. _(full text: `backlog-detail.md`, 3.57)_
 
+### 3.59 The Lounge's phone list is one long scroll — S/M (owner shots, 2026-12-03; design call, not a defect fix)
+On a phone the Lounge's list pane stacks everything in one scroll: the channel rail (Productions, Community, People), then the whole crew column underneath. _(full text: `backlog-detail.md`, 3.59)_
+
 ### 3.25 Story interview — a guided path from idea to skeleton — S left (owner idea, 2026-10-20)
 A stored, resumable interview that builds the story's skeleton before dialogue is written and teaches the craft as it goes. _(full text: `backlog-detail.md`, 3.25)_
 
