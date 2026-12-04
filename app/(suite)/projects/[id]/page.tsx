@@ -188,10 +188,22 @@ export default function ProjectHubPage() {
           />
         </motion.div>
 
+        {/* The project's cavern leads the page (owner decision, Nov 26 2026: above the stat sections; and Dec 4 2026: above
+            the phase, brief and guide panels too): what needs this viewer first, the tracking below it, as Home does. */}
+        {brain.loading && !brain.rooms && <div className="skeleton" aria-hidden style={{ height: phone.phone ? 560 : 296, borderRadius: 20, marginBottom: 24 }} />}
+        {brain.rooms && brain.read && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
+            <ProjectCavern
+              projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color}
+              onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
+            />
+          </motion.div>
+        )}
+
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           style={{ marginBottom: 24 }}
         >
           <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
@@ -211,18 +223,6 @@ export default function ProjectHubPage() {
               structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
               accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null}
               projectOff={projectGuidanceOff} onProjectOff={ownerView ? flipProjectGuidance : undefined} />
-          </motion.div>
-        )}
-
-        {/* The project's cavern sits above the stat sections (owner
-            decision, Nov 26 2026): the brain's picture of the whole project
-            first, the departments' numbers below it. */}
-        {brain.rooms && brain.read && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
-            <ProjectCavern
-              projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color}
-              onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
-            />
           </motion.div>
         )}
 
