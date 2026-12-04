@@ -22,6 +22,7 @@ import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting'
 import { ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
 import { ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, ISLAND_SCALE_STEP, readIslandScale, writeIslandScale } from '@/lib/island/scale';
 import { GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_STEP, GRAIN_SPEED_MAX, GRAIN_SPEED_MIN, GRAIN_SPEED_STEP, readGrainAmount, readGrainSpeed, writeGrainAmount, writeGrainSpeed } from '@/lib/ui/grain';
+import { CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, readCursorColour, readCursorLabels, readCursorSize, readCursorStyle, readCursorTrail, writeCursorColour, writeCursorLabels, writeCursorSize, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorStyle } from '@/lib/ui/cursor';
 import { readSplitButtonPref, splitButtonVisible, writeSplitButtonPref } from '@/lib/island/splitButton';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 
@@ -99,6 +100,11 @@ export default function SettingsPage() {
   const [islandScale, setIslandScale] = useState(readIslandScale);
   const [grainAmount, setGrainAmount] = useState(readGrainAmount);
   const [grainSpeed, setGrainSpeed] = useState(readGrainSpeed);
+  const [cursorStyle, setCursorStyle] = useState(readCursorStyle);
+  const [cursorSize, setCursorSize] = useState(readCursorSize);
+  const [cursorTrail, setCursorTrail] = useState(readCursorTrail);
+  const [cursorColour, setCursorColour] = useState(readCursorColour);
+  const [cursorLabels, setCursorLabels] = useState(readCursorLabels);
   const [islandStates, setIslandStates] = useState(readIslandPrefs);
   const [splitBtnPref, setSplitBtnPref] = useState(readSplitButtonPref);
   const islandSurface = useIslandSurface();
@@ -168,6 +174,11 @@ export default function SettingsPage() {
   const setIslandScalePref = (v: number) => setIslandScale(writeIslandScale(v));
   const setGrainAmountPref = (v: number) => setGrainAmount(writeGrainAmount(v));
   const setGrainSpeedPref = (v: number) => setGrainSpeed(writeGrainSpeed(v));
+  const setCursorStylePref = (v: CursorStyle) => setCursorStyle(writeCursorStyle(v));
+  const setCursorSizePref = (v: number) => setCursorSize(writeCursorSize(v));
+  const setCursorTrailPref = (v: number) => setCursorTrail(writeCursorTrail(v));
+  const setCursorColourPref = (v: CursorColour) => setCursorColour(writeCursorColour(v));
+  const setCursorLabelsPref = (v: boolean) => setCursorLabels(writeCursorLabels(v));
 
   const changeEmail = async () => {
     if (!newEmail || newEmail === user?.email) return;
@@ -278,6 +289,61 @@ export default function SettingsPage() {
 
         <Section icon={<Palette size={15} />} title="Appearance">
           <Row label="Custom cursor" hint="The adaptive Cavern cursor on mouse/trackpad devices." control={<Toggle on={cursor} onChange={setCursorPref} />} />
+          <Row label="Cursor style" hint="The cursor's shape, on this device. It changes as you pick — the pixel mark is the Cavern's own." control={
+            <select
+              aria-label="Cursor style"
+              value={cursorStyle}
+              onChange={e => setCursorStylePref(e.target.value as CursorStyle)}
+              style={inputStyle}
+            >
+              <option value="classic">Classic — dot + ring</option>
+              <option value="dot">Dot only</option>
+              <option value="ring">Ring only</option>
+              <option value="pixel">Pixel mark</option>
+            </select>
+          } />
+          <Row label="Cursor size" hint="How big the cursor is, on this device. It resizes as you drag." control={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <input
+                type="range"
+                aria-label="Cursor size"
+                min={CURSOR_SIZE_MIN}
+                max={CURSOR_SIZE_MAX}
+                step={CURSOR_SIZE_STEP}
+                value={cursorSize}
+                onChange={e => setCursorSizePref(parseFloat(e.target.value))}
+                style={{ width: 120, accentColor: 'var(--accent)' }}
+              />
+              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{cursorSize.toFixed(2)}x</span>
+            </div>
+          } />
+          <Row label="Cursor trail" hint="How far the ring floats behind the pointer, on this device. All the way down, it snaps to the dot." control={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <input
+                type="range"
+                aria-label="Cursor trail"
+                min={CURSOR_TRAIL_MIN}
+                max={CURSOR_TRAIL_MAX}
+                step={CURSOR_TRAIL_STEP}
+                value={cursorTrail}
+                onChange={e => setCursorTrailPref(parseFloat(e.target.value))}
+                style={{ width: 120, accentColor: 'var(--accent)' }}
+              />
+              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{cursorTrail === 0 ? 'Snap' : `${Math.round(cursorTrail * 100)}%`}</span>
+            </div>
+          } />
+          <Row label="Cursor colour" hint="What the cursor's accent moments are drawn in, on this device: the theme's accent, or plain ink." control={
+            <select
+              aria-label="Cursor colour"
+              value={cursorColour}
+              onChange={e => setCursorColourPref(e.target.value as CursorColour)}
+              style={inputStyle}
+            >
+              <option value="accent">Theme accent</option>
+              <option value="ink">Ink</option>
+            </select>
+          } />
+          <Row label="Cursor labels" hint="The little word chips inside the ring — DRAG over something draggable, VIEW over media. On this device." control={<Toggle on={cursorLabels} onChange={setCursorLabelsPref} />} />
           <Row label="Reduce motion" hint="Minimise animations and transitions across the app." control={<Toggle on={motion} onChange={setMotionPref} />} />
           <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
             <div style={{ padding: '14px 16px 0' }}>
