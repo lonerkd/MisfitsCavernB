@@ -91,9 +91,9 @@ function MediaItem({ m }: { m: LookbookMedia }) {
     );
   } else if (m.kind === 'image' && src) {
     // eslint-disable-next-line @next/next/no-img-element -- permalinks and images from any host
-    body = <img className={s.image} src={src} alt={m.title} loading="lazy" referrerPolicy="no-referrer" width={m.width ?? undefined} height={m.height ?? undefined} />;
+    body = <img className={s.image} data-cursor="view" src={src} alt={m.title} loading="lazy" referrerPolicy="no-referrer" width={m.width ?? undefined} height={m.height ?? undefined} />;
   } else if (m.kind === 'video' && src) {
-    body = <video className={s.video} src={src} controls playsInline preload="metadata" />;
+    body = <video className={s.video} data-cursor="view" src={src} controls playsInline preload="metadata" />;
   } else if (m.kind === 'audio' && src) {
     body = <div className={s.audio}><audio src={src} controls preload="none" /></div>;
   } else if (src) {
