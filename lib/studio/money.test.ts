@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { labourByDay, money, moneySummary } from './money';
+import { fxRateOf, labourByDay, money, moneySummary, plannedInProject } from './money';
 
 describe('money, summed', () => {
   const lines = [
@@ -15,9 +15,10 @@ describe('money, summed', () => {
       { id: '4', budget_item_id: null, amount: 40, status: 'paid' },
     ], []);
     expect(s.lines).toEqual([
-      { id: 'cam', label: 'Camera — Lenses', base: 1000, fringe: 0, planned: 1000, committed: 400, paid: 250.5, left: 349.5 },
-      { id: 'loc', label: 'Locations', base: 500, fringe: 0, planned: 500, committed: 0, paid: 600, left: -100 },
+      { id: 'cam', label: 'Camera — Lenses', base: 1000, fringe: 0, planned: 1000, committed: 400, paid: 250.5, left: 349.5, fx: 1, currency: null },
+      { id: 'loc', label: 'Locations', base: 500, fringe: 0, planned: 500, committed: 0, paid: 600, left: -100, fx: 1, currency: null },
     ]);
+    expect(s.fxMissing).toBe(0);
     expect(s.unassigned).toEqual({ committed: 0, paid: 40 });
     expect(s.totals).toEqual({ planned: 1500, committed: 400, paid: 890.5, left: 209.5 });
   });
@@ -50,6 +51,47 @@ describe('labour by shoot day', () => {
   });
   it('ignores hours on a date that is no shoot day', () => {
     expect(labourByDay([h('2026-12-09', 8, 25, 'approved')], days).size).toBe(0);
+  });
+});
+
+describe('money in another currency (slice 4)', () => {
+  it('converts the plan at the rate stored on the line; spend stays in the project currency', () => {
+    const s = moneySummary([
+      { id: 'us', category: 'US rental', amount: 100, currency: 'USD', fx_rate: 1.36 },
+      { id: 'ca', category: 'Local', amount: 200 },
+    ], [{ id: '1', budget_item_id: 'us', amount: 50, status: 'paid' }], [], 'CAD');
+    expect(s.lines[0]).toMatchObject({ base: 136, planned: 136, paid: 50, left: 86, fx: 1.36, currency: 'USD' });
+    expect(s.lines[1]).toMatchObject({ base: 200, planned: 200, fx: 1, currency: null });
+    expect(s.totals).toEqual({ planned: 336, committed: 0, paid: 50, left: 286 });
+    expect(s.fxMissing).toBe(0);
+  });
+
+  it('converts the fringe with the base, each to the cent', () => {
+    const s = moneySummary([
+      { id: 'us', category: 'US crew', amount: 100.02, fringe_amount: 10.02, currency: 'usd', fx_rate: '1.5' },
+    ], [], [], 'CAD');
+    expect(s.lines[0].base).toBe(150.03);
+    expect(s.lines[0].fringe).toBe(15.03);
+    expect(s.lines[0].planned).toBe(165.06);
+  });
+
+  it('a foreign line with no stored rate counts at face value and is reported missing, never silently converted', () => {
+    const s = moneySummary([
+      { id: 'us', category: 'US rental', amount: 100, currency: 'USD' },
+      { id: 'eu', category: 'EU rental', amount: 100, currency: 'EUR', fx_rate: 0 },
+    ], [], [], 'CAD');
+    expect(s.totals.planned).toBe(200);
+    expect(s.fxMissing).toBe(2);
+    expect(fxRateOf({ currency: 'USD', fx_rate: null }, 'CAD')).toBeNull();
+    expect(plannedInProject({ amount: 100, fringe_amount: 0, currency: 'USD', fx_rate: null }, 'CAD')).toBe(100);
+  });
+
+  it('a line in the project currency ignores any stored rate, and no project currency means no conversion at all', () => {
+    expect(fxRateOf({ currency: 'cad', fx_rate: 9 }, 'CAD')).toBe(1);
+    expect(fxRateOf({ currency: null, fx_rate: 9 }, 'CAD')).toBe(1);
+    const s = moneySummary([{ id: 'us', category: 'US rental', amount: 100, currency: 'USD', fx_rate: 1.36 }], [], []);
+    expect(s.totals.planned).toBe(100);
+    expect(s.fxMissing).toBe(0);
   });
 });
 

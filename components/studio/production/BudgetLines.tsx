@@ -11,6 +11,7 @@ import { createJob, getBudgetItemIdsWithJobs } from '@/lib/supabase/jobs';
 import { loadCrafts, suggestCraft } from '@/lib/crafts/crafts';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import { money, type BudgetItem } from '@/lib/studio';
+import { fxRateOf, plannedInProject } from '@/lib/studio/money';
 import { lineCost, perDiemAmount } from '@/lib/studio/fringes';
 import { addFringe, addPerDiem, deleteFringe, listFringeLinks, listFringes, setLineFringe, type BudgetFringe } from '@/lib/supabase/budget-fringes';
 import { templateTotal, type BudgetTemplate } from '@/lib/studio/budget-templates';
@@ -22,16 +23,21 @@ import s from '../studio.module.css';
  * Add a line, remove one, post one as an open Jobs listing, or let the breakdown write its own lines from the cost of its
  * elements. What was paid is not typed here: it follows the spend below (purchase orders and expenses).
  */
-export function BudgetLines({ projectId, userId, lines, onChange }: {
+const LINE_CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'JPY'];
+
+export function BudgetLines({ projectId, userId, lines, onChange, projectCurrency = 'CAD' }: {
   projectId: string;
   userId: string | null;
   lines: BudgetItem[];
   onChange: () => void;
+  projectCurrency?: string;
 }) {
   const { toast } = useToast();
   const confirm = useConfirm();
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
+  const [lineCurrency, setLineCurrency] = useState('');
+  const [lineFx, setLineFx] = useState('');
   const [busy, setBusy] = useState(false);
   const [posted, setPosted] = useState<Set<string>>(new Set());
   const [posting, setPosting] = useState<string | null>(null);
@@ -58,7 +64,7 @@ export function BudgetLines({ projectId, userId, lines, onChange }: {
     () => { if (mounted.current) { setFringes([]); setApplied(new Set()); } },
   );
   useEffect(() => { void loadFringes(); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId]);
+  }, [projectId, lines]);
 
   // The starting points are only fetched when the budget is empty (that is the only time they are offered).
   useEffect(() => {
@@ -76,8 +82,13 @@ export function BudgetLines({ projectId, userId, lines, onChange }: {
     e.preventDefault();
     const name = category.trim();
     if (!name || busy) return;
+    // A line in another currency stores the rate it was written at (slice 4); a line in the project's own needs none.
+    const fx = lineCurrency && lineCurrency !== projectCurrency
+      ? { currency: lineCurrency, fxRate: lineFx.trim() === '' ? null : Number(lineFx) }
+      : null;
+    if (fx && fx.fxRate != null && (!Number.isFinite(fx.fxRate) || fx.fxRate <= 0)) { toast('The fx rate is a number above 0 — project dollars per 1 of the line’s currency.', 'error'); return; }
     setBusy(true);
-    try { await addBudgetItem(projectId, userId, name, Number(amount || 0)); setCategory(''); setAmount(''); changed(); }
+    try { await addBudgetItem(projectId, userId, name, Number(amount || 0), fx); setCategory(''); setAmount(''); setLineCurrency(''); setLineFx(''); changed(); }
     catch (err) { toast((err as { message?: string })?.message || 'Could not add the line.', 'error'); }
     finally { setBusy(false); }
   };
@@ -190,13 +201,19 @@ export function BudgetLines({ projectId, userId, lines, onChange }: {
                 <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {line.category}
                   {line.kind === 'per_diem' && <span className={s.hint} style={{ margin: '0 0 0 6px' }}>{Number(line.pd_days)} days × {money(Number(line.pd_rate))} × {Number(line.pd_people)} {Number(line.pd_people) === 1 ? 'person' : 'people'}</span>}
+                  {line.kind === 'labour' && <span className={s.hint} style={{ margin: '0 0 0 6px' }}>{Number(line.lab_days)} {Number(line.lab_days) === 1 ? 'day' : 'days'} × {money(Number(line.lab_rate))} a day — from the schedule, kept by Labour below</span>}
+                  {line.currency && line.currency.toUpperCase() !== projectCurrency.toUpperCase() && (
+                    <span className={s.hint} style={{ margin: '0 0 0 6px' }}>
+                      {line.currency} {money(lineCost(line))}{fxRateOf(line, projectCurrency) ? ` × ${Number(line.fx_rate)}` : ' · no rate stored, counted at face value'}
+                    </span>
+                  )}
                 </span>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>
                   <input type="checkbox" checked={line.above_the_line} onChange={(e) => void setAbove(line, e.target.checked)} aria-label={`${line.category} is above the line`} />
                   Above the line
                 </label>
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-muted)' }}
-                  title={Number(line.fringe_amount) ? `${money(Number(line.amount) || 0)} + ${money(Number(line.fringe_amount))} fringe` : undefined}>{money(lineCost(line))}</span>
+                  title={Number(line.fringe_amount) ? `${money(Number(line.amount) || 0)} + ${money(Number(line.fringe_amount))} fringe` : undefined}>{money(line.currency && line.currency.toUpperCase() !== projectCurrency.toUpperCase() ? plannedInProject(line, projectCurrency) : lineCost(line))}</span>
                 <button type="button" className={s.iconBtn} disabled={isPosted || posting === line.id} onClick={() => void postJob(line)}
                   aria-label={isPosted ? `${line.category} is already on the Jobs board` : `Post ${line.category} as a job`} title={isPosted ? 'Already posted to Jobs' : 'Post this line as an open Jobs listing'}>
                   <Briefcase size={14} aria-hidden />
@@ -225,6 +242,19 @@ export function BudgetLines({ projectId, userId, lines, onChange }: {
         <input id="budget-line-category" className={s.input} style={{ flex: '1 1 160px' }} placeholder="Category" value={category} onChange={(e) => setCategory(e.target.value)} />
         <label className="sr-only" htmlFor="budget-line-amount">Planned amount</label>
         <input id="budget-line-amount" className={s.input} style={{ width: 120 }} type="number" min="0" step="any" placeholder="Planned $" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <label className="sr-only" htmlFor="budget-line-currency">Line currency</label>
+        <select id="budget-line-currency" className={s.input} style={{ width: 96 }} value={lineCurrency} onChange={(e) => setLineCurrency(e.target.value)}
+          title={`The line's currency — ${projectCurrency} is the project's`}>
+          <option value="">{projectCurrency}</option>
+          {LINE_CURRENCIES.filter((c) => c !== projectCurrency).map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        {lineCurrency && lineCurrency !== projectCurrency && (
+          <>
+            <label className="sr-only" htmlFor="budget-line-fx">Fx rate to {projectCurrency}</label>
+            <input id="budget-line-fx" className={s.input} style={{ width: 130 }} type="number" min="0" step="any"
+              placeholder={`${projectCurrency} per 1 ${lineCurrency}`} value={lineFx} onChange={(e) => setLineFx(e.target.value)} />
+          </>
+        )}
         <button type="submit" className={s.btn} disabled={!category.trim() || busy}><Plus size={12} aria-hidden /> Add line</button>
       </form>
       <form onSubmit={addPerDiemLine} className={s.row} style={{ gap: 8, flexWrap: 'wrap' }} aria-label="Add a per diem">

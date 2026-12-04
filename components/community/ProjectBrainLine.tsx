@@ -1,0 +1,49 @@
+'use client';
+
+// The project brain on Home (Project Brain B3): one quiet line under a
+// project's name, and only when the brain has something this viewer can
+// act on — the owner's closed decision (Nov 26 2026) is that Home stays
+// quiet otherwise: no line for a clear project, no line for a need that
+// belongs to someone else, no line at all while the read is still loading
+// or could not be gathered. The line is the ranking's top answer for this
+// project, linked to where the fix happens.
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { fetchBrainInput } from '@/lib/brain/assemble';
+import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
+import { recommend } from '@/lib/brain/rank';
+import { placeHref } from '@/lib/os/progress';
+import { useMyCapabilities } from '@/lib/roles/capabilities';
+
+export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
+  const caps = useMyCapabilities(projectId);
+  const [read, setRead] = useState<ProjectNeeds | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetchBrainInput(projectId)
+      .then((assembly) => {
+        if (alive && assembly) setRead(projectNeeds(assembly.scenes, assembly.input));
+      })
+      .catch(() => { /* a failed read is silence, not a false alarm */ });
+    return () => { alive = false; };
+  }, [projectId]);
+
+  if (!read || caps.loading) return null;
+  const rec = recommend(read.needs, { capabilities: caps.caps, isOwner });
+  if (rec.quiet) return null;
+  const top = rec.items[0];
+
+  return (
+    <p style={{ margin: '7px 0 0', fontSize: 12.5, lineHeight: 1.45, display: 'flex', alignItems: 'baseline', gap: 7 }}>
+      <span aria-hidden style={{ width: 7, height: 7, borderRadius: 9999, background: 'var(--warn)', flex: 'none', alignSelf: 'center' }} />
+      <span style={{ minWidth: 0 }}>
+        <Link href={placeHref(top.place, projectId)} style={{ color: 'var(--fg-muted)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          {top.detail}
+        </Link>
+        {rec.items.length > 1 && <span style={{ color: 'var(--fg-dim)' }}> · +{rec.items.length - 1} more</span>}
+      </span>
+    </p>
+  );
+}

@@ -23,6 +23,8 @@ import { budgetSpreadsheetXml, budgetSpreadsheetName } from '@/lib/studio/budget
 import { BudgetLines } from './BudgetLines';
 import { BudgetApproval } from './BudgetApproval';
 import { CashFlowSection } from './CashFlowSection';
+import { LabourSection } from './LabourSection';
+import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
 
 type CrewName = { user_id: string; username: string };
@@ -68,7 +70,11 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
       .catch(() => toast('Saved, but the budget could not be re-read. Reload to see it.', 'error'));
   };
 
-  const summary = useMemo(() => moneySummary(lines, expenses.rows, timesheets.rows), [lines, expenses.rows, timesheets.rows]);
+  // The project's currency (slice 4): totals convert foreign lines at their stored rates. A change in the tax section
+  // is kept here so the totals follow at once, before the project itself is re-read.
+  const [currencyOverride, setCurrencyOverride] = useState<string | null>(null);
+  const projectCurrency = currencyOverride ?? project.currency ?? 'CAD';
+  const summary = useMemo(() => moneySummary(lines, expenses.rows, timesheets.rows, projectCurrency), [lines, expenses.rows, timesheets.rows, projectCurrency]);
   const aboveIds = useMemo(() => new Set(lines.filter((l) => l.above_the_line).map((l) => l.id)), [lines]);
   const groups = useMemo(() => groupAboveBelow(summary.lines, aboveIds), [summary.lines, aboveIds]);
   const budgetExcel = () => {
@@ -114,6 +120,12 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
                 </div>
               ))}
             </div>
+            {summary.fxMissing > 0 && (
+              <p className={s.hint} role="alert" style={{ margin: 0 }}>
+                {summary.fxMissing} {summary.fxMissing === 1 ? 'line is' : 'lines are'} in another currency with no stored rate,
+                so {summary.fxMissing === 1 ? 'it is' : 'they are'} counted at face value in {projectCurrency} until a rate is stored on the line.
+              </p>
+            )}
             {lines.length === 0 ? (
               <p className={s.hint}>{runsBudget ? 'No budget lines yet. Start from a template below, add a line, or update from the breakdown.' : 'No budget lines yet.'}</p>
             ) : (
@@ -132,7 +144,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
                     </tr>
                     {g.lines.map((l) => (
                       <tr key={l.id} style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
-                        <td style={{ padding: 6 }}>{l.label}</td>
+                        <td style={{ padding: 6 }}>{l.label}{l.currency && l.currency !== projectCurrency ? <div className={s.hint} style={{ margin: 0, fontSize: 11 }}>in {l.currency} × {l.fx}</div> : null}</td>
                         <td style={{ padding: 6, textAlign: 'right' }} title={l.fringe ? `${money(l.base)} + ${money(l.fringe)} fringe` : undefined}>{money(l.planned)}{l.fringe ? <div className={s.hint} style={{ margin: 0, fontSize: 11 }}>{money(l.base)} + {money(l.fringe)} fringe</div> : null}</td>
                         <td style={{ padding: 6, textAlign: 'right' }}>{l.committed ? money(l.committed) : '—'}</td>
                         <td style={{ padding: 6, textAlign: 'right' }}>{l.paid ? money(l.paid) : '—'}</td>
@@ -152,9 +164,13 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
             )}
           </section>
 
-          {runsBudget && <BudgetLines projectId={project.id} userId={userId} lines={lines} onChange={reload} />}
+          {runsBudget && <BudgetLines projectId={project.id} userId={userId} lines={lines} onChange={reload} projectCurrency={projectCurrency} />}
 
-          <CashFlowSection lines={lines} expenses={expenses.rows} timesheets={timesheets.rows} />
+          <CashFlowSection lines={lines} expenses={expenses.rows} timesheets={timesheets.rows} projectCurrency={projectCurrency} />
+
+          <LabourSection crew={crew} onChange={reload} />
+
+          <TaxSection lines={lines} projectCurrency={projectCurrency} onCurrency={setCurrencyOverride} onChange={reload} />
 
           <SceneCostSection />
 

@@ -63,6 +63,8 @@ export interface Project {
   share_token?: string;
   status: string;
   accent_color?: string;
+  /** The currency every money total is read in (money slice 4); the database defaults it to CAD. */
+  currency?: string;
   logo_url?: string | null;
   type?: string;
   project_type?: string;

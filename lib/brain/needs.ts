@@ -8,9 +8,9 @@
 // assembles the input from the project's data (the lib/supabase wrappers,
 // the Studio hooks) and every surface computes the same answer.
 //
-// Ranking and the decision rules (what surfaces, for whom, when) are B1;
-// this read only reports. Needs come back grouped by domain in a stable
-// order, scene needs first by how many scenes they gate.
+// Ranking and the decision rules (what surfaces, for whom, when) live in
+// rank.ts (B1); this read only reports. Needs come back grouped by domain
+// in a stable order, scene needs first by how many scenes they gate.
 
 import { visibleQuestions, type Answers, type BriefQuestion } from '../brief/core';
 import type { GuideView } from '../guides/engine';

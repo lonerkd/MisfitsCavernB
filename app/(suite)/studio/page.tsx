@@ -9,7 +9,7 @@ import { OutsiderPreview } from '@/components/projects/ViewAs';
 import { useViewAs } from '@/lib/os/viewAs';
 import { usePresence } from '@/lib/os/PresenceContext';
 import { ToolFindProvider, ToolHereContext } from '@/components/studio/toolFind';
-import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -20,6 +20,8 @@ import { getProjectModules } from '@/lib/types/settings';
 import { usePillStage } from '@/lib/os/PillContext';
 import { scrollEdges } from '@/lib/studio/scroll-edges';
 import { StudioProvider } from '@/components/studio/StudioContext';
+import { BrainIslandControls } from '@/components/studio/BrainIslandControls';
+import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { visibleStudioTabs } from '@/lib/os/studio-tabs';
 import { PRODUCTION_VIEWS, STUDIO_TAB_TOOL, toolState, type Place, type ProductionView, type StudioSection } from '@/lib/os/progress';
@@ -145,6 +147,14 @@ export default function StudioPage() {
   };
   const tabLock = lockedTool(tab);
 
+  // The project's top needs for this viewer (Project Brain B2), reported by
+  // <BrainIslandControls> from inside the Studio's data: they lead the
+  // island's actions below, ahead of the route-static ones. Quiet (an empty
+  // list) when the brain has nothing actionable for whoever is looking.
+  const [brain, setBrain] = useState<BrainControl[]>([]);
+  const tabIds = tabs.map((t) => t.id).join(',');
+  const shownTabs = useMemo(() => new Set(tabIds.split(',') as TabId[]), [tabIds]);
+
   usePillStage(
     activeProject
       ? {
@@ -154,6 +164,7 @@ export default function StudioPage() {
           accent: activeProject.accent_color || '#6366f1',
           fields: [{ label: 'Tab', value: tabs.find((t) => t.id === tab)?.label ?? '', color: 'var(--violet)' }],
           actions: [
+            ...brain.map((c, i) => ({ id: c.id, label: c.label, ...(i === 0 ? { slot: 'jump' as const } : {}), onClick: () => { navigate(c.place); } })),
             { id: 'note', slot: 'note' as const, label: 'Add a note', onClick: () => { setTab('overview'); requestNoteFocus(); } },
             { id: 'next-tab', slot: 'view', label: 'Next tab →', onClick: () => setTab(tabs[(tabs.findIndex((t) => t.id === tab) + 1) % tabs.length].id) },
             ...(tab !== 'share' ? [{ id: 'open-share', slot: 'share' as const, label: 'Share tab', onClick: () => setTab('share') }] : []),
@@ -228,6 +239,7 @@ export default function StudioPage() {
         ) : (
           activeProject.creator_id === user.id && viewMode === 'outsider' ? <OutsiderPreview projectId={activeProject.id} /> :
           <StudioProvider key={activeProject.id} project={activeProject} userId={user.id} onNavigate={(t, v) => navigate({ kind: 'studio', tab: t, view: v })}>
+            <BrainIslandControls shownTabs={shownTabs} onControls={setBrain} />
             <ProgressContext.Provider value={progressState}>
               <div role="tabpanel">
                 {tabLock && !peeked.has(tab) ? (

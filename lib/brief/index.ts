@@ -8,12 +8,13 @@ import { timeScript } from '@/lib/scriptos/timing';
 import { scanScript } from './parsers';
 import type { Json } from '@/lib/supabase/database.types';
 import {
-  EMPTY_CONTEXT, implications, nextMoves, type Answers, type BriefQuestion, type BriefValue,
+  EMPTY_CONTEXT, implications, nextMoves, resolveQuestions, type Answers, type BriefQuestion, type BriefValue,
   type ChannelPreset, type Implications, type Move, type ProjectContext, type ScriptFacts,
 } from './core';
 import type { Phase } from '@/lib/os/phases';
 
 export * from './core';
+export { FORMAT_OVERRIDES } from './formats';
 export { scanScript } from './parsers';
 export { sceneList } from './script';
 
@@ -124,7 +125,10 @@ export function useProjectBrief(projectId: string | null | undefined, format: st
       loadQuestions(), loadAnswers(projectId), loadContext(projectId),
       wantScript ? loadScriptFacts(projectId, format).catch(() => null) : Promise.resolve(null),
     ]).then(
-      ([q, a, c, s]) => { setQuestions(q); setAnswers(a); setContext(c); setScript(s); setError(null); },
+      // The brief speaks the project's format: per-format overrides are
+      // applied as the catalogue lands, so every view renders the wording
+      // (and only the questions) that format is asked.
+      ([q, a, c, s]) => { setQuestions(resolveQuestions(q, format)); setAnswers(a); setContext(c); setScript(s); setError(null); },
       (e) => setError(e instanceof Error ? e.message : 'Could not load the brief'),
     ).finally(() => setLoadedKey(loadingKey));
   }, [projectId, format, wantScript]);

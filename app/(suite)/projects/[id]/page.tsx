@@ -29,6 +29,9 @@ import { LoglineEditor } from '@/components/progress/LoglineEditor';
 import { LogoEditor } from '@/components/progress/LogoEditor';
 import { DeptWindow, ScriptPreview, AssetPreview, CrewPreview, TimelinePreview, PortfolioPreview, DistributionPreview } from '@/components/projects/hub/DeptWindow';
 import { useProjectHubData } from '@/components/projects/hub/useProjectHubData';
+import { ProjectCavern } from '@/components/projects/hub/ProjectCavern';
+import { useProjectBrain } from '@/components/projects/hub/useProjectBrain';
+import { useGuideView } from '@/components/guides/useGuideView';
 import { HubTopBar } from '@/components/projects/hub/HubTopBar';
 import { VisibilityPicker } from '@/components/projects/hub/VisibilityPicker';
 import { ProductionManager } from '@/components/projects/hub/ProductionManager';
@@ -55,6 +58,25 @@ export default function ProjectHubPage() {
   const viewMode = useViewAs(id);
   const project = realProject;
   const phone = usePhoneLayout();
+
+  // The project brain (B3): the guide computed the same way the GuidePanel
+  // computes it, and the one needs-read over the project — the cavern above
+  // the stat sections is drawn from it, so the hub's picture and the brain's
+  // other surfaces can never disagree.
+  const guideStructure = typeof brief.answers.structure === 'string' ? brief.answers.structure : null;
+  const ownerSoFar = realProject ? effectiveOwner(realProject.isOwner, viewMode) : false;
+  const guideView = useGuideView(id, progressState.signals, {
+    isOwner: ownerSoFar, format: briefFormat, structure: guideStructure,
+    userId: me?.id ?? null, role: me?.role ?? null,
+  });
+  const brain = useProjectBrain(id, {
+    isOwner: ownerSoFar,
+    extras: {
+      brief: { questions: brief.questions, answers: brief.answers, format: briefFormat },
+      guide: guideView.view,
+    },
+    extrasKey: `${brief.loading ? 'loading' : 'ready'}|${JSON.stringify(brief.answers)}|${guideView.view ? `${guideView.view.totals.done}/${guideView.view.totals.total}` : 'noguide'}`,
+  });
   // The sections draw after the project loads, so a #brief / #production link is scrolled to once they are there.
   useScrollToHash(!loading && !!realProject);
 
@@ -172,6 +194,15 @@ export default function ProjectHubPage() {
             <GuidePanel projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
               structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
               accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null} />
+          </motion.div>
+        )}
+
+        {/* The project's cavern sits above the stat sections (owner
+            decision, Nov 26 2026): the brain's picture of the whole project
+            first, the departments' numbers below it. */}
+        {brain.rooms && brain.read && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
+            <ProjectCavern projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color} />
           </motion.div>
         )}
 

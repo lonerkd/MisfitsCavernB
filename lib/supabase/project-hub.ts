@@ -176,9 +176,9 @@ export async function deleteTask(id: string): Promise<void> {
 
 // ── Budget ───────────────────────────────────────────────────────────────────
 
-export async function addBudgetItem(projectId: string, userId: string | null, category: string, amount: number): Promise<BudgetRow> {
+export async function addBudgetItem(projectId: string, userId: string | null, category: string, amount: number, fx?: { currency: string; fxRate: number | null } | null): Promise<BudgetRow> {
   const { data, error } = await supabase.from('budget_items')
-    .insert({ project_id: projectId, category, amount, created_by: userId }).select('id,category,amount').single();
+    .insert({ project_id: projectId, category, amount, created_by: userId, ...(fx ? { currency: fx.currency, fx_rate: fx.fxRate } : {}) }).select('id,category,amount').single();
   if (error) throw new Error(describeFailure(error, 'Could not add the line'));
   return data as BudgetRow;
 }
