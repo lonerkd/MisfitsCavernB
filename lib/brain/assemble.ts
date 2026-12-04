@@ -36,6 +36,7 @@ import type { ProjectSignals } from '../os/progress';
 import { studio } from '../studio';
 import { locationKey } from '../studio/locations';
 import type { ReadinessScene } from '../studio/readiness';
+import type { StripScene } from '../studio/stripboard';
 import { getCastingsForProject, listAllCandidates } from '../supabase/casting';
 import { getMyCraftOn } from '../supabase/crew-management';
 import { getProductionData, getProjectRow } from '../supabase/project-hub';
@@ -46,6 +47,13 @@ import type { ProjectNeedsInput } from './needs';
 export interface BrainAssembly {
   scenes: ReadinessScene[];
   input: ProjectNeedsInput;
+  /**
+   * The stripboard's raw material (D-2's lane): the full scene rows the
+   * proposal packs, and whether a board has already started — scenes
+   * spread over more than one day, or a call sheet already sent. The
+   * proposal is only ever offered while no board has started.
+   */
+  strip: { scenes: StripScene[]; started: boolean };
 }
 
 /**
@@ -226,5 +234,14 @@ export async function fetchBrainInput(
     if (view) input.guide = view;
   }
 
-  return { scenes, input };
+  const strip = {
+    scenes: scenes.map((s) => ({
+      id: s.id, scene_number: s.scene_number, heading: s.heading, title: s.title,
+      location: s.location, location_id: s.location_id, time_of_day: s.time_of_day,
+      est_duration: s.est_duration, shoot_day: s.shoot_day, status: s.status,
+    })),
+    started: new Set(scenes.map((s) => s.shoot_day ?? 1)).size > 1 || sheets.some((sh) => sh.issued_at != null),
+  };
+
+  return { scenes, input, strip };
 }

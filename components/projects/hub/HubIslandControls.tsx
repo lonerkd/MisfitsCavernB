@@ -15,31 +15,45 @@
 import { useRouter } from 'next/navigation';
 import { ISLAND_BRAIN_LIMIT } from '@/lib/brain';
 import type { Recommendations } from '@/lib/brain/rank';
+import type { BrainSuggestion } from '@/lib/brain/suggest';
 import { usePillStage } from '@/lib/os/PillContext';
 import { placeHref } from '@/lib/os/progress';
 
-export function HubIslandControls({ projectId, title, accent, next }: {
+export function HubIslandControls({ projectId, title, accent, next, suggestions = [] }: {
   projectId: string;
   title: string;
   accent?: string | null;
   /** The hub brain's ranked next-ups for this viewer (useProjectBrain's `next`). */
   next: Recommendations;
+  /** The suggestion lane for this viewer (D-2) — offers ride under the needs, in the slots they leave free. */
+  suggestions?: BrainSuggestion[];
 }) {
   const router = useRouter();
   const items = next.items.slice(0, ISLAND_BRAIN_LIMIT);
-  usePillStage(items.length === 0 ? null : {
+  const offers = suggestions.slice(0, ISLAND_BRAIN_LIMIT - items.length);
+  usePillStage(items.length === 0 && offers.length === 0 ? null : {
     module: 'project',
     title,
     ...(accent ? { accent } : {}),
-    actions: items.map((need, i) => ({
-      id: `need:${need.id}`,
-      label: need.detail,
-      // The lead next-up takes the jump key, the deck's fixed key for
-      // "go to the thing that matters most here" — the same claim the
-      // Studio deck's lead brain control makes.
-      ...(i === 0 ? { slot: 'jump' as const } : {}),
-      onClick: () => { router.push(placeHref(need.place, projectId)); },
-    })),
+    actions: [
+      ...items.map((need, i) => ({
+        id: `need:${need.id}`,
+        label: need.detail,
+        // The lead next-up takes the jump key, the deck's fixed key for
+        // "go to the thing that matters most here" — the same claim the
+        // Studio deck's lead brain control makes.
+        ...(i === 0 ? { slot: 'jump' as const } : {}),
+        onClick: () => { router.push(placeHref(need.place, projectId)); },
+      })),
+      ...offers.map((s, i) => ({
+        id: `suggestion:${s.id}`,
+        label: s.label,
+        // An offer leads only when no need does — it is the most
+        // important thing here exactly when nothing is blocked.
+        ...(items.length === 0 && i === 0 ? { slot: 'jump' as const } : {}),
+        onClick: () => { router.push(placeHref(s.place, projectId)); },
+      })),
+    ],
   });
   return null;
 }

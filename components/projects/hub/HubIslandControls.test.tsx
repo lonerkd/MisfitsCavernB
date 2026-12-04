@@ -45,11 +45,16 @@ const CAST = need({
   id: 'scenes:cast', detail: 'Cast MARA — 1 scene blocked', capability: 'casting.decide', unblocks: 1,
 });
 
-function mount(next: Recommendations) {
+const BOARD_OFFER = {
+  id: 'stripboard:proposal', kind: 'stripboard' as const, label: 'A first board: 49 days', weight: 184,
+  place: { kind: 'studio', tab: 'production', view: 'schedule' } as const,
+};
+
+function mount(next: Recommendations, suggestions: typeof BOARD_OFFER[] = []) {
   seen = null;
   return render(
     <PillProvider>
-      <HubIslandControls projectId="p1" title="Femme Fatale" accent="#a33" next={next} />
+      <HubIslandControls projectId="p1" title="Femme Fatale" accent="#a33" next={next} suggestions={suggestions} />
       <Probe />
     </PillProvider>,
   );
@@ -84,6 +89,26 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
   it('publishes nothing while the brain is quiet — the island keeps its route face', () => {
     mount(rec([]));
     expect(seen).toBeNull();
+  });
+
+  it('an offer rides under the needs, in the slot they leave free — and leads when nothing is blocked', () => {
+    mount(rec([BRIEF]), [BOARD_OFFER]);
+    const actions = seen?.actions ?? [];
+    expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'suggestion:stripboard:proposal']);
+    expect(actions[1].slot).toBeUndefined();
+    actions[1].onClick();
+    expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=schedule');
+
+    cleanup();
+    mount(rec([]), [BOARD_OFFER]);
+    const lead = seen?.actions ?? [];
+    expect(lead.map((a) => a.id)).toEqual(['suggestion:stripboard:proposal']);
+    expect(lead[0].slot).toBe('jump');
+  });
+
+  it('a full deck of needs leaves no room for offers', () => {
+    mount(rec([BRIEF, BUDGET]), [BOARD_OFFER]);
+    expect(seen?.actions?.map((a) => a.id)).toEqual(['need:brief:development', 'need:budget:unestimated']);
   });
 
   it('the actions leave the island when the read goes quiet', () => {

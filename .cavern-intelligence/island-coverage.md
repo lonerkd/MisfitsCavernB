@@ -20,7 +20,7 @@
 | `app/(suite)/studio/page.tsx` | stage | (none) | `Tab` | — | — |
 | `components/editor/EditorCenterViews.tsx` | zone | (computed) | `Cast` · `Words` | — | **W** `jump-scene` → Jump to Scene |
 | `components/lounge/useLounge.ts` | stage | (computed) | `Online` · `Msgs` · `Unread (conditional)` | — | **E** `lounge-search` Search messages · **R** `lounge-pinned` Pinned (conditional) |
-| `components/projects/hub/HubIslandControls.tsx` | stage | (none) | — | — | — |
+| `components/projects/hub/HubIslandControls.tsx` | stage | (none) | — | — | **Q** `need:…` (computed) (conditional) · **~W** `suggestion:…` (computed) (conditional) |
 | `components/studio/CrewBoards.tsx` | zone | (computed) | `Role` · `Status` | — | **Y** `message-crew` → Message in Lounge |
 
 **Deck keys** (bold) are the Caps Lock keys the island gives each control. An action with a slot (`lib/island/slots.ts`) has the same key on every page; the other controls fill the free keys, toggles first, then actions, then the route's links from `lib/island/routes.ts`, which this table does not list. A `~` means a conditional control comes before an unslotted one, so its key can move. Actions still without a slot are the ones whose key moves from page to page.

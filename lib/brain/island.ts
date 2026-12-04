@@ -13,18 +13,21 @@
 import type { Place } from '../os/progress';
 import type { ProjectNeed } from './needs';
 import { recommend, type BrainViewer } from './rank';
+import { rankSuggestions, type BrainSuggestion } from './suggest';
 import type { GuidanceState } from '../guides/guidance';
 
 /** One island control, as data: the surface binds the navigation. */
 export interface BrainControl {
-  /** The pill action id: 'need:<need id>'. */
+  /** The pill action id: 'need:<need id>' or 'suggestion:<suggestion id>'. */
   id: string;
   /** What the control says — the need, in the read's own words. */
   label: string;
   /** Where the control takes you: the place the need is fixed. */
   place: Place;
-  /** The need behind the control. */
-  need: ProjectNeed;
+  /** The need behind the control — absent on a suggestion control. */
+  need?: ProjectNeed;
+  /** The suggestion behind the control (D-2's lane) — absent on a need control. */
+  suggestion?: BrainSuggestion;
   /**
    * Dismiss this need for the viewer — their own memory (Global Brain
    * layer 2), so it never surfaces for them again. Bound by the surface
@@ -67,5 +70,26 @@ export function brainControls(
     label: need.detail,
     place: need.place,
     need,
+  }));
+}
+
+/**
+ * The suggestion lane's controls (D-2): offers, ranked by the lane's own
+ * weights and filtered by the viewer's memory, in the same control shape
+ * as the needs — the surface binds navigation and dismissal the same
+ * way. Suggestions always ride UNDER the needs: the caller gives this
+ * only the deck slots the needs did not take.
+ */
+export function suggestionControls(
+  suggestions: readonly BrainSuggestion[],
+  options: { dismissed?: ReadonlySet<string>; limit?: number } = {},
+): BrainControl[] {
+  const limit = options.limit ?? 0;
+  if (limit <= 0) return [];
+  return rankSuggestions([...suggestions], { dismissed: options.dismissed, limit }).map((s) => ({
+    id: `suggestion:${s.id}`,
+    label: s.label,
+    place: s.place,
+    suggestion: s,
   }));
 }

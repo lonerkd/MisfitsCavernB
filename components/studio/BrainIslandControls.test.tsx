@@ -11,6 +11,7 @@ import type { StudioTab } from '@/lib/os/progress';
 // are the scene rows, the budget lines and the viewer's capabilities.
 const t = vi.hoisted(() => ({
   caps: new Set<string>(),
+  proposal: [] as Array<Record<string, unknown>>,
   scenes: [] as Array<Record<string, unknown>>,
   budgetLines: [] as Array<Record<string, unknown>>,
   decisions: [] as Array<{ need_id: string; decision: string; reason: string | null; created_at: string; updated_at: string }>,
@@ -30,10 +31,21 @@ const t = vi.hoisted(() => ({
 }));
 
 vi.mock('./StudioContext', () => ({
-  useStudio: () => ({ project: { id: 'p1' }, userId: 'u1', isOwner: false }),
+  useStudio: () => ({
+    project: { id: 'p1' }, userId: 'u1', isOwner: false,
+    scenes: { status: 'loading', rows: [] }, sceneLines: new Map(), castOf: () => [], doubtfulSceneOrdinals: new Set(),
+  }),
 }));
 vi.mock('@/lib/studio', () => ({ studio: t.studio }));
-vi.mock('@/lib/breakdown', () => ({ breakdown: t.breakdown }));
+vi.mock('@/lib/breakdown', () => ({
+  breakdown: t.breakdown,
+  // D-2's lane reads the breakdown through these hooks; here it stays
+  // unloaded, so these tests exercise the needs wiring only — the lane
+  // has its own test file.
+  useBreakdown: () => ({ status: 'loading' }),
+  useBreakdownMemory: () => null,
+}));
+vi.mock('@/lib/studio/stripboard-proposal', () => ({ proposeBoard: () => t.proposal }));
 vi.mock('@/lib/supabase/casting', () => ({
   getCastingsForProject: t.getCastingsForProject,
   listAllCandidates: t.listAllCandidates,
@@ -118,6 +130,7 @@ function wire() {
 beforeEach(() => {
   vi.clearAllMocks();
   t.scenes = [];
+  t.proposal = [];
   t.budgetLines = [];
   t.decisions = [];
   t.caps = new Set();
@@ -243,5 +256,52 @@ describe('the island’s memory (layer 2)', () => {
       const calls = onControls.mock.calls as Array<[BrainControl[]]>;
       expect(calls[calls.length - 1][0].map((c) => c.id)).not.toContain('need:scenes:cast');
     });
+  });
+});
+
+describe('the island’s suggestion lane (D-2)', () => {
+  const proposal = [{ day: 1, sceneIds: ['s1'], locations: ['HARBOR'], eighths: 8, night: false, over: false }];
+
+  it('an unstarted board is offered when no need takes the deck', async () => {
+    t.scenes = [scene];
+    t.proposal = proposal;
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    expect(controls.map((c) => c.id)).toEqual(['suggestion:stripboard:proposal']);
+    expect(controls[0].label).toBe('A first board: 1 day');
+    expect(controls[0].place).toEqual({ kind: 'studio', tab: 'production', view: 'schedule' });
+  });
+
+  it('a need outranks the offer: the offer fills only the free slot', async () => {
+    t.scenes = [scene];
+    t.caps = new Set(['casting.decide']);
+    t.proposal = proposal;
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    expect(controls.map((c) => c.id)).toEqual(['need:scenes:cast', 'suggestion:stripboard:proposal']);
+  });
+
+  it('a dismissed offer never comes back, and dismissing one writes to the same log', async () => {
+    t.scenes = [scene];
+    t.proposal = proposal;
+    t.decisions = [{ need_id: 'stripboard:proposal', decision: 'dismissed', reason: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }];
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    expect(controls.map((c) => c.id)).not.toContain('suggestion:stripboard:proposal');
+  });
+
+  it('dismissing the offer records it under the suggestion’s id', async () => {
+    t.scenes = [scene];
+    t.proposal = proposal;
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    const offer = controls.find((c) => c.id === 'suggestion:stripboard:proposal');
+    expect(offer?.dismiss).toBeTypeOf('function');
+    await act(async () => { offer!.dismiss!(); });
+    expect(t.record).toHaveBeenCalledWith('p1', 'stripboard:proposal', 'u1', 'dismissed', undefined);
   });
 });

@@ -174,7 +174,7 @@ export default function StudioPage() {
             ...brain.flatMap((c, i) => [
               { id: c.id, label: c.label, ...(i === 0 ? { slot: 'jump' as const } : {}), onClick: () => { navigate(c.place); } },
               // The way to wave a need off (the viewer's own memory, layer 2): the brain never offers it to them again.
-              ...(c.dismiss ? [{ id: `${c.id}:dismiss`, label: `Dismiss: ${c.need.label}`, onClick: c.dismiss }] : []),
+              ...(c.dismiss ? [{ id: `${c.id}:dismiss`, label: `Dismiss: ${c.need?.label ?? c.label}`, onClick: c.dismiss }] : []),
             ]),
             { id: 'note', slot: 'note' as const, label: 'Add a note', onClick: () => { setTab('overview'); requestNoteFocus(); } },
             { id: 'next-tab', slot: 'view', label: 'Next tab →', onClick: () => setTab(tabs[(tabs.findIndex((t) => t.id === tab) + 1) % tabs.length].id) },
