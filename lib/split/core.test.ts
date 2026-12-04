@@ -58,6 +58,12 @@ describe('surfaces', () => {
     expect(companionOf('/studio?tab=library')).toBe('/editor');
     expect(companionOf('/settings')).toBe('/editor');
   });
+  it('crew is a surface of the suite, wherever jobs is offered', () => {
+    expect(SURFACES.find((s) => s.id === 'crew')).toMatchObject({ label: 'Crew', group: 'Suite', href: '/crew' });
+    expect(surfacesFor(null).map((s) => s.id)).toContain('crew');
+    expect(surfaceOf('/crew')?.id).toBe('crew');
+    expect(surfaceOf('/crew/abc')?.id).toBe('crew');
+  });
 });
 
 const ok = { [SPLIT_KEY]: true };
