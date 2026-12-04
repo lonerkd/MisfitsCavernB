@@ -375,11 +375,6 @@
       "count": 1
     }
   },
-  "components/projects/hub/DeptWindow.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "components/projects/hub/ProductionManager.tsx": {
     "no-restricted-syntax": {
       "count": 1
