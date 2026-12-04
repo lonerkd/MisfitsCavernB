@@ -71,6 +71,7 @@ export default function ProjectHubPage() {
   });
   const brain = useProjectBrain(id, {
     isOwner: ownerSoFar,
+    viewer: { userId: me?.id ?? null, isOwner: ownerSoFar, role: me?.role ?? null },
     extras: {
       brief: { questions: brief.questions, answers: brief.answers, format: briefFormat },
       guide: guideView.view,

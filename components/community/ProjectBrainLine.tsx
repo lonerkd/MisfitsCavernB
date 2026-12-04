@@ -13,22 +13,26 @@ import Link from 'next/link';
 import { fetchBrainInput } from '@/lib/brain/assemble';
 import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend } from '@/lib/brain/rank';
+import { useCurrentUser } from '@/lib/os/hooks';
 import { placeHref } from '@/lib/os/progress';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 
 export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
   const caps = useMyCapabilities(projectId);
+  const me = useCurrentUser().user;
   const [read, setRead] = useState<ProjectNeeds | null>(null);
 
   useEffect(() => {
     let alive = true;
-    fetchBrainInput(projectId)
+    fetchBrainInput(projectId, {
+      viewer: { userId: me?.id ?? null, isOwner, role: me?.role ?? null },
+    })
       .then((assembly) => {
         if (alive && assembly) setRead(projectNeeds(assembly.scenes, assembly.input));
       })
       .catch(() => { /* a failed read is silence, not a false alarm */ });
     return () => { alive = false; };
-  }, [projectId]);
+  }, [projectId, isOwner, me?.id, me?.role]);
 
   if (!read || caps.loading) return null;
   const rec = recommend(read.needs, { capabilities: caps.caps, isOwner });

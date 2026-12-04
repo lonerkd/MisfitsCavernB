@@ -1,41 +1,51 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
 import type { BrainControl } from '@/lib/brain';
 import type { StudioTab } from '@/lib/os/progress';
 
-// One scene, blocked because MARA is in it and nobody is cast. The studio
-// data and the viewer's capabilities are the two knobs the tests turn.
+// The island's controls, wired through the ONE shared assembly: the
+// wrappers the assembly reads are the mocks, so the real assembly, the
+// real needs-read and the real control derivation all run. The knobs
+// are the scene rows, the budget lines and the viewer's capabilities.
 const t = vi.hoisted(() => ({
   caps: new Set<string>(),
   scenes: [] as Array<Record<string, unknown>>,
+  budgetLines: [] as Array<Record<string, unknown>>,
+  studio: {
+    listProjectScenes: vi.fn(), listCharacters: vi.fn(), listSceneCharacters: vi.fn(),
+    listShots: vi.fn(), listCallSheets: vi.fn(), listShootDays: vi.fn(), listSceneMedia: vi.fn(),
+    listLocations: vi.fn(), listDocuments: vi.fn(), listBudgetLines: vi.fn(),
+    listExpenses: vi.fn(), listTimesheets: vi.fn(),
+  },
+  breakdown: { listElements: vi.fn(), listTags: vi.fn() },
+  getCastingsForProject: vi.fn(), listAllCandidates: vi.fn(),
+  getProductionData: vi.fn(), getProjectRow: vi.fn(),
+  listSigningRequests: vi.fn(), fetchProjectSignals: vi.fn(), getMyCraftOn: vi.fn(),
+  loadQuestions: vi.fn(), loadAnswers: vi.fn(),
+  loadGuideProgress: vi.fn(), loadUiPrefs: vi.fn(),
 }));
-
-const scene = { id: 's1', status: null, shoot_day: 1, location: null, location_id: null, ordinal: 0 };
 
 vi.mock('./StudioContext', () => ({
-  useStudio: () => ({
-    project: { id: 'p1' },
-    scenes: { rows: t.scenes },
-    shots: { rows: [] },
-    mediaByScene: new Map(),
-    castOf: () => ['MARA'],
-    doubtfulSceneOrdinals: new Set<number>(),
-    isOwner: false,
-  }),
+  useStudio: () => ({ project: { id: 'p1' }, userId: 'u1', isOwner: false }),
 }));
-vi.mock('@/lib/breakdown', () => ({ useBreakdown: () => ({ tags: { rows: [] }, elementById: new Map() }) }));
-vi.mock('@/lib/studio', () => ({
-  useCastings: () => ({ rows: [] }),
-  useCallSheets: () => ({ rows: [] }),
-  useProjectLocations: () => ({ rows: [] }),
-  useShootDays: () => ({ rows: [] }),
-  locationKey: (name: string | null | undefined) => (name ?? '').trim().toUpperCase(),
+vi.mock('@/lib/studio', () => ({ studio: t.studio }));
+vi.mock('@/lib/breakdown', () => ({ breakdown: t.breakdown }));
+vi.mock('@/lib/supabase/casting', () => ({
+  getCastingsForProject: t.getCastingsForProject,
+  listAllCandidates: t.listAllCandidates,
 }));
-vi.mock('@/lib/film/dates', () => ({ dateOfDayMap: () => new Map() }));
-vi.mock('@/lib/film/places', () => ({ placeResolver: () => () => '' }));
-vi.mock('@/lib/supabase/casting', () => ({ listAllCandidates: async () => [] }));
+vi.mock('@/lib/supabase/project-hub', () => ({
+  getProductionData: t.getProductionData,
+  getProjectRow: t.getProjectRow,
+}));
+vi.mock('@/lib/supabase/signing', () => ({ listSigningRequests: t.listSigningRequests }));
+vi.mock('@/lib/supabase/progress', () => ({ fetchProjectSignals: t.fetchProjectSignals }));
+vi.mock('@/lib/supabase/crew-management', () => ({ getMyCraftOn: t.getMyCraftOn }));
+vi.mock('@/lib/brief', () => ({ loadQuestions: t.loadQuestions, loadAnswers: t.loadAnswers }));
+vi.mock('@/lib/guides', () => ({ loadGuideProgress: t.loadGuideProgress }));
+vi.mock('@/lib/os/uiPrefs', () => ({ loadUiPrefs: t.loadUiPrefs }));
 vi.mock('@/lib/roles/capabilities', () => ({
   useMyCapabilities: () => ({ caps: t.caps, can: (key: string) => t.caps.has(key), loading: false, error: false }),
 }));
@@ -43,21 +53,63 @@ vi.mock('@/lib/os/viewAs', () => ({
   useViewAs: () => 'owner',
   effectiveOwner: (real: boolean, mode: string) => real && mode === 'owner',
 }));
+vi.mock('@/lib/os/hooks', () => ({
+  useCurrentUser: () => ({ user: { id: 'u1', role: null } }),
+}));
 
 import { BrainIslandControls } from './BrainIslandControls';
 
 const ALL_TABS = new Set<StudioTab>(['overview', 'library', 'scenes', 'production', 'post', 'promos', 'pitch', 'share']);
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+const scene = { id: 's1', status: null, shoot_day: 1, location: null, location_id: null };
+
+/** A project whose only problem is the scene the knobs describe. */
+function wire() {
+  t.studio.listProjectScenes.mockImplementation(async () => t.scenes);
+  t.studio.listCharacters.mockResolvedValue([{ id: 'c1', name: 'MARA' }]);
+  t.studio.listSceneCharacters.mockResolvedValue([{ scene_id: 's1', character_id: 'c1' }]);
+  t.getCastingsForProject.mockResolvedValue({});
+  t.breakdown.listElements.mockResolvedValue([{ id: 'e1', name: 'Lantern', status: 'ready' }]);
+  t.breakdown.listTags.mockResolvedValue([{ element_id: 'e1', scene_id: 's1' }]);
+  t.studio.listShots.mockResolvedValue([{ scene_id: 's1' }]);
+  t.studio.listCallSheets.mockResolvedValue([]);
+  t.studio.listShootDays.mockResolvedValue([{ day_number: 1, shoot_date: '2026-10-03' }]);
+  t.fetchProjectSignals.mockResolvedValue(null);
+  t.studio.listSceneMedia.mockResolvedValue([]);
+  t.studio.listLocations.mockResolvedValue([]);
+  t.listAllCandidates.mockResolvedValue([]);
+  t.studio.listDocuments.mockResolvedValue([]);
+  t.getProductionData.mockResolvedValue({ crew: [] });
+  t.listSigningRequests.mockResolvedValue([]);
+  t.studio.listBudgetLines.mockImplementation(async () => t.budgetLines);
+  t.studio.listExpenses.mockResolvedValue([]);
+  t.studio.listTimesheets.mockResolvedValue([]);
+  t.getProjectRow.mockResolvedValue({ budget_approved_at: '2026-01-01T00:00:00Z' });
+  t.loadQuestions.mockResolvedValue([]);
+  t.loadAnswers.mockResolvedValue({});
+  t.loadUiPrefs.mockResolvedValue({ guide: null });
+  t.loadGuideProgress.mockResolvedValue({ workflow: null, done: [], hidden: false });
+  t.getMyCraftOn.mockResolvedValue(null);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  t.scenes = [];
+  t.budgetLines = [];
+  t.caps = new Set();
+  wire();
+});
+afterEach(() => { cleanup(); });
 
 async function reported(onControls: ReturnType<typeof vi.fn>): Promise<BrainControl[]> {
-  await act(async () => {});
-  await waitFor(() => expect(onControls).toHaveBeenCalled());
+  // The assembly is a chain of mocked fetches; let it fully settle.
+  for (let i = 0; i < 6; i++) await act(async () => {});
+  expect(onControls).toHaveBeenCalled();
   const calls = onControls.mock.calls as Array<[BrainControl[]]>;
   return calls[calls.length - 1][0];
 }
 
-describe('the island’s brain controls, wired (B2)', () => {
+describe('the island’s brain controls, wired through the shared assembly', () => {
   it('a viewer who can decide casting is offered the cast control for the blocked scene', async () => {
     t.scenes = [scene];
     t.caps = new Set(['casting.decide']);
@@ -70,13 +122,27 @@ describe('the island’s brain controls, wired (B2)', () => {
     expect(cast!.label).toContain('MARA');
   });
 
-  it('a viewer who cannot decide casting is never offered it', async () => {
+  it('a viewer who cannot decide casting is never offered it — but their own need still surfaces', async () => {
     t.scenes = [scene];
+    t.budgetLines = [{ id: 'b1', category: 'Camera', description: 'Camera package', amount: 0 }];
     t.caps = new Set(['budget.write']);
     const onControls = vi.fn();
     render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
     const controls = await reported(onControls);
     expect(controls.map((c) => c.id)).not.toContain('need:scenes:cast');
+    expect(controls.map((c) => c.id)).toContain('need:budget:unestimated');
+  });
+
+  it('a budget need reaches the island through the shared assembly', async () => {
+    t.budgetLines = [{ id: 'b1', category: 'Camera', description: 'Camera package', amount: 0 }];
+    t.caps = new Set(['budget.write']);
+    const onControls = vi.fn();
+    render(<BrainIslandControls shownTabs={ALL_TABS} onControls={onControls} />);
+    const controls = await reported(onControls);
+    const budget = controls.find((c) => c.id === 'need:budget:unestimated');
+    expect(budget).toBeDefined();
+    expect(budget!.place).toEqual({ kind: 'studio', tab: 'production', view: 'money' });
+    expect(budget!.label).toContain('Camera package');
   });
 
   it('a project with nothing blocked reports no controls — the brain stays quiet', async () => {
