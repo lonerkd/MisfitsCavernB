@@ -101,6 +101,9 @@ Paper became the default theme and every screen was walked in it (2026-11-03: al
 ### 3.55 Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
 Eight read-only reviewers read every code merge since 1 November (docs excluded); the lead verified each finding in the code before acting. _(full text: `backlog-detail.md`, 3.55)_
 
+### 3.57 One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
+Plan, measurements and slices: [plans/2026-12-04-one-path-brief-and-guide.md](plans/2026-12-04-one-path-brief-and-guide.md). _(full text: `backlog-detail.md`, 3.57)_
+
 ### 3.56 The plan-versus-code audit of 2026-11-28: what the plans say is open and the code confirms — M (cheap read-only agents; found by reading the code, not by running it)
 Six read-only agents compared all 30 plans in `plans/` and the wishlist and upgrade items against the code. _(full text: `backlog-detail.md`, 3.56)_
 
