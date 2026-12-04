@@ -11,7 +11,9 @@ import { createBreakdownApi } from './api';
 import { EMPTY_MEMORY, indexMemory, type BreakdownCategory, type BreakdownElement, type BreakdownMemory, type SceneElementTag } from './core';
 
 export * from './core';
-export * from './disperse';
+// NOTE: './disperse' is deliberately NOT re-exported here — the board
+// loads it on demand, and a barrel export would drag the suggester's
+// weight back into the Studio page's first-load graph.
 export type { ElementPatch, CategoryPatch } from './api';
 export { BUDGET_PREFIX } from './api';
 export const breakdown = createBreakdownApi(supabase);
