@@ -1,0 +1,11 @@
+# Session - 2026-12-03: hotfix — the location need carried no place, Home crashed
+
+Production Home (`/`) was crashing with "Cannot read properties of undefined (reading 'kind')" on the builds from #907 and #908 (the app's own `client_errors` log: 10 rows, path `/`). Root cause: in `lib/brain/needs.ts` the location-blocked scene need was built with `place: SCENE_PLACE.place` — a key that does not exist. `SCENE_PLACE` was typed `Record<string, Place>`, so the misspelt key read as `undefined` instead of failing to compile. When that need ranked top for a project, `ProjectBrainLine` followed it through `placeHref`, which reads `place.kind` — and the page boundary caught the throw.
+
+What changed:
+
+- **`lib/brain/needs.ts`** — the location need now takes `SCENE_PLACE.location`, and `SCENE_PLACE` is typed with its keys named (`{ cast: Place; location: Place; elements: Place; shots: Place; date: Place }`) so a wrong key is a compile error from now on. Every key and value is otherwise identical.
+- **Pin tests** — `lib/brain/needs.test.ts` gains a location-need test (place equals `{ kind: 'studio', tab: 'production', view: 'locations' }`) and an "every need carries its place" block that fires every need kind across all six domains and runs each through `placeHref`. `components/community/ProjectBrainLine.test.tsx` gains the end-to-end case: a location-blocked project renders the Home line linked to Locations instead of throwing. All three new tests fail on the unfixed code with the exact production error; nothing existing was weakened.
+- **Audit of the other domains' places** (same pass): casting, paperwork (gaps + signing), budget and brief needs all use inline `Place` literals checked by the compiler, and guide needs take `step.place`, which is a required `Place` on both `StepDef` and `GuideStep` and survives guide overrides (they spread the base step). The scene record was the only unguarded lookup.
+
+Verification: full local suite (546 files, 4,282 tests passed), typecheck, lint on the touched files and production build on the final tree; `eslint-suppressions.json` unchanged; no migration. Not verified by eye in a browser — the fix is proven by the reproduction test at the exact crash site (ProjectBrainLine rendering the location need's link), and the parent session live-verifies production after merge.

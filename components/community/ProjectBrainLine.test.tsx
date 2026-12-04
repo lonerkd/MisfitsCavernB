@@ -53,6 +53,28 @@ describe('ProjectBrainLine — the brain on Home, quiet by decision', () => {
     expect(screen.getByText(/1 scene blocked/)).toBeTruthy();
   });
 
+  it('a location-blocked project shows the line, linked to Locations — it does not throw', async () => {
+    // The 2026-12-03 Home crash: the location need carried no place, and
+    // rendering its link read place.kind of undefined.
+    fetchMock.mockResolvedValue({
+      scenes: [{ id: 'a', status: 'planned', shoot_day: 1, location: 'Harbor' }],
+      input: {
+        cast: new Set(['MAYA']),
+        castOf: () => ['MAYA'],
+        elementsByScene: new Map([['a', [{ name: 'Lantern', status: 'ready' as const }]]]),
+        shotsByScene: new Map([['a', 2]]),
+        refsByScene: new Map([['a', 1]]),
+        dateOfDay: new Map([[1, '2026-10-03']]),
+        locations: new Map(),
+      } satisfies ProjectNeedsInput,
+    });
+    capsMock.mockReturnValue(caps([]));
+    render(<ProjectBrainLine projectId="p1" isOwner={false} />);
+    const link = await screen.findByRole('link', { name: /HARBOR/ });
+    expect(link.getAttribute('href')).toBe('/studio?tab=production&view=locations');
+    expect(screen.getByText(/1 scene blocked/)).toBeTruthy();
+  });
+
   it('a need this viewer cannot act on stays quiet — it is someone else’s line', async () => {
     fetchMock.mockResolvedValue(assembly(new Set()));
     capsMock.mockReturnValue(caps([]));
