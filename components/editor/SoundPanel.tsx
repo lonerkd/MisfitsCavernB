@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BookmarkPlus, Mic2, Music, Pause, Play, Square } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { soundHref } from '@/lib/audio/links';
@@ -137,7 +138,7 @@ export function SoundPanel(p: SoundPanelProps) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <button type="button" aria-label={spotify.isPlaying ? 'Pause music' : 'Play music'} style={round} onClick={spotify.togglePlay}>{spotify.isPlaying ? <Pause size={18} /> : <Play size={18} />}</button>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{spotify.currentTrack.name}</div>
+                <ScrollingTitle text={spotify.currentTrack.name} style={{ fontSize: 13 }} />
                 <div style={{ fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{spotify.currentTrack.artists?.map((a) => a.name).join(', ')}</div>
               </div>
             </div>

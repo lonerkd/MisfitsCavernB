@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { editorSceneHref } from '@/lib/audio/links';
 import { Disc, Folder, Music, Play, Tag, Trash, UploadCloud, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { useToast } from '@/components/ui/Toast';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { TrackTagger } from '@/components/audio/TrackTagger';
@@ -154,7 +155,7 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
                     <Play size={16} />
                   </button>
                   <div className="min-w-0">
-                    <h4 className="mc-title text-sm truncate text-[var(--fg-strong)]">{i.title || 'Untitled'}</h4>
+                    <h4 className="mc-title text-sm text-[var(--fg-strong)]"><ScrollingTitle text={i.title || 'Untitled'} /></h4>
                     <p className="mc-text text-xs text-[var(--fg-dim)] truncate flex items-center gap-1">
                       {i.kind === 'song' ? <Disc size={10} aria-hidden /> : <Volume2 size={10} aria-hidden />}
                       {i.subtitle || (i.kind === 'song' ? 'Spotify' : 'Sound file')}
