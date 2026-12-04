@@ -10,6 +10,7 @@ import type { StoryChoice } from '@/lib/story/useStoryChoice';
 import { useToast } from '@/components/ui/Toast';
 import { motion } from 'framer-motion';
 import type { ScriptLine } from '@/lib/scriptos/types';
+import { formatRuntime } from '@/lib/scriptos/timing';
 import { TYPE_COLORS } from './editorConstants';
 import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 import { usePillZone } from '@/lib/os/PillContext';
@@ -17,7 +18,7 @@ import { usePresence } from '@/lib/os/PresenceContext';
 
 // ── BOARD: drag-and-drop scene cards ────────────────────────────────────────
 export function BoardView({
-  scenesList, lines, sceneColors, sceneNotes, sceneWordCounts,
+  scenesList, lines, sceneColors, sceneNotes, sceneWordCounts, sceneRuntimes,
   dragSceneIdx, setDragSceneIdx, dropSceneIdx, setDropSceneIdx,
   jumpToScene, setSceneNote, reorderScenes,
 }: {
@@ -27,6 +28,8 @@ export function BoardView({
   sceneColors: Array<string | null>;
   sceneNotes: string[];
   sceneWordCounts: number[];
+  /** Per scene, by index in scenesList: the timing module's runtime in seconds — the one time estimate, as everywhere else. */
+  sceneRuntimes: number[];
   dragSceneIdx: number | null;
   setDragSceneIdx: (i: number | null) => void;
   dropSceneIdx: number | null;
@@ -49,6 +52,7 @@ export function BoardView({
           key={i} scene={scene} index={i} lines={lines}
           cardColor={sceneColors[i] || CARD_COLORS[i % CARD_COLORS.length]}
           wordCount={sceneWordCounts[i] || 0}
+          runtime={sceneRuntimes[i] ?? 0}
           note={sceneNotes[i] || ''}
           isDragging={dragSceneIdx === i}
           isDropTarget={dropSceneIdx === i && dragSceneIdx !== null && dragSceneIdx !== i}
@@ -67,7 +71,7 @@ export function BoardView({
 }
 
 function SceneBoardCard({
-  scene, index, lines, cardColor, wordCount, note, isDragging, isDropTarget,
+  scene, index, lines, cardColor, wordCount, runtime, note, isDragging, isDropTarget,
   onJump, onMove, count, onSetNote, onDragStart, onDragOver, onDragEnd, onDrop,
 }: {
   scene: ScriptLine;
@@ -75,6 +79,8 @@ function SceneBoardCard({
   lines: ScriptLine[];
   cardColor: string;
   wordCount: number;
+  /** The timing module's runtime for this scene, in seconds. */
+  runtime: number;
   note: string;
   isDragging: boolean;
   isDropTarget: boolean;
@@ -87,7 +93,6 @@ function SceneBoardCard({
   onDragEnd: () => void;
   onDrop: (e: any) => void;
 }) {
-  const estMins = Math.max(1, Math.round(wordCount / 185 * 0.8));
   const startIdx = lines.findIndex(l => l.id === scene.id);
   const sceneCast = React.useMemo(() => {
     const endIdx = lines.findIndex((l, idx) => idx > startIdx && l.type === 'slug');
@@ -162,7 +167,7 @@ function SceneBoardCard({
               ))}
             </div>
           )}
-          <span style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', color: cardColor, fontFamily: 'var(--mono)' }}>{wordCount}w · ~{estMins}m</span>
+          <span style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', color: cardColor, fontFamily: 'var(--mono)' }}>{wordCount}w · {formatRuntime(runtime)}</span>
         </div>
       </div>
       <div style={{ fontSize: 13, fontWeight: 700, color: cardColor, marginBottom: 10, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{scene.text}</div>

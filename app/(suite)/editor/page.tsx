@@ -966,14 +966,12 @@ export default function EditorPage() {
         rightPanel={rightPanel} setRightPanel={setRightPanel}
         activeView={activeView} currentSceneIdx={currentSceneIdx} scenesList={scenesList}
         getSceneType={getSceneType} sceneTypeColor={sceneTypeColor}
-        sceneWordCounts={sceneWordCounts} sceneCharMap={sceneCharMap}
+        sceneWordCounts={sceneWordCounts} sceneRuntimes={timing.scenes.map((s) => s.runtime)} sceneCharMap={sceneCharMap}
         insertElement={insertElement}
         writingPanel={<WritingLoopPanel loop={writing} sprint={sprint} toast={toast} />}
-        wordCount={wordCount}
-        pageEst={pageEst} dialogueRatio={dialogueRatio}
         typewriterMode={typewriterMode} setTypewriterMode={setTypewriterMode}
         nightModePreview={nightModePreview} setNightModePreview={setNightModePreview}
-        chars={chars} charStats={charStats}
+        charStats={charStats}
         handleLockRevision={handleLockRevision} revisions={revisions}
         onCompare={() => setShowCompare(true)}
         onViewRevision={(revisionId) => { setDiffRevisionId(revisionId); setShowDiff(true); }}
@@ -1150,7 +1148,7 @@ export default function EditorPage() {
           {activeView === 'board' && (
             <BoardView
               scenesList={scenesList} lines={lines} sceneColors={sceneIndex.colors} sceneNotes={sceneIndex.notes}
-              sceneWordCounts={sceneWordCounts} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx}
+              sceneWordCounts={sceneWordCounts} sceneRuntimes={timing.scenes.map((s) => s.runtime)} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx}
               dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx} jumpToScene={jumpToScene}
               setSceneNote={sceneIndex.setNote} reorderScenes={reorderScenes}
             />
