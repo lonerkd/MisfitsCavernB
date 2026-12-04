@@ -23,9 +23,9 @@ const rule = '1px solid rgba(var(--ink-rgb), 0.06)';
  * approved labour on the day worked, a running total against the planned budget, and the week it first goes over. Shown to people who
  * can read the budget (the caller decides).
  */
-export function CashFlowSection({ lines, expenses, timesheets }: { lines: BudgetLine[]; expenses: Expense[]; timesheets: Timesheet[] }) {
+export function CashFlowSection({ lines, expenses, timesheets, projectCurrency = '' }: { lines: BudgetLine[]; expenses: Expense[]; timesheets: Timesheet[]; projectCurrency?: string }) {
   const { project } = useStudio();
-  const flow = useMemo(() => cashFlow(lines, expenses, timesheets), [lines, expenses, timesheets]);
+  const flow = useMemo(() => cashFlow(lines, expenses, timesheets, projectCurrency), [lines, expenses, timesheets, projectCurrency]);
   const dash = (v: number) => (v ? money(v) : '—');
   const empty = flow.weeks.length === 0 && flow.undated.total === 0;
   const over = <span style={{ color: 'var(--danger)', marginLeft: 8, fontWeight: 600 }}>Over budget from here</span>;

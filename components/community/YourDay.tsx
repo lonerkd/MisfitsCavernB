@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, Circle, UserPlus, BadgeCheck, Clapperboard, Clock, FileText, LayoutGrid, MapPin, MessageSquare, CalendarDays, CheckSquare, CloudSun, Search } from 'lucide-react';
 import { RoleSentence } from '@/components/roles/RoleSentence';
+import { ProjectBrainLine } from './ProjectBrainLine';
 import { getMyRoles, loadCapabilityCatalog, describeRole } from '@/lib/roles/capabilities';
 import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { loadCrafts } from '@/lib/crafts/crafts';
@@ -451,6 +452,8 @@ export function YourDay() {
                       <span className={t.phase}>{phase?.label ?? p.status}</span>
                     </span>
                   </Link>
+                  {/* The brain's one quiet line: only when this project needs something this viewer can act on. */}
+                  <ProjectBrainLine projectId={p.id} isOwner={p.creator_id === user.id} />
                   {ownerById.get(p.id) && <OwnerFlags row={ownerById.get(p.id)!} today={today} onMoney={() => void goTo(p.id, `/studio?project=${p.id}&tab=production&view=money`)} />}
                   <div className={t.jump}>
                     <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/editor')}><FileText size={17} aria-hidden /> Script</button>

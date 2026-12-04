@@ -1,0 +1,73 @@
+'use client';
+
+// The project brain on the hub (Project Brain B3): assemble the one
+// needs-read for this project (lib/brain/assemble), draw its cavern
+// (lib/brain/cavern) and run the decision rules for this viewer
+// (lib/brain/rank) — so the hub's picture, and every other surface that
+// reads the brain, agree about what the project needs. The read refreshes
+// when the caller-held extras change (the brief's answers, the guide's
+// view — passed as a key) and when the window refocuses, the same beat the
+// brief itself reloads on.
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fetchBrainInput, type BrainExtras } from '@/lib/brain/assemble';
+import { cavernRooms, domainsRead, type CavernRoom } from '@/lib/brain/cavern';
+import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
+import { recommend, type Recommendations } from '@/lib/brain/rank';
+import { useMyCapabilities } from '@/lib/roles/capabilities';
+
+export interface ProjectBrain {
+  /** The read has not landed for this project yet (or could not be gathered). */
+  loading: boolean;
+  read: ProjectNeeds | null;
+  /** The cavern's rooms; null until the read lands. */
+  rooms: CavernRoom[] | null;
+  /** What surfaces for this viewer, ranked — quiet when nothing does. */
+  next: Recommendations;
+}
+
+const QUIET: Recommendations = { items: [], quiet: true };
+
+export function useProjectBrain(
+  projectId: string,
+  opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string },
+): ProjectBrain {
+  const caps = useMyCapabilities(projectId);
+  // The latest extras, for the fetch below and its focus refreshes; synced
+  // in an effect (never during render), declared before the fetch effect
+  // so a changed key fetches with the changed extras.
+  const extrasRef = useRef(opts.extras);
+  useEffect(() => { extrasRef.current = opts.extras; }, [opts.extras]);
+  const [fetched, setFetched] = useState<{ projectId: string; read: ProjectNeeds | null; rooms: CavernRoom[] | null } | null>(null);
+  const extrasKey = opts.extrasKey ?? '';
+
+  useEffect(() => {
+    let alive = true;
+    const run = async () => {
+      const assembly = await fetchBrainInput(projectId, extrasRef.current);
+      if (!alive) return;
+      if (!assembly) {
+        setFetched({ projectId, read: null, rooms: null });
+        return;
+      }
+      const read = projectNeeds(assembly.scenes, assembly.input);
+      setFetched({ projectId, read, rooms: cavernRooms(read.needs, domainsRead(assembly.input)) });
+    };
+    void run();
+    const onFocus = () => void run();
+    window.addEventListener('focus', onFocus);
+    return () => { alive = false; window.removeEventListener('focus', onFocus); };
+  }, [projectId, extrasKey]);
+
+  const mine = fetched?.projectId === projectId ? fetched : null;
+  const read = mine?.read ?? null;
+
+  const next = useMemo(
+    () => (read && !caps.loading
+      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner })
+      : QUIET),
+    [read, caps.loading, caps.caps, opts.isOwner],
+  );
+
+  return { loading: !mine, read, rooms: mine?.rooms ?? null, next };
+}

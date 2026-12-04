@@ -2,7 +2,7 @@
 // order out, not yet paid) on its own date, approved labour on the day the hours were worked. A running total is set against the planned
 // budget and the first week it goes over is marked. What was planned and has not yet been spent or scheduled is the remainder. Pure.
 
-import type { BudgetLine } from './money';
+import { plannedInProject, type BudgetLine } from './money';
 
 export interface CashExpense { amount: number | string; status: string; spent_on: string | null; paid_at?: string | null }
 export interface CashHours { hours: number | string; rate: number | string | null; status: string; work_date: string | null }
@@ -61,7 +61,7 @@ const iso = (day: number) => new Date(day * DAY).toISOString().slice(0, 10);
 /** The Monday on or before a day number (1970-01-01 was a Thursday). */
 const monday = (day: number) => day - ((day + 3) % 7);
 
-export function cashFlow(lines: BudgetLine[], expenses: CashExpense[], hours: CashHours[]): CashFlow {
+export function cashFlow(lines: BudgetLine[], expenses: CashExpense[], hours: CashHours[], projectCurrency = ''): CashFlow {
   type Bucket = { paid: number; committed: number; labour: number };
   const weeks = new Map<number, Bucket>();
   const undated: Bucket = { paid: 0, committed: 0, labour: 0 };
@@ -90,7 +90,8 @@ export function cashFlow(lines: BudgetLine[], expenses: CashExpense[], hours: Ca
     }
   }
 
-  const planned = cents(lines.reduce((s, l) => s + n(l.amount) + n(l.fringe_amount), 0));
+  // The plan is read in the project's currency: a line written in another converts at its stored rate (slice 4).
+  const planned = cents(lines.reduce((s, l) => s + plannedInProject(l, projectCurrency), 0));
   let running = 0;
   let crossingWeek: string | null = null;
   const out: CashFlowWeek[] = [...weeks.keys()].sort((a, b) => a - b).map((key) => {

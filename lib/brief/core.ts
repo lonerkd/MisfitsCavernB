@@ -12,6 +12,7 @@
 // carry their own implications as data.
 
 import { PHASES, type Phase } from '@/lib/os/phases';
+import { FORMAT_OVERRIDES } from './formats';
 import { sceneList } from './script';
 import type { Detect, Evidence } from './parsers';
 
@@ -42,6 +43,71 @@ export interface BriefQuestion {
 
 export type BriefValue = string | string[] | number;
 export type Answers = Record<string, BriefValue>;
+
+// ── Per-format overrides ────────────────────────────────────────────────
+// The catalogue is one shared set of questions, worded for live action.
+// A format module (lib/brief/formats) may reword a question for its own
+// format — the label, the hint, and any option's label, hint or
+// implications — and may mark a question, or a single option, as one the
+// format is never asked. Keys and option ids never change, so an answer
+// given under the core wording is the same answer under any format's
+// wording (redesign principle 5), and no override can offer an option the
+// catalogue doesn't have — answers are still validated against the core
+// catalogue. Hiding an option stops offering it, and stops its
+// implications, for that format; an answer already given to it stays
+// stored, untouched, and counts again if the format changes.
+
+export interface OptionOverride {
+  label?: string;
+  hint?: string;
+  implies?: Implies;
+  /** Never offered for this format (an answer already given stays stored). */
+  hidden?: boolean;
+}
+
+export interface QuestionOverride {
+  label?: string;
+  hint?: string;
+  options?: Record<string, OptionOverride>;
+  /** The format is never asked this question at all. */
+  hidden?: boolean;
+}
+
+/** Overrides keyed by format name, then question key. */
+export type FormatQuestionOverrides = Record<string, Record<string, QuestionOverride>>;
+
+/** One question as a format asks it: the core question, reworded by its override. */
+export function resolveQuestion(q: BriefQuestion, format: string | null, overrides: FormatQuestionOverrides = FORMAT_OVERRIDES): BriefQuestion {
+  const o = format ? overrides[format]?.[q.key] : undefined;
+  if (!o) return q;
+  const byId = o.options;
+  const options = byId
+    ? q.options.flatMap((opt) => {
+        const oo = byId[opt.id];
+        if (!oo) return [opt];
+        if (oo.hidden) return [];
+        return [{
+          ...opt,
+          ...(oo.label !== undefined ? { label: oo.label } : {}),
+          ...(oo.hint !== undefined ? { hint: oo.hint } : {}),
+          ...(oo.implies !== undefined ? { implies: oo.implies } : {}),
+        }];
+      })
+    : q.options;
+  return {
+    ...q,
+    ...(o.label !== undefined ? { label: o.label } : {}),
+    ...(o.hint !== undefined ? { hint: o.hint } : {}),
+    options,
+  };
+}
+
+/** The catalogue as a format sees it: overrides applied, hidden questions dropped. */
+export function resolveQuestions(questions: BriefQuestion[], format: string | null, overrides: FormatQuestionOverrides = FORMAT_OVERRIDES): BriefQuestion[] {
+  if (!format || !overrides[format]) return questions;
+  const forFormat = overrides[format];
+  return questions.flatMap((q) => (forFormat[q.key]?.hidden ? [] : [resolveQuestion(q, format, overrides)]));
+}
 
 /** From public.project_context(project). */
 export interface ProjectContext {
@@ -94,7 +160,7 @@ export function isAsked(q: BriefQuestion, answers: Answers, format: string | nul
 }
 
 export function visibleQuestions(questions: BriefQuestion[], answers: Answers, format: string | null): BriefQuestion[] {
-  return questions
+  return resolveQuestions(questions, format)
     .filter((q) => isAsked(q, answers, format))
     .sort((a, b) => phaseIndex(a.phase) - phaseIndex(b.phase) || a.position - b.position);
 }
@@ -142,7 +208,7 @@ export function briefProgress(questions: BriefQuestion[], answers: Answers, form
 
 /** A short line that says what the project is: "Horror · Dark · 12 min". */
 export function briefSummary(questions: BriefQuestion[], answers: Answers, format: string | null, keys = ['genre', 'tone', 'target_runtime', 'goal']): string {
-  const byKey = new Map(questions.map((q) => [q.key, q]));
+  const byKey = new Map(resolveQuestions(questions, format).map((q) => [q.key, q]));
   const parts: string[] = [];
   for (const k of keys) {
     const q = byKey.get(k);

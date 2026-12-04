@@ -39,7 +39,7 @@ describe('BudgetLines (the one budget, in Studio › Money)', () => {
     fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Catering' } });
     fireEvent.change(screen.getByLabelText('Planned amount'), { target: { value: '450' } });
     fireEvent.click(screen.getByRole('button', { name: /Add line/ }));
-    await waitFor(() => expect(api.addBudgetItem).toHaveBeenCalledWith('p1', 'u1', 'Catering', 450));
+    await waitFor(() => expect(api.addBudgetItem).toHaveBeenCalledWith('p1', 'u1', 'Catering', 450, null));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(api.announceProgressChange).toHaveBeenCalledWith('p1');
   });

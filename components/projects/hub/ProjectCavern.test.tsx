@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { ProjectCavern } from './ProjectCavern';
+import type { CavernRoom } from '@/lib/brain/cavern';
+import type { ProjectNeed } from '@/lib/brain/needs';
+import type { Recommendations } from '@/lib/brain/rank';
+
+afterEach(() => { cleanup(); });
+
+const need = (patch: Partial<ProjectNeed> & { id: string; domain: ProjectNeed['domain'] }): ProjectNeed => ({
+  label: 'Cast', detail: 'Cast MAYA — 2 scenes blocked', capability: 'casting.decide', unblocks: 2, count: 1,
+  place: { kind: 'studio', tab: 'production', view: 'crew' },
+  ...patch,
+});
+
+const room = (patch: Partial<CavernRoom> & { domain: CavernRoom['domain'] }): CavernRoom => ({
+  label: patch.domain, state: 'unlit', needs: [], top: null,
+  home: { kind: 'studio', tab: 'production', view: 'readiness' },
+  ...patch,
+});
+
+const QUIET: Recommendations = { items: [], quiet: true };
+
+const rooms: CavernRoom[] = [
+  room({ domain: 'scenes', label: 'Scenes', state: 'blocked', needs: [need({ id: 'scenes:cast', domain: 'scenes' })], top: need({ id: 'scenes:cast', domain: 'scenes' }) }),
+  room({ domain: 'casting', label: 'Casting', state: 'flowing' }),
+  room({ domain: 'budget', label: 'Budget', state: 'unlit' }),
+];
+
+describe('ProjectCavern — the hub cavern', () => {
+  it('a blocked room is marked, counts its needs, and shows the top need', () => {
+    render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
+    expect(screen.getByText('1 need')).toBeTruthy();
+    expect(screen.getAllByText('Cast MAYA — 2 scenes blocked').length).toBeGreaterThan(0);
+    expect(screen.getByText(/2 scenes blocked · 1 room needs work/)).toBeTruthy();
+  });
+
+  it('a blocked room is a door to its top need’s fix', () => {
+    render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
+    const door = screen.getByRole('link', { name: /Scenes: Needs work/ });
+    expect(door.getAttribute('href')).toBe('/studio?tab=production&view=crew');
+  });
+
+  it('a flowing room is lit and says nothing blocks it', () => {
+    render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
+    expect(screen.getByText('Flowing')).toBeTruthy();
+    expect(screen.getByText('Nothing blocking here.')).toBeTruthy();
+  });
+
+  it('an unread room is dark and honest about it — never drawn as flowing', () => {
+    render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
+    expect(screen.getByText('Not read')).toBeTruthy();
+    expect(screen.getByText('The brain has not read this room yet.')).toBeTruthy();
+    const door = screen.getByRole('link', { name: /Budget: Not read/ });
+    expect(door.getAttribute('href')).toBe('/studio?tab=production&view=readiness');
+  });
+
+  it('the next-up line speaks only when the ranking has something for this viewer', () => {
+    const next: Recommendations = { items: [need({ id: 'scenes:cast', domain: 'scenes' }), need({ id: 'scenes:shots', domain: 'scenes', detail: 'No shots planned for 1 scene' })], quiet: false };
+    const { rerender } = render(<ProjectCavern projectId="p1" rooms={rooms} next={next} blockedScenes={2} accent="#e8431a" />);
+    expect(screen.getByText('Next up:')).toBeTruthy();
+    expect(screen.getByText('· +1 more')).toBeTruthy();
+    rerender(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
+    expect(screen.queryByText('Next up:')).toBeNull();
+  });
+
+  it('an all-lit cavern says so in one line', () => {
+    const lit: CavernRoom[] = [room({ domain: 'scenes', label: 'Scenes', state: 'flowing' }), room({ domain: 'budget', label: 'Budget', state: 'flowing' })];
+    render(<ProjectCavern projectId="p1" rooms={lit} next={QUIET} blockedScenes={0} accent="#e8431a" />);
+    expect(screen.getByText(/Every room the brain can read is lit/)).toBeTruthy();
+  });
+});

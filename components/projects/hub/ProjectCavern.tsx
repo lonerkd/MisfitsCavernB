@@ -1,0 +1,127 @@
+'use client';
+
+// The project's cavern (Project Brain B3): the brain's needs-read drawn as
+// the project's rooms — departments lit where work is flowing, marked
+// where a need blocks, dark where the read never reached. It sits above
+// the hub's stat sections (owner decision, Nov 26 2026) and does not
+// replace them. Every room is a door: to its top need's fix when it is
+// marked, to the room's home when it is not. The summary speaks the same
+// read — scenes blocked, rooms marked, and the viewer's next-up from the
+// ranking — never a second derivation.
+
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import type { CavernRoom } from '@/lib/brain/cavern';
+import type { Recommendations } from '@/lib/brain/rank';
+import { placeHref } from '@/lib/os/progress';
+
+const STATE_WORD: Record<CavernRoom['state'], string> = {
+  flowing: 'Flowing',
+  blocked: 'Needs work',
+  unlit: 'Not read',
+};
+
+function RoomChamber({ room, projectId }: { room: CavernRoom; projectId: string }) {
+  const target = room.top?.place ?? room.home;
+  const blocked = room.state === 'blocked';
+  const flowing = room.state === 'flowing';
+  const tint = blocked ? 'var(--warn)' : flowing ? 'var(--ok)' : 'var(--fg-dim)';
+  return (
+    <Link
+      href={placeHref(target, projectId)}
+      aria-label={`${room.label}: ${STATE_WORD[room.state]}${room.top ? ` — ${room.top.detail}` : ''}`}
+      style={{
+        display: 'flex', flexDirection: 'column', gap: 6, minHeight: 96,
+        padding: '14px 16px', borderRadius: 14, textDecoration: 'none', color: 'inherit',
+        border: room.state === 'unlit'
+          ? '1px dashed var(--border)'
+          : `1px solid color-mix(in srgb, ${tint} 45%, transparent)`,
+        background: room.state === 'unlit'
+          ? 'transparent'
+          : `color-mix(in srgb, ${tint} 7%, transparent)`,
+        boxShadow: flowing ? `inset 0 0 24px color-mix(in srgb, ${tint} 9%, transparent)` : undefined,
+        opacity: room.state === 'unlit' ? 0.6 : 1,
+      }}
+    >
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span aria-hidden style={{
+          width: 8, height: 8, borderRadius: 9999, flex: 'none',
+          background: tint,
+          boxShadow: flowing ? `0 0 8px ${tint}` : undefined,
+        }} />
+        <span style={{ fontFamily: 'var(--display)', fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em' }}>{room.label}</span>
+        <span style={{
+          marginLeft: 'auto', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))',
+          letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: blocked ? 'var(--warn)' : 'var(--fg-dim)',
+        }}>
+          {blocked ? `${room.needs.length} need${room.needs.length === 1 ? '' : 's'}` : STATE_WORD[room.state]}
+        </span>
+      </span>
+      {blocked && room.top && (
+        <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--fg-muted)' }}>{room.top.detail}</span>
+      )}
+      {flowing && (
+        <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--fg-dim)' }}>Nothing blocking here.</span>
+      )}
+      {room.state === 'unlit' && (
+        <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--fg-dim)' }}>The brain has not read this room yet.</span>
+      )}
+    </Link>
+  );
+}
+
+export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent }: {
+  projectId: string;
+  rooms: CavernRoom[];
+  next: Recommendations;
+  blockedScenes: number;
+  accent: string;
+}) {
+  const marked = rooms.filter((r) => r.state === 'blocked');
+  const top = next.items[0] ?? null;
+  const summary = marked.length === 0
+    ? 'Every room the brain can read is lit — nothing is blocking this project.'
+    : [
+        blockedScenes > 0 ? `${blockedScenes} scene${blockedScenes === 1 ? '' : 's'} blocked` : null,
+        `${marked.length} room${marked.length === 1 ? '' : 's'} need${marked.length === 1 ? 's' : ''} work`,
+      ].filter(Boolean).join(' · ');
+
+  return (
+    <section aria-label="The project's cavern" style={{
+      position: 'relative', overflow: 'hidden',
+      background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 20, padding: '20px 22px',
+    }}>
+      {/* The room light, oversized past the panel's edges so no scroll or
+          resize ever meets a hard seam (the owner's lighting rule). */}
+      <div aria-hidden style={{
+        position: 'absolute', left: '-12%', right: '-12%', top: '-70%', height: '190%',
+        pointerEvents: 'none',
+        background: `radial-gradient(ellipse at 50% 0%, color-mix(in srgb, ${accent} 13%, transparent) 0%, transparent 62%)`,
+      }} />
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div>
+          <h2 style={{
+            fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))',
+            letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: '0 0 8px',
+          }}>
+            The project&rsquo;s cavern
+          </h2>
+          <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5, color: 'var(--fg-muted)', maxWidth: 640 }}>{summary}</p>
+          {top && (
+            <p style={{ margin: '8px 0 0', fontSize: 14.5, lineHeight: 1.5 }}>
+              <span style={{ color: 'var(--fg-dim)' }}>Next up: </span>
+              <Link href={placeHref(top.place, projectId)} style={{ color: 'var(--fg-strong)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                {top.detail}
+              </Link>
+              {next.items.length > 1 && <span style={{ color: 'var(--fg-dim)' }}> · +{next.items.length - 1} more</span>}
+              <ArrowRight size={13} aria-hidden style={{ marginLeft: 6, verticalAlign: '-2px', color: 'var(--fg-dim)' }} />
+            </p>
+          )}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+          {rooms.map((room) => <RoomChamber key={room.domain} room={room} projectId={projectId} />)}
+        </div>
+      </div>
+    </section>
+  );
+}

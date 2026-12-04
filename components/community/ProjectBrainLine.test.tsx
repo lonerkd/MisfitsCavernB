@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { fetchBrainInput, type BrainAssembly } from '@/lib/brain/assemble';
+import { useMyCapabilities } from '@/lib/roles/capabilities';
+import type { ProjectNeedsInput } from '@/lib/brain/needs';
+import type { ReadinessScene } from '@/lib/studio/readiness';
+import { ProjectBrainLine } from './ProjectBrainLine';
+
+vi.mock('@/lib/brain/assemble', () => ({ fetchBrainInput: vi.fn() }));
+vi.mock('@/lib/roles/capabilities', () => ({ useMyCapabilities: vi.fn() }));
+
+afterEach(() => { cleanup(); });
+beforeEach(() => { vi.clearAllMocks(); });
+
+const fetchMock = vi.mocked(fetchBrainInput);
+const capsMock = vi.mocked(useMyCapabilities);
+
+const scenes: ReadinessScene[] = [{ id: 'a', status: 'planned', shoot_day: 1 }];
+
+const assembly = (cast: Set<string>): BrainAssembly => ({
+  scenes,
+  input: {
+    cast,
+    castOf: () => ['MAYA'],
+    elementsByScene: new Map([['a', [{ name: 'Lantern', status: 'ready' as const }]]]),
+    shotsByScene: new Map([['a', 2]]),
+    refsByScene: new Map([['a', 1]]),
+    dateOfDay: new Map([[1, '2026-10-03']]),
+  } satisfies ProjectNeedsInput,
+});
+
+const caps = (held: string[]) => ({ caps: new Set(held), loading: false, error: false, can: (k: string) => held.includes(k) });
+
+const settle = async () => { await act(async () => { await Promise.resolve(); }); await act(async () => { await Promise.resolve(); }); };
+
+describe('ProjectBrainLine — the brain on Home, quiet by decision', () => {
+  it('a project with nothing blocked shows no line', async () => {
+    fetchMock.mockResolvedValue(assembly(new Set(['MAYA'])));
+    capsMock.mockReturnValue(caps(['casting.decide']));
+    const { container } = render(<ProjectBrainLine projectId="p1" isOwner={false} />);
+    await settle();
+    expect(container.textContent).toBe('');
+  });
+
+  it('a blocked project shows one line: the top need, linked to its fix', async () => {
+    fetchMock.mockResolvedValue(assembly(new Set()));
+    capsMock.mockReturnValue(caps(['casting.decide']));
+    render(<ProjectBrainLine projectId="p1" isOwner={false} />);
+    const link = await screen.findByRole('link', { name: /Cast MAYA/ });
+    expect(link.getAttribute('href')).toBe('/studio?tab=production&view=crew');
+    expect(screen.getByText(/1 scene blocked/)).toBeTruthy();
+  });
+
+  it('a need this viewer cannot act on stays quiet — it is someone else’s line', async () => {
+    fetchMock.mockResolvedValue(assembly(new Set()));
+    capsMock.mockReturnValue(caps([]));
+    const { container } = render(<ProjectBrainLine projectId="p1" isOwner={false} />);
+    await settle();
+    expect(container.textContent).toBe('');
+  });
+
+  it('a read that could not be gathered is silence, not a false alarm', async () => {
+    fetchMock.mockResolvedValue(null);
+    capsMock.mockReturnValue(caps(['casting.decide']));
+    const { container } = render(<ProjectBrainLine projectId="p1" isOwner={true} />);
+    await settle();
+    expect(container.textContent).toBe('');
+  });
+});

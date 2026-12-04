@@ -6,19 +6,18 @@
 // Steps tick themselves from the project's data where they can; the rest are
 // ticked here. Private to each person (guide_progress, ui_prefs.guide).
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Settings2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { accentVars } from '@/components/progress/Bricks';
-import { getMyCraftOn } from '@/lib/supabase/crew-management';
-import { useUiPrefs } from '@/lib/os/uiPrefs';
 import { placeHref, type ProjectSignals } from '@/lib/os/progress';
 import {
-  WORKFLOWS, computeGuide, departmentOf, describeWeeks, pickWorkflow, useGuideProgress, workflowById,
+  WORKFLOWS, describeWeeks,
   type GuideProfile, type GuideStep,
 } from '@/lib/guides';
 import { GuideSetup } from './GuideSetup';
+import { useGuideView } from './useGuideView';
 import g from './guides.module.css';
 
 const hrs = (n: number) => (n < 1 ? `${n * 60} min` : `${n}h`);
@@ -69,33 +68,15 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   role: string | null;
 }) {
   const { toast } = useToast();
-  const { prefs, loaded, save: savePrefs } = useUiPrefs();
-  const { progress, loaded: progressLoaded, update } = useGuideProgress(projectId, userId);
+  // The guide's computation is shared with the project brain (useGuideView):
+  // the panel renders the view; the brain reads the same one for its needs.
+  const { loaded, savePrefs, progress, progressLoaded, update, profile, workflow, view } =
+    useGuideView(projectId, signals, { isOwner, format, structure, userId, role });
   const [tuning, setTuning] = useState(false);
   const [busy, setBusy] = useState(false);
   // Which "Every step" phase is open; null follows the phase the guide says is current. A press is
   // state, not a <details> attribute React keeps resetting — the controlled-open rows snapped back.
   const [openPhase, setOpenPhase] = useState<number | null>(null);
-  const [craft, setCraft] = useState<string | null>(null);
-
-  // On someone else's project, the guide follows your craft on it.
-  useEffect(() => {
-    if (isOwner || !userId) return;
-    let alive = true;
-    // Without it, the guide falls back to the owner's view of the work.
-    getMyCraftOn(projectId, userId).then((c) => { if (alive) setCraft(c); }, () => { if (alive) setCraft(null); });
-    return () => { alive = false; };
-  }, [isOwner, projectId, userId]);
-
-  const profile = prefs.guide;
-  const workflow = useMemo(
-    () => workflowById(progress.workflow) ?? pickWorkflow(format, profile?.experience ?? 'some', isOwner),
-    [progress.workflow, format, profile?.experience, isOwner],
-  );
-  const view = useMemo(
-    () => (profile ? computeGuide({ workflow, profile, signals, ticked: progress.done, structure, dept: departmentOf(craft ?? role) }) : null),
-    [workflow, profile, signals, progress.done, structure, craft, role],
-  );
 
   if (!loaded || !userId || !progressLoaded) return null;
 

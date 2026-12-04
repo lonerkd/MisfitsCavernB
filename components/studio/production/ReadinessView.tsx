@@ -7,7 +7,8 @@ import { useBreakdown } from '@/lib/breakdown';
 import { dateOfDayMap } from '@/lib/film/dates';
 import { placeResolver } from '@/lib/film/places';
 import { locationKey, useCallSheets, useCastings, useProjectLocations, useShootDays } from '@/lib/studio';
-import { nextShootDay, readinessByDay, type CheckId, type ReadinessDay, type ReadinessInput, type SceneReadiness } from '@/lib/studio/readiness';
+import { nextShootDay, type CheckId, type ReadinessDay, type ReadinessInput, type SceneReadiness } from '@/lib/studio/readiness';
+import { projectNeeds } from '@/lib/brain/needs';
 import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
@@ -16,6 +17,17 @@ import r from './readiness.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 
 type Filter = 'all' | 'blocked' | 'ready' | 'done';
+
+/** The brain's scene needs, in this board's words for the door each one opens. */
+const TODO_ACTION: Record<string, string> = {
+  'scenes:cast': 'Cast it',
+  'scenes:location': 'Open locations',
+  'scenes:breakdown': 'Open the breakdown',
+  'scenes:elements': 'Open the breakdown',
+  'scenes:shots': 'Plan shots',
+  'scenes:date-days': 'Schedule it',
+  'scenes:date-unscheduled': 'Schedule it',
+};
 
 /** Where each check is fixed. Breaking a scene down happens in the script. */
 const FIX: Record<CheckId, { label: string; place: Place }> = {
@@ -76,7 +88,13 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
     return { cast: new Set(castings.rows.map((c) => c.character_name.toUpperCase())), castOf, placeOf: placeResolver(locations.rows), elementsByScene, shotsByScene, refsByScene, dateOfDay, locations: locationMap, doubtfulScenes: doubtfulSceneIds };
   }, [bd.tags.rows, bd.elementById, shots.rows, mediaByScene, sheets.rows, shootDays.rows, castings.rows, locations.rows, castOf, doubtfulSceneOrdinals, scenes.rows]);
 
-  const days = useMemo(() => readinessByDay(scenes.rows, input), [scenes.rows, input]);
+  // The brain's needs-read over the same assembled input (Project Brain
+  // B0/B3): its days are this board's days, and its scene needs — ranked by
+  // what they unblock — are the "what unblocks the most" list below. The
+  // private re-derivation that used to live here is gone, so this board
+  // and the brain's other surfaces can never tell two stories.
+  const brain = useMemo(() => projectNeeds(scenes.rows, input), [scenes.rows, input]);
+  const days = brain.days;
   const all = useMemo(() => days.flatMap((d) => d.scenes), [days]);
   const next = useMemo(() => nextShootDay(days, localToday()), [days]);
   const headingOf = useMemo(() => new Map(scenes.rows.map((sc) => [sc.id, sc])), [scenes.rows]);
@@ -87,31 +105,9 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
   const done = count(['shot', 'wrapped']);
   const toShoot = ready + blocked;
 
-  // What would unblock the most, across every scene still to shoot.
-  const todo = useMemo(() => {
-    const open = all.filter((x) => x.state === 'blocked');
-    const of = (id: CheckId) => open.filter((x) => x.checks.some((c) => c.id === id && c.state === 'todo'));
-    const uncast = new Set<string>();
-    const notReady = new Set<string>();
-    for (const x of open) {
-      const sc = headingOf.get(x.sceneId);
-      for (const name of sc ? castOf(sc) : []) if (!input.cast.has(name)) uncast.add(name);
-      for (const e of input.elementsByScene.get(x.sceneId) ?? []) if (e.status !== 'ready') notReady.add(e.name);
-    }
-    const unbroken = open.filter((x) => (input.elementsByScene.get(x.sceneId) ?? []).length === 0).length;
-    const undatedDays = Array.from(new Set(of('date').map((x) => headingOf.get(x.sceneId)?.shoot_day).filter((d): d is number => d != null))).sort((a, b) => a - b);
-    const unscheduled = of('date').filter((x) => headingOf.get(x.sceneId)?.shoot_day == null).length;
-    const items: Array<{ id: CheckId; text: string; scenes: number; editor?: boolean }> = [];
-    const places = new Set(of('location').map((x) => { const sc = headingOf.get(x.sceneId); return sc ? (input.placeOf ?? ((x: typeof sc) => locationKey(x.location)))(sc) : ''; }).filter(Boolean));
-    if (places.size) items.push({ id: 'location', text: `Lock down ${Array.from(places).sort().slice(0, 3).join(', ')}${places.size > 3 ? ` +${places.size - 3}` : ''}`, scenes: of('location').length });
-    if (uncast.size) items.push({ id: 'cast', text: `Cast ${Array.from(uncast).sort().slice(0, 4).join(', ')}${uncast.size > 4 ? ` +${uncast.size - 4}` : ''}`, scenes: of('cast').length });
-    if (unbroken) items.push({ id: 'elements', text: `Break down ${unbroken} scene${unbroken === 1 ? '' : 's'}`, scenes: unbroken, editor: true });
-    if (notReady.size) items.push({ id: 'elements', text: `${notReady.size} element${notReady.size === 1 ? '' : 's'} still needed or sourcing`, scenes: open.filter((x) => (input.elementsByScene.get(x.sceneId) ?? []).some((e) => e.status !== 'ready')).length });
-    if (of('shots').length) items.push({ id: 'shots', text: `Plan shots for ${of('shots').length} scene${of('shots').length === 1 ? '' : 's'}`, scenes: of('shots').length });
-    if (undatedDays.length) items.push({ id: 'date', text: `Date day${undatedDays.length === 1 ? '' : 's'} ${undatedDays.slice(0, 5).join(', ')}${undatedDays.length > 5 ? '…' : ''}`, scenes: of('date').length - unscheduled });
-    if (unscheduled) items.push({ id: 'date', text: `Schedule ${unscheduled} scene${unscheduled === 1 ? '' : 's'}`, scenes: unscheduled });
-    return items.sort((a, b) => b.scenes - a.scenes);
-  }, [all, headingOf, input, castOf]);
+  // What would unblock the most, across every scene still to shoot: the
+  // brain's scene needs, already aggregated and ranked by unblock value.
+  const todo = useMemo(() => brain.needs.filter((n) => n.domain === 'scenes'), [brain]);
 
   const matches = (x: SceneReadiness) =>
     filter === 'all' || (filter === 'blocked' && x.state === 'blocked') || (filter === 'ready' && x.state === 'ready') || (filter === 'done' && (x.state === 'shot' || x.state === 'wrapped'));
@@ -156,13 +152,12 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
             <p className={r.clear}>{toShoot > 0 ? 'Nothing blocking — every scene left to shoot is ready.' : 'Every scene is shot.'}</p>
           ) : (
             <ol className={r.todoList}>
-              {todo.slice(0, 5).map((t, i) => (
-                <li key={`${t.id}-${i}`} className={r.todoItem}>
-                  <span className={r.todoText}>{t.text}</span>
-                  <span className={r.todoCount}>{t.scenes} scene{t.scenes === 1 ? '' : 's'}</span>
-                  {t.editor && scriptId
+              {todo.slice(0, 5).map((n) => (
+                <li key={n.id} className={r.todoItem}>
+                  <span className={r.todoText}>{n.detail}</span>
+                  {n.id === 'scenes:breakdown' && scriptId
                     ? <Link href={`/editor?script=${scriptId}`} className={cx(s.btnGhost, s.small)}>Tag in the script <ArrowRight size={11} aria-hidden /></Link>
-                    : <FixButton id={t.id} onNavigate={onNavigate} />}
+                    : <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(n.place)}>{TODO_ACTION[n.id] ?? 'Open'} <ArrowRight size={11} aria-hidden /></button>}
                 </li>
               ))}
             </ol>
