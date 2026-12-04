@@ -20,7 +20,6 @@ import { getProjectModules } from '@/lib/types/settings';
 import { usePillStage } from '@/lib/os/PillContext';
 import { scrollEdges } from '@/lib/studio/scroll-edges';
 import { StudioProvider } from '@/components/studio/StudioContext';
-import dynamic from 'next/dynamic';
 
 // The brain's island controls load on demand: their read (assembly,
 // memory, guidance) is deck furniture, not first paint — and the Studio
