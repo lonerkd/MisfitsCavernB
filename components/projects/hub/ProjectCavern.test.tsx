@@ -39,7 +39,7 @@ describe('ProjectCavern — the hub cavern', () => {
 
   it('a blocked room is a door to its top need’s fix', () => {
     render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
-    const door = screen.getByRole('link', { name: /Scenes: Needs work/ });
+    const door = screen.getByRole('link', { name: /Cast MAYA/ });
     expect(door.getAttribute('href')).toBe('/studio?tab=production&view=crew');
   });
 
@@ -53,7 +53,7 @@ describe('ProjectCavern — the hub cavern', () => {
     render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
     expect(screen.getByText('Not read')).toBeTruthy();
     expect(screen.getByText('The brain has not read this room yet.')).toBeTruthy();
-    const door = screen.getByRole('link', { name: /Budget: Not read/ });
+    const door = screen.getByRole('link', { name: /has not read this room/ });
     expect(door.getAttribute('href')).toBe('/studio?tab=production&view=readiness');
   });
 
