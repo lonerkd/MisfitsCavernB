@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ProjectCavern } from './ProjectCavern';
 import type { CavernRoom } from '@/lib/brain/cavern';
 import type { ProjectNeed } from '@/lib/brain/needs';
@@ -70,5 +70,33 @@ describe('ProjectCavern — the hub cavern', () => {
     const lit: CavernRoom[] = [room({ domain: 'scenes', label: 'Scenes', state: 'flowing' }), room({ domain: 'budget', label: 'Budget', state: 'flowing' })];
     render(<ProjectCavern projectId="p1" rooms={lit} next={QUIET} blockedScenes={0} accent="#e8431a" />);
     expect(screen.getByText(/Every room the brain can read is lit/)).toBeTruthy();
+  });
+
+  describe('dismissing into the viewer’s memory (layer 2)', () => {
+    const next: Recommendations = { items: [need({ id: 'scenes:cast', domain: 'scenes' })], quiet: false };
+
+    it('no dismiss is offered when the surface was not given one', () => {
+      render(<ProjectCavern projectId="p1" rooms={rooms} next={next} blockedScenes={2} accent="#e8431a" />);
+      expect(screen.queryByRole('button', { name: /Dismiss:/ })).toBeNull();
+    });
+
+    it('the next-up line carries the dismissal for its need', () => {
+      const onDismiss = vi.fn();
+      render(<ProjectCavern projectId="p1" rooms={rooms} next={next} blockedScenes={2} accent="#e8431a" onDismiss={onDismiss} />);
+      const buttons = screen.getAllByRole('button', { name: 'Dismiss: Cast MAYA — 2 scenes blocked' });
+      expect(buttons.length).toBeGreaterThan(0);
+      fireEvent.click(buttons[0]);
+      expect(onDismiss).toHaveBeenCalledWith(expect.objectContaining({ id: 'scenes:cast' }));
+    });
+
+    it('a blocked room’s door carries the dismissal for its top need — and dismissing is not navigating', () => {
+      const onDismiss = vi.fn();
+      render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" onDismiss={onDismiss} />);
+      const button = screen.getByRole('button', { name: 'Dismiss: Cast MAYA — 2 scenes blocked' });
+      fireEvent.click(button);
+      expect(onDismiss).toHaveBeenCalledWith(expect.objectContaining({ id: 'scenes:cast' }));
+      // The room stays marked — the cavern is the project’s state, not the viewer’s list.
+      expect(screen.getByText('1 need')).toBeTruthy();
+    });
   });
 });
