@@ -65,7 +65,6 @@ export function ScriptAnalytics({
           { label: 'Runtime', value: formatRuntime(timing.runtime), color: 'var(--ok)', sub: timing.readScenes ? `${timing.readScenes} scenes timed` : 'a minute a page' },
           { label: 'Scenes',  value: `${scenesList.length}`, color: 'var(--accent)', sub: `${uniqueLocations.length} locations` },
           { label: 'Cast',    value: `${chars.length}`, color: 'var(--warn)', sub: `${charStats[0]?.name ?? '—'} leads` },
-          { label: 'Balance', value: `${dialogueRatio}%`, color: 'var(--jobs-text)', sub: 'dialogue' },
         ].map(s => (
           <div key={s.label} style={{ background: 'var(--bg-3)', border: '1px solid var(--border)', borderRadius: 14, padding: '12px', transition: 'border-color 0.3s' }}
             onMouseEnter={e => e.currentTarget.style.borderColor = s.color + '40'}
@@ -237,8 +236,10 @@ export function ScriptAnalytics({
               const color = sceneTypeColor(scene);
               const wc = sceneWordCounts[i] || 0;
               const sceneCast = sceneCharMap[i] || [];
-              const estSecs = Math.round(wc / 185 * 60);
-              const timeStr = estSecs >= 60 ? `${Math.floor(estSecs/60)}m${estSecs%60}s` : `${estSecs}s`;
+              // The one time estimate: the timing module's per-scene runtime,
+              // the same number the Runtime table above shows — not a second
+              // words÷185 guess that disagrees with it.
+              const timeStr = formatRuntime(timing.scenes[i]?.runtime ?? 0);
               const isActive = i === currentSceneIdx;
               return (
                 <div
