@@ -1,0 +1,11 @@
+# 2026-12-05: undo for the margin note, the character look and the labour sync (BACKLOG 3.60)
+
+Three more takes-back, on the helper from the last two PRs (`lib/os/undo-rows.ts`, `pushUndo`):
+
+- **Margin note removed in the editor** (`useScriptAnnotations.removeAnnotation`): `undoableDelete` reads the note and the film-graph links it has (to its scene, to what it mentions, from other things to it) and Undo inserts them again under their own ids. The note's entity comes back by the database's own insert trigger, the links after it. The confirm now says Ctrl/⌘ Z brings it back.
+- **A look taken off a character** (`CharacterBible`): the look is only a link to a library item, so Undo links it again (`linkCharacterMedia`); the item was never touched.
+- **Writing the labour plan to the budget** (`syncLabourLines`): the function now returns `undo` when it changed anything. Undo puts back the lines the sync removed (with their fringe links, and re-points the expenses and jobs the delete had set to null), gives a changed line its old figures **only if nobody has changed it since**, and takes out the lines the sync added. If a removed person has a labour line again (the sync was run once more), it refuses ("written again since") rather than price them twice. A removed line that cannot be read first means no Undo is offered at all, so it never claims more than it can do.
+
+**Verified:** typecheck, lint, the unit suite; `tests/integration/studio-undo-last.test.ts` (6, against the local stack as Sam, running the app's own `undoableDelete`, `syncLabourLines` and `undoLast` with the browser client swapped for Sam's real client: the note and its link and entity come back; the labour sync's added, changed and removed lines and the expense re-point are undone; a line changed afterwards is left; no Undo for a no-op sync; a duplicate is refused); browser specs against a production build on the local stack, looked at: `e2e/margin-note-undo.spec.ts` (click the margin dot, confirm, Ctrl Z: the note and its scene link are back) and `e2e/character-look-undo.spec.ts`. **Not verified in a browser:** the labour sync's Undo (persona-tested only; the Money tab needs a priced schedule to drive).
+
+**Left in 3.60:** review drafts (needs a database function) and an issued call sheet (not undoable on purpose).
