@@ -174,6 +174,18 @@ export const placeKey = (name: string): string => name.toUpperCase().replace(/[�
 export type { ScriptFormat } from '@/lib/formats/script-formats';
 import type { ScriptFormat } from '@/lib/formats/script-formats';
 
+/**
+ * A line that reads as someone speaking rather than narration: a parenthetical, a question or an exclamation, a quote, or
+ * a first or second person word. Narration under an insert ("It sits open on the bed, empty.") has none of these; plain
+ * speech without them ("Beep.") is missed, which only means a talking prop written two ways is not merged on that line.
+ */
+function speechLike(line: string): boolean {
+  const t = line.trim();
+  if (!t) return false;
+  if (t.startsWith('(') || /[?!"“”]/.test(t)) return true;
+  return /\b(?:I|I'm|I've|I'll|I'd|me|my|mine|we|we're|us|our|you|you're|your|yours)\b/i.test(t.replace(/’/g, "'"));
+}
+
 /** The words that open a section of a video script. */
 /** The words that open a part of a game script. */
 const GAME_SECTION = /^(ACT|LEVEL|MISSION|QUEST|CHAPTER|SCENE|AREA|HUB|CUTSCENE|ENCOUNTER|NODE)\b/i;
@@ -507,6 +519,8 @@ export class ScriptParser {
   private preScanCharacters() {
     // Heads of speech per thing (the bare element, so 'THE ROBOT' and 'ROBOT' count together), with each spelling's own count.
     const thingHeads = new Map<string, { heads: number; variants: Map<string, number> }>();
+    // Per thing (the bare element), each spelling's heads whose next line reads as speech, not narration (see speechLike).
+    const spokenSpellings = new Map<string, Map<string, number>>();
 
     this.learnedNames.forEach(name => {
       const cleanName = this.clean(name);
@@ -532,13 +546,18 @@ export class ScriptParser {
       // A thing the production named is not counted as a speaker on its own shape: it heads speech too seldom to be one
       // unless the script keeps making it speak (counted here, and decided below).
       if (thing) {
-        // Counted per spelling, on purpose: merging 'THE ROBOT' and 'ROBOT' (tried, 2026-11-28) lets objects named several ways reach the threshold
-        // together and read as speakers, and the corpus ratchet (corpus/suite.test.ts) fell below its floor on all three styles. A talking prop written
-        // two ways stays read as a thing until one spelling heads speech three times (BACKLOG 3.21).
+        // Counted per spelling here: merging every head of 'THE ROBOT' and 'ROBOT' (tried, 2026-11-28) let objects named several ways reach the
+        // threshold together and read as speakers, and the corpus ratchet (corpus/suite.test.ts) fell below its floor on all three styles. The
+        // spellings are merged below only over lines that read as speech.
         const entry = thingHeads.get(cleanName) ?? { heads: 0, variants: new Map<string, number>() };
         entry.heads += 1;
         entry.variants.set(cleanName, (entry.variants.get(cleanName) ?? 0) + 1);
         thingHeads.set(cleanName, entry);
+        if (speechLike(next)) {
+          const spellings = spokenSpellings.get(thing) ?? new Map<string, number>();
+          spellings.set(cleanName, (spellings.get(cleanName) ?? 0) + 1);
+          spokenSpellings.set(thing, spellings);
+        }
         return;
       }
       this.characterStats.set(cleanName, (this.characterStats.get(cleanName) || 0) + 1);
@@ -550,6 +569,20 @@ export class ScriptParser {
       for (const [name, count] of variants) {
         this.outweighedThings.set(name.toUpperCase(), { category: this.thingOf.get(thing) ?? '', heads });
         this.characterStats.set(name, count);
+      }
+    }
+    // A talking prop written two ways ('THE ROBOT' and 'ROBOT') counts as one when every spelling heads lines that read as
+    // speech: merging every head (tried 2026-11-28) let inserts on an object written two ways reach the threshold over plain
+    // narration ("It sits open on the bed."), so only heads over a spoken line count together here (BACKLOG 3.21).
+    for (const [thing, spellings] of spokenSpellings) {
+      if (spellings.size < 2) continue;
+      const spoken = Array.from(spellings.values()).reduce((n, c) => n + c, 0);
+      if (spoken < THRESHOLDS.suiteThingOutweighedHeads.value) continue;
+      for (const name of spellings.keys()) {
+        if (this.outweighedThings.has(name.toUpperCase())) continue;
+        const heads = thingHeads.get(name)?.heads ?? 0;
+        this.outweighedThings.set(name.toUpperCase(), { category: this.thingOf.get(thing) ?? '', heads: spoken });
+        this.characterStats.set(name, heads);
       }
     }
     for (const name of this.outweighedThings.keys()) { const thing = this.thingKey(name); if (thing) this.thingOf.delete(thing); }

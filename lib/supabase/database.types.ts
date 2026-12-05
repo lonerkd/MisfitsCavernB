@@ -6986,6 +6986,10 @@ export type Database = {
         Args: { p_channel?: string; p_partner?: string };
         Returns: undefined;
       };
+      move_shoot_day: {
+        Args: { p_from: number; p_project: string; p_to: number };
+        Returns: undefined;
+      };
       my_capabilities: { Args: { pid: string }; Returns: string[] };
       my_crew_invitations: {
         Args: Record<PropertyKey, never>;

@@ -2106,6 +2106,7 @@ function public.log_password_breach(p_breach_count integer, p_context text, p_em
 function public.log_writing(p_day date, p_words integer, p_sprint boolean) body=f443b82da62a986f0ddd5f1d8fa31e0d
 function public.lounge_unread() body=899c63983f2e7e2d42741fa50e07e9f1
 function public.mark_lounge_read(p_channel uuid, p_partner uuid) body=57f11db548b93389ff29027e6e7dba3d
+function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) body=c22b5386318855b8d952da68ba86c929
 function public.my_capabilities(pid uuid) body=631c2a58e495b45c74ad057fed46f411
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
 function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e1b308fa68bea295ecb87c1e84bd5af
@@ -2319,6 +2320,7 @@ grant function public.log_password_breach(p_breach_count integer, p_context text
 grant function public.log_writing(p_day date, p_words integer, p_sprint boolean) authenticated,postgres,service_role
 grant function public.lounge_unread() authenticated,postgres,service_role
 grant function public.mark_lounge_read(p_channel uuid, p_partner uuid) authenticated,postgres,service_role
+grant function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) authenticated,postgres,service_role
 grant function public.my_capabilities(pid uuid) authenticated,postgres,service_role
 grant function public.my_crew_invitations() authenticated,postgres,service_role
 grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) authenticated,postgres,service_role

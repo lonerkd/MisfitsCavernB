@@ -3,7 +3,7 @@
 import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Calendar, Minus, PanelRightOpen, Plus, Printer, Sun, Wand2 } from 'lucide-react';
+import { AlertTriangle, Calendar, ChevronLeft, ChevronRight, Minus, PanelRightOpen, Plus, Printer, Sun, Wand2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useProject } from '@/lib/os';
@@ -164,6 +164,25 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       setAnnounce(next ? `Day ${day} is ${new Date(`${next}T00:00`).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}.` : `Day ${day} has no date.`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save the date', 'error');
+    }
+  };
+
+  // Moving a whole day (the 1st AD's swap): its scenes and draft call sheet go to the other day's place, the days
+  // between step along, numbers and dates stay. The database refuses to shift a day with a sent call sheet.
+  const moveDay = async (from: number, to: number, record = true) => {
+    const origin = undoOrigin();
+    setBusy(true);
+    try {
+      await studio.moveShootDay(project.id, from, to);
+      await Promise.all([scenes.reload(), sheets.reload()]);
+      setAnnounce(`Day ${from}'s scenes are now Day ${to}.`);
+      if (record) pushUndo(`Moved Day ${from} to Day ${to}`, () => moveDay(to, from, false), origin);
+      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-day="${to}"] [data-move="${to < from ? 'earlier' : 'later'}"]`)?.focus());
+    } catch (e) {
+      if (!record) throw new UndoRefused(e instanceof Error ? e.message : 'Could not move the day back');
+      toast(e instanceof Error ? e.message : 'Could not move the day', 'error');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -357,6 +376,20 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                   />
                   <div className={b.dayBody}>
                   {sentDays.has(d.day) && <p className={s.hint}>Call sheet sent · Day {d.day} keeps its number</p>}
+                  {board.length > 1 && (
+                    <div className={b.dayMove} role="group" aria-label={`Move Day ${d.day}`}>
+                      {(() => {
+                        const why = (to: number) => sentDays.has(d.day) ? `Day ${d.day} has a sent call sheet` : sentDays.has(to) ? `Day ${to} has a sent call sheet` : undefined;
+                        const last = board[board.length - 1].day;
+                        return (<>
+                          <button type="button" className={b.dayMoveBtn} data-move="earlier" disabled={busy || d.day <= 1 || !!why(d.day - 1)} title={d.day > 1 ? why(d.day - 1) ?? `Swap with Day ${d.day - 1}` : undefined}
+                            aria-label={`Move Day ${d.day} earlier`} onClick={() => void moveDay(d.day, d.day - 1)}><ChevronLeft size={12} aria-hidden /> Earlier</button>
+                          <button type="button" className={b.dayMoveBtn} data-move="later" disabled={busy || d.day >= last || !!why(d.day + 1)} title={d.day < last ? why(d.day + 1) ?? `Swap with Day ${d.day + 1}` : undefined}
+                            aria-label={`Move Day ${d.day} later`} onClick={() => void moveDay(d.day, d.day + 1)}>Later <ChevronRight size={12} aria-hidden /></button>
+                        </>);
+                      })()}
+                    </div>
+                  )}
                   <input type="date" className={b.dayDateInput} aria-label={`Day ${d.day} date`} key={`${d.day}:${date ?? ''}`} defaultValue={date ?? ''}
                       onChange={(e) => { if (e.target.value || !e.target.validity.badInput) void setDate(d.day, e.target.value); }} />
                   {fd && (light || fd.notes.length > 0) && (

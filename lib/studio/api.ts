@@ -722,6 +722,16 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
+  /**
+   * Moves the work booked on day `from` (its scenes and its draft call sheet) to day `to`'s place; the days between
+   * step one along. Day numbers and dates stay put. The database refuses a move that would shift a day with a sent
+   * call sheet (`move_shoot_day`, 55000), and the message names that day.
+   */
+  async function moveShootDay(projectId: string, from: number, to: number): Promise<void> {
+    const { error } = await db.rpc('move_shoot_day', { p_project: projectId, p_from: from, p_to: to });
+    if (error) fail(error, error.code === '55000' ? error.message : 'Could not move the day');
+  }
+
   // ── Story time and continuity ────────────────────────────────────────────
 
   async function listCharacters(projectId: string): Promise<StoryCharacter[]> {
@@ -1434,7 +1444,7 @@ export function createStudioApi(db: Client) {
     listMedia, addLink, addNote, addPins, uploadFile, updateMedia, deleteMedia, signedUrls,
     listScenes, listProjectScenes, syncScriptScenes, updateScene, updateSceneIf,
     listShots, addShot, updateShot, deleteShot, restoreShot, shotLogIds, reorderShots, listShotNotes,
-    listCallSheets, saveCallSheet, listCalls, saveCall, restoreCall, revertCall, removeCallIf, revertSheetField, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, listSuitePriorRows, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, countDocumentSigning, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
+    listCallSheets, saveCallSheet, listCalls, saveCall, restoreCall, revertCall, removeCallIf, revertSheetField, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, moveShootDay, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, listSuitePriorRows, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, countDocumentSigning, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
     listSetLog, getDayClock, addSetLog, updateSetLog, deleteSetLog,
     listCuts, addCut, setCutLocked, deleteCut, listPostNotes, addPostNote, listLineCutNotes, setPostNoteResolved, deletePostNote,
     listPostItems, hasHadPostPath, addPostItems, updatePostItem, deletePostItem,
