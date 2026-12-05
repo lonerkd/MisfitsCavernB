@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileCheck2, FileUp, Lightbulb, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -205,8 +206,13 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
     catch (e) { toast(e instanceof Error ? e.message : 'Could not open the file', 'error'); }
   };
   const remove = async () => {
-    if (!(await confirm(`Remove “${doc.title}”${doc.file_name ? ' and its file' : ''}?`))) return;
-    try { await studio.deleteDocument(doc); onChange(null, doc.id); }
+    if (!(await confirm(`Remove “${doc.title}”${doc.file_name ? ' and its file? The file cannot be brought back' : '? Ctrl/⌘ Z brings it back'}.`))) return;
+    try {
+      // The file leaves storage with the record, so only a record without one can be put back whole.
+      if (doc.storage_path) await studio.deleteDocument(doc);
+      else await undoableDelete({ label: `Removed “${doc.title}”`, sources: [{ table: 'project_documents', column: 'id', value: doc.id }, { table: 'signing_requests', column: 'document_id', value: doc.id, relink: true }], remove: () => studio.deleteDocument(doc), after: () => onChange(doc) });
+      onChange(null, doc.id);
+    }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
   };
 

@@ -4,6 +4,7 @@
 // cards on a canvas. Everything here is saved: a board, its cards, where they sit, how big they are. Positions are
 // percentages of the board, so it looks the same on any screen and prints the same.
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { printHtmlString } from '@/lib/print/print';
 import dynamic from 'next/dynamic';
@@ -161,8 +162,8 @@ export function BoardsPanel() {
   };
 
   const removeBoard = async (board: MoodBoard) => {
-    if (!(await confirm(`Delete "${board.name}" and everything on it? The library items stay.`))) return;
-    if (await run(() => studio.deleteMoodBoard(board.id).then(() => true), 'Could not delete the board')) {
+    if (!(await confirm(`Delete "${board.name}" and everything on it? The library items stay. Ctrl/⌘ Z brings the board and its items back (a share link stays closed).`))) return;
+    if (await run(() => undoableDelete({ label: `Deleted the board “${board.name}”`, sources: [{ table: 'mood_boards', column: 'id', value: board.id }, { table: 'mood_board_items', column: 'board_id', value: board.id }], remove: () => studio.deleteMoodBoard(board.id), after: async () => { await Promise.all([boards.reload(), items.reload()]); setActiveId(board.id); } }).then(() => true), 'Could not delete the board')) {
       boards.removeLocal(board.id);
       boardItems.forEach((i) => items.removeLocal(i.id));
       setActiveId(null);

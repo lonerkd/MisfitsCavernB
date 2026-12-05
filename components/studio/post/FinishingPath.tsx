@@ -3,6 +3,7 @@
 // The finishing path (BACKLOG 3.52): the post stages, then the deliverables, for this project's format, each ticked only when the
 // suite's own records say the work is real (lib/os/finish.ts; the database refuses Done otherwise). For the project and for the
 // person looking: their part, by craft or by assignment. What stands in a step's way is a sentence with a Go to where it is fixed.
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, CheckCircle2, Circle, CircleDashed, AlertTriangle, Link2, ListChecks, Paperclip, Plus, Route, Trash2, X } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
@@ -246,9 +247,9 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
     }
   };
   const remove = async () => {
-    if (!await confirm({ title: `Remove “${step.label}”?`, message: step.optional ? 'Remove it if this film has none. Set up the path again to bring it back.' : 'It leaves the path; “Add missing steps” brings it back.', confirmLabel: 'Remove' })) return;
+    if (!await confirm({ title: `Remove “${step.label}”?`, message: step.optional ? 'Remove it if this film has none. Set up the path again to bring it back. Ctrl/⌘ Z does too.' : 'It leaves the path; “Add missing steps” brings it back. Ctrl/⌘ Z does too.', confirmLabel: 'Remove' })) return;
     items.removeLocal(row.id);
-    try { await studio.deletePostItem(row.id); announceProgressChange(project.id); }
+    try { await undoableDelete({ label: `Removed “${step.label}”`, sources: [{ table: 'post_items', column: 'id', value: row.id }], remove: () => studio.deletePostItem(row.id), after: () => { items.upsertLocal(row); announceProgressChange(project.id); } }); announceProgressChange(project.id); }
     catch (e) { items.upsertLocal(row); toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };
   const attachLink = async () => {

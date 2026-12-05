@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Megaphone, Plus, Trash2 } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
@@ -90,8 +91,8 @@ export function PromosTab() {
   };
 
   const remove = async (id: string, title: string) => {
-    if (!(await confirm({ title: 'Delete campaign?', message: `“${title}” will be removed for everyone.`, confirmLabel: 'Delete', danger: true }))) return;
-    try { await deleteCampaign(id); }
+    if (!(await confirm({ title: 'Delete campaign?', message: `“${title}” will be removed for everyone. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete', danger: true }))) return;
+    try { await undoableDelete({ label: `Deleted the campaign “${title}”`, sources: [{ table: 'campaigns', column: 'id', value: id }], remove: () => deleteCampaign(id), after: () => refreshProject(project.id) }); }
     catch (err) { toast((err as { message?: string })?.message || 'Could not delete the campaign', 'error'); return; }
     await refreshProject(project.id);
   };
