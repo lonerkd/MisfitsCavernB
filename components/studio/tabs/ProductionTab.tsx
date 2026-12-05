@@ -9,7 +9,7 @@ import { useMyCapabilities, useMyRole } from '@/lib/roles/capabilities';
 import { YourWorkflow } from '../production/YourWorkflow';
 import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { useCrafts } from '@/lib/crafts/crafts';
-import { PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, toolState, type Place, type ProductionView } from '@/lib/os/progress';
+import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
 import { LockedTool, useProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
@@ -71,50 +71,50 @@ const TransportView = dynamic(() => import('../production/TransportView').then((
 const WorldView = dynamic(() => import('../production/WorldView').then((m) => m.WorldView), { loading: viewLoading });
 
 type View = ProductionView;
-export const VIEWS: Array<{ id: View; label: string; icon: React.ReactNode; group: string }> = [
-  { id: 'story', label: PRODUCTION_VIEW_LABELS.story, icon: <BookOpen size={12} />, group: 'Story & planning' },
-  { id: 'world', label: PRODUCTION_VIEW_LABELS.world, icon: <BookOpen size={12} />, group: 'Story & planning' },
-  { id: 'revisions', label: PRODUCTION_VIEW_LABELS.revisions, icon: <FileText size={12} />, group: 'Story & planning' },
-  { id: 'director', label: PRODUCTION_VIEW_LABELS.director, icon: <Clapperboard size={12} />, group: 'Story & planning' },
-  { id: 'breakdown', label: PRODUCTION_VIEW_LABELS.breakdown, icon: <Tags size={12} />, group: 'Prep · plan' },
-  { id: 'readiness', label: PRODUCTION_VIEW_LABELS.readiness, icon: <ClipboardCheck size={12} />, group: 'Prep · plan' },
-  { id: 'continuity', label: PRODUCTION_VIEW_LABELS.continuity, icon: <Eye size={12} />, group: 'Prep · plan' },
-  { id: 'shots', label: PRODUCTION_VIEW_LABELS.shots, icon: <Camera size={12} />, group: 'Prep · plan' },
-  { id: 'schedule', label: PRODUCTION_VIEW_LABELS.schedule, icon: <Calendar size={12} />, group: 'Prep · plan' },
-  { id: 'dood', label: PRODUCTION_VIEW_LABELS.dood, icon: <Calendar size={12} />, group: 'Prep · plan' },
-  { id: 'locations', label: PRODUCTION_VIEW_LABELS.locations, icon: <MapPin size={12} />, group: 'Prep · places & people' },
-  { id: 'scout', label: PRODUCTION_VIEW_LABELS.scout, icon: <MapPin size={12} />, group: 'Prep · places & people' },
-  { id: 'permit', label: PRODUCTION_VIEW_LABELS.permit, icon: <FileCheck size={12} />, group: 'Prep · places & people' },
-  { id: 'cast', label: PRODUCTION_VIEW_LABELS.cast, icon: <Users size={12} />, group: 'Prep · places & people' },
-  { id: 'crew', label: PRODUCTION_VIEW_LABELS.crew, icon: <Users size={12} />, group: 'Prep · places & people' },
-  { id: 'rehearsal', label: PRODUCTION_VIEW_LABELS.rehearsal, icon: <CalendarDays size={12} />, group: 'Prep · places & people' },
-  { id: 'props', label: PRODUCTION_VIEW_LABELS.props, icon: <ClipboardList size={12} />, group: 'Prep · departments' },
-  { id: 'costume', label: PRODUCTION_VIEW_LABELS.costume, icon: <Shirt size={12} />, group: 'Prep · departments' },
-  { id: 'makeup', label: PRODUCTION_VIEW_LABELS.makeup, icon: <Palette size={12} />, group: 'Prep · departments' },
-  { id: 'extras', label: PRODUCTION_VIEW_LABELS.extras, icon: <UsersRound size={12} />, group: 'Prep · departments' },
-  { id: 'gear', label: PRODUCTION_VIEW_LABELS.gear, icon: <Wrench size={12} />, group: 'Prep · departments' },
-  { id: 'onset', label: PRODUCTION_VIEW_LABELS.onset, icon: <Clapperboard size={12} />, group: 'Shoot · the day' },
-  { id: 'weather', label: PRODUCTION_VIEW_LABELS.weather, icon: <Cloud size={12} />, group: 'Shoot · the day' },
-  { id: 'catering', label: PRODUCTION_VIEW_LABELS.catering, icon: <ChefHat size={12} />, group: 'Shoot · the day' },
-  { id: 'transport', label: PRODUCTION_VIEW_LABELS.transport, icon: <Car size={12} />, group: 'Shoot · the day' },
-  { id: 'safety', label: PRODUCTION_VIEW_LABELS.safety, icon: <Shield size={12} />, group: 'Shoot · the day' },
-  { id: 'scriptsup', label: PRODUCTION_VIEW_LABELS.scriptsup, icon: <Star size={12} />, group: 'Shoot · logs' },
-  { id: 'camera', label: PRODUCTION_VIEW_LABELS.camera, icon: <Camera size={12} />, group: 'Shoot · logs' },
-  { id: 'sound', label: PRODUCTION_VIEW_LABELS.sound, icon: <Mic size={12} />, group: 'Shoot · logs' },
-  { id: 'mediaoffload', label: PRODUCTION_VIEW_LABELS.mediaoffload, icon: <HardDrive size={12} />, group: 'Shoot · logs' },
-  { id: 'stills', label: PRODUCTION_VIEW_LABELS.stills, icon: <Images size={12} />, group: 'Shoot · logs' },
-  { id: 'reports', label: PRODUCTION_VIEW_LABELS.reports, icon: <FileText size={12} />, group: 'Shoot · logs' },
-  { id: 'wrap', label: PRODUCTION_VIEW_LABELS.wrap, icon: <ClipboardCheck size={12} />, group: 'Shoot · logs' },
-  { id: 'editorial', label: PRODUCTION_VIEW_LABELS.editorial, icon: <Send size={12} />, group: 'After the shoot' },
-  { id: 'spotting', label: PRODUCTION_VIEW_LABELS.spotting, icon: <AudioWaveform size={12} />, group: 'After the shoot' },
-  { id: 'cues', label: PRODUCTION_VIEW_LABELS.cues, icon: <Music2 size={12} />, group: 'After the shoot' },
-  { id: 'vfx', label: PRODUCTION_VIEW_LABELS.vfx, icon: <Sparkles size={12} />, group: 'After the shoot' },
-  { id: 'money', label: PRODUCTION_VIEW_LABELS.money, icon: <DollarSign size={12} />, group: 'Office' },
-  { id: 'po', label: PRODUCTION_VIEW_LABELS.po, icon: <Receipt size={12} />, group: 'Office' },
-  { id: 'claims', label: PRODUCTION_VIEW_LABELS.claims, icon: <ShieldAlert size={12} />, group: 'Office' },
-  { id: 'risk', label: PRODUCTION_VIEW_LABELS.risk, icon: <AlertTriangle size={12} />, group: 'Office' },
-  { id: 'paperwork', label: PRODUCTION_VIEW_LABELS.paperwork, icon: <FileCheck2 size={12} />, group: 'Office' },
-  { id: 'comms', label: PRODUCTION_VIEW_LABELS.comms, icon: <MessageCircle size={12} />, group: 'Office' },
+export const VIEWS: Array<{ id: View; label: string; icon: React.ReactNode; group: ProductionGroup }> = [
+  { id: 'story', label: PRODUCTION_VIEW_LABELS.story, icon: <BookOpen size={12} />, group: PRODUCTION_VIEW_GROUP.story },
+  { id: 'world', label: PRODUCTION_VIEW_LABELS.world, icon: <BookOpen size={12} />, group: PRODUCTION_VIEW_GROUP.world },
+  { id: 'revisions', label: PRODUCTION_VIEW_LABELS.revisions, icon: <FileText size={12} />, group: PRODUCTION_VIEW_GROUP.revisions },
+  { id: 'director', label: PRODUCTION_VIEW_LABELS.director, icon: <Clapperboard size={12} />, group: PRODUCTION_VIEW_GROUP.director },
+  { id: 'breakdown', label: PRODUCTION_VIEW_LABELS.breakdown, icon: <Tags size={12} />, group: PRODUCTION_VIEW_GROUP.breakdown },
+  { id: 'readiness', label: PRODUCTION_VIEW_LABELS.readiness, icon: <ClipboardCheck size={12} />, group: PRODUCTION_VIEW_GROUP.readiness },
+  { id: 'continuity', label: PRODUCTION_VIEW_LABELS.continuity, icon: <Eye size={12} />, group: PRODUCTION_VIEW_GROUP.continuity },
+  { id: 'shots', label: PRODUCTION_VIEW_LABELS.shots, icon: <Camera size={12} />, group: PRODUCTION_VIEW_GROUP.shots },
+  { id: 'schedule', label: PRODUCTION_VIEW_LABELS.schedule, icon: <Calendar size={12} />, group: PRODUCTION_VIEW_GROUP.schedule },
+  { id: 'dood', label: PRODUCTION_VIEW_LABELS.dood, icon: <Calendar size={12} />, group: PRODUCTION_VIEW_GROUP.dood },
+  { id: 'locations', label: PRODUCTION_VIEW_LABELS.locations, icon: <MapPin size={12} />, group: PRODUCTION_VIEW_GROUP.locations },
+  { id: 'scout', label: PRODUCTION_VIEW_LABELS.scout, icon: <MapPin size={12} />, group: PRODUCTION_VIEW_GROUP.scout },
+  { id: 'permit', label: PRODUCTION_VIEW_LABELS.permit, icon: <FileCheck size={12} />, group: PRODUCTION_VIEW_GROUP.permit },
+  { id: 'cast', label: PRODUCTION_VIEW_LABELS.cast, icon: <Users size={12} />, group: PRODUCTION_VIEW_GROUP.cast },
+  { id: 'crew', label: PRODUCTION_VIEW_LABELS.crew, icon: <Users size={12} />, group: PRODUCTION_VIEW_GROUP.crew },
+  { id: 'rehearsal', label: PRODUCTION_VIEW_LABELS.rehearsal, icon: <CalendarDays size={12} />, group: PRODUCTION_VIEW_GROUP.rehearsal },
+  { id: 'props', label: PRODUCTION_VIEW_LABELS.props, icon: <ClipboardList size={12} />, group: PRODUCTION_VIEW_GROUP.props },
+  { id: 'costume', label: PRODUCTION_VIEW_LABELS.costume, icon: <Shirt size={12} />, group: PRODUCTION_VIEW_GROUP.costume },
+  { id: 'makeup', label: PRODUCTION_VIEW_LABELS.makeup, icon: <Palette size={12} />, group: PRODUCTION_VIEW_GROUP.makeup },
+  { id: 'extras', label: PRODUCTION_VIEW_LABELS.extras, icon: <UsersRound size={12} />, group: PRODUCTION_VIEW_GROUP.extras },
+  { id: 'gear', label: PRODUCTION_VIEW_LABELS.gear, icon: <Wrench size={12} />, group: PRODUCTION_VIEW_GROUP.gear },
+  { id: 'onset', label: PRODUCTION_VIEW_LABELS.onset, icon: <Clapperboard size={12} />, group: PRODUCTION_VIEW_GROUP.onset },
+  { id: 'weather', label: PRODUCTION_VIEW_LABELS.weather, icon: <Cloud size={12} />, group: PRODUCTION_VIEW_GROUP.weather },
+  { id: 'catering', label: PRODUCTION_VIEW_LABELS.catering, icon: <ChefHat size={12} />, group: PRODUCTION_VIEW_GROUP.catering },
+  { id: 'transport', label: PRODUCTION_VIEW_LABELS.transport, icon: <Car size={12} />, group: PRODUCTION_VIEW_GROUP.transport },
+  { id: 'safety', label: PRODUCTION_VIEW_LABELS.safety, icon: <Shield size={12} />, group: PRODUCTION_VIEW_GROUP.safety },
+  { id: 'scriptsup', label: PRODUCTION_VIEW_LABELS.scriptsup, icon: <Star size={12} />, group: PRODUCTION_VIEW_GROUP.scriptsup },
+  { id: 'camera', label: PRODUCTION_VIEW_LABELS.camera, icon: <Camera size={12} />, group: PRODUCTION_VIEW_GROUP.camera },
+  { id: 'sound', label: PRODUCTION_VIEW_LABELS.sound, icon: <Mic size={12} />, group: PRODUCTION_VIEW_GROUP.sound },
+  { id: 'mediaoffload', label: PRODUCTION_VIEW_LABELS.mediaoffload, icon: <HardDrive size={12} />, group: PRODUCTION_VIEW_GROUP.mediaoffload },
+  { id: 'stills', label: PRODUCTION_VIEW_LABELS.stills, icon: <Images size={12} />, group: PRODUCTION_VIEW_GROUP.stills },
+  { id: 'reports', label: PRODUCTION_VIEW_LABELS.reports, icon: <FileText size={12} />, group: PRODUCTION_VIEW_GROUP.reports },
+  { id: 'wrap', label: PRODUCTION_VIEW_LABELS.wrap, icon: <ClipboardCheck size={12} />, group: PRODUCTION_VIEW_GROUP.wrap },
+  { id: 'editorial', label: PRODUCTION_VIEW_LABELS.editorial, icon: <Send size={12} />, group: PRODUCTION_VIEW_GROUP.editorial },
+  { id: 'spotting', label: PRODUCTION_VIEW_LABELS.spotting, icon: <AudioWaveform size={12} />, group: PRODUCTION_VIEW_GROUP.spotting },
+  { id: 'cues', label: PRODUCTION_VIEW_LABELS.cues, icon: <Music2 size={12} />, group: PRODUCTION_VIEW_GROUP.cues },
+  { id: 'vfx', label: PRODUCTION_VIEW_LABELS.vfx, icon: <Sparkles size={12} />, group: PRODUCTION_VIEW_GROUP.vfx },
+  { id: 'money', label: PRODUCTION_VIEW_LABELS.money, icon: <DollarSign size={12} />, group: PRODUCTION_VIEW_GROUP.money },
+  { id: 'po', label: PRODUCTION_VIEW_LABELS.po, icon: <Receipt size={12} />, group: PRODUCTION_VIEW_GROUP.po },
+  { id: 'claims', label: PRODUCTION_VIEW_LABELS.claims, icon: <ShieldAlert size={12} />, group: PRODUCTION_VIEW_GROUP.claims },
+  { id: 'risk', label: PRODUCTION_VIEW_LABELS.risk, icon: <AlertTriangle size={12} />, group: PRODUCTION_VIEW_GROUP.risk },
+  { id: 'paperwork', label: PRODUCTION_VIEW_LABELS.paperwork, icon: <FileCheck2 size={12} />, group: PRODUCTION_VIEW_GROUP.paperwork },
+  { id: 'comms', label: PRODUCTION_VIEW_LABELS.comms, icon: <MessageCircle size={12} />, group: PRODUCTION_VIEW_GROUP.comms },
 ];
 
 const VIEW_IDS: string[] = VIEWS.map((v) => v.id);
@@ -128,12 +128,8 @@ const TAB_HEADED: Partial<Record<View, string>> = {
   onset: 'The shoot day as it happens: the call, the set log and the wrap.',
 };
 
-/**
- * The groups follow the job's flow, not the kind of record: the story, then prep (the plan, places and people, the departments),
- * the shoot (the day, then its logs), after the shoot (what feeds post), and the office tools that run the whole way through.
- * Same stages as a role's written workflow (lib/roles/workflows.ts). The list shows them in this order.
- */
-export const GROUPS = ['Story & planning', 'Prep · plan', 'Prep · places & people', 'Prep · departments', 'Shoot · the day', 'Shoot · logs', 'After the shoot', 'Office'];
+/** The groups, in the order of the job (lib/os/progress.ts says why). */
+export const GROUPS: readonly ProductionGroup[] = PRODUCTION_GROUPS;
 
 /** Story, schedule and people. The view is the Studio's (?view=), so milestones can link straight to it. */
 export function ProductionTab({ view, onView, onNavigate }: { view: View; onView: (view: View) => void; onNavigate?: (place: Place) => boolean }) {

@@ -7,6 +7,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { WrapFromDays } from './WrapFromDays';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type WrapEntry = { id: string; date: string; dayNumber: number; shotsGot: number; pages: string; incidents: string; notes: string };
 
@@ -31,7 +32,7 @@ export function WrapView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<ClipboardCheck size={16} />} eyebrow="Reports & logs" title="Wrap reports" purpose="Wrap reports: what was shot and what is left." accent={project.accent_color} summary={<>{items.length} reports · {items.reduce((a, b) => a + b.shotsGot, 0)} shots got</>} />
+      <ToolHeader icon={<ClipboardCheck size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.wrap} title="Wrap reports" purpose="Wrap reports: what was shot and what is left." accent={project.accent_color} summary={<>{items.length} reports · {items.reduce((a, b) => a + b.shotsGot, 0)} shots got</>} />
 
       <WrapFromDays items={items} save={save} />
 

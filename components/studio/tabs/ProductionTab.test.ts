@@ -14,6 +14,9 @@ describe('the Production tab’s tool list', () => {
   it('keeps each group a scannable size', () => {
     for (const g of GROUPS) expect(VIEWS.filter((v) => v.group === g).length).toBeLessThanOrEqual(10);
   });
+  it('names the groups in the order of the job', () => {
+    expect([...GROUPS]).toEqual(['Story & planning', 'Prep · plan', 'Prep · places & people', 'Prep · departments', 'Shoot · the day', 'Shoot · logs', 'After the shoot', 'Office']);
+  });
   it('lists the tools in the order of the job, a group at a time', () => {
     const order = VIEWS.map((v) => GROUPS.indexOf(v.group));
     expect(order).toEqual([...order].sort((a, b) => a - b));

@@ -12,6 +12,7 @@ import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 /**
  * A daily production report (DPR): what was shot, how many pages, wrap time.
@@ -56,7 +57,7 @@ export function ProductionReportView() {
 
   return (
     <div className={s.stack}>
-      <ToolHeader icon={<FileText size={16} />} eyebrow="Reports & logs" title="Production reports" purpose="The end-of-day report: what was shot, the times and the notes." accent={project.accent_color}
+      <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.reports} title="Production reports" purpose="The end-of-day report: what was shot, the times and the notes." accent={project.accent_color}
         summary={<>{days.length} day{days.length === 1 ? '' : 's'}</>} />
       <div className={s.stack} style={{ gap: 6 }}>
         {days.map((sheet) => {

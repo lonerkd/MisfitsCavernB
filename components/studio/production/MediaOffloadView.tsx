@@ -7,6 +7,7 @@ import { OffloadsFromReports } from './OffloadsFromReports';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type MediaEntry = { id: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' };
 
@@ -39,7 +40,7 @@ export function MediaOffloadView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<HardDrive size={16} />} eyebrow="Reports & logs" title="Media offload log" purpose="Cards offloaded, checksums verified and backups made." accent={project.accent_color} summary={<>{items.length} cards · {items.filter((i) => i.status === 'verified').length} verified</>} actions={<><div className={s.row} style={{ gap: 6 }}>
+      <ToolHeader icon={<HardDrive size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.mediaoffload} title="Media offload log" purpose="Cards offloaded, checksums verified and backups made." accent={project.accent_color} summary={<>{items.length} cards · {items.filter((i) => i.status === 'verified').length} verified</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (
             <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
               {st}

@@ -9,6 +9,7 @@ import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 export function TransportView() {
   const { project, scenes, scriptId } = useStudio();
@@ -43,7 +44,7 @@ export function TransportView() {
 
     return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Car size={16} />} eyebrow="Shoot day" title="Transport & travel" purpose="Vehicles, drivers and call times for the shoot." accent={project.accent_color} summary={<>{datedDays.length} dated day{datedDays.length === 1 ? '' : 's'}</>} />
+      <ToolHeader icon={<Car size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.transport} title="Transport & travel" purpose="Vehicles, drivers and call times for the shoot." accent={project.accent_color} summary={<>{datedDays.length} dated day{datedDays.length === 1 ? '' : 's'}</>} />
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {datedDays.map((day) => {

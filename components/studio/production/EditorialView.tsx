@@ -9,6 +9,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { EditorPackagePanel } from './EditorPackagePanel';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; due: string; status: 'pending' | 'sent' | 'received'; notes: string };
 const STATUSES: Entry['status'][] = ['pending', 'sent', 'received'];
@@ -30,7 +31,7 @@ export function EditorialView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Send size={16} />} eyebrow="Reports & logs" title="Editorial handoff" purpose="What goes to editorial and whether it has been delivered." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'received').length} received</>} />
+      <ToolHeader icon={<Send size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.editorial} title="Editorial handoff" purpose="What goes to editorial and whether it has been delivered." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'received').length} received</>} />
       <EditorPackagePanel />
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>

@@ -21,6 +21,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { paperworkDoc } from '@/lib/studio/paperwork-print';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CrewRow = { user_id: string; username: string; craft: string | null };
 
@@ -82,7 +83,7 @@ export function PaperworkView({ crew }: { crew: CrewRow[] }) {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 960 }}>
-      <ToolHeader icon={<FileCheck2 size={16} />} eyebrow="Budget & docs" title={readsAll ? 'Paperwork' : 'Your paperwork'} purpose="Permits, insurance, releases and contracts, and what is still needed." accent={project.accent_color}
+      <ToolHeader icon={<FileCheck2 size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.paperwork} title={readsAll ? 'Paperwork' : 'Your paperwork'} purpose="Permits, insurance, releases and contracts, and what is still needed." accent={project.accent_color}
         summary={<>{docs.rows.filter((d) => d.status === 'done').length} of {docs.rows.length} done{soon.length ? ` · ${soon.length} expiring or expired` : ''}</>}
         actions={<div style={{ display: 'flex', gap: 8 }}>
           {docs.rows.length > 0 && <PrintButton label="the paperwork index" build={() => {

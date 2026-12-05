@@ -8,6 +8,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type VfxEntry = { id: string; scene_ids?: string[]; character_id?: string | null; shot: string; scene: string; vendor: string; plateReq: string; status: 'identified' | 'shot' | 'delivered' | 'approved' };
 
@@ -40,7 +41,7 @@ export function VfxView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Sparkles size={16} />} eyebrow="Departments" title="VFX shots" purpose="Visual-effects shots, their vendors and status." accent={project.accent_color} summary={<>{items.length} shots · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<><div className={s.row} style={{ gap: 6 }}>
+      <ToolHeader icon={<Sparkles size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.vfx} title="VFX shots" purpose="Visual-effects shots, their vendors and status." accent={project.accent_color} summary={<>{items.length} shots · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (
             <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
               {st}

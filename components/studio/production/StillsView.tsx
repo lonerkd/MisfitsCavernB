@@ -8,6 +8,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type StillEntry = { id: string; scene_ids?: string[]; scene: string; frames: string; photographer: string; subject: string; status: 'shot' | 'selected' | 'delivered'; notes: string };
 const STATUSES: StillEntry['status'][] = ['shot', 'selected', 'delivered'];
@@ -29,7 +30,7 @@ export function StillsView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Images size={16} />} eyebrow="Reports & logs" title="Stills log" purpose="Stills photography: who shot what, and where the files are." accent={project.accent_color} summary={<>{items.length} entries · {items.filter((i) => i.status === 'delivered').length} delivered</>} />
+      <ToolHeader icon={<Images size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.stills} title="Stills log" purpose="Stills photography: who shot what, and where the files are." accent={project.accent_color} summary={<>{items.length} entries · {items.filter((i) => i.status === 'delivered').length} delivered</>} />
 
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>

@@ -8,6 +8,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CameraEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; shot: string; lens: string; tStop: string; filter: string; camera: string; media: string; notes: string };
 
@@ -34,7 +35,7 @@ export function CameraReportView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Camera size={16} />} eyebrow="Reports & logs" title="Camera report" purpose="Camera reports: mags, takes and notes for the lab." accent={project.accent_color} summary={<>{items.length} shots logged</>} />
+      <ToolHeader icon={<Camera size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.camera} title="Camera report" purpose="Camera reports: mags, takes and notes for the lab." accent={project.accent_color} summary={<>{items.length} shots logged</>} />
 
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>

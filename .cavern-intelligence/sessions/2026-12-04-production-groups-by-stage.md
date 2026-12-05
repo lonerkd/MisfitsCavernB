@@ -16,3 +16,7 @@ tool and changes no URL.
   Production view a finishing-path step opens (`FINISH_STEPS`) is under
   After the shoot.
 - The next steps are in backlog 3.58, Production overhaul P0.
+- The grouping lives in `lib/os/progress.ts` (`PRODUCTION_GROUPS`, `PRODUCTION_VIEW_GROUP`), and each
+  tool's header eyebrow reads it, so a tool opened from the list names the same group the list does
+  (Copilot caught the old eyebrows still saying "Departments" and "Reports & logs"). The test also pins
+  the group names in order.

@@ -21,6 +21,7 @@ import { locationsDoc } from '@/lib/studio/locations-print';
 import { worldLocations, type Appearance, type WorldLocation } from '@/lib/studio/world';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 // The cross-place checks and the world bible load when the view does, not with the Studio.
 const WorldInsights = dynamic(() => import('../WorldInsights').then((m) => m.WorldInsights), { ssr: false, loading: () => <p className={s.hint}>Reading what the script says about its places…</p> });
@@ -92,7 +93,7 @@ export function LocationsView() {
 
   return (
     <div className={s.stack} style={{ maxWidth: 900 }}>
-      <ToolHeader icon={<MapPin size={16} />} eyebrow="Pre-production" title="Locations" purpose="Every place the script uses, with its permit, contact and cost." accent={project.accent_color}
+      <ToolHeader icon={<MapPin size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.locations} title="Locations" purpose="Every place the script uses, with its permit, contact and cost." accent={project.accent_color}
         progress={inScript > 0 ? { value: locked, of: inScript, label: 'locked down' } : null}
         next={inScript > locked ? { text: `${inScript - locked} location${inScript - locked === 1 ? '' : 's'} still to lock down. Open one to set its status and permit.` } : null}
         actions={rows.length > 0 ? <PrintButton label="the locations list" build={() => locationsDoc({

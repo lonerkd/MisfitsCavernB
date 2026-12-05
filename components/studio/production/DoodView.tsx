@@ -14,6 +14,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { doodDoc } from '@/lib/studio/dood-print';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 /**
  * Day out of days as its own view: the SAME engine and table as the Stripboard's "Day out of days" (`dayOutOfDays`, the
@@ -38,7 +39,7 @@ export function DoodView() {
   }
   return (
     <div className={s.stack}>
-      <ToolHeader icon={<Calendar size={16} />} eyebrow="Shoot day" title="Day out of days" purpose="Which days each cast member works." accent={project.accent_color}
+      <ToolHeader icon={<Calendar size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.dood} title="Day out of days" purpose="Which days each cast member works." accent={project.accent_color}
         summary={<>{dood.length} cast · {board.filter((d) => d.scenes.length).length} shoot days</>}
         actions={<PrintButton label="the day out of days" build={() => {
           // The cells line up with the whole board (one per day), so the columns are the board's days, as the screen shows them.

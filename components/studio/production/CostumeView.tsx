@@ -8,6 +8,7 @@ import { characterName, sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CostumeEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; change: string; status: 'fitting' | 'ready' | 'on-set' | 'cleaning' | 'returned' };
 
@@ -39,7 +40,7 @@ export function CostumeView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Shirt size={16} />} eyebrow="Departments" title="Costumes / wardrobe" purpose="Costumes by character and scene, with their state." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'ready').length} ready</>} actions={<><div className={s.row} style={{ gap: 6 }}>
+      <ToolHeader icon={<Shirt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.costume} title="Costumes / wardrobe" purpose="Costumes by character and scene, with their state." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'ready').length} ready</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (
             <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
               {st}

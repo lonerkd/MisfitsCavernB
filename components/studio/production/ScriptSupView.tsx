@@ -19,6 +19,7 @@ import { useSignedUrls } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type Draft = Omit<ScriptTake, 'id'> & { slate: string; lens: string; notes: string; scene: string };
 const EMPTY: Draft = { scene: '', take: '', slate: '', lens: '', notes: '', circle: false, shot_id: null, from_line: null, to_line: null, off_camera: false, media_id: null, duration_s: null };
@@ -84,7 +85,7 @@ export function ScriptSupView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 960 }}>
-      <ToolHeader icon={<FileText size={16} />} eyebrow="Reports & logs" title="Script supervisor" purpose="Takes by scene and shot, the lined script, and the takes the editor should use." accent={project.accent_color} summary={<>{takes.length} takes · {takes.filter((i) => i.circle).length} circled</>} />
+      <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scriptsup} title="Script supervisor" purpose="Takes by scene and shot, the lined script, and the takes the editor should use." accent={project.accent_color} summary={<>{takes.length} takes · {takes.filter((i) => i.circle).length} circled</>} />
 
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>

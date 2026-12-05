@@ -10,6 +10,7 @@ import { useSettingsList } from './useSettingsList';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type PoEntry = { id: string; poNumber: string; vendor: string; department: string; amount: string; status: 'draft' | 'approved' | 'paid' };
 
@@ -76,7 +77,7 @@ export function PoView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Receipt size={16} />} eyebrow="Budget & docs" title="Purchase orders" purpose="Purchase orders: vendor, amount and whether it is approved or paid." accent={project.accent_color} summary={<>{items.length} POs · ${total.toFixed(2)} total{seesMoney && (
+      <ToolHeader icon={<Receipt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.po} title="Purchase orders" purpose="Purchase orders: vendor, amount and whether it is approved or paid." accent={project.accent_color} summary={<>{items.length} POs · ${total.toFixed(2)} total{seesMoney && (
         <span style={{ display: 'block' }}>Approved or paid POs: ${committed.toFixed(2)} against the budget&apos;s ${budgetTotal.toFixed(2)}</span>
       )}</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (

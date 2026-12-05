@@ -9,6 +9,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { ClaimsFromWraps } from './ClaimsFromWraps';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type Entry = { id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string };
 const STATUSES: Entry['status'][] = ['filed', 'in review', 'paid', 'denied'];
@@ -32,7 +33,7 @@ export function ClaimsView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<ShieldAlert size={16} />} eyebrow="Budget & docs" title="Insurance claims" purpose="Insurance claims: what happened, the amount and where it stands." accent={project.accent_color} summary={<>{items.length} claims · {items.filter((i) => i.status === 'filed' || i.status === 'in review').length} open</>} />
+      <ToolHeader icon={<ShieldAlert size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.claims} title="Insurance claims" purpose="Insurance claims: what happened, the amount and where it stands." accent={project.accent_color} summary={<>{items.length} claims · {items.filter((i) => i.status === 'filed' || i.status === 'in review').length} open</>} />
       {!caps.loading && !seesMoney && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.read" lead="Insurance claims are held by the people who run the money." />
       )}

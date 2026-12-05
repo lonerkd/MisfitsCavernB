@@ -10,6 +10,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { revisionsDoc } from '@/lib/studio/revisions-print';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 /**
  * The script's locked revisions, as the editor made them (Lock revision → `script_revisions`, the coloured pages and the
@@ -45,7 +46,7 @@ export function RevisionsView() {
   );
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<FileText size={16} />} eyebrow="Story & planning" title="Script revisions" purpose="The script’s locked revisions and what changed." accent={project.accent_color} summary={<>{script.title} · {rows.length} locked</>} actions={<><div style={{ display: 'flex', gap: 8 }}>
+      <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.revisions} title="Script revisions" purpose="The script’s locked revisions and what changed." accent={project.accent_color} summary={<>{script.title} · {rows.length} locked</>} actions={<><div style={{ display: 'flex', gap: 8 }}>
           {rows.length > 0 && <PrintButton label="the revision history" build={() => revisionsDoc({
             project: project.title, accent: project.accent_color, logo: project.logo_url, script: script.title,
             revisions: rows.map((r) => ({ colour: REVISION_COLORS[r.colorIndex % REVISION_COLORS.length].name, label: r.label, date: r.date ? new Date(r.date).toLocaleDateString() : null })),

@@ -7,6 +7,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { RiskFromScript } from './RiskFromScript';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type RiskEntry = { id: string; risk: string; category: string; probability: 'low' | 'medium' | 'high'; impact: 'low' | 'medium' | 'high'; mitigation: string; owner: string; status: 'open' | 'mitigated' | 'closed'; scene_ids?: string[]; scene?: string };
 
@@ -49,7 +50,7 @@ export function RiskRegisterView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<AlertTriangle size={16} />} eyebrow="Budget & docs" title="Risk register" purpose="Risks to the production, their likelihood and what is done about them." accent={project.accent_color} summary={<>{items.length} risks · {items.filter((i) => i.status === 'open').length} open</>} actions={<><div className={s.row} style={{ gap: 6 }}>
+      <ToolHeader icon={<AlertTriangle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.risk} title="Risk register" purpose="Risks to the production, their likelihood and what is done about them." accent={project.accent_color} summary={<>{items.length} risks · {items.filter((i) => i.status === 'open').length} open</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (
             <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
               {st}

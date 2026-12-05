@@ -14,6 +14,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { castDoc } from '@/lib/studio/cast-print';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 export function CastBreakdownView() {
   const { project, userId, scriptId, scriptFormat, scenes } = useStudio();
@@ -89,7 +90,7 @@ export function CastBreakdownView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Users size={16} />} eyebrow="People" title="Cast breakdown" purpose="Cast by character, with scenes and screen time." accent={project.accent_color} summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
+      <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cast} title="Cast breakdown" purpose="Cast by character, with scenes and screen time." accent={project.accent_color} summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
           project: project.title, accent: project.accent_color, logo: project.logo_url,
           rows: sorted.map((c) => {
             const crewId = castingByChar.get(c.name.toUpperCase());

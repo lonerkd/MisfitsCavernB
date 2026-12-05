@@ -8,6 +8,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type RehearsalEntry = { id: string; scene_ids?: string[]; character_id?: string | null; date: string; time: string; location: string; participants: string; scenes: string; notes: string };
 
@@ -34,7 +35,7 @@ export function RehearsalView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<CalendarDays size={16} />} eyebrow="Story & planning" title="Rehearsals" purpose="Rehearsals: dates, who is called and the notes." accent={project.accent_color} summary={<>{items.length} scheduled</>} />
+      <ToolHeader icon={<CalendarDays size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.rehearsal} title="Rehearsals" purpose="Rehearsals: dates, who is called and the notes." accent={project.accent_color} summary={<>{items.length} scheduled</>} />
 
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>

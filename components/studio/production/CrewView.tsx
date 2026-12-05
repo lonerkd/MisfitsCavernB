@@ -26,6 +26,7 @@ export type CrewRow = { id: string; user_id: string; role: string; craft?: strin
 
 /** The crew, who's online, recruiting, and casting. */
 import { BriefHints } from '@/components/brief/BriefHints';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () => void }) {
   const { project, userId, isOwner } = useStudio();
@@ -63,7 +64,7 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
     <div className={s.stack} style={{ gap: 32 }}>
       <div style={{ maxWidth: 760 }}>
         <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['roles', 'casting', 'night']} style={{ marginBottom: 16 }} />
-        <ToolHeader icon={<Users size={16} />} eyebrow="Pre-production" title="Cast & crew" purpose="Who is on the project, their craft and when they are away." accent={project.accent_color}
+        <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.crew} title="Cast & crew" purpose="Who is on the project, their craft and when they are away." accent={project.accent_color}
           stats={[{ label: crew.length === 1 ? 'person' : 'people', value: crew.length }]}
           next={crew.length === 0 ? { text: isOwner ? 'Recruit your first person, or post a role to Jobs.' : 'The project owner recruits crew.' } : null}
           actions={<>{crew.length > 0 && <PrintButton label="the cast and crew list" build={() => crewDoc({
