@@ -419,8 +419,13 @@ TV; custom element styles; headers/footers with dynamic content.
 rates, per-scene sheets, page eighths, scene duration, Day/Night and
 INT/EXT, stripboard with auto-schedule and company moves, Day out of days,
 call sheets, readiness, printable sheets, push to budget. **Built 2026-11-22:** emergency details on the call sheet (nearest hospital with address and phone, police, set medic; a new sheet copies the latest sheet's) in the issued snapshot, the change check, the crew's page and the print; and a "Text it" / "Copy" action per person (an `sms:` link, no provider). **Needs the owner:** an automatic nearest-hospital lookup (a places service) and sending call sheets by SMS from the server (an SMS provider) both cost money and are not built (parity gap 2).
-**To add**: suggested props, vehicles, wardrobe, VFX/SFX, stunts and animals
-from action lines (to accept — never tagged automatically)
+**Built 2026-12-05:** suggestions from plain words in action lines (`lib/breakdown/notice.ts`, reason `noticed`): weapons
+and hand props, animals and vehicles, practical effects, make-up effects, and stunts read from their verbs ("punches"
+→ Fight, "falls down" → Fall), each in the category a new project starts with, offered to accept and never tagged;
+held back in a doubtful scene like the capitalised ones; a category the project removed is skipped. Spec
+`e2e/breakdown-noticed.spec.ts`. Left: the word list is English only and hand-made (grow it from what crews accept, or
+from `breakdown_memory`), and wardrobe in lower case is not read (too common to be useful without a model).
+**To add**:
 (a **one-liner built 2026-11-29**: stripboard, Print / PDF and CSV; left: look at
 it in a browser, phone width included);
 (**element and location reports built 2026-11-30**: Studio › Production › Breakdown, Print / PDF and CSV;
