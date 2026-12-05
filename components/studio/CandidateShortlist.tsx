@@ -5,6 +5,9 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, CANDIDATE_STATUSES, type CandidatePhoto, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
+import { CandidateCompare } from './CandidateCompare';
+
+const MAX_COMPARE = 3;
 
 const label = (s: CandidateStatus) => (s === 'shortlisted' ? 'Shortlisted' : s === 'callback' ? 'Callback' : 'Passed');
 const field = { background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 } as const;
@@ -23,6 +26,11 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
   const [reel, setReel] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  // Up to three candidates picked to see side by side; the panel opens once two are picked and the reader asks for it.
+  const [picked, setPicked] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const togglePick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX_COMPARE ? p : [...p, id]));
+  const compared = picked.map((id) => rows.find((r) => r.id === id)).filter((r): r is CastingCandidate => !!r);
 
   const [photos, setPhotos] = useState<Record<string, CandidatePhoto[]>>({});
   const [library, setLibrary] = useState<Array<{ id: string; title: string | null }>>([]);
@@ -68,7 +76,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     const origin = undoOrigin();
     const photoIds = (photos[c.id] ?? []).map((x) => x.media_id); // removed with the candidate: Undo attaches them again
     try {
-      await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); onChanged?.();
+      await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); setPicked((p) => p.filter((x) => x !== c.id)); onChanged?.();
       pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); for (const m of photoIds) await attachCandidatePhoto(projectId, c.id, m); loadPhotos(); setRows((r) => [...r, c]); onChanged?.(); }, origin);
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
@@ -78,11 +86,29 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     <div style={{ marginBottom: 24 }}>
       <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Candidates</div>
       {rows.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginBottom: 8 }}>No one shortlisted for this role yet.</div>}
+      {rows.length > 1 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, fontSize: 11, color: 'var(--fg-muted)' }}>
+          <span>{compared.length < 2 ? `Tick two or three to compare them side by side.` : `${compared.length} picked.`}</span>
+          <button type="button" disabled={compared.length < 2} onClick={() => setComparing(true)} style={{ ...field, cursor: compared.length < 2 ? 'default' : 'pointer', opacity: compared.length < 2 ? 0.5 : 1 }}>
+            Compare {compared.length >= 2 ? compared.length : ''}
+          </button>
+          {picked.length > 0 && <button type="button" onClick={() => { setPicked([]); setComparing(false); }} style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 11 }}>Clear</button>}
+        </div>
+      )}
+      {comparing && compared.length >= 2 && <CandidateCompare character={character} candidates={compared} photos={photos} onClose={() => setComparing(false)} />}
       {rows.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8, marginBottom: 10 }}>
           {rows.map((c) => (
             <div key={c.id} data-testid="candidate" style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 8, display: 'grid', gap: 6, opacity: c.status === 'passed' ? 0.6 : 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>{c.name}</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{c.name}</div>
+                {rows.length > 1 && (
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--fg-muted)', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={picked.includes(c.id)} disabled={!picked.includes(c.id) && picked.length >= MAX_COMPARE} onChange={() => togglePick(c.id)} aria-label={`Compare ${c.name}`} />
+                    Compare
+                  </label>
+                )}
+              </div>
               {(photos[c.id]?.length ?? 0) > 0 && (
                 <div data-testid="candidate-photos" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                   {photos[c.id].map((ph) => (

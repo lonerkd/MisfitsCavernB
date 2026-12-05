@@ -148,7 +148,13 @@ export function BoardsPanel() {
   const colours = palette?.key === paletteKey ? palette.colours : [];
 
   const run = async <T,>(what: () => Promise<T>, fallback: string): Promise<T | null> => {
-    try { return await what(); } catch (e) { toast(errMessage(e, fallback), 'error'); return null; }
+    try { return await what(); } catch (e) {
+      toast(errMessage(e, fallback), 'error');
+      // A write refused here is often a board whose access changed under us: a board made private stops reaching a member
+      // over Realtime once row security hides it, so the controls would stay until a reload. Read the boards again now.
+      void Promise.all([boards.reload(), items.reload(), pins.reload()]);
+      return null;
+    }
   };
 
   const createBoard = async () => {

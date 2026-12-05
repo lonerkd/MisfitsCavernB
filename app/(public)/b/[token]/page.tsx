@@ -54,25 +54,30 @@ function hostOf(url: string | null) {
 
 function Card({ item, urls }: { item: SharedBoardItem; urls: Record<string, string> }) {
   const m = item.media;
-  let body: React.ReactNode = null;
-  if (item.note) {
-    body = <div className={s.note}>{item.note}</div>;
-  } else if (m?.kind === 'image' && (m.storage_path ? urls[m.storage_path] : m.external_url)) {
-    // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL or an image from any host
-    body = <img className={s.image} src={(m.storage_path ? urls[m.storage_path] : m.external_url) as string} alt={m.title} loading="lazy" referrerPolicy="no-referrer" />;
-  } else if (m?.external_url) {
-    body = (
-      <a className={s.link} href={m.external_url} target="_blank" rel="noopener noreferrer nofollow">
-        <ExternalLink size={14} aria-hidden /> <span>{m.title || hostOf(m.external_url) || 'Open link'}</span>
-      </a>
-    );
+  // Laid out exactly as the Studio lays a card out (a note's text, or a 4:3 visual over a one-line caption), because a pin's
+  // x and y are percentages of the whole card: a different shape here would put the pin on a different part of the picture.
+  let body: React.ReactNode;
+  if (item.note || !m) {
+    body = <div className={s.note}>{item.note || 'An item that is not shown here'}</div>;
   } else {
-    body = <div className={s.note}>{m?.title || 'An item that is not shown here'}</div>;
+    const src = m.kind === 'image' ? (m.storage_path ? urls[m.storage_path] : m.external_url) : null;
+    body = (
+      <>
+        <div className={s.visual}>
+          {src
+            // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL or an image from any host
+            ? <img className={s.image} src={src} alt={m.title} loading="lazy" referrerPolicy="no-referrer" />
+            : m.external_url
+              ? <a className={s.link} href={m.external_url} target="_blank" rel="noopener noreferrer nofollow"><ExternalLink size={14} aria-hidden /> <span>{hostOf(m.external_url) || 'Open link'}</span></a>
+              : <span className={s.link}>Not shown here</span>}
+        </div>
+        <div className={s.caption}>{m.title || 'Untitled'}</div>
+      </>
+    );
   }
   return (
     <div className={s.card} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.w}%`, zIndex: item.z + 1 }}>
       {body}
-      {m && !item.note && m.title && <div className={s.caption}>{m.title}</div>}
       {(item.pins ?? []).map((p, n) => (
         <span key={p.id} className={s.pin} style={{ left: `${p.x}%`, top: `${p.y}%` }} title={p.text} tabIndex={0} role="note" aria-label={`Pin ${n + 1}: ${p.text}`}>{n + 1}</span>
       ))}
