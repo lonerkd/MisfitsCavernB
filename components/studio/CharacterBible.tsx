@@ -4,11 +4,11 @@ import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Pencil, Plus, Users, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { studio, useCharacterMedia, useSignedUrls, mediaSrc, characterMediaKey, type Media } from '@/lib/studio';
 import { useStudio } from './StudioContext';
 import { useRecordFind } from './toolFind';
 import { useScriptCharacters, type ScriptCharacter } from './production/useScriptCharacters';
+import { weightsByName } from '@/lib/characters/weight';
 import { MediaThumbVisual } from './media/MediaThumb';
 import { MediaPicker } from './media/MediaPicker';
 import { MediaDetail } from './media/MediaDetail';
@@ -25,11 +25,17 @@ type Draft = { full_name: string; age: string; arc: string; description: string 
 
 /** Character bible for the selected script, with a look-board per character. */
 export function CharacterBible() {
-  const { project, userId, scriptId, scriptFormat, media, mediaById, isOwner } = useStudio();
+  const { project, userId, scriptId, scriptFormat, media, mediaById, isOwner, scenes, sceneLines } = useStudio();
   // Cards, arcs and relationships take can_shape_project in the database: others read them without controls that would be refused.
   const canShape = useCanShape(project.id, isOwner);
   const { toast } = useToast();
   const { chars, status, ensureRow, save, reading } = useScriptCharacters(scriptId, userId, scriptFormat);
+  // Character weight (D-4): each card opens with what the script proves
+  // about its character — speaking scenes, lines, and their span.
+  const weightByName = useMemo(
+    () => weightsByName(scenes.rows.map((row) => ({ sceneNumber: row.scene_number, lines: sceneLines.get(row.id) ?? [] }))),
+    [scenes.rows, sceneLines],
+  );
   const looks = useCharacterMedia(project.id);
   const depth = useCharacterDepth(project.id);
   const checks = useMemo(() => checkCharacters(reading.lines, reading.scenes, { rejectedNames: reading.rejectedNames }), [reading]);
@@ -67,14 +73,10 @@ export function CharacterBible() {
     }
   };
 
-  const unlink = async (characterId: string, mediaId: string, title?: string) => {
-    const origin = undoOrigin();
-    const was = looks.rows.find((l) => characterMediaKey(l) === characterMediaKey({ character_id: characterId, media_id: mediaId }));
+  const unlink = async (characterId: string, mediaId: string) => {
     try {
       await studio.unlinkCharacterMedia(characterId, mediaId);
       looks.removeLocal(characterMediaKey({ character_id: characterId, media_id: mediaId }));
-      // A look is only a link to a library item: Undo links it again (the library item itself was never touched).
-      pushUndo(`Took a look off ${title || 'a character'}`, async () => { await studio.linkCharacterMedia(project.id, userId, characterId, mediaId, was?.position); await looks.reload(); }, origin);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }
@@ -123,12 +125,12 @@ export function CharacterBible() {
                     <button type="button" className={s.refOpen} onClick={() => setOpenId(m.id)} aria-label={`Open ${m.title || 'look'}`}>
                       <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
                     </button>
-                    <button type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id, c.name)} aria-label={`Unlink ${m.title || 'look'}`}><X size={10} /></button>
+                    <button type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id)} aria-label={`Unlink ${m.title || 'look'}`}><X size={10} /></button>
                   </div>
                 ))}
                 <button type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</button>
               </div>
-              <CharacterCardDetail canShape={canShape} projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} />
+              <CharacterCardDetail canShape={canShape} projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} weight={weightByName.get(c.name.toUpperCase()) ?? null} />
             </div>
           );
         })}

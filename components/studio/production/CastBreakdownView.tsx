@@ -7,6 +7,7 @@ import { useStudio } from '../StudioContext';
 import { useScriptCharacters } from './useScriptCharacters';
 import { useCharacters, useSceneCharacters, useCastings } from '@/lib/studio';
 import { castByScene } from '@/lib/film/cast';
+import { weightsByName } from '@/lib/characters/weight';
 import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { castDoc } from '@/lib/studio/cast-print';
@@ -20,7 +21,7 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 /** Casting's one home (owner, 2026-12-05: Cast is casting, Crew is people): who plays each character, with scenes and days,
  *  and the Casting Board (candidates, auditions, casting a person). */
 export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
-  const { project, userId, scriptId, scriptFormat, scenes } = useStudio();
+  const { project, userId, scriptId, scriptFormat, scenes, sceneLines } = useStudio();
   const { chars, status } = useScriptCharacters(scriptId, userId, scriptFormat);
   const storyChars = useCharacters(project.id);
   const sceneLinks = useSceneCharacters(project.id);
@@ -68,6 +69,15 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
     return m;
   }, [crew]);
 
+  // Character weight (D-4): the script's own measure — who speaks, how
+  // much, and where their span runs — computed from the parsed lines.
+  // The board ranks by it (speaking scenes, then dialogue); a character
+  // with no lines keeps the presence order the link table gives.
+  const weightByName = useMemo(
+    () => weightsByName(scenes.rows.map((row) => ({ sceneNumber: row.scene_number, lines: sceneLines.get(row.id) ?? [] }))),
+    [scenes.rows, sceneLines],
+  );
+
   if (status === 'loading') {
     return <div className={s.stack}><p className={s.hint}>Loading characters…</p></div>;
   }
@@ -86,7 +96,14 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
     );
   }
 
-  const sorted = [...chars].sort((a, b) => (sceneCountByChar.get(b.name) ?? 0) - (sceneCountByChar.get(a.name) ?? 0));
+  const sorted = [...chars].sort((a, b) => {
+    const wa = weightByName.get(a.name.toUpperCase());
+    const wb = weightByName.get(b.name.toUpperCase());
+    if (wa && wb) return wb.scenes - wa.scenes || wb.dialogue - wa.dialogue;
+    if (wa) return -1;
+    if (wb) return 1;
+    return (sceneCountByChar.get(b.name) ?? 0) - (sceneCountByChar.get(a.name) ?? 0);
+  });
   const castCount = sorted.filter((c) => castingByChar.has(c.name.toUpperCase())).length;
 
   return (
@@ -129,6 +146,10 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
               </div>
               <div className={s.row} style={{ gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
                 <span className={s.hint}>{scenes} scene{scenes === 1 ? '' : 's'}</span>
+                {(() => {
+                  const w = weightByName.get(c.name.toUpperCase());
+                  return w ? <span className={s.hint}>Speaks in {w.scenes} of them · {w.dialogue} line{w.dialogue === 1 ? '' : 's'} · first scene {w.firstScene}, last {w.lastScene}</span> : null;
+                })()}
                 {dayList.length > 0 && <span className={s.hint}>Day{dayList.length === 1 ? '' : 's'} {dayList.join(', ')}</span>}
                 {c.row?.arc && <span className={s.hint} style={{ fontStyle: 'italic' }}>{c.row.arc}</span>}
               </div>
@@ -138,7 +159,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
       </ul>
 
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule.
+        Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule; who speaks, and how much, comes from the script itself — and orders the board.
       </p>
     </div>
     <CastingBoard crew={crew} />
