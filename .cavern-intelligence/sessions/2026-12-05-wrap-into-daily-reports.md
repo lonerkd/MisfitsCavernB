@@ -1,7 +1,7 @@
 # Wrap reports fold into the daily Production reports — Dec 5, 2026
 
 The second overlap in step (d) of the plan "Production tools by workflow stage". The
-Production report (one per issued call sheet, figures computed from the scenes and the
+Production report (one per call sheet, figures computed from the scenes and the
 set log) and Wrap reports (a typed list in `production_records`, kind `wraps`: shots,
 pages, incidents, notes) described the same day twice. The owner chose one daily report
 (decision card, 2026-12-05).

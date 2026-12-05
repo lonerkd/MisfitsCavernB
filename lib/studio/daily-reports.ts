@@ -16,12 +16,19 @@ export interface DailyReportRow<S> {
 /** Every shoot day that has a call sheet or a wrap record, in day order. */
 export function dailyReports<S extends { shoot_day: number }>(sheets: readonly S[], wraps: readonly WrapNote[]): DailyReportRow<S>[] {
   // Old records were typed into a form and kept as JSON: a day number or a text field can come back as a string or be missing.
-  const notes = wraps.map((w) => ({ ...w, dayNumber: Number(w.dayNumber), incidents: w.incidents ?? '', notes: w.notes ?? '' }));
+  // The list keeps records in the order they were written, so on a tie of dates the later one is the newer.
+  const notes = wraps.map((w, order) => ({ ...w, dayNumber: Number(w.dayNumber), incidents: w.incidents ?? '', notes: w.notes ?? '', order }));
   const days = new Set<number>([...sheets.map((x) => Number(x.shoot_day)), ...notes.map((w) => w.dayNumber)]);
   return [...days].filter((d) => Number.isFinite(d)).sort((a, b) => a - b).map((day) => {
-    const mine = notes.filter((w) => w.dayNumber === day).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    const mine = notes.filter((w) => w.dayNumber === day).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || b.order - a.order)
+      .map(({ order: _order, ...w }) => w);
     return { day, sheet: sheets.find((x) => Number(x.shoot_day) === day) ?? null, wrap: mine[0] ?? null, extra: mine.slice(1) };
   });
+}
+
+/** Whether a wrap record holds anything written (incidents or notes). */
+export function hasWrapText(w: Pick<WrapNote, 'incidents' | 'notes'> | null): boolean {
+  return !!(w?.incidents?.trim() || w?.notes?.trim());
 }
 
 /** A wrap record for a day that had none: the day's date when it has one, the typed figures left empty (the report counts them). */

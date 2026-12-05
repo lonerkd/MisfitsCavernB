@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyReports, newWrapNote, type WrapNote } from './daily-reports';
+import { dailyReports, hasWrapText, newWrapNote, type WrapNote } from './daily-reports';
 
 const w = (id: string, dayNumber: number, date = '2026-03-13'): WrapNote => ({ id, date, dayNumber, shotsGot: 0, pages: '', incidents: '', notes: id });
 
@@ -21,6 +21,16 @@ describe('dailyReports', () => {
     const rows = dailyReports([{ shoot_day: 2 }], [old]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ day: 2, sheet: { shoot_day: 2 }, wrap: { id: 'o', dayNumber: 2, incidents: '', notes: '' } });
+  });
+  it('two records with the same date: the one written later leads', () => {
+    const [row] = dailyReports([], [w('first', 3, '2026-03-02'), w('second', 3, '2026-03-02')]);
+    expect(row.wrap?.id).toBe('second');
+    expect(row.extra.map((x) => x.id)).toEqual(['first']);
+  });
+  it('a record counts as written only when it holds incidents or notes', () => {
+    expect(hasWrapText({ incidents: ' ', notes: '' })).toBe(false);
+    expect(hasWrapText({ incidents: '', notes: 'ok' })).toBe(true);
+    expect(hasWrapText(null)).toBe(false);
   });
   it('a new wrap note carries the day and its date and leaves the typed figures empty', () => {
     expect(newWrapNote(4, '2026-03-14', { incidents: 'none', notes: 'ok' }, 'w-1')).toEqual({ id: 'w-1', date: '2026-03-14', dayNumber: 4, shotsGot: 0, pages: '', incidents: 'none', notes: 'ok' });

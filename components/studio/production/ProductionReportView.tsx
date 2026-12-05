@@ -6,7 +6,7 @@ import { FileText, Printer } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useCallSheets, useSetLog, type CallSheet } from '@/lib/studio';
 import { dayClock } from '@/lib/studio/onset';
-import { dailyReports, newWrapNote, type WrapNote } from '@/lib/studio/daily-reports';
+import { dailyReports, hasWrapText, newWrapNote, type WrapNote } from '@/lib/studio/daily-reports';
 import { productionReportDoc } from '@/lib/studio/production-report-print';
 import { printDocument } from '@/lib/print/print';
 import { useStudio } from '../StudioContext';
@@ -41,7 +41,7 @@ export function ProductionReportView() {
     return { dayScenes, dayShots, clock, eighths, done };
   };
 
-  const printReport = (day: number, sheet: CallSheet | null, wrap: WrapNote | null) => {
+  const printReport = (day: number, sheet: CallSheet | null, wrap: WrapNote | null, extra: WrapNote[]) => {
     const f = figures(day, sheet);
     const date = sheet?.shoot_date ?? (wrap?.date || null);
     const ok = printDocument(productionReportDoc({
@@ -57,8 +57,9 @@ export function ProductionReportView() {
       shots: f.dayShots.map((sh) => ({ number: sh.shot_number, scene: f.dayScenes.find((sc) => sc.id === sh.scene_id)?.scene_number ?? '?', size: sh.shot_size ?? null, status: sh.status ?? 'planned' })),
       shotsGot: f.dayShots.filter((sh) => sh.status === 'shot').length,
       notes: sheet?.notes ?? null,
-      incidents: wrap?.incidents ?? null,
-      wrapNotes: wrap?.notes ?? null,
+      // Every wrap record of the day prints, the newest first, as the page shows them.
+      incidents: [wrap, ...extra].map((w) => w?.incidents?.trim()).filter(Boolean).join('\n\n') || null,
+      wrapNotes: [wrap, ...extra].map((w) => w?.notes?.trim()).filter(Boolean).join('\n\n') || null,
       generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
     }));
     if (!ok) toast('Could not open the print dialog.', 'error');
@@ -69,7 +70,7 @@ export function ProductionReportView() {
     const items = wraps.items as WrapNote[];
     const next = wrap
       ? items.map((w) => (w.id === wrap.id ? { ...w, ...fields } : w))
-      : [...items, newWrapNote(day, sheet?.shoot_date ?? null, fields, `w-${crypto.randomUUID()}`)];
+      : [...items, newWrapNote(day, sheet?.shoot_date ?? new Date().toISOString().slice(0, 10), fields, `w-${crypto.randomUUID()}`)];
     return wraps.save(next as typeof wraps.items);
   };
 
@@ -80,7 +81,7 @@ export function ProductionReportView() {
   return (
     <div className={s.stack}>
       <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.reports} title="Production reports" purpose="The end-of-day report for each shoot day: what was shot, the times, and what was written at wrap." accent={project.accent_color}
-        summary={<>{rows.length} day{rows.length === 1 ? '' : 's'} · {rows.filter((r) => r.wrap).length} wrapped with notes</>} />
+        summary={<>{rows.length} day{rows.length === 1 ? '' : 's'} · {rows.filter((r) => hasWrapText(r.wrap)).length} wrapped with notes</>} />
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {rows.map((r) => {
           const f = figures(r.day, r.sheet);
@@ -93,7 +94,7 @@ export function ProductionReportView() {
                 <span className={s.hint}>{f.done.length}/{f.dayScenes.length} scenes</span>
                 {f.dayShots.length > 0 && <span className={s.hint}>{f.dayShots.filter((sh) => sh.status === 'shot').length}/{f.dayShots.length} shots</span>}
                 {!r.sheet && <span className={s.hint}>no call sheet</span>}
-                <button type="button" className={cx(s.btn, s.small)} style={{ marginLeft: 'auto' }} onClick={() => printReport(r.day, r.sheet, r.wrap)}>
+                <button type="button" className={cx(s.btn, s.small)} style={{ marginLeft: 'auto' }} onClick={() => printReport(r.day, r.sheet, r.wrap, r.extra)}>
                   <Printer size={11} aria-hidden /> Print report
                 </button>
               </div>
@@ -119,7 +120,7 @@ function WrapNotes({ day, wrap, onSave }: { day: number; wrap: WrapNote | null; 
   const [incidents, setIncidents] = useState(wrap?.incidents ?? '');
   const [notes, setNotes] = useState(wrap?.notes ?? '');
   const [busy, setBusy] = useState(false);
-  const written = !!(wrap?.incidents?.trim() || wrap?.notes?.trim());
+  const written = hasWrapText(wrap);
   const changed = incidents !== (wrap?.incidents ?? '') || notes !== (wrap?.notes ?? '');
 
   if (!open) {
@@ -131,7 +132,10 @@ function WrapNotes({ day, wrap, onSave }: { day: number; wrap: WrapNote | null; 
             {wrap?.notes?.trim() && <div>{wrap.notes}</div>}
           </div>
         )}
-        <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => setOpen(true)}>
+        <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => {
+          // An edit starts from the record as it is now, so a crew member's newer save (Realtime) is never written over.
+          setIncidents(wrap?.incidents ?? ''); setNotes(wrap?.notes ?? ''); setOpen(true);
+        }}>
           {written ? 'Edit the wrap notes' : 'Write the wrap notes'}
         </button>
       </div>
