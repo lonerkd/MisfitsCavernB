@@ -970,6 +970,7 @@ column script_stash.created_by uuid default auth.uid()
 column script_stash.id uuid default gen_random_uuid() not null
 column script_stash.script_id uuid not null
 column script_stash.text text not null
+column script_stash.trigger text
 column scripts.branch_base text
 column scripts.branch_of uuid
 column scripts.content text default ''::text
@@ -1812,6 +1813,7 @@ constraint script_stash.script_stash_created_by_fkey FOREIGN KEY (created_by) RE
 constraint script_stash.script_stash_pkey PRIMARY KEY (id)
 constraint script_stash.script_stash_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint script_stash.script_stash_text_len CHECK (((char_length(text) >= 1) AND (char_length(text) <= 20000)))
+constraint script_stash.script_stash_trigger_format CHECK ((trigger ~ '^[a-z0-9][a-z0-9_-]{0,23}$'::text))
 constraint scripts.scripts_branch_of_fkey FOREIGN KEY (branch_of) REFERENCES scripts(id) ON DELETE SET NULL
 constraint scripts.scripts_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint scripts.scripts_format_check CHECK ((format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text])))
@@ -2817,6 +2819,7 @@ index CREATE UNIQUE INDEX script_characters_script_id_name_key ON public.script_
 index CREATE UNIQUE INDEX script_metadata_pkey ON public.script_metadata USING btree (script_id)
 index CREATE UNIQUE INDEX script_revisions_pkey ON public.script_revisions USING btree (id)
 index CREATE UNIQUE INDEX script_stash_pkey ON public.script_stash USING btree (id)
+index CREATE UNIQUE INDEX script_stash_trigger_uniq ON public.script_stash USING btree (script_id, trigger) WHERE (trigger IS NOT NULL)
 index CREATE UNIQUE INDEX scripts_id_project_key ON public.scripts USING btree (id, project_id)
 index CREATE UNIQUE INDEX scripts_pkey ON public.scripts USING btree (id)
 index CREATE UNIQUE INDEX scripts_share_token_key ON public.scripts USING btree (share_token)
@@ -3153,6 +3156,7 @@ policy public.script_metadata "metadata update by script members" PERMISSIVE UPD
 policy public.script_revisions "Script members can manage revisions" PERMISSIVE ALL to public using internal.can_access_script(script_id) check internal.can_access_script(script_id)
 policy public.script_stash "script_stash delete" PERMISSIVE DELETE to authenticated using internal.can_access_script(script_id) check -
 policy public.script_stash "script_stash insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND internal.can_access_script(script_id))
+policy public.script_stash "script_stash update" PERMISSIVE UPDATE to authenticated using internal.can_access_script(script_id) check internal.can_access_script(script_id)
 policy public.script_stash "script_stash view" PERMISSIVE SELECT to authenticated using internal.can_access_script(script_id) check -
 policy public.scripts "scripts delete" PERMISSIVE DELETE to authenticated using (((project_id IS NULL) AND (created_by = ( SELECT auth.uid() AS uid))) OR ((project_id IS NOT NULL) AND (internal.is_project_creator(project_id) OR ((created_by = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))))) check -
 policy public.scripts "scripts insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND ((project_id IS NULL) OR internal.can_access_project(project_id)))

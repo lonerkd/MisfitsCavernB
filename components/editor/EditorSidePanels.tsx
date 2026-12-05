@@ -6,6 +6,7 @@ import { FadeClamp } from '@/components/ui/fades';
 import React, { useState } from 'react';
 import type { LiveRows } from '@/lib/studio/live';
 import { addToStash, removeFromStash, type StashItem } from '@/lib/scriptos/stash';
+import { StashTrigger } from './StashTrigger';
 import { Wand2, History, AlertCircle, Bookmark, Settings, Tags, BarChart3, ChevronDown, ChevronRight, Music, Lightbulb, Images, StickyNote } from 'lucide-react';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import { REVISION_COLORS, type Revision } from '@/lib/scriptos/revisions';
@@ -488,7 +489,7 @@ export function EditorRightPanels({
                       />
                       {stashOpen && (
                         <>
-                          <div style={{ fontSize: 11, color: 'var(--fg-muted)', lineHeight: 1.4, padding: '0 4px' }}>Save snippets, alt dialogue, or cut scenes here for later use.</div>
+                          <div style={{ fontSize: 11, color: 'var(--fg-muted)', lineHeight: 1.4, padding: '0 4px' }}>Save snippets, alt dialogue, or cut scenes here for later use. Give one a trigger, then type ;trigger and Tab in the script to put it there.</div>
                           {stash.status === 'error' ? (
                             <div style={{ fontSize: 12, color: 'var(--danger)', textAlign: 'center', padding: 12 }}>{stash.error || 'Could not load the stash'}</div>
                           ) : stash.rows.length === 0 ? (
@@ -499,7 +500,10 @@ export function EditorRightPanels({
                                 <div key={item.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.05)', borderRadius: 8, padding: '10px' }}>
                                   <FadeClamp style={{ fontSize: 12, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', whiteSpace: 'pre-wrap', maxHeight: 80, overflow: 'hidden' }}>{item.text}</FadeClamp>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
-                                    <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>{new Date(item.created_at).toLocaleDateString()}</span>
+                                    <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                                      <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>{new Date(item.created_at).toLocaleDateString()}</span>
+                                      <StashTrigger item={item} onSaved={stash.upsertLocal} toast={toast} />
+                                    </span>
                                     <div style={{ display: 'flex', gap: 8 }}>
                                       <button onClick={() => {
                                         if (textareaRef.current) {

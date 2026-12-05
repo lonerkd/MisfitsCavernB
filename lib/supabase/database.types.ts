@@ -5574,6 +5574,7 @@ export type Database = {
           id: string;
           script_id: string;
           text: string;
+          trigger: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -5582,6 +5583,7 @@ export type Database = {
           id?: string;
           script_id: string;
           text: string;
+          trigger?: string | null;
         };
         Update: {
           created_at?: string;
@@ -5589,6 +5591,7 @@ export type Database = {
           id?: string;
           script_id?: string;
           text?: string;
+          trigger?: string | null;
         };
         Relationships: [
           {

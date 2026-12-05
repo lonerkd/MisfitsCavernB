@@ -33,3 +33,14 @@ export async function removeFromStash(id: string): Promise<void> {
   const { error } = await supabase.from('script_stash').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
+
+/** Name (or clear, with null) the word that expands this snippet in the editor (`;word` then Tab). */
+export async function setStashTrigger(id: string, trigger: string | null): Promise<StashItem> {
+  const { data, error } = await supabase.from('script_stash').update({ trigger }).eq('id', id).select('*').single();
+  if (error) {
+    if (error.code === '23505') throw new Error(`Another snippet of this script already uses ;${trigger}.`);
+    if (error.code === 'PGRST116') throw new Error('This snippet is gone or you can no longer change it.');
+    throw new Error(error.message);
+  }
+  return data;
+}

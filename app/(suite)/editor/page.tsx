@@ -20,6 +20,7 @@ import { lineOffset, type GoToTarget } from '@/lib/scriptos/goto';
 import { NO_HISTORY, remember as rememberJump, stepHistory, type HistoryState } from '@/lib/scriptos/history';
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
+import { expandSnippet } from '@/lib/scriptos/snippets';
 import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, cycleLine, suggestionsAt } from '@/lib/scriptos/typing';
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
@@ -540,6 +541,20 @@ export default function EditorPage() {
         e.preventDefault();
         setContent(edit.next);
         placeCaret(editor, edit.caret);
+        return;
+      }
+    }
+
+    // A stash snippet's trigger (`;word`) right before the caret: Tab puts the snippet there, as one undo step.
+    if (e.key === 'Tab' && !e.shiftKey && editor && editor.selectionStart === editor.selectionEnd) {
+      const edit = expandSnippet(content, editor.selectionStart, stash.rows);
+      if (edit) {
+        e.preventDefault();
+        stopUndoCapturing();
+        setContent(edit.next);
+        placeCaret(editor, edit.caret);
+        // Close the step again once the expansion has reached the shared text, so typing that follows is its own undo.
+        setTimeout(stopUndoCapturing, 0);
         return;
       }
     }
