@@ -1228,6 +1228,7 @@ export default function EditorPage() {
           revisions={revisions}
           draft={content}
           readOthers={() => readCompareScripts(currentScript?.project_id ?? undefined, currentScript?.id)}
+          onTake={applyWholeText}
           loading={!!currentScript && revisionsFor !== currentScript.id}
           projectTitle={activeProject?.title ?? 'Project'}
           scriptTitle={currentScript?.title ?? 'Script'}
