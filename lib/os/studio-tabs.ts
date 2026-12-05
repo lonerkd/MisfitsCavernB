@@ -1,7 +1,7 @@
 import type { ProjectProgress, StudioTab } from '@/lib/os/progress';
 
 /** The Studio tabs, in order. */
-export const STUDIO_TAB_IDS: readonly StudioTab[] = ['overview', 'library', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'];
+export const STUDIO_TAB_IDS: readonly StudioTab[] = ['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'];
 
 /** What a notes-and-storage project (a format with no phases) keeps: its files, links and boards, and sharing. */
 const NOTES_TABS: ReadonlySet<StudioTab> = new Set<StudioTab>(['overview', 'library', 'share']);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { POST_VIEWS, PRODUCTION_VIEWS, PRODUCTION_VIEW_GROUP, PRODUCTION_VIEW_TOOL, isPostView, placeHref, studioTabFor } from './progress';
+import { POST_VIEWS, PRODUCTION_VIEWS, STORY_VIEWS, isStoryView, PRODUCTION_VIEW_GROUP, PRODUCTION_VIEW_TOOL, isPostView, placeHref, studioTabFor } from './progress';
 
 describe('PRODUCTION_VIEWS', () => {
   it('lists every view once, including the ones added after the first ten', () => {
@@ -20,6 +20,17 @@ describe('PRODUCTION_VIEWS', () => {
     expect(studioTabFor('production', 'money')).toBe('production');
     expect(placeHref({ kind: 'studio', tab: 'production', view: 'money' }, 'p1')).toBe('/studio?tab=production&view=money');
     expect(studioTabFor('library', 'vfx')).toBe('library');
+  });
+  it('opens the story and the world in their own Story tab, old Production links included', () => {
+    for (const v of STORY_VIEWS) {
+      expect(isStoryView(v)).toBe(true);
+      expect(studioTabFor('production', v)).toBe('story');
+      expect(studioTabFor('story', v)).toBe('story');
+      expect(placeHref({ kind: 'studio', tab: 'production', view: v }, 'p1')).toBe(`/studio?tab=story&view=${v}`);
+    }
+    expect(isStoryView('director')).toBe(false);
+    expect(studioTabFor('production', 'director')).toBe('production');
+    expect(studioTabFor('library', 'story')).toBe('library');
   });
   it('gives every Production view a phase except the office records and the post tools, which stay open throughout', () => {
     for (const v of PRODUCTION_VIEWS) {
