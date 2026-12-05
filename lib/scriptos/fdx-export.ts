@@ -1,3 +1,4 @@
+import { sceneNumbers } from './scene-numbers';
 import { StoredScript } from './storage';
 import { parseScript } from './parser';
 import { formatEighths } from './timing';
@@ -40,7 +41,10 @@ export function scriptToFdx(script: StoredScript): string {
     if (head) sceneOf.set(head, { number: sc.sceneNumber || undefined, eighths: sc.eighths });
   }
   const anyNumbered = [...sceneOf.values()].some((v) => v.number);
-  let ordinal = 0;
+  // The same numbers as the Preview and the PDF: a scene added to a locked script takes its letter (12A).
+  const numberOf = sceneNumbers(parsed.lines);
+  const numberByLine = new Map<object, string>();
+  parsed.lines.forEach((l, i) => { const n = numberOf.get(i); if (n) numberByLine.set(l, n); });
   const body = lines.filter((l) => l.type !== 'title');
   const isSpeech = (t: string) => t === 'dialogue' || t === 'parenthetical';
 
@@ -75,8 +79,7 @@ export function scriptToFdx(script: StoredScript): string {
     }
     const sc = line.type === 'slug' ? sceneOf.get(line) : undefined;
     if (sc) {
-      ordinal++;
-      const number = anyNumbered ? sc.number : String(ordinal);
+      const number = numberByLine.get(line);
       const heading = line.text.replace(/\s*#[\w.-]+#\s*$/, '');
       const length = sc.eighths ? `\n      <SceneProperties Length="${formatEighths(sc.eighths)}" Title=""/>` : '';
       const numAttr = number ? ` Number="${xmlEscape(number)}"` : '';

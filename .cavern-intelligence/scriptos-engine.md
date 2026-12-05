@@ -106,6 +106,15 @@ Compared 2026-10-11 with the old "Deep Brain 3.0" parser and import modal. The c
   (the filter All / Dialogue / Action / Scene headings, next / previous change,
   unchanged scenes and runs of lines folded). Read-only and persists nothing.
 
+## Scene numbers (`lib/scriptos/scene-numbers.ts`, 2026-12-05)
+
+One source for every place that prints a scene number (Preview, PDF, FDX, the Runtime panel): `sceneNumbers(lines)`
+returns 1, 2, 3 while no heading carries Fountain's `#n#`, and once any does (the script is locked) keeps those and
+gives an unnumbered heading the number before it plus a letter (12A, 12B; A1, B1 before the first). Lock and Unlock
+(`SceneNumberLock`) rewrite the headings from a fresh parse, as one undo step. Displays strip the marker
+(`withoutNumber`); the editor's `scenesList` holds copies of the headings without it, same ids, so `sceneAtCaret`
+matches by id. The PDF prints numbers only for a locked script.
+
 ## Writing loop
 
 - `lib/writing` + `components/editor/WritingLoop.tsx`, in the editor's right
