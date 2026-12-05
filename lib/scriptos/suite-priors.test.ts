@@ -154,6 +154,17 @@ describe('what the priors do to a reading, and how it explains itself', () => {
     expect(twice.lines.filter((l) => l.text === 'ROBOT').every((l) => l.type !== 'character')).toBe(true);
   });
 
+  it('a talking prop written two ways counts as one when every spelling speaks, but not over narration', () => {
+    const c = ctx({ elements: [prop('Robot')] });
+    const spoken = ['INT. LAB - NIGHT', '', 'THE ROBOT', 'Are you awake?', '', 'Maya nods.', '', 'ROBOT', 'I hear you.', '', 'Maya nods.', '', 'THE ROBOT', '(softly)', 'We should go.', ''];
+    const r = read(spoken.join('\n'), c);
+    expect(r.lines.filter((l) => l.text === 'THE ROBOT' || l.text === 'ROBOT').every((l) => l.type === 'character')).toBe(true);
+    // The same shape over narration (an insert on the object, written two ways) stays a thing.
+    const inserts = ['INT. LAB - NIGHT', '', 'THE ROBOT', 'It sits dark on the bench.', '', 'Maya nods.', '', 'ROBOT', 'Dust on everything but this.', '', 'Maya nods.', '', 'THE ROBOT', 'It catches the light and holds it.', ''];
+    const n = read(inserts.join('\n'), c);
+    expect(n.lines.filter((l) => l.text === 'THE ROBOT' || l.text === 'ROBOT').every((l) => l.type !== 'character')).toBe(true);
+  });
+
   it('a held-back line names the thing in the review when the reader is unsure of it', () => {
     expect(suiteNote('Decoded as action; The breakdown lists BRIEFCASE as Props: not read as a speaker')).toBe('the breakdown lists it as Props');
     expect(suiteNote('Decoded as character; Known to the project: in the cast')).toBe('the project has it in the cast');
