@@ -488,6 +488,26 @@ export async function createNewScript(title: string = 'Untitled', projectId?: st
   return saveScript({ title, content: '', project_id: projectId });
 }
 
+/** A screenplay in the picker: no text, so a project with long scripts lists in one small request. */
+export interface ScriptChoice { id: string; title: string; updatedAt: string; format?: string; project_id?: string }
+
+/**
+ * The screenplays a person can open from the editor: a project's own (everyone on it, by the table's row-level security), or,
+ * with no project, the person's own. Newest first. Never reads `content`.
+ */
+export async function listScriptChoices(projectId?: string): Promise<ScriptChoice[]> {
+  const user = await awaitOSUser();
+  if (!user) return [];
+  let q = supabase.from('scripts').select('id,title,updated_at,format,project_id').order('updated_at', { ascending: false }).limit(200);
+  q = projectId ? q.eq('project_id', projectId) : q.eq('created_by', user.id);
+  const { data, error } = await q;
+  if (error || !data) return [];
+  const deleted = new Set(await getDeletedIds());
+  return data.filter((s) => !deleted.has(s.id)).map((s) => ({
+    id: s.id, title: s.title, updatedAt: s.updated_at ?? '', format: s.format ?? undefined, project_id: s.project_id ?? undefined,
+  }));
+}
+
 function scriptPointerKey(): string {
   const projectId = osState().project.active?.id || 'personal';
   return `${SCRIPT_POINTER_PREFIX}${projectId}`;
@@ -499,7 +519,13 @@ export function getCurrentScriptId(): string | null {
 }
 
 export function setCurrentScriptId(id: string): void {
-  localStorage.setItem(scriptPointerKey(), id);
+  try { localStorage.setItem(scriptPointerKey(), id); } catch { /* private window: the choice just is not remembered */ }
+}
+
+/** The screenplay last opened in this project on this device (or with no project): what the editor reopens. */
+export function rememberedScriptId(projectId: string | null | undefined): string | null {
+  if (typeof window === 'undefined') return null;
+  try { return localStorage.getItem(`${SCRIPT_POINTER_PREFIX}${projectId || 'personal'}`); } catch { return null; }
 }
 
 export async function importScriptFromText(text: string, title: string, projectId?: string): Promise<StoredScript | null> {

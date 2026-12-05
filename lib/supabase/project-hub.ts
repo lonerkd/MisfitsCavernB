@@ -169,6 +169,15 @@ export async function updateTask(id: string, patch: Partial<Pick<TaskRow, 'compl
   if (error) throw error;
 }
 
+/** Puts a deleted task back as it was (same id), for Undo. */
+export async function restoreTask(projectId: string, t: TaskRow): Promise<TaskRow> {
+  const { data, error } = await supabase.from('project_tasks')
+    .insert({ id: t.id, project_id: projectId, title: t.title, completed: t.completed, assigned_to: t.assigned_to, due_date: t.due_date })
+    .select('id,title,completed,assigned_to,due_date').single();
+  if (error) throw error;
+  return data as TaskRow;
+}
+
 export async function deleteTask(id: string): Promise<void> {
   const { error } = await supabase.from('project_tasks').delete().eq('id', id);
   if (error) throw error;

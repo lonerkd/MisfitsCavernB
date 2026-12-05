@@ -436,6 +436,25 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
+  /** Puts a deleted shot back as it was (same id), for Undo. */
+  async function restoreShot(shot: Shot, logIds: string[] = []): Promise<Shot> {
+    const { data, error } = await db.from('shots').insert(shot).select('*').single();
+    if (error) fail(error, 'Could not bring the shot back');
+    // Deleting a shot unlinks the set-log entries that named it (the foreign key sets them to null): link them back.
+    if (logIds.length) {
+      const { error: relink } = await db.from('set_log').update({ shot_id: shot.id }).in('id', logIds);
+      if (relink) throw new StudioError('The shot is back, but its set-log entries could not be linked to it again.');
+    }
+    return data;
+  }
+
+  /** The set-log entries that name a shot, read before it is deleted so Undo can link them back. */
+  async function shotLogIds(shotId: string): Promise<string[]> {
+    const { data, error } = await db.from('set_log').select('id').eq('shot_id', shotId);
+    if (error) return [];
+    return (data ?? []).map((r: { id: string }) => r.id);
+  }
+
   async function deleteShot(id: string): Promise<void> {
     const { error } = await db.from('shots').delete().eq('id', id);
     if (error) fail(error, 'Could not delete the shot');
@@ -1361,7 +1380,7 @@ export function createStudioApi(db: Client) {
     listMoodBoards, listMoodBoardItems, createMoodBoard, renameMoodBoard, deleteMoodBoard, setBoardAccess, listMoodBoardPins, addBoardPin, updateBoardPin, removeBoardPin, getBoardShare, shareBoard, closeBoardShare, setBoardShareExpiry, newBoardLink, getSharedBoard, addBoardMedia, addBoardNote, updateBoardItem, removeBoardItem,
     listMedia, addLink, addNote, addPins, uploadFile, updateMedia, deleteMedia, signedUrls,
     listScenes, listProjectScenes, syncScriptScenes, updateScene, updateSceneIf,
-    listShots, addShot, updateShot, deleteShot, reorderShots, listShotNotes,
+    listShots, addShot, updateShot, deleteShot, restoreShot, shotLogIds, reorderShots, listShotNotes,
     listCallSheets, saveCallSheet, listCalls, saveCall, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, listSuitePriorRows, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
     listSetLog, getDayClock, addSetLog, updateSetLog, deleteSetLog,
     listCuts, addCut, setCutLocked, deleteCut, listPostNotes, addPostNote, listLineCutNotes, setPostNoteResolved, deletePostNote,

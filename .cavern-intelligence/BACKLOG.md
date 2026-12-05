@@ -101,6 +101,12 @@ Paper became the default theme and every screen was walked in it (2026-11-03: al
 ### 3.55 Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
 Eight read-only reviewers read every code merge since 1 November (docs excluded); the lead verified each finding in the code before acting. _(full text: `backlog-detail.md`, 3.55)_
 
+### 3.60 Undo, everywhere a person can lose something — M (owner, 2026-12-04: "a lot of the stuff in Studio does not have undo")
+**Built 2026-12-04:** Studio checklist task, story beat, casting candidate and shot deletes, and the editor's Replace, Replace all and scene reorder (`sessions/2026-12-04-scriptos-pick-preview-undo.md`). _(full text: `backlog-detail.md`, 3.60)_
+
+### 3.61 A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
+Scene references today are library media linked to a scene (`scene_media`). _(full text: `backlog-detail.md`, 3.61)_
+
 ### 3.57 One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
 Plan, measurements and slices: [plans/2026-12-04-one-path-brief-and-guide.md](plans/2026-12-04-one-path-brief-and-guide.md). _(full text: `backlog-detail.md`, 3.57)_
 
