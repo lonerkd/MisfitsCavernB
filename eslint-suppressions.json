@@ -436,11 +436,6 @@
       "count": 1
     }
   },
-  "components/studio/production/ProductionReportView.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "components/studio/production/PropsView.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2

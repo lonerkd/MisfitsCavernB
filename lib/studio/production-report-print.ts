@@ -19,6 +19,9 @@ export interface ProductionReportInput {
   shots: Array<{ number: string | number; scene: string | number; size: string | null; status: string }>;
   shotsGot: number;
   notes: string | null;
+  /** What the wrap report for the day says (Wrap reports folded in here, 2026-12-05): incidents, then its notes. */
+  incidents?: string | null;
+  wrapNotes?: string | null;
   generated: string;
 }
 
@@ -45,6 +48,8 @@ export function productionReportDoc(i: ProductionReportInput): PrintDoc {
         type: 'section', title: 'Shots',
         blocks: [{ type: 'table', columns: [{ key: 'n', label: '#', width: '10%' }, { key: 'sc', label: 'Scene', width: '14%' }, { key: 'size', label: 'Size' }, { key: 'st', label: 'Status', width: '18%' }], rows: i.shots.map((s) => ({ n: s.number, sc: s.scene, size: s.size, st: s.status })), empty: 'No shots on the list for this day.' }],
       },
+      ...(i.incidents?.trim() ? [{ type: 'section' as const, title: 'Incidents', blocks: [{ type: 'text' as const, text: i.incidents.trim() }] }] : []),
+      ...(i.wrapNotes?.trim() ? [{ type: 'section' as const, title: 'Wrap notes', blocks: [{ type: 'text' as const, text: i.wrapNotes.trim() }] }] : []),
       ...(i.notes?.trim() ? [{ type: 'section' as const, title: 'Notes', blocks: [{ type: 'text' as const, text: i.notes.trim() }] }] : []),
     ],
     footer: i.project,
