@@ -91,7 +91,7 @@ export type Place =
 
 /** A part of a Studio tab a link can open on (`?section=`): the Post tab's finishing path or its cut review. */
 export type StudioSection = 'pipeline' | 'review';
-export type StudioTab = 'overview' | 'library' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
+export type StudioTab = 'overview' | 'library' | 'story' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
 /** Every Production view, in the order of the tab. The type is derived from this list, so a page that validates `?view=` can never disagree with it. */
 export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'world'] as const;
 export type ProductionView = (typeof PRODUCTION_VIEWS)[number];
@@ -169,9 +169,21 @@ export type PostToolView = (typeof POST_VIEWS)[number];
 export function isPostView(v: string | null | undefined): v is PostToolView {
   return !!v && (POST_VIEWS as readonly string[]).includes(v);
 }
-/** The Studio tab a tool opens in: Post for the post tools, else the tab asked for. */
+/**
+ * The story and its world open in a Studio tab of their own, beside the Library that holds their references (owner, 2026-12-04:
+ * "their own"). Like the post tools they stay Production views by id; an old link (`?tab=production&view=world`) lands in Story.
+ */
+export const STORY_VIEWS = ['story', 'world'] as const satisfies readonly ProductionView[];
+export type StoryToolView = (typeof STORY_VIEWS)[number];
+export function isStoryView(v: string | null | undefined): v is StoryToolView {
+  return !!v && (STORY_VIEWS as readonly string[]).includes(v);
+}
+/** The Studio tab a tool opens in: Story for the story and world, Post for the post tools, else the tab asked for. */
 export function studioTabFor(tab: StudioTab, view: ProductionView | null | undefined): StudioTab {
-  return (tab === 'production' || tab === 'post') && isPostView(view) ? 'post' : tab;
+  if (tab !== 'production' && tab !== 'post' && tab !== 'story') return tab;
+  if (isPostView(view)) return 'post';
+  if (isStoryView(view)) return 'story';
+  return tab;
 }
 
 export function placeHref(place: Place, projectId: string): string {
@@ -329,7 +341,7 @@ export const TOOLS: ToolDef[] = [
 
 /** The tool that owns each Studio tab and Production view (tabs not listed are always open). */
 export const STUDIO_TAB_TOOL: Partial<Record<StudioTab, ToolId>> = {
-  scenes: 'scenes', post: 'post', promos: 'promos',
+  story: 'story', scenes: 'scenes', post: 'post', promos: 'promos',
 };
 /**
  * Every Production view opens with the phase its work belongs to (the plan "Production tools by workflow stage", 2026-12-04): the

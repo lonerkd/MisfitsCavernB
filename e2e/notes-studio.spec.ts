@@ -40,7 +40,7 @@ test.describe('The Studio of a Notes project (local Supabase)', () => {
     // A film project in the same session keeps every tab.
     await openStudio('', filmTitle);
     await expect(page.getByRole('tab', { name: /^Production/ })).toBeVisible({ timeout: 40_000 });
-    for (const name of [/^Overview/, /^Library/, /^Scenes/, /^Production/, /^Post/, /^Pitch/, /^Share/]) {
+    for (const name of [/^Overview/, /^Library/, /^Story & World/, /^Scenes/, /^Production/, /^Post/, /^Pitch/, /^Share/]) {
       await expect(page.getByRole('tab', { name })).toBeVisible();
     }
 
