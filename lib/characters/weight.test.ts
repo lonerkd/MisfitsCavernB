@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { characterWeights, speakerKey, type WeightScene } from './weight';
+import { characterWeights, speakerKey, weightsByName, type WeightScene } from './weight';
 
 // D-4: character weight from the parsed lines — presence, voice, span, share.
 const scene = (n: number, lines: Array<[string, string]>): WeightScene => ({
@@ -39,5 +39,10 @@ describe('characterWeights', () => {
   });
   it('an empty script weighs nobody', () => {
     expect(characterWeights([])).toEqual([]);
+  });
+  it('weightsByName keys the same weights by their normalised names', () => {
+    const byName = weightsByName([scene(1, [['character', 'IRIS'], ['dialogue', 'One.']])]);
+    expect(byName.get('IRIS')).toMatchObject({ scenes: 1, dialogue: 1 });
+    expect(byName.size).toBe(1);
   });
 });
