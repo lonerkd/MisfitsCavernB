@@ -115,8 +115,15 @@ export async function sendDraftsForReview(projectId: string, scriptIds: string[]
   return createLink(projectId, drafts.map((version) => version.id), label);
 }
 export async function deleteDraft(id: string): Promise<string | null> {
-  const { error } = await supabase.from('item_versions').delete().eq('id', id);
-  return error ? error.message : null;
+  // Ask for the row back: a delete the policy filters out is zero rows without an error, and must not read as done.
+  const { data, error } = await supabase.from('item_versions').delete().eq('id', id).select('id');
+  if (error) return error.message;
+  return data && data.length ? null : 'Only someone who shapes the project can delete a draft, and only a draft can be deleted.';
+}
+/** Puts a draft the database kept back as it was (same number and snapshot, and its team comments). Returns an error message, or null; `code` tells a refusal that will not pass from one that may. */
+export async function restoreDraft(id: string): Promise<{ error: string; code?: string } | null> {
+  const { error } = await supabase.rpc('restore_draft_version', { p_version: id });
+  return error ? { error: error.message, code: error.code } : null;
 }
 /** The team's confirmation of what the client decided. Returns an error message, or null. */
 export async function confirmVersion(id: string): Promise<string | null> {

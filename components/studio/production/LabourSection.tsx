@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Users } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { money, useProjectLocations } from '@/lib/studio';
 import { placeResolver } from '@/lib/film/places';
 import { DEFAULT_DAY_CAPACITY_EIGHTHS } from '@/lib/studio/shoot-days';
@@ -82,11 +83,13 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
   const sync = async () => {
     if (!plan || syncing) return;
     setSyncing(true);
+    const origin = undoOrigin();
     try {
       const r = await syncLabourLines(project.id, userId, plan.rows);
+      if (r.undo) { const undo = r.undo; pushUndo('Wrote the labour lines to the budget', async () => { await undo(); onChange(); }, origin); }
       toast(r.added + r.updated + r.removed === 0
         ? 'The labour lines already match the schedule.'
-        : `Labour lines: ${r.added} added, ${r.updated} updated, ${r.removed} removed.`, 'success');
+        : `Labour lines: ${r.added} added, ${r.updated} updated, ${r.removed} removed.${r.undo ? ' Ctrl/⌘ Z puts the budget back.' : ''}`, 'success');
       onChange();
     } catch (err) { toast((err as { message?: string })?.message || 'Could not write the labour lines.', 'error'); }
     finally { if (mounted.current) setSyncing(false); }
