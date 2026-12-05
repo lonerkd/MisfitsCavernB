@@ -25,6 +25,11 @@ export function permitAsDocument(
   };
 }
 
+/** A permit document that is already the copy of this entry: same title, place and end date. */
+export function sameAsCopy(d: Pick<ProjectDocument, 'title' | 'location_id' | 'expires_on'>, fields: ReturnType<typeof permitAsDocument>) {
+  return d.title === fields.title && (d.location_id ?? null) === fields.location_id && (d.expires_on ?? null) === fields.expires_on;
+}
+
 /**
  * Permits written in the old Permits list, before Paperwork became their one home (owner, 2026-12-05). Copying makes each a permit
  * document; the old entry stays, marked as copied, so nothing is lost and nothing is copied twice.
@@ -42,9 +47,14 @@ export function OlderPermits({ locations, onAdded }: { locations: Pick<ProjectLo
     setBusy(true);
     const copied = new Map<string, string>();
     try {
+      // Read the permits as they are now, not as this page last saw them: an entry someone already copied (another person, or a run
+      // whose marker failed to save) matches its document and is linked to it, never copied twice.
+      const existing = (await studio.listDocuments(project.id)).filter((d) => d.kind === 'permit');
       for (const p of left) {
-        const doc = await studio.addDocument(project.id, permitAsDocument(p, locations));
-        onAdded(doc);
+        const fields = permitAsDocument(p, locations);
+        const twin = existing.find((d) => sameAsCopy(d, fields));
+        const doc = twin ?? await studio.addDocument(project.id, fields);
+        if (!twin) { onAdded(doc); existing.push(doc); }
         copied.set(p.id, doc.id);
       }
     } catch (e) {

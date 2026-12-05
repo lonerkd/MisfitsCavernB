@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { permitAsDocument } from './OlderPermits';
+import { permitAsDocument, sameAsCopy } from './OlderPermits';
 
 const places = [{ id: 'loc-1', name: 'Pier 9' }];
 
@@ -14,5 +14,10 @@ describe('permitAsDocument', () => {
   });
   it('an expired entry counts as granted; its end date shows that it has run out', () => {
     expect(permitAsDocument({ location: 'Pier 9', permitType: 'Film permit', issuedBy: '', expiry: '2025-01-01', status: 'expired' }, places).status).toBe('done');
+  });
+  it('an entry already copied is found again by title, place and end date, so a second run links instead of copying', () => {
+    const fields = permitAsDocument({ location: 'Pier 9', permitType: 'Film permit', issuedBy: '', expiry: '2027-01-31', status: 'approved' }, places);
+    expect(sameAsCopy({ title: 'Film permit — Pier 9', location_id: 'loc-1', expires_on: '2027-01-31' }, fields)).toBe(true);
+    expect(sameAsCopy({ title: 'Film permit — Pier 9', location_id: 'loc-1', expires_on: null }, fields)).toBe(false);
   });
 });

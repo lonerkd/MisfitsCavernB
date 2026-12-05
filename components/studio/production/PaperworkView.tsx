@@ -140,11 +140,12 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
 
       {adding && (
         <form className={s.panel} style={{ padding: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}
-          onSubmit={(e) => { e.preventDefault(); if (adding.title.trim()) void add({ kind: adding.kind, title: adding.title.trim() }); }}>
-          <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Kind</span>
+          onSubmit={(e) => { e.preventDefault(); if (adding.title.trim()) void add({ kind: only ?? adding.kind, title: adding.title.trim() }); }}>
+          {/* Narrowed to one kind (Permits), a new document is that kind: one of another kind would vanish from this view. */}
+          {!only && <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Kind</span>
             <select className={s.select} value={adding.kind} onChange={(e) => setAdding({ ...adding, kind: e.target.value as DocKind })}>
               {DOC_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
-            </select></label>
+            </select></label>}
           <label className={s.stack} style={{ gap: 4, flex: '1 1 260px' }}><span className={s.hint}>Title</span>
             <input className={s.input} autoFocus value={adding.title} maxLength={200} onChange={(e) => setAdding({ ...adding, title: e.target.value })} placeholder="Equipment insurance certificate" /></label>
           <button type="submit" className={s.btnPrimary} disabled={!adding.title.trim()}>Add</button>
