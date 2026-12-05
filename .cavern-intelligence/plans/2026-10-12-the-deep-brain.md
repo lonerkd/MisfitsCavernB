@@ -224,6 +224,9 @@ happily multiply a bad one.
    Without them I can only measure against my own model of scripts.
 2. **Memory scope (B8).** Per project (safe, shared with the crew) and per writer
    (private), or both. And whether corrections should ever cross projects.
+   **Decided by the owner 2026-12-05: both.** Corrections stay per project (shared with
+   the crew), and a writer's own corrections are kept per writer (private) and follow
+   them into their new projects.
 3. **Worker or main thread.** Decide at B5 from the measured cost; no action yet.
 4. **The name.** "The deep brain" is the working name from the old parser; if the
    suite should call it something (it will surface as "reading", "confidence",
