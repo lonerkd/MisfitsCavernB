@@ -124,4 +124,19 @@ describe('putting a deleted draft back', () => {
     await sql("update internal.deleted_draft_versions set deleted_at = now() - interval '2 days' where id = $1", [d.id]);
     expect((await sam().rpc('restore_draft_version', { p_version: d.id })).error?.code).toBe('P0002');
   });
+
+  it('a person who is gone by the time the draft is restored is cleared, as the live rows would have been', async () => {
+    const d = await draft('Round ghost');
+    await admin().from('review_comments').insert({ version_id: d.id, author_id: cast.sam.id, body: 'Old note' });
+    await sam().from('item_versions').delete().eq('id', d.id);
+    const gone = '00000000-0000-4000-8000-00000000dead';
+    await sql("update internal.deleted_draft_versions set version = jsonb_set(version, '{created_by}', to_jsonb($2::text)), comments = (select jsonb_agg(jsonb_set(c, '{author_id}', to_jsonb($2::text))) from jsonb_array_elements(comments) c) where id = $1", [d.id, gone]);
+    expect((await sam().rpc('restore_draft_version', { p_version: d.id })).error).toBeNull();
+    expect((await sam().from('item_versions').select('created_by').eq('id', d.id).single()).data.created_by).toBeNull();
+    expect((await sam().from('review_comments').select('author_id, body').eq('version_id', d.id)).data).toEqual([{ author_id: null, body: 'Old note' }]);
+  });
+
+  it('an hourly job prunes what was kept past a day', async () => {
+    expect(await sql("select jobname from cron.job where jobname = 'prune-deleted-draft-versions'")).toHaveLength(1);
+  });
 });

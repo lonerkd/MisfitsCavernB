@@ -108,8 +108,23 @@ begin
     raise exception 'That script is not in this project any more' using errcode = '23503';
   end if;
   perform set_config('mc.restoring_version', p_version::text, true);
-  insert into public.item_versions select * from jsonb_populate_record(null::public.item_versions, t.version);
-  insert into public.review_comments select * from jsonb_populate_recordset(null::public.review_comments, t.comments);
+  -- A person whose account went while the draft was kept is no longer in auth.users: the live rows would have had that reference set
+  -- to null (ON DELETE SET NULL), so do the same here instead of failing on the foreign key.
+  insert into public.item_versions
+    select (r).* from (
+      select jsonb_populate_record(null::public.item_versions,
+        t.version
+        || jsonb_build_object('created_by', case when exists (select 1 from auth.users u where u.id = nullif(t.version->>'created_by', '')::uuid) then t.version->'created_by' else 'null'::jsonb end)
+        || jsonb_build_object('confirmed_by', case when exists (select 1 from auth.users u where u.id = nullif(t.version->>'confirmed_by', '')::uuid) then t.version->'confirmed_by' else 'null'::jsonb end)
+      ) as r
+    ) x;
+  insert into public.review_comments
+    select (c).* from (
+      select jsonb_populate_record(null::public.review_comments,
+        e || jsonb_build_object('author_id', case when exists (select 1 from auth.users u where u.id = nullif(e->>'author_id', '')::uuid) then e->'author_id' else 'null'::jsonb end)
+      ) as c
+      from jsonb_array_elements(t.comments) e
+    ) y;
   perform set_config('mc.restoring_version', '', true);
   delete from internal.deleted_draft_versions where id = p_version;
   return p_version;
@@ -117,3 +132,6 @@ end;
 $function$;
 REVOKE ALL ON FUNCTION public.restore_draft_version(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.restore_draft_version(uuid) TO authenticated;
+
+-- The kept words are not left to the next delete or restore to expire: an hourly job removes what is over a day old, whatever else happens.
+SELECT cron.schedule('prune-deleted-draft-versions', '20 * * * *', $$delete from internal.deleted_draft_versions where deleted_at < now() - interval '1 day'$$);
