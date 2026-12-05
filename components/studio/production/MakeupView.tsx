@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Palette, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { CharacterLinkField, NotInSceneNote, SceneLinkField, useRecordTargets } from './RecordLinks';
 import { characterName, sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
@@ -15,7 +16,7 @@ type MakeupEntry = { id: string; scene_ids?: string[]; character_id?: string | n
 
 export function MakeupView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('makeup');
+  const { items, shown, save, remove, canWrite } = useSettingsList('makeup');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<MakeupEntry, 'id'>>({
     character: '',
@@ -38,6 +39,7 @@ export function MakeupView() {
 
       <FromTheBreakdown keys={DEPARTMENT_CATEGORIES.makeup} what="Hair and makeup" />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <CharacterLinkField characters={t.characters} id={draft.character_id} text={draft.character} onChange={(n) => setDraft({ ...draft, character: n.text, character_id: n.id })} />
@@ -63,6 +65,7 @@ export function MakeupView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (
@@ -72,9 +75,11 @@ export function MakeupView() {
               {sceneChip(m, t.sceneById) && <span className={s.chip}>Sc {sceneChip(m, t.sceneById)}</span>}
               {m.look && <span className={s.hint}>{m.look}</span>}
               {m.artist && <span className={s.hint}>{m.artist}</span>}
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(m.id)} title="Delete">
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             <NotInSceneNote record={m} t={t} />
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}

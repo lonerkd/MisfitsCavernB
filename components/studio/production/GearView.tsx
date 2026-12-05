@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Wrench, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { GearFromReports } from './GearFromReports';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
@@ -15,7 +16,7 @@ const STATUSES: GearEntry['status'][] = ['needed', 'packed', 'on-set', 'returned
 
 export function GearView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('gear');
+  const { items, shown, save, remove, canWrite } = useSettingsList('gear');
   const [draft, setDraft] = useState<Omit<GearEntry, 'id'>>({ item: '', category: 'camera', owner: '', status: 'needed' });
   const [filter, setFilter] = useState<'all' | GearEntry['status']>('all');
 
@@ -43,8 +44,9 @@ export function GearView() {
           ))}
         </div></>} />
 
-      <GearFromReports items={items} save={save} />
+      {canWrite && <GearFromReports items={items} save={save} />}
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '1 1 200px' }}>
@@ -64,6 +66,7 @@ export function GearView() {
           </button>
         </div>
       </div>
+      ) : <ReadOnlyNote />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((g) => (
@@ -75,14 +78,17 @@ export function GearView() {
               <select
                 className={s.input}
                 style={{ width: 100, fontSize: 12 }}
+                disabled={!canWrite}
                 value={g.status}
                 onChange={(e) => updateStatus(g.id, e.target.value as GearEntry['status'])}
               >
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(g.id)} title="Delete">
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
           </li>
         ))}

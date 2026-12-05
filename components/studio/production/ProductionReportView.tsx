@@ -98,7 +98,7 @@ export function ProductionReportView() {
                   <Printer size={11} aria-hidden /> Print report
                 </button>
               </div>
-              <WrapNotes key={r.wrap?.id ?? `new-${r.day}`} day={r.day} wrap={r.wrap} onSave={(fields) => saveWrap(r.day, r.sheet, r.wrap, fields)} />
+              <WrapNotes key={r.wrap?.id ?? `new-${r.day}`} day={r.day} wrap={r.wrap} canWrite={wraps.canWrite} onSave={(fields) => saveWrap(r.day, r.sheet, r.wrap, fields)} />
               {r.wrap && (r.wrap.shotsGot > 0 || r.wrap.pages) && (
                 <p className={s.hint} style={{ margin: '6px 0 0', fontSize: 12 }}>Typed at wrap: {r.wrap.shotsGot} shots{r.wrap.pages ? `, ${r.wrap.pages} pp` : ''}</p>
               )}
@@ -115,7 +115,7 @@ export function ProductionReportView() {
   );
 }
 
-function WrapNotes({ day, wrap, onSave }: { day: number; wrap: WrapNote | null; onSave: (fields: { incidents: string; notes: string }) => Promise<boolean> }) {
+function WrapNotes({ day, wrap, canWrite, onSave }: { day: number; wrap: WrapNote | null; canWrite: boolean; onSave: (fields: { incidents: string; notes: string }) => Promise<boolean> }) {
   const [open, setOpen] = useState(false);
   const [incidents, setIncidents] = useState(wrap?.incidents ?? '');
   const [notes, setNotes] = useState(wrap?.notes ?? '');
@@ -132,12 +132,12 @@ function WrapNotes({ day, wrap, onSave }: { day: number; wrap: WrapNote | null; 
             {wrap?.notes?.trim() && <div>{wrap.notes}</div>}
           </div>
         )}
-        <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => {
+        {canWrite && <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => {
           // An edit starts from the record as it is now, so a crew member's newer save (Realtime) is never written over.
           setIncidents(wrap?.incidents ?? ''); setNotes(wrap?.notes ?? ''); setOpen(true);
         }}>
           {written ? 'Edit the wrap notes' : 'Write the wrap notes'}
-        </button>
+        </button>}
       </div>
     );
   }

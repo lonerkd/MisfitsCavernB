@@ -5,6 +5,7 @@ import { FileUp } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { locationKey, studio, type ProjectDocument, type ProjectLocation } from '@/lib/studio';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
@@ -37,7 +38,7 @@ export function sameAsCopy(d: Pick<ProjectDocument, 'title' | 'location_id' | 'e
 export function OlderPermits({ locations, onAdded }: { locations: Pick<ProjectLocation, 'id' | 'name'>[]; onAdded: (row: ProjectDocument) => void }) {
   const { project } = useStudio();
   const { toast } = useToast();
-  const { items, save } = useSettingsList('permits', { find: false });
+  const { items, save, canWrite } = useSettingsList('permits', { find: false });
   const [busy, setBusy] = useState(false);
   const left = items.filter((i) => !i.copiedTo);
   if (left.length === 0) return null;
@@ -74,7 +75,7 @@ export function OlderPermits({ locations, onAdded }: { locations: Pick<ProjectLo
       <ul style={{ listStyle: 'none', margin: '0 0 10px', padding: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
         {left.map((p) => <li key={p.id}>{p.location}{p.permitType ? ` · ${p.permitType}` : ''} <span className={s.hint}>({p.status}{p.expiry ? `, ends ${p.expiry}` : ''})</span></li>)}
       </ul>
-      <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void copy()} disabled={busy}><FileUp size={11} /> {busy ? 'Copying…' : `Copy ${left.length === 1 ? 'it' : `all ${left.length}`} into Paperwork`}</button>
+      {canWrite ? <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void copy()} disabled={busy}><FileUp size={11} /> {busy ? 'Copying…' : `Copy ${left.length === 1 ? 'it' : `all ${left.length}`} into Paperwork`}</button> : <ReadOnlyNote />}
     </section>
   );
 }

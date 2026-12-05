@@ -8,6 +8,7 @@ const confirm = vi.fn();
 const upsert = vi.fn();
 const del = vi.fn();
 let store: Record<string, unknown[]> = {};
+let writable = true; // whether the person saves in these tools (my_record_kinds)
 // What the signed-in person's role lets them do on the project; the owner holds all of it.
 let held: string[] | 'all' = 'all';
 
@@ -35,6 +36,7 @@ vi.mock('@/lib/studio', () => ({
   studio: { listBudgetLines: async () => [], listVendors: async () => [] },
 }));
 vi.mock('@/lib/supabase/productionRecords', () => ({
+  myRecordKinds: async () => ({ has: () => writable }),
   listRecords: async (_p: string, kind: string) => store[kind] ?? [],
   upsertRecords: (...a: unknown[]) => upsert(...a),
   deleteRecords: (...a: unknown[]) => del(...a),
@@ -62,7 +64,7 @@ import { ExtrasView } from './ExtrasView';
 import { StillsView } from './StillsView';
 import { VfxView } from './VfxView';
 
-beforeEach(() => { store = {}; held = 'all'; upsert.mockResolvedValue(undefined); del.mockResolvedValue(undefined); confirm.mockResolvedValue(true); });
+beforeEach(() => { store = {}; writable = true; held = 'all'; upsert.mockResolvedValue(undefined); del.mockResolvedValue(undefined); confirm.mockResolvedValue(true); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const VIEWS: Array<[string, React.ComponentType]> = [
@@ -94,6 +96,19 @@ describe('the settings-backed production views', () => {
   });
 });
 
+// Owner decision 2026-12-05: crew save in their own department's tools. Someone reading another department's tool sees why,
+// and no Add form or delete button.
+describe('another department’s tool', () => {
+  it.each(VIEWS)('%s shows a reader the note instead of the Add form', async (_name, View) => {
+    writable = false;
+    store = { makeup: [{ id: 'mk-1', character: 'MAYA', scene: '', look: '', artist: '', notes: '', photo: '' }] };
+    render(<View />);
+    expect((await screen.findByRole('note')).textContent).toMatch(/department/);
+    expect(screen.queryAllByRole('button', { name: /^(add|log|schedule)/i })).toEqual([]);
+    expect(screen.queryByTitle('Delete')).toBeNull();
+  });
+});
+
 describe('adding a record', () => {
   it('saves it under the view\'s key, then clears the form', async () => {
     render(<MakeupView />);
@@ -114,7 +129,7 @@ describe('adding a record', () => {
     const field = screen.getByLabelText('Character') as HTMLInputElement;
     fireEvent.change(field, { target: { value: 'MAYA' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/only the owner and crew/), 'error'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/this tool’s department/), 'error'));
     expect(field.value).toBe('MAYA');
   });
 

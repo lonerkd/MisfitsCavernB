@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText, Plus, Trash2, Star } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { circleTake, coverage, formatDuration, selectedTakes, shotRunTime, takeSpan, type ScriptTake } from '@/lib/studio/lined-script';
@@ -50,7 +51,7 @@ function useSceneLines(scene: { id: string; script_id: string | null; heading: s
 
 export function ScriptSupView() {
   const { project, shots, media } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('scriptNotes');
+  const { items, shown, save, remove, canWrite } = useSettingsList('scriptNotes');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [lined, setLined] = useState<string>('');
@@ -87,6 +88,7 @@ export function ScriptSupView() {
     <div className={s.stack} style={{ gap: 24, maxWidth: 960 }}>
       <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scriptsup} title="Script supervisor" purpose="Takes by scene and shot, the lined script, and the takes the editor should use." accent={project.accent_color} summary={<>{takes.length} takes · {takes.filter((i) => i.circle).length} circled</>} />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids, shot_id: null })} placeholder="12" />
@@ -145,6 +147,7 @@ export function ScriptSupView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote />}
 
       <ul aria-label="Takes" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shownTakes.map((n) => {
@@ -159,12 +162,14 @@ export function ScriptSupView() {
                 {n.lens && <span className={s.hint}>{n.lens}</span>}
                 {formatDuration(n.duration_s) && <span className={s.hint}>{formatDuration(n.duration_s)}</span>}
                 {span && <span className={s.hint}>{span.from === span.to ? `line ${span.from}` : `lines ${span.from}–${span.to}`}{n.off_camera ? ' · off camera' : ''}</span>}
-                <button className={s.btn} onClick={() => toggleCircle(n.id)} aria-pressed={n.circle} title={n.circle ? 'Uncircle' : 'Circle (print this take)'} aria-label={n.circle ? `Uncircle take ${n.take}` : `Circle take ${n.take}`} style={n.circle ? { color: 'var(--warn)' } : {}}>
+                {canWrite && <button className={s.btn} onClick={() => toggleCircle(n.id)} aria-pressed={n.circle} title={n.circle ? 'Uncircle' : 'Circle (print this take)'} aria-label={n.circle ? `Uncircle take ${n.take}` : `Circle take ${n.take}`} style={n.circle ? { color: 'var(--warn)' } : {}}>
                   <Star size={12} fill={n.circle ? 'currentColor' : 'none'} />
-                </button>
+                </button>}
+                {canWrite && (
                 <button className={s.btn} onClick={() => remove(n.id)} title="Delete" aria-label={`Delete take ${n.take}`}>
                   <Trash2 size={12} />
                 </button>
+                )}
               </div>
               {n.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{n.notes}</p>}
               {(() => {

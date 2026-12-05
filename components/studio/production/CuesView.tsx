@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Music2, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import {
@@ -28,7 +29,7 @@ const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDi
  */
 export function CuesView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('cues');
+  const { items, shown, save, remove, canWrite } = useSettingsList('cues');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<Cue, 'id'>>(BLANK);
   const [filter, setFilter] = useState<'all' | 'open'>('all');
@@ -51,6 +52,7 @@ export function CuesView() {
         next={sum.denied ? { text: `${sum.denied} cue${sum.denied === 1 ? ' was' : 's were'} denied a licence: replace or cut ${sum.denied === 1 ? 'it' : 'them'} before the picture locks.` } : sum.open ? { text: `${sum.open} cue${sum.open === 1 ? ' has' : 's have'} no licence yet. Clear ${sum.open === 1 ? 'it' : 'them'} or commission replacements.` } : null}
       />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 80px' }}><span className={s.label}>Cue #</span>
@@ -71,6 +73,7 @@ export function CuesView() {
           <button className={s.btnPrimary} onClick={() => void add()} disabled={!draft.title.trim()}><Plus size={12} /> Add cue</button>
         </div>
       </div>
+      ) : <ReadOnlyNote />}
 
       {items.length > 0 && (
         <div className={s.chips} role="group" aria-label="Show">
@@ -91,19 +94,19 @@ export function CuesView() {
                 <span className={s.hint}>{c.kind} · {c.use}</span>
                 {sceneChip(c, t.sceneById) && <span className={s.chip}>Sc {sceneChip(c, t.sceneById)}</span>}
                 {secs != null && <span className={s.hint}>{c.tcIn}–{c.tcOut} · {fmtDuration(secs)}</span>}
-                <select className={s.select} style={{ marginLeft: 'auto', width: 170 }} aria-label={`Licence for ${c.title}`} value={c.status} onChange={(e) => void patch(c.id, { status: e.target.value as LicenceStatus })}>
+                <select className={s.select} style={{ marginLeft: 'auto', width: 170 }} disabled={!canWrite} aria-label={`Licence for ${c.title}`} value={c.status} onChange={(e) => void patch(c.id, { status: e.target.value as LicenceStatus })}>
                   {LICENCE_STATUSES.map((st) => <option key={st} value={st}>{LICENCE_LABEL[st]}</option>)}</select>
-                <button className={s.btn} onClick={() => remove(c.id)} aria-label={`Delete ${c.title}`}><Trash2 size={12} /></button>
+                {canWrite && <button className={s.btn} onClick={() => remove(c.id)} aria-label={`Delete ${c.title}`}><Trash2 size={12} /></button>}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
-                <Field label="Composer" value={c.composer} onSave={(v) => patch(c.id, { composer: v })} />
-                <Field label="Publisher" value={c.publisher} onSave={(v) => patch(c.id, { publisher: v })} />
-                <Field label="PRO" value={c.pro} onSave={(v) => patch(c.id, { pro: v })} placeholder="ASCAP, BMI, PRS" />
-                <Field label="Master owner" value={c.masterOwner} onSave={(v) => patch(c.id, { masterOwner: v })} placeholder="Label or artist" />
-                <Field label="Fee" value={c.fee == null ? '' : String(c.fee)} onSave={(v) => { const n = Number(v.replace(/[^0-9.]/g, '')); return patch(c.id, { fee: v.trim() && Number.isFinite(n) ? n : null }); }} placeholder="2500" />
-                <Field label="Territory" value={c.territory} onSave={(v) => patch(c.id, { territory: v })} placeholder="Worldwide" />
-                <Field label="Term" value={c.term} onSave={(v) => patch(c.id, { term: v })} placeholder="In perpetuity" />
-                <Field label="Contact" value={c.contact} onSave={(v) => patch(c.id, { contact: v })} />
+                <Field label="Composer" value={c.composer} canWrite={canWrite} onSave={(v) => patch(c.id, { composer: v })} />
+                <Field label="Publisher" value={c.publisher} canWrite={canWrite} onSave={(v) => patch(c.id, { publisher: v })} />
+                <Field label="PRO" value={c.pro} canWrite={canWrite} onSave={(v) => patch(c.id, { pro: v })} placeholder="ASCAP, BMI, PRS" />
+                <Field label="Master owner" value={c.masterOwner} canWrite={canWrite} onSave={(v) => patch(c.id, { masterOwner: v })} placeholder="Label or artist" />
+                <Field label="Fee" value={c.fee == null ? '' : String(c.fee)} canWrite={canWrite} onSave={(v) => { const n = Number(v.replace(/[^0-9.]/g, '')); return patch(c.id, { fee: v.trim() && Number.isFinite(n) ? n : null }); }} placeholder="2500" />
+                <Field label="Territory" value={c.territory} canWrite={canWrite} onSave={(v) => patch(c.id, { territory: v })} placeholder="Worldwide" />
+                <Field label="Term" value={c.term} canWrite={canWrite} onSave={(v) => patch(c.id, { term: v })} placeholder="In perpetuity" />
+                <Field label="Contact" value={c.contact} canWrite={canWrite} onSave={(v) => patch(c.id, { contact: v })} />
               </div>
               {problems.length > 0 && (
                 <p className={s.hint} style={{ margin: 0, color: 'var(--warn)', display: 'flex', gap: 6, alignItems: 'flex-start' }}>
@@ -121,10 +124,10 @@ export function CuesView() {
 }
 
 /** A text box that saves when the person leaves it, and only if it changed. */
-function Field({ label, value, onSave, placeholder }: { label: string; value: string; onSave: (v: string) => unknown; placeholder?: string }) {
+function Field({ label, value, onSave, placeholder, canWrite }: { label: string; value: string; onSave: (v: string) => unknown; placeholder?: string; canWrite: boolean }) {
   return (
     <label className={s.field}><span className={s.label}>{label}</span>
-      <input className={s.input} defaultValue={value} key={value} placeholder={placeholder} maxLength={200}
+      <input className={s.input} defaultValue={value} key={value} placeholder={placeholder} maxLength={200} disabled={!canWrite}
         onBlur={(e) => { const v = e.target.value.trim(); if (v !== value) void onSave(v); }} /></label>
   );
 }

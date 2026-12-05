@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Send, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
@@ -18,7 +19,7 @@ const EMPTY: Omit<Entry, 'id'> = { scene: '', item: '', version: '', recipient: 
 /** What goes to the editor and when: dailies, audio, notes, the cut. Whether it has been sent and whether it arrived. */
 export function EditorialView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('editorial');
+  const { items, shown, save, remove, canWrite } = useSettingsList('editorial');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<Entry, 'id'>>(EMPTY);
 
@@ -33,6 +34,7 @@ export function EditorialView() {
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<Send size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.editorial} title="Editorial handoff" purpose="What goes to editorial and whether it has been delivered." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'received').length} received</>} />
       <EditorPackagePanel />
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
@@ -59,6 +61,7 @@ export function EditorialView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (
@@ -69,10 +72,10 @@ export function EditorialView() {
               {m.version && <span className={s.chip}>{m.version}</span>}
               {m.recipient && <span className={s.hint}>to {m.recipient}</span>}
               {m.due && <span className={s.hint}>due {m.due}</span>}
-              <select className={s.input} style={{ width: 110, fontSize: 12 }} aria-label={`Status of ${m.item}`} value={m.status} onChange={(e) => void setStatus(m.id, e.target.value as Entry['status'])}>
+              <select className={s.input} style={{ width: 110, fontSize: 12 }} disabled={!canWrite} aria-label={`Status of ${m.item}`} value={m.status} onChange={(e) => void setStatus(m.id, e.target.value as Entry['status'])}>
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
-              <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>
+              {canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
           </li>

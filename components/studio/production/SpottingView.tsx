@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { AudioWaveform, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { SPOT_KINDS, SPOT_STATUSES, spotSummary, type Spot } from '@/lib/studio/spotting';
@@ -17,7 +18,7 @@ const BLANK: Omit<Spot, 'id'> = { scene: '', tc: '', kind: 'effect', note: '', s
 /** The sound spotting list: what the sound department must create, find or fix, scene by scene, and how far along each item is. */
 export function SpottingView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('spotting');
+  const { items, shown, save, remove, canWrite } = useSettingsList('spotting');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<Spot, 'id'>>(BLANK);
   const [filter, setFilter] = useState<'all' | Spot['status']>('all');
@@ -39,6 +40,7 @@ export function SpottingView() {
         summary={<>{sum.total} items · {sum.done} done{sum.scenes ? ` · ${sum.scenes} scenes` : ''}{sum.byKind.length ? ` · ${sum.byKind.map(([k, n]) => `${n} ${k}`).join(', ')}` : ''}</>}
         progress={sum.total ? { value: sum.done, of: sum.total, label: 'approved' } : null} />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
@@ -54,6 +56,7 @@ export function SpottingView() {
           <button className={s.btnPrimary} onClick={() => void add()} disabled={!draft.note.trim()}><Plus size={12} /> Add</button>
         </div>
       </div>
+      ) : <ReadOnlyNote />}
 
       {items.length > 0 && (
         <div className={s.chips} role="group" aria-label="Status">
@@ -72,9 +75,9 @@ export function SpottingView() {
               <span className={s.chip}>{i.kind}</span>
               <span style={{ flex: '1 1 220px' }}>{i.note}</span>
               {i.source && <span className={s.hint}>{i.source}</span>}
-              <select className={s.select} style={{ width: 120 }} aria-label={`Status of ${i.note}`} value={i.status} onChange={(e) => void patch(i.id, { status: e.target.value as Spot['status'] })}>
+              <select className={s.select} style={{ width: 120 }} disabled={!canWrite} aria-label={`Status of ${i.note}`} value={i.status} onChange={(e) => void patch(i.id, { status: e.target.value as Spot['status'] })}>
                 {SPOT_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}</select>
-              <button className={s.btn} onClick={() => remove(i.id)} aria-label={`Delete ${i.note}`}><Trash2 size={12} /></button>
+              {canWrite && <button className={s.btn} onClick={() => remove(i.id)} aria-label={`Delete ${i.note}`}><Trash2 size={12} /></button>}
             </div>
           </li>
         ))}

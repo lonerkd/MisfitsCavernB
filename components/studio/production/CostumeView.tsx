@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Shirt, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { CharacterLinkField, NotInSceneNote, SceneLinkField, useRecordTargets } from './RecordLinks';
 import { characterName, sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
@@ -17,7 +18,7 @@ const STATUSES: CostumeEntry['status'][] = ['fitting', 'ready', 'on-set', 'clean
 
 export function CostumeView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('costumes');
+  const { items, shown, save, remove, canWrite } = useSettingsList('costumes');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<CostumeEntry, 'id'>>({
     character: '',
@@ -51,6 +52,7 @@ export function CostumeView() {
 
       <FromTheBreakdown keys={DEPARTMENT_CATEGORIES.costume} what="Wardrobe" />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <CharacterLinkField characters={t.characters} id={draft.character_id} text={draft.character} onChange={(n) => setDraft({ ...draft, character: n.text, character_id: n.id })} />
@@ -64,6 +66,7 @@ export function CostumeView() {
           </button>
         </div>
       </div>
+      ) : <ReadOnlyNote />}
 
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -76,14 +79,17 @@ export function CostumeView() {
               <select
                 className={s.input}
                 style={{ width: 100, fontSize: 12 }}
+                disabled={!canWrite}
                 value={c.status}
                 onChange={(e) => updateStatus(c.id, e.target.value as CostumeEntry['status'])}
               >
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(c.id)} title="Delete">
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             <NotInSceneNote record={c} t={t} />
           </li>

@@ -9,6 +9,7 @@ vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => vi.fn() }));
 vi.mock('./BreakdownByScene', () => ({ DEPARTMENT_CATEGORIES: { props: [], costume: [], makeup: [] }, FromTheBreakdown: () => null }));
 vi.mock('@/lib/supabase/productionRecords', () => ({
+  myRecordKinds: async () => ({ has: () => true }),
   listRecords: async () => [],
   upsertRecords: (...a: unknown[]) => upsert(...a),
   deleteRecords: async () => undefined,

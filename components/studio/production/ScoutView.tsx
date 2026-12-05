@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { ScoutsFromLocations, type ScoutEntry } from './ScoutsFromLocations';
@@ -13,7 +14,7 @@ const STATUSES: ScoutEntry['status'][] = ['scouted', 'approved', 'rejected'];
 
 export function ScoutView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('scouts');
+  const { items, shown, save, remove, canWrite } = useSettingsList('scouts');
   const [draft, setDraft] = useState<Omit<ScoutEntry, 'id'>>({
     locationName: '',
     date: new Date().toISOString().slice(0, 10),
@@ -46,8 +47,9 @@ export function ScoutView() {
           ))}
         </div></>} />
 
-      <ScoutsFromLocations items={items} save={save} />
+      {canWrite && <ScoutsFromLocations items={items} save={save} />}
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '1 1 160px' }}>
@@ -75,6 +77,7 @@ export function ScoutView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((sc) => (
@@ -86,14 +89,17 @@ export function ScoutView() {
               <select
                 className={s.input}
                 style={{ width: 100, fontSize: 12 }}
+                disabled={!canWrite}
                 value={sc.status}
                 onChange={(e) => updateStatus(sc.id, e.target.value as ScoutEntry['status'])}
               >
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(sc.id)} title="Delete">
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             {sc.photos && <p className={s.hint} style={{ marginTop: 4, fontSize: 11 }}>{sc.photos}</p>}
             {sc.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{sc.notes}</p>}

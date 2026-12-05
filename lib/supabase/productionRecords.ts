@@ -53,3 +53,18 @@ export async function listRecordLinks(projectId: string): Promise<RecordLinkRow[
   if (error) throw error;
   return (data ?? []).map((r) => ({ id: r.id, kind: r.kind, scene_ids: r.scene_ids ?? [] }));
 }
+
+// The kinds the signed-in person may write on a project (owner decision 2026-12-05: crew save in their own department's
+// tools; the database decides, `my_record_kinds`). Every view of a project asks, so one answer is shared for a few seconds.
+const KINDS_TTL_MS = 5000;
+const kindsCache = new Map<string, { at: number; read: Promise<Set<RecordKind>> }>();
+export function myRecordKinds(projectId: string): Promise<Set<RecordKind>> {
+  const hit = kindsCache.get(projectId);
+  if (hit && Date.now() - hit.at < KINDS_TTL_MS) return hit.read;
+  const read = Promise.resolve(supabase.rpc('my_record_kinds', { pid: projectId })).then(({ data, error }) => {
+    if (error) { kindsCache.delete(projectId); throw error; }
+    return new Set((data ?? []) as RecordKind[]);
+  });
+  kindsCache.set(projectId, { at: Date.now(), read });
+  return read;
+}

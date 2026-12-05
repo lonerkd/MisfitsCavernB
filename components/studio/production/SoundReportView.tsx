@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Mic, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
@@ -14,7 +15,7 @@ type SoundEntry = { id: string; scene_ids?: string[]; character_id?: string | nu
 
 export function SoundReportView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('soundReports');
+  const { items, shown, save, remove, canWrite } = useSettingsList('soundReports');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<SoundEntry, 'id'>>({
     scene: '',
@@ -35,6 +36,7 @@ export function SoundReportView() {
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<Mic size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.sound} title="Sound report" purpose="Sound reports: rolls, takes and notes for post." accent={project.accent_color} summary={<>{items.length} takes logged</>} />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
@@ -63,6 +65,7 @@ export function SoundReportView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((s2) => (
@@ -73,9 +76,11 @@ export function SoundReportView() {
               {s2.mic && <span className={s.hint}>{s2.mic}</span>}
               {s2.wildTrack && <span className={s.hint}>Wild: {s2.wildTrack}</span>}
               {s2.roomTone && <span className={s.hint}>RT: {s2.roomTone}</span>}
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(s2.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             {s2.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{s2.notes}</p>}
           </li>
