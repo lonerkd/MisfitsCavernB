@@ -58,7 +58,6 @@ const DirectorNotebookView = dynamic(() => import('../production/DirectorNoteboo
 const RevisionsView = dynamic(() => import('../production/RevisionsView').then((m) => m.RevisionsView), { loading: viewLoading });
 const ScoutView = dynamic(() => import('../production/ScoutView').then((m) => m.ScoutView), { loading: viewLoading });
 const RehearsalView = dynamic(() => import('../production/RehearsalView').then((m) => m.RehearsalView), { loading: viewLoading });
-const WrapView = dynamic(() => import('../production/WrapView').then((m) => m.WrapView), { loading: viewLoading });
 const GearView = dynamic(() => import('../production/GearView').then((m) => m.GearView), { loading: viewLoading });
 const CommsView = dynamic(() => import('../production/CommsView').then((m) => m.CommsView), { loading: viewLoading });
 const CastBreakdownView = dynamic(() => import('../production/CastBreakdownView').then((m) => m.CastBreakdownView), { loading: viewLoading });
@@ -142,6 +141,8 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
     return t && !t.unlocked && !peeked.has(v) ? t : null;
   };
   const lock = lockOf(view);
+  // Wrap reports are written in the daily Production reports now (owner, 2026-12-05): an old link or the chip opens those.
+  useEffect(() => { if (view === 'wrap') onView('reports'); }, [view, onView]);
   const [crew, setCrew] = useState<CrewRow[]>([]);
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
@@ -211,11 +212,10 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
       {!lock && view === 'revisions' && <RevisionsView />}
       {!lock && view === 'scout' && <ScoutView />}
       {!lock && view === 'rehearsal' && <RehearsalView />}
-      {!lock && view === 'wrap' && <WrapView />}
       {!lock && view === 'gear' && <GearView />}
       {!lock && view === 'dood' && <DoodView />}
       {!lock && view === 'comms' && <CommsView />}
-      {!lock && view === 'cast' && <CastBreakdownView />}
+      {!lock && view === 'cast' && <CastBreakdownView crew={crew} />}
       {!lock && view === 'transport' && <TransportView />}
       {!lock && view === 'reports' && <ProductionReportView />}
       {!lock && view === 'schedule' && <ScheduleView crew={crew.map((c) => ({ ...c, username: c.profiles?.username ?? undefined }))} />}
@@ -279,6 +279,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
                         {v.icon} {v.label}
                         {isPostView(v.id) && <span style={{ opacity: 0.7 }}> · in Post</span>}
                         {isStoryView(v.id) && <span style={{ opacity: 0.7 }}> · in Story &amp; World</span>}
+                        {v.id === 'wrap' && <span style={{ opacity: 0.7 }}> · in Production reports</span>}
                         {lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}
                       </button>
                     ))}

@@ -101,6 +101,55 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     await expect(dialog).toBeHidden();
   });
 
+  test('Sam reviews the locked revision into the draft: takes one change, leaves the rest, and Ctrl+Z takes it back', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const owner = await stack.createUser({ label: 'cmpreview' });
+    const project = await stack.createProject(owner, { title: `Compare review ${stack.tag}`, status: 'pre-production' });
+    // The draft moved on from the revision in two places: a line of dialogue, and a scene added at the end.
+    const draft = `${V1.replace('Good morning.', 'Good evening.')}\nINT. ATTIC - NIGHT\n\nDust drifts through a shaft of light.\n`;
+    const script = (await stack.insert('scripts', { title: 'Kitchen', content: draft, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+    await stack.admin.from('script_revisions').insert({ script_id: script, color_index: 1, label: 'Blue Revision', snapshot: V1, created_by: owner.id });
+
+    await signInAs(page, owner);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto(`/editor?script=${script}`);
+    const editor = page.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(editor).toHaveValue(draft, { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare script versions' });
+    await dialog.getByRole('button', { name: 'Review into draft…' }).click();
+
+    const review = page.getByRole('dialog', { name: 'Review “Blue Revision” into the draft' });
+    await expect(review).toBeVisible();
+    await expect(review.getByRole('button', { name: 'Take changes' })).toBeDisabled();
+    await expect(review.getByRole('checkbox')).toHaveCount(2);
+    // The attic scene the draft added: the revision has nothing there, so taking that change cuts it.
+    await review.getByRole('listitem').filter({ hasText: 'Dust drifts' }).getByRole('checkbox').check();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/compare-review-1400.png` });
+    // On a phone the review is a sheet, each change stacked, nothing wider than the screen.
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/compare-review-390.png` });
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await review.getByRole('button', { name: 'Take 1 change' }).click();
+    await expect(review).toBeHidden();
+    await expect(page.getByText(/Took 1 change from “Blue Revision” into the draft/)).toBeVisible();
+    await expect(editor).not.toHaveValue(/ATTIC/);
+    await expect(editor).toHaveValue(/Good evening\./); // the change left out stays as the draft has it
+    const taken = await editor.inputValue();
+    // Compare follows the draft: the attic is no longer an added scene.
+    await expect(dialog.getByRole('button', { name: /INT\. ATTIC - NIGHT/ })).toHaveCount(0);
+
+    // Saved like any edit, and one undo step takes it back.
+    await expect.poll(async () => (await stack.admin.from('scripts').select('content').eq('id', script).single()).data?.content, { timeout: 30_000 }).toBe(taken);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await editor.focus();
+    await page.keyboard.press('Control+z');
+    await expect(editor).toHaveValue(draft);
+  });
+
   test('a crew member who can only read the script can compare too, and an outsider cannot read the revisions', async ({ page, stack }) => {
     test.setTimeout(150_000);
     const owner = await stack.createUser({ label: 'cmpown' });

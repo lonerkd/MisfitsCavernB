@@ -3,8 +3,9 @@
 // Compare two versions of the script — any locked revision against another, or against the draft in hand — scene by
 // scene (wishlist 4.12). The logic is `lib/scriptos/compare.ts`; this is the reading of it: the numbers, a filter, the
 // scenes side by side (stacked, A over B, on a phone), unchanged scenes and lines folded away, next / previous change,
-// and the change report through the print kit. Read-only: it changes nothing, so a person who can only read the script
-// can open it; the versions are the ones the editor already loaded for this script.
+// and the change report through the print kit. Comparing changes nothing, so a person who can only read the script can
+// open it; the versions are the ones the editor already loaded for this script. When one side is the draft and the editor
+// passes `onTake`, review mode (`ReviewChanges`) takes the other side's changes into the draft one at a time.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -17,6 +18,7 @@ import {
   type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type WordPart,
 } from '@/lib/scriptos/compare';
 import { compareDoc } from '@/lib/studio/compare-print';
+import { ReviewChanges } from './ReviewChanges';
 import type { Revision } from '@/lib/scriptos/revisions';
 
 const DRAFT = 'draft';
@@ -206,7 +208,7 @@ function Stats({ c }: { c: Comparison }) {
 }
 
 export function CompareVersions({
-  isOpen, onClose, revisions, draft, loading = false, readOthers, projectTitle = 'Project', scriptTitle = 'Script', accent = null, logo = null,
+  isOpen, onClose, revisions, draft, loading = false, readOthers, onTake, projectTitle = 'Project', scriptTitle = 'Script', accent = null, logo = null,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -216,6 +218,8 @@ export function CompareVersions({
   loading?: boolean;
   /** Reads the other scripts (of the same project) that can be put on either side, as they are now. */
   readOthers?: () => Promise<OtherScript[]>;
+  /** Put reviewed words on screen as one edit; without it there is no review mode. */
+  onTake?: (text: string) => void;
   projectTitle?: string;
   scriptTitle?: string;
   accent?: string | null;
@@ -257,6 +261,7 @@ export function CompareVersions({
   const [gaps, setGaps] = useState<Set<string>>(new Set());
   const [unchangedOpen, setUnchangedOpen] = useState<Set<string>>(new Set());
   const [announce, setAnnounce] = useState('');
+  const [reviewing, setReviewing] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -314,6 +319,10 @@ export function CompareVersions({
 
   if (!isOpen) return null;
 
+  // Review mode needs the draft on one side and something else on the other, and a difference to take.
+  const reviewFrom = fromId === DRAFT ? toId : toId === DRAFT ? fromId : null;
+  const canReview = !!onTake && !!reviewFrom && reviewFrom !== DRAFT && !!comparison && !comparison.identical;
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.stopPropagation(); onClose(); return; }
     const t = e.target as HTMLElement;
@@ -346,6 +355,7 @@ export function CompareVersions({
   const message = (text: string, role?: 'status') => <div role={role} style={{ padding: 28, textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>{text}</div>;
 
   return (
+    <>
     <div
       onClick={onClose}
       style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 0 : 24 }}
@@ -391,6 +401,11 @@ export function CompareVersions({
                   {refs.length ? (at >= 0 ? `${at + 1} of ${refs.length}` : `${refs.length} change${refs.length === 1 ? '' : 's'}`) : unpicked ? '' : 'No changes'}
                 </span>
                 {!stacked && <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}><kbd>N</kbd> next · <kbd>P</kbd> previous</span>}
+                {canReview && (
+                  <button onClick={() => setReviewing(true)} style={{ ...BTN, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 600 }}>
+                    Review into draft…
+                  </button>
+                )}
                 {comparison && (
                   <PrintButton label="the change report" build={() => compareDoc({
                     project: projectTitle, script: scriptTitle, accent, logo, fromLabel: nameOf(fromId), toLabel: nameOf(toId), comparison, filter,
@@ -444,5 +459,12 @@ export function CompareVersions({
           )}
       </motion.div>
     </div>
+    {reviewing && canReview && reviewFrom && onTake && (
+      <ReviewChanges
+        draft={draft} otherTitle={nameOf(reviewFrom)} otherText={textOf(reviewFrom)}
+        onApply={onTake} onClose={() => { setReviewing(false); dialogRef.current?.focus(); }} toast={toast}
+      />
+    )}
+    </>
   );
 }

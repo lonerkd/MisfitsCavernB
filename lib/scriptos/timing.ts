@@ -8,6 +8,8 @@
 // A table read measures the truth: scenes that have been read use their read
 // time, and the rest are scaled by how the read ones compared to estimate.
 
+import { sceneNumbers, withoutNumber } from './scene-numbers';
+
 export interface TimedLine { type: string; text: string }
 
 export const LINES_PER_PAGE = 55;
@@ -80,6 +82,8 @@ export function eighthsOf(lines: TimedLine[]): number {
 
 export interface SceneTiming {
   index: number;
+  /** The scene's number: 1, 2, 3, or its locked number (12A) (`scene-numbers.ts`). */
+  number: string;
   heading: string;
   /** Index of the scene's heading in the script's lines. */
   start: number;
@@ -115,6 +119,7 @@ export function timeScript(lines: TimedLine[], reads: Array<number | null | unde
   const starts: number[] = [];
   lines.forEach((l, i) => { if (l.type === 'slug') starts.push(i); });
   const preambleLines = printedLines(lines.slice(0, starts[0] ?? lines.length));
+  const numbers = sceneNumbers(lines);
 
   const scenes: SceneTiming[] = starts.map((start, index) => {
     const end = starts[index + 1] ?? lines.length;
@@ -124,7 +129,7 @@ export function timeScript(lines: TimedLine[], reads: Array<number | null | unde
     const estimate = (printed / LINES_PER_PAGE) * secondsPerPage;
     const read = reads[index];
     return {
-      index, start, heading: lines[start].text.trim(), lines: printed,
+      index, number: numbers.get(start) ?? String(index + 1), start, heading: withoutNumber(lines[start].text.trim()), lines: printed,
       eighths: Math.max(1, Math.round((printed / LINES_PER_PAGE) * 8)),
       estimate, read: typeof read === 'number' && read > 0 ? read : null, runtime: estimate,
       dialogueShare: printed ? dialogue / printed : 0,

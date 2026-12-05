@@ -56,7 +56,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
         <div role="img" aria-label={`Scene lengths: ${timing.scenes.length} scenes, longest ${formatRuntime(max)}`}
           style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 56, padding: 4, borderRadius: 8, background: 'rgba(var(--fg-rgb), 0.03)', marginBottom: 14 }}>
           {timing.scenes.map((s) => (
-            <div key={s.index} title={`${s.index + 1}. ${s.heading} · ${formatRuntime(s.runtime)}${s.read ? ' (read)' : ''}`}
+            <div key={s.index} title={`${s.number}. ${s.heading} · ${formatRuntime(s.runtime)}${s.read ? ' (read)' : ''}`}
               style={{
                 flex: `${Math.max(0.6, s.runtime)} 1 0`, minWidth: 3, borderRadius: 4,
                 height: `${Math.max(12, (s.runtime / max) * 100)}%`,
@@ -88,7 +88,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
                   <td style={{ ...cell, textAlign: 'left', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     <button type="button" onClick={() => onJump(s.index)}
                       style={{ background: 'none', border: 'none', padding: '4px 0', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', textAlign: 'left', minHeight: 24 }}>
-                      {s.index + 1}. {s.heading}
+                      {s.number}. {s.heading}
                     </button>
                   </td>
                   <td style={cell}>{formatEighths(s.eighths)}</td>

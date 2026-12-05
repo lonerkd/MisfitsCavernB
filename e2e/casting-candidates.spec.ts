@@ -14,7 +14,7 @@ test.describe('Casting candidates (local Supabase)', () => {
     await stack.insert('scripts', { title: 'Pier', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
-    await page.goto(`/studio?project=${project.id}&tab=production&view=crew`);
+    await page.goto(`/studio?project=${project.id}&tab=production&view=cast`);
     await page.getByRole('button', { name: /^MAYA/ }).click({ timeout: 60_000 });
 
     await page.getByLabel('Candidate name').fill('Ana Reyes');
@@ -64,7 +64,7 @@ test.describe('Casting candidates (local Supabase)', () => {
     const project = await stack.createProject(sam, { title: `Private ${stack.tag}`, status: 'pre-production' });
     await stack.insert('casting_candidates', { project_id: project.id, character_name: 'MAYA', name: 'Secret Candidate', created_by: sam.id });
     await signInAs(page, riley);
-    await page.goto(`/studio?project=${project.id}&tab=production&view=crew`);
+    await page.goto(`/studio?project=${project.id}&tab=production&view=cast`);
     await page.waitForTimeout(4000);
     await expect(page.getByText('Secret Candidate')).toHaveCount(0);
   });

@@ -191,3 +191,31 @@ describe('accents (composed and decomposed)', () => {
     expect(suggestForScene({ ...base, actionText, elements, dismissed: new Set([nameKey(decomposed)]) })).toEqual([]);
   });
 });
+
+describe('suggestForScene: elements named in plain words', () => {
+  const STUNT_CATS = [...CATS, cat('c-stunts', 'stunts', 2)];
+  const base = { characters: ['BEN'], dismissed: new Set<string>(), taggedElementIds: new Set<string>(), elements: [] };
+
+  it('offers them as noticed, in their category, with the word when it is not the name', () => {
+    const s = suggestForScene({ ...base, categories: STUNT_CATS, actionText: 'Ben punches the guard and grabs his revolver.' });
+    expect(s).toEqual(expect.arrayContaining([
+      { name: 'Fight', categoryId: 'c-stunts', reason: 'noticed', word: 'punches' },
+      { name: 'Revolver', categoryId: 'c-props', reason: 'noticed' },
+    ]));
+  });
+
+  it('skips a category the project does not have, rather than calling a stunt a prop', () => {
+    const s = suggestForScene({ ...base, categories: CATS, actionText: 'Ben punches the guard.' });
+    expect(s.find((x) => x.name === 'Fight')).toBeUndefined();
+  });
+
+  it('does not repeat what is already in the project, flagged in capitals, or dismissed', () => {
+    const s = suggestForScene({ ...base, categories: STUNT_CATS, actionText: 'Ben lifts the REVOLVER. A revolver. A lantern.', elements: [el('e1', 'Lantern', 'c-props')], dismissed: new Set(['fight']) });
+    expect(s.filter((x) => x.name === 'Revolver')).toEqual([{ name: 'Revolver', categoryId: 'c-props', reason: 'detected' }]);
+    expect(s.filter((x) => x.name === 'Lantern').map((x) => x.reason)).toEqual(['mentioned']);
+  });
+
+  it('is held back when the scene is read with low confidence', () => {
+    expect(suggestForScene({ ...base, categories: STUNT_CATS, actionText: 'Ben punches the guard.', confidence: 40 })).toEqual([]);
+  });
+});

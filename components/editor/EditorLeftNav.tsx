@@ -94,7 +94,7 @@ export function EditorLeftNav({
                   ))}
                 </div>
 
-                <input ref={fileInputRef} type="file" accept=".fountain,.txt,.fdx,.pdf" onChange={handleImportFile} style={{ display: 'none' }} />
+                <input ref={fileInputRef} type="file" accept=".fountain,.txt,.fdx,.pdf,.highland" onChange={handleImportFile} style={{ display: 'none' }} />
 
                 <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginTop: 14, marginBottom: 7 }}>Templates</div>
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>

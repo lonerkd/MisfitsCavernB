@@ -7077,6 +7077,7 @@ export type Database = {
         Args: { p_accept: boolean; p_project: string };
         Returns: undefined;
       };
+      restore_draft_version: { Args: { p_version: string }; Returns: string };
       search_lounge: {
         Args: { p_channel?: string; p_limit?: number; p_query: string };
         Returns: {

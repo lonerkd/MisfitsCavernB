@@ -19,6 +19,8 @@ vi.mock('@/lib/roles/capabilities', () => ({
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', settings: null }, shots: { rows: [] }, media: { rows: [] }, scenes: { rows: [] }, sceneLines: new Map() }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => confirm }));
+// The department's breakdown section reads the live breakdown; these tests are about the record lists.
+vi.mock('./BreakdownByScene', () => ({ DEPARTMENT_CATEGORIES: { props: [], costume: [], makeup: [] }, FromTheBreakdown: () => null }));
 // The views read the project's scenes and characters through Realtime-backed hooks; no test here opens a real socket.
 vi.mock('@/lib/studio', () => ({
   useSignedUrls: () => ({}),
@@ -59,7 +61,6 @@ import { SpottingView } from './SpottingView';
 import { ExtrasView } from './ExtrasView';
 import { StillsView } from './StillsView';
 import { VfxView } from './VfxView';
-import { WrapView } from './WrapView';
 
 beforeEach(() => { store = {}; held = 'all'; upsert.mockResolvedValue(undefined); del.mockResolvedValue(undefined); confirm.mockResolvedValue(true); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -68,7 +69,7 @@ const VIEWS: Array<[string, React.ComponentType]> = [
   ['Camera reports', CameraReportView], ['Comms', CommsView], ['Costumes', CostumeView], ["Director's notebook", DirectorNotebookView],
   ['Gear', GearView], ['Makeup', MakeupView], ['Media offload', MediaOffloadView], ['Stills log', StillsView], ['Extras', ExtrasView], ['Editorial handoff', EditorialView], ['Insurance claims', ClaimsView], ['Music cues', CuesView], ['Sound spotting', SpottingView], ['Purchase orders', PoView],
   ['Rehearsals', RehearsalView], ['Risk register', RiskRegisterView], ['Scouting', ScoutView], ['Script supervisor', ScriptSupView],
-  ['Sound reports', SoundReportView], ['VFX', VfxView], ['Wrap', WrapView],
+  ['Sound reports', SoundReportView], ['VFX', VfxView],
 ];
 
 describe('the settings-backed production views', () => {

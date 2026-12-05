@@ -28,8 +28,8 @@ export interface ProjectSuggestion {
   weight: number;
 }
 
-const REASON_WEIGHT: Record<Suggestion['reason'], number> = { mentioned: 1, remembered: 1, detected: 0.5 };
-const REASON_RANK: Record<Suggestion['reason'], number> = { mentioned: 2, remembered: 2, detected: 1 };
+const REASON_WEIGHT: Record<Suggestion['reason'], number> = { mentioned: 1, remembered: 1, detected: 0.5, noticed: 0.5 };
+const REASON_RANK: Record<Suggestion['reason'], number> = { mentioned: 2, remembered: 2, detected: 1, noticed: 1 };
 
 export interface DispersalScene {
   id: string;

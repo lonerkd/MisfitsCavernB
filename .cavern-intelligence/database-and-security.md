@@ -198,6 +198,7 @@ Callable by **signed-in users**:
 | `toggle_message_reaction(message, emoji)` | caller can view the channel message or is a DM participant; emoji validated |
 | `lounge_unread()`, `mark_lounge_read(channel, partner)` | channels filtered by `internal.can_view_channel`; DMs the caller is in |
 | `ack_call_sheet(sheet)`, `issue_call_sheet(sheet, note)` | `internal.can_access_project`; issuing also `can_shape_project` |
+| `restore_draft_version(version)` | signed in; `internal.can_shape_project` of the deleted draft's project (the same rule as deleting a draft; raises `42501` otherwise); puts back the row `internal.item_versions_keep_draft` kept when the draft was deleted by hand (same id, number and snapshot, plus its team comments; kept in `internal.deleted_draft_versions`, no policy and no grant, pruned after a day, and nothing kept when a project or script is deleted whole); `P0002` when nothing is kept, `23505` when a newer version has taken the number; `20261205000200` |
 | `project_availability(project, from, to)` | `internal.can_shape_project`; dates only, never notes |
 | `project_context(project)` | `internal.can_access_project`, else null |
 | `respond_to_crew_invite(project, response)` | the caller must have a `pending` row on that project (enforces `user_id = auth.uid()` and `status = 'pending'` before updating); `response` is `confirmed` or `declined`; the owner is notified and an audit log entry is written; any other caller gets "no pending invitation found" (`20261114161316`) |

@@ -7,6 +7,8 @@ const confirm = vi.fn();
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => confirm }));
 const api = vi.hoisted(() => ({ listAnnotations: vi.fn(), addAnnotation: vi.fn(), deleteAnnotation: vi.fn() }));
+const rows = vi.hoisted(() => ({ undoableDelete: vi.fn(async (o: { remove: () => Promise<unknown> }) => { await o.remove(); }) }));
+vi.mock('@/lib/os/undo-rows', () => rows);
 vi.mock('@/lib/supabase/annotations', async (orig) => ({ ...(await orig<typeof import('@/lib/supabase/annotations')>()), ...api }));
 
 import { useScriptAnnotations } from './useScriptAnnotations';
@@ -69,6 +71,10 @@ describe('useScriptAnnotations', () => {
     await act(async () => { await result.current.removeAnnotation('n1'); });
     expect(api.deleteAnnotation).toHaveBeenCalledWith('n1');
     expect(result.current.annotations).toEqual([]);
+    // Undo reads the note and its film-graph links first, so it can put both back.
+    const call = rows.undoableDelete.mock.calls[0][0] as unknown as { label: string; sources: Array<{ table: string; column: string; value: string }> };
+    expect(call.label).toBe('Removed a margin note');
+    expect(call.sources.map((s) => `${s.table}.${s.column}=${s.value}`)).toEqual(['script_annotations.id=n1', 'links.from_entity=n1', 'links.to_entity=n1']);
   });
 
   it('says what a removed routed note leaves behind, and brings the note back if removal fails', async () => {
@@ -79,6 +85,7 @@ describe('useScriptAnnotations', () => {
     api.deleteAnnotation.mockRejectedValue({ message: 'nope' });
     await act(async () => { await result.current.removeAnnotation('n1'); });
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('it created stays'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Ctrl/⌘ Z brings it back'));
     expect(toast).toHaveBeenCalledWith('nope', 'error');
     await waitFor(() => expect(result.current.annotations).toHaveLength(1));
   });

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Pencil, Plus, Users, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { studio, useCharacterMedia, useSignedUrls, mediaSrc, characterMediaKey, type Media } from '@/lib/studio';
 import { useStudio } from './StudioContext';
 import { useRecordFind } from './toolFind';
@@ -66,10 +67,14 @@ export function CharacterBible() {
     }
   };
 
-  const unlink = async (characterId: string, mediaId: string) => {
+  const unlink = async (characterId: string, mediaId: string, title?: string) => {
+    const origin = undoOrigin();
+    const was = looks.rows.find((l) => characterMediaKey(l) === characterMediaKey({ character_id: characterId, media_id: mediaId }));
     try {
       await studio.unlinkCharacterMedia(characterId, mediaId);
       looks.removeLocal(characterMediaKey({ character_id: characterId, media_id: mediaId }));
+      // A look is only a link to a library item: Undo links it again (the library item itself was never touched).
+      pushUndo(`Took a look off ${title || 'a character'}`, async () => { await studio.linkCharacterMedia(project.id, userId, characterId, mediaId, was?.position); await looks.reload(); }, origin);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }
@@ -118,7 +123,7 @@ export function CharacterBible() {
                     <button type="button" className={s.refOpen} onClick={() => setOpenId(m.id)} aria-label={`Open ${m.title || 'look'}`}>
                       <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
                     </button>
-                    <button type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id)} aria-label={`Unlink ${m.title || 'look'}`}><X size={10} /></button>
+                    <button type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id, c.name)} aria-label={`Unlink ${m.title || 'look'}`}><X size={10} /></button>
                   </div>
                 ))}
                 <button type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</button>

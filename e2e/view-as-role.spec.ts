@@ -70,7 +70,7 @@ test.describe('View as a role (local Supabase)', () => {
     await expect(page.getByText('The budget is held by the people who run the money')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(`Camera ${TAG}`)).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'Your tools' }).getByRole('button', { name: 'Money' })).toHaveCount(0);
-    await expect(page.getByRole('group', { name: 'Your tools' }).getByRole('button', { name: 'Cast & crew' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Your tools' }).getByRole('button', { name: 'Crew' })).toBeVisible();
 
     // A gaffer: sees the budget to read (their own spend), runs none of it; their suite is gear, schedule, safety, shots.
     await page.goto(`/projects/${projectId}`);

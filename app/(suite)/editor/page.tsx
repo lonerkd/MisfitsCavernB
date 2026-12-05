@@ -110,6 +110,9 @@ import { CharacterBibleModal } from '@/components/editor/CharacterBibleModal';
 import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
+import { useMultiCursor } from '@/components/editor/useMultiCursor';
+import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
+import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
 import {
   PRINT_COLORS, TEMPLATES, PLACEHOLDER, TRANSITIONS, ELEMENT_STATUS,
@@ -170,6 +173,7 @@ export default function EditorPage() {
       else setContent(next);
     },
   );
+  const multi = useMultiCursor({ textareaRef, content, setContent });
   useLayoutEffect(() => {
     const caret = caretAfterRemote.current;
     const ta = textareaRef.current;
@@ -475,6 +479,7 @@ export default function EditorPage() {
   };
 
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!showAutocomplete && multi.onKeyDown(e)) return;
     if (e.key === 'Tab' && tabLeavesScript.current) { tabLeavesScript.current = false; return; }
     tabLeavesScript.current = e.key === 'Escape' && !showAutocomplete;
     if (showAutocomplete && autocompleteItems.length > 0) {
@@ -625,7 +630,8 @@ export default function EditorPage() {
     if (elementId !== undefined) setOpenElementId(elementId);
   }, [isMobile, setSheet, setRightPanel, setShowRightSidebar, setOpenElementId]);
 
-  const scenesList = useMemo(() => lines.filter(l => l.type === 'slug'), [lines]);
+  // The headings, shown without a locked number's #12# (the number is drawn where numbers go); same ids as `lines`.
+  const scenesList = useMemo(() => lines.filter(l => l.type === 'slug').map((l) => (ownNumber(l.text) === null ? l : { ...l, text: withoutNumber(l.text) })), [lines]);
 
   const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
 
@@ -967,7 +973,7 @@ export default function EditorPage() {
   const scriptProjectId = currentScript?.project_id ?? null;
   const toolOpen = (id: ToolId) => !scriptProjectId || !!(editorProgress.progress && toolState(editorProgress.progress, id)?.unlocked);
   const tools = { revisions: toolOpen('revisions'), breakdown: toolOpen('breakdown') };
-  const editorCtx: EditorCtx = { tools, cutNotes, gutter, cue, bd, openBreakdown, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode };
+  const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue, bd, openBreakdown, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode };
 
   const leftNavEl = (
     <EditorLeftNav
@@ -1043,6 +1049,7 @@ export default function EditorPage() {
             />
           </>
         }
+        sceneNumberPanel={<SceneNumberLock content={content} lines={lines} toast={toast} apply={(text) => { stopUndoCapturing(); setContent(text); }} />}
         breakdownPanel={
           <BreakdownPanel
             bd={bd}
@@ -1234,6 +1241,7 @@ export default function EditorPage() {
           revisions={revisions}
           draft={content}
           readOthers={() => readCompareScripts(currentScript?.project_id ?? undefined, currentScript?.id)}
+          onTake={applyWholeText}
           loading={!!currentScript && revisionsFor !== currentScript.id}
           projectTitle={activeProject?.title ?? 'Project'}
           scriptTitle={currentScript?.title ?? 'Script'}

@@ -157,7 +157,7 @@ describe('the island’s brain controls, wired through the shared assembly', () 
     const controls = await reported(onControls);
     const cast = controls.find((c) => c.id === 'need:scenes:cast');
     expect(cast).toBeDefined();
-    expect(cast!.place).toEqual({ kind: 'studio', tab: 'production', view: 'crew' });
+    expect(cast!.place).toEqual({ kind: 'studio', tab: 'production', view: 'cast' });
     expect(cast!.label).toContain('MARA');
   });
 
