@@ -442,12 +442,11 @@ and a screen-reader announcement, and the change report through the print kit
 `components/editor/CompareVersions.tsx`; report: `lib/studio/compare-print.ts`;
 spec: `e2e/compare-versions.spec.ts`.
 **Branches and a three-way merge built 2026-12-05** (`20261205000100`, `lib/scriptos/merge.ts`, `components/editor/ScriptBranches.tsx`, spec `e2e/script-branches.spec.ts`): branch a script from the editor's Script panel, merge a branch in or bring the source's changes into a branch; each change the other side made is offered (take or leave), and a clash (both rewrote the same lines) is picked: mine, theirs or both. **Left (each S):** a bare Ctrl/⌘ Z after a merge restores the text but not `branch_base` (the panel's Undo merge does both; tie the reset to the matching undo step); the merge view at phone width not looked at; a clash finer than whole lines (word-level inside a clashing line); a branch list in Studio's script lists.
+**Review mode built 2026-12-05** (`components/editor/ReviewChanges.tsx`, spec in `e2e/compare-versions.spec.ts`): with the draft on one side, *Review into draft…* takes the other version's changes one at a time (nothing ticked to start; one undo step). **Left (S):** a scene moved between the two versions shows as several line changes labelled by where they start in the draft, which reads poorly; review with neither side the draft (into a branch) is not offered.
 **Built 2026-11-30:** another script of the project can be either side (every script of the project you can read, read when Compare opens and again when picked, with unsynced local edits), and each scene shows the page it starts on and how that moved (screen and report). **To add**: compare against a file not yet imported; a version
 history of its own (autosaved versions: `script_versions` exists and nothing
 writes it: it was dropped, unused, so a history needs a decision and a migration, M);
-accept/reject per change
-in a review mode (the diff modal has one against a revision; Compare does not,
-M; the branch merge view in `ScriptBranches.tsx` is the pattern to reuse); a line-level move (a paragraph moved inside a scene reads as a
+a line-level move (a paragraph moved inside a scene reads as a
 cut and an add, S).
 
 ### 4.13 Offline and installable

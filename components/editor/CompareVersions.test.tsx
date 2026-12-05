@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CompareVersions } from './CompareVersions';
 import type { Revision } from '@/lib/scriptos/revisions';
@@ -21,6 +21,25 @@ function open(revisions: Revision[], draft: string, extra: Partial<React.Compone
 }
 
 describe('Compare versions', () => {
+  it('reviews a revision into the draft: a change is taken only once it is ticked', () => {
+    const onTake = vi.fn();
+    open([rev('r1', 'First draft', '2026-10-01T10:00:00Z', V1)], V2, { onTake });
+    fireEvent.click(screen.getByRole('button', { name: 'Review into draft…' }));
+    const review = screen.getByRole('dialog', { name: 'Review “First draft” into the draft' });
+    fireEvent.click(within(review).getByRole('checkbox', { name: 'Take change 1, in INT. KITCHEN - DAY' }));
+    fireEvent.click(within(review).getByRole('button', { name: 'Take 1 change' }));
+    expect(onTake).toHaveBeenCalledWith(V2.replace('Hi there, again.', 'Hi there.'));
+  });
+
+  it('offers no review without a way to edit, or with the draft on neither side', () => {
+    open([rev('r1', 'First draft', '2026-10-01T10:00:00Z', V1)], V2);
+    expect(screen.queryByRole('button', { name: 'Review into draft…' })).toBeNull();
+    cleanup();
+    open([rev('r1', 'First', '2026-10-01T10:00:00Z', V1), rev('r2', 'Second', '2026-10-02T10:00:00Z', V2)], V2, { onTake: () => {} });
+    fireEvent.change(screen.getByLabelText('Version B'), { target: { value: 'r1' } });
+    expect(screen.queryByRole('button', { name: 'Review into draft…' })).toBeNull();
+  });
+
   it('opens on the newest revision against the draft, with the numbers and only the scenes that changed', () => {
     open([rev('r1', 'First draft', '2026-10-01T10:00:00Z', V1)], V2);
     expect(screen.getByRole('dialog', { name: 'Compare script versions' })).toBeTruthy();
