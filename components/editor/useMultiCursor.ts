@@ -1,0 +1,155 @@
+'use client';
+
+// Several carets in the script at once (wishlist 4.7). The text box has one caret of its own; this hook holds the
+// others and, while there is more than one, takes the keys that edit or move them (`lib/scriptos/multicursor.ts`).
+//
+//   Ctrl/⌘ D               select the word, then each next copy of it
+//   Ctrl/⌘ Alt ↑ / ↓       a caret on the line above / below
+//   Alt + click            a caret where you click
+//   Alt + Shift + click    a block from the caret to the click (the same columns on each line)
+//   Escape, or a click     back to one caret
+//
+// The box's own caret stays on the last range, so the screen reader and the browser follow it; the rest are drawn by
+// `MultiCaretLayer`. A change that did not come from here (a co-writer's words, an undo) drops the extra carets: their
+// offsets would point at the wrong letters.
+
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
+import type React from 'react';
+import { addCaretVertical, applyKey, blockSelect, insertAt, normalize, selectNext, type Range } from '@/lib/scriptos/multicursor';
+
+interface Opts {
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  content: string;
+  setContent: (text: string) => void;
+}
+
+export interface MultiCursor {
+  /** Every range, the box's own last; empty while there is one caret. */
+  ranges: Range[];
+  active: boolean;
+  /** True when the key was taken. */
+  onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => boolean;
+  onMouseDown: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
+  onMouseUp: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
+  onCopy: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
+  onCut: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
+  onPaste: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
+  clear: () => void;
+}
+
+const own = (ta: HTMLTextAreaElement): Range =>
+  ta.selectionDirection === 'backward' ? { anchor: ta.selectionEnd, head: ta.selectionStart } : { anchor: ta.selectionStart, head: ta.selectionEnd };
+
+export function useMultiCursor({ textareaRef, content, setContent }: Opts): MultiCursor {
+  const [state, setState] = useState<{ ranges: Range[]; text: string }>({ ranges: [], text: '' });
+  // Only valid for the text they were made on.
+  const ranges = useMemo(() => (state.ranges.length > 1 && state.text === content ? state.ranges : []), [state, content]);
+  const active = ranges.length > 1;
+  const pending = useRef<{ kind: 'add' | 'block'; before: Range[] } | null>(null);
+
+  /** Show these ranges: the box's caret on the last one (put there after React writes the new text). */
+  const show = useCallback((text: string, next: Range[]) => {
+    const all = normalize(text, next);
+    setState({ ranges: all.length > 1 ? all : [], text });
+    const last = all[all.length - 1];
+    const ta = textareaRef.current;
+    if (!ta || !last) return;
+    requestAnimationFrame(() => {
+      const t = textareaRef.current;
+      if (!t) return;
+      const dir = last.head < last.anchor ? 'backward' : 'forward';
+      t.setSelectionRange(Math.min(last.anchor, last.head), Math.max(last.anchor, last.head), dir);
+    });
+  }, [textareaRef]);
+
+  const clear = useCallback(() => setState({ ranges: [], text: '' }), []);
+  const current = useCallback((ta: HTMLTextAreaElement) => (active ? ranges : [own(ta)]), [active, ranges]);
+
+  const edit = useCallback((text: string, next: Range[]) => {
+    if (text !== content) setContent(text);
+    show(text, next);
+  }, [content, setContent, show]);
+
+  const onKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    const ta = e.currentTarget;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      show(content, selectNext(content, current(ta)));
+      return true;
+    }
+    if (mod && e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      show(content, addCaretVertical(content, current(ta), e.key === 'ArrowDown' ? 'down' : 'up'));
+      return true;
+    }
+    if (!active) return false;
+    if (e.key === 'Escape') { e.preventDefault(); clear(); return true; }
+    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return true;
+    const out = applyKey(content, ranges, e);
+    if (!out) {
+      // A chord this does not handle (undo, find, save…): back to one caret, and the key does its usual thing.
+      clear();
+      return false;
+    }
+    e.preventDefault();
+    edit(out.text, out.ranges);
+    return true;
+  }, [active, clear, content, current, edit, ranges, show]);
+
+  const onMouseDown = useCallback((e: React.MouseEvent<HTMLTextAreaElement>) => {
+    if (e.altKey) pending.current = { kind: e.shiftKey ? 'block' : 'add', before: current(e.currentTarget) };
+    else { pending.current = null; if (active) clear(); }
+  }, [active, clear, current]);
+
+  const onMouseUp = useCallback((e: React.MouseEvent<HTMLTextAreaElement>) => {
+    const p = pending.current;
+    pending.current = null;
+    if (!p) return;
+    const at = e.currentTarget.selectionEnd;
+    if (p.kind === 'add') show(content, [...p.before, { anchor: at, head: at }]);
+    else {
+      const from = p.before[p.before.length - 1]?.head ?? at;
+      show(content, blockSelect(content, from, at));
+    }
+  }, [content, show]);
+
+  const selected = () => ranges.map((r) => content.slice(Math.min(r.anchor, r.head), Math.max(r.anchor, r.head))).join('\n');
+  const onCopy = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!active) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', selected());
+  };
+  const onCut = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!active) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', selected());
+    const out = insertAt(content, ranges, '');
+    edit(out.text, out.ranges);
+  };
+  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!active) return;
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+    // As many lines as carets: one line each (a block copied and pasted back in); otherwise the whole text at each.
+    const lines = pasted.split('\n');
+    if (lines.length === ranges.length) {
+      let text = content;
+      let rs = normalize(content, ranges);
+      for (let i = rs.length - 1; i >= 0; i--) {
+        const r = rs[i];
+        const a = Math.min(r.anchor, r.head);
+        const b = Math.max(r.anchor, r.head);
+        text = text.slice(0, a) + lines[i] + text.slice(b);
+        const shift = lines[i].length - (b - a);
+        rs = rs.map((x, j) => (j > i ? { anchor: x.anchor + shift, head: x.head + shift } : j === i ? { anchor: a + lines[i].length, head: a + lines[i].length } : x));
+      }
+      edit(text, rs);
+      return;
+    }
+    const out = insertAt(content, ranges, pasted);
+    edit(out.text, out.ranges);
+  };
+
+  return { ranges, active, onKeyDown, onMouseDown, onMouseUp, onCopy, onCut, onPaste, clear };
+}

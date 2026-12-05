@@ -3,9 +3,12 @@ import type { LineCutNote } from '@/lib/studio';
 import type { PlacedNote } from '@/lib/studio/cutlines';
 import type { GutterItem } from '@/lib/film/gutter';
 import type { CueCard } from '@/lib/film/cue';
+import type { MultiCursor } from './useMultiCursor';
 import type { EditorBreakdown } from './breakdown/useEditorBreakdown';
 
 export interface EditorCtx {
+  /** Several carets at once (wishlist 4.7). */
+  multi: MultiCursor;
   /** Tools this project has reached (a personal script has them all): revisions, breakdown. */
   tools: { revisions: boolean; breakdown: boolean };
   /** Cut notes pinned to lines (Studio › Post), by line index. */

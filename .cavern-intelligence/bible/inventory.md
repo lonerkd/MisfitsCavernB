@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**55 pages · 9 API routes · 124 tables · 86 database functions · 171 e2e specs**
+**55 pages · 9 API routes · 124 tables · 86 database functions · 172 e2e specs**
 
 ## Routes
 
@@ -40,7 +40,7 @@
 | `/community` | signed in | `app/(suite)/community/page.tsx` (13) | 1 files · components: — · lib: — | admin-actions, auth-journey, community-page, community-personas, community-phone, crew-invitations, director-day, editor-offline-merge, global-chords, home-music, home-routing, install, island-compact-dock, island-projects-keys, island, layout, looks-day, mobile, script-formats, shortcut-search, today-owner |
 | `/crew/[id]` | signed in | `app/(suite)/crew/[id]/page.tsx` (370) | 62 files · components: brand, ui · lib: auth, credits, formats, hooks, moderation, notifications, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, credits, portfolio-page, suspend-user |
 | `/crew` | signed in | `app/(suite)/crew/page.tsx` (294) | 60 files · components: brand, crafts, ui · lib: auth, crafts, formats, hooks, island, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, auth-journey, keyboard-audit, layout, mobile, page-errors, route-smoke, your-data |
-| `/editor` | signed in | `app/(suite)/editor/page.tsx` (1346) | 273 files · components: ad, audio, brand, breakdown, characters, editor, notes, phone, story, studio, ui · lib: ad, audio, auth, breakdown, brief, characters, errors, film, formats, guides, hooks, integrations, island, notes, notifications, os, pocket, print, push, scriptos, split, spotify, storage, story, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, beat-to-script, breakdown, character-insights, character-rename, compare-versions, cut-notes, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-keyboard-reorder, editor-offline-merge, editor-project-script, editor-safety-net, editor-script-picker, editor-undo, emphasis, fdx-export, format-publish, global-chords, island-activity, keyboard-audit, layout, margin-note-card, mobile, notes, onboarding, page-errors, phases, phone-editor, phone-sheet, previous-draft, production-from-script, production-tools-open, reading-corrections, route-smoke, script-knowledge, script-share, sound-phone, split, story-interview, studio-journey, suite-priors, table-read, writing-loop |
+| `/editor` | signed in | `app/(suite)/editor/page.tsx` (1349) | 276 files · components: ad, audio, brand, breakdown, characters, editor, notes, phone, story, studio, ui · lib: ad, audio, auth, breakdown, brief, characters, errors, film, formats, guides, hooks, integrations, island, notes, notifications, os, pocket, print, push, scriptos, split, spotify, storage, story, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, beat-to-script, breakdown, character-insights, character-rename, compare-versions, cut-notes, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-keyboard-reorder, editor-multicursor, editor-offline-merge, editor-project-script, editor-safety-net, editor-script-picker, editor-undo, emphasis, fdx-export, format-publish, global-chords, island-activity, keyboard-audit, layout, margin-note-card, mobile, notes, onboarding, page-errors, phases, phone-editor, phone-sheet, previous-draft, production-from-script, production-tools-open, reading-corrections, route-smoke, script-knowledge, script-share, sound-phone, split, story-interview, studio-journey, suite-priors, table-read, writing-loop |
 | `/hub/[id]` | signed in | `app/(suite)/hub/[id]/page.tsx` (68) | 53 files · components: brand, hub, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
 | `/hub/help/[id]` | signed in | `app/(suite)/hub/help/[id]/page.tsx` (44) | 47 files · components: brand, hub, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
 | `/hub/help` | signed in | `app/(suite)/hub/help/page.tsx` (86) | 46 files · components: brand, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
@@ -706,6 +706,7 @@
 | `editor-find-cast.spec.ts` | `/editor`, `/studio` |
 | `editor-gutter.spec.ts` | `/editor`, `/studio` |
 | `editor-keyboard-reorder.spec.ts` | `/editor`, `/studio` |
+| `editor-multicursor.spec.ts` | `/editor` |
 | `editor-offline-merge.spec.ts` | `/community`, `/editor`, `/studio` |
 | `editor-package.spec.ts` | `/studio` |
 | `editor-project-script.spec.ts` | `/editor`, `/rest/v1/scripts`, `/studio` |

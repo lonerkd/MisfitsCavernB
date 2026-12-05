@@ -373,7 +373,14 @@ the places the editor jumped from (see `stepScene` / `resolveGoTo` /
 compare** (wishlist 4.12) is in too — see 4.12.
 **Built 2026-11-30:** command history and repeat: the search (Ctrl/⌘ K) opened with nothing typed leads with the last five
 commands run on this device, so Enter repeats the last one (look in a browser).
-**To add**: multi-cursor and block selection; macros; snippet expansion
+**Built 2026-12-05:** several carets at once (`lib/scriptos/multicursor.ts`, `useMultiCursor`, drawn by
+`MultiCaretLayer`): **Ctrl/⌘ D** selects the word, then each next copy (case-sensitive, wraps); **Ctrl/⌘ Alt ↑ ↓**
+adds a caret on the line above / below; **Alt + click** adds a caret; **Alt + Shift + click** a block (the same columns
+on each line); **Escape** or a plain click goes back to one. Typing, Backspace, Delete, arrows (with Shift), Home/End,
+copy, cut and paste (one line per caret when the counts match) act on every caret. Spec `e2e/editor-multicursor.spec.ts`.
+Not built: a co-writer's edit drops the extra carets rather than moving them; Tab and autocomplete act on the box's own
+caret only; the phone has no way in (no Alt, no Ctrl).
+**To add**: macros; snippet expansion
 (stash → a typed trigger, needs a `script_stash.trigger` column);
 context-aware commands; percentages of a script (page / scene / character
 filters in compare).

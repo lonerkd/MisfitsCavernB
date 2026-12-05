@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { addCaretVertical, applyKey, blockSelect, deleteBackward, insertAt, move, normalize, selectNext, wordAt, type Range } from './multicursor';
+
+const c = (at: number): Range => ({ anchor: at, head: at });
+const s = (a: number, b: number): Range => ({ anchor: a, head: b });
+
+describe('multi-caret editing', () => {
+  it('types at every caret, each caret after its own text', () => {
+    const r = insertAt('ab\ncd', [c(1), c(4)], 'X');
+    expect(r.text).toBe('aXb\ncXd');
+    expect(r.ranges).toEqual([c(2), c(6)]);
+  });
+
+  it('replaces every selection', () => {
+    const r = insertAt('MAYA waits. MAYA runs.', [s(0, 4), s(12, 16)], 'MIA');
+    expect(r.text).toBe('MIA waits. MIA runs.');
+    expect(r.ranges).toEqual([c(3), c(14)]);
+  });
+
+  it('deletes backward at every caret, and never past the start', () => {
+    const r = deleteBackward('ab\ncd', [c(0), c(2), c(5)]);
+    expect(r.text).toBe('a\nc');
+    expect(r.ranges).toEqual([c(0), c(1), c(3)]);
+  });
+
+  it('merges carets that meet', () => {
+    expect(normalize('abc', [c(1), c(1), c(2)])).toEqual([c(1), c(2)]);
+    expect(normalize('abcdef', [s(0, 3), s(2, 5)])).toEqual([s(0, 5)]);
+    expect(deleteBackward('abc', [c(1), c(2)]).ranges).toEqual([c(0)]);
+  });
+
+  it('moves every caret, up and down keeping the column, and extends with Shift', () => {
+    const t = 'abcd\nab\nabcd';
+    expect(move(t, [c(3)], 'down')).toEqual([c(7)]); // line 2 is shorter: the end of it
+    expect(move(t, [c(6)], 'up')).toEqual([c(1)]);
+    expect(move(t, [c(1), c(6)], 'end')).toEqual([c(4), c(7)]);
+    expect(move(t, [c(1)], 'right', true)).toEqual([s(1, 2)]);
+    expect(move(t, [s(1, 3)], 'left')).toEqual([c(1)]);
+  });
+
+  it('adds a caret on the line below and above at the same column', () => {
+    const t = 'INT. A\nEXT. B\nX';
+    expect(addCaretVertical(t, [c(2)], 'down')).toEqual([c(2), c(9)]);
+    expect(addCaretVertical(t, [c(2), c(9)], 'down')).toEqual([c(2), c(9), c(15)]); // clamped to the short line
+    expect(addCaretVertical(t, [c(2)], 'up')).toEqual([c(2)]);
+  });
+
+  it('selects the word, then each next copy, wrapping and case-sensitive', () => {
+    const t = 'MAYA\nHi.\nMaya waits.\nMAYA\nBye.';
+    const first = selectNext(t, [c(1)]);
+    expect(first).toEqual([s(0, 4)]);
+    const second = selectNext(t, first);
+    expect(second).toEqual([s(0, 4), s(21, 25)]);
+    expect(selectNext(t, second)).toEqual(second); // no third MAYA; Maya is not one
+    expect(selectNext('a b a', [s(4, 5)])).toEqual([s(0, 1), s(4, 5)]); // wraps
+    expect(wordAt('one  two', 4)).toBeNull();
+  });
+
+  it('selects a block of the same columns across lines', () => {
+    const t = 'abcdef\nab\nabcdef';
+    expect(blockSelect(t, 1, 14)).toEqual([s(1, 4), s(8, 9), s(11, 14)]);
+    const typed = insertAt(t, blockSelect(t, 1, 14), '');
+    expect(typed.text).toBe('aef\na\naef');
+  });
+
+  it('turns keys into edits and leaves the rest alone', () => {
+    expect(applyKey('ab', [c(0), c(2)], { key: '-' })?.text).toBe('-ab-');
+    expect(applyKey('ab', [c(0), c(2)], { key: 'Enter' })?.text).toBe('\nab\n');
+    expect(applyKey('ab', [c(0)], { key: 'z', ctrlKey: true })).toBeNull();
+    expect(applyKey('ab', [c(0)], { key: 'Tab' })).toBeNull();
+  });
+});
