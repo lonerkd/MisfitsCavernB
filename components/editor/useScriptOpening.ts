@@ -57,9 +57,16 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     try {
       // The screenplay the person last chose here wins over "newest", which an autosave elsewhere can change.
       const chosen = rememberedScriptId(project.id);
-      // Only a screenplay the server lists for this project now: a cached copy of one the person has lost access to is not reopened.
-      const allowed = chosen ? (await listScriptChoices(project.id)).some((c) => c.id === chosen) : false;
-      id = allowed && chosen ? chosen : await latestScriptId(project.id);
+      // Online: only a screenplay the server lists for this project now (a cached copy of one the person has lost access to
+      // is not reopened). Offline: the copies this person keeps on this device, newest first (a project kept offline).
+      const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+      const choices = chosen || offline ? await listScriptChoices(project.id) : [];
+      const allowed = chosen ? choices.some((c) => c.id === chosen) : false;
+      if (allowed && chosen) id = chosen;
+      else if (offline) {
+        id = choices[0]?.id ?? null;
+        if (!id) { toastRef.current('This project has no script on this device. Keep it offline from the project page while connected.', 'error'); return false; }
+      } else id = await latestScriptId(project.id);
     }
     catch (e) {
       console.error('Could not look up the project’s script:', e);

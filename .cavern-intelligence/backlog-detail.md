@@ -459,7 +459,8 @@ countdown with backoff (15 s → 5 min), "Sync now" (`SyncStatusChip`); On set
 works offline; Capture's outbox; a service worker; an installable web app
 (iPhone polish is 3.13).
 **Built since**: the island shows the app-wide offline and sync state (`lib/island/syncActivity.ts`, `condition.ts`).
-**To add**: sync status per document in lists, downloading a whole project for offline, an offline queue
+**Keep a project offline built 2026-12-05** (`lib/offline/keep.ts`, `components/projects/KeepOffline.tsx`, the service worker's `mc-keep-pages`; spec `e2e/keep-offline.spec.ts`): the project page's Keep offline copies the scripts, the shoot day and the pages that open them. **Left:** Studio views other than On set still read the network (their lists come up empty offline: give `useLiveRows` a per-project copy, M); the kept pages go stale after a deploy until refreshed (refresh them on the next online visit, S); a way to remove a kept copy (S); offline, the chunk healer (`lib/errors/chunkReload.ts`) reloads on a chunk-load failure and loses an edit typed in the second before it was autosaved: skip the reload while `navigator.onLine` is false, or flush the editor's save first (S).
+On set's offline snapshot (`lib/studio/onset-offline.ts`) is keyed by project, not account: on a shared device another signed-in account can read it offline (key it per account in its reader and writer, S). **To add**: sync status per document in lists, an offline queue
 for actions beyond scripts, bandwidth-aware sync, a line-by-line conflict
 view.
 

@@ -15,6 +15,13 @@ export interface StoredScript {
   user_id?: string;
   project_id?: string;
   syncPending?: boolean;
+  /** Who copied it to this device with Keep offline: the copies a person sees offline are their own. */
+  /**
+   * The accounts on this device that read this copy with their own access (opened it online, or kept its project
+   * offline). Offline, a copy opens only for its writer or one of these: a shared device holds other people's copies.
+   * An older copy holds one id as a string.
+   */
+  kept_by?: string[] | string;
 }
 
 // ── Offline deletes (tombstones) ─────────────────────────────────────────────
@@ -266,7 +273,7 @@ export async function getAllScripts(projectId?: string): Promise<StoredScript[]>
     for (const k of allKeys) {
       if (typeof k === 'string' && k.startsWith('script_')) {
         const script = await get<StoredScript>(k);
-        if (script && !deleted.has(script.id) && script.user_id === user.id && (!projectId || script.project_id === projectId)) {
+        if (script && !deleted.has(script.id) && mayOpenLocal(script, user.id) && (!projectId || script.project_id === projectId)) {
           localScripts.push(script);
         }
       }
@@ -318,12 +325,28 @@ export async function getAllScripts(projectId?: string): Promise<StoredScript[]>
   return scripts.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 }
 
+/** Whether this account may open this device's copy: its writer, or an account that read it with its own access. */
+export function mayOpenLocal(s: Pick<StoredScript, 'user_id' | 'kept_by'>, userId: string): boolean {
+  if (s.user_id === userId) return true;
+  return Array.isArray(s.kept_by) ? s.kept_by.includes(userId) : s.kept_by === userId;
+}
+
+/** The keepers list with this account in it. */
+function withKeeper(kept: StoredScript['kept_by'], userId: string | undefined): string[] | undefined {
+  const list = Array.isArray(kept) ? kept : kept ? [kept] : [];
+  if (!userId) return list.length ? list : undefined;
+  return list.includes(userId) ? list : [...list, userId];
+}
+
 export async function getScript(id: string): Promise<StoredScript | null> {
 
   const local = await get<StoredScript>(`script_${id}`);
 
   if (!navigator.onLine) {
-    return local || null;
+    // Only a copy this account may open: on a shared device a ?script= link must not open another account's copy.
+    if (!local) return null;
+    const user = await awaitOSUser();
+    return user && mayOpenLocal(local, user.id) ? local : null;
   }
 
   const { data, error } = await supabase
@@ -345,8 +368,11 @@ export async function getScript(id: string): Promise<StoredScript | null> {
     updatedAt: data.updated_at ?? '',
     user_id: data.created_by ?? undefined,
     project_id: data.project_id ?? undefined,
-    syncPending: false
+    syncPending: false,
   };
+  // This account read it with its own access: it may open this copy offline later.
+  const keepers = withKeeper(local?.kept_by, (await awaitOSUser())?.id);
+  if (keepers) remote.kept_by = keepers;
 
   if (!local || !local.syncPending) {
     await set(`script_${id}`, remote);
@@ -498,14 +524,70 @@ export interface ScriptChoice { id: string; title: string; updatedAt: string; fo
 export async function listScriptChoices(projectId?: string): Promise<ScriptChoice[]> {
   const user = await awaitOSUser();
   if (!user) return [];
+  const deleted = new Set(await getDeletedIds());
+  // Without a connection the list is the copies on this device (a project kept offline holds all of its scripts).
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return localScriptChoices(projectId, user.id, deleted);
   let q = supabase.from('scripts').select('id,title,updated_at,format,project_id').order('updated_at', { ascending: false }).limit(200);
   q = projectId ? q.eq('project_id', projectId) : q.eq('created_by', user.id);
   const { data, error } = await q;
+  // Online and refused or failed: nothing (a copy on the device is not proof the person may still open it).
   if (error || !data) return [];
-  const deleted = new Set(await getDeletedIds());
   return data.filter((s) => !deleted.has(s.id)).map((s) => ({
     id: s.id, title: s.title, updatedAt: s.updated_at ?? '', format: s.format ?? undefined, project_id: s.project_id ?? undefined,
   }));
+}
+
+/** The screenplays this device holds a copy of, in a project (or the person's loose ones), newest first. */
+async function localScriptChoices(projectId: string | undefined, userId: string, deleted: Set<string>): Promise<ScriptChoice[]> {
+  const out: ScriptChoice[] = [];
+  for (const k of await keys()) {
+    if (typeof k !== 'string' || !k.startsWith('script_')) continue;
+    const s = await get<StoredScript>(k);
+    if (!s?.id || deleted.has(s.id)) continue;
+    // Only this person's: one they wrote, or one they kept offline (a shared device holds other people's copies too).
+    const mine = mayOpenLocal(s, userId);
+    const here = projectId ? s.project_id === projectId : !s.project_id;
+    if (mine && here) out.push({ id: s.id, title: s.title, updatedAt: s.updatedAt ?? '', format: s.format, project_id: s.project_id });
+  }
+  return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/**
+ * Copy every script of a project to this device, so the editor opens and writes them without a connection (the offline
+ * queue sends the edits later). A copy holding edits not yet sent is never overwritten. Returns the ids kept.
+ */
+export async function keepProjectScripts(projectId: string): Promise<string[]> {
+  const user = await awaitOSUser();
+  if (!user) throw new Error('Sign in to keep a project offline');
+  const PAGE = 500;
+  const rows: Array<{ id: string; title: string; content: string | null; format: string | null; created_at: string | null; updated_at: string | null; created_by: string | null; project_id: string | null }> = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase.from('scripts')
+      .select('id, title, content, format, created_at, updated_at, created_by, project_id').eq('project_id', projectId)
+      .order('id').range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
+  const deleted = new Set(await getDeletedIds());
+  const ids: string[] = [];
+  for (const d of rows) {
+    if (deleted.has(d.id)) continue;
+    const local = await get<StoredScript>(`script_${d.id}`);
+    // Another account that keeps it on this device stays a keeper: one marker per account, not the last one only.
+    if (local?.syncPending) {
+      const keepers = withKeeper(local.kept_by, user.id);
+      if (keepers !== local.kept_by) await set(`script_${d.id}`, { ...local, kept_by: keepers });
+    } else {
+      await set(`script_${d.id}`, {
+        id: d.id, title: d.title, content: d.content ?? '', format: d.format ?? undefined, createdAt: d.created_at ?? '',
+        updatedAt: d.updated_at ?? '', user_id: d.created_by ?? undefined, project_id: d.project_id ?? undefined, syncPending: false,
+        kept_by: withKeeper(local?.kept_by, user.id),
+      } satisfies StoredScript);
+    }
+    ids.push(d.id);
+  }
+  return ids;
 }
 
 function scriptPointerKey(): string {
