@@ -78,7 +78,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
         <EmptyState
           icon={<Users size={26} />}
           title="No characters yet"
-          subtitle={scriptId ? 'Characters appear here once the script has dialogue. Roles added on the Casting Board below can be cast now.' : 'Characters appear here once the script has dialogue.'}
+          subtitle="Characters appear here and on the Casting Board once the script has dialogue. Audition days can be planned now."
         />
         <CastingBoard crew={crew} />
       </div>
