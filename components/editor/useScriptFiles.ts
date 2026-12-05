@@ -1,6 +1,6 @@
 'use client';
 
-// Getting a script in and out of the editor: import (Fountain, FDX, PDF, text)
+// Getting a script in and out of the editor: import (Fountain, FDX, Highland, PDF, text)
 // and export (text, Fountain, FDX, PDF, RTF, a web page). Extracted from the editor page so the
 // page only wires them to its state.
 
@@ -23,7 +23,7 @@ export function useScriptImport({ setScripts, setCurrentScript, setContent, toas
     if (!file) return;
     e.target.value = '';
 
-    const title = file.name.replace(/\.(fountain|txt|fdx|pdf)$/i, '');
+    const title = file.name.replace(/\.(fountain|txt|fdx|pdf|highland)$/i, '');
 
     const finish = async (text: string) => {
       const imported = await importScriptFromText(text, title);
@@ -47,6 +47,18 @@ export function useScriptImport({ setScripts, setCurrentScript, setContent, toas
         .catch((err) => {
           console.error(err);
           toast('Could not read that PDF.', 'error');
+        });
+      return;
+    }
+
+    if (/\.highland$/i.test(file.name)) {
+      // A Zip of a TextBundle: its text.fountain is the script (lib/scriptos/highland.ts).
+      Promise.all([file.arrayBuffer(), import('@/lib/scriptos/highland'), import('@/lib/scriptos/import')])
+        .then(async ([buf, { highlandText }, { importToContent }]) => importToContent(await highlandText(new Uint8Array(buf)), `${title}.fountain`))
+        .then(({ content }) => finish(content))
+        .catch((err: Error) => {
+          console.error(err);
+          toast(`Could not read that Highland file: ${err.message}.`, 'error');
         });
       return;
     }
