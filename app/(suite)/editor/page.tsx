@@ -12,7 +12,7 @@ import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlac
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
 import { readingFormat } from '@/lib/scriptos/reading-format';
-import { createNewScript, readCompareScripts, type StoredScript } from '@/lib/scriptos/storage';
+import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
 import { toggleDualCaret } from '@/lib/scriptos/dual';
 import { scenePositions as positionsOfScenes, reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, stepScene, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
@@ -243,6 +243,8 @@ export default function EditorPage() {
     useTableRead({ lines, scriptId: currentScript?.id, saveReadRef, textareaRef });
 
   const [scripts, setScripts] = useState<StoredScript[]>([]);
+  // The screenplays to pick from (titles only: a long script is never read to fill a list).
+  const [scriptChoices, setScriptChoices] = useState<ScriptChoice[]>([]);
 
   const [showSidebar, setShowSidebar] = useState(true);
   const [showRightSidebar, setShowRightSidebar] = useState(true);
@@ -269,7 +271,7 @@ export default function EditorPage() {
   const [completionRange, setCompletionRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
 
   const { open: showFindReplace, setOpen: setShowFindReplace, findText, setFindText, replaceText, setReplaceText, matchCase, setMatchCase, findCount, replaceAll: handleFindReplace, replaceOne: handleFindReplaceOne } =
-    useFindReplace(content, setContent);
+    useFindReplace(content, setContent, stopUndoCapturing);
 
   const [rightPanel, setRightPanel] = useState<RightPanelTab>('scene');
   const [revisionsFor, setRevisionsFor] = useState<string | null>(null);
@@ -300,7 +302,17 @@ export default function EditorPage() {
 
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
-  useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
+  const { openScriptById } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
+  const choicesProjectId = activeProject?.id;
+  const openScriptId = currentScript?.id;
+  const openScriptTitle = currentScript?.title;
+  useEffect(() => {
+    let cancelled = false;
+    listScriptChoices(choicesProjectId).then((c) => { if (!cancelled) setScriptChoices(c); });
+    return () => { cancelled = true; };
+  }, [choicesProjectId, openScriptId, openScriptTitle]);
+  // New screenplays (the nav's New Script and templates) belong to the open project, with the text they start from.
+  const createScriptHere = useCallback((title: string, initialContent?: string) => saveScript({ title, content: initialContent ?? '', project_id: activeProject?.id }), [activeProject?.id]);
 
   useEffect(() => {
     if (!currentScript) return;
@@ -694,7 +706,10 @@ export default function EditorPage() {
 
   const reorderScenes = (from: number, to: number) => {
     const next = moveScene(content, scenePositions, from, to);
-    if (next !== null) setContent(next);
+    if (next === null) return;
+    stopUndoCapturing(); // its own undo step
+    setContent(next);
+    toast(`Moved scene ${from + 1} to ${to + 1}. Ctrl/⌘ Z undoes it.`, 'info');
   };
   const filteredScenes = useMemo(() => filterScenes(scenesList, sceneFilter), [scenesList, sceneFilter]);
   const chars = [...new Set(lines.filter(l => l.type === 'character').map(l => l.text.trim()))];
@@ -939,7 +954,8 @@ export default function EditorPage() {
 
   const leftNavEl = (
     <EditorLeftNav
-      scripts={scripts} setScripts={setScripts} createNewScript={createNewScript}
+      scripts={scripts} setScripts={setScripts} createNewScript={createScriptHere}
+      scriptChoices={scriptChoices} currentScriptId={currentScript?.id ?? null} onOpenScript={(id: string) => { void openScriptById(id); if (isMobile) closeSheet(); }}
       setCurrentScript={setCurrentScript} setContent={setContent} toast={toast}
       fileInputRef={fileInputRef} handleImportFile={handleImportFile}
       showTitleEditor={showTitleEditor} setShowTitleEditor={setShowTitleEditor}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from 'react';
-import { getAllScripts, getScript, createNewScript, type StoredScript } from '@/lib/scriptos/storage';
+import { getAllScripts, getScript, createNewScript, setCurrentScriptId, rememberedScriptId, type StoredScript } from '@/lib/scriptos/storage';
 import { createProjectScript, latestScriptId } from '@/lib/supabase/scripts';
 import { loadTitlePage, withScriptTitle, type TitlePage } from '@/lib/scriptos/titlepage';
 import { loadCharacterProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
@@ -32,6 +32,9 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
 }) {
   const handleLoadScript = useCallback((script: StoredScript) => {
     setCurrentScript(script);
+    setCurrentScriptId(script.id);
+    // The address says which screenplay is open, so a reload or a shared link comes back to it.
+    try { const u = new URL(window.location.href); u.searchParams.set('script', script.id); window.history.replaceState(window.history.state, '', u); } catch { /* not in a browser */ }
     setContent(script.content || '');
     loadTitlePage(script.id).then((tp) => setTitlePage(withScriptTitle(tp, script.title)));
     loadCharacterProfiles(script.id).then(setCharProfiles);
@@ -50,7 +53,12 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     // A failed lookup is not "this project has no script": creating one then
     // would give the project a second, empty screenplay.
     let id: string | null;
-    try { id = await latestScriptId(project.id); }
+    try {
+      // The screenplay the person last chose here wins over "newest", which an autosave elsewhere can change.
+      const chosen = rememberedScriptId(project.id);
+      const kept = chosen ? await getScript(chosen) : null;
+      id = kept && kept.project_id === project.id ? kept.id : await latestScriptId(project.id);
+    }
     catch (e) {
       console.error('Could not look up the project’s script:', e);
       toastRef.current('Couldn’t open this project’s script — check your connection and try again.', 'error');
@@ -130,4 +138,13 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     return () => { cancelled = true; };
   });
   useEffect(() => followProject(), [activeProject?.id]);
+
+  /** Open a screenplay the person picked from the list. */
+  const openScriptById = useCallback(async (id: string) => {
+    if (currentScriptRef.current?.id === id) return;
+    const script = await getScript(id);
+    if (!script) { toastRef.current('That screenplay couldn’t be opened — it may have been deleted, or it isn’t shared with you.', 'error'); return; }
+    handleLoadScript(script);
+  }, [handleLoadScript, toastRef]);
+  return { openScriptById };
 }

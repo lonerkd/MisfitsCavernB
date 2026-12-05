@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { CheckSquare, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { addTask, deleteTask, listTasks, updateTask, type TaskRow } from '@/lib/supabase/project-hub';
+import { addTask, deleteTask, listTasks, restoreTask, updateTask, type TaskRow } from '@/lib/supabase/project-hub';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import s from '../studio.module.css';
 
 /**
@@ -45,10 +46,12 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not save that', 'error'); }
   };
   const remove = async (t: TaskRow) => {
-    if (!await confirm(`Delete “${t.title}”? This cannot be undone.`)) return;
+    if (!await confirm(`Delete “${t.title}”? Ctrl/⌘ Z brings it back.`)) return;
+    const origin = undoOrigin();
     try {
       await deleteTask(t.id);
       setTasks((p) => (p ?? []).filter((x) => x.id !== t.id));
+      pushUndo(`Deleted “${t.title}”`, async () => { const back = await restoreTask(projectId, t); setTasks((p) => [...(p ?? []), back]); }, origin);
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not delete that', 'error'); }
   };
 

@@ -21,6 +21,11 @@ export async function updateProjectBeat(beatId: string, updates: TablesUpdate<'p
   return data;
 }
 
+/** Puts a deleted beat back as it was (same id), for Undo. */
+export async function restoreProjectBeat(beat: TablesInsert<'project_beats'>) {
+  return createProjectBeat(beat);
+}
+
 export async function deleteProjectBeat(beatId: string) {
   const { error } = await supabase.from('project_beats').delete().eq('id', beatId);
   if (error) throw error;

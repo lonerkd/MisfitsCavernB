@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { listCandidates, addCandidate, updateCandidate, deleteCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, CANDIDATE_STATUSES, type CandidatePhoto, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
+import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, CANDIDATE_STATUSES, type CandidatePhoto, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 
 const label = (s: CandidateStatus) => (s === 'shortlisted' ? 'Shortlisted' : s === 'callback' ? 'Callback' : 'Passed');
 const field = { background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 } as const;
@@ -63,8 +64,12 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not update', 'error'); }
   };
   const remove = async (c: CastingCandidate) => {
-    if (!await confirm(`Remove ${c.name} from the shortlist?`)) return;
-    try { await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); onChanged?.(); }
+    if (!await confirm(`Remove ${c.name} from the shortlist? Ctrl/⌘ Z brings them back.`)) return;
+    const origin = undoOrigin();
+    try {
+      await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); onChanged?.();
+      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); setRows((r) => [...r, c]); onChanged?.(); }, origin);
+    }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };
 

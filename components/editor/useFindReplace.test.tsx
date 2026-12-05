@@ -11,10 +11,10 @@ import { useFindReplace } from './useFindReplace';
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
-function setup(text: string) {
+function setup(text: string, beforeEdit?: () => void) {
   return renderHook(() => {
     const [content, setContent] = useState(text);
-    return { content, ...useFindReplace(content, setContent) };
+    return { content, ...useFindReplace(content, setContent, beforeEdit) };
   });
 }
 
@@ -42,7 +42,16 @@ describe('useFindReplace', () => {
     act(() => { result.current.setFindText('Still'); result.current.setReplaceText('Awake'); });
     act(() => result.current.replaceAll());
     expect(result.current.content).toBe('Awake up. Awake here.');
-    expect(toast).toHaveBeenCalledWith('Replaced 2 occurrences', 'success');
+    expect(toast).toHaveBeenCalledWith('Replaced 2 occurrences. Ctrl/⌘ Z undoes it.', 'success');
+  });
+
+  it('closes the editor’s typing run before a replace, so Ctrl/⌘ Z takes back only the replace', () => {
+    const before = vi.fn();
+    const { result } = setup('a b a b', before);
+    act(() => { result.current.setFindText('a'); result.current.setReplaceText('X'); });
+    act(() => result.current.replaceOne());
+    act(() => result.current.replaceAll());
+    expect(before).toHaveBeenCalledTimes(2);
   });
 
   it('replaces one, the first', () => {
@@ -72,7 +81,7 @@ describe('useFindReplace', () => {
     expect(result.current.findCount).toBe(2);
     act(() => result.current.replaceAll());
     expect(result.current.content).toBe('Zoe and Zoe');
-    expect(toast).toHaveBeenCalledWith('Replaced 2 occurrences', 'success');
+    expect(toast).toHaveBeenCalledWith('Replaced 2 occurrences. Ctrl/⌘ Z undoes it.', 'success');
   });
 
   it('a dollar pattern in the replacement is plain text', () => {

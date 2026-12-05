@@ -48,6 +48,9 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
   const textRef = useRef<Y.Text | null>(null);
   const undoManagerRef = useRef<Y.UndoManager | null>(null);
   const readyRef = useRef(false);
+  // Which script the live text belongs to. When a different script is opened, the new id and its text arrive in one render and
+  // the effect below runs before the old script's text is torn down: without this it wrote the new script's words into the old one.
+  const readyForRef = useRef('');
   const localContentRef = useRef(localContent);
   const pendingContentRef = useRef<string | null>(null);
   const lastCursorSentRef = useRef(0);
@@ -292,6 +295,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
       const initialContent = text.toString();
       if (initialContent !== localContentRef.current) publish(initialContent);
       readyRef.current = true;
+      readyForRef.current = scriptId;
       releaseLive = holdScriptLive(scriptId);
       persist();
 
@@ -378,7 +382,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
   }, [scriptId]);
 
   useLayoutEffect(() => {
-    if (!scriptId || !readyRef.current) return;
+    if (!scriptId || !readyRef.current || readyForRef.current !== scriptId) return;
     const pending = pendingContentRef.current;
     if (pending !== null) {
       if (localContent === pending) pendingContentRef.current = null;

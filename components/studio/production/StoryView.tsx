@@ -7,7 +7,8 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useProject } from '@/lib/os';
 import { logActivity } from '@/lib/supabase/activity';
-import { createProjectBeat, deleteProjectBeat } from '@/lib/supabase/studio';
+import { createProjectBeat, deleteProjectBeat, restoreProjectBeat } from '@/lib/supabase/studio';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { pushBeatToScript } from '@/lib/scriptos/beats';
 import { BeatCard } from '../CrewBoards';
 import { CharacterBible } from '../CharacterBible';
@@ -62,10 +63,13 @@ export function StoryView() {
   };
 
   const remove = async (id: string) => {
-    if (!(await confirm({ title: 'Delete this beat?', message: 'It will be removed for everyone on the project.', confirmLabel: 'Delete', danger: true }))) return;
+    if (!(await confirm({ title: 'Delete this beat?', message: 'It will be removed for everyone on the project. Ctrl/⌘ Z brings it back.', confirmLabel: 'Delete', danger: true }))) return;
+    const beat = beats.find((b) => b.id === id);
+    const origin = undoOrigin();
     try {
       await deleteProjectBeat(id);
       await refreshProject(project.id);
+      if (beat) pushUndo(`Deleted the beat “${beat.title}”`, async () => { await restoreProjectBeat({ ...beat, project_id: project.id }); await refreshProject(project.id); }, origin);
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Could not delete', 'error');
     }

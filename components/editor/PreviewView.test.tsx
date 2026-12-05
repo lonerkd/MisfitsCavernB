@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup } from '@testing-library/react';
+import React from 'react';
+
+vi.mock('@/lib/os/usePhone', () => ({ usePhoneLayout: () => ({ phone: false }) }));
+const linePreview = vi.fn();
+vi.mock('@/components/editor/editorPageParts', () => ({
+  LinePreview: (p: { line: { text: string }; sceneNumber?: number }) => { linePreview(p); return <p data-scene={p.sceneNumber ?? ''}>{p.line.text}</p>; },
+}));
+
+import { PreviewView } from './PreviewView';
+
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+const mk = (n: number) => Array.from({ length: n }, (_, i) => ({ id: String(i), index: i, text: i % 10 === 0 ? `INT. PLACE ${i} - DAY` : `line ${i}`, type: i % 10 === 0 ? 'slug' : 'action', confidence: 1 }));
+const ctx = (lines: unknown[]) => ({ lines, nightModePreview: false, showSceneNumbers: true, showWatermark: false, titlePage: {}, scenesList: [] }) as never;
+
+describe('PreviewView', () => {
+  it('numbers scenes in order across pages without a per-line search', () => {
+    const { container } = render(<PreviewView ctx={ctx(mk(120))} />);
+    const numbered = [...container.querySelectorAll('p[data-scene]')].map((e) => e.getAttribute('data-scene')).filter(Boolean);
+    expect(numbered).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1)));
+    expect(container.textContent).toContain('Page 2');
+    expect(container.textContent).toContain('Page 3');
+  });
+
+  it('does not rebuild a page whose lines did not change when the last one is edited', () => {
+    const lines = mk(200);
+    const { rerender } = render(<PreviewView ctx={ctx(lines)} />);
+    const first = linePreview.mock.calls.length;
+    expect(first).toBe(200);
+    const edited = lines.map((l, i) => (i === 199 ? { ...l, text: 'changed' } : { ...l }));
+    rerender(<PreviewView ctx={ctx(edited)} />);
+    // only the last page (lines 165-199, 35 lines) is drawn again
+    expect(linePreview.mock.calls.length - first).toBeLessThanOrEqual(35);
+  });
+});

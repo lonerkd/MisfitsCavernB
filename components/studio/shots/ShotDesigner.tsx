@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Camera, FileText, GripVertical, ImagePlus, Plus,
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { studio, mediaSrc, useSignedUrls, type Media, type SceneRow, type Shot, type ShotNote, type ShotPatch } from '@/lib/studio';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { ANGLES, MOVEMENTS, SHOT_SIZES, describeCamera, sizeOf } from '@/lib/studio/framing';
 import { useStudio } from '../StudioContext';
 import { MediaPicker } from '../media/MediaPicker';
@@ -155,9 +156,13 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
     catch (e) { shots.upsertLocal(before); toast(e instanceof Error ? e.message : 'Could not save the shot', 'error'); }
   };
   const remove = async () => {
-    if (!await confirm(`Delete shot ${sceneNumber}.${shot.shot_number}?`)) return;
+    if (!await confirm(`Delete shot ${sceneNumber}.${shot.shot_number}? Ctrl/⌘ Z brings it back.`)) return;
+    const origin = undoOrigin();
     shots.removeLocal(shot.id);
-    try { await studio.deleteShot(shot.id); }
+    try {
+      await studio.deleteShot(shot.id);
+      pushUndo(`Deleted shot ${sceneNumber}.${shot.shot_number}`, async () => { shots.upsertLocal(await studio.restoreShot(shot)); }, origin);
+    }
     catch (e) { shots.upsertLocal(shot); toast(e instanceof Error ? e.message : 'Could not delete the shot', 'error'); }
   };
 
