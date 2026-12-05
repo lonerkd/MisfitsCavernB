@@ -31,7 +31,7 @@ const BrainIslandControls = dynamic(
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { visibleStudioTabs } from '@/lib/os/studio-tabs';
-import { PRODUCTION_VIEWS, STUDIO_TAB_TOOL, toolState, type Place, type ProductionView, type StudioSection } from '@/lib/os/progress';
+import { PRODUCTION_VIEWS, STUDIO_TAB_TOOL, isPostView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection } from '@/lib/os/progress';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { cx } from '@/components/studio/ui';
@@ -72,14 +72,18 @@ function useTab(valid: TabId[]): [TabId, ProductionView | null, (t: TabId, view?
   const v = params.get('view') as ProductionView | null;
   const setTab = useCallback((next: TabId, nextView?: ProductionView, section?: StudioSection) => {
     const url = new URL(window.location.href);
-    url.searchParams.set('tab', next);
+    // The post tools open in Post (lib/os/progress.ts, POST_VIEWS), whichever tab asked for them.
+    url.searchParams.set('tab', studioTabFor(next, nextView));
     if (nextView) url.searchParams.set('view', nextView); else url.searchParams.delete('view');
     // A part of the tab to open on (the Post tab's finishing path); the tab reads it from the address.
     if (section) url.searchParams.set('section', section); else url.searchParams.delete('section');
     window.history.replaceState(null, '', url);
     rerender();
   }, []);
-  return [t && valid.includes(t) ? t : 'overview', v && (PRODUCTION_VIEWS as readonly string[]).includes(v) ? v : null, setTab];
+  const view = v && (PRODUCTION_VIEWS as readonly string[]).includes(v) ? v : null;
+  // An old link (?tab=production&view=vfx) lands on the tool in Post.
+  const tab = t ? studioTabFor(t, view) : null;
+  return [tab && valid.includes(tab) ? tab : 'overview', view, setTab];
 }
 
 export default function StudioPage() {
@@ -95,11 +99,13 @@ export default function StudioPage() {
   const tabListRef = useRef<HTMLDivElement>(null);
   // Who is in which tab: Production names its own tool (production:<view>); every other tab names itself.
   const { updateToolPresence } = usePresence();
+  // A post tool open in Post keeps its Production name (production:<view>), so its header still says who else is in it.
+  const here = tab === 'post' && isPostView(view) ? `production:${view}` : `studio:${tab}`;
   useEffect(() => {
     if (!activeProject || tab === 'production') return;
-    void updateToolPresence(`studio:${tab}`);
+    void updateToolPresence(here);
     return () => { void updateToolPresence(null); };
-  }, [tab, activeProject, updateToolPresence]);
+  }, [tab, here, activeProject, updateToolPresence]);
   // The strip scrolls sideways on a narrow screen: a soft fade on the side that still has tabs hidden says so.
   const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
@@ -152,7 +158,8 @@ export default function StudioPage() {
     const state = id ? toolState(progress, id) : null;
     return state && !state.unlocked ? state : null;
   };
-  const tabLock = lockedTool(tab);
+  // The post tools were never locked to a phase (VFX is planned in prep, dailies go to the editor during the shoot): opening one in Post does not lock it.
+  const tabLock = tab === 'post' && isPostView(view) ? null : lockedTool(tab);
 
   // The project's top needs for this viewer (Project Brain B2), reported by
   // <BrainIslandControls> from inside the Studio's data: they lead the
@@ -272,14 +279,14 @@ export default function StudioPage() {
                   tabLoading()
                 ) : (
                   <>
-                    {STUDIO_TAB_TOOL[tab] && <ToolIntro tool={toolState(progress, STUDIO_TAB_TOOL[tab]!)} accent={activeProject.accent_color} />}
+                    {STUDIO_TAB_TOOL[tab] && !(tab === 'post' && isPostView(view)) && <ToolIntro tool={toolState(progress, STUDIO_TAB_TOOL[tab]!)} accent={activeProject.accent_color} />}
                     <ToolHereContext.Provider value={`studio:${tab}`}>
                     <ToolFindProvider key={tab}>
                     {tab === 'overview' && <OverviewTab onOpen={setTab} onNavigate={navigate} />}
                     {tab === 'library' && <LibraryTab />}
                     {tab === 'scenes' && <ScenesTab />}
                     {tab === 'production' && <ProductionTab view={view ?? 'story'} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
-                    {tab === 'post' && <PostTab onNavigate={navigate} />}
+                    {tab === 'post' && <PostTab onNavigate={navigate} tool={isPostView(view) ? view : null} onTool={(v) => setTabRaw('post', v ?? undefined)} />}
                     {tab === 'promos' && <PromosTab />}
                     {tab === 'pitch' && <PitchTab />}
                     {tab === 'share' && <ShareTab />}
