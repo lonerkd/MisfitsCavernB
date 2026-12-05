@@ -36,7 +36,7 @@ Statuses: **Done** (built and tested when it shipped) · **Mostly** (built, smal
 |---|---|---|
 | Every role's full suite, connected (Nov 15, 3.51) | Mostly | The practitioner run per role |
 | The role model, 28 roles (Nov 13, 3.50) | Done | A fuller role-shaped Today |
-| 26 production tools made real (Nov 7, 3.38) | Mostly | Crew saving in their own department's views (owner decided yes, 2026-12-05) |
+| 26 production tools made real (Nov 7, 3.38) | Mostly | Crew save in their own department's tools: built 2026-12-05 (`20261205000600`, the department map is data admins edit) |
 | Competitor parity (Nov 22) | Mostly (gaps 1–4) | Hospital lookup and SMS (keys), union rate tables, breakdown speed (a model), storyboard notes |
 | Stripboard and scheduling (4.10) | Mostly | Crew with schedule rights saving versions; an audition line in the schedule |
 | Undo everywhere in Studio (Dec 4, 3.60) | Done | — |
