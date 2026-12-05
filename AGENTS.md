@@ -134,7 +134,7 @@ The owner wants this run semi-automated and affordable: **do not end a turn with
    done. Edit `STATE.md` only when the handoff itself changes (a decision,
    work finished or opened, something the owner must do).
 7. **Commit** — clear message, PR from the template, green CI before merge
-   (`checks`, `database`, the Vercel preview; `e2e-local` runs nightly via `e2e-scheduled.yml`).
+   (`conventional`, `checks`, `database`, `gate`; the Vercel preview is not required; `e2e-local` runs nightly via `e2e-scheduled.yml`).
 
 Prioritise: broken > lying UI > missing-but-promised > polish. Reproduce a
 bug before fixing it; prove the fix with the same reproduction.
