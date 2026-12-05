@@ -3347,6 +3347,31 @@ export type Database = {
           },
         ];
       };
+      path_rules: {
+        Row: {
+          key: string;
+          off: boolean;
+          patch: NonNullable<Json>;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          off?: boolean;
+          patch?: NonNullable<Json>;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          key?: string;
+          off?: boolean;
+          patch?: NonNullable<Json>;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       phase_gates: {
         Row: {
           archived: number;

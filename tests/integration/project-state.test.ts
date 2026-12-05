@@ -28,7 +28,7 @@ describe('project_state', () => {
     const r = await state('sam');
     expect(r.error).toBeNull();
     const s = r.data as Record<string, any>;
-    expect(Object.keys(s).sort()).toEqual(['answers', 'context', 'graph', 'signals']);
+    expect(Object.keys(s).sort()).toEqual(['answers', 'context', 'graph', 'rules', 'signals']);
     const days = (await cast.sam.client.from('shoot_days').select('id', { count: 'exact', head: true }).eq('project_id', projectId)).count;
     expect(s.graph).toEqual({ scenes: 1, characters: 1, locations: 0, shoot_days: days, shots: 0, elements: 0 }); // a removed scene is not counted
     expect(Object.keys(s.answers)).toHaveLength(1);

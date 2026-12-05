@@ -20,6 +20,7 @@
 
 import { supabase } from '@/lib/supabase/client';
 import { EMPTY_CONTEXT, type Answers, type BriefValue, type ProjectContext } from '@/lib/brief/core';
+import { applyRuleRows } from './rules/live';
 
 /** Announced after any brief answer changes, so every open view re-reads. */
 export const BRIEF_EVENT = 'mc:brief-changed';
@@ -114,7 +115,8 @@ export function readState(projectId: string, opts: ReadOptions = {}): Promise<Pr
       return readStateApart(projectId);
     }
     if (data == null) return null;
-    const d = data as unknown as { signals: unknown; context?: Partial<ProjectContext> | null; answers?: Answers | null; graph?: GraphCounts };
+    const d = data as unknown as { signals: unknown; context?: Partial<ProjectContext> | null; answers?: Answers | null; graph?: GraphCounts; rules?: unknown };
+    applyRuleRows(d.rules ?? []); // the admin's edits to the rules (Admin › Path), laid over the shipped ones
     return {
       signals: d.signals,
       context: { ...EMPTY_CONTEXT, ...(d.context ?? {}) },

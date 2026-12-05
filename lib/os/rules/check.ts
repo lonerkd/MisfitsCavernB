@@ -1,0 +1,150 @@
+// Checking what an admin writes into a rule (Project OS slice 2, BACKLOG 3.63). A patch is only ever data, so the whole
+// risk is a malformed one: this refuses anything that is not a known field, a known fact, a sane length or a sane
+// shape, with a sentence an admin can act on. It runs on the Admin › Path screen before a save and again when the rules
+// are read, so a bad row (a script, the dashboard) is ignored, never shown half-broken. Pure.
+
+import { EMPTY_SIGNALS } from '../progress';
+import type { Condition, CountFact, FlagFact, WordFact } from './condition';
+
+export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
+const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
+
+const entries = Object.entries(EMPTY_SIGNALS);
+export const COUNT_FACTS = entries.filter(([, v]) => typeof v === 'number').map(([k]) => k) as CountFact[];
+export const FLAG_FACTS = entries.filter(([, v]) => typeof v === 'boolean').map(([k]) => k) as FlagFact[];
+export const WORD_FACTS: WordFact[] = ['status', 'project_type', 'visibility'];
+
+const MAX_DEPTH = 5;
+const MAX_NODES = 40;
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const only = (o: Record<string, unknown>, keys: string[]) => Object.keys(o).find((k) => !keys.includes(k));
+
+/** A condition an admin wrote, checked fact by fact. */
+export function checkCondition(x: unknown): Checked<Condition> {
+  let nodes = 0;
+  const walk = (c: unknown, depth: number): Checked<Condition> => {
+    if (++nodes > MAX_NODES) return fail('That condition is too long.');
+    if (depth > MAX_DEPTH) return fail('That condition is nested too deeply.');
+    if (!isObject(c)) return fail('A condition is a set of fields.');
+    switch (c.op) {
+      case 'gt': case 'gte': case 'eq': {
+        const bad = only(c, ['op', 'fact', 'value']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        if (!COUNT_FACTS.includes(c.fact as CountFact)) return fail(`“${String(c.fact)}” is not a count the project keeps.`);
+        const v = c.value;
+        if (typeof v === 'number') { if (!Number.isFinite(v) || v < 0 || v > 1_000_000) return fail('A number here is 0 or more.'); }
+        else if (!COUNT_FACTS.includes(v as CountFact)) return fail(`“${String(v)}” is not a count the project keeps.`);
+        return { ok: true, value: { op: c.op, fact: c.fact as CountFact, value: v as number | CountFact } };
+      }
+      case 'share': {
+        const bad = only(c, ['op', 'fact', 'of', 'percent']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        if (!COUNT_FACTS.includes(c.fact as CountFact) || !COUNT_FACTS.includes(c.of as CountFact)) return fail('A share compares two counts the project keeps.');
+        if (typeof c.percent !== 'number' || !(c.percent > 0 && c.percent <= 100)) return fail('A share is 1 to 100 percent.');
+        return { ok: true, value: { op: 'share', fact: c.fact as CountFact, of: c.of as CountFact, percent: c.percent } };
+      }
+      case 'is': {
+        const bad = only(c, ['op', 'fact', 'value']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        if (!FLAG_FACTS.includes(c.fact as FlagFact)) return fail(`“${String(c.fact)}” is not a yes-or-no fact.`);
+        if (typeof c.value !== 'boolean') return fail('A yes-or-no fact is checked against yes or no.');
+        return { ok: true, value: { op: 'is', fact: c.fact as FlagFact, value: c.value } };
+      }
+      case 'in': {
+        const bad = only(c, ['op', 'fact', 'values']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        if (!WORD_FACTS.includes(c.fact as WordFact)) return fail(`“${String(c.fact)}” is not a word fact.`);
+        if (!Array.isArray(c.values) || c.values.length === 0 || c.values.length > 12 || !c.values.every((w) => typeof w === 'string' && w.length > 0 && w.length <= 40)) return fail('List one to twelve short words.');
+        return { ok: true, value: { op: 'in', fact: c.fact as WordFact, values: c.values as string[] } };
+      }
+      case 'all': case 'any': {
+        const bad = only(c, ['op', 'of']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        if (!Array.isArray(c.of) || c.of.length === 0) return fail('“All of” and “any of” need at least one condition.');
+        const of: Condition[] = [];
+        for (const child of c.of) { const r = walk(child, depth + 1); if (!r.ok) return r; of.push(r.value); }
+        return { ok: true, value: { op: c.op, of } };
+      }
+      case 'not': {
+        const bad = only(c, ['op', 'of']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        const r = walk(c.of, depth + 1);
+        return r.ok ? { ok: true, value: { op: 'not', of: r.value } } : r;
+      }
+      default: return fail(`Unknown condition “${String(c.op)}”.`);
+    }
+  };
+  return walk(x, 0);
+}
+
+export type RuleKind = 'milestone' | 'need' | 'step';
+export interface MilestonePatch { label?: string; hint?: string; crafts?: string[]; done?: Condition }
+export interface NeedPatch { label?: string; capability?: string | null }
+export interface StepTextPatch { do?: string; tip?: string; why?: string; how?: string[]; watch?: string }
+export interface StepPatch { title?: string; hours?: number; text?: StepTextPatch }
+export type RulePatch = MilestonePatch | NeedPatch | StepPatch;
+
+const text = (v: unknown, name: string, min: number, max: number): string | null =>
+  typeof v === 'string' && v.trim().length >= min && v.length <= max ? null : `${name} is ${min === 0 ? 'at most' : `${min} to`} ${max} characters.`;
+
+/**
+ * A patch an admin wrote for one kind of rule. Only known fields pass. `knownCrafts`, when given, must name every craft
+ * (the role model's; left out when it cannot be loaded, so the shape is still checked).
+ */
+export function checkPatch(kind: RuleKind, raw: unknown, knownCrafts?: readonly string[]): Checked<RulePatch> {
+  if (!isObject(raw)) return fail('A change is a set of fields.');
+  if (kind === 'milestone') {
+    const bad = only(raw, ['label', 'hint', 'crafts', 'done']);
+    if (bad) return fail(`Unknown field “${bad}”.`);
+    const out: MilestonePatch = {};
+    if (raw.label !== undefined) { const e = text(raw.label, 'The label', 1, 120); if (e) return fail(e); out.label = (raw.label as string).trim(); }
+    if (raw.hint !== undefined) { const e = text(raw.hint, 'The hint', 0, 300); if (e) return fail(e); out.hint = raw.hint as string; }
+    if (raw.crafts !== undefined) {
+      const c = raw.crafts;
+      if (!Array.isArray(c) || c.length === 0 || c.length > 12 || !c.every((x) => typeof x === 'string')) return fail('Name one to twelve crafts.');
+      const unknown = knownCrafts ? (c as string[]).filter((x) => !knownCrafts.includes(x)) : [];
+      if (unknown.length) return fail(`Not a craft in the role model: ${unknown.join(', ')}.`);
+      out.crafts = c as string[];
+    }
+    if (raw.done !== undefined) { const r = checkCondition(raw.done); if (!r.ok) return r; out.done = r.value; }
+    return { ok: true, value: out };
+  }
+  if (kind === 'need') {
+    const bad = only(raw, ['label', 'capability']);
+    if (bad) return fail(`Unknown field “${bad}”.`);
+    const out: NeedPatch = {};
+    if (raw.label !== undefined) { const e = text(raw.label, 'The label', 1, 60); if (e) return fail(e); out.label = (raw.label as string).trim(); }
+    if (raw.capability !== undefined) {
+      if (raw.capability !== null && !(typeof raw.capability === 'string' && /^[a-z]+\.[a-z]+$/.test(raw.capability))) return fail('A capability looks like budget.write, or is left empty.');
+      out.capability = raw.capability as string | null;
+    }
+    return { ok: true, value: out };
+  }
+  const bad = only(raw, ['title', 'hours', 'text']);
+  if (bad) return fail(`Unknown field “${bad}”.`);
+  const out: StepPatch = {};
+  if (raw.title !== undefined) { const e = text(raw.title, 'The title', 1, 120); if (e) return fail(e); out.title = (raw.title as string).trim(); }
+  if (raw.hours !== undefined) {
+    if (typeof raw.hours !== 'number' || !(raw.hours > 0 && raw.hours <= 200)) return fail('Hours are more than 0 and at most 200.');
+    out.hours = raw.hours;
+  }
+  if (raw.text !== undefined) {
+    if (!isObject(raw.text)) return fail('The words are a set of fields.');
+    const t = raw.text;
+    const badT = only(t, ['do', 'tip', 'why', 'how', 'watch']);
+    if (badT) return fail(`Unknown field “${badT}”.`);
+    const o: StepTextPatch = {};
+    for (const k of ['do', 'tip', 'why', 'watch'] as const) {
+      if (t[k] === undefined) continue;
+      const e = text(t[k], `“${k}”`, k === 'do' ? 1 : 0, 600); if (e) return fail(e);
+      o[k] = t[k] as string;
+    }
+    if (t.how !== undefined) {
+      if (!Array.isArray(t.how) || t.how.length > 12 || !t.how.every((h) => typeof h === 'string' && h.length > 0 && h.length <= 300)) return fail('“how” is up to twelve short lines.');
+      o.how = t.how as string[];
+    }
+    out.text = o;
+  }
+  return { ok: true, value: out };
+}

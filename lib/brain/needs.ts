@@ -19,7 +19,8 @@ import type { Place } from '../os/progress';
 import { paperworkGaps, type PaperworkInput } from '../studio/documents';
 import { locationKey } from '../studio/locations';
 import { moneySummary, type BudgetLine, type HoursLine, type SpendLine } from '../studio/money';
-import { NEED_RULES, type NeedReader } from '../os/rules/needs';
+import { needRule } from '../os/rules/live';
+import type { NeedReader } from '../os/rules/needs';
 import { readinessByDay, type ReadinessDay, type ReadinessInput, type ReadinessScene } from '../studio/readiness';
 
 export type NeedDomain = 'scenes' | 'casting' | 'paperwork' | 'budget' | 'brief' | 'guide';
@@ -85,11 +86,9 @@ const scenesWord = (n: number) => `${n} scene${n === 1 ? '' : 's'}`;
  * where it is fixed. The rule is data; the reader that finds the need is the code around this call.
  */
 function ruled(reader: NeedReader, fallback?: Place): Required<Pick<ProjectNeed, 'rule'>> & Pick<ProjectNeed, 'label' | 'capability' | 'ownerOnly' | 'place'> {
-  const r = NEED_RULE_BY_READER.get(reader)!;
+  const r = needRule(reader)!;
   return { rule: reader, label: r.label, capability: r.capability, ...(r.ownerOnly ? { ownerOnly: true } : {}), place: r.place ?? fallback ?? { kind: 'hub' } };
 }
-
-const NEED_RULE_BY_READER = new Map(NEED_RULES.map((r) => [r.reader, r]));
 
 /** The scene needs: Readiness' blocked scenes, aggregated by what blocks them. */
 function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: ReadinessDay[]): ProjectNeed[] {
@@ -335,6 +334,6 @@ export function projectNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput)
     ...budgetNeeds(input),
     ...briefNeeds(input),
     ...guideNeeds(input),
-  ].filter((n) => !(n.rule && NEED_RULE_BY_READER.get(n.rule)?.off));
+  ].filter((n) => !(n.rule && needRule(n.rule)?.off));
   return { needs, days, blockedScenes: blockedIds.size, clear: needs.length === 0 };
 }
