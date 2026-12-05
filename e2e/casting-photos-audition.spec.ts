@@ -15,7 +15,7 @@ test.describe('Casting photos and audition days (local Supabase)', () => {
     await stack.insert('media', { project_id: project.id, kind: 'image', title: 'headshot.jpg', external_url: 'https://example.com/headshot.jpg', created_by: sam.id });
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
-    await page.goto(`/studio?project=${project.id}&tab=production&view=crew`);
+    await page.goto(`/studio?project=${project.id}&tab=production&view=cast`);
     await page.getByRole('button', { name: /^MAYA/ }).click({ timeout: 60_000 });
 
     await page.getByLabel('Candidate name').fill('Ana Reyes');

@@ -34,7 +34,7 @@ const FIRST_AD: Workflow = {
   stages: {
     'Prep': [s('Break the script down by scene and day.', 'breakdown'), s('Build the schedule and the day out of days.', 'dood'), s('Check everything the shoot needs is ready.', 'readiness'), s('Chase the crew list and who has joined.', 'crew')],
     'The day before': [s('Finish the call sheet and issue it.', 'schedule'), s('See who has not acknowledged it, and chase them.', 'schedule')],
-    'On the day': [s('Run the day and keep the clock.', 'onset'), s('Wrap the day and log what was not shot.', 'wrap')],
+    'On the day': [s('Run the day and keep the clock.', 'onset'), s('Wrap the day and log what was not shot.', 'reports')],
     'After the shoot': [s('Report the day: scenes shot, overtime, issues.', 'reports'), s('Move what was not shot onto the schedule.', 'schedule')],
   },
   receives: ['The director\'s priorities', 'The budget limits (producer)', 'Changes to the plan (director)'],
@@ -46,7 +46,7 @@ const SECOND_AD: Workflow = {
     'Prep': [s('Keep the crew and cast lists current.', 'crew'), s('Check the schedule against the day out of days.', 'dood')],
     'The day before': [s('Send the call sheet and the reminders.', 'schedule'), s('Confirm transport and meals.', 'transport')],
     'On the day': [s('Run the cast and background calls.', 'onset'), s('Keep the comms log.', 'comms')],
-    'After the shoot': [s('Wrap the day and the paperwork.', 'wrap')],
+    'After the shoot': [s('Wrap the day and the paperwork.', 'reports')],
   },
   receives: ['The schedule and call sheet (first AD)'],
   hands: ['Cast calls and sign-ins (production)'],
@@ -101,7 +101,7 @@ const COORDINATOR: Workflow = {
     'Prep': [s('Keep the crew list, contacts and paperwork complete.', 'paperwork'), s('Book transport, places and permits.', 'permit')],
     'The day before': [s('Get the call sheet out and chase acknowledgements.', 'schedule'), s('Confirm transport and catering.', 'transport')],
     'On the day': [s('Be the point of contact: the comms log.', 'comms')],
-    'After the shoot': [s('Chase the paperwork and returns.', 'paperwork'), s('Wrap the day.', 'wrap')],
+    'After the shoot': [s('Chase the paperwork and returns.', 'paperwork'), s('Wrap the day.', 'reports')],
   },
   receives: ['The schedule (first AD)', 'Approvals (producer)'],
   hands: ['Confirmed crew, transport and meals (every department)'],
@@ -120,7 +120,7 @@ const LOCATION_MANAGER: Workflow = {
 
 const CASTING: Workflow = {
   stages: {
-    'Prep': [s('List the characters and what each needs.', 'cast'), s('Audition and decide.', 'rehearsal'), s('Cast each character.', 'crew'), s('Get releases and contracts.', 'paperwork')],
+    'Prep': [s('List the characters and what each needs.', 'cast'), s('Audition and decide.', 'rehearsal'), s('Cast each character.', 'cast'), s('Get releases and contracts.', 'paperwork')],
     'The day before': [s('Confirm the cast for tomorrow\'s scenes.', 'cast')],
     'On the day': [s('Look after the cast and the background.', 'extras')],
     'After the shoot': [s('Close the cast paperwork.', 'paperwork')],

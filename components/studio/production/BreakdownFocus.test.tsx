@@ -16,7 +16,7 @@ const focus: Focus = {
     {
       id: 'casting-complete', kind: 'blocker', title: 'Cast every role in the film',
       detail: '0 of 2 characters in a scene cast.',
-      to: { place: { kind: 'studio', tab: 'production', view: 'crew' } }, actionLabel: 'Open Cast & crew',
+      to: { place: { kind: 'studio', tab: 'production', view: 'crew' } }, actionLabel: 'Open Crew',
     },
     {
       id: 'elements', kind: 'blocker', title: '3 elements not ready',
@@ -34,7 +34,7 @@ describe('BreakdownFocus rows', () => {
     expect(screen.getAllByText('Blocking')).toHaveLength(2);
     expect(screen.queryByText('0 of 2 characters in a scene cast.')).toBeNull();
     expect(screen.queryByText('2 still needed, 1 being sourced, 0 ready.')).toBeNull();
-    expect(screen.getByRole('link', { name: /Open Cast & crew/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Open Crew/ })).toBeTruthy();
   });
 
   it('tapping a row opens its numbers, tapping again closes them', () => {

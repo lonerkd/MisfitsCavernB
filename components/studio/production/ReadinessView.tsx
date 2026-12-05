@@ -31,7 +31,7 @@ const TODO_ACTION: Record<string, string> = {
 
 /** Where each check is fixed. Breaking a scene down happens in the script. */
 const FIX: Record<CheckId, { label: string; place: Place }> = {
-  cast: { label: 'Cast it', place: { kind: 'studio', tab: 'production', view: 'crew' } },
+  cast: { label: 'Cast it', place: { kind: 'studio', tab: 'production', view: 'cast' } },
   location: { label: 'Open locations', place: { kind: 'studio', tab: 'production', view: 'locations' } },
   elements: { label: 'Open the breakdown', place: { kind: 'studio', tab: 'production', view: 'breakdown' } },
   shots: { label: 'Plan shots', place: { kind: 'studio', tab: 'scenes' } },

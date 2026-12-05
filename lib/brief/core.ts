@@ -379,7 +379,7 @@ export function nextMoves({ questions, answers, format, phase, context: c, scrip
   if (c.characters > c.cast && now >= at('pre-production') && format !== 'Podcast') {
     const n = c.characters - c.cast;
     moves.push({
-      id: 'casting', kind: 'gap', href: '/studio?tab=production&view=crew', action: 'Cast',
+      id: 'casting', kind: 'gap', href: '/studio?tab=production&view=cast', action: 'Cast',
       title: `${plural(n, 'character')} not cast yet`, detail: 'Match characters to people on the crew.', weight: 40,
     });
   }
