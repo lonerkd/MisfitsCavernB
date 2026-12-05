@@ -1,0 +1,22 @@
+// A condition in words an admin can read (Project OS slice 2). "Places on the list marked confirmed is at least Places on
+// the Locations list" — the fact names are the ones every surface uses (lib/os/fact-sources). Pure.
+
+import { FACT_SOURCES } from '../fact-sources';
+import type { Condition, Fact, Term } from './condition';
+
+const name = (f: Fact) => FACT_SOURCES.signals[f]?.means ?? f;
+const term = (t: Term): string => (typeof t === 'number' ? String(t) : typeof t === 'string' ? name(t) : `${name(t.minus[0])} less ${name(t.minus[1])}`);
+
+export function describeCondition(c: Condition): string {
+  switch (c.op) {
+    case 'gt': return `${name(c.fact)} is more than ${term(c.value)}`;
+    case 'gte': return `${name(c.fact)} is at least ${term(c.value)}`;
+    case 'eq': return `${name(c.fact)} is exactly ${term(c.value)}`;
+    case 'share': return `${name(c.fact)} is at least ${c.percent}% of ${name(c.of)}`;
+    case 'is': return `${name(c.fact)} is ${c.value ? 'yes' : 'no'}`;
+    case 'in': return `${name(c.fact)} is ${c.values.join(' or ')}`;
+    case 'all': return c.of.map(describeCondition).join(', and ');
+    case 'any': return c.of.map((x) => describeCondition(x)).join(', or ');
+    case 'not': return `not: ${describeCondition(c.of)}`;
+  }
+}

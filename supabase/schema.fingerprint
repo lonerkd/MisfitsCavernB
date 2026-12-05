@@ -570,6 +570,11 @@ column notifications.read_at timestamp with time zone
 column notifications.title text not null
 column notifications.type text not null
 column notifications.user_id uuid not null
+column path_rules.key text not null
+column path_rules.off boolean default false not null
+column path_rules.patch jsonb default '{}'::jsonb not null
+column path_rules.updated_at timestamp with time zone default now() not null
+column path_rules.updated_by uuid
 column phase_gates.archived integer default 0 not null
 column phase_gates.carried integer default 0 not null
 column phase_gates.decided_at timestamp with time zone default now() not null
@@ -1555,6 +1560,10 @@ constraint notifications.notifications_push_skipped_check CHECK (((push_skipped 
 constraint notifications.notifications_title_len CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))
 constraint notifications.notifications_type_len CHECK ((char_length(type) <= 40))
 constraint notifications.notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
+constraint path_rules.path_rules_key_check CHECK ((key ~ '^(milestone|need|step):[a-z0-9][a-z0-9._-]{0,60}$'::text))
+constraint path_rules.path_rules_patch_check CHECK (((jsonb_typeof(patch) = 'object'::text) AND (pg_column_size(patch) <= 8000)))
+constraint path_rules.path_rules_pkey PRIMARY KEY (key)
+constraint path_rules.path_rules_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint phase_gates.phase_gates_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint phase_gates.phase_gates_pkey PRIMARY KEY (id)
 constraint phase_gates.phase_gates_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -2122,7 +2131,7 @@ function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_ha
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
 function public.project_context(p_project uuid) body=ee65d82f9155bacab1bb65d4e0d189c1
 function public.project_progress(p_project uuid) body=ca7a398653186a965d417353ed0f701d
-function public.project_state(p_project uuid) body=09de30326ce45c53eccf208e35570bd0
+function public.project_state(p_project uuid) body=c295260ba678ab18aae206eadacb2748
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
 function public.reading_memory_for_user(p_user_id uuid, p_format text) body=2a66ee1818dfad753f1ee9a348cafd3d
 function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=17a56ee9bd9512a893269fc1968c990a
@@ -2547,6 +2556,7 @@ index CREATE INDEX notes_scene_idx ON public.notes USING btree (scene_id)
 index CREATE INDEX notes_script_idx ON public.notes USING btree (script_id, created_at DESC)
 index CREATE INDEX notifications_created_by_fkey_idx ON public.notifications USING btree (created_by)
 index CREATE INDEX notifications_user_unread_idx ON public.notifications USING btree (user_id, read, created_at DESC)
+index CREATE INDEX path_rules_updated_by_idx ON public.path_rules USING btree (updated_by)
 index CREATE INDEX phase_gates_decided_by_idx ON public.phase_gates USING btree (decided_by)
 index CREATE INDEX phase_gates_project_idx ON public.phase_gates USING btree (project_id, decided_at DESC)
 index CREATE INDEX portfolio_blocks_project_idx ON public.portfolio_blocks USING btree (portfolio_project_id, "position")
@@ -2776,6 +2786,7 @@ index CREATE UNIQUE INDEX mood_boards_id_project_key ON public.mood_boards USING
 index CREATE UNIQUE INDEX mood_boards_pkey ON public.mood_boards USING btree (id)
 index CREATE UNIQUE INDEX notes_pkey ON public.notes USING btree (id)
 index CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
+index CREATE UNIQUE INDEX path_rules_pkey ON public.path_rules USING btree (key)
 index CREATE UNIQUE INDEX phase_gates_pkey ON public.phase_gates USING btree (id)
 index CREATE UNIQUE INDEX portfolio_blocks_pkey ON public.portfolio_blocks USING btree (id)
 index CREATE UNIQUE INDEX portfolio_laurels_pkey ON public.portfolio_laurels USING btree (id)
@@ -3068,6 +3079,10 @@ policy public.notifications "Users can delete their own notifications" PERMISSIV
 policy public.notifications "Users can update their own notifications" PERMISSIVE UPDATE to authenticated using (( SELECT auth.uid() AS uid) = user_id) check -
 policy public.notifications "Users can view their own notifications" PERMISSIVE SELECT to authenticated using (( SELECT auth.uid() AS uid) = user_id) check -
 policy public.notifications "notifications insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND internal.can_notify(user_id))
+policy public.path_rules "path rules add" PERMISSIVE INSERT to authenticated using - check (internal.caller_is_admin() AND (updated_by = ( SELECT auth.uid() AS uid)))
+policy public.path_rules "path rules edit" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check (internal.caller_is_admin() AND (updated_by = ( SELECT auth.uid() AS uid)))
+policy public.path_rules "path rules remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
+policy public.path_rules "path rules view" PERMISSIVE SELECT to authenticated using true check -
 policy public.phase_gates "phase gates read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.portfolio_blocks "portfolio_blocks delete own" PERMISSIVE DELETE to authenticated using (portfolio_project_id IN ( SELECT portfolio_projects.id FROM portfolio_projects WHERE (portfolio_projects.user_id = ( SELECT auth.uid() AS uid)))) check -
 policy public.portfolio_blocks "portfolio_blocks insert own" PERMISSIVE INSERT to authenticated using - check (portfolio_project_id IN ( SELECT portfolio_projects.id FROM portfolio_projects WHERE (portfolio_projects.user_id = ( SELECT auth.uid() AS uid))))
@@ -3358,6 +3373,7 @@ rls mood_board_shares enabled=true forced=false
 rls mood_boards enabled=true forced=false
 rls notes enabled=true forced=false
 rls notifications enabled=true forced=false
+rls path_rules enabled=true forced=false
 rls phase_gates enabled=true forced=false
 rls portfolio_blocks enabled=true forced=false
 rls portfolio_laurels enabled=true forced=false
@@ -3516,6 +3532,7 @@ trigger CREATE TRIGGER notes_notify AFTER INSERT ON public.notes FOR EACH ROW EX
 trigger CREATE TRIGGER notifications_push AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION internal.push_notification()
 trigger CREATE TRIGGER notifications_timing_guard BEFORE INSERT OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION internal.notifications_timing_guard()
 trigger CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user()
+trigger CREATE TRIGGER path_rules_touch_updated_at BEFORE UPDATE ON public.path_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER portfolio_laurels_guard BEFORE INSERT OR UPDATE ON public.portfolio_laurels FOR EACH ROW EXECUTE FUNCTION internal.portfolio_laurels_guard()
 trigger CREATE TRIGGER portfolio_pin_limit BEFORE INSERT OR UPDATE OF pinned ON public.portfolio_projects FOR EACH ROW WHEN (new.pinned) EXECUTE FUNCTION internal.portfolio_pin_limit()
 trigger CREATE TRIGGER post_cuts_lock_guard BEFORE DELETE OR UPDATE ON public.post_cuts FOR EACH ROW EXECUTE FUNCTION internal.post_cuts_lock_guard()

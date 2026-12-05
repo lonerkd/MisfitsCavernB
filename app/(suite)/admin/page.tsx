@@ -199,6 +199,18 @@ export default function AdminDashboard() {
             >
               BRIEF
             </Link>
+            <Link
+              href="/admin/path"
+              style={{
+                fontFamily: 'var(--mono)',
+                fontSize: 11,
+                letterSpacing: 'var(--caps-track)',
+                color: 'var(--fg-muted)',
+                textDecoration: 'none',
+              }}
+            >
+              PATH
+            </Link>
           </div>
 
           <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', margin: '0 0 16px' }}>

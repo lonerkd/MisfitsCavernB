@@ -5,11 +5,11 @@
 
 import { PRODUCTION_VIEW_TOOL, type MilestoneState, type ProjectProgress, type ToolId, type ToolState } from './progress';
 import { TOOLKITS } from '@/lib/roles/toolkit';
-import { MILESTONE_RULES } from './rules/milestones';
 import type { ProductionView } from './progress';
 
-/** Who usually does each milestone: crafts from the role model (lib/roles/toolkit.ts), read from the milestone rules. The project's owner can always do any of them. */
-export const MILESTONE_ROLES: Record<string, string[]> = Object.fromEntries(MILESTONE_RULES.map((r) => [r.id, r.crafts]));
+/** Who usually does each milestone: crafts from the role model (lib/roles/toolkit.ts), read from the milestone rules in force. The project's owner can always do any of them. */
+export { MILESTONE_ROLES } from './rules/live';
+import { MILESTONE_ROLES } from './rules/live';
 
 /** What opens a tool before its phase: the work it holds has started. One plain sentence per tool that has such a rule. */
 export const EARLY_OPENS: Partial<Record<ToolId, string>> = {

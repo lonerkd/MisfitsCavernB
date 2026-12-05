@@ -8,7 +8,7 @@
 
 import { type Phase, type FormatRules, phasesFor, mapStatusToPhase, phaseIndexIn, toFormatRules } from './phases';
 import { evaluate, factsOf, progressOf, type Fact } from './rules/condition';
-import { MILESTONE_RULES } from './rules/milestones';
+import { MILESTONE_RULES, type MilestoneRule } from './rules/milestones';
 import { finishSteps, nextStep, toFinishSignals, type FinishSignal } from './finish';
 
 /** Counts from `project_progress(project)` — what the caller can see. */
@@ -209,19 +209,25 @@ export interface MilestoneDef {
   reads: Fact[];
 }
 
+/** A list of milestone rules turned into the milestones every reader uses. */
+export function compileMilestones(rules: readonly MilestoneRule[]): MilestoneDef[] {
+  return rules.map((r) => {
+    const { done, progress } = r;
+    return {
+      id: r.id, phase: r.stage, label: r.label, hint: r.hint, place: r.place,
+      done: (s: ProjectSignals) => evaluate(done, s),
+      ...(progress ? { progress: (s: ProjectSignals) => progressOf(progress, s) } : {}),
+      reads: factsOf(done, progress),
+    };
+  });
+}
+
 /**
  * The milestones, compiled from their rules (./rules/milestones): the rules are data, and every reader of
- * the milestones sees the same rules. `reads` names the facts each one reads, for "why this?".
+ * the milestones sees the same rules. `reads` names the facts each one reads, for "why this?". An admin's edits
+ * (./rules/live) replace the contents of this list in place, so every reader sees them at once.
  */
-export const MILESTONES: MilestoneDef[] = MILESTONE_RULES.map((r) => {
-  const { done, progress } = r;
-  return {
-    id: r.id, phase: r.stage, label: r.label, hint: r.hint, place: r.place,
-    done: (s: ProjectSignals) => evaluate(done, s),
-    ...(progress ? { progress: (s: ProjectSignals) => progressOf(progress, s) } : {}),
-    reads: factsOf(done, progress),
-  };
-});
+export const MILESTONES: MilestoneDef[] = compileMilestones(MILESTONE_RULES);
 
 // ── Tools ────────────────────────────────────────────────────────
 
