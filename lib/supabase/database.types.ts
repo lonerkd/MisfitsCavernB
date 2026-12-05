@@ -1053,6 +1053,7 @@ export type Database = {
           id: string;
           notes: string | null;
           project_id: string;
+          sides: string | null;
           slot_time: string;
         };
         ComputedFields: never;
@@ -1064,6 +1065,7 @@ export type Database = {
           id?: string;
           notes?: string | null;
           project_id: string;
+          sides?: string | null;
           slot_time: string;
         };
         Update: {
@@ -1074,6 +1076,7 @@ export type Database = {
           id?: string;
           notes?: string | null;
           project_id?: string;
+          sides?: string | null;
           slot_time?: string;
         };
         Relationships: [
@@ -7111,6 +7114,10 @@ export type Database = {
       send_call_sheet_reminders: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      set_arc_positions: {
+        Args: { p_ids: string[]; p_positions: number[] };
+        Returns: undefined;
       };
       set_my_ui_prefs: { Args: { p_patch: Json }; Returns: Json };
       set_paper_edit: {

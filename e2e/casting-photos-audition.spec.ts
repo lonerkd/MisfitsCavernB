@@ -33,6 +33,11 @@ test.describe('Casting photos and audition days (local Supabase)', () => {
     await expect(page.getByTestId('audition-day')).toHaveCount(1);
     await page.getByLabel('Add a candidate to this day').selectOption({ label: 'Ana Reyes (MAYA)' });
     await expect(page.getByTestId('audition-slot')).toHaveCount(1);
+    // Each slot says which scenes that candidate reads.
+    await page.getByLabel('Sides for Ana Reyes').fill('Sc. 12, 14A');
+    await page.getByLabel('Sides for Ana Reyes').blur();
+    await expect.poll(async () => (await stack.admin.from('casting_audition_slots').select('sides').eq('project_id', project.id).single()).data?.sides, { timeout: 15_000 }).toBe('Sc. 12, 14A');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/audition-sides.png` });
 
     await page.reload();
     await page.getByRole('button', { name: /^MAYA/ }).click({ timeout: 60_000 });
