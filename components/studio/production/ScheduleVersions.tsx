@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { useCallback, useMemo, useState } from 'react';
 import { GitCompare, History, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -70,9 +71,9 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
   };
 
   const remove = async (v: ScheduleVersion) => {
-    if (!await confirm({ title: 'Delete this version?', message: `“${v.label}” is removed for good. The live schedule is not touched.`, confirmLabel: 'Delete', danger: true })) return;
+    if (!await confirm({ title: 'Delete this version?', message: `“${v.label}” is removed. The live schedule is not touched. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete', danger: true })) return;
     try {
-      await scheduleVersions.removeVersion(v.id);
+      await undoableDelete({ label: `Deleted the version “${v.label}”`, sources: [{ table: 'schedule_versions', column: 'id', value: v.id }], remove: () => scheduleVersions.removeVersion(v.id), after: () => load() });
       setVersions((cur) => (cur ?? []).filter((x) => x.id !== v.id));
       if (comparing === v.id) setComparing(null);
     } catch (e) {

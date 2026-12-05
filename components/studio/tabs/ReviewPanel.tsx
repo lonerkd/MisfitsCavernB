@@ -60,7 +60,7 @@ export function ReviewPanel() {
     if (ok) await run(() => sendVersion(v.id), 'Version sent', 'Could not send it');
   };
   const remove = async (v: VersionRow) => {
-    const ok = await confirm({ title: `Delete the draft of version ${v.number}?`, message: 'Only drafts can be deleted.', confirmLabel: 'Delete' });
+    const ok = await confirm({ title: `Delete the draft of version ${v.number}?`, message: 'Only drafts can be deleted. This cannot be undone: a version is numbered and snapshotted by the database, so a deleted draft cannot be put back as it was.', confirmLabel: 'Delete' });
     if (ok) await run(() => deleteDraft(v.id), 'Draft deleted', 'Could not delete it');
   };
   const makeLink = async () => {

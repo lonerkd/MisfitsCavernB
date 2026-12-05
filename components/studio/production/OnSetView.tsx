@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import { Camera, Check, Clapperboard, CloudOff, FileText, MapPin, Minus, Plus, RefreshCw, RotateCcw, Trash2, X } from 'lucide-react';
@@ -370,9 +371,9 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
                     </div>
                     {(r.created_by === userId || isOwner) && (
                       <button type="button" className={s.refRemoveInline} aria-label="Remove this continuity note" onClick={async () => {
-                        if (!await confirm('Remove this continuity note?')) return;
+                        if (!await confirm('Remove this continuity note? Ctrl/⌘ Z brings it back.')) return;
                         onUnlog(r.id);
-                        try { await sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)); }
+                        try { await undoableDelete({ label: 'Removed a continuity note', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r) }); }
                         catch (e) { onLog(r); toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
                       }}><Trash2 size={12} /></button>
                     )}

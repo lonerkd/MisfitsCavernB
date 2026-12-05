@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AudioWaveform, CheckCircle2, Circle, FileText, Film, ListChecks, Lock, Music2, Plus, Send, Sparkles, Trash2, Unlock, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -159,8 +160,12 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not add the cut', 'error'); }
   };
   const removeCut = async (c: PostCut) => {
-    if (!await confirm({ title: 'Delete this cut?', message: `“${c.title}” and all of its notes will be deleted.`, confirmLabel: 'Delete' })) return;
-    try { await studio.deleteCut(c.id); cuts.removeLocal(c.id); if (cutId === c.id) setCutId(null); }
+    if (!await confirm({ title: 'Delete this cut?', message: `“${c.title}” and all of its notes will be deleted. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete' })) return;
+    try {
+      await undoableDelete({ label: `Deleted the cut “${c.title}”`, sources: [{ table: 'post_cuts', column: 'id', value: c.id }, { table: 'post_notes', column: 'cut_id', value: c.id }],
+        remove: () => studio.deleteCut(c.id), after: () => Promise.all([cuts.reload(), postNotes.reload()]) });
+      cuts.removeLocal(c.id); if (cutId === c.id) setCutId(null);
+    }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not delete the cut', 'error'); }
   };
 
@@ -334,9 +339,14 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
     catch (e) { toast(e instanceof Error ? e.message : 'Could not update the note', 'error'); }
   };
   const remove = async (n: PostNote) => {
-    if (!await confirm('Delete this note?')) return;
+    // A resolved note cannot be inserted again (the policy refuses it), so only an open one offers Undo.
+    const canUndo = !n.resolved_at;
+    if (!await confirm(canUndo ? 'Delete this note? Ctrl/⌘ Z brings it back.' : 'Delete this note? It is resolved, so this cannot be undone.')) return;
     postNotes.removeLocal(n.id);
-    try { await studio.deletePostNote(n.id); }
+    try {
+      if (canUndo) await undoableDelete({ label: 'Deleted a note', sources: [{ table: 'post_notes', column: 'id', value: n.id }], remove: () => studio.deletePostNote(n.id), after: () => postNotes.upsertLocal(n) });
+      else await studio.deletePostNote(n.id);
+    }
     catch (e) { postNotes.upsertLocal(n); toast(e instanceof Error ? e.message : 'Could not delete the note', 'error'); }
   };
 
@@ -440,9 +450,9 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not add', 'error'); }
   };
   const remove = async (item: PostItem) => {
-    if (!await confirm(`Remove “${item.title}”?`)) return;
+    if (!await confirm(`Remove “${item.title}”? Ctrl/⌘ Z brings it back.`)) return;
     items.removeLocal(item.id);
-    try { await studio.deletePostItem(item.id); }
+    try { await undoableDelete({ label: `Removed “${item.title}”`, sources: [{ table: 'post_items', column: 'id', value: item.id }], remove: () => studio.deletePostItem(item.id), after: () => items.upsertLocal(item) }); }
     catch (e) { items.upsertLocal(item); toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };
 

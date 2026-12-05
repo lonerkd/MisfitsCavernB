@@ -87,4 +87,31 @@ test.describe('Undo outside the editor (local Supabase)', () => {
       await browser.close();
     }
   });
+
+  test('Ctrl Z brings a deleted budget line back with its fringe and the expense that pointed at it', async () => {
+    test.setTimeout(120_000);
+    const line = (await admin.from('budget_items').insert({ project_id: projectId, category: 'Undo lens kit', amount: 800 }).select('id').single()).data!.id;
+    const fringe = (await admin.from('budget_fringes').insert({ project_id: projectId, name: 'Undo pension', percent: 5 }).select('id').single()).data!.id;
+    await admin.from('budget_item_fringes').insert({ project_id: projectId, budget_item_id: line, fringe_id: fringe });
+    const spend = (await admin.from('expenses').insert({ project_id: projectId, description: 'Undo lens', amount: 40, budget_item_id: line }).select('id').single()).data!.id;
+    const browser = await chromium.launch({ executablePath: process.env.MC_LOCAL_CHROMIUM });
+    const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
+    try {
+      await signInAs(page, { email, password: PASSWORD });
+      await page.goto(`/studio?project=${projectId}&tab=production&view=money`);
+      await page.getByRole('button', { name: 'Delete Undo lens kit' }).click();
+      await expect(page.getByText(/Ctrl\/⌘ Z brings it back/)).toBeVisible();
+      await page.getByRole('button', { name: 'CONFIRM' }).click();
+      await expect.poll(async () => (await admin.from('budget_items').select('id').eq('id', line)).data!.length, { timeout: 15_000 }).toBe(0);
+      await page.locator('body').click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press('Control+z');
+      await expect(page.getByText(/^Undone: Deleted the budget line/)).toBeVisible({ timeout: 15_000 });
+      await expect.poll(async () => (await admin.from('budget_items').select('id').eq('id', line)).data!.length, { timeout: 15_000 }).toBe(1);
+      expect((await admin.from('budget_item_fringes').select('fringe_id').eq('budget_item_id', line)).data).toHaveLength(1);
+      expect((await admin.from('expenses').select('budget_item_id').eq('id', spend).single()).data!.budget_item_id).toBe(line);
+      await expect(page.getByRole('button', { name: 'Delete Undo lens kit' })).toBeVisible();
+    } finally {
+      await browser.close();
+    }
+  });
 });

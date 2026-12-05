@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileCheck2, FileUp, Lightbulb, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -205,8 +206,16 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
     catch (e) { toast(e instanceof Error ? e.message : 'Could not open the file', 'error'); }
   };
   const remove = async () => {
-    if (!(await confirm(`Remove “${doc.title}”${doc.file_name ? ' and its file' : ''}?`))) return;
-    try { await studio.deleteDocument(doc); onChange(null, doc.id); }
+    // The file leaves storage with the record, and a signing request that points at it is detached by the database and cannot be
+    // re-pointed by a member (no update on signing requests): only a plain record can be put back whole.
+    const signing = doc.storage_path ? 0 : await studio.countDocumentSigning(doc.id);
+    const canUndo = !doc.storage_path && signing === 0;
+    if (!(await confirm(`Remove “${doc.title}”${doc.file_name ? ' and its file? This cannot be undone' : canUndo ? '? Ctrl/⌘ Z brings it back' : '? It has a signing request, so this cannot be undone'}.`))) return;
+    try {
+      if (!canUndo) await studio.deleteDocument(doc);
+      else await undoableDelete({ label: `Removed “${doc.title}”`, sources: [{ table: 'project_documents', column: 'id', value: doc.id }], remove: () => studio.deleteDocument(doc), after: () => onChange(doc) });
+      onChange(null, doc.id);
+    }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
   };
 
