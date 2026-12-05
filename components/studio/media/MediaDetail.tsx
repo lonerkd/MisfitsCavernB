@@ -113,7 +113,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
           { table: 'casting_candidate_photos', column: 'media_id', value: item.id, orderBy: 'created_at' },
           { table: 'mood_board_items', column: 'media_id', value: item.id },
           { table: 'post_cuts', column: 'media_id', value: item.id },
-          { table: 'post_notes', column: 'cut_id', fromTable: 'post_cuts' },
+          { table: 'post_notes', column: 'cut_id', fromTable: 'post_cuts', defer: ['resolved_at', 'resolved_by'] },
           { table: 'transcript_lines', column: 'media_id', value: item.id },
           { table: 'expenses', column: 'receipt_media_id', value: item.id, relink: true },
           { table: 'post_items', column: 'asset_media_id', value: item.id, relink: true },

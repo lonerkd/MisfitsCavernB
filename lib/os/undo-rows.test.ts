@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { db, order } = vi.hoisted(() => ({ db: { rows: {} as Record<string, Array<Record<string, unknown>>>, fail: null as string | null, dupe: false, failInsert: null as string | null, shortRelink: 0 }, order: [] as string[] }));
+const { db, order } = vi.hoisted(() => ({ db: { rows: {} as Record<string, Array<Record<string, unknown>>>, fail: null as string | null, dupe: false, failInsert: null as string | null, shortRelink: 0, stillNull: true }, order: [] as string[] }));
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     auth: { getSession: async () => ({ data: { session: { user: { id: 'me' } } } }) },
@@ -12,12 +12,24 @@ vi.mock('@/lib/supabase/client', () => ({
           eq: (col: string, v: string) => { pick = (rows) => rows.filter((r) => r[col] === v); return q; },
           in: (col: string, vs: string[]) => { pick = (rows) => rows.filter((r) => vs.includes(String(r[col]))); return q; },
           order: () => q,
+          is: () => { pick = (rows) => rows.filter(() => db.stillNull); return q; },
+          then: (res: (v: unknown) => void) => res({ data: pick(db.rows[table] ?? []), error: null }),
           limit: async () => ({ data: pick(db.rows[table] ?? []), error: null }),
           range: async () => (db.fail === table ? { data: null, error: { message: 'no' } } : { data: pick(db.rows[table] ?? []), error: null }),
         };
         return q;
       },
-      update: (patch: Record<string, unknown>) => ({ in: (_c: string, ids: string[]) => ({ select: async () => { order.push(`update ${table} ${JSON.stringify(patch)} ${ids.join(',')}`); return { data: ids.slice(0, ids.length - db.shortRelink).map((id) => ({ id })), error: null }; } }) }),
+      update: (patch: Record<string, unknown>) => {
+        const q: any = {
+          ids: [] as string[],
+          in: (_c: string, ids: string[]) => { q.ids = ids; return q; },
+          eq: (_c: string, id: string) => { q.ids = [id]; return q; },
+          is: () => q,
+          select: async () => { order.push(`update ${table} ${JSON.stringify(patch)} ${q.ids.join(',')}`); return { data: q.ids.slice(0, q.ids.length - db.shortRelink).map((id: string) => ({ id })), error: null }; },
+          then: (res: (v: unknown) => void) => { order.push(`update ${table} ${JSON.stringify(patch)} ${q.ids.join(',')}`); res({ error: null }); },
+        };
+        return q;
+      },
       delete: () => ({ in: async (_c: string, ids: string[]) => { order.push(`delete ${table} ${ids.join(',')}`); return { error: null }; } }),
       insert: async (rows: Array<Record<string, unknown>>) => { order.push(`${table}:${rows.length}`); inserted.push(...rows); return db.failInsert === table ? { error: { code: db.dupe ? '23505' : 'XX', message: 'dup' } } : db.dupe ? { error: { code: '23505', message: 'dup' } } : { error: null }; },
     }),
@@ -35,7 +47,7 @@ vi.mock('@/lib/os/undo', () => ({
 
 import { undoableDelete, sweepHeldFiles } from './undo-rows';
 
-beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; db.rows = { parents: [{ id: 'p1' }], kids: [{ id: 'k1', parent_id: 'p1' }, { id: 'k2', parent_id: 'p1' }] }; db.fail = null; db.dupe = false; db.failInsert = null; db.shortRelink = 0; order.length = 0; inserted.length = 0; pushed.length = 0; });
+beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; db.rows = { parents: [{ id: 'p1' }], kids: [{ id: 'k1', parent_id: 'p1' }, { id: 'k2', parent_id: 'p1' }] }; db.fail = null; db.dupe = false; db.failInsert = null; db.shortRelink = 0; db.stillNull = true; order.length = 0; inserted.length = 0; pushed.length = 0; });
 
 const sources = [{ table: 'parents', column: 'id', value: 'p1' }, { table: 'kids', column: 'parent_id', value: 'p1' }];
 
@@ -108,6 +120,28 @@ describe('undoableDelete', () => {
     db.shortRelink = 1;
     await expect(pushed[0].undo()).rejects.toThrow(/nothing was put back/);
     expect(order.at(-1)).toBe('delete cats c1');
+  });
+});
+
+describe('what an insert policy will not take as it was, and what somebody changed meanwhile', () => {
+  it('inserts deferred columns empty and sets them afterwards, in the restorer\'s name', async () => {
+    db.rows = { cuts: [{ id: 'c1' }], notes: [{ id: 'n1', cut_id: 'c1', created_by: 'me', resolved_at: '2026-01-01T00:00:00Z', resolved_by: 'someone-else' }, { id: 'n2', cut_id: 'c1', created_by: 'me', resolved_at: null, resolved_by: null }] };
+    await undoableDelete({ label: 'x', remove: async () => {}, sources: [{ table: 'cuts', column: 'id', value: 'c1' }, { table: 'notes', column: 'cut_id', fromTable: 'cuts', defer: ['resolved_at', 'resolved_by'] }] });
+    await pushed[0].undo();
+    expect(inserted.filter((r) => r.id === 'n1' || r.id === 'n2').map((r) => [r.resolved_at, r.resolved_by])).toEqual([[null, null], [null, null]]);
+    expect(order).toContain('update notes {"resolved_at":"2026-01-01T00:00:00Z","resolved_by":"me"} n1');
+    expect(order.filter((o) => o.startsWith('update notes'))).toHaveLength(1);
+  });
+
+  it('leaves alone a reference somebody pointed elsewhere meanwhile, but refuses when one that is still empty could not be set', async () => {
+    db.rows = { cats: [{ id: 'c1' }], spend: [{ id: 's1', line_id: 'c1' }] };
+    const src = [{ table: 'cats', column: 'id', value: 'c1' }, { table: 'spend', column: 'line_id', value: 'c1', relink: true }];
+    await undoableDelete({ label: 'x', remove: async () => {}, sources: src });
+    db.shortRelink = 1; db.stillNull = false; // updated 0 of 1, and that row is no longer empty: theirs
+    await expect(pushed[0].undo()).resolves.toBeUndefined();
+    await undoableDelete({ label: 'y', remove: async () => {}, sources: src });
+    db.stillNull = true; // updated 0 of 1 and it is still empty: refused by a policy
+    await expect(pushed[1].undo()).rejects.toThrow(/nothing was put back/);
   });
 });
 

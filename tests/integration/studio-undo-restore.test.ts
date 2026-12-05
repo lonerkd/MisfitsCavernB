@@ -90,6 +90,7 @@ describe('putting a deleted library item back (BACKLOG 3.60)', () => {
     const noteRes = await sam().from('post_notes').insert({ project_id: projectId, cut_id: cut.id, body: 'trim', at_seconds: 12, created_by: cast.sam.id }).select('*').single();
     expect(noteRes.error?.message ?? null).toBeNull();
     const note = noteRes.data;
+    expect((await sam().from('post_notes').update({ resolved_at: new Date().toISOString(), resolved_by: cast.sam.id }).eq('id', note.id)).error).toBeNull();
     const spend = (await sam().from('expenses').insert({ project_id: projectId, description: 'Receipt', amount: 5, receipt_media_id: item.id }).select('id').single()).data;
 
     const rows = {
@@ -107,11 +108,13 @@ describe('putting a deleted library item back (BACKLOG 3.60)', () => {
     expect((await sam().from('media').insert(rows.media)).error).toBeNull();
     if (rows.links.length) expect((await sam().from('scene_media').insert(rows.links)).error).toBeNull();
     expect((await sam().from('post_cuts').insert(rows.cuts)).error).toBeNull();
-    expect((await sam().from('post_notes').insert(rows.notes)).error).toBeNull();
+    // A resolved note cannot be inserted resolved (policy): in empty, then resolved again.
+    expect((await sam().from('post_notes').insert(rows.notes.map((n: any) => ({ ...n, resolved_at: null, resolved_by: null })))).error).toBeNull();
+    expect((await sam().from('post_notes').update({ resolved_at: rows.notes[0].resolved_at, resolved_by: cast.sam.id }).eq('id', note.id)).error).toBeNull();
     const re = await sam().from('expenses').update({ receipt_media_id: item.id }).eq('id', spend.id).select('id');
     expect(re.data).toHaveLength(1);
     expect((await sam().from('expenses').select('receipt_media_id').eq('id', spend.id)).data[0].receipt_media_id).toBe(item.id);
-    expect((await sam().from('post_notes').select('id').eq('id', note.id)).data).toHaveLength(1);
+    expect((await sam().from('post_notes').select('resolved_at').eq('id', note.id)).data[0].resolved_at).not.toBeNull();
   });
 });
 

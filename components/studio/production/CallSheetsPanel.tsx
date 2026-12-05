@@ -316,7 +316,8 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
     const before = sheet;
     const origin = undoOrigin();
     void saveSheet({ [key]: next } as CallSheetPatch).then((row) => {
-      // Only an edit to a sheet that already existed can be taken back; the first save creates it.
+      // Only an edit to a sheet that already existed can be taken back: the first save creates the sheet, and undoing that would
+      // delete a sheet (and any calls on it), which is not what Ctrl/⌘ Z on one field should do.
       if (!row || !before) return;
       pushUndo(`Changed the call sheet's ${key.replace(/_/g, ' ')}`, async () => { onSheet(await studio.revertSheetField(before, row, key)); }, origin);
     });
@@ -325,9 +326,9 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
 
   const saveCall = async (target: CallTarget, fields: { call_time: string | null; remarks: string | null; role_label?: string | null }) => {
     const existing = findCall(calls, target);
+    const origin = undoOrigin(); // before the first await: creating the sheet below is slow, and the person may have moved on
     const sh = sheet ?? await saveSheet({});
     if (!sh) return;
-    const origin = undoOrigin();
     try {
       const saved = await studio.saveCall(sh, target, existing, fields);
       onCall(saved, existing?.id);
