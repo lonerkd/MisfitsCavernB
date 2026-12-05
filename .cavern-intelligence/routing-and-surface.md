@@ -159,6 +159,12 @@ Chrome lives in two places, and nothing else mounts itself globally:
   offers the other device's place (a card on Today, a note on the first page
   of a visit elsewhere). `/today?capture=1` (home-screen shortcut) and
   `/today?url=|text=|title=` (the manifest's `share_target`) open Capture.
+  A voice memo records in the suite's one recorder (`lib/pocket/recorder.ts`,
+  not in the sheet): it keeps going when Capture closes or the page changes,
+  holds the island ("Recording", a clock, Stop) on the dock and the phone's
+  pill, and Stop there opens Capture (`mc:capture-open`), which takes the
+  finished memo into the chosen project. The pill shows only work that must
+  not be lost (priority ≥ 60: a call, a recording, an upload).
 - Phones, suite-wide (`app/globals.css`): no sideways scroll, fields at 16px
   (no iOS zoom), room for the tab bar and the home indicator
   (`viewport-fit=cover`, `env(safe-area-inset-*)`), `.mc-phone-only` /

@@ -22,6 +22,8 @@ import { usePill } from '@/lib/os/PillContext';
 import { islandRoute } from '@/lib/island/routes';
 import { ON_SET_HREF } from '@/lib/island/onset';
 import { useOnSet } from '@/lib/island/useOnSet';
+import { priorityOf, useActivities } from '@/lib/island/activities';
+import { CAPTURE_OPEN_EVENT } from '@/lib/pocket/recorder';
 import { useIslandCondition } from '@/lib/island/useIslandCondition';
 import { getLoungeUnread } from '@/lib/supabase/messages';
 import { readable } from '@/lib/util/color';
@@ -213,6 +215,13 @@ export default function MobileTabBar() {
   const { activeDescriptor } = usePill();
 
   useOnChange(pathname, () => { setMore(false); setCapturing(false); });
+  // The island's Stop on a recording opens Capture, where the memo goes into the chosen project.
+  useEffect(() => {
+    if (!phone) return;
+    const open = () => { setStart(null); setCapturing(true); };
+    window.addEventListener(CAPTURE_OPEN_EVENT, open);
+    return () => window.removeEventListener(CAPTURE_OPEN_EVENT, open);
+  }, [phone]);
   // The home-screen shortcut and the share menu land on Today with what to
   // capture: open Capture with it, then tidy the address.
   const search = useLocationSearch();
@@ -243,6 +252,9 @@ export default function MobileTabBar() {
 
   const condition = useIslandCondition();
   const onSet = useOnSet();
+  // Work that must not be lost (a call, a recording, an upload) holds the pill too, with its first control, as it holds
+  // the dock. Lower kinds (sync, a timer, the music) stay on the dock and in their own screens: the pill has room for one.
+  const held = useActivities().find((a) => priorityOf(a) >= 60) ?? null;
   if (!authed || !phone || hiddenOn(pathname)) return null;
 
   const route = islandRoute(pathname, !!activeProject);
@@ -271,6 +283,12 @@ export default function MobileTabBar() {
           <span className={m.pillOnset}>
             <Link href={ON_SET_HREF} className={m.pillOnsetLink} title={`${onSet.label}${onSet.line ? ` · ${onSet.line.full}` : ''}`}>{onSet.label}{onSet.line ? ` · ${onSet.line.short}` : ''}</Link>
             <button type="button" className={m.pillOnsetAway} aria-label="Step out of on set" onClick={onSet.away}>×</button>
+          </span>
+        )}
+        {held && (
+          <span className={m.pillOnset} data-activity={held.kind}>
+            <span className={m.pillOnsetLink} role="status" title={held.detail ? `${held.title} · ${held.detail}` : held.title}>{held.title}{held.detail ? ` · ${held.detail}` : ''}</span>
+            {held.controls?.[0] && <button type="button" className={m.pillActivityBtn} onClick={held.controls[0].run}>{held.controls[0].label}</button>}
           </span>
         )}
         <button type="button" className={m.pillCapture} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setStart(null); setCapturing(true); }}>

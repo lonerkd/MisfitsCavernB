@@ -92,3 +92,23 @@ describe('MobileTabBar and a share in the address', () => {
     tidy.mockRestore();
   });
 });
+
+describe('MobileTabBar holds work that must not be lost', () => {
+  beforeEach(() => { cleanup(); phone.typing = false; phone.surface = 'pill'; });
+
+  it('shows a recording with its clock and a Stop that runs, and not a lower kind such as the music', async () => {
+    const { activityStore } = await import('@/lib/island/activityStore');
+    const { act, fireEvent } = await import('@testing-library/react');
+    const stop = vi.fn();
+    activityStore.set({ id: 'music', kind: 'music', title: 'Song', detail: 'Artist' });
+    const { container } = render(<MobileTabBar />);
+    expect(container.querySelector('[data-activity]')).toBeNull();
+    act(() => activityStore.set({ id: 'recording', kind: 'recording', title: 'Recording', detail: '0:07', controls: [{ id: 'stop', label: 'Stop', run: stop }] }));
+    const held = container.querySelector('[data-activity="recording"]') as HTMLElement;
+    expect(held.textContent).toContain('Recording · 0:07');
+    fireEvent.click(held.querySelector('button')!);
+    expect(stop).toHaveBeenCalled();
+    act(() => { activityStore.clear('recording'); activityStore.clear('music'); });
+    expect(container.querySelector('[data-activity]')).toBeNull();
+  });
+});
