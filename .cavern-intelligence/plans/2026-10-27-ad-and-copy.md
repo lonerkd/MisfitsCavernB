@@ -67,7 +67,7 @@ attaches them to each piece through `links` and sees the approved text in the
 copy editor.
 
 ### C4 — Export (S/M)
-A piece or the whole set as a PDF and as plain text for the client's own tools. **Built 2026-11-01:** `lib/ad/export.ts` (pure layout and text), `lib/ad/exportPdf.ts` (jsPDF, loaded only when a PDF is asked for), buttons on the deliverables panel.
+A piece or the whole set as a PDF and as plain text for the client's own tools. **Built 2026-11-01:** `lib/ad/export.ts` (pure layout and text), buttons on the deliverables panel (the PDF goes through the print kit, "Print / PDF"; `exportPdf.ts` was never on main).
 
 ## Order and sizes
 C1 → C2 → C3 → C4. C1 is the base everything hangs on; C2 is the biggest and the
