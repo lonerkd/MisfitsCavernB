@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, createScript } from './support/project';
 
 // Studio Undo (BACKLOG 3.60): a delete is taken back by reading the rows first and inserting them again under their own ids,
 // parent first. This pins that the owner can do it with the cascade and the nulled references, and that crew and outsiders
@@ -71,5 +71,62 @@ describe('putting a deleted breakdown category back', () => {
     expect((await sam().from('breakdown_elements').insert(el)).error).not.toBeNull(); // child first fails
     expect((await sam().from('breakdown_categories').insert(cat)).error).toBeNull();
     expect((await sam().from('breakdown_elements').insert(el)).error).toBeNull();
+  });
+});
+
+describe('putting a deleted library item back (BACKLOG 3.60)', () => {
+  it('restores the item with its scene link and the post cut and note that went with it, and re-points the receipt', async () => {
+    const scriptId = await createScript(cast, projectId, 'INT. ROOM - DAY\n\nSomeone.\n');
+    let scene: any = null;
+    for (let i = 0; i < 20 && !scene; i++) {
+      scene = (await sam().from('scenes').select('id').eq('script_id', scriptId).limit(1)).data?.[0];
+      if (!scene) await new Promise((r) => setTimeout(r, 250));
+    }
+    const item = (await sam().from('media').insert({ project_id: projectId, kind: 'link', title: 'Ref clip', external_url: 'https://example.com/ref' }).select('*').single()).data;
+    if (scene) await sam().from('scene_media').insert({ project_id: projectId, scene_id: scene.id, media_id: item.id });
+    const cutRes = await sam().from('post_cuts').insert({ project_id: projectId, title: 'Cut A', media_id: item.id }).select('*').single();
+    expect(cutRes.error).toBeNull();
+    const cut = cutRes.data;
+    const noteRes = await sam().from('post_notes').insert({ project_id: projectId, cut_id: cut.id, body: 'trim', at_seconds: 12, created_by: cast.sam.id }).select('*').single();
+    expect(noteRes.error?.message ?? null).toBeNull();
+    const note = noteRes.data;
+    expect((await sam().from('post_notes').update({ resolved_at: new Date().toISOString(), resolved_by: cast.sam.id }).eq('id', note.id)).error).toBeNull();
+    const spend = (await sam().from('expenses').insert({ project_id: projectId, description: 'Receipt', amount: 5, receipt_media_id: item.id }).select('id').single()).data;
+
+    const rows = {
+      media: (await sam().from('media').select('*').eq('id', item.id)).data,
+      links: (await sam().from('scene_media').select('*').eq('media_id', item.id)).data,
+      cuts: (await sam().from('post_cuts').select('*').eq('media_id', item.id)).data,
+      notes: (await sam().from('post_notes').select('*').eq('cut_id', cut.id)).data,
+    };
+    expect((await sam().from('media').delete().eq('id', item.id)).error).toBeNull();
+    expect((await sam().from('post_notes').select('id').eq('id', note.id)).data).toEqual([]);
+    expect((await sam().from('expenses').select('receipt_media_id').eq('id', spend.id)).data[0].receipt_media_id).toBeNull();
+
+    // Crew cannot put the owner's item back; the owner can, parent first.
+    expect((await (cast.jordan.client as any).from('media').insert(rows.media)).error).not.toBeNull();
+    expect((await sam().from('media').insert(rows.media)).error).toBeNull();
+    if (rows.links.length) expect((await sam().from('scene_media').insert(rows.links)).error).toBeNull();
+    expect((await sam().from('post_cuts').insert(rows.cuts)).error).toBeNull();
+    // A resolved note cannot be inserted resolved (policy): in empty, then resolved again.
+    expect((await sam().from('post_notes').insert(rows.notes.map((n: any) => ({ ...n, resolved_at: null, resolved_by: null })))).error).toBeNull();
+    expect((await sam().from('post_notes').update({ resolved_at: rows.notes[0].resolved_at, resolved_by: cast.sam.id }).eq('id', note.id)).error).toBeNull();
+    const re = await sam().from('expenses').update({ receipt_media_id: item.id }).eq('id', spend.id).select('id');
+    expect(re.data).toHaveLength(1);
+    expect((await sam().from('expenses').select('receipt_media_id').eq('id', spend.id)).data[0].receipt_media_id).toBe(item.id);
+    expect((await sam().from('post_notes').select('resolved_at').eq('id', note.id)).data[0].resolved_at).not.toBeNull();
+  });
+});
+
+describe('putting a cleared call back', () => {
+  it('restores the same call row, and a conditional revert refuses once it changed', async () => {
+    const sheet = (await sam().from('call_sheets').insert({ project_id: projectId, shoot_day: 1 }).select('*').single()).data;
+    const call = (await sam().from('call_sheet_calls').insert({ call_sheet_id: sheet.id, project_id: projectId, character_name: 'MAYA', call_time: '07:30', remarks: 'hair' }).select('*').single()).data;
+    expect((await sam().from('call_sheet_calls').delete().eq('id', call.id)).error).toBeNull();
+    expect((await sam().from('call_sheet_calls').insert(call)).error).toBeNull();
+    expect((await sam().from('call_sheet_calls').insert(call)).error?.code).toBe('23505');
+    await sam().from('call_sheet_calls').update({ remarks: 'changed elsewhere' }).eq('id', call.id);
+    const stale = await sam().from('call_sheet_calls').update({ remarks: 'old' }).eq('id', call.id).eq('remarks', 'hair').select('id');
+    expect(stale.data).toEqual([]);
   });
 });
