@@ -5,6 +5,7 @@
 // client (lib/studio/index.ts), and tests/integration pass a signed-in persona,
 // so the integration suite exercises this exact code against a real database.
 
+import { UndoRefused } from '@/lib/os/undo';
 import { beginUpload } from '@/lib/island/uploads';
 import { uploadWithProgress } from '@/lib/supabase/uploadProgress';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -316,11 +317,11 @@ export function createStudioApi(db: Client) {
   }
 
   /** Deletes the record first (the source of truth), then its file. */
-  async function deleteMedia(media: Pick<Media, 'id' | 'storage_path'>): Promise<void> {
+  async function deleteMedia(media: Pick<Media, 'id' | 'storage_path'>, opts: { keepFile?: boolean } = {}): Promise<void> {
     const { data, error } = await db.from('media').delete().eq('id', media.id).select('id');
     if (error) fail(error, 'Could not delete');
     if (!data.length) throw new StudioError('Only the person who added this, or the project owner, can delete it.');
-    if (media.storage_path) await db.storage.from(MEDIA_BUCKET).remove([media.storage_path]);
+    if (media.storage_path && !opts.keepFile) await db.storage.from(MEDIA_BUCKET).remove([media.storage_path]);
   }
 
   /** Short-lived URLs for private files, keyed by storage path. */
@@ -522,6 +523,51 @@ export function createStudioApi(db: Client) {
     const { data, error } = await q.select('*').single();
     if (error) fail(error, 'Could not save the call');
     return data;
+  }
+
+  /** Undo of editing one field of a call sheet: puts the earlier value back unless the field changed again since (then it refuses). */
+  async function revertSheetField(before: CallSheet, after: CallSheet, key: keyof CallSheetPatch): Promise<CallSheet> {
+    const was = (before as unknown as Record<string, string | null>)[key] ?? null;
+    const now = (after as unknown as Record<string, string | null>)[key] ?? null;
+    let q = db.from('call_sheets').update({ [key]: was } as CallSheetPatch).eq('id', after.id);
+    q = now === null ? q.is(key, null) : q.eq(key, now);
+    const { data, error } = await q.select('*').maybeSingle();
+    if (error) fail(error, 'Could not undo the change');
+    if (!data) throw new UndoRefused('That changed since, so it was left as it is.');
+    return data;
+  }
+
+  /** Narrows a call query to a row that still holds these times and remarks (a call has no change stamp, so its values stand in). */
+  function sameCall<Q extends { eq: (c: string, v: string) => Q; is: (c: string, v: null) => Q }>(q: Q, row: CallSheetCall): Q {
+    let out = q;
+    for (const k of ['call_time', 'remarks', 'role_label'] as const) out = row[k] === null ? out.is(k, null) : out.eq(k, row[k] as string);
+    return out;
+  }
+
+  /** Undo of clearing a call: puts the same row back (its own id). Refuses when a call for that person is there again. */
+  async function restoreCall(row: CallSheetCall): Promise<CallSheetCall> {
+    const { data, error } = await db.from('call_sheet_calls').insert(row).select('*').single();
+    if (error) {
+      if (error.code === '23505') throw new UndoRefused('That call was set again since.');
+      fail(error, 'Could not bring the call back');
+    }
+    return data;
+  }
+
+  /** Undo of changing a call: puts the earlier times back, unless it was changed again since (then it refuses, never overwrites). */
+  async function revertCall(before: CallSheetCall, after: CallSheetCall): Promise<CallSheetCall> {
+    const { data, error } = await sameCall(db.from('call_sheet_calls')
+      .update({ call_time: before.call_time, remarks: before.remarks, role_label: before.role_label }).eq('id', after.id), after).select('*').maybeSingle();
+    if (error) fail(error, 'Could not undo the change');
+    if (!data) throw new UndoRefused('That call changed since, so it was left as it is.');
+    return data;
+  }
+
+  /** Undo of adding a call: removes it, unless it was changed since. */
+  async function removeCallIf(row: CallSheetCall): Promise<void> {
+    const { data, error } = await sameCall(db.from('call_sheet_calls').delete().eq('id', row.id), row).select('id');
+    if (error) fail(error, 'Could not undo the call');
+    if (!data.length) throw new UndoRefused('That call changed since, so it was left as it is.');
   }
 
   /** Owner and leads: sends the sheet to the production as the next version. */
@@ -1142,11 +1188,11 @@ export function createStudioApi(db: Client) {
     return error ? 1 : count ?? 0;
   }
 
-  async function deleteDocument(doc: Pick<ProjectDocument, 'id' | 'project_id' | 'storage_path'>): Promise<void> {
+  async function deleteDocument(doc: Pick<ProjectDocument, 'id' | 'project_id' | 'storage_path'>, opts: { keepFile?: boolean } = {}): Promise<void> {
     const { error } = await db.from('project_documents').delete().eq('id', doc.id);
     if (error) fail(error, 'Could not remove the document');
     void logActivity('removed production paperwork', 'project_document', doc.id, { project_id: doc.project_id, audience: 'shapers' });
-    if (doc.storage_path) await db.storage.from(PAPERS_BUCKET).remove([doc.storage_path]);
+    if (doc.storage_path && !opts.keepFile) await db.storage.from(PAPERS_BUCKET).remove([doc.storage_path]);
   }
 
   /** Attaches (or replaces) the document's file: a PDF or a photo of it. */
@@ -1387,7 +1433,7 @@ export function createStudioApi(db: Client) {
     listMedia, addLink, addNote, addPins, uploadFile, updateMedia, deleteMedia, signedUrls,
     listScenes, listProjectScenes, syncScriptScenes, updateScene, updateSceneIf,
     listShots, addShot, updateShot, deleteShot, restoreShot, shotLogIds, reorderShots, listShotNotes,
-    listCallSheets, saveCallSheet, listCalls, saveCall, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, listSuitePriorRows, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, countDocumentSigning, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
+    listCallSheets, saveCallSheet, listCalls, saveCall, restoreCall, revertCall, removeCallIf, revertSheetField, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, listSuitePriorRows, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, countDocumentSigning, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
     listSetLog, getDayClock, addSetLog, updateSetLog, deleteSetLog,
     listCuts, addCut, setCutLocked, deleteCut, listPostNotes, addPostNote, listLineCutNotes, setPostNoteResolved, deletePostNote,
     listPostItems, hasHadPostPath, addPostItems, updatePostItem, deletePostItem,

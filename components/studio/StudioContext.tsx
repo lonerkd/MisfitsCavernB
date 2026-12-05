@@ -4,6 +4,7 @@
 // and links, loaded once and kept live, shared by every tab. Replaces the old
 // 90-field untyped context.
 
+import { sweepHeldFiles } from '@/lib/os/undo-rows';
 import { useToast } from '@/components/ui/Toast';
 import { setUndoContext } from '@/lib/os/undo';
 import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
@@ -115,6 +116,8 @@ const noNav = () => {};
 export function StudioProvider({ project, userId, onNavigate = noNav, children }: { project: Project; userId: string; onNavigate?: (tab: StudioTab, view?: ProductionView) => void; children: React.ReactNode }) {
   const projectId = project.id;
   // The undo stack hides another project's actions while this one is open.
+  // Files held back for an Undo that a closed tab never let go of: remove the ones whose rows did not come back.
+  useEffect(() => { void sweepHeldFiles(); }, []);
   useEffect(() => {
     setUndoContext('studio', projectId);
     return () => setUndoContext('studio', undefined);

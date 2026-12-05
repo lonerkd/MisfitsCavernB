@@ -5,7 +5,8 @@ import { ExternalLink, Globe, Trash2, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { ReportButton } from '@/components/ui/ReportButton';
-import { studio, useSignedUrls, mediaSrc, type Media } from '@/lib/studio';
+import { studio, useSignedUrls, mediaSrc, MEDIA_BUCKET, type Media } from '@/lib/studio';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { useStudio } from '../StudioContext';
 import { Modal, Toggle, cx } from '../ui';
 import { useCanShape } from '@/lib/brief';
@@ -97,13 +98,34 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
     const n = linkedSceneIds.length;
     const ok = await confirm({
       title: 'Delete from library?',
-      message: n ? `“${item.title || 'Untitled'}” is linked to ${n} scene${n === 1 ? '' : 's'}; those links go too. This can’t be undone.` : `“${item.title || 'Untitled'}” will be removed for everyone on the project. This can’t be undone.`,
+      message: `${n ? `“${item.title || 'Untitled'}” is linked to ${n} scene${n === 1 ? '' : 's'}; those links go too.` : `“${item.title || 'Untitled'}” will be removed for everyone on the project.`} Ctrl/⌘ Z brings it back, with its links, while you stay in this session.`,
       confirmLabel: 'Delete',
       danger: true,
     });
     if (!ok) return;
     try {
-      await studio.deleteMedia(item);
+      await undoableDelete({
+        label: `Deleted “${item.title || 'Untitled'}” from the library`,
+        sources: [
+          { table: 'media', column: 'id', value: item.id },
+          { table: 'scene_media', column: 'media_id', value: item.id, orderBy: 'created_at' },
+          { table: 'character_media', column: 'media_id', value: item.id, orderBy: 'created_at' },
+          { table: 'casting_candidate_photos', column: 'media_id', value: item.id, orderBy: 'created_at' },
+          { table: 'mood_board_items', column: 'media_id', value: item.id },
+          { table: 'post_cuts', column: 'media_id', value: item.id },
+          { table: 'post_notes', column: 'cut_id', fromTable: 'post_cuts' },
+          { table: 'transcript_lines', column: 'media_id', value: item.id },
+          { table: 'expenses', column: 'receipt_media_id', value: item.id, relink: true },
+          { table: 'post_items', column: 'asset_media_id', value: item.id, relink: true },
+          { table: 'scene_states', column: 'media_id', value: item.id, relink: true },
+          { table: 'set_log', column: 'media_id', value: item.id, relink: true },
+          { table: 'shots', column: 'frame_media_id', value: item.id, relink: true },
+        ],
+        // The stored file stays until Undo is let go of, so a restored item still plays.
+        file: item.storage_path ? { bucket: MEDIA_BUCKET, path: item.storage_path, table: 'media', id: item.id } : undefined,
+        remove: () => studio.deleteMedia(item, { keepFile: true }),
+        after: () => Promise.all([media.reload(), links.reload()]),
+      });
       media.removeLocal(item.id);
       toast('Deleted', 'success');
       onClose();

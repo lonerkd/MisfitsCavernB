@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { db, order } = vi.hoisted(() => ({ db: { rows: {} as Record<string, Array<Record<string, unknown>>>, fail: null as string | null, dupe: false, failInsert: null as string | null, shortRelink: 0 }, order: [] as string[] }));
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
+    storage: { from: (bucket: string) => ({ remove: async (paths: string[]) => { order.push(`remove ${bucket}/${paths.join(',')}`); return { error: null }; } }) },
     from: (table: string) => ({
       select: () => {
         let pick = (rows: Array<Record<string, unknown>>) => rows;
@@ -10,6 +11,7 @@ vi.mock('@/lib/supabase/client', () => ({
           eq: (col: string, v: string) => { pick = (rows) => rows.filter((r) => r[col] === v); return q; },
           in: (col: string, vs: string[]) => { pick = (rows) => rows.filter((r) => vs.includes(String(r[col]))); return q; },
           order: () => q,
+          limit: async () => ({ data: pick(db.rows[table] ?? []), error: null }),
           range: async () => (db.fail === table ? { data: null, error: { message: 'no' } } : { data: pick(db.rows[table] ?? []), error: null }),
         };
         return q;
@@ -20,16 +22,18 @@ vi.mock('@/lib/supabase/client', () => ({
     }),
   },
 }));
-const pushed: Array<{ label: string; undo: () => Promise<void> }> = [];
+const pushed: Array<{ label: string; undo: () => Promise<void>; forget?: () => void }> = [];
+const store: Record<string, string> = {};
+vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; }, removeItem: (k: string) => { delete store[k]; } });
 vi.mock('@/lib/os/undo', () => ({
-  pushUndo: (label: string, undo: () => Promise<void>) => pushed.push({ label, undo }),
+  pushUndo: (label: string, undo: () => Promise<void>, _o?: unknown, forget?: () => void) => pushed.push({ label, undo, forget }),
   undoOrigin: () => ({ scope: 'studio' }),
   UndoRefused: class extends Error {},
 }));
 
-import { undoableDelete } from './undo-rows';
+import { undoableDelete, sweepHeldFiles } from './undo-rows';
 
-beforeEach(() => { db.rows = { parents: [{ id: 'p1' }], kids: [{ id: 'k1', parent_id: 'p1' }, { id: 'k2', parent_id: 'p1' }] }; db.fail = null; db.dupe = false; db.failInsert = null; db.shortRelink = 0; order.length = 0; pushed.length = 0; });
+beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; db.rows = { parents: [{ id: 'p1' }], kids: [{ id: 'k1', parent_id: 'p1' }, { id: 'k2', parent_id: 'p1' }] }; db.fail = null; db.dupe = false; db.failInsert = null; db.shortRelink = 0; order.length = 0; pushed.length = 0; });
 
 const sources = [{ table: 'parents', column: 'id', value: 'p1' }, { table: 'kids', column: 'parent_id', value: 'p1' }];
 
@@ -102,5 +106,51 @@ describe('undoableDelete', () => {
     db.shortRelink = 1;
     await expect(pushed[0].undo()).rejects.toThrow(/nothing was put back/);
     expect(order.at(-1)).toBe('delete cats c1');
+  });
+});
+
+describe('a delete that holds a stored file', () => {
+  const file = { bucket: 'project-media', path: 'p/a.mp4', table: 'parents', id: 'p1' };
+
+  it('keeps the file while Undo is on offer, and removes it when Undo is let go of with the row still gone', async () => {
+    await undoableDelete({ label: 'x', sources, remove: async () => { db.rows = {}; }, file });
+    expect(order).not.toContain('remove project-media/p/a.mp4');
+    pushed[0].forget!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(order).toContain('remove project-media/p/a.mp4');
+  });
+
+  it('does not remove the file when the row is back by then (the file is in use)', async () => {
+    await undoableDelete({ label: 'x', sources, remove: async () => {}, file });
+    pushed[0].forget!(); // db.rows still holds the parent: it is back
+    await new Promise((r) => setTimeout(r, 0));
+    expect(order).not.toContain('remove project-media/p/a.mp4');
+  });
+
+  it('keeps the file for good once Undo ran', async () => {
+    await undoableDelete({ label: 'x', sources, remove: async () => {}, file });
+    await pushed[0].undo();
+    expect(JSON.parse(store.mc_pending_file_purge)).toEqual([]);
+    expect(order).not.toContain('remove project-media/p/a.mp4');
+  });
+
+  it('removes the file at once when no Undo could be offered', async () => {
+    db.rows = { parents: [], kids: [] };
+    await undoableDelete({ label: 'x', sources, remove: async () => {}, file });
+    expect(pushed).toHaveLength(0);
+    expect(order).toContain('remove project-media/p/a.mp4');
+  });
+
+  it('sweeps a file a closed tab left behind, but not a recent one or one whose row is back', async () => {
+    store.mc_pending_file_purge = JSON.stringify([
+      { ...file, path: 'old-gone', id: 'gone', at: Date.now() - 3_600_000 },
+      { ...file, path: 'old-back', id: 'p1', at: Date.now() - 3_600_000 },
+      { ...file, path: 'recent', id: 'gone2', at: Date.now() },
+    ]);
+    await sweepHeldFiles();
+    expect(order).toContain('remove project-media/old-gone');
+    expect(order).not.toContain('remove project-media/old-back');
+    expect(order).not.toContain('remove project-media/recent');
+    expect(JSON.parse(store.mc_pending_file_purge).map((p: { path: string }) => p.path)).toEqual(['recent']);
   });
 });

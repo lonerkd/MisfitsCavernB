@@ -95,15 +95,71 @@ export async function restoreRows(backup: RowsBackup): Promise<void> {
   }
 }
 
+/** A stored file the delete would take with it. It is kept while Undo is on offer and removed when Undo is let go of. */
+export interface HeldFile { bucket: string; path: string; table: string; id: string }
+
+const PENDING_KEY = 'mc_pending_file_purge';
+const HOLD_MS = 10 * 60 * 1000;
+const alive = new Set<string>(); // held by an Undo that this page can still run
+type Pending = HeldFile & { at: number };
+
+function readPending(): Pending[] {
+  try { return JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]') as Pending[]; } catch { return []; }
+}
+function writePending(list: Pending[]): void {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(list)); } catch { /* a device cache: without it a leftover file waits for the next sweep that can see it */ }
+}
+const keyOf = (f: HeldFile) => `${f.bucket}/${f.path}`;
+const removeFile = (f: HeldFile) => supabase.storage.from(f.bucket).remove([f.path]);
+
+/** Removes the held file unless its row is back (then the file is in use). True when nothing is left to do for it. */
+async function purgeIfGone(f: HeldFile): Promise<boolean> {
+  const { data, error } = await supabase.from(f.table as 'projects').select('id').eq('id', f.id).limit(1);
+  if (error) return false;
+  if ((data ?? []).length) return true;
+  const { error: e } = await removeFile(f);
+  return !e;
+}
+
+/**
+ * Removes the files a closed tab left behind: a held file whose row is still gone and whose Undo this page does not hold. Run it
+ * once when the Studio opens. A file whose row is back (Undo ran in another tab) is left alone.
+ */
+export async function sweepHeldFiles(): Promise<void> {
+  const now = Date.now();
+  const keep: Pending[] = [];
+  for (const f of readPending()) {
+    if (alive.has(keyOf(f)) || now - f.at < HOLD_MS) { keep.push(f); continue; }
+    if (!(await purgeIfGone(f))) keep.push(f);
+  }
+  writePending(keep);
+}
+
 /**
  * A delete the person can take back. Reads what the delete will take with it, runs it, and only if it really ran offers Undo.
  * `remove` may resolve to 'queued' (a write held for when the connection returns): no Undo is offered then, the delete has not
- * happened yet and an inverse now would be refused as a duplicate.
+ * happened yet and an inverse now would be refused as a duplicate. With `file`, `remove` must leave the stored file alone: it is
+ * kept while Undo is on offer and removed when Undo is let go of (or at once when no Undo could be offered).
  */
-export async function undoableDelete(o: { label: string; sources: RowSource[]; remove: () => Promise<unknown>; after?: () => unknown }): Promise<void> {
+export async function undoableDelete(o: { label: string; sources: RowSource[]; remove: () => Promise<unknown>; after?: () => unknown; file?: HeldFile }): Promise<void> {
   const origin = undoOrigin();
   const backup = await captureRows(o.sources);
   const result = await o.remove();
-  if (!backup || result === 'queued') return;
-  pushUndo(o.label, async () => { await restoreRows(backup); await o.after?.(); }, origin);
+  const f = o.file;
+  if (!backup || result === 'queued') {
+    if (f && result !== 'queued') await removeFile(f);
+    return;
+  }
+  if (!f) { pushUndo(o.label, async () => { await restoreRows(backup); await o.after?.(); }, origin); return; }
+  alive.add(keyOf(f));
+  writePending([...readPending().filter((p) => keyOf(p) !== keyOf(f)), { ...f, at: Date.now() }]);
+  pushUndo(o.label, async () => {
+    await restoreRows(backup);
+    alive.delete(keyOf(f));
+    writePending(readPending().filter((p) => keyOf(p) !== keyOf(f)));
+    await o.after?.();
+  }, origin, () => {
+    alive.delete(keyOf(f));
+    void purgeIfGone(f).then((done) => { if (done) writePending(readPending().filter((p) => keyOf(p) !== keyOf(f))); });
+  });
 }
