@@ -102,6 +102,89 @@ self.addEventListener('fetch', (event) => {
   // Same-origin API routes (/api/*): network-only, not cached.
 });
 
+// ── Keep pages for offline (lib/offline/keep.ts) ───────────────────────
+// "Keep this project on this device" asks for the pages a project opens offline
+// (its scripts in the editor, On set). Each page is fetched as the signed-in
+// person, stored exactly as a visit would store it (a plain 200, never a
+// redirect, never /auth or /api), and the build files it names are stored too,
+// so the page can start with no signal, with every chunk the build loads on
+// demand. Answers on the message's port with { kept, failed, filesFailed }.
+const KEEPABLE = (p) => typeof p === 'string' && p.startsWith('/') && !p.startsWith('//')
+  && !p.startsWith('/auth') && !p.startsWith('/api/');
+
+// The build files a page names in its HTML. Route chunks live under
+// app/(suite)/…, so parentheses are part of a path.
+const STATIC_PATH = /\/_next\/static\/[^"'\s\\<>]+/g;
+
+// Every chunk the build loads on demand (next/dynamic, import()): the webpack
+// runtime names the shared ones whole and the rest as
+// "static/chunks/" + (names[id] || id) + "." + hashes[id] + ".js".
+// Kept too, so a panel never opened on this device still opens offline.
+function lazyChunks(runtime) {
+  const m = runtime.match(/"static\/chunks\/"\+\(\(\{([^}]*)\}\)\[(\w+)\]\|\|\2\)\+"\."\+\(\{([^}]*)\}\)\[\2\]\+"\.js"/);
+  // Shared chunks are named whole ("8902===e?\"static/chunks/8902-<hash>.js\"").
+  const named = [...runtime.matchAll(/"static\/(?:chunks|css)\/[^"]+\.(?:js|css)"/g)].map((x) => `/_next/${x[0].slice(1, -1)}`);
+  const css = runtime.match(/"static\/css\/"\+\(\{([^}]*)\}\)\[\w+\]\+"\.css"/);
+  if (css) for (const h of css[1].matchAll(/\d+:"([^"]+)"/g)) named.push(`/_next/static/css/${h[1]}.css`);
+  if (!m) return named;
+  const pairs = (src) => Object.fromEntries([...src.matchAll(/(\d+):"([^"]+)"/g)].map((p) => [p[1], p[2]]));
+  const names = pairs(m[1]);
+  const hashes = pairs(m[3]);
+  return [...named, ...Object.keys(hashes).map((id) => `/_next/static/chunks/${names[id] || id}.${hashes[id]}.js`)];
+}
+
+async function keepPages(paths) {
+  const cache = await caches.open(CACHE);
+  let kept = 0;
+  let failed = 0;
+  let filesFailed = 0;
+  const assets = new Set();
+  // A bound on one request's work; anything past it is counted as not kept, never dropped silently.
+  const LIMIT = 1000;
+  failed += Math.max(0, paths.length - LIMIT);
+  for (const p of paths.slice(0, LIMIT)) {
+    if (!KEEPABLE(p)) { failed++; continue; }
+    try {
+      const res = await fetch(p, { credentials: 'same-origin' });
+      if (!res.ok || res.redirected || res.type !== 'basic') { failed++; continue; }
+      const html = await res.clone().text();
+      await cache.put(p, res);
+      kept++;
+      for (const m of html.matchAll(STATIC_PATH)) assets.add(m[0]);
+    } catch { failed++; }
+  }
+  const store = async (a) => {
+    const hit = await cache.match(a);
+    if (hit) return hit;
+    const res = await fetch(a);
+    if (!res.ok) throw new Error(String(res.status));
+    await cache.put(a, res.clone());
+    return res;
+  };
+  for (const a of [...assets]) {
+    try {
+      const res = await store(a);
+      if (/\/_next\/static\/chunks\/webpack-[^/]+\.js$/.test(a)) for (const c of lazyChunks(await res.text())) assets.add(c);
+    } catch { filesFailed++; }
+  }
+  for (const a of assets) {
+    if (await cache.match(a)) continue;
+    try { await store(a); } catch { filesFailed++; }
+  }
+  return { kept, failed, filesFailed };
+}
+
+self.addEventListener('message', (event) => {
+  const d = event.data;
+  if (!d || d.type !== 'mc-keep-pages' || !Array.isArray(d.paths)) return;
+  const port = event.ports && event.ports[0];
+  event.waitUntil(
+    keepPages(d.paths)
+      .then((r) => { if (port) port.postMessage(r); })
+      .catch(() => { if (port) port.postMessage({ kept: 0, failed: d.paths.length, filesFailed: 0 }); }),
+  );
+});
+
 // ── Push (lib/push, /api/push/dispatch) ────────────────────────────────
 // A notification sent while The Cavern is closed: show it; a tap opens its
 // page in the app (focusing an open window when there is one).

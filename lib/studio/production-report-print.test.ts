@@ -23,5 +23,12 @@ describe('the printed production report', () => {
     expect(html).toContain('No shots on the list for this day.');
     expect(html).not.toContain('>Notes<');
   });
+  it('carries the wrap report: incidents and wrap notes, only when written', () => {
+    const html = printHtml(productionReportDoc(input({ incidents: 'Grip twisted an ankle; first aid on set.', wrapNotes: 'Pickup of 9A tomorrow.' })));
+    expect(html).toContain('>Incidents<');
+    expect(html).toContain('Grip twisted an ankle; first aid on set.');
+    expect(html).toContain('Pickup of 9A tomorrow.');
+    expect(printHtml(productionReportDoc(input({ incidents: ' ', wrapNotes: null })))).not.toContain('>Incidents<');
+  });
   it('turns eighths into pages', () => { expect(pagesFromEighths(20)).toBe('2.5'); expect(pagesFromEighths(0)).toBe('0.0'); });
 });
