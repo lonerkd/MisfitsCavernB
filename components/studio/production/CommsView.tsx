@@ -9,6 +9,7 @@ import { useSettingsList } from './useSettingsList';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CommEntry = { id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending' };
 
@@ -63,7 +64,7 @@ export function CommsView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<MessageCircle size={16} />} eyebrow="People" title="Communications" purpose="Communications logged with cast, crew and vendors." accent={project.accent_color} summary={<>{items.length} logged · {items.filter((i) => i.status === 'pending').length} pending</>} actions={<><div className={s.row} style={{ gap: 6 }}>
+      <ToolHeader icon={<MessageCircle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.comms} title="Communications" purpose="Communications logged with cast, crew and vendors." accent={project.accent_color} summary={<>{items.length} logged · {items.filter((i) => i.status === 'pending').length} pending</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (
             <button key={st} className={cx(s.btn, filter === st && s.btnPrimary)} onClick={() => setFilter(st)}>
               {st}

@@ -12,6 +12,7 @@ import { cx } from '../ui';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type Severity = 'low' | 'medium' | 'high';
 type ItemStatus = 'identified' | 'mitigated' | 'resolved';
@@ -85,7 +86,7 @@ export function SafetyView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Shield size={16} />} eyebrow="Shoot day" title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." accent={project.accent_color} summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={11} /> Add hazard</button>}</>} />
+      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." accent={project.accent_color} summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={11} /> Add hazard</button>}</>} />
 
       <SafetyFromScript items={items} save={save} />
 

@@ -26,6 +26,7 @@ import { CashFlowSection } from './CashFlowSection';
 import { LabourSection } from './LabourSection';
 import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CrewName = { user_id: string; username: string };
 
@@ -100,7 +101,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
       {seesBudget && mine && !mine.failed && (
         <>
           <section aria-label="Budget vs spend" className={s.stack} style={{ gap: 12 }}>
-            <ToolHeader icon={<DollarSign size={16} />} eyebrow="Money" title="Budget vs spend" purpose="What was planned, what is committed, what is paid, and what is left." accent={project.accent_color}
+            <ToolHeader icon={<DollarSign size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.money} title="Budget vs spend" purpose="What was planned, what is committed, what is paid, and what is left." accent={project.accent_color}
               next={lines.length === 0 ? { text: runsBudget ? 'Start from a template below, add the first budget line, or let the breakdown write them.' : 'No budget lines yet.' } : summary.totals.left < 0 ? { text: `Over budget by ${money(-summary.totals.left)}.` } : null}
               actions={<PrintButton label="the budget" excel={() => budgetExcel()} build={() => budgetDoc({
                 project: project.title, accent: project.accent_color, logo: project.logo_url, lines: summary.lines.map((l) => ({ ...l, above: aboveIds.has(l.id) })), totals: summary.totals, labourPaid: summary.labour.paid, unassigned: summary.unassigned, format: money,

@@ -7,6 +7,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { ScoutsFromLocations, type ScoutEntry } from './ScoutsFromLocations';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 const STATUSES: ScoutEntry['status'][] = ['scouted', 'approved', 'rejected'];
 
@@ -37,7 +38,7 @@ export function ScoutView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<MapPin size={16} />} eyebrow="Story & planning" title="Location scouts" purpose="Location scouts: who saw what and what they found." accent={project.accent_color} summary={<>{items.length} scouted · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<><div className={s.row} style={{ gap: 6 }}>
+      <ToolHeader icon={<MapPin size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scout} title="Location scouts" purpose="Location scouts: who saw what and what they found." accent={project.accent_color} summary={<>{items.length} scouted · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (
             <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
               {st}

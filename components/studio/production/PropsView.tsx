@@ -8,6 +8,7 @@ import { useBreakdown } from '@/lib/breakdown';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 // 'makeup' is the key the breakdown seeds for "Hair & makeup"; 'hair-makeup' is what a custom category of that name would get.
 const PROP_CATS = new Set(['props', 'wardrobe', 'makeup', 'hair-makeup', 'set-dressing', 'vehicles']);
@@ -68,7 +69,7 @@ export function PropsView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<ClipboardList size={16} />} eyebrow="Departments" title="Props & wardrobe" purpose="Props and wardrobe by scene, and whether each is ready." accent={project.accent_color} summary={<>{ready} of {total} ready</>} />
+      <ToolHeader icon={<ClipboardList size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.props} title="Props & wardrobe" purpose="Props and wardrobe by scene, and whether each is ready." accent={project.accent_color} summary={<>{ready} of {total} ready</>} />
 
       <div className={s.progress} aria-hidden><div style={{ width: total ? (ready / total) * 100 + '%' : '0%' }} /></div>
 

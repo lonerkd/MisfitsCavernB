@@ -10,6 +10,7 @@ import { ChangeAckBar } from './ChangeAckBar';
 import { ChangeImpactPanel } from './ChangeImpactPanel';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type NoteEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; notified_at?: string | null; notified_count?: number | null };
 
@@ -41,7 +42,7 @@ export function DirectorNotebookView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Clapperboard size={16} />} eyebrow="Story & planning" title="Director notebook" purpose="The director’s notes, by scene." accent={project.accent_color} summary={<>{items.length} notes</>} actions={<><input
+      <ToolHeader icon={<Clapperboard size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.director} title="Director notebook" purpose="The director’s notes, by scene." accent={project.accent_color} summary={<>{items.length} notes</>} actions={<><input
           className={s.input}
           style={{ width: 180, fontSize: 12 }}
           placeholder="Filter by scene/title…"

@@ -7,6 +7,7 @@ import { GearFromReports } from './GearFromReports';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type GearEntry = { id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned' };
 
@@ -34,7 +35,7 @@ export function GearView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Wrench size={16} />} eyebrow="Departments" title="Equipment / gear" purpose="Equipment needed, booked and on set." accent={project.accent_color} summary={<>{items.length} items · {counts['needed']} needed · {counts['on-set']} on set</>} actions={<><div className={s.row} style={{ gap: 6 }}>
+      <ToolHeader icon={<Wrench size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.gear} title="Equipment / gear" purpose="Equipment needed, booked and on set." accent={project.accent_color} summary={<>{items.length} items · {counts['needed']} needed · {counts['on-set']} on set</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (
             <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
               {st}

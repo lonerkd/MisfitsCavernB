@@ -11,6 +11,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { shotListDoc } from '@/lib/studio/shotlist-print';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 const STATUSES = ['planned', 'shot', 'omitted'] as const;
 
@@ -63,7 +64,7 @@ export function ShotListView() {
 
   return (
     <div className={s.stack}>
-      <ToolHeader icon={<Camera size={16} />} eyebrow="Pre-production" title="Shot list" purpose="Every planned shot, by scene, with its size, angle and status." accent={project.accent_color}
+      <ToolHeader icon={<Camera size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.shots} title="Shot list" purpose="Every planned shot, by scene, with its size, angle and status." accent={project.accent_color}
         progress={shots.rows.length > 0 ? { value: counts.shot, of: shots.rows.length - counts.omitted, label: 'shot' } : null}
         stats={[{ label: 'planned', value: counts.planned }, { label: 'omitted', value: counts.omitted }]}
         actions={filtered.length > 0 ? <PrintButton label="the shot list" build={() => shotListDoc({

@@ -95,6 +95,23 @@ export type StudioTab = 'overview' | 'library' | 'scenes' | 'production' | 'post
 /** Every Production view, in the order of the tab. The type is derived from this list, so a page that validates `?view=` can never disagree with it. */
 export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'world'] as const;
 export type ProductionView = (typeof PRODUCTION_VIEWS)[number];
+/**
+ * Production's tools are grouped by the job's flow, not by kind of record: the story, then prep (the plan, places and people, the
+ * departments), the shoot (the day, then its logs), after the shoot (what feeds post), and the office tools used the whole way through.
+ * The same stages as a role's written workflow (lib/roles/workflows.ts). The tab's list and each tool's header eyebrow both read this.
+ */
+export const PRODUCTION_GROUPS = ['Story & planning', 'Prep · plan', 'Prep · places & people', 'Prep · departments', 'Shoot · the day', 'Shoot · logs', 'After the shoot', 'Office'] as const;
+export type ProductionGroup = (typeof PRODUCTION_GROUPS)[number];
+export const PRODUCTION_VIEW_GROUP: Record<ProductionView, ProductionGroup> = {
+  story: 'Story & planning', world: 'Story & planning', revisions: 'Story & planning', director: 'Story & planning',
+  breakdown: 'Prep · plan', readiness: 'Prep · plan', continuity: 'Prep · plan', shots: 'Prep · plan', schedule: 'Prep · plan', dood: 'Prep · plan',
+  locations: 'Prep · places & people', scout: 'Prep · places & people', permit: 'Prep · places & people', cast: 'Prep · places & people', crew: 'Prep · places & people', rehearsal: 'Prep · places & people',
+  props: 'Prep · departments', costume: 'Prep · departments', makeup: 'Prep · departments', extras: 'Prep · departments', gear: 'Prep · departments',
+  onset: 'Shoot · the day', weather: 'Shoot · the day', catering: 'Shoot · the day', transport: 'Shoot · the day', safety: 'Shoot · the day',
+  scriptsup: 'Shoot · logs', camera: 'Shoot · logs', sound: 'Shoot · logs', mediaoffload: 'Shoot · logs', stills: 'Shoot · logs', reports: 'Shoot · logs', wrap: 'Shoot · logs',
+  editorial: 'After the shoot', spotting: 'After the shoot', cues: 'After the shoot', vfx: 'After the shoot',
+  money: 'Office', po: 'Office', claims: 'Office', risk: 'Office', paperwork: 'Office', comms: 'Office',
+};
 /** What each Production view is called, in one place: the tab, a role's suite and Your day all use it. */
 export const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
   story: 'Story',

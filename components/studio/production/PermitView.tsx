@@ -7,6 +7,7 @@ import { PermitsFromLocations } from './PermitsFromLocations';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type PermitEntry = { id: string; location: string; permitType: string; issuedBy: string; expiry: string; status: 'pending' | 'approved' | 'expired' };
 
@@ -38,7 +39,7 @@ export function PermitView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<FileCheck size={16} />} eyebrow="Departments" title="Permits & insurance" purpose="Permits and clearances: what is needed, granted or expiring." accent={project.accent_color} summary={<>{items.length} tracked · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<><div className={s.row} style={{ gap: 6 }}>
+      <ToolHeader icon={<FileCheck size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.permit} title="Permits & insurance" purpose="Permits and clearances: what is needed, granted or expiring." accent={project.accent_color} summary={<>{items.length} tracked · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<><div className={s.row} style={{ gap: 6 }}>
           {(['all', ...STATUSES] as const).map((st) => (
             <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
               {st}

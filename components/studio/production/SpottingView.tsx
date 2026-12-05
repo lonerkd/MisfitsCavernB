@@ -10,6 +10,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { cx } from '../ui';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 const BLANK: Omit<Spot, 'id'> = { scene: '', tc: '', kind: 'effect', note: '', source: '', status: 'to spot' };
 
@@ -33,7 +34,7 @@ export function SpottingView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<AudioWaveform size={16} />} eyebrow="Departments" title="Sound spotting" accent={project.accent_color}
+      <ToolHeader icon={<AudioWaveform size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.spotting} title="Sound spotting" accent={project.accent_color}
         purpose="What sound must create, find or fix, scene by scene."
         summary={<>{sum.total} items · {sum.done} done{sum.scenes ? ` · ${sum.scenes} scenes` : ''}{sum.byKind.length ? ` · ${sum.byKind.map(([k, n]) => `${n} ${k}`).join(', ')}` : ''}</>}
         progress={sum.total ? { value: sum.done, of: sum.total, label: 'approved' } : null} />

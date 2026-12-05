@@ -8,6 +8,7 @@ import { characterName, sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type MakeupEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; look: string; artist: string; notes: string; photo: string };
 
@@ -32,7 +33,7 @@ export function MakeupView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Palette size={16} />} eyebrow="Departments" title="Makeup / hair" purpose="Makeup and hair looks by character and scene." accent={project.accent_color} summary={<>{items.length} looks</>} />
+      <ToolHeader icon={<Palette size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.makeup} title="Makeup / hair" purpose="Makeup and hair looks by character and scene." accent={project.accent_color} summary={<>{items.length} looks</>} />
 
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
