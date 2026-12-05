@@ -358,7 +358,7 @@ export async function attachCandidatePhoto(projectId: string, candidateId: strin
 
 // ── Audition days: a kind of call sheet (casting_audition_days / casting_audition_slots) ────────────────────────────────
 
-export interface AuditionDaySlot { id: string; candidate_id: string; slot_time: string; notes: string | null; candidate: string; character: string; user_id: string | null }
+export interface AuditionDaySlot { id: string; candidate_id: string; slot_time: string; notes: string | null; sides: string | null; candidate: string; character: string; user_id: string | null }
 export interface AuditionDay {
   id: string; day_date: string; general_call: string; slot_minutes: number; location_address: string | null; notes: string | null;
   issued_at: string | null; slots: AuditionDaySlot[];
@@ -370,14 +370,14 @@ export async function listAuditionDays(projectId: string): Promise<AuditionDay[]
     .eq('project_id', projectId).order('day_date');
   if (days.error) throw days.error;
   const slots = await supabase.from('casting_audition_slots')
-    .select('id, day_id, candidate_id, slot_time, notes, candidate:casting_candidates!casting_audition_slots_candidate_fkey(name, character_name, user_id)')
+    .select('id, day_id, candidate_id, slot_time, notes, sides, candidate:casting_candidates!casting_audition_slots_candidate_fkey(name, character_name, user_id)')
     .eq('project_id', projectId).order('slot_time');
   if (slots.error) throw slots.error;
-  const rows = (slots.data ?? []) as unknown as Array<{ id: string; day_id: string; candidate_id: string; slot_time: string; notes: string | null; candidate: { name: string; character_name: string; user_id: string | null } | null }>;
+  const rows = (slots.data ?? []) as unknown as Array<{ id: string; day_id: string; candidate_id: string; slot_time: string; notes: string | null; sides: string | null; candidate: { name: string; character_name: string; user_id: string | null } | null }>;
   return (days.data ?? []).map((d) => ({
     ...d,
     slots: rows.filter((s) => s.day_id === d.id).map((s) => ({
-      id: s.id, candidate_id: s.candidate_id, slot_time: s.slot_time, notes: s.notes,
+      id: s.id, candidate_id: s.candidate_id, slot_time: s.slot_time, notes: s.notes, sides: s.sides,
       candidate: s.candidate?.name ?? 'Candidate', character: s.candidate?.character_name ?? '', user_id: s.candidate?.user_id ?? null,
     })),
   }));
@@ -415,7 +415,11 @@ export async function addAuditionSlot(projectId: string, dayId: string, candidat
   }
 }
 
-export async function updateAuditionSlot(id: string, patch: { slot_time?: string; notes?: string | null }) {
+export async function updateAuditionSlot(id: string, patch: { slot_time?: string; notes?: string | null; sides?: string | null }) {
+  if (patch.sides !== undefined) {
+    patch = { ...patch, sides: patch.sides?.trim() || null };
+    if ((patch.sides ?? '').length > 200) throw new Error('Sides are up to 200 characters: the scenes or pages to read');
+  }
   changed(await supabase.from('casting_audition_slots').update(patch).eq('id', id).select('id'), 'Could not save the time', DECIDES);
 }
 

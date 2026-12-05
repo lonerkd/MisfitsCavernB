@@ -56,7 +56,7 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
 
   const view = (d: AuditionDay): AuditionDayView => ({
     date: d.day_date, generalCall: d.general_call, slotMinutes: d.slot_minutes, address: d.location_address, notes: d.notes,
-    slots: d.slots.map((s) => ({ id: s.id, time: s.slot_time, candidate: s.candidate, character: s.character, notes: s.notes })),
+    slots: d.slots.map((s) => ({ id: s.id, time: s.slot_time, candidate: s.candidate, character: s.character, notes: s.notes, sides: s.sides })),
   });
   const generated = () => new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -71,7 +71,7 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
     await issueAuditionDay(d.id, userId);
     const failed: string[] = [];
     for (const s of d.slots.filter((x) => x.user_id)) {
-      const err = await notify(s.user_id, { type: 'casting', title: `Audition on ${when(d.day_date)}`, body: `${projectTitle}: ${s.character}, ${hhmm(s.slot_time)}${d.location_address ? ` at ${d.location_address}` : ''}` }, userId);
+      const err = await notify(s.user_id, { type: 'casting', title: `Audition on ${when(d.day_date)}`, body: `${projectTitle}: ${s.character}, ${hhmm(s.slot_time)}${d.location_address ? ` at ${d.location_address}` : ''}${s.sides ? `. Sides: ${s.sides}` : ''}` }, userId);
       if (err) failed.push(s.candidate);
     }
     if (failed.length) toast(`Issued, but ${failed.join(', ')} could not be told`, 'error');
@@ -121,6 +121,10 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
                       onBlur={(e) => { const v = e.target.value; if (v && v !== hhmm(s.slot_time)) void run(() => updateAuditionSlot(s.id, { slot_time: v }), 'Could not change the time'); }} />
                   : <span style={{ fontFamily: 'var(--mono)' }}>{hhmm(s.slot_time)}</span>}
                 <span style={{ flex: 1 }}>{s.candidate} <span style={{ color: 'var(--fg-dim)' }}>({s.character})</span></span>
+                {canEdit
+                  ? <input key={`${s.id}-sides-${s.sides ?? ''}`} defaultValue={s.sides ?? ''} maxLength={200} placeholder="Sides: scenes or pages" aria-label={`Sides for ${s.candidate}`} style={{ ...field, width: 150 }}
+                      onBlur={(e) => { const v = e.target.value.trim(); if (v !== (s.sides ?? '')) void run(() => updateAuditionSlot(s.id, { sides: v || null }), 'Could not save the sides'); }} />
+                  : s.sides && <span style={{ color: 'var(--fg-muted)' }}>Sides: {s.sides}</span>}
                 {canEdit && <button type="button" onClick={() => void drop(s)} aria-label={`Take ${s.candidate} off this day`} style={{ ...field, cursor: 'pointer' }}>×</button>}
               </div>
             ))}

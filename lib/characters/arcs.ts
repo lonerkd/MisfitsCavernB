@@ -69,6 +69,13 @@ export async function updateBeat(id: string, patch: { label?: string; note?: str
   return data;
 }
 
+/** Apply a move's new positions in one write (`set_arc_positions`): all of them land, or none do. */
+export async function setBeatPositions(moves: Array<[string, number]>): Promise<void> {
+  if (!moves.length) return;
+  const { error } = await supabase.rpc('set_arc_positions', { p_ids: moves.map(([id]) => id), p_positions: moves.map(([, pos]) => pos) });
+  if (error) throw new Error(error.code === '42501' ? 'You cannot change the characters of this project' : error.message || 'Could not move the beat');
+}
+
 export async function deleteBeat(id: string): Promise<void> {
   // A delete that row security filters out returns no error and no rows: say so, instead of looking like it worked.
   const { data, error } = await supabase.from('character_arcs').delete().eq('id', id).select('id');
