@@ -5,6 +5,7 @@
 
 import { phaseIndexIn, phasesFor, mapStatusToPhase, type Phase } from '@/lib/os/phases';
 import { MILESTONES, type Place, type ProjectSignals } from '@/lib/os/progress';
+import { evaluate } from '@/lib/os/rules/condition';
 import { depthOf, type Depth, type Experience, type GuideProfile, type Team } from './profile';
 import { STEPS, STRUCTURES, type Dept, type StepDef } from './steps';
 import { WORKFLOW_BY_ID, applyOverride, type Workflow } from './workflows';
@@ -98,9 +99,9 @@ export function computeGuide(input: GuideInput): GuideView {
     const def = withStructure(applyOverride(base, workflow.overrides?.[id]), input.structure);
     if (!applies(def, input, depth, skipped)) continue;
     const milestone = def.milestone ? MILESTONES.find((m) => m.id === def.milestone) : undefined;
-    const handTick = !milestone && !!def.auto && !!def.tickable?.(s);
+    const handTick = !milestone && !!def.auto && !!def.tickable && evaluate(def.tickable, s);
     const auto = !!(milestone || def.auto) && !handTick;
-    const done = milestone ? milestone.done(s) : def.auto ? def.auto(s) || (handTick && ticked.has(id)) : ticked.has(id);
+    const done = milestone ? milestone.done(s) : def.auto ? evaluate(def.auto, s) || (handTick && ticked.has(id)) : ticked.has(id);
     const raw = milestone?.progress?.(s) ?? null;
     const progress = raw && raw.of > 0 ? raw : null;
     const share = done ? 0 : progress ? 1 - Math.min(progress.value, progress.of) / progress.of : 1;

@@ -7,7 +7,9 @@
 // open everything at once in project settings.
 
 import { type Phase, type FormatRules, phasesFor, mapStatusToPhase, phaseIndexIn, toFormatRules } from './phases';
-import { PIPELINE, finishSteps, nextStep, toFinishSignals, type FinishSignal } from './finish';
+import { evaluate, factsOf, progressOf, type Fact } from './rules/condition';
+import { MILESTONE_RULES } from './rules/milestones';
+import { finishSteps, nextStep, toFinishSignals, type FinishSignal } from './finish';
 
 /** Counts from `project_progress(project)` — what the caller can see. */
 export interface ProjectSignals {
@@ -203,86 +205,23 @@ export interface MilestoneDef {
   done: (s: ProjectSignals) => boolean;
   /** Partial progress toward `done`, when it is a count. */
   progress?: (s: ProjectSignals) => { value: number; of: number };
+  /** The facts it reads (computed from its rule). */
+  reads: Fact[];
 }
 
-export const MILESTONES: MilestoneDef[] = [
-  // Development — find the story.
-  { id: 'logline', phase: 'development', label: 'Write the logline', hint: 'A sentence or two. It leads the pitch deck and the share page.',
-    place: { kind: 'hub', anchor: 'logline' }, done: (s) => s.logline },
-  { id: 'script', phase: 'development', label: 'Start the script', hint: 'Scene headings (INT./EXT.) become scenes in Studio as you write.',
-    place: { kind: 'path', path: '/editor' }, done: (s) => s.scripts > 0 },
-  { id: 'characters', phase: 'development', label: 'Build a character', hint: 'Characters panel in the editor: who they are, what they want.',
-    place: { kind: 'path', path: '/editor?panel=script' }, done: (s) => s.characters > 0 },
-  { id: 'beats', phase: 'development', label: 'Outline three beats', hint: 'The spine of the story, on the beat board.',
-    place: { kind: 'studio', tab: 'production', view: 'story' }, done: (s) => s.beats >= 3,
-    progress: (s) => ({ value: Math.min(s.beats, 3), of: 3 }) },
-  { id: 'references', phase: 'development', label: 'Gather five references', hint: 'Images, clips and links for the look and feel.',
-    place: { kind: 'studio', tab: 'library' }, done: (s) => s.media >= 5,
-    progress: (s) => ({ value: Math.min(s.media, 5), of: 5 }) },
-
-  // Pre-production — plan the shoot.
-  { id: 'crew', phase: 'pre-production', label: 'Bring in your crew', hint: 'Invite collaborators, or post roles to the Jobs board; they count once they have accepted.',
-    place: { kind: 'hub', anchor: 'production' }, done: (s) => s.crew_confirmed > 0 },
-  { id: 'breakdown', phase: 'pre-production', label: 'Break the script down', hint: 'Tag what each scene needs: props, wardrobe, vehicles, cast.',
-    place: { kind: 'studio', tab: 'production', view: 'breakdown' }, done: (s) => s.breakdown_elements > 0 },
-  { id: 'lock-script', phase: 'pre-production', label: 'Lock the shooting script', hint: 'Lock a draft: changes after it become coloured revision pages.',
-    place: { kind: 'studio', tab: 'production', view: 'revisions' }, done: (s) => s.revisions > 0 },
-  { id: 'locations', phase: 'pre-production', label: 'Confirm your locations', hint: 'Every location marked confirmed, with an address and a contact.',
-    place: { kind: 'studio', tab: 'production', view: 'locations' }, done: (s) => s.locations > 0 && s.locations_confirmed >= s.locations,
-    progress: (s) => ({ value: s.locations_confirmed, of: s.locations }) },
-  { id: 'permits', phase: 'pre-production', label: 'Clear the permits', hint: 'No location left needing or waiting on a permit.',
-    place: { kind: 'studio', tab: 'production', view: 'paperwork' }, done: (s) => s.locations > 0 && s.permits_open === 0 },
-  { id: 'casting', phase: 'pre-production', label: 'Cast a role', hint: 'Match characters to people on the crew.',
-    place: { kind: 'studio', tab: 'production', view: 'cast' }, done: (s) => s.castings > 0 },
-  { id: 'casting-complete', phase: 'pre-production', label: 'Cast every role in the film', hint: 'Every character who is in a scene has someone cast; the count is read from the scenes, not typed.',
-    place: { kind: 'studio', tab: 'production', view: 'cast' }, done: (s) => s.cast_roles > 0 && s.cast_roles_cast >= s.cast_roles,
-    progress: (s) => ({ value: s.cast_roles_cast, of: s.cast_roles }) },
-  { id: 'shots', phase: 'pre-production', label: 'Plan your shots', hint: 'A shot list for each scene.',
-    place: { kind: 'studio', tab: 'scenes' }, done: (s) => s.shots > 0 },
-  { id: 'budget', phase: 'pre-production', label: 'Set a budget', hint: 'Estimate one from the script, then adjust.',
-    place: { kind: 'studio', tab: 'production', view: 'money' }, done: (s) => s.budget_lines > 0 },
-  { id: 'budget-approved', phase: 'pre-production', label: 'Approve the budget', hint: 'The owner presses Approve on Money once the lines are right; a later change shows as changed since approved.',
-    place: { kind: 'studio', tab: 'production', view: 'money' }, done: (s) => s.budget_approved },
-  { id: 'schedule', phase: 'pre-production', label: 'Date your first shoot day', hint: 'Schedule → call sheet with a date.',
-    place: { kind: 'studio', tab: 'production', view: 'schedule' }, done: (s) => s.call_sheets > 0 },
-  { id: 'call-sheet', phase: 'pre-production', label: 'Issue the first call sheet', hint: 'Issuing sends it to the crew and records who has seen it.',
-    place: { kind: 'studio', tab: 'production', view: 'schedule' }, done: (s) => s.call_sheets_issued > 0 },
-
-  // Production — shoot it.
-  { id: 'wrap-first', phase: 'production', label: 'Wrap your first scene', hint: 'Mark scenes wrapped as you shoot them.',
-    place: { kind: 'studio', tab: 'production', view: 'schedule' }, done: (s) => s.scenes_wrapped > 0 },
-  { id: 'wrap-all', phase: 'production', label: 'Wrap every scene', hint: 'The shoot is done when every scene is.',
-    place: { kind: 'studio', tab: 'production', view: 'schedule' }, done: (s) => s.scenes > 0 && s.scenes_wrapped >= s.scenes,
-    progress: (s) => ({ value: s.scenes_wrapped, of: s.scenes }) },
-  { id: 'tasks', phase: 'production', label: 'Clear the task list', hint: 'Every task on the project page done.',
-    place: { kind: 'hub', anchor: 'production' }, done: (s) => s.tasks > 0 && s.tasks_done >= s.tasks,
-    progress: (s) => ({ value: s.tasks_done, of: s.tasks }) },
-
-  // Post-production — find the film in the edit.
-  { id: 'cut', phase: 'post-production', label: 'Add your first cut', hint: 'A link or a video from the library.',
-    place: { kind: 'studio', tab: 'post' }, done: (s) => s.cuts > 0 },
-  { id: 'notes', phase: 'post-production', label: 'Review it with notes', hint: 'Timecoded notes, by department.',
-    place: { kind: 'studio', tab: 'post' }, done: (s) => s.post_notes > 0 },
-  { id: 'notes-resolved', phase: 'post-production', label: 'Resolve every note', hint: 'Nothing left open on any cut.',
-    place: { kind: 'studio', tab: 'post' }, done: (s) => s.post_notes > 0 && s.post_notes_open === 0,
-    progress: (s) => ({ value: s.post_notes - s.post_notes_open, of: s.post_notes }) },
-  { id: 'cut-locked', phase: 'post-production', label: 'Lock the cut', hint: 'The owner locks the cut the film is finished on: it freezes, and notes go on the next cut.',
-    place: { kind: 'studio', tab: 'post' }, done: (s) => s.cuts_locked > 0 },
-  { id: 'pipeline', phase: 'post-production', label: 'Finish the post pipeline', hint: 'Picture lock, then sound, music, colour and titles, then the master: each step ticks only when the work behind it is real.',
-    place: PIPELINE, done: (s) => s.stages > 0 && s.stages_done >= s.stages,
-    progress: (s) => ({ value: s.stages_done, of: s.stages }) },
-
-  // Delivery — get it seen.
-  { id: 'deliverables', phase: 'delivery', label: 'Deliver everything', hint: 'Every deliverable with its file attached: the master, stems, subtitles, the cue sheet, the press kit.',
-    place: PIPELINE, done: (s) => s.deliverables > 0 && s.deliverables_done >= s.deliverables,
-    progress: (s) => ({ value: s.deliverables_done, of: s.deliverables }) },
-  { id: 'share', phase: 'delivery', label: 'Share it', hint: 'Open the project by link or to everyone.',
-    place: { kind: 'studio', tab: 'share' }, done: (s) => s.visibility === 'link' || s.visibility === 'public' },
-  { id: 'festival', phase: 'delivery', label: 'Submit to a festival', hint: 'Track submissions and results on the project page.',
-    place: { kind: 'hub', anchor: 'production' }, done: (s) => s.festivals_submitted > 0 },
-  { id: 'portfolio', phase: 'delivery', label: 'Add it to your portfolio', hint: 'Show the work on your profile.',
-    place: { kind: 'path', path: '/portfolio' }, done: (s) => s.portfolio > 0 },
-];
+/**
+ * The milestones, compiled from their rules (./rules/milestones): the rules are data, and every reader of
+ * the milestones sees the same rules. `reads` names the facts each one reads, for "why this?".
+ */
+export const MILESTONES: MilestoneDef[] = MILESTONE_RULES.map((r) => {
+  const { done, progress } = r;
+  return {
+    id: r.id, phase: r.stage, label: r.label, hint: r.hint, place: r.place,
+    done: (s: ProjectSignals) => evaluate(done, s),
+    ...(progress ? { progress: (s: ProjectSignals) => progressOf(progress, s) } : {}),
+    reads: factsOf(done, progress),
+  };
+});
 
 // ── Tools ────────────────────────────────────────────────────────
 

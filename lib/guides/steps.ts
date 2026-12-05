@@ -8,7 +8,8 @@
 // experience; workflows override them and the engine scales them.
 
 import type { Phase } from '@/lib/os/phases';
-import type { Place, ProjectSignals } from '@/lib/os/progress';
+import type { Place } from '@/lib/os/progress';
+import type { Condition } from '@/lib/os/rules/condition';
 import type { Team } from './profile';
 
 export interface StepText {
@@ -30,10 +31,10 @@ export interface StepDef {
   hours: number;
   /** Ticks itself when this milestone (lib/os/progress) is done. */
   milestone?: string;
-  /** Ticks itself when this is true of the project. */
-  auto?: (s: ProjectSignals) => boolean;
+  /** Ticks itself when this is true of the project (a condition over its facts: lib/os/rules/condition). */
+  auto?: Condition;
   /** With `auto`: while this is true there is no data to read the step from, so a hand tick counts (a project that needs no paperwork). */
-  tickable?: (s: ProjectSignals) => boolean;
+  tickable?: Condition;
   /** The basics — shown only at walkthrough depth. */
   learn?: boolean;
   /** Only for these team sizes. */
@@ -47,6 +48,10 @@ const editor: Place = { kind: 'path', path: '/editor' };
 const studio = (tab: 'library' | 'scenes' | 'post' | 'promos' | 'pitch' | 'share'): Place => ({ kind: 'studio', tab });
 const view = (v: 'story' | 'breakdown' | 'readiness' | 'locations' | 'money' | 'paperwork' | 'schedule' | 'onset' | 'crew' | 'cast' | 'continuity'): Place =>
   ({ kind: 'studio', tab: 'production', view: v });
+/** The paperwork list has rows and none is still needed or pending. */
+const PAPERWORK_DONE: Condition = { op: 'all', of: [{ op: 'gt', fact: 'documents_done', value: 0 }, { op: 'eq', fact: 'documents_open', value: 0 }] };
+/** No paperwork listed: nothing to read the step from. */
+const NO_PAPERWORK: Condition = { op: 'eq', fact: 'documents', value: 0 };
 const hub = (anchor?: 'logline' | 'production' | 'brief' | 'guide'): Place => ({ kind: 'hub', anchor });
 
 const S: StepDef[] = [
@@ -113,7 +118,7 @@ const S: StepDef[] = [
     how: ['Set a daily page count and keep it.', 'Leave notes like [FIX] instead of stopping.', 'Check the runtime estimate as you go.'],
     watch: 'If the runtime estimate runs far past your target, cut scenes now, not in the edit.',
   } },
-  { id: 'table-read', phase: 'development', title: 'Hold a table read', place: editor, hours: 2, teams: ['small', 'crew'], auto: (s) => s.scenes > 0 && s.scenes_read * 5 >= s.scenes * 4, text: {
+  { id: 'table-read', phase: 'development', title: 'Hold a table read', place: editor, hours: 2, teams: ['small', 'crew'], auto: { op: 'all', of: [{ op: 'gt', fact: 'scenes', value: 0 }, { op: 'share', fact: 'scenes_read', of: 'scenes', percent: 80 }] }, text: {
     do: 'Have people read the script aloud; listen.',
     tip: 'Don’t read a part yourself — listen and take notes.',
     why: 'Hearing it is the fastest way to find flat dialogue, confusing moments and scenes that run long.',
@@ -180,7 +185,7 @@ const S: StepDef[] = [
     why: 'A documentary is only as good as the access and trust its subjects give it.',
     how: ['List who the film needs: the main subject, witnesses, experts.', 'Meet them; explain what you’re making.', 'Note what they’ll let you film, and when.'],
   } },
-  { id: 'access', phase: 'development', title: 'Secure access and consent', place: view('paperwork'), hours: 3, auto: (s) => s.documents_done > 0 && s.documents_open === 0, tickable: (s) => s.documents === 0, text: {
+  { id: 'access', phase: 'development', title: 'Secure access and consent', place: view('paperwork'), hours: 3, auto: PAPERWORK_DONE, tickable: NO_PAPERWORK, text: {
     do: 'Get releases and location agreements before you film.',
     tip: 'Consent before the camera rolls — always.',
     why: 'Without signed releases you can’t show the film to anyone. With them, festivals and platforms can take it.',
@@ -224,13 +229,13 @@ const S: StepDef[] = [
     why: 'The breakdown is how a script becomes a schedule and a budget: every prop, costume, vehicle and effect, scene by scene.',
     how: ['Each scene gets its elements tagged: cast, props, wardrobe, vehicles, effects.', 'The schedule groups scenes by location and cast.', 'The budget prices the elements.'],
   } },
-  { id: 'breakdown', phase: 'pre-production', title: 'Break down the script', place: view('breakdown'), hours: 4, auto: (s) => s.breakdown_elements > 0, text: {
+  { id: 'breakdown', phase: 'pre-production', title: 'Break down the script', place: view('breakdown'), hours: 4, auto: { op: 'gt', fact: 'breakdown_elements', value: 0 }, text: {
     do: 'Tag what each scene needs.',
     tip: 'Do it in one sitting — you’ll spot the same prop in five scenes.',
     why: 'Readiness, the schedule and the budget all read from the breakdown.',
     how: ['Switch the editor to breakdown mode, or use Studio › Breakdown.', 'Tag cast, props, wardrobe, locations and effects.', 'Check Readiness to see what each scene still needs.'],
   } },
-  { id: 'revisions', phase: 'pre-production', title: 'Lock the shooting script', place: editor, hours: 1, auto: (s) => s.revisions > 0, teams: ['crew'], text: {
+  { id: 'revisions', phase: 'pre-production', title: 'Lock the shooting script', place: editor, hours: 1, auto: { op: 'gt', fact: 'revisions', value: 0 }, teams: ['crew'], text: {
     do: 'Lock a draft so changes after it show as coloured pages.',
     tip: 'Lock once the heads of department start planning from it.',
     why: 'With a crew, everyone plans from the same pages. Locking stops scene numbers shifting under them.',
@@ -269,7 +274,7 @@ const S: StepDef[] = [
     how: ['Drag scenes onto shoot days on the stripboard.', 'Group by location, then by cast.', 'Date the day and issue its call sheet.'],
     watch: 'Plan fewer pages a day than you think. First days always run slow.',
   } },
-  { id: 'paperwork', phase: 'pre-production', title: 'Sort the paperwork', place: view('paperwork'), hours: 3, auto: (s) => s.documents_done > 0 && s.documents_open === 0, tickable: (s) => s.documents === 0, text: {
+  { id: 'paperwork', phase: 'pre-production', title: 'Sort the paperwork', place: view('paperwork'), hours: 3, auto: PAPERWORK_DONE, tickable: NO_PAPERWORK, text: {
     do: 'Releases for everyone on camera, permits, insurance, deal memos.',
     tip: 'Paperwork lists what’s still needed — work down that list.',
     why: 'Festivals, platforms and buyers ask for these. Missing a release can keep a finished film off every screen.',
@@ -325,7 +330,7 @@ const S: StepDef[] = [
     why: 'Loose ends from the shoot — gear returns, payments — cost money and goodwill if they drift.',
     how: ['Open the task list on the project page.', 'Assign what’s left.', 'Tick it off.'],
   } },
-  { id: 'record-episodes', phase: 'production', title: 'Record the episodes', place: studio('library'), hours: 6, auto: (s) => s.media > 0, text: {
+  { id: 'record-episodes', phase: 'production', title: 'Record the episodes', place: studio('library'), hours: 6, auto: { op: 'gt', fact: 'media', value: 0 }, text: {
     do: 'Record, and add each episode’s raw audio to the Library.',
     tip: 'Record a minute of silence in the room — the editor will thank you.',
     why: 'Recording in batches keeps the release schedule safe.',

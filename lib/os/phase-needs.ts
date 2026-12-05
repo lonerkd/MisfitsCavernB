@@ -5,40 +5,11 @@
 
 import { PRODUCTION_VIEW_TOOL, type MilestoneState, type ProjectProgress, type ToolId, type ToolState } from './progress';
 import { TOOLKITS } from '@/lib/roles/toolkit';
+import { MILESTONE_RULES } from './rules/milestones';
 import type { ProductionView } from './progress';
 
-/** Who usually does each milestone: crafts from the role model (lib/roles/toolkit.ts). The project's owner can always do any of them. */
-export const MILESTONE_ROLES: Record<string, string[]> = {
-  logline: ['Writer', 'Director', 'Producer'],
-  script: ['Writer', 'Showrunner', 'Story editor'],
-  characters: ['Writer', 'Story editor'],
-  beats: ['Writer', 'Story editor', 'Director'],
-  references: ['Director', 'Production designer', 'Director of photography'],
-  crew: ['Producer', 'Line producer', 'Production manager'],
-  casting: ['Casting director', 'Director', 'Producer'],
-  'casting-complete': ['Casting director', 'Director', 'Producer'],
-  shots: ['Director', 'Director of photography', 'First assistant director'],
-  breakdown: ['First assistant director', 'Production manager', 'Producer'],
-  'lock-script': ['Writer', 'Director', 'Script supervisor'],
-  locations: ['Location manager', 'Producer', 'Production manager'],
-  permits: ['Location manager', 'Production coordinator', 'Production manager'],
-  'call-sheet': ['First assistant director', 'Second assistant director', 'Production coordinator'],
-  budget: ['Producer', 'Line producer', 'Production accountant'],
-  'budget-approved': ['Producer', 'Line producer', 'Production accountant'],
-  schedule: ['First assistant director', 'Production manager', 'Production coordinator'],
-  'wrap-first': ['First assistant director', 'Script supervisor'],
-  'wrap-all': ['First assistant director', 'Script supervisor'],
-  tasks: ['Producer', 'Production manager', 'Production coordinator'],
-  cut: ['Editor', 'Assistant editor', 'Post supervisor'],
-  'cut-locked': ['Director', 'Editor', 'Post supervisor'],
-  notes: ['Director', 'Editor', 'Post supervisor'],
-  'notes-resolved': ['Editor', 'Post supervisor'],
-  pipeline: ['Post supervisor', 'Editor', 'Colorist', 'Sound designer', 'Composer'],
-  deliverables: ['Post supervisor', 'Producer'],
-  share: ['Producer'],
-  festival: ['Producer', 'Director'],
-  portfolio: ['Director', 'Editor', 'Writer'],
-};
+/** Who usually does each milestone: crafts from the role model (lib/roles/toolkit.ts), read from the milestone rules. The project's owner can always do any of them. */
+export const MILESTONE_ROLES: Record<string, string[]> = Object.fromEntries(MILESTONE_RULES.map((r) => [r.id, r.crafts]));
 
 /** What opens a tool before its phase: the work it holds has started. One plain sentence per tool that has such a rule. */
 export const EARLY_OPENS: Partial<Record<ToolId, string>> = {
