@@ -1,0 +1,70 @@
+'use client';
+
+import React, { useState } from 'react';
+import { FileUp } from 'lucide-react';
+import { useToast } from '@/components/ui/Toast';
+import { locationKey, studio, type ProjectDocument, type ProjectLocation } from '@/lib/studio';
+import { useSettingsList } from './useSettingsList';
+import { useStudio } from '../StudioContext';
+import { cx } from '../ui';
+import s from '../studio.module.css';
+
+/** An entry of the old Permits list, as a permit document: the status it had, who issued it, when it ends, its place when the name matches one. */
+export function permitAsDocument(
+  p: { location: string; permitType: string; issuedBy: string; expiry: string; status: 'pending' | 'approved' | 'expired' },
+  locations: Pick<ProjectLocation, 'id' | 'name'>[],
+) {
+  const place = locations.find((l) => locationKey(l.name) === locationKey(p.location));
+  return {
+    kind: 'permit' as const,
+    title: `${p.permitType.trim() || 'Permit'} — ${p.location.trim() || 'no place'}`.slice(0, 200),
+    status: p.status === 'pending' ? 'pending' : 'done',
+    location_id: place?.id ?? null,
+    party: p.issuedBy.trim() || null,
+    expires_on: /^\d{4}-\d{2}-\d{2}$/.test(p.expiry) ? p.expiry : null,
+  };
+}
+
+/**
+ * Permits written in the old Permits list, before Paperwork became their one home (owner, 2026-12-05). Copying makes each a permit
+ * document; the old entry stays, marked as copied, so nothing is lost and nothing is copied twice.
+ */
+export function OlderPermits({ locations, onAdded }: { locations: Pick<ProjectLocation, 'id' | 'name'>[]; onAdded: (row: ProjectDocument) => void }) {
+  const { project } = useStudio();
+  const { toast } = useToast();
+  const { items, save } = useSettingsList('permits', { find: false });
+  const [busy, setBusy] = useState(false);
+  const left = items.filter((i) => !i.copiedTo);
+  if (left.length === 0) return null;
+
+  const copy = async () => {
+    if (busy) return;
+    setBusy(true);
+    const copied = new Map<string, string>();
+    try {
+      for (const p of left) {
+        const doc = await studio.addDocument(project.id, permitAsDocument(p, locations));
+        onAdded(doc);
+        copied.set(p.id, doc.id);
+      }
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not copy the permits', 'error');
+    } finally {
+      if (copied.size > 0 && await save(items.map((i) => (copied.has(i.id) ? { ...i, copiedTo: copied.get(i.id) } : i)))) {
+        toast(copied.size === 1 ? 'Copied 1 permit into Paperwork' : `Copied ${copied.size} permits into Paperwork`, 'success');
+      }
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="older-permits" className={s.panel} style={{ padding: 14 }}>
+      <h3 id="older-permits" className={s.hint} style={{ margin: '0 0 6px', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>From the old Permits list · {left.length}</h3>
+      <p className={s.hint} style={{ margin: '0 0 8px' }}>Permits now live with the paperwork, where each one keeps its file and when it ends. Copy these in; the old list is kept.</p>
+      <ul style={{ listStyle: 'none', margin: '0 0 10px', padding: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+        {left.map((p) => <li key={p.id}>{p.location}{p.permitType ? ` · ${p.permitType}` : ''} <span className={s.hint}>({p.status}{p.expiry ? `, ends ${p.expiry}` : ''})</span></li>)}
+      </ul>
+      <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void copy()} disabled={busy}><FileUp size={11} /> {busy ? 'Copying…' : `Copy ${left.length === 1 ? 'it' : `all ${left.length}`} into Paperwork`}</button>
+    </section>
+  );
+}

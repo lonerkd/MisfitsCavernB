@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { permitAsDocument } from './OlderPermits';
+
+const places = [{ id: 'loc-1', name: 'Pier 9' }];
+
+describe('permitAsDocument', () => {
+  it('keeps the old entry as a permit document, linked to its place by name', () => {
+    expect(permitAsDocument({ location: ' pier 9 ', permitType: 'Film permit', issuedBy: 'City film office', expiry: '2027-01-31', status: 'approved' }, places))
+      .toEqual({ kind: 'permit', title: 'Film permit — pier 9', status: 'done', location_id: 'loc-1', party: 'City film office', expires_on: '2027-01-31' });
+  });
+  it('a pending entry stays pending; a blank type, issuer or bad date are left out, an unknown place is not linked', () => {
+    expect(permitAsDocument({ location: 'Rooftop', permitType: '', issuedBy: ' ', expiry: 'soon', status: 'pending' }, places))
+      .toEqual({ kind: 'permit', title: 'Permit — Rooftop', status: 'pending', location_id: null, party: null, expires_on: null });
+  });
+  it('an expired entry counts as granted; its end date shows that it has run out', () => {
+    expect(permitAsDocument({ location: 'Pier 9', permitType: 'Film permit', issuedBy: '', expiry: '2025-01-01', status: 'expired' }, places).status).toBe('done');
+  });
+});

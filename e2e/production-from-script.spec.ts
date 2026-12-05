@@ -46,9 +46,9 @@ test.describe('Production tools that read the script (local Supabase)', () => {
     await expect(page.getByText('Safety plan saved').or(page.getByText(/added to the safety plan/))).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Fire, explosion or pyrotechnics').first()).toBeVisible();
 
-    // Permits: the exterior harbour has not been checked, so it is offered.
+    // Permits (Paperwork's permits since 2026-12-05): the exterior harbour has not been checked, so it is still needed.
     await page.goto('/studio?tab=production&view=permit');
-    await expect(page.getByText('From your locations')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText('HARBOUR').first()).toBeVisible();
+    await expect(page.getByText('Still needed')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Filming permit — HARBOUR/).first()).toBeVisible();
   });
 });

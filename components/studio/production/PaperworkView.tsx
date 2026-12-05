@@ -8,7 +8,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import {
-  DOC_KINDS, STATUS_LABEL, docState, paperworkGaps, studio, useCastings, useDocuments, useProjectLocations,
+  DOC_KINDS, STATUS_LABEL, docState, locationRows, paperworkGaps, studio, useCastings, useDocuments, useProjectLocations,
   type DocKind, type DocStatus, type ProjectDocument, type Vendor,
 } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
@@ -23,6 +23,7 @@ import { paperworkDoc } from '@/lib/studio/paperwork-print';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { OlderPermits } from './OlderPermits';
 
 type CrewRow = { user_id: string; username: string; craft: string | null };
 
@@ -43,8 +44,8 @@ const localToday = () => {
  * it) and `paperwork.write` (add and edit); a document about you is yours
  * whatever your craft.
  */
-export function PaperworkView({ crew }: { crew: CrewRow[] }) {
-  const { project, userId } = useStudio();
+export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind }) {
+  const { project, userId, scenes } = useStudio();
   const caps = useMyCapabilities(project.id);
   const readsAll = caps.can('paperwork.read');
   const canShape = caps.can('paperwork.write');
@@ -67,27 +68,40 @@ export function PaperworkView({ crew }: { crew: CrewRow[] }) {
   const putRequest = (r: SigningRequest) => setRequests((all) => (all.some((x) => x.id === r.id) ? all.map((x) => (x.id === r.id ? r : x)) : [r, ...all]));
   useEffect(() => { if (canShape && seesVendors) studio.listVendors(project.id).then(setVendors).catch(() => setVendors([])); }, [project.id, canShape, seesVendors]);
 
-  const gaps = useMemo(() => (canShape ? paperworkGaps({
+  const gapsAll = useMemo(() => (canShape ? paperworkGaps({
     docs: docs.rows,
     locations: locations.rows.map((l) => ({ id: l.id, name: l.name, permit: l.permit })),
     castings: castings.rows,
     crew,
   }) : []), [canShape, docs.rows, locations.rows, castings.rows, crew]);
+  // Permits (and any one kind) open as this same paperwork, narrowed to that kind (owner, 2026-12-05: Paperwork is permits' one home).
+  const rows = only ? docs.rows.filter((d) => d.kind === only) : docs.rows;
+  // Permits also offer the exteriors no one has checked yet (what the old Permits list suggested), so the script still says where to ask.
+  const unchecked = useMemo(() => (only === 'permit' && canShape
+    ? locationRows(scenes.rows, locations.rows)
+      .filter((r) => r.scenes.length > 0 && r.exterior && (r.record?.permit ?? 'unknown') === 'unknown')
+      .filter((r) => !docs.rows.some((d) => d.kind === 'permit' && (r.record ? d.location_id === r.record.id : d.title.toUpperCase().includes(r.name))))
+      .map((r) => ({ key: `check:${r.name}`, kind: 'permit' as DocKind, title: `Filming permit — ${r.name}`, why: 'An exterior no one has checked for a permit yet.', location_id: r.record?.id ?? null, person_id: null }))
+    : []), [only, canShape, scenes.rows, locations.rows, docs.rows]);
+  const gaps = only ? [...gapsAll.filter((g) => g.kind === only), ...unchecked] : gapsAll;
+  const onlyKind = only ? DOC_KINDS.find((k) => k.id === only) : undefined;
 
   const add = async (fields: Parameters<typeof studio.addDocument>[1]) => {
     try { docs.upsertLocal(await studio.addDocument(project.id, fields)); setAdding(null); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not add the document', 'error'); }
   };
 
-  const byKind = DOC_KINDS.map((k) => ({ ...k, rows: docs.rows.filter((d) => d.kind === k.id) })).filter((g) => g.rows.length);
-  const soon = docs.rows.filter((d) => { const t = docState(d, today).tone; return t === 'bad' || (t === 'warn' && d.expires_on); });
+  const byKind = DOC_KINDS.map((k) => ({ ...k, rows: rows.filter((d) => d.kind === k.id) })).filter((g) => g.rows.length);
+  const soon = rows.filter((d) => { const t = docState(d, today).tone; return t === 'bad' || (t === 'warn' && d.expires_on); });
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 960 }}>
-      <ToolHeader icon={<FileCheck2 size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.paperwork} title={readsAll ? 'Paperwork' : 'Your paperwork'} purpose="Permits, insurance, releases and contracts, and what is still needed." accent={project.accent_color}
-        summary={<>{docs.rows.filter((d) => d.status === 'done').length} of {docs.rows.length} done{soon.length ? ` · ${soon.length} expiring or expired` : ''}</>}
+      <ToolHeader icon={<FileCheck2 size={16} />} eyebrow={only === 'permit' ? PRODUCTION_VIEW_GROUP.permit : PRODUCTION_VIEW_GROUP.paperwork}
+        title={onlyKind ? (readsAll ? onlyKind.plural : `Your ${onlyKind.plural.toLowerCase()}`) : readsAll ? 'Paperwork' : 'Your paperwork'}
+        purpose={only === 'permit' ? 'Every permit, from the places that need one, with its file and when it ends. Kept with the rest of the paperwork.' : 'Permits, insurance, releases and contracts, and what is still needed.'} accent={project.accent_color}
+        summary={<>{rows.filter((d) => d.status === 'done').length} of {rows.length} done{soon.length ? ` · ${soon.length} expiring or expired` : ''}</>}
         actions={<div style={{ display: 'flex', gap: 8 }}>
-          {docs.rows.length > 0 && <PrintButton label="the paperwork index" build={() => {
+          {rows.length > 0 && <PrintButton label="the paperwork index" build={() => {
             const locName = new Map(locations.rows.map((l) => [l.id, l.name]));
             const who = new Map(crew.map((c) => [c.user_id, c.username]));
             return paperworkDoc({
@@ -104,7 +118,7 @@ export function PaperworkView({ crew }: { crew: CrewRow[] }) {
               generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
             });
           }} />}
-          {canShape && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding({ kind: 'other', title: '' })}><Plus size={11} /> Add a document</button>}
+          {canShape && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding({ kind: only ?? 'other', title: '' })}><Plus size={11} /> {onlyKind ? `Add a ${onlyKind.label.toLowerCase()}` : 'Add a document'}</button>}
         </div>} />
 
       {canShape && gaps.length > 0 && (
@@ -138,8 +152,10 @@ export function PaperworkView({ crew }: { crew: CrewRow[] }) {
         </form>
       )}
 
-      {docs.rows.length === 0 ? (
-        readsAll ? <p className={s.hint}>No paperwork yet.</p> : <NeedsCapability className={s.hint} projectId={project.id} capability="paperwork.read" lead="Nothing for you yet. The production’s paperwork is held by the people who run it." />
+      {only === 'permit' && canShape && <OlderPermits locations={locations.rows} onAdded={docs.upsertLocal} />}
+
+      {rows.length === 0 ? (
+        readsAll ? <p className={s.hint}>{onlyKind ? `No ${onlyKind.plural.toLowerCase()} yet.` : 'No paperwork yet.'}</p> : <NeedsCapability className={s.hint} projectId={project.id} capability="paperwork.read" lead="Nothing for you yet. The production’s paperwork is held by the people who run it." />
       ) : byKind.map((g) => (
         <section key={g.id} aria-labelledby={`paper-${g.id}`} className={s.stack} style={{ gap: 6 }}>
           <h3 id={`paper-${g.id}`} className={s.hint} style={{ margin: 0, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>{g.plural} · {g.rows.length}</h3>

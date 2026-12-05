@@ -202,7 +202,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
       {!lock && view === 'mediaoffload' && <MediaOffloadView />}
       {!lock && view === 'po' && <PoView />}
       {!lock && view === 'scriptsup' && <ScriptSupView />}
-      {!lock && view === 'permit' && <PermitView />}
+      {!lock && view === 'permit' && <PermitView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
       {!lock && view === 'costume' && <CostumeView />}
       {!lock && view === 'sound' && <SoundReportView />}
       {!lock && view === 'camera' && <CameraReportView />}

@@ -3,8 +3,8 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import type { Browser, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-// The Production role tools in a real browser against a local stack: a crew member (not the owner) adds a permit and a
-// camera report, they survive a reload, and the owner sees them; a viewer is refused and the form tells them so.
+// The Production role tools in a real browser against a local stack: a crew member (not the owner) logs a location scout
+// (permits moved into Paperwork on 2026-12-05, so the scout log stands in for them here), they survive a reload, and the owner sees them; a viewer is refused and the form tells them so.
 // Before 2026-11-08 every one of these saves failed for crew, because the lists lived in the owner-only project settings.
 // Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
@@ -59,31 +59,31 @@ test.describe('Crew records (local Supabase)', () => {
     await admin.from('projects').delete().eq('id', projectId);
   });
 
-  test('crew add a permit, it survives a reload, and the owner sees it', async ({ browser }) => {
+  test('crew log a scout, it survives a reload, and the owner sees it', async ({ browser }) => {
     const page = await signIn(browser, crew);
-    await openView(page, 'Permits');
+    await openView(page, 'Location scouts');
     await page.getByLabel('Location').fill('Pier 9');
-    await page.getByRole('button', { name: /^add/i }).click();
+    await page.getByRole('button', { name: /^log/i }).click();
     await expect(page.getByText('Pier 9')).toBeVisible();
     await page.reload();
     await page.getByLabel('Active project').waitFor();
     await expect(page.getByText('Pier 9')).toBeVisible();
 
     const ownerPage = await signIn(browser, owner);
-    await openView(ownerPage, 'Permits');
+    await openView(ownerPage, 'Location scouts');
     await expect(ownerPage.getByText('Pier 9')).toBeVisible();
     const rows = await admin.from('production_records').select('kind, created_by').eq('project_id', projectId);
-    expect(rows.data).toEqual([{ kind: 'permits', created_by: crew.id }]);
+    expect(rows.data).toEqual([{ kind: 'scouts', created_by: crew.id }]);
   });
 
   test('a viewer is told the save was refused, and nothing is stored', async ({ browser }) => {
     const page = await signIn(browser, viewer);
-    await openView(page, 'Permits');
+    await openView(page, 'Location scouts');
     await page.getByLabel('Location').fill('Rooftop');
-    await page.getByRole('button', { name: /^add/i }).click();
+    await page.getByRole('button', { name: /^log/i }).click();
     await expect(page.getByText(/only the owner and crew who shape the project/i)).toBeVisible();
     await expect(page.getByLabel('Location')).toHaveValue('Rooftop');
-    const rows = await admin.from('production_records').select('item_id').eq('project_id', projectId).contains('data', { location: 'Rooftop' });
+    const rows = await admin.from('production_records').select('item_id').eq('project_id', projectId).contains('data', { locationName: 'Rooftop' });
     expect(rows.data).toEqual([]);
   });
 });
