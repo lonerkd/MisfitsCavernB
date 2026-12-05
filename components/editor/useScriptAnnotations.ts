@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { addAnnotation, deleteAnnotation, listAnnotations, ANNOTATION_META, type AnnotationType, type ScriptAnnotation } from '@/lib/supabase/annotations';
 
 // Database errors arrive as plain objects with a message, not as Error instances.
@@ -51,9 +52,21 @@ export function useScriptAnnotations(
     if (!scriptId) return;
     const a = annotations.find((x) => x.id === id);
     const kept = a?.routed_table ? ` The ${ANNOTATION_META[a.type].label.toLowerCase()} it created stays.` : '';
-    if (!await confirm(`Remove this margin note?${kept}`)) return;
+    if (!await confirm(`Remove this margin note?${kept} Ctrl/⌘ Z brings it back.`)) return;
     setAnnotations((prev) => prev.filter((x) => x.id !== id));
-    try { await deleteAnnotation(id); } catch (e: unknown) { toast(messageOf(e) || 'Could not remove that note', 'error'); reloadAnnotations(scriptId); }
+    try {
+      // The note and the links it has in the film graph (to its scene, to what it mentions) go together and come back together.
+      await undoableDelete({
+        label: 'Removed a margin note',
+        sources: [
+          { table: 'script_annotations', column: 'id', value: id },
+          { table: 'links', column: 'from_entity', value: id, orderBy: 'to_entity' },
+          { table: 'links', column: 'to_entity', value: id, orderBy: 'from_entity' },
+        ],
+        remove: () => deleteAnnotation(id),
+        after: () => reloadAnnotations(scriptId),
+      });
+    } catch (e: unknown) { toast(messageOf(e) || 'Could not remove that note', 'error'); reloadAnnotations(scriptId); }
   }, [annotations, confirm, scriptId, reloadAnnotations, toast]);
 
   return { annotations, annotationDraft, setAnnotationDraft, submitAnnotation, removeAnnotation };

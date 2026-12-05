@@ -1406,10 +1406,11 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
-  async function linkCharacterMedia(projectId: string, userId: string, characterId: string, mediaId: string): Promise<void> {
+  /** `position` is for putting a look back where it was (Undo); a new look takes the default and sorts first by its time. */
+  async function linkCharacterMedia(projectId: string, userId: string, characterId: string, mediaId: string, position?: number): Promise<void> {
     const { error } = await db
       .from('character_media')
-      .upsert({ project_id: projectId, character_id: characterId, media_id: mediaId, created_by: userId }, { onConflict: 'character_id,media_id', ignoreDuplicates: true });
+      .upsert({ project_id: projectId, character_id: characterId, media_id: mediaId, created_by: userId, ...(position === undefined ? {} : { position }) }, { onConflict: 'character_id,media_id', ignoreDuplicates: true });
     if (error) fail(error, 'Could not link the look');
   }
 
