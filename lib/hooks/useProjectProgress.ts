@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { computeProgress, type ProjectProgress, type ProjectSignals } from '@/lib/os/progress';
-import { PROGRESS_EVENT } from '@/lib/supabase/progress';
-import { readSignals } from '@/lib/os/facts';
+import { PROGRESS_EVENT, readSignals } from '@/lib/supabase/progress';
 import { useUiPrefs } from '@/lib/os/uiPrefs';
 
 /** Waits before each retry of a failed read; after the last one the error is shown. */

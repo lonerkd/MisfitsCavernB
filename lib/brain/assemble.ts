@@ -40,7 +40,8 @@ import type { StripScene } from '../studio/stripboard';
 import { getCastingsForProject, listAllCandidates } from '../supabase/casting';
 import { getMyCraftOn } from '../supabase/crew-management';
 import { getProductionData, getProjectRow } from '../supabase/project-hub';
-import { readAnswers, readSignals } from '../os/facts';
+import { readAnswers } from '../os/facts';
+import { readSignals } from '../supabase/progress';
 import { listSigningRequests } from '../supabase/signing';
 import type { ProjectNeedsInput } from './needs';
 

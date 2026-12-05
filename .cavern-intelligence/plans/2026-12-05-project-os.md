@@ -44,9 +44,11 @@ Slice 0 is [2026-12-05-film-launch-checklist.md](2026-12-05-film-launch-checklis
 | 6 | Content into the graph | M | Treatments, outlines and rundowns feed the graph the way scripts do | A podcast rundown creates its segments and guests |
 | 7 | Film gaps from slice 0 | L | Close the launch list (runs beside the rest, film first) | Every launch line has a passing spec |
 
-## Owner calls (open)
+## Owner calls (decided 2026-12-05)
 
-1. **Rules as data:** may a rule or step be added without a deploy (an admin screen), or only in code? (Dynamic step config §7.) Recommended: data, admins edit.
-2. **Crew in the production role tools:** confirmed crew save in their own department's tools, or owner only? Recommended: crew save in their own department.
-3. **Launch shape:** film complete with the other packs labelled beta, or hold until each pack is complete? Recommended: film complete, others beta.
-4. **The name on screen:** keep "Brief", or call the project's intent and path something else? (Internally: the Project OS.)
+The owner agreed with all four recommendations: "as long as it's logical and we build truly all roles and their tool kits and wholly, it's cool and the system works".
+
+1. **Rules as data:** a rule or step can be added without a deploy; admins edit them (dynamic step config §7, slice 2).
+2. **Crew in the production role tools:** confirmed crew save in their own department's tools (not only the owner).
+3. **Launch shape:** film complete; the other packs ship labelled beta.
+4. **The name on screen** (left to Claude): the OS's face is **the Path** (what is next, the map, what each tool needs), and the Brief's questions become **About this project** inside it, asked in context (slice 3). Internally it stays the Project OS.

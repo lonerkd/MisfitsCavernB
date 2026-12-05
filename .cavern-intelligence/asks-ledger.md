@@ -36,7 +36,7 @@ Statuses: **Done** (built and tested when it shipped) · **Mostly** (built, smal
 |---|---|---|
 | Every role's full suite, connected (Nov 15, 3.51) | Mostly | The practitioner run per role |
 | The role model, 28 roles (Nov 13, 3.50) | Done | A fuller role-shaped Today |
-| 26 production tools made real (Nov 7, 3.38) | Mostly | **Owner:** crew saving in the role views |
+| 26 production tools made real (Nov 7, 3.38) | Mostly | Crew saving in their own department's views (owner decided yes, 2026-12-05) |
 | Competitor parity (Nov 22) | Mostly (gaps 1–4) | Hospital lookup and SMS (keys), union rate tables, breakdown speed (a model), storyboard notes |
 | Stripboard and scheduling (4.10) | Mostly | Crew with schedule rights saving versions; an audition line in the schedule |
 | Undo everywhere in Studio (Dec 4, 3.60) | Done | — |
@@ -96,9 +96,8 @@ Statuses: **Done** (built and tested when it shipped) · **Mostly** (built, smal
 
 ## What waits on the owner
 
-1. Crew saving in the production role tools.
-2. Rules and steps as data, editable without a deploy.
-3. Launch shape: film complete and the rest in beta, or everything complete.
+Decided 2026-12-05: crew save in their own department's tools; rules and steps are data admins edit; launch is film complete with the rest in beta; the OS is "the Path" on screen.
+
 4. What "a scene as its own reference" means (3.61).
 5. Accounts and keys: the domain and Resend, Google Places, an AI voice service, a translation service, a Discord bot host.
 6. Real-device checks: an iPhone pass, a printed QR, Spotify Premium, a phone recording.

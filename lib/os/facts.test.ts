@@ -6,7 +6,6 @@ const t = vi.hoisted(() => ({
   rpc: vi.fn(),
   eq: vi.fn(),
 }));
-vi.mock('@/lib/supabase/progress', () => ({ fetchProjectSignals: t.fetchProjectSignals, PROGRESS_EVENT: 'mc-progress-refresh' }));
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     rpc: t.rpc,
@@ -16,11 +15,15 @@ vi.mock('@/lib/supabase/client', () => ({
 
 import { EMPTY_SIGNALS } from './progress';
 import { EMPTY_CONTEXT } from '@/lib/brief/core';
+import { FACT_SOURCES } from './fact-sources';
 import {
-  BRIEF_EVENT, FACT_SOURCES, FACTS_JOIN_MS, FACTS_TTL_MS, forgetProjectFacts, readAnswers, readContext, readSignals,
+  BRIEF_EVENT, FACTS_JOIN_MS, FACTS_TTL_MS, PROGRESS_EVENT, forgetProjectFacts, readAnswers, readContext, sharedFactRead,
 } from './facts';
 
 const signals = (scenes: number) => ({ ...EMPTY_SIGNALS, scenes });
+// The progress signals ride the same shared read (readSignals in lib/supabase/progress is exactly this).
+const readSignals = (id: string, o: { fresh?: boolean } = {}) =>
+  sharedFactRead(`${id}|signals`, () => t.fetchProjectSignals(id) as Promise<ReturnType<typeof signals>>, !!o.fresh);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -91,7 +94,7 @@ describe('one read of a project’s facts for every surface', () => {
     t.fetchProjectSignals.mockResolvedValue(signals(1));
     t.eq.mockResolvedValue({ data: [{ question: 'tone', value: 'dark' }], error: null });
     await Promise.all([readSignals('p1'), readSignals('p2'), readAnswers('p1')]);
-    window.dispatchEvent(new CustomEvent('mc-progress-refresh', { detail: { projectId: 'p1' } }));
+    window.dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: { projectId: 'p1' } }));
     await Promise.all([readSignals('p1'), readSignals('p2')]);
     expect(t.fetchProjectSignals).toHaveBeenCalledTimes(3);
     window.dispatchEvent(new CustomEvent(BRIEF_EVENT, { detail: { projectId: 'p1' } }));
