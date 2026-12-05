@@ -21,8 +21,8 @@ describe('the Production tab’s tool list', () => {
     const order = VIEWS.map((v) => GROUPS.indexOf(v.group));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
-  it('files every Production view a finishing-path step opens under After the shoot', () => {
-    const opened = Object.values(FINISH_STEPS).flatMap((d) => (d.place && d.place.kind === 'studio' && d.place.tab === 'production' && d.place.view ? [d.place.view] : []));
+  it('files every tool a finishing-path step opens in Post under After the shoot', () => {
+    const opened = Object.values(FINISH_STEPS).flatMap((d) => (d.place && d.place.kind === 'studio' && d.place.tab === 'post' && d.place.view ? [d.place.view] : []));
     expect(opened.length).toBeGreaterThan(0);
     for (const id of opened) expect(VIEWS.find((v) => v.id === id)?.group).toBe('After the shoot');
   });

@@ -2,7 +2,8 @@
 
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Circle, FileText, Film, ListChecks, Lock, Plus, Trash2, Unlock, X } from 'lucide-react';
+import { AudioWaveform, CheckCircle2, Circle, FileText, Film, ListChecks, Lock, Music2, Plus, Send, Sparkles, Trash2, Unlock, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -20,14 +21,32 @@ import { CutScript, type LinePick } from '../post/CutScript';
 import { PaperEdit } from '../post/PaperEdit';
 import { ErrorBar, cx } from '../ui';
 import { TabHeader } from '../TabHeader';
-import { useRecordFind } from '../toolFind';
+import { ToolFindProvider, ToolHereContext, useRecordFind } from '../toolFind';
+import { ToolActionsContext } from '../ToolHeader';
+import { recordKindOfView } from '@/lib/studio/records-print';
 import s from '../studio.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
-import type { Place } from '@/lib/os/progress';
+import { PRODUCTION_VIEW_LABELS, type Place, type PostToolView } from '@/lib/os/progress';
 import { FinishingPath } from '../post/FinishingPath';
 
 type View = 'review' | 'paper' | 'pipeline';
+
+// The tools that feed post (lib/os/progress.ts, POST_VIEWS): built as Production views, opened here beside the cut and the
+// finishing path that reads them. Each loads when it is opened.
+const toolLoading = () => <div style={{ minHeight: 240, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
+const EditorialView = dynamic(() => import('../production/EditorialView').then((m) => m.EditorialView), { loading: toolLoading });
+const SpottingView = dynamic(() => import('../production/SpottingView').then((m) => m.SpottingView), { loading: toolLoading });
+const CuesView = dynamic(() => import('../production/CuesView').then((m) => m.CuesView), { loading: toolLoading });
+const VfxView = dynamic(() => import('../production/VfxView').then((m) => m.VfxView), { loading: toolLoading });
+const PrintRecordsButton = dynamic(() => import('../production/PrintRecordsButton').then((m) => m.PrintRecordsButton), { loading: () => null });
+/** In the order the work arrives: the shoot handed to the editor, then sound, music and VFX. */
+export const POST_TOOLS: Array<{ id: PostToolView; icon: React.ReactNode }> = [
+  { id: 'editorial', icon: <Send size={12} /> },
+  { id: 'spotting', icon: <AudioWaveform size={12} /> },
+  { id: 'cues', icon: <Music2 size={12} /> },
+  { id: 'vfx', icon: <Sparkles size={12} /> },
+];
 const DEPT_LABEL = POST_DEPT_LABEL;
 const STATUS_LABEL: Record<PostStatus, string> = { todo: 'To do', in_progress: 'In progress', review: 'In review', done: 'Done' };
 
@@ -50,7 +69,7 @@ function useProjectPeople(projectId: string, ownerId: string | undefined) {
  * Post-production: review cuts with timecoded notes tied to scenes and
  * departments, and run the post pipeline and deliverables to delivery.
  */
-export function PostTab({ onNavigate }: { onNavigate?: (place: Place) => boolean } = {}) {
+export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (place: Place) => boolean; tool?: PostToolView | null; onTool?: (tool: PostToolView | null) => void } = {}) {
   const { project } = useStudio();
   // A link can open the tab on the finishing path (?section=pipeline, from a milestone's Go).
   const section = useSearchParam('section');
@@ -58,6 +77,8 @@ export function PostTab({ onNavigate }: { onNavigate?: (place: Place) => boolean
   useOnChange(section, (next) => { if (next === 'pipeline' || next === 'review') setViewRaw(next); });
   const setView = (v: View) => {
     setViewRaw(v);
+    // Leaving a post tool for the cut or the path drops it from the address.
+    if (tool) onTool?.(null);
     // Choosing a view by hand drops the link's section, so the next Go to the path is a change again.
     if (section) { const url = new URL(window.location.href); url.searchParams.delete('section'); window.history.replaceState(null, '', url); }
   };
@@ -71,13 +92,27 @@ export function PostTab({ onNavigate }: { onNavigate?: (place: Place) => boolean
   });
   return (
     <section aria-labelledby="post-title">
-      <TabHeader id="post-title" title="Post" tool={{ icon: <Film size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'Review cuts with timecoded notes, then run the post pipeline to delivery.' }} />
+      <TabHeader id="post-title" title="Post" tool={{ icon: <Film size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'Review cuts with timecoded notes, run the post pipeline to delivery, and the tools that feed it: the editor\'s handoff, sound spotting, music cues and VFX.' }} />
       <div className={s.chips} role="tablist" aria-label="Post views" style={{ marginBottom: 24 }}>
-        <button type="button" role="tab" aria-selected={view === 'review'} className={cx(s.chip, view === 'review' && s.chipOn)} onClick={() => setView('review')}><Film size={12} /> Cut review</button>
-        <button type="button" role="tab" aria-selected={view === 'paper'} className={cx(s.chip, view === 'paper' && s.chipOn)} onClick={() => setView('paper')}><FileText size={12} /> Paper edit</button>
-        <button type="button" role="tab" aria-selected={view === 'pipeline'} className={cx(s.chip, view === 'pipeline' && s.chipOn)} onClick={() => setView('pipeline')}><ListChecks size={12} /> Finishing path</button>
+        <button type="button" role="tab" aria-selected={!tool && view === 'review'} className={cx(s.chip, !tool && view === 'review' && s.chipOn)} onClick={() => setView('review')}><Film size={12} /> Cut review</button>
+        <button type="button" role="tab" aria-selected={!tool && view === 'paper'} className={cx(s.chip, !tool && view === 'paper' && s.chipOn)} onClick={() => setView('paper')}><FileText size={12} /> Paper edit</button>
+        <button type="button" role="tab" aria-selected={!tool && view === 'pipeline'} className={cx(s.chip, !tool && view === 'pipeline' && s.chipOn)} onClick={() => setView('pipeline')}><ListChecks size={12} /> Finishing path</button>
+        {onTool && POST_TOOLS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tool === t.id} className={cx(s.chip, tool === t.id && s.chipOn)} onClick={() => onTool(t.id)}>{t.icon} {PRODUCTION_VIEW_LABELS[t.id]}</button>
+        ))}
       </div>
-      {view === 'review' ? <ReviewView deepLink={deepLink} /> : view === 'paper' ? <PaperEdit /> : <PipelineView onNavigate={onNavigate} />}
+      {tool ? (
+        <ToolHereContext.Provider value={`production:${tool}`}>
+          <ToolFindProvider key={tool}>
+            <ToolActionsContext.Provider value={recordKindOfView(tool) ? <PrintRecordsButton kind={recordKindOfView(tool)!} /> : null}>
+              {tool === 'editorial' && <EditorialView />}
+              {tool === 'spotting' && <SpottingView />}
+              {tool === 'cues' && <CuesView />}
+              {tool === 'vfx' && <VfxView />}
+            </ToolActionsContext.Provider>
+          </ToolFindProvider>
+        </ToolHereContext.Provider>
+      ) : view === 'review' ? <ReviewView deepLink={deepLink} /> : view === 'paper' ? <PaperEdit /> : <PipelineView onNavigate={onNavigate} />}
     </section>
   );
 }

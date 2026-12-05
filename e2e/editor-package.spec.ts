@@ -56,7 +56,7 @@ test.describe('Package for the editor (local Supabase)', () => {
     await signInAs(page, { email: owner.email, password: PASSWORD });
   };
   const open = async (page: Page) => {
-    await page.goto('/studio?tab=production&view=editorial');
+    await page.goto('/studio?tab=post&view=editorial');
     const picker = page.getByLabel('Active project');
     await picker.waitFor({ timeout: 30_000 });
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);

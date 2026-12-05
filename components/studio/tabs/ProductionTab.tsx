@@ -9,7 +9,7 @@ import { useMyCapabilities, useMyRole } from '@/lib/roles/capabilities';
 import { YourWorkflow } from '../production/YourWorkflow';
 import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { useCrafts } from '@/lib/crafts/crafts';
-import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
+import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, isPostView, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
 import { LockedTool, useProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
@@ -42,20 +42,16 @@ const CateringView = dynamic(() => import('../production/CateringView').then((m)
 const SafetyView = dynamic(() => import('../production/SafetyView').then((m) => m.SafetyView), { loading: viewLoading });
 const PropsView = dynamic(() => import('../production/PropsView').then((m) => m.PropsView), { loading: viewLoading });
 const DoodView = dynamic(() => import('../production/DoodView').then((m) => m.DoodView), { loading: viewLoading });
-const EditorialView = dynamic(() => import('../production/EditorialView').then((m) => m.EditorialView), { loading: viewLoading });
 const ClaimsView = dynamic(() => import('../production/ClaimsView').then((m) => m.ClaimsView), { loading: viewLoading });
 const ExtrasView = dynamic(() => import('../production/ExtrasView').then((m) => m.ExtrasView), { loading: viewLoading });
 const PrintRecordsButton = dynamic(() => import('../production/PrintRecordsButton').then((m) => m.PrintRecordsButton), { loading: () => null });
 const StillsView = dynamic(() => import('../production/StillsView').then((m) => m.StillsView), { loading: viewLoading });
 const MakeupView = dynamic(() => import('../production/MakeupView').then((m) => m.MakeupView), { loading: viewLoading });
-const CuesView = dynamic(() => import('../production/CuesView').then((m) => m.CuesView), { loading: viewLoading });
-const SpottingView = dynamic(() => import('../production/SpottingView').then((m) => m.SpottingView), { loading: viewLoading });
 const MediaOffloadView = dynamic(() => import('../production/MediaOffloadView').then((m) => m.MediaOffloadView), { loading: viewLoading });
 const PoView = dynamic(() => import('../production/PoView').then((m) => m.PoView), { loading: viewLoading });
 const ScriptSupView = dynamic(() => import('../production/ScriptSupView').then((m) => m.ScriptSupView), { loading: viewLoading });
 const PermitView = dynamic(() => import('../production/PermitView').then((m) => m.PermitView), { loading: viewLoading });
 const CostumeView = dynamic(() => import('../production/CostumeView').then((m) => m.CostumeView), { loading: viewLoading });
-const VfxView = dynamic(() => import('../production/VfxView').then((m) => m.VfxView), { loading: viewLoading });
 const SoundReportView = dynamic(() => import('../production/SoundReportView').then((m) => m.SoundReportView), { loading: viewLoading });
 const CameraReportView = dynamic(() => import('../production/CameraReportView').then((m) => m.CameraReportView), { loading: viewLoading });
 const RiskRegisterView = dynamic(() => import('../production/RiskRegisterView').then((m) => m.RiskRegisterView), { loading: viewLoading });
@@ -207,16 +203,12 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
       {!lock && view === 'makeup' && <MakeupView />}
       {!lock && view === 'stills' && <StillsView />}
       {!lock && view === 'extras' && <ExtrasView />}
-      {!lock && view === 'editorial' && <EditorialView />}
       {!lock && view === 'claims' && <ClaimsView />}
-      {!lock && view === 'cues' && <CuesView />}
-      {!lock && view === 'spotting' && <SpottingView />}
       {!lock && view === 'mediaoffload' && <MediaOffloadView />}
       {!lock && view === 'po' && <PoView />}
       {!lock && view === 'scriptsup' && <ScriptSupView />}
       {!lock && view === 'permit' && <PermitView />}
       {!lock && view === 'costume' && <CostumeView />}
-      {!lock && view === 'vfx' && <VfxView />}
       {!lock && view === 'sound' && <SoundReportView />}
       {!lock && view === 'camera' && <CameraReportView />}
       {!lock && view === 'risk' && <RiskRegisterView />}
@@ -290,6 +282,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
                     {VIEWS.filter((v) => v.group === group && shown(v)).map((v) => (
                       <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={cx(s.chip, view === v.id && s.chipOn)} onClick={() => pickFromList(v.id)}>
                         {v.icon} {v.label}
+                        {isPostView(v.id) && <span style={{ opacity: 0.7 }}> · in Post</span>}
                         {lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}
                       </button>
                     ))}
