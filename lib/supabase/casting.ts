@@ -288,6 +288,16 @@ export async function updateCandidate(id: string, patch: Partial<Pick<CastingCan
   changed(await supabase.from('casting_candidates').update(patch).eq('id', id).select('id'), 'Could not save the candidate', DECIDES);
 }
 
+/** Puts a removed candidate back as it was (same id), for Undo. */
+export async function restoreCandidate(projectId: string, characterName: string, c: CastingCandidate & { character_id?: string | null }, userId?: string) {
+  const { error } = await supabase.from('casting_candidates').insert({
+    id: c.id, project_id: projectId, character_name: characterName.toUpperCase(), name: c.name, status: c.status, reel_url: c.reel_url ?? null,
+    note: c.note ?? null, user_id: c.user_id ?? null, created_by: userId ?? null,
+    ...(c.character_id && UUID.test(c.character_id) ? { character_id: c.character_id } : {}),
+  });
+  if (error) refused(error, 'Could not bring the candidate back');
+}
+
 export async function deleteCandidate(id: string) {
   changed(await supabase.from('casting_candidates').delete().eq('id', id).select('id'), 'Could not remove the candidate', DECIDES);
 }

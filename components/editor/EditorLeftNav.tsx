@@ -4,11 +4,16 @@ import { moveTarget, focusMoved } from '@/lib/util/reorderKeys';
 import React from 'react';
 import { Plus, FileUp, Book } from 'lucide-react';
 import type { ScriptLine } from '@/lib/scriptos/types';
-import type { StoredScript } from '@/lib/scriptos/storage';
+import type { StoredScript, ScriptChoice } from '@/lib/scriptos/storage';
 import { readable } from '@/lib/util/color';
 
 export interface EditorLeftNavProps {
   scripts: StoredScript[];
+  scriptChoices: ScriptChoice[];
+  /** Opens a script just created (sets the address and the remembered choice, like picking it). */
+  onCreated: (s: StoredScript) => void;
+  currentScriptId: string | null;
+  onOpenScript: (id: string) => void;
   setScripts: React.Dispatch<React.SetStateAction<StoredScript[]>>;
   createNewScript: (title: string, initialContent?: string) => Promise<StoredScript | null>;
   setCurrentScript: (s: StoredScript) => void;
@@ -35,7 +40,7 @@ export interface EditorLeftNavProps {
 }
 
 export function EditorLeftNav({
-  scripts, setScripts, createNewScript, setCurrentScript, setContent, toast,
+  scripts, setScripts, createNewScript, scriptChoices, currentScriptId, onOpenScript, onCreated, toast,
   fileInputRef, handleImportFile, showTitleEditor, setShowTitleEditor, templates: TEMPLATES,
   scenesList, sceneWordCounts, currentSceneIdx, sceneTypeColor, getSceneType,
   sceneCharMap, actStructure,
@@ -50,8 +55,7 @@ export function EditorLeftNav({
                   const s = await createNewScript('Untitled Script');
                   if (s) {
                     setScripts([...scripts, s]);
-                    setCurrentScript(s);
-                    setContent('');
+                    onCreated(s);
                     toast('New script created', 'success');
                   } else {
                     toast('Could not create script — check your connection', 'error');
@@ -99,8 +103,7 @@ export function EditorLeftNav({
                       const s = await createNewScript(key.charAt(0).toUpperCase() + key.slice(1), TEMPLATES[key]);
                       if (s) {
                         setScripts(prev => [...prev, s]);
-                        setCurrentScript(s);
-                        setContent(TEMPLATES[key]);
+                        onCreated(s);
                         toast(`Created from "${key}" template`, 'success');
                       } else {
                         toast('Could not create script', 'error');
@@ -120,6 +123,24 @@ export function EditorLeftNav({
                   ))}
                 </div>
               </div>
+
+              {scriptChoices.length > 1 && (
+                <nav aria-label="Screenplays" style={{ padding: '10px 10px 4px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)', maxHeight: 200, overflowY: 'auto' }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 6, paddingLeft: 4, display: 'flex', justifyContent: 'space-between' }}>
+                    <span>Screenplays</span><span>{scriptChoices.length}</span>
+                  </div>
+                  {scriptChoices.map((c) => {
+                    const on = c.id === currentScriptId;
+                    return (
+                      <button key={c.id} type="button" aria-current={on ? 'true' : undefined} onClick={() => onOpenScript(c.id)}
+                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '7px 8px', marginBottom: 2, borderRadius: 8, cursor: 'pointer', fontSize: 13, fontFamily: 'var(--sans)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                          border: `1px solid ${on ? 'var(--accent)' : 'transparent'}`, background: on ? 'rgba(var(--ink-rgb), 0.06)' : 'transparent', color: on ? 'var(--fg)' : 'var(--fg-muted)' }}>
+                        {c.title || 'Untitled'}
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
 
               <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px 20px' }}>
                 <div style={{

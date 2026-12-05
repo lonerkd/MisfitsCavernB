@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useDeferredValue, useMemo } from 'react';
 import {
   ArrowLeft, Save, Download, FileText, Plus, ChevronDown, Loader, Wand2,
   Book, Clock, Users, AlertCircle, FileUp, Settings, HelpCircle, History,
@@ -47,11 +47,46 @@ import {
 } from '@/components/editor/editorPageParts';
 import type { EditorCtx } from './editorCtx';
 
-export function PreviewView({ ctx }: { ctx: EditorCtx }) {
-  const { lines, nightModePreview, scenesList, showSceneNumbers, showWatermark, titlePage } = ctx;
-  const { phone } = usePhoneLayout();
-  return (
+const PAGE_LINES = 55;
 
+type PreviewPageProps = { lines: ScriptLine[]; start: number; sceneNumbers: Array<number | undefined>; nightModePreview: boolean; showSceneNumbers: boolean; compact: boolean };
+
+/** A page of the preview. Memoised on what it shows, so typing on page 90 of a feature does not rebuild pages 1 to 89, and a
+ * page far off screen is not laid out until it is near (content-visibility). */
+const PreviewPage = React.memo(function PreviewPage({ lines, start, sceneNumbers, nightModePreview, showSceneNumbers, compact }: PreviewPageProps) {
+  return (
+    <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 900px' }}>
+      {start > 0 && (
+        <div style={{ borderTop: '1px dashed #ccc', margin: '24px 0', position: 'relative' }}>
+          <span style={{ position: 'absolute', right: 0, top: -10, fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--script)', background: '#fff', padding: '0 8px' }}>Page {Math.floor(start / PAGE_LINES) + 1}</span>
+        </div>
+      )}
+      {lines.map((line, k) => (
+        <LinePreview key={start + k} compact={compact} line={line} index={start + k} nightModePreview={nightModePreview} sceneNumber={sceneNumbers[k]} showSceneNumbers={showSceneNumbers} />
+      ))}
+    </div>
+  );
+}, (a, b) => a.start === b.start && a.nightModePreview === b.nightModePreview && a.showSceneNumbers === b.showSceneNumbers && a.compact === b.compact
+  && a.lines.length === b.lines.length
+  && a.lines.every((l, i) => { const m = l.meta ?? l.metadata, n = b.lines[i].meta ?? b.lines[i].metadata; return l.type === b.lines[i].type && l.text === b.lines[i].text && !!m?.isContinued === !!n?.isContinued && !!m?.isDualDialogue === !!n?.isDualDialogue; })
+  && a.sceneNumbers.every((n, i) => n === b.sceneNumbers[i]));
+
+export function PreviewView({ ctx }: { ctx: EditorCtx }) {
+  const { nightModePreview, showSceneNumbers, showWatermark, titlePage } = ctx;
+  // The preview trails typing by a frame instead of blocking it: a long script is parsed and laid out at low priority.
+  const lines: ScriptLine[] = useDeferredValue(ctx.lines);
+  const { phone } = usePhoneLayout();
+  // Scene numbers in one pass (the old per-line `indexOf` was quadratic: a 400-scene script did 400 searches of its scene list per line).
+  const pages = useMemo(() => {
+    let scene = 0;
+    const out: Array<{ start: number; lines: ScriptLine[]; sceneNumbers: Array<number | undefined> }> = [];
+    for (let start = 0; start < lines.length; start += PAGE_LINES) {
+      const slice = lines.slice(start, start + PAGE_LINES);
+      out.push({ start, lines: slice, sceneNumbers: slice.map((l) => (l.type === 'slug' ? ++scene : undefined)) });
+    }
+    return out;
+  }, [lines]);
+  return (
             <div style={{ flex: 1, overflowY: 'auto', padding: phone ? '32px 20px' : '60px 80px', width: '100%', maxWidth: 850, margin: '20px auto', background: nightModePreview ? '#111' : '#fff', color: nightModePreview ? '#ddd' : '#000', boxShadow: '0 0 40px rgba(0,0,0,0.5)', borderRadius: 4, position: 'relative' }}>
               <div style={{ position: 'absolute', top: 24, right: 40, fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--script)' }}>Page 1</div>
               {showWatermark && (
@@ -69,20 +104,9 @@ export function PreviewView({ ctx }: { ctx: EditorCtx }) {
               {lines.length === 0 ? (
                 <div style={{ textAlign: 'center', color: 'var(--fg-dim)', marginTop: 100, fontStyle: 'italic' }}>Start writing to see preview</div>
               ) : (
-                lines.map((line: any, i: number) => {
-
-                  const pageBreak = i > 0 && i % 55 === 0;
-                  return (
-                    <React.Fragment key={i}>
-                      {pageBreak && (
-                        <div style={{ borderTop: '1px dashed #ccc', margin: '24px 0', position: 'relative' }}>
-                          <span style={{ position: 'absolute', right: 0, top: -10, fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--script)', background: '#fff', padding: '0 8px' }}>Page {Math.floor(i / 55) + 1}</span>
-                        </div>
-                      )}
-                      <LinePreview compact={phone} line={line} index={i} nightModePreview={nightModePreview} sceneNumber={line.type === 'slug' ? scenesList.indexOf(line) + 1 : undefined} showSceneNumbers={showSceneNumbers} />
-                    </React.Fragment>
-                  );
-                })
+                pages.map((pg) => (
+                  <PreviewPage key={pg.start} lines={pg.lines} start={pg.start} sceneNumbers={pg.sceneNumbers} nightModePreview={nightModePreview} showSceneNumbers={showSceneNumbers} compact={phone} />
+                ))
               )}
             </div>
           

@@ -9,7 +9,8 @@ import { useToast } from '@/components/ui/Toast';
 
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export function useFindReplace(content: string, setContent: (update: (prev: string) => string) => void) {
+/** `beforeEdit` closes the typing run the editor's undo is collecting, so a replace is its own step: Ctrl/⌘ Z takes back the replace, not the replace plus the sentence typed before it. */
+export function useFindReplace(content: string, setContent: (update: (prev: string) => string) => void, beforeEdit?: () => void) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [findText, setFindText] = useState('');
@@ -27,16 +28,18 @@ export function useFindReplace(content: string, setContent: (update: (prev: stri
   const replaceAll = useCallback(() => {
     if (!findText) return;
     if (findCount === 0) { toast('Nothing to replace', 'info'); return; }
+    beforeEdit?.();
     setContent((prev) => prev.replace(pattern(true), () => replaceText));
-    toast(`Replaced ${findCount} ${findCount === 1 ? 'occurrence' : 'occurrences'}`, 'success');
-  }, [findText, replaceText, findCount, pattern, toast, setContent]);
+    toast(`Replaced ${findCount} ${findCount === 1 ? 'occurrence' : 'occurrences'}. Ctrl/⌘ Z undoes it.`, 'success');
+  }, [findText, replaceText, findCount, pattern, toast, setContent, beforeEdit]);
 
   const replaceOne = useCallback(() => {
     if (!findText) return;
     if (findCount === 0) { toast('Nothing to replace', 'info'); return; }
+    beforeEdit?.();
     setContent((prev) => prev.replace(pattern(false), () => replaceText));
     toast('Replaced 1 occurrence', 'success');
-  }, [findText, replaceText, findCount, pattern, toast, setContent]);
+  }, [findText, replaceText, findCount, pattern, toast, setContent, beforeEdit]);
 
   return { open, setOpen, findText, setFindText, replaceText, setReplaceText, matchCase, setMatchCase, findCount, replaceAll, replaceOne };
 }
