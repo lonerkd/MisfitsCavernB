@@ -16,7 +16,7 @@ test.describe('Production tools that read the script (local Supabase)', () => {
 
   test.beforeAll(async ({ stack }) => {
     me = await stack.createUser({ label: 'fromscript' });
-    projectId = (await stack.createProject(me, { title: `FromScript ${stack.tag}` })).id;
+    projectId = (await stack.createProject(me, { title: `FromScript ${stack.tag}`, status: 'production' })).id;
     scriptId = (await stack.insert('scripts', { title: 'Harbour', content: SCRIPT, project_id: projectId, created_by: me.id, last_edited_by: me.id })).id;
   });
 
