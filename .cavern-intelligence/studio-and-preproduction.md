@@ -94,7 +94,7 @@ pitch boards and portfolios.
   every blocker links to where it's fixed. Live (castings are in Realtime).
 - **Schedule** (`StripboardView`, `lib/studio/stripboard.ts`): shoot days as
   columns, scenes as strips in the industry colours (INT/EXT × DAY/NIGHT);
-  drag between days or Alt+←/→; each day shows pages against the project's
+  drag between days or Alt+←/→; Earlier / Later on a day swaps its scenes and draft call sheet with the neighbouring day (`studio.moveShootDay` → `move_shoot_day`; dates stay with the day numbers, a sent day never shifts); each day shows pages against the project's
   day length (`settings.dayLengthEighths`, owner-set), company moves (more
   than one location), cast called; status dot planned → shot → wrapped;
   auto-schedule (`packShootDays`) at the day length; Day out of days;

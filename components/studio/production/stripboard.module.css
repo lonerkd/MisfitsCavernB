@@ -30,6 +30,10 @@
 .dayName { font-family: var(--display); font-size: 1.35rem; letter-spacing: -0.02em; color: var(--fg); line-height: 1; margin: 0; font-weight: 400; }
 .dayDate { font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-dim); }
 .dayDateInput { font: 600 var(--text-xs)/1 var(--ui); color: var(--fg); background: var(--sunken, rgba(var(--ink-rgb), 0.06)); border: 1px solid var(--border-2); border-radius: 4px; padding: 3px 4px; max-width: 118px; }
+.dayMove { display: flex; gap: 4px; }
+.dayMoveBtn { display: inline-flex; align-items: center; gap: 2px; font: 600 var(--text-xs)/1 var(--ui); color: var(--fg-muted); background: none; border: 1px solid var(--border-2); border-radius: 4px; padding: 3px 6px; cursor: pointer; }
+.dayMoveBtn:hover:not(:disabled), .dayMoveBtn:focus-visible { color: var(--fg); border-color: var(--fg-muted); }
+.dayMoveBtn:disabled { opacity: 0.45; cursor: default; }
 .dayDateInput:hover, .dayDateInput:focus-visible { border-color: var(--fg-muted); }
 .light { font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .lightLink { font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-dim); text-decoration: underline; text-underline-offset: 2px; }
