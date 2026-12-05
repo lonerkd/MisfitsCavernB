@@ -89,10 +89,11 @@ const text = (v: unknown, name: string, min: number, max: number): string | null
   typeof v === 'string' && v.trim().length >= min && v.length <= max ? null : `${name} is ${min === 0 ? 'at most' : `${min} to`} ${max} characters.`;
 
 /**
- * A patch an admin wrote for one kind of rule. Only known fields pass. `knownCrafts`, when given, must name every craft
- * (the role model's; left out when it cannot be loaded, so the shape is still checked).
+ * A patch an admin wrote for one kind of rule. Only known fields pass. `known.crafts` and `known.capabilities`, when given, must
+ * name every craft and the capability (the role model's; left out when they cannot be loaded, so the shape is still checked).
  */
-export function checkPatch(kind: RuleKind, raw: unknown, knownCrafts?: readonly string[]): Checked<RulePatch> {
+export function checkPatch(kind: RuleKind, raw: unknown, known: { crafts?: readonly string[]; capabilities?: readonly string[] } = {}): Checked<RulePatch> {
+  const knownCrafts = known.crafts;
   if (!isObject(raw)) return fail('A change is a set of fields.');
   if (kind === 'milestone') {
     const bad = only(raw, ['label', 'hint', 'crafts', 'done']);
@@ -117,6 +118,7 @@ export function checkPatch(kind: RuleKind, raw: unknown, knownCrafts?: readonly 
     if (raw.label !== undefined) { const e = text(raw.label, 'The label', 1, 60); if (e) return fail(e); out.label = (raw.label as string).trim(); }
     if (raw.capability !== undefined) {
       if (raw.capability !== null && !(typeof raw.capability === 'string' && /^[a-z]+\.[a-z]+$/.test(raw.capability))) return fail('A capability looks like budget.write, or is left empty.');
+      if (typeof raw.capability === 'string' && known.capabilities && !known.capabilities.includes(raw.capability)) return fail(`Not a capability in the role model: ${raw.capability}.`);
       out.capability = raw.capability as string | null;
     }
     return { ok: true, value: out };

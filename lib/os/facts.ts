@@ -126,7 +126,7 @@ export function readState(projectId: string, opts: ReadOptions = {}): Promise<Pr
   }, !!opts.fresh);
 }
 
-/** The same state from the three reads that came before project_state, for a server that does not have it yet. */
+/** The same state from the three reads that came before project_state, for a server that does not have it yet (it has no `path_rules` either, so there are no admin edits to apply). */
 async function readStateApart(projectId: string): Promise<ProjectState | null> {
   const [progress, context, brief] = await Promise.all([
     supabase.rpc('project_progress', { p_project: projectId }),

@@ -16,6 +16,7 @@ import { NEED_RULES } from '@/lib/os/rules/needs';
 import { STEPS } from '@/lib/guides/steps';
 import { PHASES } from '@/lib/os/phases';
 import { TOOLKITS } from '@/lib/roles/toolkit';
+import { loadCapabilityCatalog } from '@/lib/roles/capabilities';
 import { PathRuleRow } from '@/components/admin/PathRuleRow';
 
 type Tab = 'milestone' | 'step' | 'need';
@@ -28,6 +29,8 @@ const CRAFTS = Object.keys(TOOLKITS).filter((c) => !['Client', 'Investor', 'Dist
 
 export default function AdminPathPage() {
   const loaded = useLoad('path-rules', loadRuleEdits);
+  const caps = useLoad('path-capabilities', loadCapabilityCatalog);
+  const capabilities = useMemo(() => (caps.data?.defs ?? []).map((d) => d.key), [caps.data]);
   const [tab, setTab] = useState<Tab>('milestone');
   const edits = useMemo(() => new Map<string, RuleEdit>((loaded.data ?? []).map((e) => [e.key, e])), [loaded.data]);
   const edit = (kind: Tab, id: string) => edits.get(`${kind}:${id}`);
@@ -61,8 +64,8 @@ export default function AdminPathPage() {
               <h2 style={{ fontSize: 14, color: 'var(--fg-muted)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: 'var(--caps-track)' }}>{p.label}</h2>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
                 {MILESTONE_RULES.filter((r) => r.stage === p.id).map((r) => (
-                  <PathRuleRow key={r.id} kind="milestone" id={r.id} name={edit('milestone', r.id)?.patch.label as string ?? r.label} shipped={{ label: r.label, hint: r.hint, crafts: r.crafts, done: r.done }}
-                    edit={edit('milestone', r.id)} crafts={CRAFTS} onChanged={loaded.reload} />
+                  <PathRuleRow key={`${r.id}:${edit('milestone', r.id)?.updated_at ?? 'shipped'}`} kind="milestone" id={r.id} name={edit('milestone', r.id)?.patch.label as string ?? r.label} shipped={{ label: r.label, hint: r.hint, crafts: r.crafts, done: r.done }}
+                    edit={edit('milestone', r.id)} crafts={CRAFTS} capabilities={capabilities} onChanged={loaded.reload} />
                 ))}
               </ul>
             </section>
@@ -73,8 +76,8 @@ export default function AdminPathPage() {
               <h2 style={{ fontSize: 14, color: 'var(--fg-muted)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: 'var(--caps-track)' }}>{p.label}</h2>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
                 {Object.values(STEPS).filter((s) => s.phase === p.id).map((s) => (
-                  <PathRuleRow key={s.id} kind="step" id={s.id} name={edit('step', s.id)?.patch.title as string ?? s.title} shipped={{ title: s.title, hours: s.hours, text: s.text }}
-                    edit={edit('step', s.id)} crafts={CRAFTS} onChanged={loaded.reload} />
+                  <PathRuleRow key={`${s.id}:${edit('step', s.id)?.updated_at ?? 'shipped'}`} kind="step" id={s.id} name={edit('step', s.id)?.patch.title as string ?? s.title} shipped={{ title: s.title, hours: s.hours, text: s.text }}
+                    edit={edit('step', s.id)} crafts={CRAFTS} capabilities={capabilities} onChanged={loaded.reload} />
                 ))}
               </ul>
             </section>
@@ -82,8 +85,8 @@ export default function AdminPathPage() {
         ) : (
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
             {NEED_RULES.map((r) => (
-              <PathRuleRow key={r.reader} kind="need" id={r.reader} name={`${edit('need', r.reader)?.patch.label as string ?? r.label} · ${r.reader}`} shipped={{ label: r.label, capability: r.capability }}
-                edit={edit('need', r.reader)} crafts={CRAFTS} onChanged={loaded.reload} />
+              <PathRuleRow key={`${r.reader}:${edit('need', r.reader)?.updated_at ?? 'shipped'}`} kind="need" id={r.reader} name={`${edit('need', r.reader)?.patch.label as string ?? r.label} · ${r.reader}`} shipped={{ label: r.label, capability: r.capability }}
+                edit={edit('need', r.reader)} crafts={CRAFTS} capabilities={capabilities} onChanged={loaded.reload} />
             ))}
           </ul>
         )}

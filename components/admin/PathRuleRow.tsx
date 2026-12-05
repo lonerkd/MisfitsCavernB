@@ -26,8 +26,8 @@ export interface Shipped {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-export function PathRuleRow({ kind, id, name, shipped, edit, crafts, onChanged }: {
-  kind: RuleKind; id: string; name: string; shipped: Shipped; edit: RuleEdit | undefined; crafts: string[]; onChanged: () => void;
+export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilities, onChanged }: {
+  kind: RuleKind; id: string; name: string; shipped: Shipped; edit: RuleEdit | undefined; crafts: string[]; capabilities: string[]; onChanged: () => void;
 }) {
   const { toast } = useToast();
   const key = `${kind}:${id}`;
@@ -44,6 +44,8 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, onChanged }
   const [done, setDone] = useState<Condition | null>((patch.done ?? shipped.done) ?? null);
   const [doneError, setDoneError] = useState<string | null>(null);
   const off = edit?.off ?? false;
+  // A row the app cannot read is ignored by every project; say so instead of showing it as a working edit.
+  const unreadable = !!edit && !checkPatch(kind, edit.patch).ok;
 
   const build = (): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
@@ -73,7 +75,7 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, onChanged }
   const save = async () => {
     if (doneError) { toast(doneError, 'error'); return; }
     const next = build();
-    const checked = checkPatch(kind, next, kind === 'milestone' ? crafts : undefined);
+    const checked = checkPatch(kind, next, { crafts: kind === 'milestone' ? crafts : undefined, capabilities: capabilities.length ? capabilities : undefined });
     if (!checked.ok) { toast(checked.error, 'error'); return; }
     setBusy(true);
     const error = Object.keys(next).length === 0 && !off ? await resetRuleEdit(key) : await saveRuleEdit(key, next, off);
@@ -107,7 +109,8 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, onChanged }
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <strong style={{ fontSize: 14 }}>{name}</strong>
-          {edit && !off && <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--accent)' }}>Edited</span>}
+          {edit && !off && !unreadable && <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--accent)' }}>Edited</span>}
+          {unreadable && <span role="alert" style={{ marginLeft: 8, fontSize: 11, color: 'var(--danger)' }}>This edit cannot be read, so projects ignore it. Put the shipped rule back, or save it again.</span>}
           {off && <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--fg-muted)' }}>Switched off</span>}
           {(kind === 'milestone' && (patch.done ?? shipped.done)) ? <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Done when {describeCondition((patch.done ?? shipped.done)!)}</div> : null}
           {edit && <div style={{ fontSize: 11, color: 'var(--fg-dim)' }}>Last changed {new Date(edit.updated_at).toLocaleString()}</div>}
@@ -131,8 +134,11 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, onChanged }
           )}
           {kind === 'milestone' && done && <ConditionEditor value={done} onChange={(c, e) => { if (c) setDone(c); setDoneError(e); }} />}
           {kind === 'need' && (
-            <label style={lab}>Who can act on it (a capability like budget.write; empty means anyone who can shape the project)
-              <input value={f.capability ?? ''} onChange={(e) => setF({ ...f, capability: e.target.value.trim() === '' ? null : e.target.value.trim() })} style={field} />
+            <label style={lab}>Who can act on it (anyone who can shape the project, if none is picked)
+              <select value={f.capability ?? ''} onChange={(e) => setF({ ...f, capability: e.target.value === '' ? null : e.target.value })} style={field}>
+                <option value="">Anyone who can shape the project</option>
+                {[...new Set([...(f.capability ? [f.capability] : []), ...capabilities])].map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
             </label>
           )}
           {kind === 'step' && (

@@ -30,6 +30,15 @@ describe('an admin’s edits to the rules', () => {
     expect(MILESTONE_ROLES.references).toContain('Production designer');
   });
 
+  it('drop the shipped "x of y" count when the done-when is edited, and keep it when only the words are', () => {
+    const m = () => MILESTONES.find((x) => x.id === 'notes-resolved')!;
+    expect(m().progress).toBeTypeOf('function');
+    applyRuleRows([row('milestone:notes-resolved', { done: { op: 'gte', fact: 'post_notes', value: 3 } })]);
+    expect(m().progress).toBeUndefined();
+    applyRuleRows([row('milestone:notes-resolved', { label: 'Answer every note' })]);
+    expect(m().progress).toBeTypeOf('function');
+  });
+
   it('switch a milestone off: it leaves the list, and the Guide step that ticks from it leaves too', () => {
     const guide = () => computeGuide({ workflow: WORKFLOW_BY_ID.short, profile: DEFAULT_PROFILE, signals: EMPTY_SIGNALS, ticked: [] });
     const has = (id: string) => guide().phases.some((p) => p.steps.some((s) => s.id === id));
@@ -93,9 +102,11 @@ describe('checking what an admin wrote', () => {
     expect(checkCondition({ op: 'all', of: Array.from({ length: 50 }, () => ({ op: 'gt', fact: 'scenes', value: 0 })) })).toMatchObject({ ok: false });
   });
   it('checks crafts against the role model when it is given', () => {
-    expect(checkPatch('milestone', { crafts: ['Wizard'] }, ['Director'])).toMatchObject({ ok: false });
-    expect(checkPatch('milestone', { crafts: ['Director'] }, ['Director'])).toMatchObject({ ok: true });
+    expect(checkPatch('milestone', { crafts: ['Wizard'] }, { crafts: ['Director'] })).toMatchObject({ ok: false });
+    expect(checkPatch('milestone', { crafts: ['Director'] }, { crafts: ['Director'] })).toMatchObject({ ok: true });
     expect(checkPatch('need', { capability: 'budget' })).toMatchObject({ ok: false });
+    expect(checkPatch('need', { capability: 'budjet.write' }, { capabilities: ['budget.write'] })).toMatchObject({ ok: false });
+    expect(checkPatch('need', { capability: 'budget.write' }, { capabilities: ['budget.write'] })).toMatchObject({ ok: true });
     expect(checkPatch('step', { hours: 0 })).toMatchObject({ ok: false });
   });
 });

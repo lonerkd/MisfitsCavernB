@@ -60,7 +60,9 @@ export function applyRuleRows(rows: unknown): void {
     const p = milestonePatches.get(r.id);
     if (!p) return [r];
     if (p.off) return [];
-    return [{ ...r, label: p.patch.label ?? r.label, hint: p.patch.hint ?? r.hint, crafts: p.patch.crafts ?? r.crafts, done: p.patch.done ?? r.done }];
+    // An edited "done when" no longer matches the shipped "x of y" count, so the count is dropped with it.
+    const { progress, ...rest } = r;
+    return [{ ...rest, ...(p.patch.done ? {} : progress ? { progress } : {}), label: p.patch.label ?? r.label, hint: p.patch.hint ?? r.hint, crafts: p.patch.crafts ?? r.crafts, done: p.patch.done ?? r.done }];
   });
   MILESTONES.splice(0, MILESTONES.length, ...compileMilestones(milestoneRules));
   fillRoles();

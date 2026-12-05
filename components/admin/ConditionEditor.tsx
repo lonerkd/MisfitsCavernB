@@ -22,7 +22,7 @@ const sel: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', bor
 
 function toClause(c: Condition): Clause | null {
   switch (c.op) {
-    case 'gt': case 'gte': case 'eq': return { op: c.op, fact: c.fact, value: String(c.value), of: '' };
+    case 'gt': case 'gte': case 'eq': return typeof c.value === 'object' ? null : { op: c.op, fact: c.fact, value: String(c.value), of: '' };
     case 'share': return { op: 'share', fact: c.fact, value: String(c.percent), of: c.of };
     case 'is': return { op: 'is', fact: c.fact, value: c.value ? 'yes' : 'no', of: '' };
     case 'in': return { op: 'in', fact: c.fact, value: c.values.join(', '), of: '' };
