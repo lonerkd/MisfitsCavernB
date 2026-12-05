@@ -69,6 +69,8 @@ export function BoardsPanel() {
   const pins = useMoodBoardPins(project.id);
   const [pinMode, setPinMode] = useState(false);
   const [draftPin, setDraftPin] = useState<{ itemId: string; x: number; y: number; text: string } | null>(null);
+  // A pin being dragged to a new spot on its card (a lead's or an editor's); saved once, when it is let go.
+  const [pinDrag, setPinDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number; moved: boolean } | null>(null);
   const [pinEdit, setPinEdit] = useState<{ id: string; text: string } | null>(null);
   const [expiryDays, setExpiryDays] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -241,6 +243,41 @@ export function BoardsPanel() {
     const row = await run(() => studio.updateBoardPin(id, { text }), 'Could not save the pin');
     if (row) { pins.upsertLocal(row); setPinEdit(null); }
   };
+  const movePin = async (pin: MoodBoardPin, x: number, y: number) => {
+    if (x === pin.x && y === pin.y) return;
+    pins.upsertLocal({ ...pin, x, y });
+    const row = await run(() => studio.updateBoardPin(pin.id, { x, y }), 'Could not move the pin');
+    pins.upsertLocal(row ?? pin);
+  };
+  const startPinDrag = (e: React.PointerEvent<HTMLButtonElement>, pin: MoodBoardPin) => {
+    e.stopPropagation();
+    if (!canEdit || e.button !== 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setPinDrag({ id: pin.id, x: pin.x, y: pin.y, startX: e.clientX, startY: e.clientY, moved: false });
+  };
+  const dragPin = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!pinDrag) return;
+    const card = e.currentTarget.parentElement?.getBoundingClientRect();
+    if (!card) return;
+    const moved = pinDrag.moved || Math.hypot(e.clientX - pinDrag.startX, e.clientY - pinDrag.startY) > 4;
+    setPinDrag({ ...pinDrag, ...(moved ? pinPoint(e.clientX, e.clientY, card) : {}), moved });
+  };
+  const dropPin = (pin: MoodBoardPin) => {
+    const d = pinDrag;
+    setPinDrag(null);
+    if (d?.id === pin.id && d.moved) void movePin(pin, d.x, d.y);
+  };
+  // Arrow keys nudge a focused pin (Shift: further), as they move a card.
+  const nudgePin = (e: React.KeyboardEvent, pin: MoodBoardPin) => {
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    e.stopPropagation();
+    if (!d || !canEdit) return;
+    e.preventDefault();
+    const clamp = (v: number) => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10;
+    void movePin(pin, clamp(pin.x + d[0]), clamp(pin.y + d[1]));
+  };
+
   const removePin = async (id: string) => {
     if (await run(() => studio.removeBoardPin(id).then(() => true), 'Could not remove the pin')) pins.removeLocal(id);
   };
@@ -464,10 +501,16 @@ export function BoardsPanel() {
                           {why && !highlightSegments(m.title, query).some((p) => p.hit) &&<div className={b.why}><Hl text={why.text} query={query} /></div>}
                         </>
                       ) : <div className={b.noteText}>This library item was removed.</div>}
-                      {(pinsByItem.get(i.id) ?? []).map((p) => (
-                        <button key={p.id} type="button" className={b.pin} style={{ left: `${p.x}%`, top: `${p.y}%` }} title={p.text} aria-label={`Pin ${p.n}: ${p.text}`}
-                          onPointerDown={(e) => e.stopPropagation()} onClick={() => setSelectedId(i.id)}>{p.n}</button>
-                      ))}
+                      {(pinsByItem.get(i.id) ?? []).map((p) => {
+                        const at = pinDrag?.id === p.id && pinDrag.moved ? pinDrag : p;
+                        return (
+                          <button key={p.id} type="button" className={b.pin} style={{ left: `${at.x}%`, top: `${at.y}%`, cursor: canEdit ? 'move' : undefined, touchAction: 'none' }} title={p.text}
+                            aria-label={`Pin ${p.n}: ${p.text}${canEdit ? '. Drag or use the arrow keys to move it.' : ''}`}
+                            onPointerDown={(e) => startPinDrag(e, p)} onPointerMove={dragPin} onPointerUp={() => dropPin(p)} onPointerCancel={() => setPinDrag(null)}
+                            onKeyDown={(e) => nudgePin(e, p)}
+                            onClick={() => { if (!pinDrag?.moved) setSelectedId(i.id); }}>{p.n}</button>
+                        );
+                      })}
                       {draftPin?.itemId === i.id && <span className={`${b.pin} ${b.pinDraft}`} style={{ left: `${draftPin.x}%`, top: `${draftPin.y}%` }} aria-hidden>+</span>}
                     </div>
                   );

@@ -46,6 +46,20 @@ test.describe('Mood board pins, access and expiry (local Supabase)', () => {
       expect((await stack.admin.from('mood_board_items').select('id').eq('board_id', boardId)).data?.length).toBe(1);
       await expect(page.getByRole('button', { name: /Pin 1: Keep this grain/ })).toBeVisible();
 
+      // A pin moves: the arrow keys nudge it, and dragging it puts it somewhere else on the card; each is saved.
+      const pinRow = async () => (await stack.admin.from('mood_board_pins').select('x, y').eq('text', 'Keep this grain').single()).data!;
+      const start = await pinRow();
+      const pin = page.getByRole('button', { name: /Pin 1: Keep this grain/ });
+      await pin.focus();
+      await page.keyboard.press('Shift+ArrowRight');
+      await expect.poll(async () => (await pinRow()).x, { timeout: 15_000 }).toBeCloseTo(Math.min(100, start.x + 5), 1);
+      const box = (await pin.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 10, { steps: 6 });
+      await page.mouse.up();
+      await expect.poll(async () => (await pinRow()).x, { timeout: 15_000 }).toBeGreaterThan(Math.min(100, start.x + 5) + 2);
+
       // Who may edit: "Everyone sees, leads edit" is saved on the board.
       await page.getByLabel('Who can edit this board').selectOption('view');
       await expect.poll(async () => (await stack.admin.from('mood_boards').select('access').eq('id', boardId).single()).data?.access, { timeout: 15_000 }).toBe('view');
