@@ -75,6 +75,7 @@ import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 
 // The revision diff (and its diff library) loads the first time it's opened.
 const DiffModal = dynamic(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { ssr: false });
+const ScriptBranches = dynamic(() => import('@/components/editor/ScriptBranches').then((m) => m.ScriptBranches), { ssr: false });
 const CompareVersions = dynamic(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { ssr: false });
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { WriteView } from '@/components/editor/WriteView';
@@ -351,6 +352,9 @@ export default function EditorPage() {
   useActivity(sprintActivity(sprint)); // a running sprint is held on the island, with pause and reset
 
   const handleExport = useScriptExport({ currentScript, content, titlePage, toast, onDone: () => setShowFormatMenu(false) });
+
+  // A whole-text change (a branch merge, or taking one back) is its own undo step, never folded into the last typing.
+  const applyWholeText = useCallback((text: string) => { stopUndoCapturing(); setContent(text); }, [stopUndoCapturing]);
 
   const handleNormalize = useCallback(() => {
     if (!content.trim()) { toast('Nothing to format yet.', 'info'); return; }
@@ -993,6 +997,7 @@ export default function EditorPage() {
         charStats={charStats}
         handleLockRevision={handleLockRevision} revisions={revisions}
         onCompare={() => setShowCompare(true)}
+        branchesPanel={<ScriptBranches script={currentScript} content={content} onApply={applyWholeText} onOpen={openScriptById} toast={toast} />}
         onViewRevision={(revisionId) => { setDiffRevisionId(revisionId); setShowDiff(true); }}
         setContent={setContent} toast={toast}
         showSceneNumbers={showSceneNumbers} setShowSceneNumbers={setShowSceneNumbers}

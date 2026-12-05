@@ -19,6 +19,8 @@ vi.mock('@/lib/roles/capabilities', () => ({
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', settings: null }, shots: { rows: [] }, media: { rows: [] }, scenes: { rows: [] }, sceneLines: new Map() }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => confirm }));
+// The department's breakdown section reads the live breakdown; these tests are about the record lists.
+vi.mock('./BreakdownByScene', () => ({ DEPARTMENT_CATEGORIES: { props: [], costume: [], makeup: [] }, FromTheBreakdown: () => null }));
 // The views read the project's scenes and characters through Realtime-backed hooks; no test here opens a real socket.
 vi.mock('@/lib/studio', () => ({
   useSignedUrls: () => ({}),
@@ -46,7 +48,6 @@ import { DirectorNotebookView } from './DirectorNotebookView';
 import { GearView } from './GearView';
 import { MakeupView } from './MakeupView';
 import { MediaOffloadView } from './MediaOffloadView';
-import { PermitView } from './PermitView';
 import { PoView } from './PoView';
 import { RehearsalView } from './RehearsalView';
 import { RiskRegisterView } from './RiskRegisterView';
@@ -60,16 +61,15 @@ import { SpottingView } from './SpottingView';
 import { ExtrasView } from './ExtrasView';
 import { StillsView } from './StillsView';
 import { VfxView } from './VfxView';
-import { WrapView } from './WrapView';
 
 beforeEach(() => { store = {}; held = 'all'; upsert.mockResolvedValue(undefined); del.mockResolvedValue(undefined); confirm.mockResolvedValue(true); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const VIEWS: Array<[string, React.ComponentType]> = [
   ['Camera reports', CameraReportView], ['Comms', CommsView], ['Costumes', CostumeView], ["Director's notebook", DirectorNotebookView],
-  ['Gear', GearView], ['Makeup', MakeupView], ['Media offload', MediaOffloadView], ['Stills log', StillsView], ['Extras', ExtrasView], ['Editorial handoff', EditorialView], ['Insurance claims', ClaimsView], ['Music cues', CuesView], ['Sound spotting', SpottingView], ['Permits', PermitView], ['Purchase orders', PoView],
+  ['Gear', GearView], ['Makeup', MakeupView], ['Media offload', MediaOffloadView], ['Stills log', StillsView], ['Extras', ExtrasView], ['Editorial handoff', EditorialView], ['Insurance claims', ClaimsView], ['Music cues', CuesView], ['Sound spotting', SpottingView], ['Purchase orders', PoView],
   ['Rehearsals', RehearsalView], ['Risk register', RiskRegisterView], ['Scouting', ScoutView], ['Script supervisor', ScriptSupView],
-  ['Sound reports', SoundReportView], ['VFX', VfxView], ['Wrap', WrapView],
+  ['Sound reports', SoundReportView], ['VFX', VfxView],
 ];
 
 describe('the settings-backed production views', () => {
@@ -110,12 +110,12 @@ describe('adding a record', () => {
   // The audit's fourth finding: a refused save (a crew member is never the owner) did nothing and said nothing.
   it('a refused save says so, and keeps what the person typed', async () => {
     upsert.mockRejectedValue(new Error('new row violates row-level security policy'));
-    render(<PermitView />);
-    const field = screen.getByLabelText('Location') as HTMLInputElement;
-    fireEvent.change(field, { target: { value: 'Pier 9' } });
+    render(<MakeupView />);
+    const field = screen.getByLabelText('Character') as HTMLInputElement;
+    fireEvent.change(field, { target: { value: 'MAYA' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/only the owner and crew/), 'error'));
-    expect(field.value).toBe('Pier 9');
+    expect(field.value).toBe('MAYA');
   });
 
   it('deleting asks first, and "no" keeps the record', async () => {

@@ -91,7 +91,7 @@ export type Place =
 
 /** A part of a Studio tab a link can open on (`?section=`): the Post tab's finishing path or its cut review. */
 export type StudioSection = 'pipeline' | 'review';
-export type StudioTab = 'overview' | 'library' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
+export type StudioTab = 'overview' | 'library' | 'story' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
 /** Every Production view, in the order of the tab. The type is derived from this list, so a page that validates `?view=` can never disagree with it. */
 export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'world'] as const;
 export type ProductionView = (typeof PRODUCTION_VIEWS)[number];
@@ -156,7 +156,7 @@ export const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
   dood: 'Day out of days',
   comms: 'Comms',
   cast: 'Cast',
-  crew: 'Cast & crew',
+  crew: 'Crew',
 };
 
 /**
@@ -169,9 +169,21 @@ export type PostToolView = (typeof POST_VIEWS)[number];
 export function isPostView(v: string | null | undefined): v is PostToolView {
   return !!v && (POST_VIEWS as readonly string[]).includes(v);
 }
-/** The Studio tab a tool opens in: Post for the post tools, else the tab asked for. */
+/**
+ * The story and its world open in a Studio tab of their own, beside the Library that holds their references (owner, 2026-12-04:
+ * "their own"). Like the post tools they stay Production views by id; an old link (`?tab=production&view=world`) lands in Story.
+ */
+export const STORY_VIEWS = ['story', 'world'] as const satisfies readonly ProductionView[];
+export type StoryToolView = (typeof STORY_VIEWS)[number];
+export function isStoryView(v: string | null | undefined): v is StoryToolView {
+  return !!v && (STORY_VIEWS as readonly string[]).includes(v);
+}
+/** The Studio tab a tool opens in: Story for the story and world, Post for the post tools, else the tab asked for. */
 export function studioTabFor(tab: StudioTab, view: ProductionView | null | undefined): StudioTab {
-  return (tab === 'production' || tab === 'post') && isPostView(view) ? 'post' : tab;
+  if (tab !== 'production' && tab !== 'post' && tab !== 'story') return tab;
+  if (isPostView(view)) return 'post';
+  if (isStoryView(view)) return 'story';
+  return tab;
 }
 
 export function placeHref(place: Place, projectId: string): string {
@@ -221,9 +233,9 @@ export const MILESTONES: MilestoneDef[] = [
   { id: 'permits', phase: 'pre-production', label: 'Clear the permits', hint: 'No location left needing or waiting on a permit.',
     place: { kind: 'studio', tab: 'production', view: 'paperwork' }, done: (s) => s.locations > 0 && s.permits_open === 0 },
   { id: 'casting', phase: 'pre-production', label: 'Cast a role', hint: 'Match characters to people on the crew.',
-    place: { kind: 'studio', tab: 'production', view: 'crew' }, done: (s) => s.castings > 0 },
+    place: { kind: 'studio', tab: 'production', view: 'cast' }, done: (s) => s.castings > 0 },
   { id: 'casting-complete', phase: 'pre-production', label: 'Cast every role in the film', hint: 'Every character who is in a scene has someone cast; the count is read from the scenes, not typed.',
-    place: { kind: 'studio', tab: 'production', view: 'crew' }, done: (s) => s.cast_roles > 0 && s.cast_roles_cast >= s.cast_roles,
+    place: { kind: 'studio', tab: 'production', view: 'cast' }, done: (s) => s.cast_roles > 0 && s.cast_roles_cast >= s.cast_roles,
     progress: (s) => ({ value: s.cast_roles_cast, of: s.cast_roles }) },
   { id: 'shots', phase: 'pre-production', label: 'Plan your shots', hint: 'A shot list for each scene.',
     place: { kind: 'studio', tab: 'scenes' }, done: (s) => s.shots > 0 },
@@ -329,10 +341,28 @@ export const TOOLS: ToolDef[] = [
 
 /** The tool that owns each Studio tab and Production view (tabs not listed are always open). */
 export const STUDIO_TAB_TOOL: Partial<Record<StudioTab, ToolId>> = {
-  scenes: 'scenes', post: 'post', promos: 'promos',
+  story: 'story', scenes: 'scenes', post: 'post', promos: 'promos',
 };
+/**
+ * Every Production view opens with the phase its work belongs to (the plan "Production tools by workflow stage", 2026-12-04): the
+ * story tools with development, prep with pre-production, the shoot day and its logs with production. Two kinds stay open in
+ * every phase and are left out on purpose: the Office group's records (purchase orders, claims, risk, comms: a producer needs
+ * them from the first day to delivery; Money and Paperwork keep the phase they had) and the post tools in POST_VIEWS (VFX is planned in prep, dailies go to the editor
+ * during the shoot). A tool still opens early once its work has started (the tool's `early`), and the owner can open everything.
+ */
 export const PRODUCTION_VIEW_TOOL: Partial<Record<ProductionView, ToolId>> = {
-  breakdown: 'breakdown', readiness: 'breakdown', locations: 'breakdown', continuity: 'breakdown', money: 'budget', paperwork: 'crew', schedule: 'schedule', onset: 'onset', crew: 'crew',
+  story: 'story', world: 'story', director: 'story',
+  revisions: 'revisions',
+  breakdown: 'breakdown', readiness: 'breakdown', continuity: 'breakdown',
+  locations: 'breakdown', scout: 'breakdown', permit: 'breakdown',
+  props: 'breakdown', costume: 'breakdown', makeup: 'breakdown', extras: 'breakdown', gear: 'breakdown',
+  shots: 'scenes',
+  schedule: 'schedule', dood: 'schedule',
+  cast: 'crew', crew: 'crew', rehearsal: 'crew',
+  onset: 'onset', weather: 'onset', catering: 'onset', transport: 'onset', safety: 'onset',
+  scriptsup: 'onset', camera: 'onset', sound: 'onset', mediaoffload: 'onset', stills: 'onset', reports: 'onset', wrap: 'onset',
+  // The two office tools that already had a phase keep it: the Budget tool and its milestones are Money's, the paperwork follows the crew.
+  money: 'budget', paperwork: 'crew',
 };
 
 // ── The computed view ────────────────────────────────────────────

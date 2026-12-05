@@ -13,7 +13,7 @@ import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } 
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Archive, Clapperboard, Film, Globe, LayoutGrid, Lock, Maximize2, Megaphone, Video } from 'lucide-react';
+import { Archive, BookOpen, Clapperboard, Film, Globe, LayoutGrid, Lock, Maximize2, Megaphone, Video } from 'lucide-react';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import { useOSGate, useProject } from '@/lib/os';
 import { getProjectModules } from '@/lib/types/settings';
@@ -31,7 +31,7 @@ const BrainIslandControls = dynamic(
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { visibleStudioTabs } from '@/lib/os/studio-tabs';
-import { PRODUCTION_VIEWS, STUDIO_TAB_TOOL, isPostView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection } from '@/lib/os/progress';
+import { PRODUCTION_VIEWS, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection } from '@/lib/os/progress';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { cx } from '@/components/studio/ui';
@@ -44,6 +44,7 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 const tabLoading = () => <div className={page.tabLoading} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
 const OverviewTab = dynamic(() => import('@/components/studio/tabs/OverviewTab').then((m) => m.OverviewTab), { loading: tabLoading });
 const LibraryTab = dynamic(() => import('@/components/studio/tabs/LibraryTab').then((m) => m.LibraryTab), { loading: tabLoading });
+const StoryTab = dynamic(() => import('@/components/studio/tabs/StoryTab').then((m) => m.StoryTab), { loading: tabLoading });
 const ScenesTab = dynamic(() => import('@/components/studio/tabs/ScenesTab').then((m) => m.ScenesTab), { loading: tabLoading });
 const ProductionTab = dynamic(() => import('@/components/studio/tabs/ProductionTab').then((m) => m.ProductionTab), { loading: tabLoading });
 const PostTab = dynamic(() => import('@/components/studio/tabs/PostTab').then((m) => m.PostTab), { loading: tabLoading });
@@ -51,10 +52,11 @@ const PromosTab = dynamic(() => import('@/components/studio/tabs/PromosTab').the
 const PitchTab = dynamic(() => import('@/components/studio/tabs/PitchTab').then((m) => m.PitchTab), { loading: tabLoading });
 const ShareTab = dynamic(() => import('@/components/studio/tabs/ShareTab').then((m) => m.ShareTab), { loading: tabLoading });
 
-type TabId = 'overview' | 'library' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
+type TabId = 'overview' | 'library' | 'story' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
 const ALL_TABS: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
   { id: 'overview', label: 'Overview', icon: <LayoutGrid size={12} /> },
   { id: 'library', label: 'Library', icon: <Archive size={12} /> },
+  { id: 'story', label: 'Story & World', icon: <BookOpen size={12} /> },
   { id: 'scenes', label: 'Scenes', icon: <Clapperboard size={12} /> },
   { id: 'production', label: 'Production', icon: <Video size={12} /> },
   { id: 'post', label: 'Post', icon: <Film size={12} /> },
@@ -81,8 +83,14 @@ function useTab(valid: TabId[]): [TabId, ProductionView | null, (t: TabId, view?
     rerender();
   }, []);
   const view = v && (PRODUCTION_VIEWS as readonly string[]).includes(v) ? v : null;
-  // An old link (?tab=production&view=vfx) lands on the tool in Post.
+  // An old link (?tab=production&view=vfx, or view=story) lands on the tool in Post or Story, and the address says so.
   const tab = t ? studioTabFor(t, view) : null;
+  useEffect(() => {
+    if (!t || !tab || tab === t) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    window.history.replaceState(null, '', url);
+  }, [t, tab]);
   return [tab && valid.includes(tab) ? tab : 'overview', view, setTab];
 }
 
@@ -99,8 +107,9 @@ export default function StudioPage() {
   const tabListRef = useRef<HTMLDivElement>(null);
   // Who is in which tab: Production names its own tool (production:<view>); every other tab names itself.
   const { updateToolPresence } = usePresence();
-  // A post tool open in Post keeps its Production name (production:<view>), so its header still says who else is in it.
-  const here = tab === 'post' && isPostView(view) ? `production:${view}` : `studio:${tab}`;
+  // A post tool open in Post, or the story or world in Story, keeps its Production name (production:<view>), so its header still says who else is in it.
+  const storyView = isStoryView(view) ? view : 'story';
+  const here = tab === 'post' && isPostView(view) ? `production:${view}` : tab === 'story' ? `production:${storyView}` : `studio:${tab}`;
   useEffect(() => {
     if (!activeProject || tab === 'production') return;
     void updateToolPresence(here);
@@ -284,8 +293,9 @@ export default function StudioPage() {
                     <ToolFindProvider key={tab}>
                     {tab === 'overview' && <OverviewTab onOpen={setTab} onNavigate={navigate} />}
                     {tab === 'library' && <LibraryTab />}
+                    {tab === 'story' && <StoryTab view={storyView} onView={(v) => setTabRaw('story', v)} onNavigate={navigate} />}
                     {tab === 'scenes' && <ScenesTab />}
-                    {tab === 'production' && <ProductionTab view={view ?? 'story'} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
+                    {tab === 'production' && <ProductionTab view={view ?? 'breakdown'} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
                     {tab === 'post' && <PostTab onNavigate={navigate} tool={isPostView(view) ? view : null} onTool={(v) => setTabRaw('post', v ?? undefined)} />}
                     {tab === 'promos' && <PromosTab />}
                     {tab === 'pitch' && <PitchTab />}

@@ -10,10 +10,11 @@ import { Check, Copy, Link2, Send, Trash2 } from 'lucide-react';
 import { audienceOf, REVIEW_AUDIENCES, REVIEW_LAYERS, type ReviewLayer } from '@/lib/review/audiences';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { useCanShape } from '@/lib/brief';
 import {
-  addTeamComment, confirmVersion, createLink, deleteDraft, linkLive, listComments, listLinks, listVersions, reviewUrl,
+  addTeamComment, confirmVersion, createLink, deleteDraft, restoreDraft, linkLive, listComments, listLinks, listVersions, reviewUrl,
   revokeLink, saveVersion, sendVersion, STATE_LABEL, versionState, type VersionRow,
 } from '@/lib/review/versions';
 import { useStudio } from '../StudioContext';
@@ -60,8 +61,20 @@ export function ReviewPanel() {
     if (ok) await run(() => sendVersion(v.id), 'Version sent', 'Could not send it');
   };
   const remove = async (v: VersionRow) => {
-    const ok = await confirm({ title: `Delete the draft of version ${v.number}?`, message: 'Only drafts can be deleted. This cannot be undone: a version is numbered and snapshotted by the database, so a deleted draft cannot be put back as it was.', confirmLabel: 'Delete' });
-    if (ok) await run(() => deleteDraft(v.id), 'Draft deleted', 'Could not delete it');
+    const ok = await confirm({ title: `Delete the draft of version ${v.number}?`, message: 'Only drafts can be deleted. Ctrl/⌘ Z brings it back as it was (the same number and words, and its comments) while you stay in this session.', confirmLabel: 'Delete' });
+    if (!ok) return;
+    const origin = undoOrigin();
+    if (await run(() => deleteDraft(v.id), 'Draft deleted', 'Could not delete it')) {
+      pushUndo(`Deleted the draft of version ${v.number}`, async () => {
+        const failed = await restoreDraft(v.id);
+        if (failed) {
+          // 23505: a newer version took the number; 23503: the script is gone; 42501 / P0002: not allowed, or nothing kept (a day passed).
+          if (['23505', '23503', '42501', 'P0002'].includes(failed.code ?? '')) throw new UndoRefused(failed.code === '23505' ? 'A newer version has taken that number, so the draft was not put back.' : failed.error);
+          throw new Error(failed.error);
+        }
+        reloadAll();
+      }, origin);
+    }
   };
   const makeLink = async () => {
     const ids = Array.from(picked);

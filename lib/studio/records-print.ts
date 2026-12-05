@@ -12,6 +12,8 @@ export interface RecordPrintSpec {
   /** Fields to print, in order. `scene` and `character` are resolved from links when they can be. */
   columns: PrintColumn[];
   landscape?: boolean;
+  /** The view no longer shows these records (Permits became Paperwork's permits; Wrap reports became the daily Production reports, 2026-12-05): kept for the old rows, never the view's print. */
+  retired?: boolean;
 }
 
 const C = (key: string, label: string, width?: string): PrintColumn => ({ key, label, width });
@@ -20,7 +22,7 @@ export const RECORD_PRINT: Record<RecordKind, RecordPrintSpec> = {
   safety: { view: 'safety', title: 'Safety', columns: [C('hazard', 'Hazard'), C('location', 'Location'), C('severity', 'Severity', '10%'), C('mitigation', 'Mitigation'), C('owner', 'Owner', '12%'), C('status', 'Status', '11%')], landscape: true },
   comms: { view: 'comms', title: 'Communications log', columns: [C('date', 'Date', '11%'), C('to', 'To', '16%'), C('channel', 'Channel', '10%'), C('subject', 'Subject'), C('notes', 'Notes'), C('status', 'Status', '10%')], landscape: true },
   gear: { view: 'gear', title: 'Gear list', columns: [C('item', 'Item'), C('category', 'Category', '20%'), C('owner', 'Owner', '20%'), C('status', 'Status', '14%')] },
-  wraps: { view: 'wrap', title: 'Wrap reports', columns: [C('date', 'Date', '12%'), C('dayNumber', 'Day', '7%'), C('shotsGot', 'Shots', '8%'), C('pages', 'Pages', '8%'), C('incidents', 'Incidents'), C('notes', 'Notes')], landscape: true },
+  wraps: { view: 'wrap', retired: true, title: 'Wrap reports', columns: [C('date', 'Date', '12%'), C('dayNumber', 'Day', '7%'), C('shotsGot', 'Shots', '8%'), C('pages', 'Pages', '8%'), C('incidents', 'Incidents'), C('notes', 'Notes')], landscape: true },
   rehearsals: { view: 'rehearsal', title: 'Rehearsal schedule', columns: [C('date', 'Date', '11%'), C('time', 'Time', '9%'), C('location', 'Location', '18%'), C('participants', 'Who'), C('scene', 'Scenes', '12%'), C('notes', 'Notes')], landscape: true },
   scouts: { view: 'scout', title: 'Location scouts', columns: [C('locationName', 'Location'), C('date', 'Date', '12%'), C('scout', 'Scout', '16%'), C('notes', 'Notes'), C('status', 'Status', '12%')] },
   directorNotes: { view: 'director', title: 'Director’s notebook', columns: [C('scene', 'Scene', '10%'), C('title', 'Title', '22%'), C('notes', 'Notes'), C('reference', 'Reference', '18%')] },
@@ -29,7 +31,7 @@ export const RECORD_PRINT: Record<RecordKind, RecordPrintSpec> = {
   soundReports: { view: 'sound', title: 'Sound reports', columns: [C('scene', 'Scene', '9%'), C('take', 'Take', '8%'), C('mic', 'Mic', '16%'), C('wildTrack', 'Wild track', '12%'), C('roomTone', 'Room tone', '12%'), C('notes', 'Notes')] },
   vfxShots: { view: 'vfx', title: 'VFX shots', columns: [C('shot', 'Shot', '10%'), C('scene', 'Scene', '10%'), C('vendor', 'Vendor', '22%'), C('plateReq', 'Plate requirements'), C('status', 'Status', '13%')] },
   costumes: { view: 'costume', title: 'Costumes', columns: [C('character', 'Character', '18%'), C('scene', 'Scene', '10%'), C('change', 'Costume / change'), C('status', 'Status', '13%')] },
-  permits: { view: 'permit', title: 'Permits and insurance', columns: [C('location', 'Location'), C('permitType', 'Type', '18%'), C('issuedBy', 'Issued by', '20%'), C('expiry', 'Expires', '13%'), C('status', 'Status', '12%')] },
+  permits: { view: 'permit', retired: true, title: 'Permits and insurance', columns: [C('location', 'Location'), C('permitType', 'Type', '18%'), C('issuedBy', 'Issued by', '20%'), C('expiry', 'Expires', '13%'), C('status', 'Status', '12%')] },
   scriptNotes: { view: 'scriptsup', title: 'Script supervisor notes', columns: [C('scene', 'Scene', '8%'), C('take', 'Take', '7%'), C('slate', 'Slate', '8%'), C('lens', 'Lens', '8%'), C('lines', 'Lines', '9%'), C('photo', 'Photo', '12%'), C('notes', 'Notes'), C('circle', 'Circled', '8%')] },
   purchaseOrders: { view: 'po', title: 'Purchase orders', columns: [C('poNumber', 'PO', '12%'), C('vendor', 'Vendor'), C('department', 'Department', '20%'), C('amount', 'Amount', '13%'), C('status', 'Status', '12%')] },
   mediaOffloads: { view: 'mediaoffload', title: 'Media offload log', columns: [C('card', 'Card', '10%'), C('camera', 'Camera', '12%'), C('size', 'GB', '8%'), C('checksum', 'Checksum'), C('destination', 'Destination', '16%'), C('status', 'Status', '11%')], landscape: true },
@@ -44,7 +46,7 @@ export const RECORD_PRINT: Record<RecordKind, RecordPrintSpec> = {
 
 /** The record kind a Production view holds, or null for a view that is not a record list. */
 export function recordKindOfView(view: string): RecordKind | null {
-  return (Object.keys(RECORD_PRINT) as RecordKind[]).find((k) => RECORD_PRINT[k].view === view) ?? null;
+  return (Object.keys(RECORD_PRINT) as RecordKind[]).find((k) => RECORD_PRINT[k].view === view && !RECORD_PRINT[k].retired) ?? null;
 }
 
 export type PrintableRecord = { id: string } & Record<string, unknown>;

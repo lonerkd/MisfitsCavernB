@@ -69,6 +69,8 @@ export interface EditorRightPanelsProps {
   onViewRevision: (revisionId: string) => void;
   /** Open the two-version comparison (any revision against another or the draft). */
   onCompare?: () => void;
+  /** Branches of the open script and merging them (`ScriptBranches`), under the revisions. */
+  branchesPanel?: React.ReactNode;
   setContent: (v: string) => void;
   toast: (msg: string, kind?: any) => void;
   showSceneNumbers: boolean;
@@ -136,7 +138,7 @@ export function EditorRightPanels({
   getSceneType, sceneTypeColor, sceneWordCounts, sceneRuntimes, sceneCharMap, insertElement,
   writingPanel,
   typewriterMode, setTypewriterMode, nightModePreview,
-  setNightModePreview, charStats, handleLockRevision, revisions, onViewRevision, onCompare,
+  setNightModePreview, charStats, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel,
   setContent, toast, showSceneNumbers, setShowSceneNumbers, showWatermark,
   setShowWatermark, lintIssues, stash, textareaRef, currentScript,
   referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, readingPanel, analyticsPanel, showBreakdown = true, currentStory = null, onRenameCharacter, onRenamePlace, loadPlaceNames,
@@ -459,6 +461,8 @@ export function EditorRightPanels({
                         )
                       )}
                     </div>
+
+                    {branchesPanel}
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       <SectionHeader

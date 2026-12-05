@@ -14,7 +14,6 @@ import { useCanShape } from '@/lib/brief';
 import { describeRange, localToday, upcoming, useProjectAvailability } from '@/lib/availability';
 import { CrewMemberCard, RecruitModal } from '../CrewBoards';
 import { CreditRequests } from '../CreditRequests';
-import { CastingBoard } from '../CastingBoard';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
@@ -24,7 +23,7 @@ import s from '../studio.module.css';
 
 export type CrewRow = { id: string; user_id: string; role: string; craft?: string | null; status?: string | null; profiles?: { username?: string | null; avatar_url?: string | null } | null };
 
-/** The crew, who's online, recruiting, and casting. */
+/** The crew: who is on the project, who's online, recruiting. Casting is in Cast (owner, 2026-12-05). */
 import { BriefHints } from '@/components/brief/BriefHints';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
@@ -63,11 +62,11 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
   return (
     <div className={s.stack} style={{ gap: 32 }}>
       <div style={{ maxWidth: 760 }}>
-        <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['roles', 'casting', 'night']} style={{ marginBottom: 16 }} />
-        <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.crew} title="Cast & crew" purpose="Who is on the project, their craft and when they are away." accent={project.accent_color}
+        <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['roles', 'night']} style={{ marginBottom: 16 }} />
+        <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.crew} title="Crew" purpose="Who is on the project, their craft and when they are away. Casting a character is in Cast." accent={project.accent_color}
           stats={[{ label: crew.length === 1 ? 'person' : 'people', value: crew.length }]}
           next={crew.length === 0 ? { text: isOwner ? 'Recruit your first person, or post a role to Jobs.' : 'The project owner recruits crew.' } : null}
-          actions={<>{crew.length > 0 && <PrintButton label="the cast and crew list" build={() => crewDoc({
+          actions={<>{crew.length > 0 && <PrintButton label="the crew list" build={() => crewDoc({
               project: project.title, accent: project.accent_color, logo: project.logo_url,
               crew: crew.map((m) => ({ name: m.profiles?.username || 'Unknown', role: m.craft || (m.role === 'lead' ? 'Lead' : 'Crew'), status: m.status ?? null, away: canShape ? awayText(m.user_id) : null })),
               generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
@@ -107,7 +106,6 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
             ) : undefined} />
         )}
       </div>
-      <CastingBoard crew={crew} />
       <RecruitModal isOpen={recruiting} onClose={() => setRecruiting(false)} projectId={project.id} onSuccess={onChanged} />
     </div>
   );

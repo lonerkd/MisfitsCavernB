@@ -5609,6 +5609,8 @@ export type Database = {
       };
       scripts: {
         Row: {
+          branch_base: string | null;
+          branch_of: string | null;
           content: string | null;
           created_at: string | null;
           created_by: string | null;
@@ -5630,6 +5632,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          branch_base?: string | null;
+          branch_of?: string | null;
           content?: string | null;
           created_at?: string | null;
           created_by?: string | null;
@@ -5650,6 +5654,8 @@ export type Database = {
           yjs_state?: string | null;
         };
         Update: {
+          branch_base?: string | null;
+          branch_of?: string | null;
           content?: string | null;
           created_at?: string | null;
           created_by?: string | null;
@@ -5670,6 +5676,13 @@ export type Database = {
           yjs_state?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "scripts_branch_of_fkey";
+            columns: ["branch_of"];
+            isOneToOne: false;
+            referencedRelation: "scripts";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "scripts_created_by_fkey";
             columns: ["created_by"];
@@ -7061,6 +7074,7 @@ export type Database = {
         Args: { p_accept: boolean; p_project: string };
         Returns: undefined;
       };
+      restore_draft_version: { Args: { p_version: string }; Returns: string };
       search_lounge: {
         Args: { p_channel?: string; p_limit?: number; p_query: string };
         Returns: {

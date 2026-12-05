@@ -7,6 +7,7 @@ import { CharacterLinkField, NotInSceneNote, SceneLinkField, useRecordTargets } 
 import { characterName, sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
+import { DEPARTMENT_CATEGORIES, FromTheBreakdown } from './BreakdownByScene';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
@@ -47,6 +48,8 @@ export function CostumeView() {
             </button>
           ))}
         </div></>} />
+
+      <FromTheBreakdown keys={DEPARTMENT_CATEGORIES.costume} what="Wardrobe" />
 
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>

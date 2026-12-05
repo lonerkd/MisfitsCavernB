@@ -9,7 +9,7 @@ import { useMyCapabilities, useMyRole } from '@/lib/roles/capabilities';
 import { YourWorkflow } from '../production/YourWorkflow';
 import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { useCrafts } from '@/lib/crafts/crafts';
-import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, isPostView, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
+import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, isPostView, isStoryView, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
 import { LockedTool, useProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
@@ -25,7 +25,6 @@ import s from '../studio.module.css';
 // Each view's code loads when it's opened (the stripboard, money and On Set are
 // heavy; a phone on set shouldn't download the budget to see the call sheet).
 const viewLoading = () => <div style={{ minHeight: 240, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
-const StoryView = dynamic(() => import('../production/StoryView').then((m) => m.StoryView), { loading: viewLoading });
 const ScheduleView = dynamic(() => import('../production/ScheduleView').then((m) => m.ScheduleView), { loading: viewLoading });
 const BreakdownView = dynamic(() => import('../production/BreakdownView').then((m) => m.BreakdownView), { loading: viewLoading });
 const ReadinessView = dynamic(() => import('../production/ReadinessView').then((m) => m.ReadinessView), { loading: viewLoading });
@@ -59,12 +58,10 @@ const DirectorNotebookView = dynamic(() => import('../production/DirectorNoteboo
 const RevisionsView = dynamic(() => import('../production/RevisionsView').then((m) => m.RevisionsView), { loading: viewLoading });
 const ScoutView = dynamic(() => import('../production/ScoutView').then((m) => m.ScoutView), { loading: viewLoading });
 const RehearsalView = dynamic(() => import('../production/RehearsalView').then((m) => m.RehearsalView), { loading: viewLoading });
-const WrapView = dynamic(() => import('../production/WrapView').then((m) => m.WrapView), { loading: viewLoading });
 const GearView = dynamic(() => import('../production/GearView').then((m) => m.GearView), { loading: viewLoading });
 const CommsView = dynamic(() => import('../production/CommsView').then((m) => m.CommsView), { loading: viewLoading });
 const CastBreakdownView = dynamic(() => import('../production/CastBreakdownView').then((m) => m.CastBreakdownView), { loading: viewLoading });
 const TransportView = dynamic(() => import('../production/TransportView').then((m) => m.TransportView), { loading: viewLoading });
-const WorldView = dynamic(() => import('../production/WorldView').then((m) => m.WorldView), { loading: viewLoading });
 
 type View = ProductionView;
 export const VIEWS: Array<{ id: View; label: string; icon: React.ReactNode; group: ProductionGroup }> = [
@@ -117,7 +114,6 @@ const VIEW_IDS: string[] = VIEWS.map((v) => v.id);
 
 /** The views whose layout has no header of its own: the Production tab gives them one (the rest open with their own ToolHeader). */
 const TAB_HEADED: Partial<Record<View, string>> = {
-  story: 'The story laid out by act, scene and story day.',
   breakdown: 'Every prop, costume, vehicle and effect the script needs, scene by scene.',
   readiness: 'What is ready for the next shoot day, and what unblocks the most.',
   schedule: 'The stripboard: scenes onto shoot days, then the call sheet.',
@@ -145,6 +141,8 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
     return t && !t.unlocked && !peeked.has(v) ? t : null;
   };
   const lock = lockOf(view);
+  // Wrap reports are written in the daily Production reports now (owner, 2026-12-05): an old link or the chip opens those.
+  useEffect(() => { if (view === 'wrap') onView('reports'); }, [view, onView]);
   const [crew, setCrew] = useState<CrewRow[]>([]);
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
@@ -186,11 +184,9 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
         const v = VIEWS.find((x) => x.id === view)!;
         return <div style={{ marginBottom: 14 }}><ToolHeader icon={React.cloneElement(v.icon as React.ReactElement<{ size?: number }>, { size: 16 })} eyebrow={v.group} title={v.label} purpose={TAB_HEADED[view]} accent={project.accent_color} /></div>;
       })()}
-      {!lock && view === 'story' && <StoryView />}
       {!lock && view === 'breakdown' && <BreakdownView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew' }))} onNavigate={(v) => onView(v as View)} />}
       {!lock && view === 'readiness' && <ReadinessView onNavigate={onNavigate ?? ((p) => { if (p.kind === 'studio' && p.tab === 'production' && p.view) { onView(p.view); return true; } return false; })} />}
       {!lock && view === 'locations' && <LocationsView />}
-      {!lock && view === 'world' && <WorldView />}
       {!lock && view === 'continuity' && <ContinuityView />}
       {!lock && view === 'money' && <MoneyView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew' }))} />}
       {!lock && view === 'paperwork' && <PaperworkView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
@@ -207,7 +203,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
       {!lock && view === 'mediaoffload' && <MediaOffloadView />}
       {!lock && view === 'po' && <PoView />}
       {!lock && view === 'scriptsup' && <ScriptSupView />}
-      {!lock && view === 'permit' && <PermitView />}
+      {!lock && view === 'permit' && <PermitView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
       {!lock && view === 'costume' && <CostumeView />}
       {!lock && view === 'sound' && <SoundReportView />}
       {!lock && view === 'camera' && <CameraReportView />}
@@ -216,11 +212,10 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
       {!lock && view === 'revisions' && <RevisionsView />}
       {!lock && view === 'scout' && <ScoutView />}
       {!lock && view === 'rehearsal' && <RehearsalView />}
-      {!lock && view === 'wrap' && <WrapView />}
       {!lock && view === 'gear' && <GearView />}
       {!lock && view === 'dood' && <DoodView />}
       {!lock && view === 'comms' && <CommsView />}
-      {!lock && view === 'cast' && <CastBreakdownView />}
+      {!lock && view === 'cast' && <CastBreakdownView crew={crew} />}
       {!lock && view === 'transport' && <TransportView />}
       {!lock && view === 'reports' && <ProductionReportView />}
       {!lock && view === 'schedule' && <ScheduleView crew={crew.map((c) => ({ ...c, username: c.profiles?.username ?? undefined }))} />}
@@ -283,6 +278,8 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
                       <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={cx(s.chip, view === v.id && s.chipOn)} onClick={() => pickFromList(v.id)}>
                         {v.icon} {v.label}
                         {isPostView(v.id) && <span style={{ opacity: 0.7 }}> · in Post</span>}
+                        {isStoryView(v.id) && <span style={{ opacity: 0.7 }}> · in Story &amp; World</span>}
+                        {v.id === 'wrap' && <span style={{ opacity: 0.7 }}> · in Production reports</span>}
                         {lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}
                       </button>
                     ))}

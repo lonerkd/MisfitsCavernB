@@ -27,6 +27,9 @@ test.describe('Character cards (local Supabase)', () => {
       const picker = page.getByLabel('Active project');
       await picker.waitFor();
       if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+      // An old Production link to the story lands in the Story & World tab (lib/os/progress.ts, STORY_VIEWS).
+      await expect(page.getByRole('navigation', { name: 'Studio sections' }).getByRole('tab', { name: /^Story & World/ })).toHaveAttribute('aria-selected', 'true');
+      await expect(page).toHaveURL(/tab=story&view=story/);
       await expect(page.getByTestId('character-insights')).toBeVisible({ timeout: 30_000 });
     };
     await open();

@@ -7,6 +7,7 @@ const upsert = vi.fn();
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', settings: null } }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => vi.fn() }));
+vi.mock('./BreakdownByScene', () => ({ DEPARTMENT_CATEGORIES: { props: [], costume: [], makeup: [] }, FromTheBreakdown: () => null }));
 vi.mock('@/lib/supabase/productionRecords', () => ({
   listRecords: async () => [],
   upsertRecords: (...a: unknown[]) => upsert(...a),

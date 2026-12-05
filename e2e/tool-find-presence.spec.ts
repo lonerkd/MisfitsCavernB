@@ -12,7 +12,7 @@ test.describe('Tool search and who is here (local Supabase)', () => {
   test.beforeAll(async ({ stack }) => {
     owner = await stack.createUser({ label: 'findowner' });
     crew = await stack.createUser({ label: 'findcrew' });
-    projectId = (await stack.createProject(owner, { title: `Find ${stack.tag}` })).id;
+    projectId = (await stack.createProject(owner, { title: `Find ${stack.tag}`, status: 'production' })).id;
     await stack.insert('project_crew', { project_id: projectId, user_id: crew.id, role: 'contributor', craft: 'Production designer', status: 'confirmed' });
     for (const [n, hazard, location] of [['1', 'Stunt fall', 'Harbour'], ['2', 'Pyrotechnics', 'Quarry'], ['3', 'Night exterior', 'Harbour']]) {
       await stack.insert('production_records', { project_id: projectId, kind: 'safety', item_id: `sf-${n}`, data: { hazard, location, severity: 'medium', mitigation: '', owner: '', status: 'identified' } });
