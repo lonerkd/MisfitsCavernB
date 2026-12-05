@@ -64,11 +64,12 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not update', 'error'); }
   };
   const remove = async (c: CastingCandidate) => {
-    if (!await confirm(`Remove ${c.name} from the shortlist? Ctrl/⌘ Z brings them back.`)) return;
+    if (!await confirm(`Remove ${c.name} from the shortlist? Ctrl/⌘ Z brings them back with their photos; audition bookings are not restored.`)) return;
     const origin = undoOrigin();
+    const photoIds = (photos[c.id] ?? []).map((x) => x.media_id); // removed with the candidate: Undo attaches them again
     try {
       await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); onChanged?.();
-      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); setRows((r) => [...r, c]); onChanged?.(); }, origin);
+      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); for (const m of photoIds) await attachCandidatePhoto(projectId, c.id, m); loadPhotos(); setRows((r) => [...r, c]); onChanged?.(); }, origin);
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };

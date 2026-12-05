@@ -158,10 +158,11 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
   const remove = async () => {
     if (!await confirm(`Delete shot ${sceneNumber}.${shot.shot_number}? Ctrl/⌘ Z brings it back.`)) return;
     const origin = undoOrigin();
+    const logIds = await studio.shotLogIds(shot.id); // the set-log entries that name it: the delete unlinks them, Undo links them back
     shots.removeLocal(shot.id);
     try {
       await studio.deleteShot(shot.id);
-      pushUndo(`Deleted shot ${sceneNumber}.${shot.shot_number}`, async () => { shots.upsertLocal(await studio.restoreShot(shot)); }, origin);
+      pushUndo(`Deleted shot ${sceneNumber}.${shot.shot_number}`, async () => { shots.upsertLocal(await studio.restoreShot(shot, logIds)); }, origin);
     }
     catch (e) { shots.upsertLocal(shot); toast(e instanceof Error ? e.message : 'Could not delete the shot', 'error'); }
   };

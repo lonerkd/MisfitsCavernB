@@ -10,6 +10,8 @@ import { readable } from '@/lib/util/color';
 export interface EditorLeftNavProps {
   scripts: StoredScript[];
   scriptChoices: ScriptChoice[];
+  /** Opens a script just created (sets the address and the remembered choice, like picking it). */
+  onCreated: (s: StoredScript) => void;
   currentScriptId: string | null;
   onOpenScript: (id: string) => void;
   setScripts: React.Dispatch<React.SetStateAction<StoredScript[]>>;
@@ -38,7 +40,7 @@ export interface EditorLeftNavProps {
 }
 
 export function EditorLeftNav({
-  scripts, setScripts, createNewScript, scriptChoices, currentScriptId, onOpenScript, setCurrentScript, setContent, toast,
+  scripts, setScripts, createNewScript, scriptChoices, currentScriptId, onOpenScript, onCreated, toast,
   fileInputRef, handleImportFile, showTitleEditor, setShowTitleEditor, templates: TEMPLATES,
   scenesList, sceneWordCounts, currentSceneIdx, sceneTypeColor, getSceneType,
   sceneCharMap, actStructure,
@@ -53,8 +55,7 @@ export function EditorLeftNav({
                   const s = await createNewScript('Untitled Script');
                   if (s) {
                     setScripts([...scripts, s]);
-                    setCurrentScript(s);
-                    setContent('');
+                    onCreated(s);
                     toast('New script created', 'success');
                   } else {
                     toast('Could not create script — check your connection', 'error');
@@ -102,8 +103,7 @@ export function EditorLeftNav({
                       const s = await createNewScript(key.charAt(0).toUpperCase() + key.slice(1), TEMPLATES[key]);
                       if (s) {
                         setScripts(prev => [...prev, s]);
-                        setCurrentScript(s);
-                        setContent(TEMPLATES[key]);
+                        onCreated(s);
                         toast(`Created from "${key}" template`, 'success');
                       } else {
                         toast('Could not create script', 'error');

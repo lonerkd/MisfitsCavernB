@@ -302,7 +302,7 @@ export default function EditorPage() {
 
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
-  const { openScriptById } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
+  const { openScriptById, openScript } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
   const choicesProjectId = activeProject?.id;
   const openScriptId = currentScript?.id;
   const openScriptTitle = currentScript?.title;
@@ -955,7 +955,7 @@ export default function EditorPage() {
   const leftNavEl = (
     <EditorLeftNav
       scripts={scripts} setScripts={setScripts} createNewScript={createScriptHere}
-      scriptChoices={scriptChoices} currentScriptId={currentScript?.id ?? null} onOpenScript={(id: string) => { void openScriptById(id); if (isMobile) closeSheet(); }}
+      scriptChoices={scriptChoices} currentScriptId={currentScript?.id ?? null} onCreated={openScript} onOpenScript={(id: string) => { void openScriptById(id); if (isMobile) closeSheet(); }}
       setCurrentScript={setCurrentScript} setContent={setContent} toast={toast}
       fileInputRef={fileInputRef} handleImportFile={handleImportFile}
       showTitleEditor={showTitleEditor} setShowTitleEditor={setShowTitleEditor}

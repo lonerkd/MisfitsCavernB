@@ -35,4 +35,13 @@ describe('PreviewView', () => {
     // only the last page (lines 165-199, 35 lines) is drawn again
     expect(linePreview.mock.calls.length - first).toBeLessThanOrEqual(35);
   });
+
+  it('redraws a page when only a line’s CONT’D or dual-dialogue flag changed', () => {
+    const lines = mk(60);
+    const { rerender } = render(<PreviewView ctx={ctx(lines)} />);
+    const first = linePreview.mock.calls.length;
+    const flagged = lines.map((l, i) => (i === 3 ? { ...l, meta: { isContinued: true } } : { ...l }));
+    rerender(<PreviewView ctx={ctx(flagged)} />);
+    expect(linePreview.mock.calls.length - first).toBeGreaterThan(0);
+  });
 });

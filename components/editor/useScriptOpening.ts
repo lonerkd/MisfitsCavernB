@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from 'react';
-import { getAllScripts, getScript, createNewScript, setCurrentScriptId, rememberedScriptId, type StoredScript } from '@/lib/scriptos/storage';
+import { getAllScripts, getScript, createNewScript, setCurrentScriptId, rememberedScriptId, listScriptChoices, type StoredScript } from '@/lib/scriptos/storage';
 import { createProjectScript, latestScriptId } from '@/lib/supabase/scripts';
 import { loadTitlePage, withScriptTitle, type TitlePage } from '@/lib/scriptos/titlepage';
 import { loadCharacterProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
@@ -45,6 +45,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
   // Read synchronously so the project effect (which runs first) can't race it.
   const linkedScriptId = useRef<string | null>(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('script') : null);
   const projectAtLink = useRef<string | null>(null);
+  const latestPick = useRef(0); // the newest list pick, so a slower earlier one cannot overwrite it
   const currentScriptRef = useRef<StoredScript | null>(null);
   useLayoutEffect(() => { currentScriptRef.current = currentScript; });
 
@@ -56,8 +57,9 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     try {
       // The screenplay the person last chose here wins over "newest", which an autosave elsewhere can change.
       const chosen = rememberedScriptId(project.id);
-      const kept = chosen ? await getScript(chosen) : null;
-      id = kept && kept.project_id === project.id ? kept.id : await latestScriptId(project.id);
+      // Only a screenplay the server lists for this project now: a cached copy of one the person has lost access to is not reopened.
+      const allowed = chosen ? (await listScriptChoices(project.id)).some((c) => c.id === chosen) : false;
+      id = allowed && chosen ? chosen : await latestScriptId(project.id);
     }
     catch (e) {
       console.error('Could not look up the project’s script:', e);
@@ -130,21 +132,27 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
       if (projectAtLink.current === null || projectAtLink.current === activeProject.id) { projectAtLink.current = activeProject.id; return; }
       linkedScriptId.current = null;
     }
-    if (currentScriptRef.current?.project_id === activeProject.id) return;
+    // The open script is already this project's: leave it, unless the person had chosen a different one here (the editor can open
+    // the newest before the project is known).
+    const remembered = rememberedScriptId(activeProject.id);
+    if (currentScriptRef.current?.project_id === activeProject.id && (!remembered || remembered === currentScriptRef.current.id)) return;
     let cancelled = false;
     openProjectScript(activeProject, () => cancelled)
       .then((opened) => { if (opened) toast(`Editing “${activeProject.title}” screenplay`, 'info'); })
       .catch((e) => console.error('Failed to load project script:', e));
     return () => { cancelled = true; };
   });
-  useEffect(() => followProject(), [activeProject?.id]);
+  useEffect(() => { latestPick.current += 1; return followProject(); }, [activeProject?.id]);
 
   /** Open a screenplay the person picked from the list. */
   const openScriptById = useCallback(async (id: string) => {
     if (currentScriptRef.current?.id === id) return;
+    latestPick.current += 1;
+    const mine = latestPick.current;
     const script = await getScript(id);
+    if (mine !== latestPick.current) return; // a newer pick (or a project change) came in while this one loaded
     if (!script) { toastRef.current('That screenplay couldn’t be opened — it may have been deleted, or it isn’t shared with you.', 'error'); return; }
     handleLoadScript(script);
   }, [handleLoadScript, toastRef]);
-  return { openScriptById };
+  return { openScriptById, openScript: handleLoadScript };
 }

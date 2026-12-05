@@ -68,7 +68,7 @@ const PreviewPage = React.memo(function PreviewPage({ lines, start, sceneNumbers
   );
 }, (a, b) => a.start === b.start && a.nightModePreview === b.nightModePreview && a.showSceneNumbers === b.showSceneNumbers && a.compact === b.compact
   && a.lines.length === b.lines.length
-  && a.lines.every((l, i) => l.type === b.lines[i].type && l.text === b.lines[i].text)
+  && a.lines.every((l, i) => { const m = l.meta ?? l.metadata, n = b.lines[i].meta ?? b.lines[i].metadata; return l.type === b.lines[i].type && l.text === b.lines[i].text && !!m?.isContinued === !!n?.isContinued && !!m?.isDualDialogue === !!n?.isDualDialogue; })
   && a.sceneNumbers.every((n, i) => n === b.sceneNumbers[i]));
 
 export function PreviewView({ ctx }: { ctx: EditorCtx }) {

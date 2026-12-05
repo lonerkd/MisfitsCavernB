@@ -68,10 +68,16 @@ export function StoryView() {
     const origin = undoOrigin();
     try {
       await deleteProjectBeat(id);
-      await refreshProject(project.id);
-      if (beat) pushUndo(`Deleted the beat “${beat.title}”`, async () => { await restoreProjectBeat({ ...beat, project_id: project.id }); await refreshProject(project.id); }, origin);
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Could not delete', 'error');
+      return;
+    }
+    // The delete worked: the inverse is registered before the view refreshes, so a failed refresh cannot lose it.
+    if (beat) pushUndo(`Deleted the beat “${beat.title}”`, async () => { await restoreProjectBeat({ ...beat, project_id: project.id }); await refreshProject(project.id); }, origin);
+    try {
+      await refreshProject(project.id);
+    } catch (err) {
+      toast(err instanceof Error ? `Deleted, but the list could not refresh: ${err.message}` : 'Deleted, but the list could not refresh.', 'error');
     }
   };
 
