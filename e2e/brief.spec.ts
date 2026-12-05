@@ -37,6 +37,24 @@ test.describe('Project brief (local Supabase)', () => {
     await admin.from('projects').delete().eq('id', projectId);
   });
 
+  // Project OS slice 1: the phase panel, the Brief and the brain read one project_state, not their own copies.
+  test('the project page reads the project once: one state request, not a progress, a context and a brief request each', async ({ page }) => {
+    await signInAs(page, { email: email, password: PASSWORD });
+    const seen: string[] = [];
+    page.on('request', (r) => {
+      const m = r.url().match(/\/(rpc\/project_state|rpc\/project_progress|rpc\/project_context|rest\/v1\/project_brief)\b/);
+      if (m) seen.push(m[1]);
+    });
+    await page.goto(`/projects/${projectId}`);
+    await expect(page.getByRole('region', { name: 'Project brief' })).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(2000);
+    const count = (k: string) => seen.filter((x) => x === k).length;
+    expect(count('rpc/project_state')).toBeGreaterThanOrEqual(1);
+    expect(count('rpc/project_state')).toBeLessThanOrEqual(2);
+    expect(count('rpc/project_context')).toBe(0);
+    expect(count('rest/v1/project_brief')).toBe(0);
+  });
+
   test('answer the brief; it names what the project needs and prefills the job', async ({ page }) => {
     test.setTimeout(120_000);
     await signInAs(page, { email: email, password: PASSWORD });

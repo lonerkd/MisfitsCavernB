@@ -1,7 +1,7 @@
 // Where every project fact comes from (Project OS slice 1, BACKLOG 3.63).
 //
-// For every fact the two project reads return (public.project_progress and
-// public.project_context, read through ./facts), which read it comes from,
+// For every fact the project reads return (public.project_progress,
+// public.project_context and the graph counts, read through ./facts as one project_state), which read it comes from,
 // who makes it (the script reader, a person, or the suite counting what people
 // made) and what it means, so two facts with the same name can never be
 // mistaken for each other again (`locations` is the places list in one read
@@ -12,18 +12,20 @@
 
 import type { ProjectSignals } from './progress';
 import type { ProjectContext } from '@/lib/brief/core';
+import type { GraphCounts } from './facts';
 
 /** Who makes a fact: the script reader, a person deciding or typing it, or the suite counting what people made. */
 export type FactOrigin = 'script' | 'person' | 'count';
 
 export interface FactSource {
-  read: 'project_progress' | 'project_context';
+  read: 'project_progress' | 'project_context' | 'project_state';
   origin: FactOrigin;
   means: string;
 }
 
 const progress = (origin: FactOrigin, means: string): FactSource => ({ read: 'project_progress', origin, means });
 const context = (origin: FactOrigin, means: string): FactSource => ({ read: 'project_context', origin, means });
+const graph = (origin: FactOrigin, means: string): FactSource => ({ read: 'project_state', origin, means });
 
 /**
  * Every fact the two reads return, with where it comes from and what it
@@ -33,6 +35,7 @@ const context = (origin: FactOrigin, means: string): FactSource => ({ read: 'pro
 export const FACT_SOURCES: {
   signals: Record<keyof ProjectSignals, FactSource>;
   context: Record<keyof ProjectContext, FactSource>;
+  graph: Record<keyof GraphCounts, FactSource>;
 } = {
   signals: {
     status: progress('person', 'The phase the project is in (moved by its owner)'),
@@ -100,5 +103,15 @@ export const FACT_SOURCES: {
     breakdown: context('person', 'Breakdown elements per category'),
     channels: context('person', 'The project’s Lounge channels'),
     budget: context('person', 'The budget lines’ total'),
+  },
+  // The film graph's own rows, counted by project_state (`shoot_days` here are the rows of the shoot-day table, not the call sheets
+  // that `signals.shoot_days` and `context.shoot_days` count: the two can differ by design).
+  graph: {
+    scenes: graph('script', 'Scenes of the project that are not removed (made from the scripts by scene sync)'),
+    characters: graph('script', 'Characters of the project (made from the scripts and by people)'),
+    locations: graph('person', 'Places of the project’s Locations list'),
+    shoot_days: graph('person', 'Rows of the shoot-day table (planned days)'),
+    shots: graph('person', 'Planned shots'),
+    elements: graph('person', 'Breakdown elements'),
   },
 };

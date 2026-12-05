@@ -1,0 +1,62 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { anonClient, createCast, destroyCast, type Cast } from './support/personas';
+import { createCrewedProject, createScript } from './support/project';
+
+// Project OS slice 1: one read of a project's state. Sam owns the project, Jordan is crew, Riley is an outsider.
+let cast: Cast;
+let projectId: string;
+
+beforeAll(async () => {
+  cast = await createCast();
+  ({ projectId } = await createCrewedProject(cast, 'State'));
+  const script = await createScript(cast, projectId, 'INT. KITCHEN - DAY\n\nMAYA\nHello.\n');
+  const scene = await cast.sam.client.from('scenes').insert({ project_id: projectId, script_id: script, scene_number: 1, title: 'KITCHEN' }).select('id').single();
+  if (scene.error) throw scene.error;
+  const gone = await cast.sam.client.from('scenes').insert({ project_id: projectId, script_id: script, scene_number: 2, title: 'GONE', removed_at: new Date().toISOString() });
+  if (gone.error) throw gone.error;
+  const ch = await cast.sam.client.from('characters').insert({ project_id: projectId, name: 'MAYA' });
+  if (ch.error) throw ch.error;
+  const a = await cast.sam.client.from('project_brief').insert({ project_id: projectId, question: 'genre', value: ['drama'] as never });
+  if (a.error) throw new Error(a.error.message);
+});
+afterAll(async () => { await destroyCast(cast); });
+
+const state = (who: 'sam' | 'jordan' | 'riley') => cast[who].client.rpc('project_state', { p_project: projectId });
+
+describe('project_state', () => {
+  it('the owner gets the signals, the context, the brief answers and the graph counts in one answer', async () => {
+    const r = await state('sam');
+    expect(r.error).toBeNull();
+    const s = r.data as Record<string, any>;
+    expect(Object.keys(s).sort()).toEqual(['answers', 'context', 'graph', 'signals']);
+    const days = (await cast.sam.client.from('shoot_days').select('id', { count: 'exact', head: true }).eq('project_id', projectId)).count;
+    expect(s.graph).toEqual({ scenes: 1, characters: 1, locations: 0, shoot_days: days, shots: 0, elements: 0 }); // a removed scene is not counted
+    expect(Object.keys(s.answers)).toHaveLength(1);
+  });
+
+  it('it is exactly what the separate reads return (signals and context), so nothing is computed twice differently', async () => {
+    const s = (await state('sam')).data as Record<string, unknown>;
+    const progress = (await cast.sam.client.rpc('project_progress', { p_project: projectId })).data;
+    const context = (await cast.sam.client.rpc('project_context', { p_project: projectId })).data;
+    expect(s.signals).toEqual(progress);
+    expect(s.context).toEqual(context);
+  });
+
+  it('crew read the same state', async () => {
+    const sam = (await state('sam')).data as Record<string, unknown>;
+    const jordan = await state('jordan');
+    expect(jordan.error).toBeNull();
+    expect((jordan.data as Record<string, any>).graph).toEqual(sam.graph);
+  });
+
+  it('an outsider gets nothing: not the counts, not the answers, not an error that says the project exists', async () => {
+    const r = await state('riley');
+    expect(r.error).toBeNull();
+    expect(r.data).toBeNull();
+  });
+
+  it('a project that does not exist answers null too, and a signed-out caller cannot call it at all', async () => {
+    expect((await cast.sam.client.rpc('project_state', { p_project: '00000000-0000-0000-0000-000000000000' })).data).toBeNull();
+    expect((await anonClient().rpc('project_state', { p_project: projectId })).error).not.toBeNull();
+  });
+});

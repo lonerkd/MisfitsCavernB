@@ -82,22 +82,78 @@ export interface ReadOptions {
   fresh?: boolean;
 }
 
-/** What the suite knows of the project for the Brief (public.project_context). */
-export function readContext(projectId: string, opts: ReadOptions = {}): Promise<ProjectContext> {
+/** The counts of the film graph's rows (public.project_state). */
+export interface GraphCounts { scenes: number; characters: number; locations: number; shoot_days: number; shots: number; elements: number }
+
+/**
+ * Everything the project's surfaces read, in one answer (public.project_state): the raw progress signals (turned into
+ * `ProjectSignals` by readSignals in lib/supabase/progress), the Brief's context, the brief answers and the graph's counts.
+ * `graph` is null only when the server has not got `project_state` yet and the three reads were made apart.
+ */
+export interface ProjectState {
+  signals: unknown;
+  context: ProjectContext;
+  answers: Answers;
+  graph: GraphCounts | null;
+}
+
+/** The server has no such function (the app deployed before the migration was applied). */
+const missingFunction = (e: { code?: string; message?: string }) =>
+  e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(e.message ?? '');
+
+/** Null when the caller cannot see the project. One request, shared by every surface that asks. */
+export function readState(projectId: string, opts: ReadOptions = {}): Promise<ProjectState | null> {
   listen();
-  return shared(`${projectId}|context`, async () => {
-    const { data, error } = await supabase.rpc('project_context', { p_project: projectId });
-    if (error) throw new Error('Could not read the project');
-    return { ...EMPTY_CONTEXT, ...((data ?? {}) as unknown as Partial<ProjectContext>) };
+  return shared(`${projectId}|state`, async () => {
+    const { data, error } = await supabase.rpc('project_state', { p_project: projectId });
+    if (error) {
+      if (!missingFunction(error)) throw new Error('Could not read the project');
+      return readStateApart(projectId);
+    }
+    if (data == null) return null;
+    const d = data as unknown as { signals: unknown; context?: Partial<ProjectContext> | null; answers?: Answers | null; graph?: GraphCounts };
+    return {
+      signals: d.signals,
+      context: { ...EMPTY_CONTEXT, ...(d.context ?? {}) },
+      answers: d.answers ?? {},
+      graph: d.graph ?? null,
+    };
   }, !!opts.fresh);
 }
 
-/** The project's brief answers (public.project_brief). */
-export function readAnswers(projectId: string, opts: ReadOptions = {}): Promise<Answers> {
-  listen();
-  return shared(`${projectId}|answers`, async () => {
-    const { data, error } = await supabase.from('project_brief').select('question, value').eq('project_id', projectId);
-    if (error) throw new Error('Could not load the brief');
-    return Object.fromEntries((data ?? []).map((r) => [r.question, r.value as BriefValue]));
-  }, !!opts.fresh);
+/** The same state from the three reads that came before project_state, for a server that does not have it yet. */
+async function readStateApart(projectId: string): Promise<ProjectState | null> {
+  const [progress, context, brief] = await Promise.all([
+    supabase.rpc('project_progress', { p_project: projectId }),
+    supabase.rpc('project_context', { p_project: projectId }),
+    supabase.from('project_brief').select('question, value').eq('project_id', projectId),
+  ]);
+  if (progress.error || context.error || brief.error) throw new Error('Could not read the project');
+  if (progress.data == null) return null;
+  return {
+    signals: progress.data,
+    context: { ...EMPTY_CONTEXT, ...((context.data ?? {}) as unknown as Partial<ProjectContext>) },
+    answers: Object.fromEntries((brief.data ?? []).map((r) => [r.question, r.value as BriefValue])),
+    graph: null,
+  };
+}
+
+/** What the suite knows of the project for the Brief (public.project_context), from the one state read. */
+export async function readContext(projectId: string, opts: ReadOptions = {}): Promise<ProjectContext> {
+  const state = await readState(projectId, opts);
+  return state?.context ?? EMPTY_CONTEXT;
+}
+
+/** The project's brief answers (public.project_brief), from the one state read. */
+export async function readAnswers(projectId: string, opts: ReadOptions = {}): Promise<Answers> {
+  try {
+    return (await readState(projectId, opts))?.answers ?? {};
+  } catch {
+    throw new Error('Could not load the brief');
+  }
+}
+
+/** The counts of the project's film graph; null when the server has not got project_state yet or the project is not visible. */
+export async function readGraph(projectId: string, opts: ReadOptions = {}): Promise<GraphCounts | null> {
+  return (await readState(projectId, opts))?.graph ?? null;
 }

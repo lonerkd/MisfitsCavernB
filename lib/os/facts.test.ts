@@ -17,8 +17,11 @@ import { EMPTY_SIGNALS } from './progress';
 import { EMPTY_CONTEXT } from '@/lib/brief/core';
 import { FACT_SOURCES } from './fact-sources';
 import {
-  BRIEF_EVENT, FACTS_JOIN_MS, FACTS_TTL_MS, PROGRESS_EVENT, forgetProjectFacts, readAnswers, readContext, sharedFactRead,
+  BRIEF_EVENT, FACTS_JOIN_MS, FACTS_TTL_MS, PROGRESS_EVENT, forgetProjectFacts, readAnswers, readContext, readGraph, readState, sharedFactRead,
 } from './facts';
+
+const GRAPH = { scenes: 4, characters: 3, locations: 2, shoot_days: 1, shots: 0, elements: 9 };
+const state = (over: Record<string, unknown> = {}) => ({ data: { signals: { scenes: 4 }, context: { scenes: 4 }, answers: { tone: 'dark' }, graph: GRAPH, ...over }, error: null });
 
 const signals = (scenes: number) => ({ ...EMPTY_SIGNALS, scenes });
 // The progress signals ride the same shared read (readSignals in lib/supabase/progress is exactly this).
@@ -92,26 +95,63 @@ describe('one read of a project’s facts for every surface', () => {
 
   it('a change to a project’s progress or brief forgets that project’s reads, and only that project’s', async () => {
     t.fetchProjectSignals.mockResolvedValue(signals(1));
-    t.eq.mockResolvedValue({ data: [{ question: 'tone', value: 'dark' }], error: null });
+    t.rpc.mockResolvedValue(state());
     await Promise.all([readSignals('p1'), readSignals('p2'), readAnswers('p1')]);
     window.dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: { projectId: 'p1' } }));
     await Promise.all([readSignals('p1'), readSignals('p2')]);
     expect(t.fetchProjectSignals).toHaveBeenCalledTimes(3);
     window.dispatchEvent(new CustomEvent(BRIEF_EVENT, { detail: { projectId: 'p1' } }));
     expect(await readAnswers('p1')).toEqual({ tone: 'dark' });
-    expect(t.eq).toHaveBeenCalledTimes(2);
+    expect(t.rpc).toHaveBeenCalledTimes(2);
   });
 
   it('the Brief’s context fills what the server leaves out, and says when it could not read', async () => {
-    t.rpc.mockResolvedValueOnce({ data: { scenes: 7 }, error: null });
+    t.rpc.mockResolvedValueOnce(state({ context: { scenes: 7 } }));
     expect(await readContext('p1')).toEqual({ ...EMPTY_CONTEXT, scenes: 7 });
     t.rpc.mockResolvedValueOnce({ data: null, error: { message: 'no' } });
     await expect(readContext('p2')).rejects.toThrow('Could not read the project');
   });
 
   it('the brief answers fail with a plain message', async () => {
-    t.eq.mockResolvedValueOnce({ data: null, error: { message: 'no' } });
+    t.rpc.mockResolvedValueOnce({ data: null, error: { message: 'no' } });
     await expect(readAnswers('p1')).rejects.toThrow('Could not load the brief');
+  });
+});
+
+describe('one state read serves the brief, the context and the graph', () => {
+  it('the context, the answers and the graph counts together cost one request', async () => {
+    t.rpc.mockResolvedValue(state());
+    const [context, answers, graph] = await Promise.all([readContext('p1'), readAnswers('p1'), readGraph('p1')]);
+    expect(t.rpc).toHaveBeenCalledTimes(1);
+    expect(t.rpc).toHaveBeenCalledWith('project_state', { p_project: 'p1' });
+    expect(context.scenes).toBe(4);
+    expect(answers).toEqual({ tone: 'dark' });
+    expect(graph).toEqual(GRAPH);
+  });
+
+  it('a project the caller cannot see reads as empty, not as an error', async () => {
+    t.rpc.mockResolvedValue({ data: null, error: null });
+    expect(await readState('p1')).toBeNull();
+    expect(await readContext('p1')).toEqual(EMPTY_CONTEXT);
+    expect(await readAnswers('p1')).toEqual({});
+    expect(await readGraph('p1')).toBeNull();
+  });
+
+  it('a server that has no project_state yet is read the old way, three reads, with no graph counts', async () => {
+    t.rpc.mockImplementation(async (name: string) => {
+      if (name === 'project_state') return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.project_state' } };
+      if (name === 'project_progress') return { data: { status: 'development' }, error: null };
+      return { data: { scenes: 2 }, error: null };
+    });
+    t.eq.mockResolvedValue({ data: [{ question: 'tone', value: 'dark' }], error: null });
+    const s = await readState('p1');
+    expect(s).toEqual({ signals: { status: 'development' }, context: { ...EMPTY_CONTEXT, scenes: 2 }, answers: { tone: 'dark' }, graph: null });
+  });
+
+  it('a real failure is not mistaken for a missing function', async () => {
+    t.rpc.mockResolvedValue({ data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } });
+    await expect(readState('p1')).rejects.toThrow('Could not read the project');
+    expect(t.rpc).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -119,6 +159,7 @@ describe('every fact says where it comes from', () => {
   it('names every fact both reads return, and nothing they do not', () => {
     expect(Object.keys(FACT_SOURCES.signals).sort()).toEqual(Object.keys(EMPTY_SIGNALS).sort());
     expect(Object.keys(FACT_SOURCES.context).sort()).toEqual(Object.keys(EMPTY_CONTEXT).sort());
+    expect(Object.keys(FACT_SOURCES.graph).sort()).toEqual(Object.keys(GRAPH).sort());
   });
 
   it('two facts with the same name in the two reads never mean the same words', () => {
