@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { db, order } = vi.hoisted(() => ({ db: { rows: {} as Record<string, Array<Record<string, unknown>>>, fail: null as string | null, dupe: false, failInsert: null as string | null, shortRelink: 0 }, order: [] as string[] }));
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'me' } } } }) },
     storage: { from: (bucket: string) => ({ remove: async (paths: string[]) => { order.push(`remove ${bucket}/${paths.join(',')}`); return { error: null }; } }) },
     from: (table: string) => ({
       select: () => {
@@ -18,10 +19,11 @@ vi.mock('@/lib/supabase/client', () => ({
       },
       update: (patch: Record<string, unknown>) => ({ in: (_c: string, ids: string[]) => ({ select: async () => { order.push(`update ${table} ${JSON.stringify(patch)} ${ids.join(',')}`); return { data: ids.slice(0, ids.length - db.shortRelink).map((id) => ({ id })), error: null }; } }) }),
       delete: () => ({ in: async (_c: string, ids: string[]) => { order.push(`delete ${table} ${ids.join(',')}`); return { error: null }; } }),
-      insert: async (rows: Array<Record<string, unknown>>) => { order.push(`${table}:${rows.length}`); return db.failInsert === table ? { error: { code: db.dupe ? '23505' : 'XX', message: 'dup' } } : db.dupe ? { error: { code: '23505', message: 'dup' } } : { error: null }; },
+      insert: async (rows: Array<Record<string, unknown>>) => { order.push(`${table}:${rows.length}`); inserted.push(...rows); return db.failInsert === table ? { error: { code: db.dupe ? '23505' : 'XX', message: 'dup' } } : db.dupe ? { error: { code: '23505', message: 'dup' } } : { error: null }; },
     }),
   },
 }));
+const inserted: Array<Record<string, unknown>> = [];
 const pushed: Array<{ label: string; undo: () => Promise<void>; forget?: () => void }> = [];
 const store: Record<string, string> = {};
 vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; }, removeItem: (k: string) => { delete store[k]; } });
@@ -33,7 +35,7 @@ vi.mock('@/lib/os/undo', () => ({
 
 import { undoableDelete, sweepHeldFiles } from './undo-rows';
 
-beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; db.rows = { parents: [{ id: 'p1' }], kids: [{ id: 'k1', parent_id: 'p1' }, { id: 'k2', parent_id: 'p1' }] }; db.fail = null; db.dupe = false; db.failInsert = null; db.shortRelink = 0; order.length = 0; pushed.length = 0; });
+beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; db.rows = { parents: [{ id: 'p1' }], kids: [{ id: 'k1', parent_id: 'p1' }, { id: 'k2', parent_id: 'p1' }] }; db.fail = null; db.dupe = false; db.failInsert = null; db.shortRelink = 0; order.length = 0; inserted.length = 0; pushed.length = 0; });
 
 const sources = [{ table: 'parents', column: 'id', value: 'p1' }, { table: 'kids', column: 'parent_id', value: 'p1' }];
 
@@ -106,6 +108,15 @@ describe('undoableDelete', () => {
     db.shortRelink = 1;
     await expect(pushed[0].undo()).rejects.toThrow(/nothing was put back/);
     expect(order.at(-1)).toBe('delete cats c1');
+  });
+});
+
+describe('restoring a row someone else made', () => {
+  it('puts it back under the person undoing, since the insert policies want created_by to be the inserter', async () => {
+    db.rows = { parents: [{ id: 'p1', created_by: 'someone-else' }], kids: [{ id: 'k1', parent_id: 'p1', created_by: null }, { id: 'k2', parent_id: 'p1', created_by: 'me' }, { id: 'k3', parent_id: 'p1' }] };
+    await undoableDelete({ label: 'x', sources, remove: async () => {} });
+    await pushed[0].undo();
+    expect(inserted.map((r) => r.created_by)).toEqual(['me', 'me', 'me', undefined]);
   });
 });
 

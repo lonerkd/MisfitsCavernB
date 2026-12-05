@@ -66,6 +66,10 @@ export async function captureRows(sources: RowSource[]): Promise<RowsBackup | nu
  * table's rows, whose children cascade), so a failed Undo leaves things as they were instead of half back.
  */
 export async function restoreRows(backup: RowsBackup): Promise<void> {
+  // The insert policies of the Studio's tables want `created_by` to be the person inserting, so a row someone else made (or whose
+  // maker's account is gone) is put back under the person who is undoing it, rather than refusing the whole restore.
+  const me = (await supabase.auth.getSession()).data.session?.user.id;
+  const own = (r: Record<string, unknown>) => (me && 'created_by' in r && r.created_by !== me ? { ...r, created_by: me } : r);
   const head = backup.tables[0];
   const inHead: string[] = [];
   const rollBack = async () => {
@@ -74,7 +78,7 @@ export async function restoreRows(backup: RowsBackup): Promise<void> {
   try {
     for (const [ti, t] of backup.tables.entries()) {
       for (let i = 0; i < t.rows.length; i += CHUNK) {
-        const part = t.rows.slice(i, i + CHUNK);
+        const part = t.rows.slice(i, i + CHUNK).map(own);
         const { error } = await supabase.from(t.table as 'projects').insert(part as never);
         if (error) {
           if (error.code === '23505') throw new UndoRefused('That is already back, or was added again since.');
