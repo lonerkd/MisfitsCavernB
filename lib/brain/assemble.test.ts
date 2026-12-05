@@ -39,6 +39,11 @@ vi.mock('@/lib/supabase/crew-management', () => ({ getMyCraftOn: t.getMyCraftOn 
 vi.mock('@/lib/brief', () => ({ loadQuestions: t.loadQuestions, loadAnswers: t.loadAnswers }));
 vi.mock('@/lib/guides', () => ({ loadGuideProgress: t.loadGuideProgress }));
 vi.mock('@/lib/os/uiPrefs', () => ({ loadUiPrefs: t.loadUiPrefs }));
+// The shared fact reads (lib/os/facts) pass straight through to the mocked loaders: their caching has its own test.
+vi.mock('@/lib/os/facts', () => ({
+  readSignals: (id: string) => t.fetchProjectSignals(id),
+  readAnswers: (id: string) => t.loadAnswers(id),
+}));
 
 const OWNER: BrainViewerContext = { userId: 'u1', isOwner: true, role: null };
 

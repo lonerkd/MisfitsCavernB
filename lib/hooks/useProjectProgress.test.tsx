@@ -5,6 +5,7 @@ import type { ProjectSignals } from '@/lib/os/progress';
 
 const fetchProjectSignals = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase/progress', () => ({ fetchProjectSignals, PROGRESS_EVENT: 'progress-change' }));
+vi.mock('@/lib/os/facts', () => ({ readSignals: (id: string) => fetchProjectSignals(id) }));
 vi.mock('@/lib/os/uiPrefs', () => ({ useUiPrefs: () => ({ prefs: { show_all_tools: false } }) }));
 vi.mock('@/lib/os/progress', async (orig) => ({
   ...(await orig<typeof import('@/lib/os/progress')>()),

@@ -22,7 +22,7 @@
 // peace.
 
 import { breakdown } from '../breakdown';
-import { loadAnswers, loadQuestions } from '../brief';
+import { loadQuestions } from '../brief';
 import type { Answers } from '../brief/core';
 import { castByScene } from '../film/cast';
 import { dateOfDayMap } from '../film/dates';
@@ -40,7 +40,7 @@ import type { StripScene } from '../studio/stripboard';
 import { getCastingsForProject, listAllCandidates } from '../supabase/casting';
 import { getMyCraftOn } from '../supabase/crew-management';
 import { getProductionData, getProjectRow } from '../supabase/project-hub';
-import { fetchProjectSignals } from '../supabase/progress';
+import { readAnswers, readSignals } from '../os/facts';
 import { listSigningRequests } from '../supabase/signing';
 import type { ProjectNeedsInput } from './needs';
 
@@ -185,7 +185,7 @@ async function assemble(
     attempt(studio.listShots(projectId)),
     attempt(studio.listCallSheets(projectId)),
     attempt(studio.listShootDays(projectId)),
-    attempt(fetchProjectSignals(projectId)),
+    attempt(readSignals(projectId)),
   ]);
   if (!scenes || !characters || !links || !castings || !elements || !tags || !shots || !sheets || !days) return null;
 
@@ -221,7 +221,7 @@ async function assemble(
   } else if (signals) {
     const [questions, answers] = await Promise.all([
       attempt(loadQuestions()),
-      attempt(loadAnswers(projectId)),
+      attempt(readAnswers(projectId)),
     ]);
     if (questions && answers) {
       input.brief = { questions, answers, format: signals.project_type };
