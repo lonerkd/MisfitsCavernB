@@ -7,7 +7,7 @@ describe('visibleStudioTabs', () => {
     expect(visibleStudioTabs({ phased: false }, { distribution: true })).toEqual(['overview', 'library', 'share']);
   });
   it('keeps every tab for a phased project', () => {
-    expect(visibleStudioTabs({ phased: true })).toEqual(['overview', 'library', 'scenes', 'production', 'post', 'promos', 'pitch', 'share']);
+    expect(visibleStudioTabs({ phased: true })).toEqual(['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share']);
   });
   it('hides Promos without the distribution module', () => {
     expect(visibleStudioTabs({ phased: true }, { distribution: false })).not.toContain('promos');

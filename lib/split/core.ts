@@ -86,7 +86,7 @@ export const SURFACES: Surface[] = [
   { id: 'onset', label: 'On set', group: 'Studio', href: '/studio?tab=production&view=onset' },
   { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=production&view=breakdown' },
   { id: 'schedule', label: 'Schedule', group: 'Studio', href: '/studio?tab=production&view=schedule' },
-  { id: 'story', label: 'Story board', group: 'Studio', href: '/studio?tab=production&view=story' },
+  { id: 'story', label: 'Story & World', group: 'Studio', href: '/studio?tab=story' },
   { id: 'library', label: 'Library', group: 'Studio', href: '/studio?tab=library' },
   { id: 'post', label: 'Post', group: 'Studio', href: '/studio?tab=post' },
   { id: 'projects', label: 'Projects', group: 'Project', href: '/projects' },
@@ -123,8 +123,9 @@ export function surfaceOf(href: string): Surface | null {
     let ok = true;
     let score = path === sp ? 1 : 0;
     want.forEach((v, k) => { if (q.get(k) === v) score += 2; else ok = false; });
-    // /studio?tab=production (no view) is the Story board, Production's default.
-    if (!ok && s.id === 'story' && q.get('tab') === 'production' && !q.get('view')) { ok = true; score += 3; }
+    // An old link to the story or world in Production is the Story tab; /studio?tab=production (no view) opens on the Breakdown.
+    if (!ok && s.id === 'story' && q.get('tab') === 'production' && (q.get('view') === 'story' || q.get('view') === 'world')) { ok = true; score += 3; }
+    if (!ok && s.id === 'breakdown' && q.get('tab') === 'production' && !q.get('view')) { ok = true; score += 3; }
     if (ok && score > bestScore) { best = s; bestScore = score; }
   }
   return best;
