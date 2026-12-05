@@ -17,7 +17,9 @@ describe('stepEvidence', () => {
     for (const v of PRODUCTION_VIEWS) expect(() => stepEvidence(v)).not.toThrow();
   });
   it('maps record tools, project signals, and leaves the rest unknown', () => {
-    expect(stepEvidence('permit')).toEqual({ kind: 'records', recordKind: 'permits' });
+    expect(stepEvidence('costume')).toEqual({ kind: 'records', recordKind: 'costumes' });
+    // Permits are Paperwork's documents now (2026-12-05), and paperwork has no evidence either way.
+    expect(stepEvidence('permit')).toBeNull();
     expect(stepEvidence('breakdown')).toEqual({ kind: 'signal', key: 'breakdown_elements' });
     expect(stepEvidence('crew')).toEqual({ kind: 'signal', key: 'crew_confirmed' });
     expect(stepEvidence('paperwork')).toBeNull();

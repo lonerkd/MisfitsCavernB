@@ -9,10 +9,12 @@ describe('printing the role tools', () => {
     expect(kinds).toHaveLength(23);
     for (const k of kinds) {
       expect(PRODUCTION_VIEWS as readonly string[], k).toContain(RECORD_PRINT[k].view);
-      expect(recordKindOfView(RECORD_PRINT[k].view), k).toBe(k);
+      expect(recordKindOfView(RECORD_PRINT[k].view), k).toBe(RECORD_PRINT[k].retired ? null : k);
       expect(RECORD_PRINT[k].columns.length, k).toBeGreaterThan(1);
     }
     expect(recordKindOfView('breakdown')).toBeNull();
+    // Permits print as Paperwork's permits now; the old list's spec stays for its rows.
+    expect(recordKindOfView('permit')).toBeNull();
   });
 
   it('carries the project’s logo into the document', () => {
