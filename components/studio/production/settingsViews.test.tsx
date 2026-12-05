@@ -19,6 +19,8 @@ vi.mock('@/lib/roles/capabilities', () => ({
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', settings: null }, shots: { rows: [] }, media: { rows: [] }, scenes: { rows: [] }, sceneLines: new Map() }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => confirm }));
+// The department's breakdown section reads the live breakdown; these tests are about the record lists.
+vi.mock('./BreakdownByScene', () => ({ DEPARTMENT_CATEGORIES: { props: [], costume: [], makeup: [] }, FromTheBreakdown: () => null }));
 // The views read the project's scenes and characters through Realtime-backed hooks; no test here opens a real socket.
 vi.mock('@/lib/studio', () => ({
   useSignedUrls: () => ({}),
