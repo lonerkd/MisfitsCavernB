@@ -54,7 +54,7 @@ test.describe('Asking to be credited (local Supabase)', () => {
   test('the owner does not see the ask button on their own page', async ({ page }) => {
     await signInAs(page, { email: owner.email, password: PASSWORD });
     await page.goto(`/shared/${token}`);
-    await expect(page.getByRole('heading', { name: 'Cast & crew' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crew' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Missing from the credits/ })).toHaveCount(0);
   });
 });

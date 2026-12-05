@@ -70,7 +70,7 @@ test.describe('Scene readiness (local Supabase)', () => {
 
     // "Cast it" goes where casting happens.
     await todo.getByRole('button', { name: 'Cast it' }).click();
-    await expect(page).toHaveURL(/view=crew/);
+    await expect(page).toHaveURL(/view=cast/);
     await page.goto('/studio?tab=production&view=readiness');
     await expect(todo.getByText('Cast SAM')).toBeVisible({ timeout: 20_000 });
 
@@ -85,7 +85,7 @@ test.describe('Scene readiness (local Supabase)', () => {
       await admin.from('shots').insert({ project_id: projectId, scene_id: sc.id, shot_number: '1' });
     }
     await admin.from('call_sheets').insert({ project_id: projectId, shoot_day: 1, shoot_date: '2030-01-15' });
-    await expect(todo.getByText('1 element still needed or sourcing')).toBeVisible({ timeout: 20_000 });
+    await expect(todo.getByText(/^1 element not ready: Lantern/)).toBeVisible({ timeout: 20_000 });
 
     // Every location confirmed (Production › Locations).
     const places = Array.from(new Set((await admin.from('scenes').select('location').eq('project_id', projectId).is('removed_at', null)).data!.map((r) => String(r.location).toUpperCase())));

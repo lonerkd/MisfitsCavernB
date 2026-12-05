@@ -216,7 +216,7 @@ const S: StepDef[] = [
     do: 'Match every speaking character to a performer.',
     tip: 'Cast for chemistry: read pairs together.',
     why: 'Performance is the thing audiences forgive least. Casting is where you decide it.',
-    how: ['Post casting calls from Cast & crew.', 'Audition with a scene from the script.', 'Cast the role; the performer joins the crew.'],
+    how: ['Post casting calls from Cast.', 'Audition with a scene from the script.', 'Cast the role; the performer joins the crew.'],
   } },
   { id: 'learn-breakdown', phase: 'pre-production', title: 'Learn what a breakdown is', place: view('breakdown'), hours: 0.5, learn: true, text: {
     do: 'Read how a breakdown turns the script into lists.',

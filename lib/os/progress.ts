@@ -156,7 +156,7 @@ export const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
   dood: 'Day out of days',
   comms: 'Comms',
   cast: 'Cast',
-  crew: 'Cast & crew',
+  crew: 'Crew',
 };
 
 /**
@@ -233,9 +233,9 @@ export const MILESTONES: MilestoneDef[] = [
   { id: 'permits', phase: 'pre-production', label: 'Clear the permits', hint: 'No location left needing or waiting on a permit.',
     place: { kind: 'studio', tab: 'production', view: 'paperwork' }, done: (s) => s.locations > 0 && s.permits_open === 0 },
   { id: 'casting', phase: 'pre-production', label: 'Cast a role', hint: 'Match characters to people on the crew.',
-    place: { kind: 'studio', tab: 'production', view: 'crew' }, done: (s) => s.castings > 0 },
+    place: { kind: 'studio', tab: 'production', view: 'cast' }, done: (s) => s.castings > 0 },
   { id: 'casting-complete', phase: 'pre-production', label: 'Cast every role in the film', hint: 'Every character who is in a scene has someone cast; the count is read from the scenes, not typed.',
-    place: { kind: 'studio', tab: 'production', view: 'crew' }, done: (s) => s.cast_roles > 0 && s.cast_roles_cast >= s.cast_roles,
+    place: { kind: 'studio', tab: 'production', view: 'cast' }, done: (s) => s.cast_roles > 0 && s.cast_roles_cast >= s.cast_roles,
     progress: (s) => ({ value: s.cast_roles_cast, of: s.cast_roles }) },
   { id: 'shots', phase: 'pre-production', label: 'Plan your shots', hint: 'A shot list for each scene.',
     place: { kind: 'studio', tab: 'scenes' }, done: (s) => s.shots > 0 },

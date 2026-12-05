@@ -13,7 +13,7 @@ the same data, live.
 | Live hooks | `lib/studio/index.ts`, `lib/studio/live.ts` | `useLiveRows` (subscribe → load → merge Realtime; reload on reconnect/focus; local writes survive stale reloads), `useProjectMedia`, `useSceneMedia`, `useScriptScenes`, `useSceneIndexSync`, `useSignedUrls` (cached, renewed before expiry). |
 | Pure logic | `lib/studio/scene-sync.ts`, `media-kind.ts`, `shoot-days.ts` | Scene alignment, media classification/embeds/upload checks, auto-schedule. Unit tested. |
 | Page state | `components/studio/StudioContext.tsx` | One typed provider per project: library, links, scripts, selected script, its scenes, sync state. |
-| UI | `components/studio/**`, `studio.module.css` | Tabs: Overview · Library · Scenes · Production (Story / Breakdown / Readiness / Schedule / Cast & crew) · Post (Cut review / Paper edit / Finishing path) · Promos · Pitch · Share. |
+| UI | `components/studio/**`, `studio.module.css` | Tabs: Overview · Library · Scenes · Production (Story / Breakdown / Readiness / Schedule / Cast / Crew) · Post (Cut review / Paper edit / Finishing path) · Promos · Pitch · Share. |
 | Editor | `components/editor/useEditorScenes.ts`, `SceneReferencesPanel.tsx` | Scene index sync while writing; per-scene references, note and colour in the **Refs** tab. |
 | Share | `app/shared/[token]`, `app/m/[id]` | Server-rendered lookbook with link previews; stable permalinks for published files. |
 
@@ -105,8 +105,11 @@ pitch boards and portfolios.
   notes in ScriptOS (`add_script_annotation`).
 - **Story**: beat board; character bible with a look-board per character
   (`character_media`).
-- **Cast & crew**: crew, presence, recruiting, casting with each character's
-  scene footprint.
+- **Crew** (`CrewView`): who is on the project, crafts and rights, presence,
+  recruiting. Casting left it 2026-12-05 (owner: Cast is casting, Crew is people).
+- **Cast** (`CastBreakdownView`, titled Cast): casting's one home: each character with who
+  plays them, scenes and shoot days, then the Casting Board (candidates,
+  auditions, casting a person).
 
 - **Continuity** (`ContinuityView`, `lib/film/story.ts`, `continuity.ts`): the film in story order. Story day and time are read from the headings (NEXT MORNING, N DAYS LATER, DAY n, a night then a morning; flashbacks and dreams are off the line) and offered with one button — never forced; a person's edit is confirmed and kept. Per scene, each character's look (`scene_states`, saved on blur); a look that changes inside one story day is flagged.
 

@@ -1,22 +1,25 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
-import Link from 'next/link';
-import { Users, PenLine, Check, X } from 'lucide-react';
+import { Users, Check, X } from 'lucide-react';
 import { useStudio } from '../StudioContext';
 import { useScriptCharacters } from './useScriptCharacters';
 import { useCharacters, useSceneCharacters, useCastings } from '@/lib/studio';
 import { castByScene } from '@/lib/film/cast';
-import { getProjectCrew, type CrewMember } from '@/lib/supabase/crew-management';
 import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { castDoc } from '@/lib/studio/cast-print';
 import { ToolHeader } from '../ToolHeader';
+import { CastingBoard } from '../CastingBoard';
+import { BriefHints } from '@/components/brief/BriefHints';
+import type { CrewRow } from './CrewView';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-export function CastBreakdownView() {
+/** Casting's one home (owner, 2026-12-05: Cast is casting, Crew is people): who plays each character, with scenes and days,
+ *  and the Casting Board (candidates, auditions, casting a person). */
+export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
   const { project, userId, scriptId, scriptFormat, scenes } = useStudio();
   const { chars, status } = useScriptCharacters(scriptId, userId, scriptFormat);
   const storyChars = useCharacters(project.id);
@@ -57,18 +60,13 @@ export function CastBreakdownView() {
     return m;
   }, [castings.rows]);
 
-  const [crewList, setCrewList] = useState<CrewMember[]>([]);
-  React.useEffect(() => {
-    getProjectCrew(project.id).then((rows) => setCrewList(rows)).catch(() => {});
-  }, [project.id]);
-
   const crewById = useMemo(() => {
     const m = new Map<string, string>();
-    for (const c of crewList) {
-      m.set(c.user_id, c.username ?? c.user_id);
+    for (const c of crew) {
+      m.set(c.user_id, c.profiles?.username ?? c.user_id);
     }
     return m;
-  }, [crewList]);
+  }, [crew]);
 
   if (status === 'loading') {
     return <div className={s.stack}><p className={s.hint}>Loading characters…</p></div>;
@@ -76,12 +74,14 @@ export function CastBreakdownView() {
 
   if (chars.length === 0) {
     return (
-      <EmptyState
-        icon={<Users size={26} />}
-        title="No characters yet"
-        subtitle="Characters appear here once the script has dialogue."
-        action={scriptId ? <Link href="/studio?tab=production&view=crew" className={s.btnPrimary}><PenLine size={12} /> Open crew</Link> : undefined}
-      />
+      <div className={s.stack} style={{ gap: 32 }}>
+        <EmptyState
+          icon={<Users size={26} />}
+          title="No characters yet"
+          subtitle={scriptId ? 'Characters appear here once the script has dialogue. Roles added on the Casting Board below can be cast now.' : 'Characters appear here once the script has dialogue.'}
+        />
+        <CastingBoard crew={crew} />
+      </div>
     );
   }
 
@@ -89,8 +89,10 @@ export function CastBreakdownView() {
   const castCount = sorted.filter((c) => castingByChar.has(c.name.toUpperCase())).length;
 
   return (
+    <div className={s.stack} style={{ gap: 32 }}>
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cast} title="Cast breakdown" purpose="Cast by character, with scenes and screen time." accent={project.accent_color} summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
+      <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['casting']} />
+      <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cast} title="Cast" purpose="Who plays each character, with their scenes and shoot days. Cast them on the Casting Board below." accent={project.accent_color} summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
           project: project.title, accent: project.accent_color, logo: project.logo_url,
           rows: sorted.map((c) => {
             const crewId = castingByChar.get(c.name.toUpperCase());
@@ -135,8 +137,10 @@ export function CastBreakdownView() {
       </ul>
 
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Cast characters in Production › Cast & crew. Scene counts and shoot days come from the schedule.
+        Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule.
       </p>
+    </div>
+    <CastingBoard crew={crew} />
     </div>
   );
 }

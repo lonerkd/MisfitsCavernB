@@ -18,7 +18,7 @@ test.describe('Casting by character (local Supabase)', () => {
     await stack.insert('scripts', { title: 'Pier', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
-    await page.goto(`/studio?project=${project.id}&tab=production&view=crew`);
+    await page.goto(`/studio?project=${project.id}&tab=production&view=cast`);
     await page.getByRole('button', { name: /^MAYA/ }).click({ timeout: 60_000 });
 
     await page.getByLabel('Candidate', { exact: true }).selectOption(jo.id);

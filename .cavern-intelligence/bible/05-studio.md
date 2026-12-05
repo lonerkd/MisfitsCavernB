@@ -18,7 +18,7 @@ Production, Story & World and Post's tools, `?view=`; the project is the active 
 | Production › Readiness | <img src="screens/studio-production-readiness--desktop.webp" width="380"> | <img src="screens/studio-production-readiness--phone.webp" width="120"> |
 | Production › Schedule | <img src="screens/studio-production-schedule--desktop.webp" width="380"> | <img src="screens/studio-production-schedule--phone.webp" width="120"> |
 | Production › On set | <img src="screens/studio-production-onset--desktop.webp" width="380"> | <img src="screens/studio-production-onset--phone.webp" width="120"> |
-| Production › Cast & crew | <img src="screens/studio-production-crew--desktop.webp" width="380"> | <img src="screens/studio-production-crew--phone.webp" width="120"> |
+| Production › Crew | <img src="screens/studio-production-crew--desktop.webp" width="380"> | <img src="screens/studio-production-crew--phone.webp" width="120"> |
 | Production › Locations | <img src="screens/studio-production-locations--desktop.webp" width="380"> | <img src="screens/studio-production-locations--phone.webp" width="120"> |
 | Production › Money | <img src="screens/studio-production-money--desktop.webp" width="380"> | <img src="screens/studio-production-money--phone.webp" width="120"> |
 | Production › Paperwork | <img src="screens/studio-production-paperwork--desktop.webp" width="380"> | <img src="screens/studio-production-paperwork--phone.webp" width="120"> |
@@ -36,7 +36,7 @@ Production, Story & World and Post's tools, `?view=`; the project is the active 
 | **Library** | (items can be **archived** — kept, hidden by default behind a "Show archived" chip, off the share link; restorable by people who shape the project; the owner is asked what to carry on or archive when moving the project forward a phase, flag `phase_gates`) every reference: uploads (images, video, audio, PDF ≤ 50 MB), links (YouTube/Vimeo embeds, Pinterest boards via `/api/links`), Openverse search with credit; boards; transcripts and the paper edit for recordings | `media`, `transcript_lines`, bucket `project-media` |
 | **Story & World** | the story and its world in a tab of their own (`STORY_VIEWS`: Story, World; `?tab=story&view=<id>`, an old `?tab=production&view=story` or `world` link lands here; opens with the beat board's phase, development), with **References in the Library** one tap away (boards, Pinterest, uploads). The views are below, under Production views | as below |
 | **Scenes** | one card per scene heading: references, note, colour, shoot day, status, shot list with the **shot designer** (size, angle, movement, lens, framing diagram, a storyboard frame), open post notes | `scenes`, `scene_media`, `shots` |
-| **Production** | Breakdown (the default) · Readiness · Schedule · On set · Cast & crew · Locations · Money · Paperwork (below); the All tools list runs in the job's order (`PRODUCTION_GROUPS`); Story and World open in Story & World and the After the shoot group's post tools in Post | |
+| **Production** | Breakdown (the default) · Readiness · Schedule · On set · Cast · Crew · Locations · Money · Paperwork (below); the All tools list runs in the job's order (`PRODUCTION_GROUPS`); Story and World open in Story & World and the After the shoot group's post tools in Post | |
 | **Post** | Cut review (link or library video, timecoded notes by department, tied to scenes and script lines, `CutPlayer` seeks YouTube/Vimeo/`<video>`), Paper edit, **Finishing path** (the format's post stages, then its deliverables, each ticked only when its proof is real: a locked cut, its department's notes resolved, the spotting approved, the cues cleared, the VFX approved, the steps before it done, its file attached; a Go per blocker, *Your part* by craft or assignment, *Only mine*, landmark badges; `?section=pipeline` opens it), Your own items (ticked by hand); **the tools that feed post** open here (`POST_VIEWS`: Editorial handoff, Sound spotting, Music cues & licensing, VFX shots; `?tab=post&view=<id>`, an old `?tab=production&view=<id>` link lands here too; never phase-locked, as before) | `post_cuts`, `post_notes`, `post_items` (`step_key`, asset, `done_at/by`), `project_progress().finish` |
 | **Promos** | campaigns: platform (free text, suggested from history), status drafting / live / wrapped, budget and spend | `campaigns` |
 | **Pitch** | the pitch deck: logline, look, characters, scenes — presentable full-screen | project + media |
@@ -56,7 +56,8 @@ does not include document titles, filenames or personal details.
 | **Readiness** | can we shoot it? each scene checked against cast, breakdown, shots, a dated day, references; grouped by shoot day; "what unblocks the most"; every blocker links to its fix |
 | **Schedule** | stripboard (INT/EXT × DAY/NIGHT colours), drag or Alt+←/→ between days, pages vs day length, company moves (with the distance when both places have coordinates), a **date on each day** and **its light** — sunrise, sunset and magic hour where it shoots, with a warning when exterior day scenes run past sunset, night exteriors wrap before dark, or the call is before sunrise (`lib/film`) — auto-schedule, Day out of days, print; **call sheets** per day: calls, wrap, address, weather, the day's light, per-person calls; **issue** (versioned, notifies) and reminders |
 | **On set** | today's sheet, your own call, the day's clock (call · rolling · lunch · back · wrap), shots Got / Drop, wrap scene, continuity notes with phone photos, day notes; works offline (`e2e/onset-offline`) |
-| **Cast & crew** | crew with crafts and roles, presence, availability (`project_availability`), recruiting (job posts from the brief), casting with each character's scene footprint (`character_castings`) |
+| **Crew** | crew with crafts and roles, presence, availability (`project_availability`), recruiting (job posts from the brief) |
+| **Cast** | casting's one home: each character's actor, scenes and shoot days, and the Casting Board (candidates, auditions, `character_castings`) |
 | **Locations** | one record per location the script names (made with its scenes): status, permit, address, contact, cost, notes; **where it is** — "I'm here now" or pasted coordinates / a map link, and a time zone — and **its light** on each dated day it shoots; scenes link to it (`scenes.location_id`) |
 | **Money** | budget vs actuals, vendors, expenses (committed / paid, receipt from the library), timesheets (submit → approve) — shapers only |
 | **Paperwork** | permits, insurance, releases, contracts: status, person / vendor / location, files in `project-papers`; a granted permit updates its location. **Permits** (All tools › Prep) is this view narrowed to permit documents — Paperwork is permits' one home (owner, 2026-12-05); it also offers exteriors nobody has checked and copies in the old Permits list on a press |
@@ -91,7 +92,7 @@ one's data.
 Script → scenes, breakdown, characters, shots. Breakdown → budget, call
 sheets, readiness. Schedule → Today, `/call`, On set, notifications. Library →
 share page, `/m` permalinks, showcase, pitch, portfolio. Post notes →
-editor margins. Brief → Cast & crew hints, Breakdown hints, role posts.
+editor margins. Brief → Crew and Cast hints, Breakdown hints, role posts.
 
 ## Known gaps
 

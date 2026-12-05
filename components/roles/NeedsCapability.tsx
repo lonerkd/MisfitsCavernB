@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/Toast';
 /**
  * Why a role is refused something: says which permission it needs and lets the person ask the owner for it, instead of a silent
  * empty list. `lead` is the sentence that says what is held back; the permission's own name and the button follow it. Asking
- * grants nothing: the owner changes a person's rights on Cast & crew. `canAsk` is false when the person reading it IS the
+ * grants nothing: the owner changes a person's rights on Crew. `canAsk` is false when the person reading it IS the
  * owner (previewing as a role that lacks it): the explanation stays, the pointless "ask yourself" button goes.
  */
 export function NeedsCapability({ projectId, capability, lead, className, canAsk = true }: { projectId: string; capability: string; lead: string; className?: string; canAsk?: boolean }) {

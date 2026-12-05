@@ -47,7 +47,7 @@ export function EditorPackagePanel() {
     try {
       const [crew, crafts] = await Promise.all([getProjectCrew(project.id), loadCrafts()]);
       const to = editorialRecipients(crew.map((c) => ({ user_id: c.user_id, username: c.username, craft: c.craft, status: c.status })), crafts, userId);
-      if (to.length === 0) { toast('No confirmed editor on the crew yet. Add one in Cast & crew (an Editorial craft).', 'error'); return; }
+      if (to.length === 0) { toast('No confirmed editor on the crew yet. Add one in Crew (an Editorial craft).', 'error'); return; }
       const ok = await confirm({
         title: `Send to ${to.length} ${to.length === 1 ? 'person' : 'people'}?`,
         message: `${to.map((r) => `${r.name} (${r.craft})`).join(', ')} get a notification with what is ready and what is not, linked to this package.${pkg.ready ? '' : ` ${pkg.attention.length} thing${pkg.attention.length === 1 ? ' is' : 's are'} not ready yet; they are told.`}`,

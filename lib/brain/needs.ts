@@ -82,7 +82,7 @@ const scenesWord = (n: number) => `${n} scene${n === 1 ? '' : 's'}`;
 // misspelt key (SCENE_PLACE.place) read as undefined and crash Home; with
 // the keys listed, a wrong key is a compile error instead.
 const SCENE_PLACE: { cast: Place; location: Place; elements: Place; shots: Place; date: Place } = {
-  cast: { kind: 'studio', tab: 'production', view: 'crew' },
+  cast: { kind: 'studio', tab: 'production', view: 'cast' },
   location: { kind: 'studio', tab: 'production', view: 'locations' },
   elements: { kind: 'studio', tab: 'production', view: 'breakdown' },
   shots: { kind: 'studio', tab: 'scenes' },
