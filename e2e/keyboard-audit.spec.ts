@@ -111,7 +111,7 @@ test.describe('Keyboard-only audit (local Supabase)', () => {
     await page.waitForURL((x) => !x.pathname.startsWith('/auth'), { timeout: 30_000 });
     const routes = [
       '/welcome', '/projects', `/projects/${p!.id}`,
-      ...['overview', 'library', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'].map((t) => `/studio?tab=${t}`),
+      ...['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'].map((t) => `/studio?tab=${t}`),
       '/studio?tab=production&view=schedule', '/studio?tab=production&view=breakdown', '/studio?tab=production&view=onset',
       '/editor', '/lounge', '/soundtrack', '/jobs', `/jobs/${job!.id}`, '/crew', '/portfolio', '/profile', '/settings', '/admin',
     ];
