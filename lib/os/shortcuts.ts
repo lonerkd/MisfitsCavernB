@@ -58,6 +58,8 @@ export function shortcuts(mac: boolean): Shortcut[] {
     { group: 'ScriptOS editor', keys: 'Alt Enter  ·  Alt ⌫', desc: 'Accept / dismiss a suggestion', aliases: 'option backspace' },
     { group: 'ScriptOS editor', keys: 'Alt ← →', desc: 'Back / forward through your jumps', aliases: 'option arrow history' },
     { group: 'ScriptOS editor', keys: 'Alt U L D S', desc: 'Case the selection · duplicate the line · stash it', aliases: 'option uppercase lowercase duplicate' },
+    { group: 'ScriptOS editor', keys: mac ? '⌘D' : 'Ctrl D', desc: 'Select the word, then each next copy: type once, change them all', aliases: 'multi cursor carets select next occurrence cmd command ctrl control' },
+    { group: 'ScriptOS editor', keys: mac ? '⌘⌥ ↑ ↓' : 'Ctrl Alt ↑ ↓', desc: 'Add a caret on the line above or below (Alt + click adds one, Alt + Shift + click selects a block; Escape for one caret)', aliases: 'multi cursor carets column block selection cmd command ctrl control option alt' },
     { group: 'ScriptOS editor', keys: '↑ ↓ · Enter', desc: 'Navigate & accept autocomplete', aliases: 'arrows' },
     { group: 'ScriptOS editor', keys: '(', desc: 'Auto-close parenthetical' },
     { group: 'ScriptOS editor', keys: 'Enter', desc: 'Auto-format a scene heading' },

@@ -133,6 +133,19 @@ Compared 2026-10-11 with the old "Deep Brain 3.0" parser and import modal. The c
   (the filter All / Dialogue / Action / Scene headings, next / previous change,
   unchanged scenes and runs of lines folded). Read-only and persists nothing.
 
+## Several carets (`lib/scriptos/multicursor.ts`, `components/editor/useMultiCursor.ts`, 2026-12-05)
+
+The script is one `<textarea>`, which has one caret. `useMultiCursor` holds the others as `{anchor, head}` offsets into
+the text they were made on; when `content` changes from anywhere else (a co-writer, undo, a Replace) they no longer
+match and are dropped, never moved. While there is more than one, it takes the keys first (`handleEditorKeyDown`'s
+first line, unless autocomplete is open): `applyKey` returns the new text and ranges, or `null` for a chord it does not
+handle (undo, find, save…), which drops back to one caret and lets the key do its usual thing. The box's own caret is
+put on the last range so the browser and a screen reader follow it. `MultiCaretLayer` draws the rest: a copy of the
+text laid out with the box's computed font, padding and width, text transparent, with selection marks and caret
+borders, following the box's scroll. Edits made this way go through `setContent` (Yjs picks them up like a Replace),
+not `handleEditorChange`, so they do not count towards the writing streak or open autocomplete. Keys: Ctrl/⌘ D,
+Ctrl/⌘ Alt ↑ ↓, Alt + click, Alt + Shift + click (a block), Escape.
+
 ## Writing loop
 
 - `lib/writing` + `components/editor/WritingLoop.tsx`, in the editor's right

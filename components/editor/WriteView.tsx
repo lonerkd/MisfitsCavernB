@@ -53,6 +53,7 @@ import { TagBar } from './breakdown/TagBar';
 import { readable } from '@/lib/util/color';
 import { CutNoteMarkers } from './CutNoteMarkers';
 import { SceneGutter } from './SceneGutter';
+import { MultiCaretLayer } from './MultiCaretLayer';
 import { CueCardOverlay } from './CueCardOverlay';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { CopyEditor } from '@/components/ad/CopyEditor';
@@ -274,7 +275,11 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   updateTagBar(ta);
                 }}
                 onScroll={e => { if (highlightRef.current) highlightRef.current.scrollTop = e.currentTarget.scrollTop; setTagAt(null); }}
-                onMouseUp={e => updateTagBar(e.currentTarget)}
+                onMouseDown={ctx.multi.onMouseDown}
+                onMouseUp={e => { ctx.multi.onMouseUp(e); updateTagBar(e.currentTarget); }}
+                onCopy={ctx.multi.onCopy}
+                onCut={ctx.multi.onCut}
+                onPaste={ctx.multi.onPaste}
                 onKeyUp={e => { if (e.shiftKey || e.key.startsWith('Arrow')) updateTagBar(e.currentTarget); }}
                 aria-label="Script"
                 aria-describedby={showMarks ? 'tag-mode-help' : undefined}
@@ -288,6 +293,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   resize: 'none', outline: 'none',
                 }}
               />
+              {ctx.multi.active && <MultiCaretLayer textareaRef={textareaRef} text={content} ranges={ctx.multi.ranges} />}
               <SceneGutter items={ctx.gutter} highlightRef={highlightRef} textareaRef={textareaRef} content={content} />
               <CueCardOverlay card={ctx.cue.card} line={ctx.cue.line} highlightRef={highlightRef} textareaRef={textareaRef} content={content} />
               <CutNoteMarkers
