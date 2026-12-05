@@ -3,7 +3,7 @@ import type { Json } from './database.types';
 import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
 import { toSignals, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
-import { PROGRESS_EVENT, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
+import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
 
 /** Fired after anything that changes a project's progress, so every panel re-reads it (defined with the shared fact reads). */
 export { PROGRESS_EVENT };
@@ -19,9 +19,12 @@ export async function fetchProjectSignals(projectId: string): Promise<ProjectSig
   return toSignals(data);
 }
 
-/** The signals through the shared fact reads (lib/os/facts): one request per project at a time, briefly reused. */
+/** The signals through the one state read (lib/os/facts): one request per project at a time, briefly reused, shared with the Brief and the brain. */
 export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<ProjectSignals | null> {
-  return sharedFactRead(`${projectId}|signals`, () => fetchProjectSignals(projectId), !!opts.fresh);
+  return sharedFactRead(`${projectId}|signals`, async () => {
+    const state = await readState(projectId, opts);
+    return state ? toSignals(state.signals) : null;
+  }, !!opts.fresh);
 }
 
 /** `projects_progress` reads at most this many ids per call. */

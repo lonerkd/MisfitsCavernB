@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**55 pages · 9 API routes · 125 tables · 90 database functions · 184 e2e specs**
+**55 pages · 9 API routes · 125 tables · 91 database functions · 184 e2e specs**
 
 ## Routes
 
@@ -78,14 +78,14 @@
 ### `/b/[token]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `crafts`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_portfolio_page`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_portfolio_page`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Storage:** `project-media`
 - **Realtime:** `project`, `projects:list`
 
 ### `/p/[token]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `media`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `list_public_portfolios`, `project_context`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `list_public_portfolios`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/portfolios`
@@ -110,7 +110,7 @@
 ### `/shared/[token]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `crafts`, `credit_requests`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_portfolio_page`, `get_press_kit`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project`, `get_shared_project_id`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_portfolio_page`, `get_press_kit`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project`, `get_shared_project_id`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `project`, `projects:list`
 
 ### `/sign/[token]`
@@ -130,85 +130,85 @@
 ### `/admin/analytics`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_platform_analytics`, `get_my_account`, `get_platform_stats`, `project_context`
+- **Functions:** `admin_platform_analytics`, `get_my_account`, `get_platform_stats`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/audit-logs`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/brief-questions`
 
 - **Tables:** `audit_logs`, `brief_questions`, `budget_items`, `campaigns`, `channel_presets`, `crafts`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_formats`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `admin_count_brief_answers`, `admin_move_brief_question`, `admin_remove_brief_option`, `admin_remove_brief_question`, `get_my_account`, `project_context`
+- **Functions:** `admin_count_brief_answers`, `admin_move_brief_question`, `admin_remove_brief_option`, `admin_remove_brief_question`, `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/channel-presets`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `channel_presets`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/crafts`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `crafts`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/errors`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/formats`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_formats`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/hub`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`, `project_context`
+- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_list_users`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_platform_stats`, `project_context`
+- **Functions:** `admin_close_job`, `admin_list_users`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_platform_stats`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/reports`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `project_context`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/support`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/users`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_list_users`, `admin_set_suspended`, `get_my_account`, `project_context`, `set_user_admin`
+- **Functions:** `admin_list_users`, `admin_set_suspended`, `get_my_account`, `project_context`, `project_progress`, `project_state`, `set_user_admin`
 - **Realtime:** `project`, `projects:list`
 
 ### `/auth/callback`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/auth`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `log_password_breach`, `project_context`
+- **Functions:** `get_my_account`, `log_password_breach`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/auth/reset`
@@ -219,19 +219,19 @@
 ### `/auth/spotify-callback`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `spotify_connections`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`, `report_client_error`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`, `report_client_error`
 - **Realtime:** `project`, `projects:list`
 
 ### `/call/[id]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `brief_questions`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `channel_presets`, `character_castings`, `character_media`, `characters`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_formats`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `script_revisions`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `move_shoot_day`, `project_context`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `live`, `project`, `projects:list`
 
 ### `/call`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `move_shoot_day`, `project_context`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `live`, `project`, `projects:list`
 
 ### `/cavern`
@@ -245,37 +245,37 @@
 ### `/crew/[id]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `media`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_person_credits`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_person_credits`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `lounge-presence`, `project`, `projects:list`
 
 ### `/crew`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `my_crew_invitations`, `project_context`, `respond_to_crew_invitation`
+- **Functions:** `get_my_account`, `my_crew_invitations`, `project_context`, `project_progress`, `project_state`, `respond_to_crew_invitation`
 - **Realtime:** `lounge-presence`, `project`, `projects:list`
 
 ### `/editor`
 
 - **Tables:** `activity_feed`, `ad_references`, `audit_logs`, `brand_rules`, `breakdown_categories`, `breakdown_dismissals`, `breakdown_elements`, `brief_questions`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_audition_days`, `casting_audition_slots`, `casting_auditions`, `casting_candidate_photos`, `casting_candidates`, `casting_history`, `casting_notes`, `change_reviews`, `channel_presets`, `character_castings`, `character_media`, `characters`, `deliverables`, `entities`, `expenses`, `links`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notes`, `notifications`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_audio_references`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_formats`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_elements`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `script_metadata`, `script_revisions`, `script_stash`, `scripts`, `set_log`, `sfx_assets`, `shoot_days`, `shots`, `signing_requests`, `spotify_connections`, `story_interviews`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`, `writing_days`
-- **Functions:** `ack_call_sheet`, `add_script_annotation`, `advance_phase`, `breakdown_memory`, `get_my_account`, `get_my_ui_prefs`, `get_my_writing_prefs`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `log_writing`, `move_shoot_day`, `my_crew_invitations`, `patch_project_settings`, `project_context`, `project_progress`, `projects_progress`, `reading_memory_for_user`, `report_client_error`, `respond_to_crew_invitation`, `set_my_ui_prefs`, `set_paper_edit`, `sync_script_scenes`, `tag_scene_element`
+- **Functions:** `ack_call_sheet`, `add_script_annotation`, `advance_phase`, `breakdown_memory`, `get_my_account`, `get_my_ui_prefs`, `get_my_writing_prefs`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `log_writing`, `move_shoot_day`, `my_crew_invitations`, `patch_project_settings`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `report_client_error`, `respond_to_crew_invitation`, `set_my_ui_prefs`, `set_paper_edit`, `sync_script_scenes`, `tag_scene_element`
 - **Realtime:** `live`, `notes`, `presence:project`, `project`, `projects:list`, `script`
 
 ### `/hub/[id]`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`, `project_context`
+- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/hub/help/[id]`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/hub/help`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/hub`
@@ -285,19 +285,19 @@
 ### `/jobs/[id]`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `job_applications`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`, `respond_to_application`
+- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`, `respond_to_application`
 - **Realtime:** `project`, `projects:list`
 
 ### `/jobs`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `job_applications`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `project_context`, `respond_to_application`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `project_context`, `project_progress`, `project_state`, `respond_to_application`
 - **Realtime:** `project`, `projects:list`
 
 ### `/lounge`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `brief_questions`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `channel_members`, `channel_presets`, `channels`, `character_castings`, `character_media`, `characters`, `discord_integrations`, `expenses`, `hub_posts`, `hub_reads`, `jobs`, `media`, `messages`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_formats`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `reports`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `can_manage_channel`, `can_post_channel`, `edit_message`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `has_discord_webhook`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_crew_invitations`, `pin_message`, `project_context`, `reading_memory_for_user`, `respond_to_crew_invitation`, `search_lounge`, `set_paper_edit`, `sync_script_scenes`, `toggle_message_reaction`
+- **Functions:** `ack_call_sheet`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `can_manage_channel`, `can_post_channel`, `edit_message`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `has_discord_webhook`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_crew_invitations`, `pin_message`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `respond_to_crew_invitation`, `search_lounge`, `set_paper_edit`, `sync_script_scenes`, `toggle_message_reaction`
 - **Realtime:** `chan`, `dm`, `lounge-presence`, `lounge-unread`, `project`, `projects:list`, `thread`, `typing`, `voice`
 
 ### `/m/[id]`
@@ -309,37 +309,37 @@
 ### `/`
 
 - **Tables:** `activity_feed`, `audit_logs`, `brain_decisions`, `breakdown_categories`, `breakdown_dismissals`, `breakdown_elements`, `brief_questions`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `capabilities`, `casting_audition_days`, `casting_audition_slots`, `casting_auditions`, `casting_candidate_photos`, `casting_candidates`, `casting_history`, `casting_notes`, `channel_presets`, `channels`, `character_castings`, `character_media`, `characters`, `craft_capabilities`, `crafts`, `crew_capability_overrides`, `expenses`, `guide_progress`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `job_applications`, `jobs`, `media`, `messages`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_crew_crafts`, `project_documents`, `project_formats`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_elements`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `advance_phase`, `breakdown_memory`, `decline_signing`, `edit_message`, `get_my_account`, `get_my_portfolio_page`, `get_my_ui_prefs`, `get_platform_stats`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `patch_project_settings`, `pin_message`, `project_context`, `project_progress`, `projects_progress`, `reading_memory_for_user`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `search_lounge`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `sync_script_scenes`, `tag_scene_element`, `toggle_message_reaction`, `void_signing`
+- **Functions:** `ack_call_sheet`, `advance_phase`, `breakdown_memory`, `decline_signing`, `edit_message`, `get_my_account`, `get_my_portfolio_page`, `get_my_ui_prefs`, `get_platform_stats`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `patch_project_settings`, `pin_message`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `search_lounge`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `sync_script_scenes`, `tag_scene_element`, `toggle_message_reaction`, `void_signing`
 - **Realtime:** `chan`, `live`, `notif`, `project`, `projects:list`
 
 ### `/portfolio/manage`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `media`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_formats`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`
+- **Functions:** `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/portfolio`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `media`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`
+- **Functions:** `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/profile`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`, `unavailability`
-- **Functions:** `get_my_account`, `project_availability`, `project_context`
+- **Functions:** `get_my_account`, `project_availability`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/projects/[id]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `brain_decisions`, `breakdown_categories`, `breakdown_dismissals`, `breakdown_elements`, `brief_questions`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `capabilities`, `casting_audition_days`, `casting_audition_slots`, `casting_auditions`, `casting_candidate_photos`, `casting_candidates`, `casting_history`, `casting_notes`, `channel_members`, `channel_presets`, `channels`, `character_castings`, `character_media`, `characters`, `craft_capabilities`, `crafts`, `crew_capability_overrides`, `discord_integrations`, `entities`, `expenses`, `guide_progress`, `item_versions`, `links`, `media`, `messages`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_crew_crafts`, `project_documents`, `project_formats`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `review_comments`, `review_links`, `scene_characters`, `scene_elements`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `add_review_comment`, `advance_phase`, `breakdown_memory`, `can_manage_channel`, `can_post_channel`, `decide_review`, `decline_signing`, `edit_message`, `get_my_account`, `get_my_ui_prefs`, `get_shared_board`, `get_shared_lookbook`, `has_discord_webhook`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `patch_project_settings`, `pin_message`, `project_context`, `project_progress`, `projects_progress`, `reading_memory_for_user`, `request_capability`, `respond_to_crew_invitation`, `restore_draft_version`, `search_lounge`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `sync_script_scenes`, `tag_scene_element`, `toggle_message_reaction`, `void_signing`
+- **Functions:** `ack_call_sheet`, `add_review_comment`, `advance_phase`, `breakdown_memory`, `can_manage_channel`, `can_post_channel`, `decide_review`, `decline_signing`, `edit_message`, `get_my_account`, `get_my_ui_prefs`, `get_shared_board`, `get_shared_lookbook`, `has_discord_webhook`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `patch_project_settings`, `pin_message`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `request_capability`, `respond_to_crew_invitation`, `restore_draft_version`, `search_lounge`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `sync_script_scenes`, `tag_scene_element`, `toggle_message_reaction`, `void_signing`
 - **Realtime:** `chan`, `live`, `lounge-presence`, `presence:project`, `project`, `projects:list`, `script`
 
 ### `/projects/[id]/pitch`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `move_shoot_day`, `my_crew_invitations`, `project_context`, `reading_memory_for_user`, `respond_to_crew_invitation`, `set_paper_edit`, `sync_script_scenes`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `move_shoot_day`, `my_crew_invitations`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `respond_to_crew_invitation`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `project`, `projects:list`
 
 ### `/projects/[id]/world`
@@ -349,13 +349,13 @@
 ### `/projects`
 
 - **Tables:** `activity_feed`, `audit_logs`, `brief_questions`, `budget_items`, `campaigns`, `channel_members`, `channel_presets`, `channels`, `discord_integrations`, `media`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_formats`, `project_tasks`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `advance_phase`, `can_manage_channel`, `can_post_channel`, `get_my_account`, `has_discord_webhook`, `patch_project_settings`, `project_context`, `project_progress`, `projects_progress`
+- **Functions:** `advance_phase`, `can_manage_channel`, `can_post_channel`, `get_my_account`, `has_discord_webhook`, `patch_project_settings`, `project_context`, `project_progress`, `project_state`, `projects_progress`
 - **Realtime:** `project`, `projects:list`
 
 ### `/settings`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `calendar_feeds`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_audio_references`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `sfx_assets`, `timeline_items`
-- **Functions:** `account_deletion_plan`, `delete_my_account`, `get_my_account`, `get_my_ui_prefs`, `project_context`, `set_my_ui_prefs`, `transfer_project`
+- **Functions:** `account_deletion_plan`, `delete_my_account`, `get_my_account`, `get_my_ui_prefs`, `project_context`, `project_progress`, `project_state`, `set_my_ui_prefs`, `transfer_project`
 - **Realtime:** `project`, `projects:list`
 
 ### `/showcase`
@@ -366,7 +366,7 @@
 ### `/soundtrack`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `brief_questions`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `channel_presets`, `character_castings`, `character_media`, `characters`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_audio_references`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_formats`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `script_revisions`, `scripts`, `set_log`, `sfx_assets`, `shoot_days`, `shots`, `signing_requests`, `spotify_connections`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `move_shoot_day`, `project_context`, `reading_memory_for_user`, `report_client_error`, `set_paper_edit`, `sync_script_scenes`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `report_client_error`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `live`, `presence:project`, `project`, `projects:list`
 
 ### `/split`
@@ -376,7 +376,7 @@
 ### `/studio`
 
 - **Tables:** `activity_feed`, `ad_references`, `audit_logs`, `brain_decisions`, `brand_rules`, `breakdown_categories`, `breakdown_dismissals`, `breakdown_elements`, `brief_questions`, `budget_fringes`, `budget_item_fringes`, `budget_items`, `budget_templates`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `capabilities`, `casting_audition_days`, `casting_audition_slots`, `casting_auditions`, `casting_candidate_photos`, `casting_candidates`, `casting_history`, `casting_notes`, `change_acknowledgements`, `channel_members`, `channel_presets`, `channels`, `character_arcs`, `character_cards`, `character_castings`, `character_media`, `character_relationships`, `characters`, `craft_capabilities`, `crafts`, `credit_requests`, `crew_capability_overrides`, `deliverables`, `discord_integrations`, `entities`, `expenses`, `guide_progress`, `item_versions`, `job_applications`, `jobs`, `links`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notes`, `notifications`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `production_records`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_crew_crafts`, `project_documents`, `project_formats`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `reports`, `review_comments`, `review_links`, `scene_characters`, `scene_elements`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `schedule_versions`, `script_annotations`, `script_characters`, `script_revisions`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `tax_profiles`, `timeline_items`, `timesheets`, `transcript_lines`, `unavailability`, `vendors`, `worlds`
-- **Functions:** `ack_call_sheet`, `add_review_comment`, `admin_case_study_projects`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `advance_phase`, `append_to_script`, `breakdown_memory`, `can_manage_channel`, `can_post_channel`, `decide_review`, `decline_signing`, `get_my_account`, `get_my_ui_prefs`, `get_shared_board`, `get_shared_lookbook`, `get_shared_project_id`, `has_discord_webhook`, `hub_case_study_project`, `issue_call_sheet`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `my_record_kinds`, `patch_project_settings`, `project_availability`, `project_context`, `project_progress`, `projects_progress`, `reading_memory_for_user`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `restore_draft_version`, `set_arc_positions`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `sync_script_scenes`, `tag_scene_element`, `void_signing`
+- **Functions:** `ack_call_sheet`, `add_review_comment`, `admin_case_study_projects`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `advance_phase`, `append_to_script`, `breakdown_memory`, `can_manage_channel`, `can_post_channel`, `decide_review`, `decline_signing`, `get_my_account`, `get_my_ui_prefs`, `get_shared_board`, `get_shared_lookbook`, `get_shared_project_id`, `has_discord_webhook`, `hub_case_study_project`, `issue_call_sheet`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `my_record_kinds`, `patch_project_settings`, `project_availability`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `restore_draft_version`, `set_arc_positions`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `sync_script_scenes`, `tag_scene_element`, `void_signing`
 - **Realtime:** `activity`, `live`, `lounge-presence`, `notes`, `presence:project`, `prod-records`, `project`, `projects:list`, `script`
 
 ### `/today`
@@ -386,7 +386,7 @@
 ### `/welcome`
 
 - **Tables:** `activity_feed`, `audit_logs`, `brief_questions`, `budget_items`, `campaigns`, `channel_members`, `channel_presets`, `channels`, `crafts`, `discord_integrations`, `jobs`, `media`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_formats`, `project_tasks`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `advance_phase`, `can_manage_channel`, `can_post_channel`, `get_my_account`, `get_my_ui_prefs`, `has_discord_webhook`, `patch_project_settings`, `project_context`, `project_progress`, `projects_progress`, `set_my_ui_prefs`
+- **Functions:** `advance_phase`, `can_manage_channel`, `can_post_channel`, `get_my_account`, `get_my_ui_prefs`, `has_discord_webhook`, `patch_project_settings`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `set_my_ui_prefs`
 - **Realtime:** `project`, `projects:list`
 
 ### `/api/calendar/[token]`
@@ -623,6 +623,7 @@
 | `project_availability` | called from a route |
 | `project_context` | called from a route |
 | `project_progress` | called from a route |
+| `project_state` | called from a route |
 | `projects_progress` | called from a route |
 | `reading_memory_for_user` | called from a route |
 | `report_client_error` | called from a route |
