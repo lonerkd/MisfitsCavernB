@@ -107,6 +107,9 @@ Eight read-only reviewers read every code merge since 1 November (docs excluded)
 ### 3.61 A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
 Scene references today are library media linked to a scene (`scene_media`). _(full text: `backlog-detail.md`, 3.61)_
 
+### 3.63 The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
+Plan: [plans/2026-12-05-project-os.md](plans/2026-12-05-project-os.md); the launch list: [plans/2026-12-05-film-launch-checklist.md](plans/2026-12-05-film-launch-checklist.md); every owner ask and its state: [asks-ledger.md](asks-ledger.md). _(full text: `backlog-detail.md`, 3.63)_
+
 ### 3.57 One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
 Plan, measurements and slices: [plans/2026-12-04-one-path-brief-and-guide.md](plans/2026-12-04-one-path-brief-and-guide.md). _(full text: `backlog-detail.md`, 3.57)_
 
