@@ -15,6 +15,7 @@ CREATE TABLE public.path_rules (
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE INDEX path_rules_updated_by_idx ON public.path_rules (updated_by);
 CREATE TRIGGER path_rules_touch_updated_at BEFORE UPDATE ON public.path_rules
   FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at();
 ALTER TABLE public.path_rules ENABLE ROW LEVEL SECURITY;
