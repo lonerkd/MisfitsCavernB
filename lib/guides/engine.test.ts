@@ -111,6 +111,13 @@ describe('progress', () => {
     expect(step(v, 'brief').done).toBe(false);
   });
 
+  it('a step that ticks itself says what it read and the values it saw; a hand tick reads nothing', () => {
+    const v = guide({ signals: sig({ logline: true, media: 2 }) });
+    expect(step(v, 'references').reads).toEqual([{ fact: 'media', value: 2 }]);
+    expect(step(v, 'logline').reads).toEqual([{ fact: 'logline', value: true }]);
+    expect(step(v, 'draft').reads).toEqual([]);
+  });
+
   it('the outline speaks the brief’s structure', () => {
     const v = guide({ structure: 'save_the_cat' });
     expect(step(v, 'beats').title).toBe('Outline the Save the Cat beats');
