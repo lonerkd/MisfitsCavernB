@@ -77,6 +77,17 @@ Compared 2026-10-11 with the old "Deep Brain 3.0" parser and import modal. The c
   never re-uploaded, and the server's RLS decides whether the replayed delete
   is allowed — so a stale tombstone on a shared device can't remove anyone
   else's script. A refused delete stays queued and counts as a failed pass.
+- **A project kept offline** (wishlist 4.13, `lib/offline/keep.ts`; the
+  project page's **Keep offline**): `keepProjectScripts` copies every script
+  of the project into the store above (never over a copy with unsent edits),
+  the shoot day goes into On set's own copy (`saveSnapshot`), and the service
+  worker (`public/sw.js`, message `mc-keep-pages`) stores the project page,
+  the Studio, On set, the editor and each `/editor?script=<id>` with the build
+  files their HTML names and every chunk the webpack runtime loads on demand.
+  Copies carry `kept_by`; with no signal `listScriptChoices` lists only this
+  person's copies on the device (one they wrote or kept), and the editor opens
+  the newest when none is remembered. What was kept and when is a localStorage record per project
+  (`mc_offline_kept_<user>_<project>`). Spec: `e2e/keep-offline.spec.ts`.
 - **The open script** per project is a pointer in `localStorage`
   (`getCurrentScriptId` / `setCurrentScriptId`).
 - **Revisions** are `script_revisions` (`lib/scriptos/revisions.ts`: lock a
