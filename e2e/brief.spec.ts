@@ -47,10 +47,11 @@ test.describe('Project brief (local Supabase)', () => {
     });
     await page.goto(`/projects/${projectId}`);
     await expect(page.getByRole('region', { name: 'Project brief' })).toBeVisible({ timeout: 20_000 });
-    await page.waitForTimeout(2000);
+    await page.waitForLoadState('networkidle');
     const count = (k: string) => seen.filter((x) => x === k).length;
     expect(count('rpc/project_state')).toBeGreaterThanOrEqual(1);
     expect(count('rpc/project_state')).toBeLessThanOrEqual(2);
+    expect(count('rpc/project_progress')).toBe(0);
     expect(count('rpc/project_context')).toBe(0);
     expect(count('rest/v1/project_brief')).toBe(0);
   });

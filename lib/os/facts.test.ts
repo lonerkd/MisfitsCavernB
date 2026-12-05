@@ -148,6 +148,22 @@ describe('one state read serves the brief, the context and the graph', () => {
     expect(s).toEqual({ signals: { status: 'development' }, context: { ...EMPTY_CONTEXT, scenes: 2 }, answers: { tone: 'dark' }, graph: null });
   });
 
+  it('an error raised inside the function is not mistaken for a missing one, even if its words are alike', async () => {
+    t.rpc.mockResolvedValue({ data: null, error: { code: '42P01', message: 'relation "public.shots" does not exist' } });
+    await expect(readState('p1')).rejects.toThrow('Could not read the project');
+    expect(t.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('the old way answers null for an outsider too, even when the other reads complain about it', async () => {
+    t.rpc.mockImplementation(async (name: string) => {
+      if (name === 'project_state') return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.project_state(p_project)' } };
+      if (name === 'project_progress') return { data: null, error: null };
+      return { data: null, error: { message: 'denied' } };
+    });
+    t.eq.mockResolvedValue({ data: null, error: { message: 'denied' } });
+    expect(await readState('p1')).toBeNull();
+  });
+
   it('a real failure is not mistaken for a missing function', async () => {
     t.rpc.mockResolvedValue({ data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } });
     await expect(readState('p1')).rejects.toThrow('Could not read the project');

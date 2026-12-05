@@ -97,9 +97,12 @@ export interface ProjectState {
   graph: GraphCounts | null;
 }
 
-/** The server has no such function (the app deployed before the migration was applied). */
+/**
+ * The server has no `project_state` (the app deployed before the migration was applied). Only that: an error raised inside
+ * the function (a renamed table, a timeout) must surface, not send every page back to the old reads unseen.
+ */
 const missingFunction = (e: { code?: string; message?: string }) =>
-  e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(e.message ?? '');
+  e.code === 'PGRST202' || /could not find the function public\.project_state/i.test(e.message ?? '');
 
 /** Null when the caller cannot see the project. One request, shared by every surface that asks. */
 export function readState(projectId: string, opts: ReadOptions = {}): Promise<ProjectState | null> {
@@ -128,8 +131,9 @@ async function readStateApart(projectId: string): Promise<ProjectState | null> {
     supabase.rpc('project_context', { p_project: projectId }),
     supabase.from('project_brief').select('question, value').eq('project_id', projectId),
   ]);
-  if (progress.error || context.error || brief.error) throw new Error('Could not read the project');
-  if (progress.data == null) return null;
+  if (progress.error) throw new Error('Could not read the project');
+  if (progress.data == null) return null; // the caller cannot see the project, as the one read says
+  if (context.error || brief.error) throw new Error('Could not read the project');
   return {
     signals: progress.data,
     context: { ...EMPTY_CONTEXT, ...((context.data ?? {}) as unknown as Partial<ProjectContext>) },
