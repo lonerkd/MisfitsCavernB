@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
 import { createCrewedProject, createScript } from './support/project';
 
-// Snippet triggers (wishlist 4.7, 20261205000200): anyone who works on the script names a stash item's trigger; the
+// Snippet triggers (wishlist 4.7, 20261205000300): anyone who works on the script names a stash item's trigger; the
 // trigger is the only thing an update may change; two snippets of one script never share one; an outsider can do none of it.
 let cast: Cast;
 let scriptId: string;
