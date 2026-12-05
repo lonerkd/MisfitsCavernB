@@ -14,23 +14,10 @@ import { keepProjectScripts } from '@/lib/scriptos/storage';
 import { saveSnapshot } from '@/lib/studio/onset-offline';
 import { ON_SET_HREF } from '@/lib/island/onset';
 
-export interface KeptRecord {
-  savedAt: string;
-  scripts: number;
-  /** Pages the service worker stored, and how many it could not. */
-  pages: number;
-  pagesFailed: number;
-  /** Build files (the code the pages run) that could not be stored: those pages may not start offline. */
-  filesFailed: number;
-  /** Whether the shoot day (On set) was kept: false for a project with no call sheets yet. */
-  day: boolean;
-}
+import { KEPT_EVENT, keptKey, type KeptRecord } from './kept-record';
 
-/** Per person and project: on a shared device one account's copy is not another's. */
-export const keptKey = (projectId: string, userId: string) => `mc_offline_kept_${userId}_${projectId}`;
+export { KEPT_EVENT, keptKey, type KeptRecord } from './kept-record';
 const KEY = keptKey;
-/** Fired on this window when a record changes (the storage event only reaches other windows). */
-export const KEPT_EVENT = 'mc-offline-kept';
 
 export function readKept(projectId: string, userId: string): KeptRecord | null {
   try { const raw = localStorage.getItem(KEY(projectId, userId)); return raw ? JSON.parse(raw) as KeptRecord : null; } catch { return null; }

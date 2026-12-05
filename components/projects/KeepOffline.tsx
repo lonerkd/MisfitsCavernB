@@ -2,13 +2,13 @@
 
 // "Keep offline" on the project page (wishlist 4.13): copy the project's scripts, its shoot day and the pages that open
 // them onto this device, so a writer on a plane or a crew in a basement can open and work on it with no signal. Pressing
-// it again refreshes the copy. The work is `lib/offline/keep.ts`.
+// it again refreshes the copy. The work is `lib/offline/keep.ts`, loaded on the first press.
 
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { CloudDownload, Check } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useNow } from '@/lib/hooks/useNow';
-import { KEPT_EVENT, keepProjectNow, keptKey, type KeptRecord } from '@/lib/offline/keep';
+import { KEPT_EVENT, keptKey, type KeptRecord } from '@/lib/offline/kept-record';
 
 const ago = (iso: string, now: number): string => {
   const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
@@ -54,6 +54,8 @@ export function KeepOffline({ projectId, userId }: { projectId: string; userId: 
     if (busy) return;
     setBusy(true);
     try {
+      // The keeping code (scripts, the On set snapshot, the worker) loads only when asked for.
+      const { keepProjectNow } = await import('@/lib/offline/keep');
       const r = await keepProjectNow(projectId, userId);
       toast(summarize(r), r.pagesFailed || r.filesFailed ? 'info' : 'success');
     } catch (e) {
