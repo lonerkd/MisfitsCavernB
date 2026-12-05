@@ -86,7 +86,8 @@ export function buildBreakdownView(input: {
     suggestions.set(n, sceneSuggestions);
 
     const tagByKey = new Map(tagged.map((e) => [e.name, e]));
-    const sugByName = new Map(sceneSuggestions.map((s) => [s.name, s]));
+    // A suggestion is underlined where it is written: its name, or the word it was noticed by ("punches" for Fight).
+    const sugByName = new Map(sceneSuggestions.flatMap((s) => (s.word ? [[s.name, s], [s.word, s]] as const : [[s.name, s]] as const)));
     for (let i = range.start + 1; i <= range.end; i++) {
       const line = lines[i];
       if (!line || !BREAKDOWN_LINE_TYPES.has(line.type)) continue;

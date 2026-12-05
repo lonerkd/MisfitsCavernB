@@ -61,7 +61,7 @@ export function ScriptSuggestions({ projectId, bd, scenes, sceneLines, castOf, d
 
   if (!suggestions.length) return null;
   const shown = suggestions.slice(0, 10);
-  const sure = suggestions.filter((x) => x.reason !== 'detected');
+  const sure = suggestions.filter((x) => x.reason !== 'detected' && x.reason !== 'noticed');
   const categoryLabel = (id: string) => bd.categoryById.get(id)?.label ?? '';
 
   const accept = async (one: ProjectSuggestion) => {
@@ -105,7 +105,7 @@ export function ScriptSuggestions({ projectId, bd, scenes, sceneLines, castOf, d
           <li key={one.name} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 600 }}>{one.name}</span>
             <span className={s.hint}>{categoryLabel(one.categoryId)}</span>
-            <span className={s.hint}>{one.sceneIds.length} {one.sceneIds.length === 1 ? 'scene' : 'scenes'}{one.reason === 'detected' ? ' · new in the script' : ''}</span>
+            <span className={s.hint}>{one.sceneIds.length} {one.sceneIds.length === 1 ? 'scene' : 'scenes'}{one.reason === 'detected' || one.reason === 'noticed' ? ' · new in the script' : ''}</span>
             <span className={v.spacer} />
             <button type="button" className={cx(s.btn, s.small)} disabled={busy != null} onClick={() => void accept(one)}>
               {busy === one.name ? 'Tagging…' : 'Tag it'}
