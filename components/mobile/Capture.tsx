@@ -6,7 +6,7 @@
 // on every device at once; with no signal it waits on this phone (the outbox)
 // and goes up by itself when the connection is back.
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
@@ -14,26 +14,14 @@ import { Camera, Video, Mic, StickyNote, Link2, Upload, X, Square, CloudOff, Rot
 import { useProject, useSession } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { ACCEPTED_UPLOAD_TYPES, uploadProblem } from '@/lib/studio/media-kind';
-import type { TranscriptLineDraft } from '@/lib/studio/transcript';
-import { baseType, describe, dictationLine, pickAudioType, recClock, voiceMemoName, type Capture } from '@/lib/pocket/capture';
+import { describe, recClock, voiceMemoName, type Capture } from '@/lib/pocket/capture';
+import { recorder, speechRecognition } from '@/lib/pocket/recorder';
 import { capture, discard, flush, listOutbox, OUTBOX_EVENT, type FlushResult } from '@/lib/pocket/outbox';
 import m from './mobile.module.css';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { shouldDismiss } from './sheetDrag';
 
 type Mode = 'pick' | 'voice' | 'note' | 'link';
-
-interface Recognition {
-  continuous: boolean; interimResults: boolean; lang: string;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
-  onend: (() => void) | null; onerror: (() => void) | null;
-  start(): void; stop(): void;
-}
-function speechRecognition(): (new () => Recognition) | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
 
 /** What's waiting in the outbox, kept current. */
 export function useOutbox() {
@@ -66,97 +54,44 @@ export function OutboxFlusher() {
 const newId = () => crypto.randomUUID();
 const nowIso = () => new Date().toISOString();
 
-function Recorder({ onDone, onCancel }: { onDone: (c: { blob: Blob; type: string; duration: number; lines: TranscriptLineDraft[]; startedAt: Date }) => void; onCancel: () => void }) {
-  const [state, setState] = useState<'idle' | 'recording' | 'denied' | 'unsupported'>('idle');
-  const [elapsed, setElapsed] = useState(0);
-  const [lines, setLines] = useState<TranscriptLineDraft[]>([]);
-  const [interim, setInterim] = useState('');
+/**
+ * The voice-memo screen: a view over the suite's one recorder (`lib/pocket/recorder.ts`), so closing this sheet or moving
+ * to another page does not stop a recording. The island holds it meanwhile ("Recording", Stop), and the finished memo is
+ * taken by the sheet (`CaptureSheet`) into the chosen project.
+ */
+function Recorder({ onCancel }: { onCancel: () => void }) {
+  const snap = useSyncExternalStore(recorder.subscribe, recorder.getSnapshot, recorder.getServerSnapshot);
   const Speech = speechRecognition();
   const [dictate, setDictate] = useState(!!Speech);
-  const rec = useRef<MediaRecorder | null>(null);
-  const recog = useRef<Recognition | null>(null);
-  const stream = useRef<MediaStream | null>(null);
-  const t0 = useRef(0);
-  const phraseAt = useRef<number | null>(null);
-  const linesRef = useRef<TranscriptLineDraft[]>([]);
-
-  const stopAll = useCallback(() => {
-    if (recog.current) { recog.current.onend = null; try { recog.current.stop(); } catch { /* already stopped */ } recog.current = null; }
-    stream.current?.getTracks().forEach((t) => t.stop());
-  }, []);
-  useEffect(() => () => { if (rec.current?.state === 'recording') { rec.current.ondataavailable = null; rec.current.onstop = null; rec.current.stop(); } stopAll(); }, [stopAll]);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (state !== 'recording') return;
-    const t = setInterval(() => setElapsed(Date.now() - t0.current), 250);
+    if (snap.state !== 'recording') return;
+    const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
-  }, [state]);
+  }, [snap.state]);
+  const elapsed = snap.state === 'recording' && snap.startedAtMs !== null ? Math.max(0, now - snap.startedAtMs) : 0;
 
-  const start = async () => {
-    const type = typeof MediaRecorder !== 'undefined' ? pickAudioType((t) => MediaRecorder.isTypeSupported(t)) : null;
-    if (!type || !navigator.mediaDevices?.getUserMedia) { setState('unsupported'); return; }
-    try { stream.current = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { setState('denied'); return; }
-    const chunks: BlobPart[] = [];
-    const r = new MediaRecorder(stream.current, { mimeType: type });
-    r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    const startedAt = new Date();
-    r.onstop = () => {
-      const duration = (Date.now() - t0.current) / 1000;
-      stopAll();
-      onDone({ blob: new Blob(chunks, { type: baseType(type) }), type: baseType(type), duration, lines: linesRef.current, startedAt });
-    };
-    rec.current = r;
-    t0.current = Date.now();
-    r.start(1000);
-    setState('recording');
-    if (dictate && Speech) {
-      const listen = () => {
-        const s = new Speech();
-        s.continuous = true; s.interimResults = true; s.lang = navigator.language || 'en-GB';
-        s.onresult = (e) => {
-          let partial = '';
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            const res = e.results[i];
-            phraseAt.current ??= Date.now() - t0.current;
-            if (res.isFinal) {
-              const line = dictationLine(res[0].transcript, phraseAt.current);
-              phraseAt.current = null;
-              if (line) { linesRef.current = [...linesRef.current, line]; setLines(linesRef.current); }
-            } else partial += res[0].transcript;
-          }
-          setInterim(partial);
-        };
-        // Browsers stop listening after a pause; keep listening while recording.
-        s.onend = () => { if (rec.current?.state === 'recording') { try { listen(); } catch { /* give up quietly */ } } };
-        s.onerror = () => {};
-        recog.current = s;
-        try { s.start(); } catch { /* the recording carries on without words */ }
-      };
-      listen();
-    }
-  };
-
-  const stop = () => { if (rec.current?.state === 'recording') rec.current.stop(); };
-
-  if (state === 'unsupported') return <p className={m.captureHint} role="alert">This browser can’t record audio. Record in your phone’s voice memo app and add it with “From files”.</p>;
-  if (state === 'denied') return <p className={m.captureHint} role="alert">The microphone is blocked for this site. Allow it in the browser’s site settings, then try again.</p>;
+  if (snap.state === 'unsupported') return <p className={m.captureHint} role="alert">This browser can’t record audio. Record in your phone’s voice memo app and add it with “From files”.</p>;
+  if (snap.state === 'denied') return <p className={m.captureHint} role="alert">The microphone is blocked for this site. Allow it in the browser’s site settings, then try again.</p>;
   return (
     <div className={m.recorder}>
       <div className={m.recClock} aria-live="off">{recClock(elapsed)}</div>
-      {state === 'recording' ? (
-        <button type="button" className={`${m.recBtn} ${m.recOn}`} onClick={stop} aria-label="Stop and keep"><Square size={26} aria-hidden /></button>
+      {snap.state === 'recording' ? (
+        <button type="button" className={`${m.recBtn} ${m.recOn}`} onClick={() => recorder.stop()} aria-label="Stop and keep"><Square size={26} aria-hidden /></button>
       ) : (
-        <button type="button" className={m.recBtn} onClick={start} aria-label="Start recording"><Mic size={28} aria-hidden /></button>
+        <button type="button" className={m.recBtn} onClick={() => { setNow(Date.now()); void recorder.start({ dictate }); }} aria-label="Start recording"><Mic size={28} aria-hidden /></button>
       )}
-      {Speech && state === 'idle' && (
+      {Speech && snap.state === 'idle' && (
         <label className={m.captureCheck}><input type="checkbox" checked={dictate} onChange={(e) => setDictate(e.target.checked)} /> Write it down as I talk</label>
       )}
-      {(lines.length > 0 || interim) && (
+      {snap.state === 'recording' && <p className={m.captureHint}>You can close this or go elsewhere: it keeps recording, and Stop is on the island.</p>}
+      {(snap.lines.length > 0 || snap.interim) && (
         <div className={m.dictation} aria-live="polite">
-          {lines.slice(-4).map((l, i) => <p key={i}><span>{recClock(l.start_ms ?? 0)}</span> {l.text}</p>)}
-          {interim && <p className={m.interim}>{interim}</p>}
+          {snap.lines.slice(-4).map((l, i) => <p key={i}><span>{recClock(l.start_ms ?? 0)}</span> {l.text}</p>)}
+          {snap.interim && <p className={m.interim}>{snap.interim}</p>}
         </div>
       )}
-      {state === 'idle' && <button type="button" className={m.captureGhost} onClick={onCancel}>Back</button>}
+      {snap.state === 'idle' && <button type="button" className={m.captureGhost} onClick={onCancel}>Back</button>}
     </div>
   );
 }
@@ -209,7 +144,8 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
   const { userId } = useSession();
   const { projects, activeProject, setActiveProject } = useProject();
   const [projectId, setProjectId] = useState(activeProject?.id ?? projects[0]?.id ?? '');
-  const [mode, setMode] = useState<Mode>(start?.mode ?? 'pick');
+  // A recording already running (the sheet was closed while it went on) opens on the recorder.
+  const [mode, setMode] = useState<Mode>(() => start?.mode ?? (recorder.getSnapshot().state === 'recording' ? 'voice' : 'pick'));
   const [text, setText] = useState(start?.text ?? '');
   const [title, setTitle] = useState(start?.title ?? '');
   const [url, setUrl] = useState(start?.url ?? '');
@@ -276,6 +212,18 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
     }
   };
 
+  // A memo the recorder finished (here, or from the island's Stop while this was closed) goes into the chosen project.
+  const rec = useSyncExternalStore(recorder.subscribe, recorder.getSnapshot, recorder.getServerSnapshot);
+  const keepRef = useRef(keep);
+  useEffect(() => { keepRef.current = keep; });
+  useEffect(() => {
+    if (!rec.finished || !userId || !projectId) return;
+    const f = recorder.take();
+    if (!f) return;
+    void keepRef.current({ id: newId(), projectId, createdAt: nowIso(), kind: 'file', blob: f.blob, type: f.type, name: voiceMemoName(f.startedAt, f.type), duration: f.duration, lines: f.lines }, 'The voice memo')
+      .then(() => setMode((md) => (md === 'voice' ? 'pick' : md)));
+  }, [rec.finished, userId, projectId]);
+
   const noProject = !projects.length;
 
   return createPortal(
@@ -316,13 +264,7 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
             )}
 
             {mode === 'voice' && (
-              <Recorder
-                onCancel={() => setMode('pick')}
-                onDone={({ blob, type, duration, lines, startedAt }) => {
-                  setMode('pick');
-                  void keep({ id: newId(), projectId, createdAt: nowIso(), kind: 'file', blob, type, name: voiceMemoName(startedAt, type), duration, lines }, 'The voice memo');
-                }}
-              />
+              <Recorder onCancel={() => setMode('pick')} />
             )}
 
             {mode === 'note' && (

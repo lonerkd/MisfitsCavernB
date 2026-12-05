@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**55 pages · 9 API routes · 124 tables · 87 database functions · 182 e2e specs**
+**55 pages · 9 API routes · 124 tables · 87 database functions · 183 e2e specs**
 
 ## Routes
 
@@ -37,7 +37,7 @@
 | `/call/[id]` | signed in | `app/(suite)/call/[id]/page.tsx` (335) | 80 files · components: brand, ui · lib: auth, brief, film, formats, island, os, print, push, scriptos, studio, supabase, types, util, validation, writing | call-sheet-safety, call-sheets, push |
 | `/call` | signed in | `app/(suite)/call/page.tsx` (88) | 66 files · components: brand, ui · lib: auth, film, formats, island, os, push, scriptos, studio, supabase, today, types, util, validation, writing | performer-calls |
 | `/cavern` | signed in | `app/(suite)/cavern/page.tsx` (22) | 2 files · components: — · lib: cavern | **none** |
-| `/community` | signed in | `app/(suite)/community/page.tsx` (13) | 1 files · components: — · lib: — | admin-actions, auth-journey, community-page, community-personas, community-phone, crew-invitations, director-day, editor-offline-merge, global-chords, home-music, home-routing, install, island-compact-dock, island-projects-keys, island, layout, looks-day, mobile, script-formats, shortcut-search, today-owner |
+| `/community` | signed in | `app/(suite)/community/page.tsx` (13) | 1 files · components: — · lib: — | admin-actions, auth-journey, community-page, community-personas, community-phone, crew-invitations, director-day, editor-offline-merge, global-chords, home-music, home-routing, install, island-compact-dock, island-projects-keys, island-recording, island, layout, looks-day, mobile, script-formats, shortcut-search, today-owner |
 | `/crew/[id]` | signed in | `app/(suite)/crew/[id]/page.tsx` (370) | 63 files · components: brand, ui · lib: auth, credits, formats, hooks, moderation, notifications, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, credits, portfolio-page, suspend-user |
 | `/crew` | signed in | `app/(suite)/crew/page.tsx` (294) | 61 files · components: brand, crafts, ui · lib: auth, crafts, formats, hooks, island, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, auth-journey, keyboard-audit, layout, mobile, page-errors, route-smoke, your-data |
 | `/editor` | signed in | `app/(suite)/editor/page.tsx` (1374) | 288 files · components: ad, audio, brand, breakdown, characters, editor, notes, phone, story, studio, ui · lib: ad, audio, auth, breakdown, brief, characters, errors, film, formats, guides, hooks, integrations, island, notes, notifications, os, pocket, print, push, scriptos, split, spotify, storage, story, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, beat-to-script, breakdown-noticed, breakdown, character-insights, character-rename, compare-versions, cut-notes, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-highland-import, editor-keyboard-reorder, editor-multicursor, editor-offline-merge, editor-project-script, editor-safety-net, editor-script-picker, editor-snippets, editor-undo, emphasis, fdx-export, format-publish, global-chords, island-activity, keep-offline, keyboard-audit, layout, margin-note-card, margin-note-undo, mobile, notes, onboarding, page-errors, phases, phone-editor, phone-sheet, previous-draft, production-from-script, production-tools-open, reading-corrections, route-smoke, scene-numbers-lock, script-branches, script-knowledge, script-share, sound-phone, split, story-interview, studio-journey, suite-priors, table-read, writing-loop |
@@ -740,6 +740,7 @@
 | `island-one-popover.spec.ts` | `/projects` |
 | `island-onset-clock.spec.ts` | `/studio`, `/today` |
 | `island-projects-keys.spec.ts` | `/community` |
+| `island-recording.spec.ts` | `/community` |
 | `island-upload.spec.ts` | `/studio` |
 | `island.spec.ts` | `/`, `/auth`, `/community`, `/lounge`, `/projects`, `/settings` |
 | `keep-offline.spec.ts` | `/editor`, `/projects/*` |
