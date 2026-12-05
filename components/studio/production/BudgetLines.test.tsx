@@ -24,6 +24,7 @@ vi.mock('@/lib/crafts/crafts', () => ({ loadCrafts: async () => [], suggestCraft
 vi.mock('@/lib/breakdown', () => ({ breakdown: {}, costByCategory: () => [] }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: api.toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => api.confirm }));
+vi.mock('@/lib/os/undo-rows', () => ({ undoableDelete: async (o: { remove: () => Promise<unknown> }) => { await o.remove(); } }));
 
 import { BudgetLines } from './BudgetLines';
 

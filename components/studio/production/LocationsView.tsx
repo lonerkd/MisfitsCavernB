@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import EmptyState from '@/components/ui/EmptyState';
 import React, { useMemo, useState } from 'react';
@@ -184,8 +185,8 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
     }
   };
   const remove = async () => {
-    if (!rec || !(await confirm(`Remove the record for ${row.name}? ${row.scenes.length ? 'The scenes stay; the address, contact and permit go.' : ''}`))) return;
-    try { await studio.deleteLocation(rec.id); onRemoved(rec.id); }
+    if (!rec || !(await confirm(`Remove the record for ${row.name}? ${row.scenes.length ? 'The scenes stay; the address, contact and permit go.' : ''} Ctrl/⌘ Z brings the record back.`))) return;
+    try { await undoableDelete({ label: `Removed the record for ${row.name}`, sources: [{ table: 'project_locations', column: 'id', value: rec.id }, { table: 'project_documents', column: 'location_id', value: rec.id, relink: true }, { table: 'scenes', column: 'location_id', value: rec.id, relink: true }], remove: () => studio.deleteLocation(rec.id), after: () => onSaved(rec) }); onRemoved(rec.id); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
   };
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Clock, DollarSign, Plus, Store, Trash2, X } from 'lucide-react';
@@ -308,8 +309,8 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
     catch (err) { toast(err instanceof Error ? err.message : 'Could not update', 'error'); }
   };
   const remove = async (x: Expense) => {
-    if (!(await confirm(`Remove “${x.description}” (${money(Number(x.amount))})?`))) return;
-    try { await studio.deleteExpense(x.id); onChange(null, x.id); }
+    if (!(await confirm(`Remove “${x.description}” (${money(Number(x.amount))})? Ctrl/⌘ Z brings it back.`))) return;
+    try { await undoableDelete({ label: `Removed “${x.description}”`, sources: [{ table: 'expenses', column: 'id', value: x.id }], remove: () => studio.deleteExpense(x.id), after: () => onChange(x) }); onChange(null, x.id); }
     catch (err) { toast(err instanceof Error ? err.message : 'Could not remove it', 'error'); }
   };
 

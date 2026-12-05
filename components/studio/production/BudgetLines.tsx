@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Briefcase, Plus, Trash2 } from 'lucide-react';
@@ -105,8 +106,12 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   };
 
   const removeFringe = async (f: BudgetFringe) => {
-    if (!await confirm(`Delete the fringe "${f.name}"? It comes off every line that carries it.`)) return;
-    try { await deleteFringe(f.id); await loadFringes(); changed(); }
+    if (!await confirm(`Delete the fringe "${f.name}"? It comes off every line that carries it. Ctrl/⌘ Z brings it back.`)) return;
+    try {
+      await undoableDelete({ label: `Deleted the fringe “${f.name}”`, sources: [{ table: 'budget_fringes', column: 'id', value: f.id }, { table: 'budget_item_fringes', column: 'fringe_id', value: f.id, orderBy: 'budget_item_id' }],
+        remove: () => deleteFringe(f.id), after: async () => { await loadFringes(); changed(); } });
+      await loadFringes(); changed();
+    }
     catch (err) { toast((err as { message?: string })?.message || 'Could not delete the fringe.', 'error'); }
   };
 
@@ -139,8 +144,18 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   };
 
   const remove = async (line: BudgetItem) => {
-    if (!await confirm(`Delete the budget line "${line.category}"? This cannot be undone.`)) return;
-    try { await deleteBudgetItem(line.id); changed(); }
+    if (!await confirm(`Delete the budget line "${line.category}"? Ctrl/⌘ Z brings it back.`)) return;
+    try {
+      await undoableDelete({ label: `Deleted the budget line “${line.category}”`,
+        sources: [
+          { table: 'budget_items', column: 'id', value: line.id },
+          { table: 'budget_item_fringes', column: 'budget_item_id', value: line.id, orderBy: 'fringe_id' },
+          { table: 'expenses', column: 'budget_item_id', value: line.id, relink: true },
+          { table: 'jobs', column: 'budget_item_id', value: line.id, relink: true },
+        ],
+        remove: () => deleteBudgetItem(line.id), after: async () => { await loadFringes(); changed(); } });
+      changed();
+    }
     catch (err) { toast((err as { message?: string })?.message || 'Could not delete the line.', 'error'); }
   };
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useMemo, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import Link from 'next/link';
@@ -470,9 +471,16 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
 
   const remove = async (c: BreakdownCategory) => {
     const n = countOf(c.id);
-    if (!await confirm({ title: `Delete “${c.label}”?`, message: n ? `Its ${n} element${n === 1 ? '' : 's'} come out of the breakdown too, off every scene. The script text is not changed.` : 'It has no elements.', confirmLabel: 'Delete category' })) return;
+    if (!await confirm({ title: `Delete “${c.label}”?`, message: n ? `Its ${n} element${n === 1 ? '' : 's'} come out of the breakdown too, off every scene. The script text is not changed. Ctrl/⌘ Z brings it back.` : 'It has no elements. Ctrl/⌘ Z brings it back.', confirmLabel: 'Delete category' })) return;
     try {
-      await breakdown.deleteCategory(c.id);
+      await undoableDelete({ label: `Deleted the category “${c.label}”`,
+        sources: [
+          { table: 'breakdown_categories', column: 'id', value: c.id },
+          { table: 'breakdown_elements', column: 'category_id', value: c.id },
+          { table: 'scene_elements', column: 'element_id', fromTable: 'breakdown_elements' },
+          { table: 'scene_state_elements', column: 'element_id', fromTable: 'breakdown_elements' },
+        ],
+        remove: () => breakdown.deleteCategory(c.id), after: () => Promise.all([bd.categories.reload(), bd.elements.reload()]) });
       bd.categories.removeLocal(c.id);
       await bd.elements.reload();
     } catch (e) {

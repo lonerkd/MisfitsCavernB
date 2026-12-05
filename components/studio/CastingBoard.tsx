@@ -1,5 +1,6 @@
 'use client';
 
+import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useToast } from '@/components/ui/Toast';
@@ -167,8 +168,8 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     catch (e) { toast(e instanceof Error ? e.message : 'Could not add note', 'error'); }
   };
   const removeNote = async (id: string) => {
-    if (!await confirm('Remove this note?')) return;
-    try { await deleteCastingNote(id); setNotes((n) => n.filter((x) => x.id !== id)); }
+    if (!await confirm('Remove this note? Ctrl/⌘ Z brings it back.')) return;
+    try { await undoableDelete({ label: 'Removed a casting note', sources: [{ table: 'casting_notes', column: 'id', value: id }], remove: () => deleteCastingNote(id), after: () => loadCastings() }); setNotes((n) => n.filter((x) => x.id !== id)); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove note', 'error'); }
   };
   // What the printed sheet needs beyond the board's own state: every role's notes and shortlist, kept fresh so the button builds at once.
