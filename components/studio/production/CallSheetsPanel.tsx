@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, ExternalLink, Printer, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useCanShape } from '@/lib/brief';
 import { dayConflicts, describeRange, useProjectAvailability } from '@/lib/availability';
 import { placeResolver } from '@/lib/film/places';
@@ -312,15 +313,34 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
     const current = (sheet?.[key] ?? '') as string;
     const next = value.trim() || null;
     if ((key.endsWith('call') || key === 'estimated_wrap' ? hhmm(current) : current) === (next ?? '')) return;
-    void saveSheet({ [key]: next } as CallSheetPatch);
+    const before = sheet;
+    const origin = undoOrigin();
+    void saveSheet({ [key]: next } as CallSheetPatch).then((row) => {
+      // Only an edit to a sheet that already existed can be taken back: the first save creates the sheet, and undoing that would
+      // delete a sheet (and any calls on it), which is not what Ctrl/⌘ Z on one field should do.
+      if (!row || !before) return;
+      pushUndo(`Changed the call sheet's ${key.replace(/_/g, ' ')}`, async () => { onSheet(await studio.revertSheetField(before, row, key)); }, origin);
+    });
   };
   const commitTime = (key: 'general_call' | 'shooting_call' | 'estimated_wrap') => (next: string) => field(key, next);
 
   const saveCall = async (target: CallTarget, fields: { call_time: string | null; remarks: string | null; role_label?: string | null }) => {
     const existing = findCall(calls, target);
+    const origin = undoOrigin(); // before the first await: creating the sheet below is slow, and the person may have moved on
     const sh = sheet ?? await saveSheet({});
     if (!sh) return;
-    try { onCall(await studio.saveCall(sh, target, existing, fields), existing?.id); }
+    try {
+      const saved = await studio.saveCall(sh, target, existing, fields);
+      onCall(saved, existing?.id);
+      // A cleared call goes back as the same row; a changed one goes back to what it was, unless it has changed since.
+      if (existing && !saved) {
+        pushUndo('Cleared a call', async () => { onCall(await studio.restoreCall(existing)); }, origin);
+      } else if (existing && saved) {
+        pushUndo('Changed a call', async () => { onCall(await studio.revertCall(existing, saved)); }, origin);
+      } else if (saved) {
+        pushUndo('Added a call', async () => { await studio.removeCallIf(saved); onCall(null, saved.id); }, origin);
+      }
+    }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not save the call', 'error'); }
   };
 

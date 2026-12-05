@@ -46,7 +46,6 @@ import { DirectorNotebookView } from './DirectorNotebookView';
 import { GearView } from './GearView';
 import { MakeupView } from './MakeupView';
 import { MediaOffloadView } from './MediaOffloadView';
-import { PermitView } from './PermitView';
 import { PoView } from './PoView';
 import { RehearsalView } from './RehearsalView';
 import { RiskRegisterView } from './RiskRegisterView';
@@ -67,7 +66,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const VIEWS: Array<[string, React.ComponentType]> = [
   ['Camera reports', CameraReportView], ['Comms', CommsView], ['Costumes', CostumeView], ["Director's notebook", DirectorNotebookView],
-  ['Gear', GearView], ['Makeup', MakeupView], ['Media offload', MediaOffloadView], ['Stills log', StillsView], ['Extras', ExtrasView], ['Editorial handoff', EditorialView], ['Insurance claims', ClaimsView], ['Music cues', CuesView], ['Sound spotting', SpottingView], ['Permits', PermitView], ['Purchase orders', PoView],
+  ['Gear', GearView], ['Makeup', MakeupView], ['Media offload', MediaOffloadView], ['Stills log', StillsView], ['Extras', ExtrasView], ['Editorial handoff', EditorialView], ['Insurance claims', ClaimsView], ['Music cues', CuesView], ['Sound spotting', SpottingView], ['Purchase orders', PoView],
   ['Rehearsals', RehearsalView], ['Risk register', RiskRegisterView], ['Scouting', ScoutView], ['Script supervisor', ScriptSupView],
   ['Sound reports', SoundReportView], ['VFX', VfxView], ['Wrap', WrapView],
 ];
@@ -110,12 +109,12 @@ describe('adding a record', () => {
   // The audit's fourth finding: a refused save (a crew member is never the owner) did nothing and said nothing.
   it('a refused save says so, and keeps what the person typed', async () => {
     upsert.mockRejectedValue(new Error('new row violates row-level security policy'));
-    render(<PermitView />);
-    const field = screen.getByLabelText('Location') as HTMLInputElement;
-    fireEvent.change(field, { target: { value: 'Pier 9' } });
+    render(<MakeupView />);
+    const field = screen.getByLabelText('Character') as HTMLInputElement;
+    fireEvent.change(field, { target: { value: 'MAYA' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/only the owner and crew/), 'error'));
-    expect(field.value).toBe('Pier 9');
+    expect(field.value).toBe('MAYA');
   });
 
   it('deleting asks first, and "no" keeps the record', async () => {

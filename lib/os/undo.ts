@@ -27,6 +27,9 @@ export interface UndoEntry extends UndoOrigin {
   undo: () => void | Promise<void>;
   /** How many times it has failed for a reason that may pass (a dropped connection). */
   failures?: number;
+  /** Runs when the entry is let go without being undone (pushed out by the cap, refused for good, or the session ended): what was
+   *  held back for it, such as a deleted row's file, can finally go. */
+  onForget?: () => void;
 }
 
 const MAX_PER_SCOPE = 50;
@@ -56,16 +59,21 @@ export function undoOrigin(scope: string = currentScope()): UndoOrigin {
   return context === undefined ? { scope } : { scope, context };
 }
 
+function forget(e: UndoEntry): void {
+  try { e.onForget?.(); } catch { /* a leftover is swept up later; letting go must never throw */ }
+}
+
 const eligible = (e: UndoEntry, scope: string): boolean => e.scope === scope && (e.context === undefined || e.context === contexts.get(scope));
 
 /** Record how to take back what was just done. */
-export function pushUndo(label: string, undo: UndoEntry['undo'], origin: UndoOrigin = undoOrigin()): void {
-  stack.push({ label, undo, ...origin });
+export function pushUndo(label: string, undo: UndoEntry['undo'], origin: UndoOrigin = undoOrigin(), onForget?: () => void): void {
+  stack.push({ label, undo, ...origin, ...(onForget ? { onForget } : {}) });
   // The cap is per tool: fifty actions in one tool never push another tool's out.
   const mine = stack.filter((e) => e.scope === origin.scope);
   if (mine.length > MAX_PER_SCOPE) {
     const drop = new Set(mine.slice(0, mine.length - MAX_PER_SCOPE));
     stack = stack.filter((e) => !drop.has(e));
+    drop.forEach(forget);
   }
   emit();
 }
@@ -100,6 +108,7 @@ async function runOne(scope: string): Promise<UndoResult> {
       emit();
       return { status: 'failed', label: entry.label, message: `${message} Press again to retry.` };
     }
+    forget(entry);
     return { status: 'failed', label: entry.label, message };
   }
 }
@@ -120,7 +129,9 @@ export function undoDepth(scope: string = currentScope()): number {
 
 /** Forget every action: the session ended or changed hands. (Contexts describe what is on screen now, so they stay.) */
 export function clearUndo(): void {
+  const gone = stack;
   stack = [];
+  gone.forEach(forget);
   emit();
 }
 

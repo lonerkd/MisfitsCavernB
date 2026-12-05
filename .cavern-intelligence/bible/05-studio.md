@@ -59,7 +59,7 @@ does not include document titles, filenames or personal details.
 | **Cast & crew** | crew with crafts and roles, presence, availability (`project_availability`), recruiting (job posts from the brief), casting with each character's scene footprint (`character_castings`) |
 | **Locations** | one record per location the script names (made with its scenes): status, permit, address, contact, cost, notes; **where it is** — "I'm here now" or pasted coordinates / a map link, and a time zone — and **its light** on each dated day it shoots; scenes link to it (`scenes.location_id`) |
 | **Money** | budget vs actuals, vendors, expenses (committed / paid, receipt from the library), timesheets (submit → approve) — shapers only |
-| **Paperwork** | permits, insurance, releases, contracts: status, person / vendor / location, files in `project-papers`; a granted permit updates its location |
+| **Paperwork** | permits, insurance, releases, contracts: status, person / vendor / location, files in `project-papers`; a granted permit updates its location. **Permits** (All tools › Prep) is this view narrowed to permit documents — Paperwork is permits' one home (owner, 2026-12-05); it also offers exteriors nobody has checked and copies in the old Permits list on a press |
 
 ## `/call/[id]` — the crew's call sheet
 
