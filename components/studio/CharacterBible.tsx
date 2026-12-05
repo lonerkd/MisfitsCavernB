@@ -69,11 +69,12 @@ export function CharacterBible() {
 
   const unlink = async (characterId: string, mediaId: string, title?: string) => {
     const origin = undoOrigin();
+    const was = looks.rows.find((l) => characterMediaKey(l) === characterMediaKey({ character_id: characterId, media_id: mediaId }));
     try {
       await studio.unlinkCharacterMedia(characterId, mediaId);
       looks.removeLocal(characterMediaKey({ character_id: characterId, media_id: mediaId }));
       // A look is only a link to a library item: Undo links it again (the library item itself was never touched).
-      pushUndo(`Took a look off ${title || 'a character'}`, async () => { await studio.linkCharacterMedia(project.id, userId, characterId, mediaId); await looks.reload(); }, origin);
+      pushUndo(`Took a look off ${title || 'a character'}`, async () => { await studio.linkCharacterMedia(project.id, userId, characterId, mediaId, was?.position); await looks.reload(); }, origin);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }
