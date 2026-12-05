@@ -67,6 +67,22 @@ function markStyle(m: Mark): React.CSSProperties {
     : { textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: c, textDecorationThickness: 2, textUnderlineOffset: 4 };
 }
 
+const NO_ANNOTATIONS: ScriptAnnotation[] = [];
+
+/**
+ * A line's text in the highlight layer: its breakdown marks, or else its Fountain emphasis. Memoised on the text and the
+ * marks, so a keystroke on one line of a long script rebuilds that line's spans, not every line's.
+ */
+const LineText = React.memo(function LineText({ text, marks }: { text: string; marks: Mark[] | undefined }) {
+  if (!text.length) return <>{' '}</>;
+  if (marks) {
+    return <>{segments(text, marks).map((seg, si) => seg.mark
+      ? <span key={si} style={markStyle(seg.mark)}>{seg.text}</span>
+      : <React.Fragment key={si}>{seg.text}</React.Fragment>)}</>;
+  }
+  return <EmphasisLine text={text} />;
+});
+
 /**
  * A line with its Fountain emphasis drawn (bold, italic, underline; the * and _
  * markers dimmed). Same characters as the textarea above it, and the script
@@ -162,6 +178,9 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
   if (ctx.currentScript?.format === 'copy' && ctx.currentScript.project_id) {
     return <CopyEditor projectId={ctx.currentScript.project_id} scriptId={ctx.currentScript.id} content={content} onChange={ctx.handleCopyChange} />;
   }
+  // Margin notes by line, once per render (a filter per line was lines × notes on every keystroke).
+  const annotationsByLine = new Map<number, ScriptAnnotation[]>();
+  for (const a of annotations as ScriptAnnotation[]) { const l = annotationsByLine.get(a.line_index); if (l) l.push(a); else annotationsByLine.set(a.line_index, [a]); }
   return (
 
             <div data-frost="off" style={{ flex: 1, position: 'relative', width: '100%', maxWidth: 900, margin: '0 auto' }}>
@@ -181,7 +200,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   const bold = type === 'slug' || type === 'character' || type === 'transition';
                   const isReadingLine = tableReadLineIdx === i;
                   const isCurrentLine = i === cursorLine;
-                  const lineAnnotations = annotations.filter((a: any) => a.line_index === i);
+                  const lineAnnotations = annotationsByLine.get(i) ?? NO_ANNOTATIONS;
                   return (
                     <div key={i} style={{
                       position: 'relative',
@@ -189,11 +208,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                       background: isReadingLine ? 'rgba(232, 67, 26,0.14)' : isCurrentLine ? 'rgba(var(--ink-rgb), 0.035)' : undefined,
                       boxShadow: isReadingLine ? 'inset 3px 0 0 var(--accent)' : isCurrentLine ? 'inset 2px 0 0 rgba(var(--ink-rgb), 0.25)' : undefined,
                     }}>
-                      {!lineText.length ? ' ' : showMarks && bd.view.marks.has(i)
-                        ? segments(lineText, bd.view.marks.get(i)).map((seg, si) => seg.mark
-                          ? <span key={si} style={markStyle(seg.mark)}>{seg.text}</span>
-                          : <React.Fragment key={si}>{seg.text}</React.Fragment>)
-                        : <EmphasisLine text={lineText} />}
+                      <LineText text={lineText} marks={showMarks ? bd.view.marks.get(i) : undefined} />
                       {lineAnnotations.map((a: any, ai: number) => {
                         const meta = ANNOTATION_META[a.type as keyof typeof ANNOTATION_META];
                         return (

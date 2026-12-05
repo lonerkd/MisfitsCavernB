@@ -279,10 +279,10 @@
   },
   "components/editor/WriteView.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 111
+      "count": 110
     },
     "no-restricted-syntax": {
       "count": 1

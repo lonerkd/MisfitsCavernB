@@ -40,6 +40,22 @@ test.describe('Casting candidates (local Supabase)', () => {
     await page.getByRole('button', { name: /^MAYA/ }).click({ timeout: 60_000 });
     await expect(page.getByLabel('Status for Ana Reyes')).toHaveValue('callback');
 
+    // Two candidates side by side: tick both, Compare, a column each with the reel playing inline where it can.
+    await page.getByLabel('Candidate name').fill('Bo Lin');
+    await page.getByLabel('Reel link').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await page.getByRole('button', { name: 'Shortlist' }).click();
+    await expect(page.getByTestId('candidate')).toHaveCount(2);
+    await page.getByLabel('Compare Ana Reyes').check();
+    await page.getByLabel('Compare Bo Lin').check();
+    await page.getByRole('button', { name: 'Compare 2' }).click();
+    const compare = page.getByRole('region', { name: 'Comparing candidates for MAYA' });
+    await expect(compare.getByTestId('compare-column')).toHaveCount(2);
+    await expect(compare.getByRole('article', { name: 'Ana Reyes' }).getByRole('link', { name: /Watch reel/ })).toHaveAttribute('href', 'https://vimeo.com/123');
+    await expect(compare.getByTitle('Reel: Bo Lin')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/casting-compare.png` });
+    await compare.getByRole('button', { name: 'Close compare' }).click();
+    await expect(compare).toHaveCount(0);
+
     // The casting sheet prints the shortlist, and the note's markup prints as text.
     await page.evaluate(() => {
       const w = window as unknown as { __printed: string[] };
@@ -54,7 +70,7 @@ test.describe('Casting candidates (local Supabase)', () => {
 
     await page.getByRole('button', { name: 'Remove Ana Reyes' }).click();
     await page.getByRole('button', { name: 'CONFIRM' }).click();
-    await expect.poll(async () => (await stack.admin.from('casting_candidates').select('id').eq('project_id', project.id)).data?.length).toBe(0);
+    await expect.poll(async () => (await stack.admin.from('casting_candidates').select('id').eq('project_id', project.id).eq('name', 'Ana Reyes')).data?.length).toBe(0);
   });
 
   test('an outsider sees no shortlist', async ({ page, stack }) => {
