@@ -47,6 +47,10 @@ test.describe('Script branches in the editor (local Supabase)', () => {
     const MINE = BASE.replace('Good morning.', 'Good evening.').replace('Boats rock', 'Small boats rock');
     await editor.fill(MINE);
     await expect(editor).toHaveValue(MINE);
+    // Saved before merging: on a cold server the original's first sync could still land after the edit and put the old
+    // words back on screen, and the merge would then read them as "mine" (seen twice in a row on a fresh build).
+    await expect.poll(async () => (await stack.admin.from('scripts').select('content').eq('id', script).single()).data?.content, { timeout: 30_000 }).toBe(MINE);
+    await expect(editor).toHaveValue(MINE);
 
     await branches.getByRole('button', { name: 'Merge Kitchen (branch 1) into this script' }).click();
     const dialog = page.getByRole('dialog', { name: /Merge “Kitchen \(branch 1\)” into this script/ });
