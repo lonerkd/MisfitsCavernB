@@ -16,4 +16,4 @@ A version is numbered and snapshotted by the database, and the client may insert
 
 **Copilot follow-up (both real, fixed):** an hourly `pg_cron` job (`prune-deleted-draft-versions`) now removes what was kept past a day, so the retention does not depend on later deletes or restores; and a restore clears a creator, confirmer or comment author whose account is gone by then (the live rows would have had them set to null), instead of failing on the foreign key. Both tested (10 tests now).
 
-**Not applied by this PR:** the migration goes to production, then staging, by hand after merge, then the drift check. **Left in 3.60:** an issued call sheet (not undoable on purpose).
+**Applied after merge (2026-12-05):** the migration went to production, then staging, by hand; drift dispatch run 47480599006 green. **Left in 3.60:** an issued call sheet (not undoable on purpose).
