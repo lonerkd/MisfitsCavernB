@@ -1,0 +1,82 @@
+# Film, whole and complete: the launch checklist (Project OS slice 0)
+
+Owner, 2026-12-05: "the suite needs to support much more than just film, but film must be whole and complete in every sense for us to go live." This is that sentence as a list: what a feature or short film needs from idea to delivery, phase by phase, each line marked against `main` with where it lives. **Built** = a working tool with tests. **Partial** = it works but a named piece a real production would hit is missing. **Missing** = not in the suite. **Owner** = waits on a decision, account or device.
+
+Checked from the code and the docs on `main` (2026-12-05), not by a producer using it. The practitioner run (a real producer or 1st AD working a project through it, BACKLOG 3.51) is line 0 and the honest gate on top of this list.
+
+## 0. The proof
+| Line | Status | Where / what is left |
+|---|---|---|
+| A practitioner runs one short film end to end in the suite | **Missing** | Never done (3.51). The launch waits on it. |
+| A browser spec walks the whole path on one seeded project | **Partial** | Specs exist per tool (`e2e/`); no single idea-to-delivery journey |
+| Phone passes on the core surfaces at 393×852 and 852×393 | **Partial** | 3.41: specs per surface and a real iPhone pass |
+
+## 1. Development
+| Line | Status | Where / what is left |
+|---|---|---|
+| Logline, treatment, outline, beats, structure templates | Built | Story tab, `StoryView`, story interview (3.25), templates (3.26) |
+| Screenplay: industry format, revisions, locked pages, A/B scenes | **Partial** | Editor, revisions, locked scene numbers slice 1; left: `scenes.scene_number` text column, OMITTED, A/B pages (4.9) |
+| Import/export FDX, Fountain, PDF, Highland | Built | Celtx and Movie Magic Screenwriter wait on real files |
+| Co-writing live, offline, compare, branches, merge | Built | Two-browser live check on a preview (3.33) |
+| Character bible, arcs, relationships, look-boards | Built | 4.8 |
+| Mood boards and references | Built | 4.5 |
+| Table read | Built (browser voices) | AI voices wait on a service (4.14) |
+| Pitch deck, concept sign-off | Built | Pitch tab, review versions |
+| Financing | **Partial** | A guide step only; no financing tracker (investors, grants, deferrals) |
+
+## 2. Pre-production
+| Line | Status | Where / what is left |
+|---|---|---|
+| Script breakdown with categories, eighths, suggestions | Built | Breakdown; AI first pass is a cost call (parity gap 5) |
+| Stripboard, auto-schedule, day out of days, versions, move a day | Built | Crew with `schedule.write` saving versions (4.10); #988 move a day |
+| Budget: lines, fringes, per diems, rates × days, currency, tax, approval | Built | Union rate tables need a producer; Movie Magic budget file has no public spec |
+| Cash flow | **Partial** | By week only; by shoot day missing (4.6) |
+| Casting: candidates, auditions, audition day, sides, compare, decisions | Built | Candidates' own photos when applying (4.15) |
+| Crew hiring: jobs board, invites, roles, rights | Built | Crew saving in department tools (**owner call**, 3.38) |
+| Locations: scouting, permits, daylight, distances | Built | Map view needs Google keys (**owner**) |
+| Shot list, storyboards, shot designer | **Partial** | Storyboard arrows and frame tags (parity gap 6) |
+| Department prep: props, costume, makeup, VFX, gear, transport, catering, safety, risk | Built | **Only the owner saves in these views** (owner call) |
+| Paperwork: contracts, releases, permits, signatures | Built | — |
+| Rehearsals | Built | — |
+| Insurance | **Partial** | Claims built; no policy/certificate tracker |
+
+## 3. Production
+| Line | Status | Where / what is left |
+|---|---|---|
+| Call sheets: issue, acknowledge, changes, weather, safety, sides | Built | Hospital lookup and SMS (**owner**: keys and cost) |
+| On set: the day, coverage, wraps, script supervisor, continuity | Built | — |
+| Camera, sound reports, media offload and backup | Built | Backup is a hand tick in the Guide (One Path slice 4) |
+| Daily production report | Built | — |
+| Hours and timesheets | Built | — |
+| Works offline on set | **Partial** | On set works offline; other Studio views go empty (4.13) |
+| The day's path: what to do now on a shoot day | **Missing** | One Path slice 4 (call sheet, wrap, hours, backup) |
+
+## 4. Post-production
+| Line | Status | Where / what is left |
+|---|---|---|
+| Cuts, notes, review, picture lock | Built | Post tab, `CutPlayer`, review |
+| Editorial handoff, spotting, cues, VFX tracking | Built | — |
+| Paper edit and transcripts | Built | — |
+| Sound and colour passes as one finishing path | **Partial** | `lib/os/finish.ts`; colour and titles have no tool of their own; a master file's spec is not checked |
+| Music clearance | **Partial** | A guide step and cue sheet deliverable; no licence tracker per cue |
+
+## 5. Delivery and release
+| Line | Status | Where / what is left |
+|---|---|---|
+| Deliverables: master, stems, subtitles, captions, cue sheet, trailer, key art, press kit, screener | **Partial** | Listed as finishing-path deliverables; nothing checks a file against a spec |
+| Festival plan and submissions | **Partial** | Promos campaigns and laurels; no submission tracker (deadlines, fees, status) |
+| Distribution and sales | **Missing** | No distributor/sales-agent tracking, no delivery schedule |
+| Share, screeners, case study, portfolio, credits | Built | — |
+
+## 6. Around the work
+| Line | Status | Where / what is left |
+|---|---|---|
+| Notifications that know the project | **Partial** | 3.53: timing per person, digest, email |
+| Email to people outside the suite | **Owner** | Domain and Resend (3.15) |
+| Moderation for strangers | **Partial** | Reports and queue built; hiding reported media (3.14) |
+| Undo where things can be lost | Built | 3.60 |
+| Print and export for every tool | Built | 3.45 |
+
+## What this says
+
+Film is close on the making (development, pre-production, production, post) and thin on the ends: **financing, insurance, music licences, deliverable specs, festival submissions and distribution** are tracked by a guide step or a free list, not a tool. Those, the crew-saving call, offline Studio views, the shoot-day path, the phone passes and a practitioner run are the launch list. Each line here becomes a row in the Project OS's rules once slice 2 exists, so the suite itself can say what is left.

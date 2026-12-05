@@ -26,7 +26,7 @@ Think Dynamic Link between Premiere and After Effects, for a whole production.
 | `brief_questions` | The catalogue: `key`, `phase`, `label`, `hint`, `kind` (`one`/`many`/`number`), `options` `[{id,label,hint?,implies?}]`, `unit`, `min_value`/`max_value`, `ask_when` (`formats`, `not_formats`, `answer:{key:[ids]}`), `position`. Read by anyone; admins write. |
 | `project_brief` | One row per (project, question). Checked by `internal.project_brief_guard` against the catalogue; `answered_by`/`updated_at` set by the server. Read: `can_access_project`. Write: `internal.can_shape_project` (owner, or confirmed lead/contributor — not viewers). |
 | `channel_presets` | Lounge channels a production tends to want: name, type, audience, post policy, topic, the phase they become useful, why. Admin data. |
-| `project_context(p)` | jsonb of what the suite knows (null for outsiders). |
+| `project_context(p)` | jsonb of what the suite knows (null for outsiders). Read in the browser through `lib/os/facts.ts` (`readContext`, with `readAnswers` and `readSignals`): one shared, briefly cached read per project for the Brief, the phase panel and the brain, forgotten when the brief or progress changes; `FACT_SOURCES` there says what each fact means. |
 
 `implies` on an option: `crafts` (names in `crafts`), `breakdown` (category
 keys), `channels` (preset keys), `pages_per_day` (pace). An integration test

@@ -3,9 +3,10 @@ import type { Json } from './database.types';
 import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
 import { toSignals, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
+import { PROGRESS_EVENT, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
 
-/** Fired after anything that changes a project's progress, so every panel re-reads it. */
-export const PROGRESS_EVENT = 'mc-progress-refresh';
+/** Fired after anything that changes a project's progress, so every panel re-reads it (defined with the shared fact reads). */
+export { PROGRESS_EVENT };
 
 export function announceProgressChange(projectId: string) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: { projectId } }));
@@ -16,6 +17,11 @@ export async function fetchProjectSignals(projectId: string): Promise<ProjectSig
   const { data, error } = await supabase.rpc('project_progress', { p_project: projectId });
   if (error) throw new Error(error.message || 'Could not load project progress');
   return toSignals(data);
+}
+
+/** The signals through the shared fact reads (lib/os/facts): one request per project at a time, briefly reused. */
+export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<ProjectSignals | null> {
+  return sharedFactRead(`${projectId}|signals`, () => fetchProjectSignals(projectId), !!opts.fresh);
 }
 
 /** `projects_progress` reads at most this many ids per call. */
