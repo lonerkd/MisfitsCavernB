@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { HardDrive, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { OffloadsFromReports } from './OffloadsFromReports';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
@@ -15,7 +16,7 @@ const STATUSES: MediaEntry['status'][] = ['pending', 'verified', 'archived'];
 
 export function MediaOffloadView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('mediaOffloads');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('mediaOffloads');
   const [draft, setDraft] = useState<Omit<MediaEntry, 'id'>>({
     card: '',
     camera: '',
@@ -48,8 +49,9 @@ export function MediaOffloadView() {
           ))}
         </div></>} />
 
-      <OffloadsFromReports items={items} save={save} />
+      {canWrite && <OffloadsFromReports items={items} save={save} />}
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 100px' }}>
@@ -77,6 +79,7 @@ export function MediaOffloadView() {
           </button>
         </div>
       </div>
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((m) => (
@@ -89,14 +92,17 @@ export function MediaOffloadView() {
               <select
                 className={s.input}
                 style={{ width: 100, fontSize: 12 }}
+                disabled={!canWrite}
                 value={m.status}
                 onChange={(e) => updateStatus(m.id, e.target.value as MediaEntry['status'])}
               >
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(m.id)} title="Delete">
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             {m.checksum && <p className={s.hint} style={{ marginTop: 4, fontSize: 11, fontFamily: 'monospace' }}>{m.checksum}</p>}
           </li>

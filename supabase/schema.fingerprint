@@ -660,6 +660,8 @@ column post_notes.resolved_by uuid
 column post_notes.scene_id uuid
 column post_paths.project_id uuid not null
 column post_paths.set_up_at timestamp with time zone default now() not null
+column production_record_departments.department text not null
+column production_record_departments.kind text not null
 column production_records.character_id uuid
 column production_records.created_at timestamp with time zone default now() not null
 column production_records.created_by uuid default auth.uid()
@@ -1612,6 +1614,9 @@ constraint post_notes.post_notes_resolved_check CHECK (((resolved_at IS NULL) = 
 constraint post_notes.post_notes_scene_fkey FOREIGN KEY (scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (scene_id)
 constraint post_paths.post_paths_pkey PRIMARY KEY (project_id)
 constraint post_paths.post_paths_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint production_record_departments.production_record_departments_department_len CHECK (((char_length(btrim(department)) >= 1) AND (char_length(btrim(department)) <= 40)))
+constraint production_record_departments.production_record_departments_kind_len CHECK (((char_length(btrim(kind)) >= 1) AND (char_length(btrim(kind)) <= 40)))
+constraint production_record_departments.production_record_departments_pkey PRIMARY KEY (kind, department)
 constraint production_records.production_records_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint production_records.production_records_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint production_records.production_records_data_check CHECK (((jsonb_typeof(data) = 'object'::text) AND (pg_column_size(data) <= 20000)))
@@ -1956,6 +1961,7 @@ function internal.can_notify(target uuid) body=80f17856e963402b86a7b92e1a2f9729
 function internal.can_read_paper(object_name text) body=e50aab81750cf0c53c7d4a93c2d00753
 function internal.can_shape_project(pid uuid) body=ba331449795455856618ec3944851cf7
 function internal.can_view_channel(cid uuid) body=cbd4f321ab3a9a63cdae281362452785
+function internal.can_write_record(pid uuid, p_kind text) body=476fb86ec1a8dfe4970572b3b93893d9
 function internal.casting_audition_days_keep_author() body=cf898e40406f9062b1f57bef055d4cff
 function internal.casting_audition_slots_keep_author() body=f50e5fbfa29d06a73c1662641442aead
 function internal.casting_auditions_link_character() body=4a5f77df647ac1daf0ed0c0c57a68240
@@ -2109,6 +2115,7 @@ function public.mark_lounge_read(p_channel uuid, p_partner uuid) body=57f11db548
 function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) body=c22b5386318855b8d952da68ba86c929
 function public.my_capabilities(pid uuid) body=631c2a58e495b45c74ad057fed46f411
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
+function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
 function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e1b308fa68bea295ecb87c1e84bd5af
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
 function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=b157795d9ea5eb72870ef21adae08681
@@ -2170,6 +2177,7 @@ grant function internal.can_notify(target uuid) authenticated,postgres,service_r
 grant function internal.can_read_paper(object_name text) authenticated,postgres
 grant function internal.can_shape_project(pid uuid) authenticated,postgres
 grant function internal.can_view_channel(cid uuid) authenticated,postgres,service_role
+grant function internal.can_write_record(pid uuid, p_kind text) authenticated,postgres,service_role
 grant function internal.casting_audition_days_keep_author() postgres
 grant function internal.casting_audition_slots_keep_author() postgres
 grant function internal.casting_auditions_link_character() postgres
@@ -2323,6 +2331,7 @@ grant function public.mark_lounge_read(p_channel uuid, p_partner uuid) authentic
 grant function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) authenticated,postgres,service_role
 grant function public.my_capabilities(pid uuid) authenticated,postgres,service_role
 grant function public.my_crew_invitations() authenticated,postgres,service_role
+grant function public.my_record_kinds(pid uuid) authenticated,postgres,service_role
 grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) authenticated,postgres,service_role
 grant function public.pin_message(p_message uuid, p_pinned boolean) authenticated,postgres,service_role
 grant function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) authenticated,postgres,service_role
@@ -2777,6 +2786,7 @@ index CREATE UNIQUE INDEX post_items_pkey ON public.post_items USING btree (id)
 index CREATE UNIQUE INDEX post_items_step_key_idx ON public.post_items USING btree (project_id, step_key) WHERE (step_key IS NOT NULL)
 index CREATE UNIQUE INDEX post_notes_pkey ON public.post_notes USING btree (id)
 index CREATE UNIQUE INDEX post_paths_pkey ON public.post_paths USING btree (project_id)
+index CREATE UNIQUE INDEX production_record_departments_pkey ON public.production_record_departments USING btree (kind, department)
 index CREATE UNIQUE INDEX production_records_pkey ON public.production_records USING btree (id)
 index CREATE UNIQUE INDEX production_records_unique ON public.production_records USING btree (project_id, kind, item_id)
 index CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)
@@ -3084,9 +3094,13 @@ policy public.post_notes "post_notes insert" PERMISSIVE INSERT to authenticated 
 policy public.post_notes "post_notes update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.post_notes "post_notes view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.post_paths "post_paths read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
-policy public.production_records "production records add" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.write'::text)))
-policy public.production_records "production records edit" PERMISSIVE UPDATE to authenticated using (internal.can_shape_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.write'::text))) check (internal.can_shape_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.write'::text)))
-policy public.production_records "production records remove" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.write'::text))) check -
+policy public.production_record_departments "production record departments admin add" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
+policy public.production_record_departments "production record departments admin edit" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
+policy public.production_record_departments "production record departments admin remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
+policy public.production_record_departments "production record departments view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.production_records "production records add" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END)
+policy public.production_records "production records edit" PERMISSIVE UPDATE to authenticated using (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END) check (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END)
+policy public.production_records "production records remove" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END) check -
 policy public.production_records "production records view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.read'::text))) check -
 policy public.profiles "Profiles readable by all" PERMISSIVE SELECT to public using true check -
 policy public.profiles "Users insert own profile" PERMISSIVE INSERT to authenticated using - check (( SELECT auth.uid() AS uid) = id)
@@ -3351,6 +3365,7 @@ rls post_cuts enabled=true forced=false
 rls post_items enabled=true forced=false
 rls post_notes enabled=true forced=false
 rls post_paths enabled=true forced=false
+rls production_record_departments enabled=true forced=false
 rls production_records enabled=true forced=false
 rls profiles enabled=true forced=false
 rls project_audio_references enabled=true forced=false

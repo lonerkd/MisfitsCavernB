@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { RiskFromScript } from './RiskFromScript';
@@ -17,7 +18,7 @@ const STATUSES: RiskEntry['status'][] = ['open', 'mitigated', 'closed'];
 
 export function RiskRegisterView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('risks');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('risks');
   const [draft, setDraft] = useState<Omit<RiskEntry, 'id'>>({
     risk: '',
     category: 'schedule',
@@ -58,8 +59,9 @@ export function RiskRegisterView() {
           ))}
         </div></>} />
 
-      <RiskFromScript items={items} save={save} />
+      {canWrite && <RiskFromScript items={items} save={save} />}
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '1 1 200px' }}>
@@ -95,6 +97,7 @@ export function RiskRegisterView() {
           <textarea className={s.textarea} value={draft.mitigation} onChange={(e) => setDraft({ ...draft, mitigation: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((r) => (
@@ -107,14 +110,17 @@ export function RiskRegisterView() {
               <select
                 className={s.input}
                 style={{ width: 100, fontSize: 12 }}
+                disabled={!canWrite}
                 value={r.status}
                 onChange={(e) => updateStatus(r.id, e.target.value as RiskEntry['status'])}
               >
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(r.id)} title="Delete">
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             {r.mitigation && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}><b>Mitigation:</b> {r.mitigation}</p>}
           </li>

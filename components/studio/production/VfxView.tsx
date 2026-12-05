@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Sparkles, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
@@ -16,7 +17,7 @@ const STATUSES: VfxEntry['status'][] = ['identified', 'shot', 'delivered', 'appr
 
 export function VfxView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('vfxShots');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('vfxShots');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<VfxEntry, 'id'>>({
     shot: '',
@@ -49,6 +50,7 @@ export function VfxView() {
           ))}
         </div></>} />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 100px' }}>
@@ -69,6 +71,7 @@ export function VfxView() {
           </button>
         </div>
       </div>
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((v) => (
@@ -81,14 +84,17 @@ export function VfxView() {
               <select
                 className={s.input}
                 style={{ width: 110, fontSize: 12 }}
+                disabled={!canWrite}
                 value={v.status}
                 onChange={(e) => updateStatus(v.id, e.target.value as VfxEntry['status'])}
               >
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(v.id)} title="Delete">
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
           </li>
         ))}

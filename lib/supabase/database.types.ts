@@ -3863,6 +3863,22 @@ export type Database = {
           },
         ];
       };
+      production_record_departments: {
+        Row: {
+          department: string;
+          kind: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          department: string;
+          kind: string;
+        };
+        Update: {
+          department?: string;
+          kind?: string;
+        };
+        Relationships: [];
+      };
       production_records: {
         Row: {
           character_id: string | null;
@@ -7002,6 +7018,7 @@ export type Database = {
           title: string;
         }[];
       };
+      my_record_kinds: { Args: { pid: string }; Returns: string[] };
       patch_project_settings: {
         Args: { p_patch: Json; p_project_id: string };
         Returns: Json;

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Camera, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
@@ -14,7 +15,7 @@ type CameraEntry = { id: string; scene_ids?: string[]; character_id?: string | n
 
 export function CameraReportView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('cameraReports');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('cameraReports');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<CameraEntry, 'id'>>({
     scene: '',
@@ -37,6 +38,7 @@ export function CameraReportView() {
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<Camera size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.camera} title="Camera report" purpose="Camera reports: mags, takes and notes for the lab." accent={project.accent_color} summary={<>{items.length} shots logged</>} />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
@@ -73,6 +75,7 @@ export function CameraReportView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -86,9 +89,11 @@ export function CameraReportView() {
               {c.filter && <span className={s.hint}>{c.filter}</span>}
               {c.camera && <span className={s.hint}>{c.camera}</span>}
               {c.media && <span className={s.chip}>{c.media}</span>}
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(c.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             {c.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{c.notes}</p>}
           </li>

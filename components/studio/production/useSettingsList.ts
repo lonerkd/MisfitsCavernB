@@ -3,14 +3,15 @@
 // One place for the production views that keep a list of records (Camera reports, Costumes, Permits, ...). Each record is its
 // own database row (`production_records`), so any crew member can save in their tool and two people never overwrite each other's
 // list; the list refreshes when anyone changes it. A failed save TELLS the person; deleting asks first. Views keep their
-// shape: `save(nextList)` writes only what changed.
+// shape: `save(nextList)` writes only what changed. `canWrite` says whether this person saves here (their department's tools,
+// the owner and leads everywhere): a view hides its Add, edit and delete controls when it is false and shows `ReadOnlyNote`.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { undoPlan } from '@/lib/studio/record-undo';
 import { enqueue, flushQueue, isNetworkFailure, readQueue } from '@/lib/studio/record-queue';
-import { deleteRecords, listRecords, subscribeToRecords, upsertRecords, type RecordItem, type RecordKind } from '@/lib/supabase/productionRecords';
+import { deleteRecords, listRecords, myRecordKinds, subscribeToRecords, upsertRecords, type RecordItem, type RecordKind } from '@/lib/supabase/productionRecords';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { useStudio } from '../StudioContext';
 import { useRecordFind } from '../toolFind';
@@ -23,12 +24,27 @@ export type SettingsListKey =
 
 export type SettingsListItem<K extends SettingsListKey> = NonNullable<ProjectSettings[K]> extends Array<infer T> ? T : never;
 
+/** Why someone reads a tool they cannot save in: crew save in their own department's tools (owner decision, 2026-12-05). */
+export const NOT_YOURS = 'You can read this tool. Saving here is for the owner, leads, the production office and this tool’s department; if you work in it, ask the owner to add your craft.';
+/** A viewer, or someone who saves in no tool of this project: a craft would not change it. */
+export const READ_ONLY = 'You can read this tool. Only the owner and crew who shape the project save here; ask the owner if you should.';
+/** Purchase orders and claims follow the budget, not the department. */
+export const MONEY_ONLY = 'You can read this tool. Purchase orders and claims are saved by people who hold the budget; ask the owner if you should.';
+const MONEY_KINDS = new Set(['purchaseOrders', 'claims']);
+
+/** The reason this person reads but does not save here, from what they may write on the project. */
+export function readOnlyReason(key: string, kinds: Set<string>): string {
+  if (kinds.size === 0) return READ_ONLY;
+  if (MONEY_KINDS.has(key)) return MONEY_ONLY;
+  return NOT_YOURS;
+}
+
 /** What to tell the person. The database's refusal is a plain object (not an Error): a permission refusal says so, never "check your connection". */
 export function saveFailureMessage(e: unknown): string {
   const err = (e ?? {}) as { message?: unknown; code?: unknown };
   const message = typeof err.message === 'string' ? err.message : '';
   if (err.code === '42501' || /row-level security|permission denied/i.test(message)) {
-    return 'You can read this tool, but only the owner and crew who shape the project can add to it or change it.';
+    return NOT_YOURS;
   }
   return message || 'Could not save. Check your connection and try again.';
 }
@@ -53,6 +69,18 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
   const [items, setItems] = useState<Item[]>([]);
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
+  // Whether this person may save in this tool. Unknown (still asking, or the question failed) counts as yes: the database
+  // still refuses, and the controls do not flicker away for those who can.
+  // Asked again when the tab comes back into focus (the owner may have named their craft meanwhile).
+  const [why, setWhy] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const ask = () => myRecordKinds(project.id).then((k) => { if (live) setWhy(k.has(key) ? null : readOnlyReason(key, k)); }, () => { if (live) setWhy(null); });
+    void ask();
+    window.addEventListener('focus', ask);
+    return () => { live = false; window.removeEventListener('focus', ask); };
+  }, [project.id, key]);
+  const canWrite = why === null;
 
   useEffect(() => {
     let live = true;
@@ -84,6 +112,7 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
   /** Saves the list: new and changed records are written, records missing from it are removed. True when saved. */
   /** `undoable: false` for a write that is itself an undo. */
   const save = useCallback(async (next: Item[], opts: { undoable?: boolean } = {}): Promise<boolean> => {
+    if (why) { toast(why, 'error'); return false; }
     if (busy.current) { toast('Still saving the last change. Try again in a moment.', 'info'); return false; }
     busy.current = true;
     setSaving(true);
@@ -120,7 +149,7 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
       busy.current = false;
       setSaving(false);
     }
-  }, [project.id, key, items, toast, reload]);
+  }, [project.id, key, items, toast, reload, why]);
 
   /** Asks first (this cannot be undone), then removes the record. */
   const remove = useCallback(async (id: string, what = 'this entry'): Promise<boolean> => {
@@ -131,5 +160,5 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
 
   // The records that match what the person typed in the tool's search box (all of them when it is empty); views draw this.
   const { shown } = useRecordFind(items as unknown as Array<Record<string, unknown>>, opts.find !== false);
-  return { items, shown: shown as unknown as Item[], save, remove, saving };
+  return { items, shown: shown as unknown as Item[], save, remove, saving, canWrite, readOnlyReason: why };
 }

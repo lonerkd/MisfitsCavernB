@@ -4,7 +4,7 @@ import type { Browser, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // The Production role tools in a real browser against a local stack: a crew member (not the owner) logs a location scout
-// (permits moved into Paperwork on 2026-12-05, so the scout log stands in for them here), they survive a reload, and the owner sees them; a viewer is refused and the form tells them so.
+// (permits moved into Paperwork on 2026-12-05, so the scout log stands in for them here), they survive a reload, and the owner sees them; a viewer reads with no form, and a crew member reads another department's tool with no form (2026-12-05).
 // Before 2026-11-08 every one of these saves failed for crew, because the lists lived in the owner-only project settings.
 // Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
@@ -76,14 +76,25 @@ test.describe('Crew records (local Supabase)', () => {
     expect(rows.data).toEqual([{ kind: 'scouts', created_by: crew.id }]);
   });
 
-  test('a viewer is told the save was refused, and nothing is stored', async ({ browser }) => {
+  test('a viewer reads the tool and is told why there is no form; nothing can be stored', async ({ browser }) => {
     const page = await signIn(browser, viewer);
     await openView(page, 'Location scouts');
-    await page.getByLabel('Location').fill('Rooftop');
-    await page.getByRole('button', { name: /^log/i }).click();
-    await expect(page.getByText(/only the owner and crew who shape the project/i)).toBeVisible();
-    await expect(page.getByLabel('Location')).toHaveValue('Rooftop');
-    const rows = await admin.from('production_records').select('item_id').eq('project_id', projectId).contains('data', { locationName: 'Rooftop' });
-    expect(rows.data).toEqual([]);
+    await expect(page.getByRole('note').filter({ hasText: /Only the owner and crew who shape the project/ })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Location', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^log/i })).toHaveCount(0);
+  });
+
+  // Owner decision 2026-12-05: crew save in their own department's tools. A camera operator logs scouts (Art and Camera
+  // own them, above) but reads Costumes (wardrobe's, open before the shoot) with no form.
+  test('a camera operator reads Costumes with no form, and keeps their own tool', async ({ browser }) => {
+    const page = await signIn(browser, crew);
+    await openView(page, 'Location scouts');
+    await expect(page.getByRole('button', { name: /^log/i })).toBeVisible();
+    await expect(page.getByRole('note').filter({ hasText: /this tool’s department/ })).toHaveCount(0);
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/scouts-writer.png` });
+    await openView(page, 'Costumes');
+    await expect(page.getByRole('note').filter({ hasText: /this tool’s department/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^log/i })).toHaveCount(0);
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/costumes-reader.png` });
   });
 });

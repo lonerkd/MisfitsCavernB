@@ -6,6 +6,7 @@ import { cx } from '../ui';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { daysWaiting, localIsoDate } from '@/lib/studio/comms-wait';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
@@ -18,7 +19,7 @@ const STATUSES: CommEntry['status'][] = ['pending', 'sent', 'replied'];
 
 export function CommsView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('comms');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('comms');
   const [draft, setDraft] = useState<Omit<CommEntry, 'id'>>({
     date: new Date().toISOString().slice(0, 10),
     to: '',
@@ -72,6 +73,7 @@ export function CommsView() {
           ))}
         </div></>} />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 120px' }}>
@@ -104,6 +106,7 @@ export function CommsView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -122,14 +125,17 @@ export function CommsView() {
                 <select
                   className={s.input}
                   style={{ width: 90, fontSize: 12 }}
+                  disabled={!canWrite}
                   value={c.status}
                   onChange={(e) => updateStatus(c.id, e.target.value as CommEntry['status'])}
                 >
                   {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
                 </select>
+                {canWrite && (
                 <button className={s.btn} onClick={() => remove(c.id)} title="Delete">
                   <Trash2 size={12} />
                 </button>
+                )}
               </div>
               {c.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{c.notes}</p>}
             </li>

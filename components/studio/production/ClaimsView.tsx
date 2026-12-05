@@ -5,6 +5,7 @@ import { ShieldAlert, Plus, Trash2 } from 'lucide-react';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { ClaimsFromWraps } from './ClaimsFromWraps';
@@ -21,7 +22,7 @@ export function ClaimsView() {
   const caps = useMyCapabilities(project.id);
   const seesMoney = caps.can('budget.read');
   const runsMoney = caps.can('budget.write');
-  const { items, shown, save, remove } = useSettingsList('claims');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('claims');
   const [draft, setDraft] = useState<Omit<Entry, 'id'>>(EMPTY);
 
   const add = async () => {
@@ -40,10 +41,10 @@ export function ClaimsView() {
       {seesMoney && !runsMoney && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.write" lead="You can read these. Adding and changing them is for the people who run the money." />
       )}
-      {runsMoney && (
+      {runsMoney && canWrite && (
       <ClaimsFromWraps items={items} save={save} />
       )}
-      {runsMoney && (
+      {runsMoney && (canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '1 1 200px' }}>
@@ -69,7 +70,7 @@ export function ClaimsView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      )}
+      ) : <ReadOnlyNote reason={readOnlyReason} />)}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (
@@ -79,10 +80,10 @@ export function ClaimsView() {
               {m.date && <span className={s.hint}>{m.date}</span>}
               {m.policy && <span className={s.hint}>{m.policy}</span>}
               {m.amount && <span className={s.chip}>{m.amount}</span>}
-              <select className={s.input} style={{ width: 120, fontSize: 12 }} aria-label={`Status of ${m.incident}`} disabled={!runsMoney} value={m.status} onChange={(e) => void setStatus(m.id, e.target.value as Entry['status'])}>
+              <select className={s.input} style={{ width: 120, fontSize: 12 }} aria-label={`Status of ${m.incident}`} disabled={!runsMoney || !canWrite} value={m.status} onChange={(e) => void setStatus(m.id, e.target.value as Entry['status'])}>
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
-              {runsMoney && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
+              {runsMoney && canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
           </li>

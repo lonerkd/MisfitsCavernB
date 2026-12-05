@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { CalendarDays, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
@@ -14,7 +15,7 @@ type RehearsalEntry = { id: string; scene_ids?: string[]; character_id?: string 
 
 export function RehearsalView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('rehearsals');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('rehearsals');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<RehearsalEntry, 'id'>>({
     date: new Date().toISOString().slice(0, 10),
@@ -37,6 +38,7 @@ export function RehearsalView() {
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<CalendarDays size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.rehearsal} title="Rehearsals" purpose="Rehearsals: dates, who is called and the notes." accent={project.accent_color} summary={<>{items.length} scheduled</>} />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 120px' }}>
@@ -65,6 +67,7 @@ export function RehearsalView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {sorted.map((r) => (
@@ -73,9 +76,11 @@ export function RehearsalView() {
               <span style={{ fontWeight: 600 }}>{r.date}</span>
               <span className={s.chip}>{r.time}</span>
               {r.location && <span className={s.hint}>{r.location}</span>}
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(r.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             {r.participants && <p className={s.hint} style={{ marginTop: 4 }}><b>Cast:</b> {r.participants}</p>}
             {sceneChip(r, t.sceneById) && <p className={s.hint} style={{ marginTop: 2 }}><b>Scenes:</b> {sceneChip(r, t.sceneById)}</p>}

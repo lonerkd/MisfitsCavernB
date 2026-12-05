@@ -7,6 +7,7 @@ import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import { studio, type BudgetItem, type Vendor } from '@/lib/studio';
 import { approvedPoTotal } from '@/lib/studio/po-totals';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
@@ -21,7 +22,7 @@ export function PoView() {
   const caps = useMyCapabilities(project.id);
   const seesMoney = caps.can('budget.read');
   const runsMoney = caps.can('budget.write');
-  const { items, shown, save, remove } = useSettingsList('purchaseOrders');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('purchaseOrders');
   const [draft, setDraft] = useState<Omit<PoEntry, 'id'>>({
     poNumber: '',
     vendor: '',
@@ -93,7 +94,7 @@ export function PoView() {
       {seesMoney && !runsMoney && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.write" lead="You can read these. Adding and changing them is for the people who run the money." />
       )}
-      {runsMoney && (
+      {runsMoney && (canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 100px' }}>
@@ -123,7 +124,7 @@ export function PoView() {
           </button>
         </div>
       </div>
-      )}
+      ) : <ReadOnlyNote reason={readOnlyReason} />)}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((p) => (
@@ -137,13 +138,13 @@ export function PoView() {
                 className={s.input}
                 style={{ width: 100, fontSize: 12 }}
                 value={p.status}
-                disabled={!runsMoney}
+                disabled={!runsMoney || !canWrite}
                 aria-label={`Status of ${p.poNumber || p.vendor}`}
                 onChange={(e) => updateStatus(p.id, e.target.value as PoEntry['status'])}
               >
                 {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
               </select>
-              {runsMoney && (
+              {runsMoney && canWrite && (
                 <button className={s.btn} onClick={() => remove(p.id)} title="Delete">
                   <Trash2 size={12} />
                 </button>

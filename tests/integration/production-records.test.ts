@@ -6,7 +6,11 @@ import { createCrewedProject, createScript } from './support/project';
 let cast: Cast;
 let projectId: string;
 
-beforeAll(async () => { cast = await createCast(); ({ projectId } = await createCrewedProject(cast, 'Records')); });
+// Jordan's craft is cleared here: a contributor with no craft named writes every kind (department scoping is its own file).
+beforeAll(async () => {
+  cast = await createCast(); ({ projectId } = await createCrewedProject(cast, 'Records'));
+  await cast.sam.client.from('project_crew').update({ craft: null }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
+});
 afterAll(async () => { await destroyCast(cast); });
 
 type Who = 'sam' | 'jordan' | 'riley';

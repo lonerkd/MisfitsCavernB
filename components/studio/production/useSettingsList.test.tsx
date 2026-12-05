@@ -8,6 +8,7 @@ const upsert = vi.fn();
 const del = vi.fn();
 let rows: Array<Record<string, unknown>> = [];
 let onChange: () => void = () => {};
+let kinds = new Set<string>(['permits']);
 
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', settings: null } }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
@@ -16,9 +17,10 @@ vi.mock('@/lib/supabase/productionRecords', () => ({
   listRecords: async () => rows,
   upsertRecords: (...a: unknown[]) => upsert(...a),
   deleteRecords: (...a: unknown[]) => del(...a),
+  myRecordKinds: async () => kinds,
   subscribeToRecords: (_p: string, _k: string, cb: () => void) => { onChange = cb; return () => {}; },
 }));
-import { saveFailureMessage, useSettingsList } from './useSettingsList';
+import { MONEY_ONLY, NOT_YOURS, READ_ONLY, readOnlyReason, saveFailureMessage, useSettingsList } from './useSettingsList';
 import { peekUndo, undoLast, clearUndo } from '@/lib/os/undo';
 
 const permit = (id: string) => ({ id, location: `L${id}`, permitType: 'film', issuedBy: 'city', expiry: '', status: 'pending' as const });
@@ -28,7 +30,7 @@ const load = async () => {
   return hook;
 };
 
-beforeEach(() => { rows = [permit('a'), permit('b')]; upsert.mockResolvedValue(undefined); del.mockResolvedValue(undefined); confirm.mockResolvedValue(true); });
+beforeEach(() => { kinds = new Set(['permits']); rows = [permit('a'), permit('b')]; upsert.mockResolvedValue(undefined); del.mockResolvedValue(undefined); confirm.mockResolvedValue(true); });
 afterEach(() => { cleanup(); clearUndo(); localStorage.clear(); vi.clearAllMocks(); });
 
 describe('useSettingsList', () => {
@@ -60,11 +62,11 @@ describe('useSettingsList', () => {
     let ok = true;
     await act(async () => { ok = await result.current.save([permit('z')]); });
     expect(ok).toBe(false);
-    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/only the owner and crew/), 'error');
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/this tool’s department/), 'error');
   });
 
   it('a permission refusal from the database says who may save, not "check your connection"', () => {
-    expect(saveFailureMessage({ code: '42501', message: 'new row violates row-level security policy for table "production_records"' })).toMatch(/only the owner and crew/);
+    expect(saveFailureMessage({ code: '42501', message: 'new row violates row-level security policy for table "production_records"' })).toMatch(/this tool’s department/);
     expect(saveFailureMessage(new Error('Network down'))).toBe('Network down');
     expect(saveFailureMessage('boom')).toMatch(/could not save/i);
   });
@@ -121,7 +123,7 @@ describe('useSettingsList', () => {
     const { result } = await load();
     await act(async () => { await result.current.save([permit('z')]); });
     expect(localStorage.getItem('mc_record_queue')).toBeNull();
-    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/only the owner and crew/), 'error');
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/this tool’s department/), 'error');
   });
 
   it('a failed save leaves nothing to undo', async () => {
@@ -152,5 +154,20 @@ describe('useSettingsList', () => {
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/still saving/i), 'info');
     await act(async () => { release(); await first; });
     expect(upsert).toHaveBeenCalledTimes(1);
+  });
+  it('in another department’s tool, canWrite is false and a save is refused before it is sent, with the reason', async () => {
+    kinds = new Set(['soundReports']);
+    const { result } = await load();
+    await waitFor(() => expect(result.current.canWrite).toBe(false));
+    let ok = true;
+    await act(async () => { ok = await result.current.save([...result.current.items, permit('c')]); });
+    expect(ok).toBe(false);
+    expect(upsert).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/department/), 'error');
+  });
+  it('the reason fits the reader: a viewer is not told to ask for a craft, a money tool names the budget', () => {
+    expect(readOnlyReason('cameraReports', new Set())).toBe(READ_ONLY);
+    expect(readOnlyReason('purchaseOrders', new Set(['soundReports']))).toBe(MONEY_ONLY);
+    expect(readOnlyReason('cameraReports', new Set(['soundReports']))).toBe(NOT_YOURS);
   });
 });

@@ -5,6 +5,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { AlertTriangle, Plus, Shield, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { SafetyFromScript } from './SafetyFromScript';
@@ -37,7 +38,7 @@ const STATUS_COLOR: Record<ItemStatus, string> = { identified: 'var(--danger)', 
 export function SafetyView() {
   const { project, scenes } = useStudio();
   const t = useRecordTargets();
-  const { items, shown, save } = useSettingsList('safety');
+  const { items, shown, save, canWrite, readOnlyReason } = useSettingsList('safety');
   const { toast } = useToast();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -79,18 +80,18 @@ export function SafetyView() {
         icon={<Shield size={26} />}
         title="No safety items yet"
         subtitle="Track hazards, mitigations and who owns them."
-        action={<button type="button" className={s.btnPrimary} onClick={() => setAdding(true)}><Plus size={12} /> Add a hazard</button>}
+        action={canWrite ? <button type="button" className={s.btnPrimary} onClick={() => setAdding(true)}><Plus size={12} /> Add a hazard</button> : undefined}
       />
     );
   }
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." accent={project.accent_color} summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={11} /> Add hazard</button>}</>} />
+      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." accent={project.accent_color} summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && canWrite && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={11} /> Add hazard</button>}</>} />
 
-      <SafetyFromScript items={items} save={save} />
+      {canWrite && <SafetyFromScript items={items} save={save} />}
 
-      {adding && (
+      {adding && canWrite && (
         <form className={s.panel} style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }} onSubmit={addItem}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
             <label className={s.stack} style={{ gap: 4, gridColumn: '1 / -1' }}>
@@ -123,6 +124,7 @@ export function SafetyView() {
           </div>
         </form>
       )}
+      {!canWrite && <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {shown.map((item) => {
@@ -155,8 +157,12 @@ export function SafetyView() {
                     <span style={{ fontSize: 13, fontWeight: 500, flex: 1 }}>{item.hazard}</span>
                     <span style={{ color: SEV_COLOR[item.severity], fontSize: 12, fontWeight: 600 }}>{SEV_LABEL[item.severity]}</span>
                     <span style={{ color: STATUS_COLOR[item.status], fontSize: 12, fontWeight: 600 }}>{STATUS_LABEL[item.status]}</span>
+                    {canWrite && (
                     <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => setEditing(item.id)}>Edit</button>
+                    )}
+                    {canWrite && (
                     <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void removeItem(item.id)} aria-label="Remove"><Trash2 size={11} /></button>
+                    )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4, fontSize: 12 }}>
                     {sceneChip(item, t.sceneById) && <span className={s.hint}>Scene: {sceneChip(item, t.sceneById)}</span>}

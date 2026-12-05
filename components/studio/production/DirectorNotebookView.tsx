@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Clapperboard, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
@@ -16,7 +17,7 @@ type NoteEntry = { id: string; scene_ids?: string[]; character_id?: string | nul
 
 export function DirectorNotebookView() {
   const { project } = useStudio();
-  const { items, shown, save, remove } = useSettingsList('directorNotes');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('directorNotes');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<NoteEntry, 'id' | 'createdAt'>>({
     scene: '',
@@ -50,6 +51,7 @@ export function DirectorNotebookView() {
           onChange={(e) => setFilter(e.target.value)}
         /></>} />
 
+      {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
@@ -74,6 +76,7 @@ export function DirectorNotebookView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={3} />
         </label>
       </div>
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -83,12 +86,14 @@ export function DirectorNotebookView() {
               {sceneChip(n, t.sceneById) && <span className={s.chip}>Sc {sceneChip(n, t.sceneById)}</span>}
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{n.title}</span>
               <span className={s.hint} style={{ fontSize: 11 }}>{new Date(n.createdAt).toLocaleDateString()}</span>
+              {canWrite && (
               <button className={s.btn} onClick={() => remove(n.id)} title="Delete">
                 <Trash2 size={12} />
               </button>
+              )}
             </div>
             {n.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{n.notes}</p>}
-            {n.change && (n.scene_ids?.length ?? 0) > 0 && (
+            {canWrite && n.change && (n.scene_ids?.length ?? 0) > 0 && (
               <ChangeImpactPanel
                 note={n}
                 onSent={async (count) => { await save(items.map((i) => (i.id === n.id ? { ...i, notified_at: new Date().toISOString(), notified_count: count } : i))); }}
