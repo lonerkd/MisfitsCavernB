@@ -7,7 +7,7 @@
 //
 // Pure: what counts as a place, what it's called, and when to offer it.
 
-import type { ProductionView } from '@/lib/os/progress';
+import { studioTabFor, type ProductionView, type StudioTab } from '@/lib/os/progress';
 
 export type Device = 'phone' | 'desktop';
 
@@ -26,7 +26,7 @@ const PATH = /^\/([A-Za-z0-9_?=&%.,:+~-][A-Za-z0-9/_?=&%.,:+~-]{0,299})?$/;
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
 
 const STUDIO_TABS: Record<string, string> = {
-  overview: 'Overview', library: 'Library', scenes: 'Scenes', production: 'Production',
+  overview: 'Overview', library: 'Library', story: 'Story & World', scenes: 'Scenes', production: 'Production',
   post: 'Post', promos: 'Promos', pitch: 'Pitch', share: 'Share',
 };
 // Typed by the one list of views (lib/os/progress): a view added there without a label here is a compile error.
@@ -58,9 +58,9 @@ export function placeFor(pathname: string, search: URLSearchParams, project: { i
     if (!project) return null;
     const tab = search.get('tab') ?? 'overview';
     if (!STUDIO_TABS[tab]) return null;
-    const view = tab === 'production' ? search.get('view') ?? 'story' : null;
+    const view = tab === 'production' ? search.get('view') ?? 'breakdown' : tab === 'story' ? search.get('view') ?? 'story' : null;
     if (view && !(view in PRODUCTION_VIEW_LABELS)) return null;
-    const path = `/studio?tab=${tab}${view ? `&view=${view}` : ''}`;
+    const path = `/studio?tab=${studioTabFor(tab as StudioTab, view as ProductionView | null)}${view ? `&view=${view}` : ''}`;
     return keep(path, withProject(project.title, view ? PRODUCTION_VIEW_LABELS[view as ProductionView] : `Studio › ${STUDIO_TABS[tab]}`), project.id);
   }
   const proj = pathname.match(/^\/projects\/([0-9a-f-]{36})(\/pitch)?$/);
