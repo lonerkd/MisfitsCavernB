@@ -3,7 +3,7 @@
 // escapes every string.
 import type { PrintBlock, PrintDoc } from '@/lib/print/kit';
 
-export interface AuditionSlotView { id: string; time: string; candidate: string; character: string; notes: string | null; status?: string | null }
+export interface AuditionSlotView { id: string; time: string; candidate: string; character: string; notes: string | null; sides?: string | null; status?: string | null }
 export interface AuditionDayView {
   date: string;            // YYYY-MM-DD
   generalCall: string;     // HH:MM[:SS]
@@ -46,8 +46,8 @@ export function auditionDayDoc(d: AuditionDayView, p: { project: string; accent?
     { type: 'facts', items: [['Date', dayLabel(d.date)], ['General call', hhmm(d.generalCall)], ['Slot', `${d.slotMinutes} min`], ['Where', d.address || 'to be confirmed']] },
     {
       type: 'table',
-      columns: [{ key: 'time', label: 'Time', width: '12%' }, { key: 'candidate', label: 'Candidate', width: '28%' }, { key: 'role', label: 'Role', width: '22%' }, { key: 'notes', label: 'Notes' }],
-      rows: ordered(d).map((s) => ({ time: hhmm(s.time), candidate: s.candidate, role: s.character, notes: s.notes })),
+      columns: [{ key: 'time', label: 'Time', width: '11%' }, { key: 'candidate', label: 'Candidate', width: '25%' }, { key: 'role', label: 'Role', width: '18%' }, { key: 'sides', label: 'Sides', width: '16%' }, { key: 'notes', label: 'Notes' }],
+      rows: ordered(d).map((s) => ({ time: hhmm(s.time), candidate: s.candidate, role: s.character, sides: s.sides ?? null, notes: s.notes })),
       empty: 'No one scheduled yet.',
     },
   ];
@@ -66,7 +66,7 @@ export function auditionDayDoc(d: AuditionDayView, p: { project: string; accent?
 /** The day as plain text, to paste into a message. */
 export function auditionDayText(d: AuditionDayView, project: string): string {
   const lines = [`${project}: audition day`, dayLabel(d.date), `General call ${hhmm(d.generalCall)}${d.address ? `, ${d.address}` : ''}`, ''];
-  for (const s of ordered(d)) lines.push(`${hhmm(s.time)}  ${s.candidate} (${s.character})${s.notes ? `: ${s.notes}` : ''}`);
+  for (const s of ordered(d)) lines.push(`${hhmm(s.time)}  ${s.candidate} (${s.character})${s.sides ? `, reads ${s.sides}` : ''}${s.notes ? `: ${s.notes}` : ''}`);
   if (d.slots.length === 0) lines.push('No one scheduled yet.');
   if (d.notes) lines.push('', d.notes);
   return lines.join('\n');

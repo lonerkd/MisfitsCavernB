@@ -7,7 +7,7 @@ const day: AuditionDayView = {
   date: '2026-12-05', generalCall: '09:00:00', slotMinutes: 20, address: '12 Pier Rd', notes: 'Bring sides\nParking at the back',
   slots: [
     { id: 'b', time: '09:20:00', candidate: 'Bo <i>Lin</i>', character: 'JUDE', notes: null },
-    { id: 'a', time: '09:00:00', candidate: 'Ana Reyes', character: 'MAYA', notes: 'Callback read' },
+    { id: 'a', time: '09:00:00', candidate: 'Ana Reyes', character: 'MAYA', notes: 'Callback read', sides: 'Sc. 12, 14A' },
   ],
 };
 
@@ -41,5 +41,16 @@ describe('the audition day sheet', () => {
     expect(t).toContain('General call 09:00, 12 Pier Rd');
     expect(t.indexOf('09:00  Ana Reyes (MAYA): Callback read')).toBeLessThan(t.indexOf('09:20  Bo'));
     expect(t.endsWith('Parking at the back')).toBe(true);
+  });
+});
+
+describe('per-slot sides', () => {
+  it('print in their own column and in the text, only where a slot has them', () => {
+    const html = printHtml(auditionDayDoc(day, { project: 'The Pier', generated: 'd' }));
+    expect(html).toContain('Sides');
+    expect(html).toContain('Sc. 12, 14A');
+    const text = auditionDayText(day, 'The Pier');
+    expect(text).toContain('Ana Reyes (MAYA), reads Sc. 12, 14A: Callback read');
+    expect(text).not.toMatch(/JUDE\), reads/);
   });
 });

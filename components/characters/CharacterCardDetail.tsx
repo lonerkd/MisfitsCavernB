@@ -10,7 +10,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { CARD_FIELDS, CARD_LABELS, draftFromCard, filledFields, listCharacterCards, saveCharacterCard, type CardDraft, type CharacterCard } from '@/lib/characters/cards';
 import type { CharacterWeight } from '@/lib/characters/weight';
 import {
-  BEAT_STARTERS, RELATIONSHIP_KINDS, addBeat, beatsFor, deleteBeat, deleteRelationship, listBeats, listRelationships, moveBeat, nextPosition, relationshipsOf, saveRelationship, updateBeat,
+  BEAT_STARTERS, RELATIONSHIP_KINDS, addBeat, beatsFor, deleteBeat, deleteRelationship, listBeats, listRelationships, moveBeat, nextPosition, relationshipsOf, saveRelationship, setBeatPositions,
   type ArcBeat, type NamedRelationship,
 } from '@/lib/characters/arcs';
 import type { ScriptCharacter, SavedCharacter } from '@/components/studio/production/useScriptCharacters';
@@ -83,7 +83,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
   });
 
   const move = (b: ArcBeat, dir: -1 | 1) => run('move the beat', async () => {
-    for (const [bid, pos] of moveBeat(beats, b.id, dir)) await updateBeat(bid, { position: pos });
+    await setBeatPositions(moveBeat(beats, b.id, dir));
   });
 
   const removeBeat = async (b: ArcBeat) => {
