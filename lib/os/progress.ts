@@ -159,9 +159,24 @@ export const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
   crew: 'Cast & crew',
 };
 
+/**
+ * The tools that feed post open in the Post tab, beside cut review and the finishing path, not in Production. They stay Production
+ * views by id (a role's suite, its workflow, presence and print all name them that way); only where they open changed (2026-12-04).
+ * An old link (`?tab=production&view=vfx`) still lands: the Studio reads it as the Post tab.
+ */
+export const POST_VIEWS = ['editorial', 'spotting', 'cues', 'vfx'] as const satisfies readonly ProductionView[];
+export type PostToolView = (typeof POST_VIEWS)[number];
+export function isPostView(v: string | null | undefined): v is PostToolView {
+  return !!v && (POST_VIEWS as readonly string[]).includes(v);
+}
+/** The Studio tab a tool opens in: Post for the post tools, else the tab asked for. */
+export function studioTabFor(tab: StudioTab, view: ProductionView | null | undefined): StudioTab {
+  return (tab === 'production' || tab === 'post') && isPostView(view) ? 'post' : tab;
+}
+
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
-  if (place.kind === 'studio') return `/studio?tab=${place.tab}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}`;
+  if (place.kind === 'studio') return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}`;
   return place.path;
 }
 
@@ -316,8 +331,26 @@ export const TOOLS: ToolDef[] = [
 export const STUDIO_TAB_TOOL: Partial<Record<StudioTab, ToolId>> = {
   scenes: 'scenes', post: 'post', promos: 'promos',
 };
+/**
+ * Every Production view opens with the phase its work belongs to (the plan "Production tools by workflow stage", 2026-12-04): the
+ * story tools with development, prep with pre-production, the shoot day and its logs with production. Two kinds stay open in
+ * every phase and are left out on purpose: the Office group's records (purchase orders, claims, risk, comms: a producer needs
+ * them from the first day to delivery; Money and Paperwork keep the phase they had) and the post tools in POST_VIEWS (VFX is planned in prep, dailies go to the editor
+ * during the shoot). A tool still opens early once its work has started (the tool's `early`), and the owner can open everything.
+ */
 export const PRODUCTION_VIEW_TOOL: Partial<Record<ProductionView, ToolId>> = {
-  breakdown: 'breakdown', readiness: 'breakdown', locations: 'breakdown', continuity: 'breakdown', money: 'budget', paperwork: 'crew', schedule: 'schedule', onset: 'onset', crew: 'crew',
+  story: 'story', world: 'story', director: 'story',
+  revisions: 'revisions',
+  breakdown: 'breakdown', readiness: 'breakdown', continuity: 'breakdown',
+  locations: 'breakdown', scout: 'breakdown', permit: 'breakdown',
+  props: 'breakdown', costume: 'breakdown', makeup: 'breakdown', extras: 'breakdown', gear: 'breakdown',
+  shots: 'scenes',
+  schedule: 'schedule', dood: 'schedule',
+  cast: 'crew', crew: 'crew', rehearsal: 'crew',
+  onset: 'onset', weather: 'onset', catering: 'onset', transport: 'onset', safety: 'onset',
+  scriptsup: 'onset', camera: 'onset', sound: 'onset', mediaoffload: 'onset', stills: 'onset', reports: 'onset', wrap: 'onset',
+  // The two office tools that already had a phase keep it: the Budget tool and its milestones are Money's, the paperwork follows the crew.
+  money: 'budget', paperwork: 'crew',
 };
 
 // ── The computed view ────────────────────────────────────────────

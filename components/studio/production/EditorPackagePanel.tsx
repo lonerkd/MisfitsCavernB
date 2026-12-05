@@ -58,7 +58,7 @@ export function EditorPackagePanel() {
       let sent = 0;
       let failed = 0;
       for (const r of to) {
-        const err = await notify(r.user_id, { type: 'crew', title: m.title, body: m.body, link: `/studio?project=${project.id}&tab=production&view=editorial` }, userId);
+        const err = await notify(r.user_id, { type: 'crew', title: m.title, body: m.body, link: `/studio?project=${project.id}&tab=post&view=editorial` }, userId);
         if (err) failed++; else sent++;
       }
       toast(failed ? `Sent to ${sent}; could not reach ${failed}. Try again for the rest.` : `Sent to ${sent} ${sent === 1 ? 'person' : 'people'}.`, failed ? 'error' : 'success');

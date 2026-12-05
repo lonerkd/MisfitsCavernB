@@ -119,9 +119,9 @@ describe('blockers', () => {
     expect(blockerText(parseBlocker('spots:2'))).toBe('2 spotting items not approved yet');
     expect(blockerText(parseBlocker('asset'), { step: 'sound-mix' })).toBe('Attach the mix');
     expect(blockerText(parseBlocker('vfx-none'))).toMatch(/owner can remove this step/);
-    expect(blockerPlace(parseBlocker('spots:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'spotting' });
-    expect(blockerPlace(parseBlocker('cues:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'cues' });
-    expect(blockerPlace(parseBlocker('vfx:2'))).toEqual({ kind: 'studio', tab: 'production', view: 'vfx' });
+    expect(blockerPlace(parseBlocker('spots:2'))).toEqual({ kind: 'studio', tab: 'post', view: 'spotting' });
+    expect(blockerPlace(parseBlocker('cues:2'))).toEqual({ kind: 'studio', tab: 'post', view: 'cues' });
+    expect(blockerPlace(parseBlocker('vfx:2'))).toEqual({ kind: 'studio', tab: 'post', view: 'vfx' });
     expect(blockerPlace(parseBlocker('cut-locked'))).toEqual({ kind: 'studio', tab: 'post', section: 'review' });
     expect(blockerPlace(parseBlocker('after:master'))).toEqual(PIPELINE);
     expect(blockerPlace(parseBlocker('asset'))).toBeNull();

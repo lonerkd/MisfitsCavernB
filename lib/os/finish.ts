@@ -59,11 +59,11 @@ export const FINISH_STEPS: Record<FinishKey, FinishStepDef> = {
   'picture-lock': stage('picture-lock', 'Lock the picture', 'Resolve the edit notes, then the owner locks the cut the film is finished on. Everything after it works to that cut.', 'edit', [],
     ['Editor', 'Director', 'Post supervisor'], POST),
   vfx: stage('vfx', 'Finish the VFX shots', 'Every VFX shot on the list approved. No VFX in this film? The project owner can remove this step.', 'vfx', ['picture-lock'],
-    ['VFX artist', 'Post supervisor'], { kind: 'studio', tab: 'production', view: 'vfx' }, { optional: true }),
+    ['VFX artist', 'Post supervisor'], { kind: 'studio', tab: 'post', view: 'vfx' }, { optional: true }),
   'sound-mix': stage('sound-mix', 'Sound edit and mix', 'Approve every item on the spotting list, resolve the sound notes, then attach the mix.', 'sound', ['picture-lock'],
-    ['Sound designer', 'Re-recording mixer', 'Post supervisor'], { kind: 'studio', tab: 'production', view: 'spotting' }, { asset: true, assetLabel: 'the mix' }),
+    ['Sound designer', 'Re-recording mixer', 'Post supervisor'], { kind: 'studio', tab: 'post', view: 'spotting' }, { asset: true, assetLabel: 'the mix' }),
   music: stage('music', 'Score and clear the music', 'Every cue on the cue sheet cleared or original, and the music notes resolved.', 'music', ['picture-lock'],
-    ['Composer', 'Music supervisor'], { kind: 'studio', tab: 'production', view: 'cues' }),
+    ['Composer', 'Music supervisor'], { kind: 'studio', tab: 'post', view: 'cues' }),
   'colour-grade': stage('colour-grade', 'Colour grade', 'Grade the locked cut, resolve the colour notes, then attach the graded export.', 'color', ['picture-lock', 'vfx'],
     ['Colorist', 'Director of photography', 'Post supervisor'], POST, { asset: true, assetLabel: 'the graded export' }),
   titles: stage('titles', 'Titles and credits', 'Titles and the credit roll on the locked cut; resolve the titles notes.', 'titles', ['picture-lock'],
@@ -227,9 +227,9 @@ export function blockerPlace(b: Blocker): Place | null {
   switch (b.kind) {
     case 'after': return PIPELINE;
     case 'cut-locked': case 'notes': return POST;
-    case 'spots': return { kind: 'studio', tab: 'production', view: 'spotting' };
-    case 'cues': return { kind: 'studio', tab: 'production', view: 'cues' };
-    case 'vfx': case 'vfx-none': return { kind: 'studio', tab: 'production', view: 'vfx' };
+    case 'spots': return { kind: 'studio', tab: 'post', view: 'spotting' };
+    case 'cues': return { kind: 'studio', tab: 'post', view: 'cues' };
+    case 'vfx': case 'vfx-none': return { kind: 'studio', tab: 'post', view: 'vfx' };
     default: return null;
   }
 }
