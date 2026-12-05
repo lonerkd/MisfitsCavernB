@@ -32,8 +32,11 @@ describe('stash triggers', () => {
     const up = await cast.jordan.client.from('script_stash').update({ trigger: 'maya' }).eq('id', itemId).select('trigger').single();
     expect(up.error).toBeNull();
     expect(up.data!.trigger).toBe('maya');
-    const clear = await cast.jordan.client.from('script_stash').update({ trigger: null }).eq('id', secondId).select('trigger').single();
+    const clear = await cast.jordan.client.from('script_stash').update({ trigger: null }).eq('id', itemId).select('trigger').single();
     expect(clear.error).toBeNull();
+    expect(clear.data!.trigger).toBeNull();
+    const back = await cast.jordan.client.from('script_stash').update({ trigger: 'maya' }).eq('id', itemId).select('trigger').single();
+    expect(back.data!.trigger).toBe('maya');
   });
 
   it('two snippets of one script cannot share a trigger, and a trigger is one short lowercase word', async () => {
@@ -54,7 +57,8 @@ describe('stash triggers', () => {
     const read = await cast.riley.client.from('script_stash').select('id').eq('script_id', scriptId);
     expect(read.data).toEqual([]);
     const up = await cast.riley.client.from('script_stash').update({ trigger: 'mine' }).eq('id', itemId).select('id');
-    expect(up.data ?? []).toEqual([]);
+    expect(up.error).toBeNull();
+    expect(up.data).toEqual([]);
     const still = await cast.sam.client.from('script_stash').select('trigger').eq('id', itemId).single();
     expect(still.data!.trigger).toBe('maya');
   });

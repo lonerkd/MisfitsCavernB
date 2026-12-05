@@ -49,6 +49,7 @@ export function StashTrigger({ item, onSaved, toast }: { item: StashItem; onSave
       <input
         autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} disabled={saving} maxLength={25}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); } }}
+        onBlur={() => { if (!saving && draft.trim().replace(/^;\s*/, '') === (item.trigger ?? '')) setEditing(false); }}
         aria-label="Trigger word for this snippet" placeholder="word"
         style={{ width: 90, fontSize: 11, fontFamily: 'var(--mono)', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.16)', borderRadius: 4, padding: '2px 6px', color: 'var(--fg-strong)' }}
       />

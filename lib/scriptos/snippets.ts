@@ -8,7 +8,7 @@ export const TRIGGER_RE = /^[a-z0-9][a-z0-9_-]{0,23}$/;
 
 /** What the writer typed, as a trigger: trimmed, lowercased, a leading `;` dropped; null when it cannot be one. */
 export function normalizeTrigger(raw: string): string | null {
-  const t = raw.trim().replace(/^;/, '').toLowerCase();
+  const t = raw.trim().replace(/^;\s*/, '').toLowerCase();
   return TRIGGER_RE.test(t) ? t : null;
 }
 

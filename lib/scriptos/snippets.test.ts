@@ -32,6 +32,7 @@ describe('snippet expansion', () => {
   it('normalises a typed trigger, and refuses one that is not a short word', () => {
     expect(normalizeTrigger(' ;Cold ')).toBe('cold');
     expect(normalizeTrigger('int-1')).toBe('int-1');
+    expect(normalizeTrigger('; cold')).toBe('cold');
     expect(normalizeTrigger('two words')).toBeNull();
     expect(normalizeTrigger('')).toBeNull();
     expect(normalizeTrigger('x'.repeat(25))).toBeNull();

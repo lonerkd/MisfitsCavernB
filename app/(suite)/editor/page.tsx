@@ -553,6 +553,8 @@ export default function EditorPage() {
         stopUndoCapturing();
         setContent(edit.next);
         placeCaret(editor, edit.caret);
+        // Close the step again once the expansion has reached the shared text, so typing that follows is its own undo.
+        setTimeout(stopUndoCapturing, 0);
         return;
       }
     }
