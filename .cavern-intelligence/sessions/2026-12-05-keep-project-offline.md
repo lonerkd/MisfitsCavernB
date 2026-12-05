@@ -38,3 +38,8 @@ hardest-first list (Peter, Dec 5). The project page has **Keep offline**:
   second before it was lost (seen while the lazy chunks were missing).
 - **Left** (backlog 4.13): the other Studio views offline, refreshing kept
   pages after a deploy, removing a kept copy, the chunk healer offline.
+
+**After review (Copilot, PR 966):**
+- Offline, `getScript` now returns a device copy only to its writer or to an account that read it with its own access (`mayOpenLocal`). `kept_by` became a list of accounts, filled both by keeping the project and by opening the script online. A `?script=` link on a shared device therefore no longer opens another account's copy. This tightens a gap that predates the feature.
+- The service worker keeps up to 1,000 pages per request and counts any beyond that as not kept, instead of silently dropping everything after 200.
+- **Left as is:** On set's offline snapshot is keyed by project, not by account. That predates this PR (On set saves it on every visit), so a per-account key belongs with On set's own reader and writer (backlog 4.13).

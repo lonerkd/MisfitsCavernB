@@ -139,7 +139,10 @@ async function keepPages(paths) {
   let failed = 0;
   let filesFailed = 0;
   const assets = new Set();
-  for (const p of paths.slice(0, 200)) {
+  // A bound on one request's work; anything past it is counted as not kept, never dropped silently.
+  const LIMIT = 1000;
+  failed += Math.max(0, paths.length - LIMIT);
+  for (const p of paths.slice(0, LIMIT)) {
     if (!KEEPABLE(p)) { failed++; continue; }
     try {
       const res = await fetch(p, { credentials: 'same-origin' });

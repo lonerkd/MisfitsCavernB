@@ -21,7 +21,7 @@ vi.mock('@/lib/supabase/client', () => ({
   },
 }));
 
-import { listScriptChoices, rememberedScriptId, setCurrentScriptId } from './storage';
+import { getScript, listScriptChoices, mayOpenLocal, rememberedScriptId, setCurrentScriptId } from './storage';
 
 beforeEach(() => { idb.clear(); calls.length = 0; state.rows = [{ id: 'a', title: 'Feature', updated_at: '2026-12-01', format: 'film', project_id: 'p1' }]; localStorage.clear(); });
 
@@ -43,15 +43,35 @@ describe('listScriptChoices with no signal', () => {
   const copy = (id: string, extra: object) => ({ id, title: id, content: '', createdAt: '', updatedAt: `2026-12-0${id.length}`, project_id: 'p1', ...extra });
   it('lists the project’s copies this person wrote or kept on this device, never another account’s', async () => {
     idb.set('script_mine', copy('mine', { user_id: 'user-1' }));
-    idb.set('script_kept', copy('kept', { user_id: 'someone', kept_by: 'user-1' }));
+    idb.set('script_kept', copy('kept', { user_id: 'someone', kept_by: ['someone-else', 'user-1'] }));
+    idb.set('script_old', copy('old', { user_id: 'someone', kept_by: 'user-1' })); // an older copy: one id
     idb.set('script_theirs', copy('theirs', { user_id: 'someone', kept_by: 'someone' }));
     idb.set('script_other', copy('other', { user_id: 'user-1', project_id: 'p2' }));
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     try {
       const list = await listScriptChoices('p1');
-      expect(list.map((c) => c.id).sort()).toEqual(['kept', 'mine']);
+      expect(list.map((c) => c.id).sort()).toEqual(['kept', 'mine', 'old']);
       expect(calls).toEqual([]); // the server is not asked
     } finally { online.mockRestore(); }
+  });
+});
+
+describe('getScript with no signal', () => {
+  it('opens only a copy this account may open, so a ?script= link cannot open another account’s', async () => {
+    idb.set('script_theirs', { id: 'theirs', title: 't', content: 'secret', createdAt: '', updatedAt: '', user_id: 'someone', kept_by: ['someone'] });
+    idb.set('script_kept', { id: 'kept', title: 'k', content: 'ok', createdAt: '', updatedAt: '', user_id: 'someone', kept_by: ['user-1'] });
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      expect(await getScript('theirs')).toBeNull();
+      expect((await getScript('kept'))?.content).toBe('ok');
+    } finally { online.mockRestore(); }
+  });
+
+  it('mayOpenLocal: the writer, or any keeper', () => {
+    expect(mayOpenLocal({ user_id: 'a' }, 'a')).toBe(true);
+    expect(mayOpenLocal({ user_id: 'a', kept_by: ['b', 'c'] }, 'c')).toBe(true);
+    expect(mayOpenLocal({ user_id: 'a', kept_by: 'c' }, 'c')).toBe(true);
+    expect(mayOpenLocal({ user_id: 'a', kept_by: ['b'] }, 'c')).toBe(false);
   });
 });
 
