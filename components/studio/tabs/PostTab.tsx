@@ -304,9 +304,14 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
     catch (e) { toast(e instanceof Error ? e.message : 'Could not update the note', 'error'); }
   };
   const remove = async (n: PostNote) => {
-    if (!await confirm('Delete this note? Ctrl/⌘ Z brings it back.')) return;
+    // A resolved note cannot be inserted again (the policy refuses it), so only an open one offers Undo.
+    const canUndo = !n.resolved_at;
+    if (!await confirm(canUndo ? 'Delete this note? Ctrl/⌘ Z brings it back.' : 'Delete this note? It is resolved, so this cannot be undone.')) return;
     postNotes.removeLocal(n.id);
-    try { await undoableDelete({ label: 'Deleted a note', sources: [{ table: 'post_notes', column: 'id', value: n.id }], remove: () => studio.deletePostNote(n.id), after: () => postNotes.upsertLocal(n) }); }
+    try {
+      if (canUndo) await undoableDelete({ label: 'Deleted a note', sources: [{ table: 'post_notes', column: 'id', value: n.id }], remove: () => studio.deletePostNote(n.id), after: () => postNotes.upsertLocal(n) });
+      else await studio.deletePostNote(n.id);
+    }
     catch (e) { postNotes.upsertLocal(n); toast(e instanceof Error ? e.message : 'Could not delete the note', 'error'); }
   };
 

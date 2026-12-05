@@ -5,7 +5,6 @@
 // on the project can save a version; people who shape the project send, make
 // links and confirm. A sent version never changes.
 
-import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Link2, Send, Trash2 } from 'lucide-react';
 import { audienceOf, REVIEW_AUDIENCES, REVIEW_LAYERS, type ReviewLayer } from '@/lib/review/audiences';
@@ -61,8 +60,8 @@ export function ReviewPanel() {
     if (ok) await run(() => sendVersion(v.id), 'Version sent', 'Could not send it');
   };
   const remove = async (v: VersionRow) => {
-    const ok = await confirm({ title: `Delete the draft of version ${v.number}?`, message: 'Only drafts can be deleted. Ctrl/⌘ Z brings it back.', confirmLabel: 'Delete' });
-    if (ok) await run(async () => { try { await undoableDelete({ label: `Deleted the draft of version ${v.number}`, sources: [{ table: 'item_versions', column: 'id', value: v.id }, { table: 'review_comments', column: 'version_id', value: v.id }], remove: async () => { const e = await deleteDraft(v.id); if (e) throw new Error(e); }, after: () => reloadAll() }); return null; } catch (e) { return e instanceof Error ? e.message : 'failed'; } }, 'Draft deleted', 'Could not delete it');
+    const ok = await confirm({ title: `Delete the draft of version ${v.number}?`, message: 'Only drafts can be deleted. This cannot be undone: a version is numbered and snapshotted by the database, so a deleted draft cannot be put back as it was.', confirmLabel: 'Delete' });
+    if (ok) await run(() => deleteDraft(v.id), 'Draft deleted', 'Could not delete it');
   };
   const makeLink = async () => {
     const ids = Array.from(picked);

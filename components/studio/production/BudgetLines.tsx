@@ -108,7 +108,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   const removeFringe = async (f: BudgetFringe) => {
     if (!await confirm(`Delete the fringe "${f.name}"? It comes off every line that carries it. Ctrl/⌘ Z brings it back.`)) return;
     try {
-      await undoableDelete({ label: `Deleted the fringe “${f.name}”`, sources: [{ table: 'budget_fringes', column: 'id', value: f.id }, { table: 'budget_item_fringes', column: 'fringe_id', value: f.id }],
+      await undoableDelete({ label: `Deleted the fringe “${f.name}”`, sources: [{ table: 'budget_fringes', column: 'id', value: f.id }, { table: 'budget_item_fringes', column: 'fringe_id', value: f.id, orderBy: 'budget_item_id' }],
         remove: () => deleteFringe(f.id), after: async () => { await loadFringes(); changed(); } });
       await loadFringes(); changed();
     }
@@ -149,7 +149,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
       await undoableDelete({ label: `Deleted the budget line “${line.category}”`,
         sources: [
           { table: 'budget_items', column: 'id', value: line.id },
-          { table: 'budget_item_fringes', column: 'budget_item_id', value: line.id },
+          { table: 'budget_item_fringes', column: 'budget_item_id', value: line.id, orderBy: 'fringe_id' },
           { table: 'expenses', column: 'budget_item_id', value: line.id, relink: true },
           { table: 'jobs', column: 'budget_item_id', value: line.id, relink: true },
         ],

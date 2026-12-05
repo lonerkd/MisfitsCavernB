@@ -11,66 +11,99 @@ import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
  * `relink` is for a foreign key the delete set to null rather than deleting: it records which rows pointed at the parent, and Undo
  * points them at it again once the parent is back (`column` is that foreign key; `value` is the parent id).
  */
-export interface RowSource { table: string; column: string; value?: string; fromTable?: string; fromColumn?: string; relink?: boolean }
+export interface RowSource { table: string; column: string; value?: string; fromTable?: string; fromColumn?: string; relink?: boolean; orderBy?: string }
 export interface RowsBackup {
   tables: Array<{ table: string; rows: Array<Record<string, unknown>> }>;
   relinks: Array<{ table: string; column: string; value: string; ids: string[] }>;
 }
 
 const CHUNK = 200;
+const PAGE = 1000; // the Data API's row limit: read in pages, or a big cascade would be backed up only in part
 
-/** Reads the rows. Null when any read fails: a partial backup would restore a half of what was deleted. */
+type Filterable = { eq: (c: string, v: string) => Filterable; in: (c: string, v: string[]) => Filterable; order: (c: string) => { range: (a: number, b: number) => PromiseLike<{ data: unknown; error: unknown }> } };
+async function readAll(table: string, apply: (q: Filterable) => Filterable, orderBy = 'id'): Promise<Array<Record<string, unknown>> | null> {
+  const out: Array<Record<string, unknown>> = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await apply(supabase.from(table as 'projects').select('*') as unknown as Filterable).order(orderBy).range(from, from + PAGE - 1);
+    if (error) return null;
+    const rows = (data ?? []) as Array<Record<string, unknown>>;
+    out.push(...rows);
+    if (rows.length < PAGE) return out;
+  }
+}
+
+/** Reads the rows. Null when any read fails, or when the first (primary) source holds nothing: a partial or empty backup would claim an Undo that cannot bring anything back. */
 export async function captureRows(sources: RowSource[]): Promise<RowsBackup | null> {
   const backup: RowsBackup = { tables: [], relinks: [] };
-  for (const s of sources) {
+  for (const [i, s] of sources.entries()) {
     if (s.relink) {
-      const { data, error } = await supabase.from(s.table as 'projects').select('id').eq(s.column as 'id', s.value as string);
-      if (error) return null;
-      backup.relinks.push({ table: s.table, column: s.column, value: s.value as string, ids: ((data ?? []) as Array<{ id: string }>).map((r) => r.id) });
+      const rows = await readAll(s.table, (q) => q.eq(s.column, s.value as string), s.orderBy);
+      if (!rows) return null;
+      backup.relinks.push({ table: s.table, column: s.column, value: s.value as string, ids: rows.map((r) => String(r.id)) });
       continue;
     }
+    let rows: Array<Record<string, unknown>> | null;
     if (s.fromTable) {
       const col = s.fromColumn ?? 'id';
       const ids = backup.tables.filter((t) => t.table === s.fromTable).flatMap((t) => t.rows.map((r) => String(r[col])));
-      if (!ids.length) { backup.tables.push({ table: s.table, rows: [] }); continue; }
-      const { data, error } = await supabase.from(s.table as 'projects').select('*').in(s.column as 'id', ids);
-      if (error) return null;
-      backup.tables.push({ table: s.table, rows: (data ?? []) as Array<Record<string, unknown>> });
-      continue;
+      rows = [];
+      for (let j = 0; j < ids.length && rows; j += CHUNK) {
+        const part = await readAll(s.table, (q) => q.in(s.column, ids.slice(j, j + CHUNK)), s.orderBy);
+        rows = part ? [...rows, ...part] : null;
+      }
+    } else {
+      rows = await readAll(s.table, (q) => q.eq(s.column, s.value as string), s.orderBy);
     }
-    const { data, error } = await supabase.from(s.table as 'projects').select('*').eq(s.column as 'id', s.value as string);
-    if (error) return null;
-    backup.tables.push({ table: s.table, rows: (data ?? []) as Array<Record<string, unknown>> });
+    if (!rows || (i === 0 && rows.length === 0)) return null;
+    backup.tables.push({ table: s.table, rows });
   }
   return backup;
 }
 
-/** Puts the rows back, in the order they were captured, then re-points what had been set to null. A row that is already there means it came back some other way: refuse, do not duplicate. */
+/**
+ * Puts the rows back, in the order they were captured, then re-points what had been set to null. A row that is already there means
+ * it came back some other way: refuse, do not duplicate. If any step fails, what this call inserted is taken out again (the first
+ * table's rows, whose children cascade), so a failed Undo leaves things as they were instead of half back.
+ */
 export async function restoreRows(backup: RowsBackup): Promise<void> {
-  for (const t of backup.tables) {
-    for (let i = 0; i < t.rows.length; i += CHUNK) {
-      const { error } = await supabase.from(t.table as 'projects').insert(t.rows.slice(i, i + CHUNK) as never);
-      if (error) {
-        if (error.code === '23505') throw new UndoRefused('That is already back, or was added again since.');
-        throw new Error(error.message || 'Could not bring it back');
+  const head = backup.tables[0];
+  const inHead: string[] = [];
+  const rollBack = async () => {
+    if (head && inHead.length) await supabase.from(head.table as 'projects').delete().in('id', inHead);
+  };
+  try {
+    for (const [ti, t] of backup.tables.entries()) {
+      for (let i = 0; i < t.rows.length; i += CHUNK) {
+        const part = t.rows.slice(i, i + CHUNK);
+        const { error } = await supabase.from(t.table as 'projects').insert(part as never);
+        if (error) {
+          if (error.code === '23505') throw new UndoRefused('That is already back, or was added again since.');
+          if (error.code === '42501') throw new UndoRefused('You cannot put that back: it was made by someone else or is no longer allowed.');
+          throw new Error(error.message || 'Could not bring it back');
+        }
+        if (ti === 0) inHead.push(...part.map((r) => String(r.id)));
       }
     }
-  }
-  for (const r of backup.relinks) {
-    if (!r.ids.length) continue;
-    const { error } = await supabase.from(r.table as 'projects').update({ [r.column]: r.value } as never).in('id', r.ids);
-    if (error) throw new Error('It is back, but something that pointed at it could not be linked again.');
+    for (const r of backup.relinks) {
+      if (!r.ids.length) continue;
+      const { data, error } = await supabase.from(r.table as 'projects').update({ [r.column]: r.value } as never).in('id', r.ids).select('id');
+      if (error || (data ?? []).length < r.ids.length) throw new UndoRefused('Something that pointed at it could not be linked again, so nothing was put back.');
+    }
+  } catch (e) {
+    await rollBack();
+    throw e;
   }
 }
 
 /**
- * A delete the person can take back: captures the rows, runs `remove`, and registers the inverse. `after` refreshes the view once
- * the rows are back. The undo origin is taken before the first await, so a slow write cannot land in the wrong place.
+ * A delete the person can take back. Reads what the delete will take with it, runs it, and only if it really ran offers Undo.
+ * `remove` may resolve to 'queued' (a write held for when the connection returns): no Undo is offered then, the delete has not
+ * happened yet and an inverse now would be refused as a duplicate.
  */
 export async function undoableDelete(o: { label: string; sources: RowSource[]; remove: () => Promise<unknown>; after?: () => unknown }): Promise<void> {
   const origin = undoOrigin();
   const backup = await captureRows(o.sources);
-  await o.remove();
-  if (!backup) return;
+  const result = await o.remove();
+  if (!backup || result === 'queued') return;
   pushUndo(o.label, async () => { await restoreRows(backup); await o.after?.(); }, origin);
 }
