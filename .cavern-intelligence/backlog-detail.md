@@ -373,8 +373,8 @@ the places the editor jumped from (see `stepScene` / `resolveGoTo` /
 compare** (wishlist 4.12) is in too — see 4.12.
 **Built 2026-11-30:** command history and repeat: the search (Ctrl/⌘ K) opened with nothing typed leads with the last five
 commands run on this device, so Enter repeats the last one (look in a browser).
-**To add**: multi-cursor and block selection; macros; snippet expansion
-(stash → a typed trigger, needs a `script_stash.trigger` column);
+**Built 2026-12-05:** snippet expansion: a stash item gets a trigger word in the Script panel, and `;word` then Tab in the script puts the snippet there, one undo step (`lib/scriptos/snippets.ts`, `components/editor/StashTrigger.tsx`, `20261205000200`, spec `e2e/editor-snippets.spec.ts`). **Left (S):** the phone's tool-strip Tab button does not expand (it only cycles the element); a list of triggers in the autocomplete when `;` is typed. **Seen while there (S):** in the Script panel's Revisions header the "Compare" button sits on top of the word "Revisions" at 1400 px (look at it: `EditorSidePanels.tsx` SectionHeader `right`).
+**To add**: multi-cursor and block selection; macros;
 context-aware commands; percentages of a script (page / scene / character
 filters in compare).
 

@@ -111,6 +111,12 @@ Compared 2026-10-11 with the old "Deep Brain 3.0" parser and import modal. The c
   text only, so the branch then counts those changes as merged. A merge is
   refused when the words on screen changed while the dialog was open (a
   co-writer's edit). The open script's line breaks (`\r\n`) are kept.
+- **Snippet expansion** (`lib/scriptos/snippets.ts`, pure): a stash item
+  (`script_stash`) may carry a `trigger` word, set in the Script panel
+  (`components/editor/StashTrigger.tsx`). In the script, `;word` right before
+  the caret (at a line start or after white space) and Tab replaces the
+  `;word` with the snippet, as one undo step; any other Tab still moves to the
+  next element. Triggers are one short lowercase word, unique per script.
 - **Comparing versions** (`lib/scriptos/compare.ts`, pure; the view is
   `components/editor/CompareVersions.tsx`; the report is
   `lib/studio/compare-print.ts` through the print kit). `compareScripts(a, b)`
