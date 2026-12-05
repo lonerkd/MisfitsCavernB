@@ -143,7 +143,7 @@ and the money policies already in place); persona tests for each.
 main 2026-10-28 — **Compare versions**: any locked revision against another or
 against the draft, scene by scene (added / cut / changed with line counts, each
 scene opening to its lines) or **side by side** line for line with the changed
-words marked and **next / previous change** (`lib/scriptos/version-diff.ts`,
+words marked and **next / previous change** (`lib/scriptos/versiondiff.ts`, `compare.ts`,
 `components/editor/CompareVersions.tsx`; scenes are paired by heading through an
 LCS, so a moved scene stays the same scene). **Left of slice 1:** filters
 (dialogue / action / scenes), an imported script as a side, and a renamed

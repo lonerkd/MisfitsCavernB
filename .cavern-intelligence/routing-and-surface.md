@@ -41,12 +41,15 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | Route | Tier | Module | Key files |
 |---|---|---|---|
 | `/` | public | Landing — **the front page**, for everyone, signed in or out; never redirects (shared links and previews stay the same). Signed in, its button reads "Open Community". Reached from the shell by **Front page** (taskbar beside Profile / Settings, the phone's More sheet, the command palette) | `app/(suite)/page.tsx`, `components/PhotoScatter`, `ParticleBackground` |
-| `/auth` | public | Auth | `app/(suite)/auth/page.tsx`, `lib/supabase/auth.ts`, `lib/account/password-strength.ts` |
+| `/auth` | public | Auth | `app/(suite)/auth/page.tsx`, `lib/account/password-strength.ts` |
+| `/auth/reset` | public | Auth | `app/(suite)/auth/reset` — the password-reset landing (the link in the reset email) |
 | `/auth/callback` | public | Auth | OAuth code exchange |
 | `/auth/spotify-callback` | protected* | Soundtrack | `lib/spotify/*`, `SpotifyContext` |
+| `/community` | protected | (redirect) | old home address: a real redirect to `/` in `proxy.ts`, query kept |
 | `/today` | protected | Today | `app/(suite)/today`, `lib/today/core.ts` — the working home on a phone (first tab), fine on a desk (dock): the coming days on set with your call and the way there (maps), your tasks by urgency (tick off here), Lounge unread by channel/person (deep links), updates, your projects with Script/Studio/Schedule jumps. Crew see issued days; the owner sees drafts too. |
 | `/projects` | protected | Projects hub | `lib/supabase/projects.ts` |
 | `/projects/[id]` | protected | Project hub | project dashboard; links to editor/studio/pitch |
+| `/projects/[id]/world` | protected | World building | `app/(suite)/projects/[id]/world` — places, appearances, the world bible |
 | `/projects/[id]/pitch` | protected | Pitch board | portfolio publish flow |
 | `/editor` | protected | **ScriptOS** | `lib/scriptos/*`, `components/editor/*` — see `scriptos-engine.md` |
 | `/studio` | protected | The Studio | `lib/supabase/studio.ts`, `breakdown.ts`, `casting.ts`, `components/canvas/*` — see `studio-and-preproduction.md` |
@@ -65,6 +68,10 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | `/settings` | protected | Settings | `profiles.notification_prefs`, leaked-password toggle, data export, **Delete account** (`components/settings/DeleteAccount.tsx`, `lib/account/deletion.ts`: hand shared projects over, then delete) |
 | `/showcase` | public | Showcase | public filmmaker directory |
 | `/privacy`, `/terms` | public | Legal | `app/(public)/privacy`, `app/(public)/terms`, `components/legal/LegalPage`, `lib/legal/legal.ts` (operator, province, contact, effective date) — linked from the landing footer, sign-up and Settings; no dock or tab bar |
+| `/u/[handle]` | **public** | A person's portfolio page | `app/(public)/u/[handle]`; private by default, RLS-gated |
+| `/portfolios` | **public** | Portfolio directory | `app/(public)/portfolios`; `list_public_portfolios`, craft filter, sitemap |
+| `/b/[token]` | **public** | Shared mood board | `app/(public)/b/[token]`; `get_shared_board(token)`, read-only, never cached |
+| `/sign/[token]` | **public** | Signing link | `app/(public)/sign/[token]`; a person reads a document, types their name and signs, no account; `get_signing`, a withdrawn or unknown link looks the same |
 | `/p/[token]` | **public** | Portfolio share | logged-out; RLS-gated on `is_public`/token |
 | `/s/[token]` | **public** | Script share | logged-out; RLS-gated on `shared = true` (not on the token — BACKLOG 3.3; no control in the app sets `shared` yet) |
 | `/review/[token]` | **public** | Client review | server-rendered, never indexed; `get_review` (exact token, live link); the client comments and approves / asks for changes through `add_review_comment` / `decide_review` — no account, only a typed name (`app/(public)/review/`, `lib/review/versions.ts`) |
@@ -72,6 +79,11 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | `/admin` | admin | Admin | dashboard |
 | `/admin/users` | admin | Admin | user management |
 | `/admin/analytics` | admin | Admin | `lib/supabase/stats.ts` |
+| `/admin/reports` | admin | Moderation | open / resolved / dismissed reports |
+| `/admin/brief-questions` | admin | Brief | the brief's questions and options |
+| `/admin/channel-presets` | admin | Lounge | channel presets |
+| `/admin/crafts` | admin | Crafts | the craft catalogue |
+| `/admin/formats` | admin | Formats | project formats |
 | `/admin/audit-logs` | admin | Admin | `lib/supabase/audit.ts` |
 | `/admin/errors` | admin | Admin | errors people hit, grouped (`client_errors`, reported by `lib/errors/report.ts`) |
 
@@ -90,6 +102,10 @@ mid-OAuth from an authed session.
 | `/api/discord/test` | POST | **Bearer access token** (401 without) + rate limited | webhook connectivity test |
 | `/api/references/search` | GET | — (public; IP rate limited) | reference-image search for Studio boards (Openverse) |
 | `/api/links` | GET | — (public; rate limited) | what a pasted link is: a YouTube/Vimeo title (oEmbed) or a public Pinterest board's pins; fetches only fixed provider endpoints built from a checked address |
+| `/api/references/films` | GET | — (public; IP rate limited) | film search by title, director or cinematographer, from Wikidata |
+| `/api/push/dispatch` | POST | shared secret (`PUSH_DISPATCH_SECRET`) | sends queued Web Push notifications |
+| `/api/time` | GET | — (public) | the server's clock in ms, so a voice room orders seats the same for everyone |
+| `/api/calendar/[token]` | GET | the token is the secret | a person's calendar feed (`calendar_feed(token)`), empty for an unknown token |
 | `/m/[id]` | GET | — (public) | stable permalink to a published file: `get_published_media`, then a 302 to a short-lived signed URL (`no-store`) |
 
 `/api/discord/notify` uses `SUPABASE_SERVICE_ROLE_KEY` server-side to read
