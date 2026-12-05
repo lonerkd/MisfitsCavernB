@@ -2476,7 +2476,7 @@ index CREATE INDEX idx_script_characters_updated_by ON public.script_characters 
 index CREATE INDEX idx_script_metadata_updated_by ON public.script_metadata USING btree (updated_by)
 index CREATE INDEX idx_script_revisions_created_by ON public.script_revisions USING btree (created_by)
 index CREATE INDEX idx_script_revisions_script ON public.script_revisions USING btree (script_id, created_at)
-index CREATE INDEX idx_scripts_branch_of ON public.scripts USING btree (branch_of) WHERE (branch_of IS NOT NULL)
+index CREATE INDEX idx_scripts_branch_of ON public.scripts USING btree (branch_of)
 index CREATE INDEX idx_scripts_created_by ON public.scripts USING btree (created_by)
 index CREATE INDEX idx_scripts_last_edited_by ON public.scripts USING btree (last_edited_by)
 index CREATE INDEX idx_scripts_project ON public.scripts USING btree (project_id)

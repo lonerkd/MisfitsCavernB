@@ -153,7 +153,7 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
               </span>
               <button style={BIG} onClick={onClose}>Cancel</button>
               {!result.upToDate && (
-                <button onClick={apply} disabled={open > 0 || applying} style={{ ...BIG, background: 'var(--accent)', color: 'var(--accent-ink, var(--bg))', border: 'none', fontWeight: 600, opacity: open > 0 || applying ? 0.5 : 1 }}>
+                <button onClick={apply} disabled={open > 0 || applying} style={{ ...BIG, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 600, opacity: open > 0 || applying ? 0.5 : 1 }}>
                   {applying ? 'Merging…' : 'Merge'}
                 </button>
               )}

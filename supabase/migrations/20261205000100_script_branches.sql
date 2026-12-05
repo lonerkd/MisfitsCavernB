@@ -12,7 +12,7 @@ alter table public.scripts
   add column branch_of uuid references public.scripts(id) on delete set null,
   add column branch_base text;
 
-create index idx_scripts_branch_of on public.scripts using btree (branch_of) where branch_of is not null;
+create index idx_scripts_branch_of on public.scripts using btree (branch_of);
 
 -- Who may branch from what: the caller's own reach decides, through the helper that already answers "can this person work
 -- on this script" (a project script: anyone on the project; a personal one: its author). A script shared by link is
