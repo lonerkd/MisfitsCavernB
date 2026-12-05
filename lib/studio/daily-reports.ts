@@ -15,10 +15,12 @@ export interface DailyReportRow<S> {
 
 /** Every shoot day that has a call sheet or a wrap record, in day order. */
 export function dailyReports<S extends { shoot_day: number }>(sheets: readonly S[], wraps: readonly WrapNote[]): DailyReportRow<S>[] {
-  const days = new Set<number>([...sheets.map((x) => x.shoot_day), ...wraps.map((w) => w.dayNumber)]);
+  // Old records were typed into a form and kept as JSON: a day number or a text field can come back as a string or be missing.
+  const notes = wraps.map((w) => ({ ...w, dayNumber: Number(w.dayNumber), incidents: w.incidents ?? '', notes: w.notes ?? '' }));
+  const days = new Set<number>([...sheets.map((x) => Number(x.shoot_day)), ...notes.map((w) => w.dayNumber)]);
   return [...days].filter((d) => Number.isFinite(d)).sort((a, b) => a - b).map((day) => {
-    const mine = wraps.filter((w) => w.dayNumber === day).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
-    return { day, sheet: sheets.find((x) => x.shoot_day === day) ?? null, wrap: mine[0] ?? null, extra: mine.slice(1) };
+    const mine = notes.filter((w) => w.dayNumber === day).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    return { day, sheet: sheets.find((x) => Number(x.shoot_day) === day) ?? null, wrap: mine[0] ?? null, extra: mine.slice(1) };
   });
 }
 

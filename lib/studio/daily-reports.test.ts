@@ -16,6 +16,12 @@ describe('dailyReports', () => {
     expect(row.wrap?.id).toBe('new');
     expect(row.extra.map((x) => x.id)).toEqual(['old']);
   });
+  it('an old record whose day came back as text, with a field missing, still joins its call sheet', () => {
+    const old = { id: 'o', date: '2026-03-01', dayNumber: '2', shotsGot: 3, pages: '' } as unknown as Parameters<typeof dailyReports>[1][number];
+    const rows = dailyReports([{ shoot_day: 2 }], [old]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ day: 2, sheet: { shoot_day: 2 }, wrap: { id: 'o', dayNumber: 2, incidents: '', notes: '' } });
+  });
   it('a new wrap note carries the day and its date and leaves the typed figures empty', () => {
     expect(newWrapNote(4, '2026-03-14', { incidents: 'none', notes: 'ok' }, 'w-1')).toEqual({ id: 'w-1', date: '2026-03-14', dayNumber: 4, shotsGot: 0, pages: '', incidents: 'none', notes: 'ok' });
     expect(newWrapNote(4, null, { incidents: '', notes: '' }, 'w-2').date).toBe('');

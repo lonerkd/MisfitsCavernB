@@ -127,8 +127,8 @@ function WrapNotes({ day, wrap, onSave }: { day: number; wrap: WrapNote | null; 
       <div style={{ marginTop: 6 }}>
         {written && (
           <div className={s.hint} style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>
-            {wrap!.incidents.trim() && <div><b>Incidents:</b> {wrap!.incidents}</div>}
-            {wrap!.notes.trim() && <div>{wrap!.notes}</div>}
+            {wrap?.incidents?.trim() && <div><b>Incidents:</b> {wrap.incidents}</div>}
+            {wrap?.notes?.trim() && <div>{wrap.notes}</div>}
           </div>
         )}
         <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => setOpen(true)}>
