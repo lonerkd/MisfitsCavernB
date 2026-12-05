@@ -93,14 +93,22 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
     const merged = resolveMerge(state.result.chunks, choices, state.result.eol);
     const n = takenFromTheirs(state.result.chunks, choices);
     try {
-      onApply(merged);
+      // The other side, read again: a co-writer's edit to it while this was open would be missed by this merge and then
+      // recorded as common ground, so it would never be offered. Refuse, as for a change on this side.
+      const now = await readMergeSides(openId, other.id);
+      if (now.theirs !== state.theirs || now.base !== state.base || now.branchId !== state.branchId) {
+        toast(`“${other.title}” changed while the merge was open. Open Merge again to merge with what is there now.`, 'error');
+        onClose();
+        return;
+      }
+      // The common ground first: if recording it fails, nothing has changed on screen and the merge can be tried again.
       await markMerged(state.branchId, state.theirs);
+      onApply(merged);
       onMerged({ scriptId: openId, branchId: state.branchId, title: other.title, before: mineAtOpen.current, merged, baseBefore: state.base });
       toast(`Merged ${n} change${n === 1 ? '' : 's'} from “${other.title}”. Undo merge, under Branches, takes it back.`, 'success');
       onClose();
     } catch (e) {
-      // The text is already on screen; only remembering the common ground failed, so the next merge may offer these again.
-      toast(`The merge is on screen, but it could not be recorded: ${(e as Error).message}. The next merge may offer the same changes again.`, 'error');
+      toast(`Could not merge: ${(e as Error).message}. Nothing was changed; try again.`, 'error');
       setApplying(false);
     }
   };
@@ -259,14 +267,17 @@ export function ScriptBranches({ script, content, onApply, onOpen, toast }: Prop
   const undoable = lastMerge && script && lastMerge.scriptId === script.id && lastMerge.merged === content ? lastMerge : null;
   const undoMerge = async () => {
     if (!undoable) return;
+    try {
+      // The branch's base first: if it cannot be reset, the text stays merged and Undo stays offered, so both sides
+      // never disagree about what was merged.
+      await markMerged(undoable.branchId, undoable.baseBefore);
+    } catch (e) {
+      toast(`Could not undo the merge: ${(e as Error).message}. Nothing was changed; try again.`, 'error');
+      return;
+    }
     onApply(undoable.before);
     setLastMerge(null);
-    try {
-      await markMerged(undoable.branchId, undoable.baseBefore);
-      toast(`Merge of “${undoable.title}” taken back.`, 'success');
-    } catch (e) {
-      toast(`The text is back, but the branch could not be reset: ${(e as Error).message}. The next merge may skip those changes.`, 'error');
-    }
+    toast(`Merge of “${undoable.title}” taken back.`, 'success');
   };
   if (!script) return null;
 

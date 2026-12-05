@@ -84,7 +84,7 @@ describe('Script branches', () => {
     expect(screen.queryByRole('button', { name: 'Merge' })).toBeNull();
   });
 
-  it('says so when merging fails to be recorded, after the text is on screen', async () => {
+  it('changes nothing when the merge cannot be recorded', async () => {
     api.markMerged.mockRejectedValue(new Error('offline'));
     const onApply = vi.fn();
     const toast = vi.fn();
@@ -92,8 +92,23 @@ describe('Script branches', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Merge Rooftops (branch 1) into this script' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Both, mine first' }));
     fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('could not be recorded'), 'error'));
-    expect(onApply).toHaveBeenCalled();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('Nothing was changed'), 'error'));
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the other side changed while the dialog was open', async () => {
+    const onApply = vi.fn();
+    const toast = vi.fn();
+    render(<ScriptBranches script={SCRIPT} content={MINE} onApply={onApply} onOpen={() => {}} toast={toast} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Merge Rooftops (branch 1) into this script' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Take theirs' }));
+    const first = await api.readMergeSides.mock.results[0].value;
+    api.readMergeSides.mockResolvedValueOnce({ ...first, theirs: `${first.theirs}
+A co-writer's new line.` });
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('changed while the merge was open'), 'error'));
+    expect(onApply).not.toHaveBeenCalled();
+    expect(api.markMerged).not.toHaveBeenCalled();
   });
 
   it('Undo merge puts the text back and resets the branch, and is offered only while the merged words stand', async () => {
@@ -112,9 +127,14 @@ describe('Script branches', () => {
     rerender(<ScriptBranches script={SCRIPT} content={`${merged}\nmore`} onApply={onApply} onOpen={() => {}} toast={toast} />);
     expect(screen.queryByRole('button', { name: /Undo merge/ })).toBeNull();
     rerender(<ScriptBranches script={SCRIPT} content={merged} onApply={onApply} onOpen={() => {}} toast={toast} />);
+    // Undo that cannot reset the branch changes nothing, and stays offered.
+    api.markMerged.mockRejectedValueOnce(new Error('offline'));
     fireEvent.click(await screen.findByRole('button', { name: 'Undo merge of “Rooftops (branch 1)”' }));
-    expect(onApply).toHaveBeenLastCalledWith(MINE);
-    await waitFor(() => expect(api.markMerged).toHaveBeenLastCalledWith('b1', BASE));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('Could not undo the merge'), 'error'));
+    expect(onApply).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo merge of “Rooftops (branch 1)”' }));
+    await waitFor(() => expect(onApply).toHaveBeenLastCalledWith(MINE));
+    expect(api.markMerged).toHaveBeenLastCalledWith('b1', BASE);
   });
 
   it('refuses to merge when the script changed while the dialog was open', async () => {

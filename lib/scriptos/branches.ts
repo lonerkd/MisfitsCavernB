@@ -76,6 +76,8 @@ export async function readMergeSides(openId: string, otherId: string): Promise<{
 
 /** After a merge: what was read in is now common ground, so the next merge starts from it. */
 export async function markMerged(branchId: string, theirs: string): Promise<void> {
-  const { error } = await supabase.from('scripts').update({ branch_base: theirs }).eq('id', branchId);
+  // A row the update cannot reach (detached, deleted, or out of reach) returns no error, only no rows: that is a failure.
+  const { data, error } = await supabase.from('scripts').update({ branch_base: theirs }).eq('id', branchId).select('id');
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error('the branch is no longer linked to this script');
 }
