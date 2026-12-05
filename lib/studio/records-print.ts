@@ -12,7 +12,7 @@ export interface RecordPrintSpec {
   /** Fields to print, in order. `scene` and `character` are resolved from links when they can be. */
   columns: PrintColumn[];
   landscape?: boolean;
-  /** The view no longer shows these records (Permits became Paperwork's permits, 2026-12-05): kept for the old rows, never the view's print. */
+  /** The view no longer shows these records (Permits became Paperwork's permits; Wrap reports became the daily Production reports, 2026-12-05): kept for the old rows, never the view's print. */
   retired?: boolean;
 }
 
@@ -22,7 +22,7 @@ export const RECORD_PRINT: Record<RecordKind, RecordPrintSpec> = {
   safety: { view: 'safety', title: 'Safety', columns: [C('hazard', 'Hazard'), C('location', 'Location'), C('severity', 'Severity', '10%'), C('mitigation', 'Mitigation'), C('owner', 'Owner', '12%'), C('status', 'Status', '11%')], landscape: true },
   comms: { view: 'comms', title: 'Communications log', columns: [C('date', 'Date', '11%'), C('to', 'To', '16%'), C('channel', 'Channel', '10%'), C('subject', 'Subject'), C('notes', 'Notes'), C('status', 'Status', '10%')], landscape: true },
   gear: { view: 'gear', title: 'Gear list', columns: [C('item', 'Item'), C('category', 'Category', '20%'), C('owner', 'Owner', '20%'), C('status', 'Status', '14%')] },
-  wraps: { view: 'wrap', title: 'Wrap reports', columns: [C('date', 'Date', '12%'), C('dayNumber', 'Day', '7%'), C('shotsGot', 'Shots', '8%'), C('pages', 'Pages', '8%'), C('incidents', 'Incidents'), C('notes', 'Notes')], landscape: true },
+  wraps: { view: 'wrap', retired: true, title: 'Wrap reports', columns: [C('date', 'Date', '12%'), C('dayNumber', 'Day', '7%'), C('shotsGot', 'Shots', '8%'), C('pages', 'Pages', '8%'), C('incidents', 'Incidents'), C('notes', 'Notes')], landscape: true },
   rehearsals: { view: 'rehearsal', title: 'Rehearsal schedule', columns: [C('date', 'Date', '11%'), C('time', 'Time', '9%'), C('location', 'Location', '18%'), C('participants', 'Who'), C('scene', 'Scenes', '12%'), C('notes', 'Notes')], landscape: true },
   scouts: { view: 'scout', title: 'Location scouts', columns: [C('locationName', 'Location'), C('date', 'Date', '12%'), C('scout', 'Scout', '16%'), C('notes', 'Notes'), C('status', 'Status', '12%')] },
   directorNotes: { view: 'director', title: 'Director’s notebook', columns: [C('scene', 'Scene', '10%'), C('title', 'Title', '22%'), C('notes', 'Notes'), C('reference', 'Reference', '18%')] },

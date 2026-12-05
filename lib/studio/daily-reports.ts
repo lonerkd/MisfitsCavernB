@@ -1,0 +1,28 @@
+// One daily report per shoot day (owner, 2026-12-05: Wrap reports fold into the production reports). The day's figures come from
+// the call sheet, the scenes and the set log; what people write at wrap (incidents, notes) is the `wraps` record for that day number.
+// Pure: the view hands over the rows.
+
+export interface WrapNote { id: string; date: string; dayNumber: number; shotsGot: number; pages: string; incidents: string; notes: string }
+
+export interface DailyReportRow<S> {
+  day: number;
+  sheet: S | null;
+  /** The wrap record written for this day, if any (the newest when a day has more than one). */
+  wrap: WrapNote | null;
+  /** Further wrap records for the same day, kept and shown so nothing written is hidden. */
+  extra: WrapNote[];
+}
+
+/** Every shoot day that has a call sheet or a wrap record, in day order. */
+export function dailyReports<S extends { shoot_day: number }>(sheets: readonly S[], wraps: readonly WrapNote[]): DailyReportRow<S>[] {
+  const days = new Set<number>([...sheets.map((x) => x.shoot_day), ...wraps.map((w) => w.dayNumber)]);
+  return [...days].filter((d) => Number.isFinite(d)).sort((a, b) => a - b).map((day) => {
+    const mine = wraps.filter((w) => w.dayNumber === day).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    return { day, sheet: sheets.find((x) => x.shoot_day === day) ?? null, wrap: mine[0] ?? null, extra: mine.slice(1) };
+  });
+}
+
+/** A wrap record for a day that had none: the day's date when it has one, the typed figures left empty (the report counts them). */
+export function newWrapNote(day: number, date: string | null, fields: { incidents: string; notes: string }, id: string): WrapNote {
+  return { id, date: date ?? '', dayNumber: day, shotsGot: 0, pages: '', incidents: fields.incidents, notes: fields.notes };
+}
