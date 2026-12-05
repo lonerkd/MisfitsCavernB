@@ -14,3 +14,5 @@
 **Verified:** typecheck, lint, the full unit suite (4,531 passed) and the build pass. `e2e/editor-multicursor.spec.ts` passed against the local stack. In a screenshot (desktop), the two selections sit exactly on both copies of "Maya".
 
 **Not built:** Tab and autocomplete use the box's own caret only. Edits made with several carets do not count towards the writing streak. There is no way in on a phone (no Ctrl or Alt).
+
+**Fix (2026-12-05, in the editor batch):** Ctrl/⌘ D pressed twice within one frame picked the word twice and never reached the next copy: the first press set the box's selection only in the next animation frame, so the second read the old caret (the spec failed about one run in four). The selection is now set at once when the words are unchanged (`useMultiCursor.ts` `show`); `useMultiCursor.test.tsx` reproduces it (failed before, passes after), and the spec passed 5 of 5.
