@@ -44,3 +44,5 @@ tests (`StatsSection.test.tsx`, 4 tests; `ClosingCta.test.tsx`, 1 test)
 pin the skeleton/loaded/empty states, the Creators tile rule and the
 closing links. The landing page's live proof is the page itself in
 production after merge, and the nightly e2e.
+
+**Since (2026-12-05 alignment pass):** `components/landing/ClosingCta.tsx` and its test were deleted in #785; the closing section is gone.

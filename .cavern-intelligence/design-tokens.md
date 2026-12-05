@@ -210,7 +210,7 @@ lines and status colours from the background's luminance).
   `readable()` for text — it returns a `light-dark()` pair, darkened for the
   light themes and lightened for the dark ones. Keep the raw hex for tints
   (`${hex}22`).
-- `lib/themes.test.ts` checks every preset's block: tokens present, text ≥ 7:1
+- `lib/themes/themes.test.ts` checks every preset's block: tokens present, text ≥ 7:1
   on the background, accent ≥ 3:1, `--on-accent` ≥ 4.5:1 on the accent.
   `e2e/themes.spec.ts` checks it applies, persists, follows the account, and
   passes axe colour-contrast in the default theme (`accessibility.spec.ts` checks every page in Misfit: the e2e runner is pinned to a dark device, since a headless browser reports a light one and the suite would otherwise follow it into Paper).

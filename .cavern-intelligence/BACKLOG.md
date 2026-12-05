@@ -211,8 +211,8 @@ Nothing built. Translate a script into 50+ languages (a translation service), si
 ### 3.28 The Lounge overhaul and the platform hub — L (owner, 2026-10-25)
 A full redesign of the Lounge plus a platform-wide hub: *What's new*, *Learn*, *Status* (incidents), *Case studies*, *Help* (support cases). _(full text: `backlog-detail.md`, 3.28)_
 
-### 3.57 Owner alerts: fewer rows read per load — S (code review, 2026-11-29)
-The unacknowledged-call-sheet and over-budget alerts (`lib/supabase/today.ts`) page every issued call sheet, shoot day, budget line and expense of each owned project to the browser, on every load of Your day and each time the tab becomes visible. _(full text: `backlog-detail.md`, 3.57)_
+### 3.62 Owner alerts: fewer rows read per load — S (code review, 2026-11-29)
+The unacknowledged-call-sheet and over-budget alerts (`lib/supabase/today.ts`) page every issued call sheet, shoot day, budget line and expense of each owned project to the browser, on every load of Your day and each time the tab becomes visible. _(full text: `backlog-detail.md`, 3.62)_
 
 ### 3.59 The Lounge's phone list is one long scroll — S/M (owner shots, 2026-12-03; design call, not a defect fix)
 On a phone the Lounge's list pane stacks everything in one scroll: the channel rail (Productions, Community, People), then the whole crew column underneath. _(full text: `backlog-detail.md`, 3.59)_
