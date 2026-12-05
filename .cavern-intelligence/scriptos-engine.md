@@ -145,6 +145,14 @@ text laid out with the box's computed font, padding and width, text transparent,
 borders, following the box's scroll. Edits made this way go through `setContent` (Yjs picks them up like a Replace),
 not `handleEditorChange`, so they do not count towards the writing streak or open autocomplete. Keys: Ctrl/⌘ D,
 Ctrl/⌘ Alt ↑ ↓, Alt + click, Alt + Shift + click (a block), Escape.
+## Scene numbers (`lib/scriptos/scene-numbers.ts`, 2026-12-05)
+
+One source for every place that prints a scene number (Preview, PDF, FDX, the Runtime panel): `sceneNumbers(lines)`
+returns 1, 2, 3 while no heading carries Fountain's `#n#`, and once any does (the script is locked) keeps those and
+gives an unnumbered heading the number before it plus a letter (12A, 12B; A1, B1 before the first). Lock and Unlock
+(`SceneNumberLock`) rewrite the headings from a fresh parse, as one undo step. Displays strip the marker
+(`withoutNumber`); the editor's `scenesList` holds copies of the headings without it, same ids, so `sceneAtCaret`
+matches by id. The PDF prints numbers only for a locked script.
 
 ## Writing loop
 

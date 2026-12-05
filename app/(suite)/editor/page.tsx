@@ -110,6 +110,8 @@ import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
+import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
+import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
 import {
   PRINT_COLORS, TEMPLATES, PLACEHOLDER, TRANSITIONS, ELEMENT_STATUS,
@@ -615,7 +617,8 @@ export default function EditorPage() {
     if (elementId !== undefined) setOpenElementId(elementId);
   }, [isMobile, setSheet, setRightPanel, setShowRightSidebar, setOpenElementId]);
 
-  const scenesList = useMemo(() => lines.filter(l => l.type === 'slug'), [lines]);
+  // The headings, shown without a locked number's #12# (the number is drawn where numbers go); same ids as `lines`.
+  const scenesList = useMemo(() => lines.filter(l => l.type === 'slug').map((l) => (ownNumber(l.text) === null ? l : { ...l, text: withoutNumber(l.text) })), [lines]);
 
   const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
 
@@ -1033,6 +1036,7 @@ export default function EditorPage() {
             />
           </>
         }
+        sceneNumberPanel={<SceneNumberLock content={content} lines={lines} toast={toast} apply={(text) => { stopUndoCapturing(); setContent(text); }} />}
         breakdownPanel={
           <BreakdownPanel
             bd={bd}

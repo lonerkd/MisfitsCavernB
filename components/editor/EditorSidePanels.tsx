@@ -89,6 +89,8 @@ export interface EditorRightPanelsProps {
   /** The sound desk (table read, music for the scene, saved tracks), built by the page. */
   soundPanel?: React.ReactNode;
   breakdownPanel?: React.ReactNode;
+  /** Lock or unlock the scene numbers (`SceneNumberLock`), under the Scene Numbers switch. */
+  sceneNumberPanel?: React.ReactNode;
   readingPanel?: React.ReactNode;
   /** The script's analytics (components/editor/ScriptAnalytics): the old centre Stats view. */
   analyticsPanel?: React.ReactNode;
@@ -141,7 +143,7 @@ export function EditorRightPanels({
   setNightModePreview, charStats, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel,
   setContent, toast, showSceneNumbers, setShowSceneNumbers, showWatermark,
   setShowWatermark, lintIssues, stash, textareaRef, currentScript,
-  referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, readingPanel, analyticsPanel, showBreakdown = true, currentStory = null, onRenameCharacter, onRenamePlace, loadPlaceNames,
+  referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, sceneNumberPanel, readingPanel, analyticsPanel, showBreakdown = true, currentStory = null, onRenameCharacter, onRenamePlace, loadPlaceNames,
 }: EditorRightPanelsProps) {
   const TYPE_COLORS = { character: CHARACTER_COLOR };
 
@@ -377,6 +379,7 @@ export function EditorRightPanels({
                               <span>Scene Numbers</span>
                               <input type="checkbox" checked={showSceneNumbers} onChange={e => setShowSceneNumbers(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
                             </label>
+                            {sceneNumberPanel}
                             <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>
                               <span>DRAFT Watermark</span>
                               <input type="checkbox" checked={showWatermark} onChange={e => setShowWatermark(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />

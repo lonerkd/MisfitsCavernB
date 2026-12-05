@@ -407,9 +407,14 @@ on export; formats by project type.
 and Highland import (skipped 2026-11-29: no sample file or specification in the
 repo; get real files first); ePub export (**RTF and a web page of a screenplay built 2026-11-30**; not yet opened in a word processor); intercut, montage, series of
 shots and flashback/dream formatting; subtitled lines in another language;
-A/B pages, locked pages with asterisks, manual scene numbers (the parser
-reads `12A` but `sync_script_scenes` stores the position in the integer
-`scenes.scene_number` — needs a text column); act breaks for
+**Built 2026-12-05 (no migration):** locked scene numbers (`lib/scriptos/scene-numbers.ts`, `SceneNumberLock` in the
+editor's Script › Validation): Lock writes each heading's number into it (`#12#`); a scene added after that numbers
+12A, 12B (A1 before the first) and no other number moves; Unlock (asked first) strips them. The Preview, the PDF (both
+margins, locked scripts only) and the FDX read the same numbers; the Runtime panel too. Spec
+`e2e/scene-numbers-lock.spec.ts`. **Left:** the Studio and the schedule still store the position in the integer
+`scenes.scene_number` (`sync_script_scenes`), so 12A shows there as its position until a text column (a migration, M);
+"OMITTED" for a scene cut from a locked script; the Script tab's Scene Breakdown table numbers by position; A/B pages and
+locked pages with asterisks (needs page locking in the PDF writer, L); act breaks for
 TV; custom element styles; headers/footers with dynamic content.
 
 ### 4.10 Breakdown and scheduling

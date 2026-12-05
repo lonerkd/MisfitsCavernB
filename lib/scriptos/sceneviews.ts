@@ -61,9 +61,11 @@ export function sceneCharacters(lines: ScriptLine[], headings: ScriptLine[]): st
 export function sceneAtCaret(lines: ScriptLine[], headings: ScriptLine[], caretLine: number): number {
   let last = -1;
   const upTo = Math.min(Math.max(caretLine, 0), lines.length - 1);
+  // By id: a heading in the list may be a copy (the editor's list shows headings without their locked number).
+  const byId = new Map(headings.map((h, k) => [h.id, k]));
   for (let i = 0; i <= upTo; i++) {
     if (lines[i].type !== 'slug') continue;
-    const at = headings.indexOf(lines[i]);
+    const at = byId.get(lines[i].id) ?? -1;
     if (at !== -1) last = at;
   }
   return last;
