@@ -54,6 +54,10 @@ export function useMultiCursor({ textareaRef, content, setContent }: Opts): Mult
     const last = all[all.length - 1];
     const ta = textareaRef.current;
     if (!ta || !last) return;
+    const dir0 = last.head < last.anchor ? 'backward' : 'forward';
+    // The words are already on screen (a selection, not an edit): select now, so a key pressed before the next frame
+    // (Ctrl+D twice in quick succession) reads this selection, not the one before it.
+    if (ta.value === text) ta.setSelectionRange(Math.min(last.anchor, last.head), Math.max(last.anchor, last.head), dir0);
     requestAnimationFrame(() => {
       const t = textareaRef.current;
       if (!t) return;

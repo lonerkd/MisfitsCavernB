@@ -110,7 +110,17 @@ Compared 2026-10-11 with the old "Deep Brain 3.0" parser and import modal. The c
   still stand) puts the text back and the base too; a bare Ctrl/⌘ Z restores the
   text only, so the branch then counts those changes as merged. A merge is
   refused when the words on screen changed while the dialog was open (a
-  co-writer's edit). The open script's line breaks (`\r\n`) are kept.
+  co-writer's edit). The open script's line breaks (`\r\n`) are kept. The
+  change cards are `components/editor/MergeChunks.tsx`, shared with Compare's
+  review mode.
+- **Review mode in Compare** (`components/editor/ReviewChanges.tsx`): with the
+  draft on one side of Compare and a revision or another script on the other,
+  *Review into draft…* lists every stretch where the other version differs
+  (`mergeScripts(draft, draft, other)`: the draft is its own ancestor, so every
+  difference is a change only the other side made and none can clash). Nothing
+  is ticked to start (an older revision differs wherever the draft moved on);
+  the ticked changes land as one edit, so Ctrl/⌘ Z takes them back. Refused
+  when the draft changed while the review was open. Writes nothing else.
 - **Comparing versions** (`lib/scriptos/compare.ts`, pure; the view is
   `components/editor/CompareVersions.tsx`; the report is
   `lib/studio/compare-print.ts` through the print kit). `compareScripts(a, b)`
@@ -145,6 +155,14 @@ text laid out with the box's computed font, padding and width, text transparent,
 borders, following the box's scroll. Edits made this way go through `setContent` (Yjs picks them up like a Replace),
 not `handleEditorChange`, so they do not count towards the writing streak or open autocomplete. Keys: Ctrl/⌘ D,
 Ctrl/⌘ Alt ↑ ↓, Alt + click, Alt + Shift + click (a block), Escape.
+## Scene numbers (`lib/scriptos/scene-numbers.ts`, 2026-12-05)
+
+One source for every place that prints a scene number (Preview, PDF, FDX, the Runtime panel): `sceneNumbers(lines)`
+returns 1, 2, 3 while no heading carries Fountain's `#n#`, and once any does (the script is locked) keeps those and
+gives an unnumbered heading the number before it plus a letter (12A, 12B; A1, B1 before the first). Lock and Unlock
+(`SceneNumberLock`) rewrite the headings from a fresh parse, as one undo step. Displays strip the marker
+(`withoutNumber`); the editor's `scenesList` holds copies of the headings without it, same ids, so `sceneAtCaret`
+matches by id. The PDF prints numbers only for a locked script.
 
 ## Writing loop
 

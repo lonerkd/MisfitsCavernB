@@ -53,7 +53,7 @@ export function breakdownSuggestions(offers: ProjectSuggestion[]): BrainSuggesti
     id: `breakdown:${o.name.toLowerCase()}`,
     kind: 'breakdown' as const,
     label: `Tag ${o.name} in ${o.sceneIds.length} ${o.sceneIds.length === 1 ? 'scene' : 'scenes'}`,
-    detail: o.reason === 'detected' ? 'New in the script' : undefined,
+    detail: o.reason === 'detected' || o.reason === 'noticed' ? 'New in the script' : undefined,
     weight: o.weight,
     place: BREAKDOWN_PLACE,
   }));

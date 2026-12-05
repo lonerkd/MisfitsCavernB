@@ -403,13 +403,17 @@ Story), and the character bible as a PDF/CSV through the print kit. Spec
 watermark), FDX, Fountain, text; dual dialogue; scene numbers; revision
 colours (blue … cherry, `REVISION_COLORS`) with locked drafts; MORE/CONT'D
 on export; formats by project type.
-**FDX round-trip tests built 2026-11-21** (`lib/scriptos/fdx-roundtrip.test.ts`: 8 cases survive text -> FDX -> text with every line's type and text; the 4 losses it pinned are fixed (2026-11-21) and are now guards; **Real FDX elements built 2026-11-21** (`scriptToFdx` in `lib/scriptos/fdx-export.ts` (called by `export.ts`; it writes scene numbers and lengths since #734), `parseFdx` in `lib/scriptos/import.ts`, session note `2026-11-21-fdx-real-elements.md`): dual dialogue is a `<DualDialogue>` around both speakers (the importer restores the caret after the second name; a caret on its own line comes back as `NAME ^`, same meaning), centered text is an Action paragraph with `Alignment="Center"`, the title page is a real `<TitlePage>` with one paragraph per key (read back into `Title:`, `Credit:`, `Author:`... and for a Final Draft file without our labels: title, credit, author, then contact), sections and synopses are `General` paragraphs that keep their marker. **Not yet real, and why:** notes (`[[ ]]`), forced elements (`!`, `@`, `~`, `> transition`), page breaks and boneyard stay Fountain text in an Action or Transition paragraph, because I could not confirm what Final Draft reads (`<ScriptNote>` is the candidate); **the whole mapping is unverified in Final Draft itself** (open an exported file in Final Draft: do the dual columns, the centered line and the title page show?). **To add**: Movie Magic Screenwriter, Celtx
-and Highland import (skipped 2026-11-29: no sample file or specification in the
-repo; get real files first); ePub export (**RTF and a web page of a screenplay built 2026-11-30**; not yet opened in a word processor); intercut, montage, series of
+**FDX round-trip tests built 2026-11-21** (`lib/scriptos/fdx-roundtrip.test.ts`: 8 cases survive text -> FDX -> text with every line's type and text; the 4 losses it pinned are fixed (2026-11-21) and are now guards; **Real FDX elements built 2026-11-21** (`scriptToFdx` in `lib/scriptos/fdx-export.ts` (called by `export.ts`; it writes scene numbers and lengths since #734), `parseFdx` in `lib/scriptos/import.ts`, session note `2026-11-21-fdx-real-elements.md`): dual dialogue is a `<DualDialogue>` around both speakers (the importer restores the caret after the second name; a caret on its own line comes back as `NAME ^`, same meaning), centered text is an Action paragraph with `Alignment="Center"`, the title page is a real `<TitlePage>` with one paragraph per key (read back into `Title:`, `Credit:`, `Author:`... and for a Final Draft file without our labels: title, credit, author, then contact), sections and synopses are `General` paragraphs that keep their marker. **Not yet real, and why:** notes (`[[ ]]`), forced elements (`!`, `@`, `~`, `> transition`), page breaks and boneyard stay Fountain text in an Action or Transition paragraph, because I could not confirm what Final Draft reads (`<ScriptNote>` is the candidate); **the whole mapping is unverified in Final Draft itself** (open an exported file in Final Draft: do the dual columns, the centered line and the title page show?). **Highland import built 2026-12-05** (`lib/scriptos/highland.ts`, spec `e2e/editor-highland-import.spec.ts`): a `.highland` file is a Zip of a TextBundle (its maker's own page, quoteunquoteapps.com/highland-2/highland-format); its `text.fountain` (else `text.markdown` / `text.txt`) is read and imported as Fountain, the rest (bins, highlighting, revisions) is not. The Zip is read with the browser's DecompressionStream, no library. **Not verified:** a file saved by Highland itself (none to hand; tested against files the `zip` tool writes in the same layout). **To add**: Movie Magic Screenwriter, Celtx
+import (get real files first); ePub export (**RTF and a web page of a screenplay built 2026-11-30**; not yet opened in a word processor); intercut, montage, series of
 shots and flashback/dream formatting; subtitled lines in another language;
-A/B pages, locked pages with asterisks, manual scene numbers (the parser
-reads `12A` but `sync_script_scenes` stores the position in the integer
-`scenes.scene_number` — needs a text column); act breaks for
+**Built 2026-12-05 (no migration):** locked scene numbers (`lib/scriptos/scene-numbers.ts`, `SceneNumberLock` in the
+editor's Script › Validation): Lock writes each heading's number into it (`#12#`); a scene added after that numbers
+12A, 12B (A1 before the first) and no other number moves; Unlock (asked first) strips them. The Preview, the PDF (both
+margins, locked scripts only) and the FDX read the same numbers; the Runtime panel too. Spec
+`e2e/scene-numbers-lock.spec.ts`. **Left:** the Studio and the schedule still store the position in the integer
+`scenes.scene_number` (`sync_script_scenes`), so 12A shows there as its position until a text column (a migration, M);
+"OMITTED" for a scene cut from a locked script; the Script tab's Scene Breakdown table numbers by position; A/B pages and
+locked pages with asterisks (needs page locking in the PDF writer, L); act breaks for
 TV; custom element styles; headers/footers with dynamic content.
 
 ### 4.10 Breakdown and scheduling
@@ -419,8 +423,13 @@ TV; custom element styles; headers/footers with dynamic content.
 rates, per-scene sheets, page eighths, scene duration, Day/Night and
 INT/EXT, stripboard with auto-schedule and company moves, Day out of days,
 call sheets, readiness, printable sheets, push to budget. **Built 2026-11-22:** emergency details on the call sheet (nearest hospital with address and phone, police, set medic; a new sheet copies the latest sheet's) in the issued snapshot, the change check, the crew's page and the print; and a "Text it" / "Copy" action per person (an `sms:` link, no provider). **Needs the owner:** an automatic nearest-hospital lookup (a places service) and sending call sheets by SMS from the server (an SMS provider) both cost money and are not built (parity gap 2).
-**To add**: suggested props, vehicles, wardrobe, VFX/SFX, stunts and animals
-from action lines (to accept — never tagged automatically)
+**Built 2026-12-05:** suggestions from plain words in action lines (`lib/breakdown/notice.ts`, reason `noticed`): weapons
+and hand props, animals and vehicles, practical effects, make-up effects, and stunts read from their verbs ("punches"
+→ Fight, "falls down" → Fall), each in the category a new project starts with, offered to accept and never tagged;
+held back in a doubtful scene like the capitalised ones; a category the project removed is skipped. Spec
+`e2e/breakdown-noticed.spec.ts`. Left: the word list is English only and hand-made (grow it from what crews accept, or
+from `breakdown_memory`), and wardrobe in lower case is not read (too common to be useful without a model).
+**To add**:
 (a **one-liner built 2026-11-29**: stripboard, Print / PDF and CSV; left: look at
 it in a browser, phone width included);
 (**element and location reports built 2026-11-30**: Studio › Production › Breakdown, Print / PDF and CSV;
@@ -449,12 +458,12 @@ and a screen-reader announcement, and the change report through the print kit
 `components/editor/CompareVersions.tsx`; report: `lib/studio/compare-print.ts`;
 spec: `e2e/compare-versions.spec.ts`.
 **Branches and a three-way merge built 2026-12-05** (`20261205000100`, `lib/scriptos/merge.ts`, `components/editor/ScriptBranches.tsx`, spec `e2e/script-branches.spec.ts`): branch a script from the editor's Script panel, merge a branch in or bring the source's changes into a branch; each change the other side made is offered (take or leave), and a clash (both rewrote the same lines) is picked: mine, theirs or both. **Left (each S):** a bare Ctrl/⌘ Z after a merge restores the text but not `branch_base` (the panel's Undo merge does both; tie the reset to the matching undo step); the merge view at phone width not looked at; a clash finer than whole lines (word-level inside a clashing line); a branch list in Studio's script lists.
+**Seen 2026-12-05 (S, check first):** on a cold build `e2e/script-branches.spec.ts` twice saw the editor's words go back to the saved text right after switching scripts and typing (the merge then read the old words as mine); the spec now waits for the save. Reproduce by hand: switch scripts, type at once, watch whether the words hold.
+**Review mode built 2026-12-05** (`components/editor/ReviewChanges.tsx`, spec in `e2e/compare-versions.spec.ts`): with the draft on one side, *Review into draft…* takes the other version's changes one at a time (nothing ticked to start; one undo step). **Left (S):** a scene moved between the two versions shows as several line changes labelled by where they start in the draft, which reads poorly; review with neither side the draft (into a branch) is not offered.
 **Built 2026-11-30:** another script of the project can be either side (every script of the project you can read, read when Compare opens and again when picked, with unsynced local edits), and each scene shows the page it starts on and how that moved (screen and report). **To add**: compare against a file not yet imported; a version
 history of its own (autosaved versions: `script_versions` exists and nothing
 writes it: it was dropped, unused, so a history needs a decision and a migration, M);
-accept/reject per change
-in a review mode (the diff modal has one against a revision; Compare does not,
-M; the branch merge view in `ScriptBranches.tsx` is the pattern to reuse); a line-level move (a paragraph moved inside a scene reads as a
+a line-level move (a paragraph moved inside a scene reads as a
 cut and an add, S).
 
 ### 4.13 Offline and installable

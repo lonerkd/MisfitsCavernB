@@ -1,3 +1,4 @@
+import { numbersLocked, sceneNumbers, withoutNumber } from './scene-numbers';
 import { StoredScript } from './storage';
 import { parseScript } from './parser';
 import { stripPrivate } from './private-text';
@@ -162,8 +163,11 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
   }
 
   let currentSpeaker: string | null = null;
+  // A locked script prints its scene numbers in both margins, the way a production draft does (`scene-numbers.ts`);
+  // a draft still being written prints none, as before.
+  const numbers = numbersLocked(result.lines) ? sceneNumbers(result.lines) : null;
 
-  for (const line of result.lines) {
+  for (const [index, line] of result.lines.entries()) {
     const type = line.type === 'empty' ? 'empty' : line.type;
     if (type === 'empty') {
       y += LINE_HEIGHT;
@@ -175,7 +179,7 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
     const x = ELEMENT_LEFT[type] ?? LEFT_MARGIN;
     const width = ELEMENT_WIDTH[type] ?? 6;
 
-    let text = line.text;
+    let text = type === 'slug' ? withoutNumber(line.text) : line.text;
     if (type === 'slug' || type === 'character' || type === 'transition') text = text.toUpperCase();
 
     const wrapped: string[] = doc.splitTextToSize(text, width) as string[];
@@ -190,6 +194,11 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
       y += LINE_HEIGHT * 1.5;
     } else {
       ensureSpace(wrapped.length);
+    }
+    const number = type === 'slug' ? numbers?.get(index) : undefined;
+    if (number) {
+      doc.text(number, LEFT_MARGIN - 0.25, y, { align: 'right' });
+      doc.text(number, 7.6, y);
     }
     for (const wl of wrapped) {
       doc.text(wl, x, y);

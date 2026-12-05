@@ -1,4 +1,5 @@
 'use client';
+import { sceneNumbers } from '@/lib/scriptos/scene-numbers';
 import React, { useDeferredValue, useMemo } from 'react';
 import {
   ArrowLeft, Save, Download, FileText, Plus, ChevronDown, Loader, Wand2,
@@ -49,13 +50,15 @@ import type { EditorCtx } from './editorCtx';
 
 const PAGE_LINES = 55;
 
-type PreviewPageProps = { lines: ScriptLine[]; start: number; sceneNumbers: Array<number | undefined>; nightModePreview: boolean; showSceneNumbers: boolean; compact: boolean };
+type PreviewPageProps = { lines: ScriptLine[]; start: number; sceneNumbers: Array<string | undefined>; nightModePreview: boolean; showSceneNumbers: boolean; compact: boolean };
 
 /** A page of the preview. Memoised on what it shows, so typing on page 90 of a feature does not rebuild pages 1 to 89, and a
  * page far off screen is not laid out until it is near (content-visibility). */
 const PreviewPage = React.memo(function PreviewPage({ lines, start, sceneNumbers, nightModePreview, showSceneNumbers, compact }: PreviewPageProps) {
   return (
-    <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 900px' }}>
+    // content-visibility clips paint to this box: it reaches 56px past the text each side, so the scene numbers in the
+    // margins (-44px) still show (a phone shows none).
+    <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 900px', ...(compact ? {} : { margin: '0 -56px', padding: '0 56px' }) }}>
       {start > 0 && (
         <div style={{ borderTop: '1px dashed #ccc', margin: '24px 0', position: 'relative' }}>
           <span style={{ position: 'absolute', right: 0, top: -10, fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--script)', background: '#fff', padding: '0 8px' }}>Page {Math.floor(start / PAGE_LINES) + 1}</span>
@@ -77,12 +80,13 @@ export function PreviewView({ ctx }: { ctx: EditorCtx }) {
   const lines: ScriptLine[] = useDeferredValue(ctx.lines);
   const { phone } = usePhoneLayout();
   // Scene numbers in one pass (the old per-line `indexOf` was quadratic: a 400-scene script did 400 searches of its scene list per line).
+  // The numbers the PDF and the FDX print too: 1, 2, 3, or the locked ones with their letters (`scene-numbers.ts`).
   const pages = useMemo(() => {
-    let scene = 0;
-    const out: Array<{ start: number; lines: ScriptLine[]; sceneNumbers: Array<number | undefined> }> = [];
+    const numbers = sceneNumbers(lines);
+    const out: Array<{ start: number; lines: ScriptLine[]; sceneNumbers: Array<string | undefined> }> = [];
     for (let start = 0; start < lines.length; start += PAGE_LINES) {
       const slice = lines.slice(start, start + PAGE_LINES);
-      out.push({ start, lines: slice, sceneNumbers: slice.map((l) => (l.type === 'slug' ? ++scene : undefined)) });
+      out.push({ start, lines: slice, sceneNumbers: slice.map((_, k) => numbers.get(start + k)) });
     }
     return out;
   }, [lines]);

@@ -3,6 +3,7 @@
 // breakdown_elements and scene_elements (see the 20260927010000 migration);
 // suggestions come from the script but are only ever offered, never written.
 
+import { noticeElements } from './notice';
 import { extractElementsFromAction } from '@/lib/scriptos/parser';
 
 export type BreakdownCategory = {
@@ -96,9 +97,13 @@ export interface Suggestion {
    * `mentioned`: in this project, named here but not tagged. `remembered`:
    * tagged in another of your projects and named here. `detected`: new, and
    * CAPITALISED in the action (the industry convention for flagging elements).
+   * `noticed`: new, named in plain words a breakdown always cares about
+   * ("draws a revolver", "the horse bolts", "falls down the stairs": `notice.ts`).
    */
-  reason: 'mentioned' | 'remembered' | 'detected';
+  reason: 'mentioned' | 'remembered' | 'detected' | 'noticed';
   elementId?: string;
+  /** For `noticed`: the word as written, when it is not the name ("punches" for Fight). */
+  word?: string;
 }
 
 /** Something tagged before, in another project (breakdown_memory()). */
@@ -204,6 +209,18 @@ export function suggestForScene(input: {
       const category = (remembered && categoryByKey.get(remembered.category_key)) || hinted;
       out.push({ name: remembered?.name ?? titleCase(raw), categoryId: category.id, reason: remembered ? 'remembered' : 'detected' });
     }
+  }
+  // Named in plain words: filed where this team filed it before, else in the category the word list gives (skipped
+  // when the project has no such category: a stunt is not a prop).
+  for (const n of noticeElements(actionText, characters)) {
+    const k = nameKey(n.name);
+    if (!k || seen.has(k) || dismissed.has(k) || byKey.has(k) || covered.has(k) || covered.has(nameKey(n.word))) continue;
+    const remembered = memory.byKey.get(k);
+    const category = (remembered && categoryByKey.get(remembered.category_key)) || categoryByKey.get(n.key);
+    if (!category) continue;
+    seen.add(k);
+    covered.add(k);
+    out.push({ name: remembered?.name ?? n.name, categoryId: category.id, reason: remembered ? 'remembered' : 'noticed', ...(nameKey(n.word) === k ? {} : { word: n.word }) });
   }
   }
   return out;
