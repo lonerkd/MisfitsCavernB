@@ -28,6 +28,11 @@ export function speakerKey(raw: string): string {
   return raw.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
 }
 
+/** The weights as a lookup by normalised name — the shape surfaces consume. */
+export function weightsByName(scenes: WeightScene[]): Map<string, CharacterWeight> {
+  return new Map(characterWeights(scenes).map((w) => [w.name, w]));
+}
+
 export function characterWeights(scenes: WeightScene[]): CharacterWeight[] {
   const byName = new Map<string, { scenes: Set<number>; dialogue: number; first: number; last: number }>();
   const note = (name: string, sceneNumber: number) => {

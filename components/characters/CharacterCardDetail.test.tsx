@@ -17,12 +17,17 @@ const depth = {
   rels: [{ id: 'r1', character_id: 'm', other_id: 'l', kind: 'Friend' }],
 } as unknown as CharacterDepth;
 
-function open(canShape: boolean) {
-  render(<CharacterCardDetail canShape={canShape} projectId="p" userId="u" char={char('MAYA', 'm')} all={[char('MAYA', 'm'), char('LEO', 'l')]} depth={depth} ensureRow={async () => ({ id: 'm' }) as never} />);
+function open(canShape: boolean, withWeight = false) {
+  render(<CharacterCardDetail canShape={canShape} projectId="p" userId="u" char={char('MAYA', 'm')} all={[char('MAYA', 'm'), char('LEO', 'l')]} depth={depth} ensureRow={async () => ({ id: 'm' }) as never} weight={withWeight ? { name: 'MAYA', scenes: 12, dialogue: 34, firstScene: 2, lastScene: 40, share: 0.3 } : undefined} />);
   fireEvent.click(screen.getByRole('button', { name: /Card, arc and relationships/ }));
 }
 
 describe('a character card', () => {
+  it('opens with what the script proves about the character, when the weight is known', () => {
+    open(false, true);
+    expect(screen.getByText(/In the script: speaks in 12 scenes · 34 lines · first scene 2, last 40/)).toBeTruthy();
+  });
+
   it('shows someone who cannot shape the project the card, arc and relationships with nothing to change them', () => {
     open(false);
     expect(screen.getByText('The turn')).toBeTruthy();
