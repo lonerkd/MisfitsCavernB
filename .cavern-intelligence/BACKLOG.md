@@ -117,7 +117,7 @@ Plan, measurements and slices: [plans/2026-12-04-one-path-brief-and-guide.md](pl
 Six read-only agents compared all 30 plans in `plans/` and the wishlist and upgrade items against the code. _(full text: `backlog-detail.md`, 3.56)_
 
 ### 3.39 The 2026-11-07 audit: fix what it found, in order — M/L (owner request, 2026-11-07)
-The owner asked for a review of everything built 3–7 November for poor execution and fakes (much was done through a weaker model). _(full text: `backlog-detail.md`, 3.39)_
+**Status, checked 2026-12-05:** mostly resolved. _(full text: `backlog-detail.md`, 3.39)_
 
 ### 3.40 Governance that cannot go stale — M (owner request, 2026-11-07)
 **Built:** the `gate` workflow and the lint ratchet; the head-SHA-bound `claude-review` status (`tools-and-access.md` §9); it has run once (a low-risk PR: "not required") and must still be seen on a high-risk PR before it is made required. _(full text: `backlog-detail.md`, 3.40)_
