@@ -196,6 +196,7 @@ function placeLabel(place: Place): string {
     case 'locations': return 'Open Locations';
     case 'schedule': return 'Open the schedule';
     case 'crew': return 'Open Crew';
+    case 'cast': return 'Open Cast';
     case 'paperwork': return 'Open Paperwork';
     case 'revisions': return 'Open Script revisions';
     case 'story': return 'Open the beat board';

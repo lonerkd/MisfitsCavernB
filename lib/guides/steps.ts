@@ -45,7 +45,7 @@ export interface StepDef {
 
 const editor: Place = { kind: 'path', path: '/editor' };
 const studio = (tab: 'library' | 'scenes' | 'post' | 'promos' | 'pitch' | 'share'): Place => ({ kind: 'studio', tab });
-const view = (v: 'story' | 'breakdown' | 'readiness' | 'locations' | 'money' | 'paperwork' | 'schedule' | 'onset' | 'crew' | 'continuity'): Place =>
+const view = (v: 'story' | 'breakdown' | 'readiness' | 'locations' | 'money' | 'paperwork' | 'schedule' | 'onset' | 'crew' | 'cast' | 'continuity'): Place =>
   ({ kind: 'studio', tab: 'production', view: v });
 const hub = (anchor?: 'logline' | 'production' | 'brief' | 'guide'): Place => ({ kind: 'hub', anchor });
 
@@ -212,7 +212,7 @@ const S: StepDef[] = [
     why: 'People who aren’t in your circle yet are how films get made past the first one.',
     how: ['Open Jobs and post a role.', 'Link the project’s share page so people can see the work.', 'Accepted applicants join the crew.'],
   } },
-  { id: 'casting', phase: 'pre-production', title: 'Cast your roles', place: view('crew'), hours: 6, milestone: 'casting', text: {
+  { id: 'casting', phase: 'pre-production', title: 'Cast your roles', place: view('cast'), hours: 6, milestone: 'casting', text: {
     do: 'Match every speaking character to a performer.',
     tip: 'Cast for chemistry: read pairs together.',
     why: 'Performance is the thing audiences forgive least. Casting is where you decide it.',

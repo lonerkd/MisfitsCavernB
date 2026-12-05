@@ -75,6 +75,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
   if (chars.length === 0) {
     return (
       <div className={s.stack} style={{ gap: 32 }}>
+        <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['casting']} />
         <EmptyState
           icon={<Users size={26} />}
           title="No characters yet"
