@@ -93,8 +93,24 @@ Compared 2026-10-11 with the old "Deep Brain 3.0" parser and import modal. The c
 - **Revisions** are `script_revisions` (`lib/scriptos/revisions.ts`: lock a
   draft, coloured pages after it — `REVISION_COLORS`, diff view), not an
   automatic version history. The versions the editor can compare are the
-  locked revisions plus the draft in hand; `script_versions` exists in the
-  schema but nothing writes or reads it.
+  locked revisions plus the draft in hand (`script_versions` was dropped, unused).
+- **Branches** (wishlist 4.12, `20261205000100`): a branch is an ordinary script
+  in the same place as its source, with `scripts.branch_of` (the source; cleared,
+  never repointed; cleared when the branch moves project or the source is deleted)
+  and `scripts.branch_base` (the common ancestor of the next merge). The editor's
+  Script panel (`components/editor/ScriptBranches.tsx`) makes one from the words
+  on screen, opens it, merges a branch in, or brings the source's changes into a
+  branch. `lib/scriptos/merge.ts` is a line-level diff3: every base line both
+  sides kept is a sync point, and each stretch between is the same, only mine
+  (kept), only theirs (offered, taken unless unticked), the same on both (taken
+  once) or a **clash** (the writer picks mine, theirs, or both). The merge always
+  lands in the open script as one undo step, and then `branch_base` becomes the
+  text that was read in (`lib/scriptos/branches.ts` `markMerged`), whichever way
+  the merge went. **Undo merge** in the panel (offered while the merged words
+  still stand) puts the text back and the base too; a bare Ctrl/⌘ Z restores the
+  text only, so the branch then counts those changes as merged. A merge is
+  refused when the words on screen changed while the dialog was open (a
+  co-writer's edit). The open script's line breaks (`\r\n`) are kept.
 - **Comparing versions** (`lib/scriptos/compare.ts`, pure; the view is
   `components/editor/CompareVersions.tsx`; the report is
   `lib/studio/compare-print.ts` through the print kit). `compareScripts(a, b)`

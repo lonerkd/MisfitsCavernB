@@ -123,4 +123,18 @@ describe('the undo stack', () => {
     pushUndo('y', () => {}, { scope: 'studio' });
     expect(seen).toHaveBeenCalledTimes(2); // one for the push, one for taking it off the stack
   });
+
+  it('tells an entry when it is let go without being undone: pushed out, refused, or cleared; never when it is undone', async () => {
+    clearUndo();
+    const forgotten: string[] = [];
+    pushUndo('undone', () => {}, { scope: 'studio' }, () => forgotten.push('undone'));
+    await undoLast('studio');
+    pushUndo('refused', () => { throw new UndoRefused('no'); }, { scope: 'studio' }, () => forgotten.push('refused'));
+    await undoLast('studio');
+    pushUndo('cleared', () => {}, { scope: 'studio' }, () => forgotten.push('cleared'));
+    clearUndo();
+    for (let i = 0; i < 51; i++) pushUndo(`n${i}`, () => {}, { scope: 'studio' }, () => forgotten.push(`n${i}`));
+    expect(forgotten).toEqual(['refused', 'cleared', 'n0']);
+    clearUndo();
+  });
 });

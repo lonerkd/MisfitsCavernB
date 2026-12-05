@@ -8,7 +8,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import {
-  DOC_KINDS, STATUS_LABEL, docState, locationRows, paperworkGaps, studio, useCastings, useDocuments, useProjectLocations,
+  DOC_KINDS, PAPERS_BUCKET, STATUS_LABEL, docState, locationRows, paperworkGaps, studio, useCastings, useDocuments, useProjectLocations,
   type DocKind, type DocStatus, type ProjectDocument, type Vendor,
 } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
@@ -223,14 +223,14 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
     catch (e) { toast(e instanceof Error ? e.message : 'Could not open the file', 'error'); }
   };
   const remove = async () => {
-    // The file leaves storage with the record, and a signing request that points at it is detached by the database and cannot be
-    // re-pointed by a member (no update on signing requests): only a plain record can be put back whole.
-    const signing = doc.storage_path ? 0 : await studio.countDocumentSigning(doc.id);
-    const canUndo = !doc.storage_path && signing === 0;
-    if (!(await confirm(`Remove “${doc.title}”${doc.file_name ? ' and its file? This cannot be undone' : canUndo ? '? Ctrl/⌘ Z brings it back' : '? It has a signing request, so this cannot be undone'}.`))) return;
+    // A signing request that points at the document is detached by the database and a member cannot re-point it (no update on
+    // signing requests): only a document without one can be put back whole. Its file is kept while Undo is on offer.
+    const signing = await studio.countDocumentSigning(doc.id);
+    const canUndo = signing === 0;
+    if (!(await confirm(`Remove “${doc.title}”${doc.file_name ? ' and its file' : ''}${canUndo ? '? Ctrl/⌘ Z brings it back while you stay in this session' : '? It has a signing request, so this cannot be undone'}.`))) return;
     try {
       if (!canUndo) await studio.deleteDocument(doc);
-      else await undoableDelete({ label: `Removed “${doc.title}”`, sources: [{ table: 'project_documents', column: 'id', value: doc.id }], remove: () => studio.deleteDocument(doc), after: () => onChange(doc) });
+      else await undoableDelete({ label: `Removed “${doc.title}”`, sources: [{ table: 'project_documents', column: 'id', value: doc.id }], remove: () => studio.deleteDocument(doc, { keepFile: true }), after: () => onChange(doc), file: doc.storage_path ? { bucket: PAPERS_BUCKET, path: doc.storage_path, table: 'project_documents', id: doc.id } : undefined });
       onChange(null, doc.id);
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
