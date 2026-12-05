@@ -26,6 +26,7 @@ export const STORY_TOOLS: Array<{ id: StoryToolView; icon: React.ReactNode }> = 
 export function StoryTab({ view, onView, onNavigate }: { view: StoryToolView; onView: (view: StoryToolView) => void; onNavigate?: (place: Place) => boolean }) {
   const { project } = useStudio();
   return (
+    <ToolHereContext.Provider value={`production:${view}`}>
     <section aria-labelledby="story-title">
       <TabHeader id="story-title" title="Story & World" tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'The story laid out by act, scene and story day, and the world it happens in. References live in the Library.' }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
@@ -40,12 +41,11 @@ export function StoryTab({ view, onView, onNavigate }: { view: StoryToolView; on
           </button>
         )}
       </div>
-      <ToolHereContext.Provider value={`production:${view}`}>
-        <ToolFindProvider key={view}>
-          {view === 'story' && <StoryView />}
-          {view === 'world' && <WorldView />}
-        </ToolFindProvider>
-      </ToolHereContext.Provider>
+      <ToolFindProvider key={view}>
+        {view === 'story' && <StoryView />}
+        {view === 'world' && <WorldView />}
+      </ToolFindProvider>
     </section>
+    </ToolHereContext.Provider>
   );
 }

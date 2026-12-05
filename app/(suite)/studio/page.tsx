@@ -83,8 +83,14 @@ function useTab(valid: TabId[]): [TabId, ProductionView | null, (t: TabId, view?
     rerender();
   }, []);
   const view = v && (PRODUCTION_VIEWS as readonly string[]).includes(v) ? v : null;
-  // An old link (?tab=production&view=vfx) lands on the tool in Post.
+  // An old link (?tab=production&view=vfx, or view=story) lands on the tool in Post or Story, and the address says so.
   const tab = t ? studioTabFor(t, view) : null;
+  useEffect(() => {
+    if (!t || !tab || tab === t) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    window.history.replaceState(null, '', url);
+  }, [t, tab]);
   return [tab && valid.includes(tab) ? tab : 'overview', view, setTab];
 }
 
