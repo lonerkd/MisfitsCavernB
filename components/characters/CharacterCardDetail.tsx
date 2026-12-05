@@ -8,6 +8,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2 } from 'luc
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { CARD_FIELDS, CARD_LABELS, draftFromCard, filledFields, listCharacterCards, saveCharacterCard, type CardDraft, type CharacterCard } from '@/lib/characters/cards';
+import type { CharacterWeight } from '@/lib/characters/weight';
 import {
   BEAT_STARTERS, RELATIONSHIP_KINDS, addBeat, beatsFor, deleteBeat, deleteRelationship, listBeats, listRelationships, moveBeat, nextPosition, relationshipsOf, saveRelationship, updateBeat,
   type ArcBeat, type NamedRelationship,
@@ -38,8 +39,10 @@ export function useCharacterDepth(projectId: string): CharacterDepth {
 
 const area: React.CSSProperties = { fontSize: 11 };
 
-export function CharacterCardDetail({ projectId, userId, char, all, depth, ensureRow, canShape }: {
+export function CharacterCardDetail({ projectId, userId, char, all, depth, ensureRow, canShape, weight }: {
   canShape: boolean; projectId: string; userId: string; char: ScriptCharacter; all: ScriptCharacter[]; depth: CharacterDepth; ensureRow: (c: ScriptCharacter) => Promise<SavedCharacter>;
+  /** What the script proves about this character (D-4) — the card's first line when it exists. */
+  weight?: CharacterWeight | null;
 }) {
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -109,6 +112,11 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
       </button>
       {open && (
         <div className={s.stack} style={{ gap: 12, marginTop: 8 }}>
+          {weight && (
+            <p className={s.hint} style={{ margin: 0 }}>
+              In the script: speaks in {weight.scenes} scene{weight.scenes === 1 ? '' : 's'} · {weight.dialogue} line{weight.dialogue === 1 ? '' : 's'} · first scene {weight.firstScene}, last {weight.lastScene}
+            </p>
+          )}
           {depth.status === 'error' && <p className={s.hint}>Could not load the cards. Try reloading the page.</p>}
 
           <section aria-label={`${char.name} card`}>
