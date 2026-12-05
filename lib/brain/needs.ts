@@ -19,6 +19,7 @@ import type { Place } from '../os/progress';
 import { paperworkGaps, type PaperworkInput } from '../studio/documents';
 import { locationKey } from '../studio/locations';
 import { moneySummary, type BudgetLine, type HoursLine, type SpendLine } from '../studio/money';
+import { NEED_RULES, type NeedReader } from '../os/rules/needs';
 import { readinessByDay, type ReadinessDay, type ReadinessInput, type ReadinessScene } from '../studio/readiness';
 
 export type NeedDomain = 'scenes' | 'casting' | 'paperwork' | 'budget' | 'brief' | 'guide';
@@ -27,6 +28,8 @@ export interface ProjectNeed {
   /** Stable id, e.g. 'scenes:cast', 'brief:development', 'paperwork:permit:<id>'. */
   id: string;
   domain: NeedDomain;
+  /** The rule it comes from (lib/os/rules/needs): its reader. */
+  rule?: NeedReader;
   /** The area it belongs to, as the surfaces name it ('Cast', 'Budget'). */
   label: string;
   /** What is missing, in a few words. */
@@ -77,17 +80,16 @@ const list = (names: string[], max = 3) =>
 
 const scenesWord = (n: number) => `${n} scene${n === 1 ? '' : 's'}`;
 
-// Where each scene check is fixed — the same places Readiness sends people.
-// The keys are named in the type on purpose: Record<string, Place> let a
-// misspelt key (SCENE_PLACE.place) read as undefined and crash Home; with
-// the keys listed, a wrong key is a compile error instead.
-const SCENE_PLACE: { cast: Place; location: Place; elements: Place; shots: Place; date: Place } = {
-  cast: { kind: 'studio', tab: 'production', view: 'cast' },
-  location: { kind: 'studio', tab: 'production', view: 'locations' },
-  elements: { kind: 'studio', tab: 'production', view: 'breakdown' },
-  shots: { kind: 'studio', tab: 'scenes' },
-  date: { kind: 'studio', tab: 'production', view: 'schedule' },
-};
+/**
+ * What a need's rule says (lib/os/rules/needs): its reader, what the surfaces call it, who acts on it and
+ * where it is fixed. The rule is data; the reader that finds the need is the code around this call.
+ */
+function ruled(reader: NeedReader, fallback?: Place): Required<Pick<ProjectNeed, 'rule'>> & Pick<ProjectNeed, 'label' | 'capability' | 'ownerOnly' | 'place'> {
+  const r = NEED_RULE_BY_READER.get(reader)!;
+  return { rule: reader, label: r.label, capability: r.capability, ...(r.ownerOnly ? { ownerOnly: true } : {}), place: r.place ?? fallback ?? { kind: 'hub' } };
+}
+
+const NEED_RULE_BY_READER = new Map(NEED_RULES.map((r) => [r.reader, r]));
 
 /** The scene needs: Readiness' blocked scenes, aggregated by what blocks them. */
 function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: ReadinessDay[]): ProjectNeed[] {
@@ -107,9 +109,9 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     }
     const names = Array.from(places).filter(Boolean).sort();
     needs.push({
-      id: 'scenes:location', domain: 'scenes', label: 'Location',
+      id: 'scenes:location', domain: 'scenes', ...ruled('scenes.location'),
       detail: `Lock down ${list(names)} — ${scenesWord(locationBlocked.length)} blocked`,
-      capability: null, unblocks: locationBlocked.length, count: names.length, place: SCENE_PLACE.location,
+      unblocks: locationBlocked.length, count: names.length,
     });
   }
 
@@ -122,9 +124,9 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     }
     const names = Array.from(uncast).sort();
     needs.push({
-      id: 'scenes:cast', domain: 'scenes', label: 'Cast',
+      id: 'scenes:cast', domain: 'scenes', ...ruled('scenes.cast'),
       detail: `Cast ${list(names)} — ${scenesWord(castBlocked.length)} blocked`,
-      capability: 'casting.decide', unblocks: castBlocked.length, count: names.length, place: SCENE_PLACE.cast,
+      unblocks: castBlocked.length, count: names.length,
     });
   }
 
@@ -133,9 +135,9 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     const unbroken = elementsBlocked.filter((r) => (input.elementsByScene.get(r.sceneId) ?? []).length === 0);
     if (unbroken.length) {
       needs.push({
-        id: 'scenes:breakdown', domain: 'scenes', label: 'Breakdown',
+        id: 'scenes:breakdown', domain: 'scenes', ...ruled('scenes.breakdown'),
         detail: `Break down ${scenesWord(unbroken.length)}`,
-        capability: null, unblocks: unbroken.length, count: unbroken.length, place: SCENE_PLACE.elements,
+        unblocks: unbroken.length, count: unbroken.length,
       });
     }
     const notReady = new Set<string>();
@@ -147,9 +149,9 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     if (waiting) {
       const names = Array.from(notReady).sort();
       needs.push({
-        id: 'scenes:elements', domain: 'scenes', label: 'Breakdown',
+        id: 'scenes:elements', domain: 'scenes', ...ruled('scenes.elements'),
         detail: `${names.length} element${names.length === 1 ? '' : 's'} not ready: ${list(names)} — ${scenesWord(waiting)} waiting`,
-        capability: null, unblocks: waiting, count: names.length, place: SCENE_PLACE.elements,
+        unblocks: waiting, count: names.length,
       });
     }
   }
@@ -157,9 +159,9 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
   const shotsBlocked = withCheck('shots');
   if (shotsBlocked.length) {
     needs.push({
-      id: 'scenes:shots', domain: 'scenes', label: 'Shots',
+      id: 'scenes:shots', domain: 'scenes', ...ruled('scenes.shots'),
       detail: `Plan shots for ${scenesWord(shotsBlocked.length)}`,
-      capability: null, unblocks: shotsBlocked.length, count: shotsBlocked.length, place: SCENE_PLACE.shots,
+      unblocks: shotsBlocked.length, count: shotsBlocked.length,
     });
   }
 
@@ -169,16 +171,16 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     const unscheduled = dateBlocked.filter((r) => byId.get(r.sceneId)?.shoot_day == null).length;
     if (undatedDays.length) {
       needs.push({
-        id: 'scenes:date-days', domain: 'scenes', label: 'Date',
+        id: 'scenes:date-days', domain: 'scenes', ...ruled('scenes.date-days'),
         detail: `Date day${undatedDays.length === 1 ? '' : 's'} ${undatedDays.slice(0, 5).join(', ')}${undatedDays.length > 5 ? '…' : ''}`,
-        capability: null, unblocks: dateBlocked.length - unscheduled, count: undatedDays.length, place: SCENE_PLACE.date,
+        unblocks: dateBlocked.length - unscheduled, count: undatedDays.length,
       });
     }
     if (unscheduled) {
       needs.push({
-        id: 'scenes:date-unscheduled', domain: 'scenes', label: 'Date',
+        id: 'scenes:date-unscheduled', domain: 'scenes', ...ruled('scenes.date-unscheduled'),
         detail: `Schedule ${scenesWord(unscheduled)}`,
-        capability: null, unblocks: unscheduled, count: unscheduled, place: SCENE_PLACE.date,
+        unblocks: unscheduled, count: unscheduled,
       });
     }
   }
@@ -208,10 +210,9 @@ function castingNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, blocke
   }
   return Array.from(inPlay.entries())
     .map(([name, count]): ProjectNeed => ({
-      id: `casting:${name}`, domain: 'casting', label: 'Casting',
+      id: `casting:${name}`, domain: 'casting', ...ruled('casting.decide'),
       detail: `Decide ${name} — ${count} candidate${count === 1 ? '' : 's'} in play`,
-      capability: 'casting.decide', unblocks: blockedByCharacter.get(name) ?? 0, count,
-      place: { kind: 'studio', tab: 'production', view: 'cast' },
+      unblocks: blockedByCharacter.get(name) ?? 0, count,
     }))
     .sort((a, b) => b.unblocks - a.unblocks || a.id.localeCompare(b.id));
 }
@@ -224,21 +225,19 @@ function paperworkNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, bloc
     for (const sc of scenes) if (sc.location_id && blockedIds.has(sc.id)) blockedHere.set(sc.location_id, (blockedHere.get(sc.location_id) ?? 0) + 1);
     for (const gap of paperworkGaps(input.paperwork)) {
       needs.push({
-        id: `paperwork:${gap.key}`, domain: 'paperwork', label: 'Paperwork',
+        id: `paperwork:${gap.key}`, domain: 'paperwork', ...ruled('paperwork.gaps'),
         detail: `${gap.title} — ${gap.why}`,
-        capability: 'paperwork.write',
         unblocks: gap.location_id ? (blockedHere.get(gap.location_id) ?? 0) : 0,
-        count: 1, place: { kind: 'studio', tab: 'production', view: 'paperwork' },
+        count: 1,
       });
     }
   }
   const pending = (input.signing ?? []).filter((r) => r.status === 'pending');
   if (pending.length) {
     needs.push({
-      id: 'paperwork:signing', domain: 'paperwork', label: 'Paperwork',
+      id: 'paperwork:signing', domain: 'paperwork', ...ruled('paperwork.signing'),
       detail: `${pending.length} document${pending.length === 1 ? '' : 's'} out for signature: ${list(pending.map((r) => r.title).sort(), 2)}`,
-      capability: 'paperwork.write', unblocks: 0, count: pending.length,
-      place: { kind: 'studio', tab: 'production', view: 'paperwork' },
+      unblocks: 0, count: pending.length,
     });
   }
   return needs;
@@ -249,30 +248,29 @@ function budgetNeeds(input: ProjectNeedsInput): ProjectNeed[] {
   if (!input.budget) return [];
   const { lines, spend, hours, approved } = input.budget;
   const summary = moneySummary(lines, spend, hours);
-  const place: Place = { kind: 'studio', tab: 'production', view: 'money' };
   const needs: ProjectNeed[] = [];
   const unestimated = summary.lines.filter((l) => l.planned === 0);
   if (unestimated.length) {
     needs.push({
-      id: 'budget:unestimated', domain: 'budget', label: 'Budget',
+      id: 'budget:unestimated', domain: 'budget', ...ruled('budget.unestimated'),
       detail: `${unestimated.length} line${unestimated.length === 1 ? '' : 's'} with no amount: ${list(unestimated.map((l) => l.label).sort(), 2)}`,
-      capability: 'budget.write', unblocks: 0, count: unestimated.length, place,
+      unblocks: 0, count: unestimated.length,
     });
   }
   const submitted = hours.filter((h) => h.status === 'submitted');
   if (submitted.length) {
     const pending = summary.labour.pendingHours;
     needs.push({
-      id: 'budget:timesheets', domain: 'budget', label: 'Budget',
+      id: 'budget:timesheets', domain: 'budget', ...ruled('budget.timesheets'),
       detail: `${pending}h of timesheets waiting for approval`,
-      capability: 'budget.write', unblocks: 0, count: submitted.length, place,
+      unblocks: 0, count: submitted.length,
     });
   }
   if (!approved && lines.length > 0) {
     needs.push({
-      id: 'budget:approve', domain: 'budget', label: 'Budget',
+      id: 'budget:approve', domain: 'budget', ...ruled('budget.approve'),
       detail: 'The lines are in — approve the budget to lock it',
-      capability: null, ownerOnly: true, unblocks: 0, count: lines.length, place,
+      unblocks: 0, count: lines.length,
     });
   }
   return needs;
@@ -295,10 +293,9 @@ function briefNeeds(input: ProjectNeedsInput): ProjectNeed[] {
   for (const [phase, bucket] of byPhase) {
     if (bucket.open.length === 0) continue;
     needs.push({
-      id: `brief:${phase}`, domain: 'brief', label: 'Brief',
+      id: `brief:${phase}`, domain: 'brief', ...ruled('brief.open'),
       detail: `${labelOf(phase)}: ${bucket.total - bucket.open.length} of ${bucket.total} answered — next: ${bucket.open[0].label}`,
-      capability: null, unblocks: 0, count: bucket.open.length,
-      place: { kind: 'hub', anchor: 'brief' },
+      unblocks: 0, count: bucket.open.length,
     });
   }
   return needs;
@@ -318,9 +315,9 @@ function guideNeeds(input: ProjectNeedsInput): ProjectNeed[] {
       if (step.done) continue;
       if (step.phaseIndex >= guide.currentIndex && step.id !== guide.next?.id) continue;
       needs.push({
-        id: `guide:${step.id}`, domain: 'guide', label: 'Guide',
+        id: `guide:${step.id}`, domain: 'guide', ...ruled('guide.behind', step.place),
         detail: `${step.title} (${phase.label})`,
-        capability: null, unblocks: 0, count: 1, place: step.place,
+        unblocks: 0, count: 1,
       });
     }
   }
@@ -338,6 +335,6 @@ export function projectNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput)
     ...budgetNeeds(input),
     ...briefNeeds(input),
     ...guideNeeds(input),
-  ];
+  ].filter((n) => !(n.rule && NEED_RULE_BY_READER.get(n.rule)?.off));
   return { needs, days, blockedScenes: blockedIds.size, clear: needs.length === 0 };
 }
