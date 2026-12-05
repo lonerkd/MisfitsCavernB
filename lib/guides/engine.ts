@@ -5,7 +5,7 @@
 
 import { phaseIndexIn, phasesFor, mapStatusToPhase, type Phase } from '@/lib/os/phases';
 import { MILESTONES, type Place, type ProjectSignals } from '@/lib/os/progress';
-import { evaluate } from '@/lib/os/rules/condition';
+import { evaluate, explain, factsOf, type Fact } from '@/lib/os/rules/condition';
 import { depthOf, type Depth, type Experience, type GuideProfile, type Team } from './profile';
 import { STEPS, STRUCTURES, type Dept, type StepDef } from './steps';
 import { WORKFLOW_BY_ID, applyOverride, type Workflow } from './workflows';
@@ -35,6 +35,8 @@ export interface GuideStep {
   auto: boolean;
   learn: boolean;
   progress: { value: number; of: number } | null;
+  /** For a step that ticks itself: the facts it reads and the values it saw ("why this?"). Empty for a hand tick. */
+  reads: { fact: Fact; value: number | boolean | string | null }[];
   /** The words at this depth: `do` always; `tip` from tips; the rest at walkthrough. */
   text: { do: string; tip?: string; why?: string; how?: string[]; watch?: string };
 }
@@ -115,6 +117,7 @@ export function computeGuide(input: GuideInput): GuideView {
       id, title: def.title, phase: visible[phaseIndex].id, phaseIndex, place: def.place,
       hours: done ? 0 : roundHalf(paceHours(def.hours, profile) * share),
       done, auto, learn: !!def.learn, progress, text,
+      reads: !auto ? [] : explain(milestone ? milestone.reads : factsOf(def.auto), s),
     };
     const phase = phases[phaseIndex];
     phase.steps.push(step);

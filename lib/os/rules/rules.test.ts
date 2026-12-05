@@ -156,3 +156,43 @@ describe('the guide steps as data', () => {
     }
   });
 });
+
+describe('the brain needs as rules', () => {
+  it('every reader has exactly one rule, and every rule is plain data naming what it reads', async () => {
+    const { NEED_RULES, NEED_READERS } = await import('./needs');
+    expect(NEED_RULES.map((r) => r.reader).sort()).toEqual([...NEED_READERS].sort());
+    expect(JSON.parse(JSON.stringify(NEED_RULES))).toEqual(NEED_RULES);
+    for (const r of NEED_RULES) {
+      expect(r.reads.length, r.reader).toBeGreaterThan(0);
+      if (r.capability) expect(r.capability, r.reader).toMatch(/^[a-z]+\.[a-z]+$/);
+    }
+  });
+
+  it('every need the brain finds carries its rule, and takes its label, capability and place from it', async () => {
+    const { NEED_RULES } = await import('./needs');
+    const { projectNeeds } = await import('@/lib/brain/needs');
+    const r = projectNeeds([], {
+      cast: new Set(), locations: new Map(), elementsByScene: new Map(), shotsByScene: new Map(),
+      budget: { lines: [{ id: 'l', category: 'Camera', label: 'Lenses', planned: 0 } as never], spend: [], hours: [], approved: false },
+      signing: [{ status: 'pending', title: 'Release' }],
+    } as never);
+    expect(r.needs.length).toBeGreaterThan(0);
+    for (const n of r.needs) {
+      const rule = NEED_RULES.find((x) => x.reader === n.rule)!;
+      expect(rule, n.id).toBeTruthy();
+      expect(n.label).toBe(rule.label);
+      expect(n.capability).toBe(rule.capability);
+      if (rule.place) expect(n.place).toEqual(rule.place);
+    }
+  });
+
+  it('a rule turned off never surfaces its need', async () => {
+    const { NEED_RULES } = await import('./needs');
+    const { projectNeeds } = await import('@/lib/brain/needs');
+    const input = { cast: new Set(), locations: new Map(), elementsByScene: new Map(), shotsByScene: new Map(), signing: [{ status: 'pending', title: 'Release' }] } as never;
+    expect(projectNeeds([], input).needs.some((n) => n.rule === 'paperwork.signing')).toBe(true);
+    const rule = NEED_RULES.find((x) => x.reader === 'paperwork.signing')!;
+    rule.off = true;
+    try { expect(projectNeeds([], input).needs.some((n) => n.rule === 'paperwork.signing')).toBe(false); } finally { delete rule.off; }
+  });
+});

@@ -7,8 +7,8 @@
 // mistaken for each other again (`locations` is the places list in one read
 // and the places the scene headings name in the other). Typed over both
 // shapes: a new fact cannot be added to either read without saying what it is.
-// The rule engine (slice 2) reads this to explain each step; until then it is
-// the reference, kept apart from ./facts so no page ships it.
+// The Guide reads it to say what a self-ticking step read ("Read from: ...");
+// it stays apart from ./facts so pages that only read facts do not ship it.
 
 import type { ProjectSignals } from './progress';
 import type { ProjectContext } from '@/lib/brief/core';

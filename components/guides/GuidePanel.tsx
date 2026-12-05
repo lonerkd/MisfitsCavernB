@@ -19,7 +19,14 @@ import {
 import { GuideSetup } from './GuideSetup';
 import { useGuideView } from './useGuideView';
 import { useGuidance } from '@/lib/guides/useGuidance';
+import { FACT_SOURCES } from '@/lib/os/fact-sources';
 import g from './guides.module.css';
+
+/** What a self-ticking step read, in words: "Places on the Locations list: 5 · Places on the list marked confirmed: 3". */
+function readsLine(reads: GuideStep['reads']): string {
+  const shown = (v: GuideStep['reads'][number]['value']) => (v === true ? 'yes' : v === false ? 'no' : v == null ? 'none' : String(v));
+  return reads.map((r) => `${FACT_SOURCES.signals[r.fact]?.means ?? r.fact}: ${shown(r.value)}`).join(' · ');
+}
 
 const hrs = (n: number) => (n < 1 ? `${n * 60} min` : `${n}h`);
 
@@ -53,6 +60,7 @@ function StepItem({ step, projectId, open, busy, onTick }: {
           {!step.done && <Link href={placeHref(step.place, projectId)} className={g.btn}>Go <ArrowRight size={11} aria-hidden /></Link>}
           {step.auto && <span id={`${id}-auto`} className={g.auto}>{step.done ? 'Done — the project shows it.' : 'Ticks itself when the work is in.'}</span>}
         </div>
+        {step.auto && step.reads.length > 0 && <p className={g.reads}>Read from: {readsLine(step.reads)}</p>}
       </div>
     </li>
   );

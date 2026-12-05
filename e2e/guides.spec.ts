@@ -76,6 +76,8 @@ test.describe('Guides (local Supabase)', () => {
     const logline = guide.getByRole('checkbox', { name: /^Write the logline/ });
     await expect(logline).toBeChecked();
     await expect(logline).toBeDisabled();
+    // A step that ticks itself says what it read (the Path's rules, BACKLOG 3.63).
+    await expect(guide.getByText(/^Read from: A logline of at least ten characters is written: yes$/).first()).toBeVisible();
     await guide.screenshot({ path: 'test-results/guide.png' });
     const violations = await axeViolations(page);
     expect(violations, violations.join('\n')).toEqual([]);
