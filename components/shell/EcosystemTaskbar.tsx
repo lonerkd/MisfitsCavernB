@@ -41,6 +41,7 @@ import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useHubUnread } from '@/components/hub/useHubUnread';
 import { CaptureSheet, fromShare, useOutbox, type CaptureStart } from '@/components/mobile/Capture';
+import { CAPTURE_OPEN_EVENT } from '@/lib/pocket/recorder';
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 
 const GlobalAudioWidget = dynamic(() => import('@/components/shell/GlobalAudioWidget'), { ssr: false });
@@ -222,6 +223,13 @@ export default function EcosystemTaskbar() {
   }
   useEffect(() => { if (sharedKey) history.replaceState(history.state, '', '/'); }, [sharedKey]);
   useOnChange(pathname, () => setCapturing(false));
+  // The island's Stop on a recording opens Capture (a compact dock has it), where the memo goes into the chosen project.
+  useEffect(() => {
+    if (!compact) return;
+    const open = () => { setCaptureStart(null); setCapturing(true); };
+    window.addEventListener(CAPTURE_OPEN_EVENT, open);
+    return () => window.removeEventListener(CAPTURE_OPEN_EVENT, open);
+  }, [compact]);
   // Its size is this device's choice (Settings › Island size); it follows the slider as it moves.
   const [scale, setScale] = useState(1);
   useEffect(() => {
