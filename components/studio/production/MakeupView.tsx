@@ -16,7 +16,7 @@ type MakeupEntry = { id: string; scene_ids?: string[]; character_id?: string | n
 
 export function MakeupView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('makeup');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('makeup');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<MakeupEntry, 'id'>>({
     character: '',
@@ -65,7 +65,7 @@ export function MakeupView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (

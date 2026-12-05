@@ -18,7 +18,7 @@ const BLANK: Omit<Spot, 'id'> = { scene: '', tc: '', kind: 'effect', note: '', s
 /** The sound spotting list: what the sound department must create, find or fix, scene by scene, and how far along each item is. */
 export function SpottingView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('spotting');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('spotting');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<Spot, 'id'>>(BLANK);
   const [filter, setFilter] = useState<'all' | Spot['status']>('all');
@@ -56,7 +56,7 @@ export function SpottingView() {
           <button className={s.btnPrimary} onClick={() => void add()} disabled={!draft.note.trim()}><Plus size={12} /> Add</button>
         </div>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && (
         <div className={s.chips} role="group" aria-label="Status">

@@ -18,7 +18,7 @@ const STATUSES: CostumeEntry['status'][] = ['fitting', 'ready', 'on-set', 'clean
 
 export function CostumeView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('costumes');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('costumes');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<CostumeEntry, 'id'>>({
     character: '',
@@ -66,7 +66,7 @@ export function CostumeView() {
           </button>
         </div>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>

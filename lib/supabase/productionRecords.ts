@@ -58,7 +58,11 @@ export async function listRecordLinks(projectId: string): Promise<RecordLinkRow[
 // tools; the database decides, `my_record_kinds`). Every view of a project asks, so one answer is shared for a few seconds.
 const KINDS_TTL_MS = 5000;
 const kindsCache = new Map<string, { at: number; read: Promise<Set<RecordKind>> }>();
+let kindsWatch = false;
+/** Forget every answer (a sign-in or sign-out changes who is asking; a craft change on the project changes the answer). */
+export function forgetRecordKinds(): void { kindsCache.clear(); }
 export function myRecordKinds(projectId: string): Promise<Set<RecordKind>> {
+  if (!kindsWatch && typeof window !== 'undefined') { kindsWatch = true; supabase.auth.onAuthStateChange(() => forgetRecordKinds()); }
   const hit = kindsCache.get(projectId);
   if (hit && Date.now() - hit.at < KINDS_TTL_MS) return hit.read;
   const read = Promise.resolve(supabase.rpc('my_record_kinds', { pid: projectId })).then(({ data, error }) => {

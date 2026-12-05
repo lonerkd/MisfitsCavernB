@@ -19,7 +19,7 @@ const STATUSES: CommEntry['status'][] = ['pending', 'sent', 'replied'];
 
 export function CommsView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('comms');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('comms');
   const [draft, setDraft] = useState<Omit<CommEntry, 'id'>>({
     date: new Date().toISOString().slice(0, 10),
     to: '',
@@ -106,7 +106,7 @@ export function CommsView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>

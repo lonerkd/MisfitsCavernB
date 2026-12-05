@@ -26,6 +26,18 @@ export type SettingsListItem<K extends SettingsListKey> = NonNullable<ProjectSet
 
 /** Why someone reads a tool they cannot save in: crew save in their own department's tools (owner decision, 2026-12-05). */
 export const NOT_YOURS = 'You can read this tool. Saving here is for the owner, leads, the production office and this tool’s department; if you work in it, ask the owner to add your craft.';
+/** A viewer, or someone who saves in no tool of this project: a craft would not change it. */
+export const READ_ONLY = 'You can read this tool. Only the owner and crew who shape the project save here; ask the owner if you should.';
+/** Purchase orders and claims follow the budget, not the department. */
+export const MONEY_ONLY = 'You can read this tool. Purchase orders and claims are saved by people who hold the budget; ask the owner if you should.';
+const MONEY_KINDS = new Set(['purchaseOrders', 'claims']);
+
+/** The reason this person reads but does not save here, from what they may write on the project. */
+export function readOnlyReason(key: string, kinds: Set<string>): string {
+  if (kinds.size === 0) return READ_ONLY;
+  if (MONEY_KINDS.has(key)) return MONEY_ONLY;
+  return NOT_YOURS;
+}
 
 /** What to tell the person. The database's refusal is a plain object (not an Error): a permission refusal says so, never "check your connection". */
 export function saveFailureMessage(e: unknown): string {
@@ -59,12 +71,16 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
   const reload = useCallback(() => setTick((n) => n + 1), []);
   // Whether this person may save in this tool. Unknown (still asking, or the question failed) counts as yes: the database
   // still refuses, and the controls do not flicker away for those who can.
-  const [canWrite, setCanWrite] = useState(true);
+  // Asked again when the tab comes back into focus (the owner may have named their craft meanwhile).
+  const [why, setWhy] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    myRecordKinds(project.id).then((k) => { if (live) setCanWrite(k.has(key)); }, () => { if (live) setCanWrite(true); });
-    return () => { live = false; };
+    const ask = () => myRecordKinds(project.id).then((k) => { if (live) setWhy(k.has(key) ? null : readOnlyReason(key, k)); }, () => { if (live) setWhy(null); });
+    void ask();
+    window.addEventListener('focus', ask);
+    return () => { live = false; window.removeEventListener('focus', ask); };
   }, [project.id, key]);
+  const canWrite = why === null;
 
   useEffect(() => {
     let live = true;
@@ -96,7 +112,7 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
   /** Saves the list: new and changed records are written, records missing from it are removed. True when saved. */
   /** `undoable: false` for a write that is itself an undo. */
   const save = useCallback(async (next: Item[], opts: { undoable?: boolean } = {}): Promise<boolean> => {
-    if (!canWrite) { toast(NOT_YOURS, 'error'); return false; }
+    if (why) { toast(why, 'error'); return false; }
     if (busy.current) { toast('Still saving the last change. Try again in a moment.', 'info'); return false; }
     busy.current = true;
     setSaving(true);
@@ -133,7 +149,7 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
       busy.current = false;
       setSaving(false);
     }
-  }, [project.id, key, items, toast, reload, canWrite]);
+  }, [project.id, key, items, toast, reload, why]);
 
   /** Asks first (this cannot be undone), then removes the record. */
   const remove = useCallback(async (id: string, what = 'this entry'): Promise<boolean> => {
@@ -144,5 +160,5 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
 
   // The records that match what the person typed in the tool's search box (all of them when it is empty); views draw this.
   const { shown } = useRecordFind(items as unknown as Array<Record<string, unknown>>, opts.find !== false);
-  return { items, shown: shown as unknown as Item[], save, remove, saving, canWrite };
+  return { items, shown: shown as unknown as Item[], save, remove, saving, canWrite, readOnlyReason: why };
 }

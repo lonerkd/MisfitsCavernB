@@ -17,7 +17,7 @@ const STATUSES: VfxEntry['status'][] = ['identified', 'shot', 'delivered', 'appr
 
 export function VfxView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('vfxShots');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('vfxShots');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<VfxEntry, 'id'>>({
     shot: '',
@@ -71,7 +71,7 @@ export function VfxView() {
           </button>
         </div>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((v) => (

@@ -36,7 +36,7 @@ vi.mock('@/lib/studio', () => ({
   studio: { listBudgetLines: async () => [], listVendors: async () => [] },
 }));
 vi.mock('@/lib/supabase/productionRecords', () => ({
-  myRecordKinds: async () => ({ has: () => writable }),
+  myRecordKinds: async () => (writable ? { has: () => true, size: 23 } : new Set(['safety'])),
   listRecords: async (_p: string, kind: string) => store[kind] ?? [],
   upsertRecords: (...a: unknown[]) => upsert(...a),
   deleteRecords: (...a: unknown[]) => del(...a),
@@ -103,7 +103,7 @@ describe('another department’s tool', () => {
     writable = false;
     store = { makeup: [{ id: 'mk-1', character: 'MAYA', scene: '', look: '', artist: '', notes: '', photo: '' }] };
     render(<View />);
-    expect((await screen.findByRole('note')).textContent).toMatch(/department/);
+    expect((await screen.findByRole('note')).textContent).toMatch(/this tool’s department|hold the budget/);
     expect(screen.queryAllByRole('button', { name: /^(add|log|schedule)/i })).toEqual([]);
     expect(screen.queryByTitle('Delete')).toBeNull();
   });

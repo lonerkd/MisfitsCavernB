@@ -22,7 +22,7 @@ export function PoView() {
   const caps = useMyCapabilities(project.id);
   const seesMoney = caps.can('budget.read');
   const runsMoney = caps.can('budget.write');
-  const { items, shown, save, remove, canWrite } = useSettingsList('purchaseOrders');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('purchaseOrders');
   const [draft, setDraft] = useState<Omit<PoEntry, 'id'>>({
     poNumber: '',
     vendor: '',
@@ -124,7 +124,7 @@ export function PoView() {
           </button>
         </div>
       </div>
-      ) : <ReadOnlyNote />)}
+      ) : <ReadOnlyNote reason={readOnlyReason} />)}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((p) => (

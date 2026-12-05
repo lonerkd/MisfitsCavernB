@@ -38,7 +38,7 @@ const STATUS_COLOR: Record<ItemStatus, string> = { identified: 'var(--danger)', 
 export function SafetyView() {
   const { project, scenes } = useStudio();
   const t = useRecordTargets();
-  const { items, shown, save, canWrite } = useSettingsList('safety');
+  const { items, shown, save, canWrite, readOnlyReason } = useSettingsList('safety');
   const { toast } = useToast();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -124,7 +124,7 @@ export function SafetyView() {
           </div>
         </form>
       )}
-      {!canWrite && <ReadOnlyNote />}
+      {!canWrite && <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {shown.map((item) => {

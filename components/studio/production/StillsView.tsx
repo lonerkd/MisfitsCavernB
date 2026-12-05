@@ -18,7 +18,7 @@ const EMPTY: Omit<StillEntry, 'id'> = { scene: '', frames: '', photographer: '',
 /** The unit photographer's log: which frames were taken in which scene, what is selected, what has gone to the client. */
 export function StillsView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('stills');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('stills');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<StillEntry, 'id'>>(EMPTY);
 
@@ -58,7 +58,7 @@ export function StillsView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (

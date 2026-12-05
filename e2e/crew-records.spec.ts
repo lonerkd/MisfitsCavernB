@@ -79,7 +79,7 @@ test.describe('Crew records (local Supabase)', () => {
   test('a viewer reads the tool and is told why there is no form; nothing can be stored', async ({ browser }) => {
     const page = await signIn(browser, viewer);
     await openView(page, 'Location scouts');
-    await expect(page.getByRole('note').filter({ hasText: /this tool’s department/ })).toBeVisible();
+    await expect(page.getByRole('note').filter({ hasText: /Only the owner and crew who shape the project/ })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Location', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^log/i })).toHaveCount(0);
   });

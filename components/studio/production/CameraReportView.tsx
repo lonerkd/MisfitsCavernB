@@ -15,7 +15,7 @@ type CameraEntry = { id: string; scene_ids?: string[]; character_id?: string | n
 
 export function CameraReportView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('cameraReports');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('cameraReports');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<CameraEntry, 'id'>>({
     scene: '',
@@ -75,7 +75,7 @@ export function CameraReportView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -16,7 +16,7 @@ const STATUSES: GearEntry['status'][] = ['needed', 'packed', 'on-set', 'returned
 
 export function GearView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('gear');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('gear');
   const [draft, setDraft] = useState<Omit<GearEntry, 'id'>>({ item: '', category: 'camera', owner: '', status: 'needed' });
   const [filter, setFilter] = useState<'all' | GearEntry['status']>('all');
 
@@ -66,7 +66,7 @@ export function GearView() {
           </button>
         </div>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((g) => (

@@ -24,7 +24,7 @@ describe('records by department', () => {
     await crew({ craft: 'Production sound mixer', role: 'contributor' });
     expect((await add('jordan', 'soundReports')).error).toBeNull();
     expect((await add('jordan', 'spotting')).error).toBeNull();
-    expect((await add('jordan', 'safety')).error).toBeNull();
+    expect((await add('jordan', 'safety')).error).toBeNull(); // anyone on the crew logs safety
     expect((await add('jordan', 'cameraReports')).error?.code).toBe('42501');
     expect((await add('jordan', 'costumes')).error?.code).toBe('42501');
     const mine = await kinds('jordan');

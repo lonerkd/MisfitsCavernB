@@ -16,7 +16,7 @@ const STATUSES: MediaEntry['status'][] = ['pending', 'verified', 'archived'];
 
 export function MediaOffloadView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('mediaOffloads');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('mediaOffloads');
   const [draft, setDraft] = useState<Omit<MediaEntry, 'id'>>({
     card: '',
     camera: '',
@@ -79,7 +79,7 @@ export function MediaOffloadView() {
           </button>
         </div>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((m) => (

@@ -18,7 +18,7 @@ const STATUSES: RiskEntry['status'][] = ['open', 'mitigated', 'closed'];
 
 export function RiskRegisterView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('risks');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('risks');
   const [draft, setDraft] = useState<Omit<RiskEntry, 'id'>>({
     risk: '',
     category: 'schedule',
@@ -97,7 +97,7 @@ export function RiskRegisterView() {
           <textarea className={s.textarea} value={draft.mitigation} onChange={(e) => setDraft({ ...draft, mitigation: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((r) => (

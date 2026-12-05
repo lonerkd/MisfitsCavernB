@@ -20,7 +20,7 @@ vi.mock('@/lib/supabase/productionRecords', () => ({
   myRecordKinds: async () => kinds,
   subscribeToRecords: (_p: string, _k: string, cb: () => void) => { onChange = cb; return () => {}; },
 }));
-import { saveFailureMessage, useSettingsList } from './useSettingsList';
+import { MONEY_ONLY, NOT_YOURS, READ_ONLY, readOnlyReason, saveFailureMessage, useSettingsList } from './useSettingsList';
 import { peekUndo, undoLast, clearUndo } from '@/lib/os/undo';
 
 const permit = (id: string) => ({ id, location: `L${id}`, permitType: 'film', issuedBy: 'city', expiry: '', status: 'pending' as const });
@@ -164,5 +164,10 @@ describe('useSettingsList', () => {
     expect(ok).toBe(false);
     expect(upsert).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/department/), 'error');
+  });
+  it('the reason fits the reader: a viewer is not told to ask for a craft, a money tool names the budget', () => {
+    expect(readOnlyReason('cameraReports', new Set())).toBe(READ_ONLY);
+    expect(readOnlyReason('purchaseOrders', new Set(['soundReports']))).toBe(MONEY_ONLY);
+    expect(readOnlyReason('cameraReports', new Set(['soundReports']))).toBe(NOT_YOURS);
   });
 });

@@ -18,7 +18,7 @@ const EMPTY: Omit<ExtraEntry, 'id'> = { scene: '', role: '', count: '', wardrobe
 /** Background actors: who is needed in which scene, how many, in what wardrobe, and whether they are booked. */
 export function ExtrasView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('extras');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('extras');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<ExtraEntry, 'id'>>(EMPTY);
 
@@ -58,7 +58,7 @@ export function ExtrasView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>

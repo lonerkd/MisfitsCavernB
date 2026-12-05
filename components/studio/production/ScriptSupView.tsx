@@ -51,7 +51,7 @@ function useSceneLines(scene: { id: string; script_id: string | null; heading: s
 
 export function ScriptSupView() {
   const { project, shots, media } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('scriptNotes');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('scriptNotes');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [lined, setLined] = useState<string>('');
@@ -147,7 +147,7 @@ export function ScriptSupView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul aria-label="Takes" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shownTakes.map((n) => {

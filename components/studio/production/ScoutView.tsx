@@ -14,7 +14,7 @@ const STATUSES: ScoutEntry['status'][] = ['scouted', 'approved', 'rejected'];
 
 export function ScoutView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('scouts');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('scouts');
   const [draft, setDraft] = useState<Omit<ScoutEntry, 'id'>>({
     locationName: '',
     date: new Date().toISOString().slice(0, 10),
@@ -77,7 +77,7 @@ export function ScoutView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {filtered.map((sc) => (

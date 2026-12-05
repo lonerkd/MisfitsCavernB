@@ -22,7 +22,7 @@ export function ClaimsView() {
   const caps = useMyCapabilities(project.id);
   const seesMoney = caps.can('budget.read');
   const runsMoney = caps.can('budget.write');
-  const { items, shown, save, remove, canWrite } = useSettingsList('claims');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('claims');
   const [draft, setDraft] = useState<Omit<Entry, 'id'>>(EMPTY);
 
   const add = async () => {
@@ -70,7 +70,7 @@ export function ClaimsView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />)}
+      ) : <ReadOnlyNote reason={readOnlyReason} />)}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (

@@ -27,9 +27,6 @@ CREATE POLICY "production record departments admin remove" ON public.production_
 -- '*' : every kind ('Other' is the multi-hyphenate, who wears every hat). The departments are the `crafts.department` names.
 INSERT INTO public.production_record_departments (kind, department) VALUES
   ('*', 'Production'), ('*', 'Direction'), ('*', 'Other'),
-  -- anyone on the crew logs a safety concern
-  ('safety', 'Art'), ('safety', 'Camera'), ('safety', 'Editorial & post'), ('safety', 'Lighting & grip'), ('safety', 'Music'),
-  ('safety', 'Performance'), ('safety', 'Sound'), ('safety', 'Wardrobe, hair & makeup'), ('safety', 'Writing'),
   ('scriptNotes', 'Writing'),
   ('gear', 'Camera'), ('gear', 'Lighting & grip'), ('gear', 'Sound'),
   ('rehearsals', 'Performance'),
@@ -48,7 +45,8 @@ INSERT INTO public.production_record_departments (kind, department) VALUES
 
 -- May the caller write records of this kind on this project? The owner; a confirmed lead of a non-private project; a
 -- confirmed contributor of one whose crafts (primary and extra) sit in a department that owns the kind or every kind,
--- or who has no craft named at all.
+-- or who has no craft named at all. Any confirmed contributor writes `safety`.
+-- The kinds below must match `production_records_kind_check`; records-by-department.test.ts checks the owner gets all 23.
 CREATE FUNCTION internal.can_write_record(pid uuid, p_kind text)
  RETURNS boolean
  LANGUAGE sql
@@ -67,6 +65,9 @@ AS $function$
         -- No craft named yet: nothing says which department they are in, so they keep writing every kind (as before
         -- this file); the owner narrows them by naming their craft.
         (pc.craft is null and not exists (select 1 from public.project_crew_crafts x where x.project_id = pc.project_id and x.user_id = pc.user_id))
+        -- anyone on the crew logs a safety concern, whatever their department (a rule, not a row per department, so a
+        -- department an admin adds later is covered)
+        or p_kind = 'safety'
         or exists (
         select 1
         from public.crafts c

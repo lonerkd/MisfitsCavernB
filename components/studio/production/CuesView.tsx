@@ -29,7 +29,7 @@ const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDi
  */
 export function CuesView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('cues');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('cues');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<Cue, 'id'>>(BLANK);
   const [filter, setFilter] = useState<'all' | 'open'>('all');
@@ -73,7 +73,7 @@ export function CuesView() {
           <button className={s.btnPrimary} onClick={() => void add()} disabled={!draft.title.trim()}><Plus size={12} /> Add cue</button>
         </div>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && (
         <div className={s.chips} role="group" aria-label="Show">

@@ -15,7 +15,7 @@ type RehearsalEntry = { id: string; scene_ids?: string[]; character_id?: string 
 
 export function RehearsalView() {
   const { project } = useStudio();
-  const { items, shown, save, remove, canWrite } = useSettingsList('rehearsals');
+  const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('rehearsals');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<RehearsalEntry, 'id'>>({
     date: new Date().toISOString().slice(0, 10),
@@ -67,7 +67,7 @@ export function RehearsalView() {
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
-      ) : <ReadOnlyNote />}
+      ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {sorted.map((r) => (
