@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { computeProgress, type ProjectProgress, type ProjectSignals } from '@/lib/os/progress';
-import { fetchProjectSignals, PROGRESS_EVENT } from '@/lib/supabase/progress';
+import { PROGRESS_EVENT, readSignals } from '@/lib/supabase/progress';
 import { useUiPrefs } from '@/lib/os/uiPrefs';
 
 /** Waits before each retry of a failed read; after the last one the error is shown. */
@@ -34,12 +34,14 @@ export function useProjectProgress(projectId: string | null | undefined): Projec
   // (superseded, or the component is gone) neither retries nor touches state.
   const latest = useRef(0);
 
-  const reload = useCallback(async () => {
+  // `fresh` when something changed (a save, another tab): never a read that landed before it.
+  const reload = useCallback(async (fresh = true) => {
     if (!projectId) return;
     const mineRun = ++latest.current;
     for (let attempt = 0; ; attempt++) {
       try {
-        const next = await fetchProjectSignals(projectId);
+        // A retry is always fresh: the shared read that failed is not kept.
+        const next = await readSignals(projectId, { fresh: fresh || attempt > 0 });
         if (latest.current !== mineRun) return;
         setGot({ projectId, signals: next });
         setError(null);
@@ -60,7 +62,7 @@ export function useProjectProgress(projectId: string | null | undefined): Projec
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads from the database, an external system
-    void reload();
+    void reload(false);
     if (!projectId) return;
     const onFocus = () => { if (document.visibilityState === 'visible') void reload(); };
     const onChange = (e: Event) => {

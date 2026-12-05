@@ -12,14 +12,15 @@ import {
   type ChannelPreset, type Implications, type Move, type ProjectContext, type ScriptFacts,
 } from './core';
 import type { Phase } from '@/lib/os/phases';
+import { BRIEF_EVENT, readAnswers, readContext, type ReadOptions } from '@/lib/os/facts';
 
 export * from './core';
 export { FORMAT_OVERRIDES } from './formats';
 export { scanScript } from './parsers';
 export { sceneList } from './script';
 
-/** Announced after any answer changes, so every open view re-reads. */
-export const BRIEF_EVENT = 'mc:brief-changed';
+/** Announced after any answer changes, so every open view re-reads (defined with the shared fact reads). */
+export { BRIEF_EVENT };
 
 let catalogue: Promise<BriefQuestion[]> | null = null;
 /** The question catalogue (public.brief_questions), read once per session. */
@@ -53,10 +54,9 @@ export function loadChannelPresets(): Promise<ChannelPreset[]> {
   return presets;
 }
 
-export async function loadAnswers(projectId: string): Promise<Answers> {
-  const { data, error } = await supabase.from('project_brief').select('question, value').eq('project_id', projectId);
-  if (error) throw new Error('Could not load the brief');
-  return Object.fromEntries((data ?? []).map((r) => [r.question, r.value as BriefValue]));
+/** The project's answers, through the shared fact reads (lib/os/facts). */
+export function loadAnswers(projectId: string, opts?: ReadOptions): Promise<Answers> {
+  return readAnswers(projectId, opts);
 }
 
 /** Answer a question (null clears it). */
@@ -68,10 +68,9 @@ export async function saveAnswer(projectId: string, question: string, value: Bri
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(BRIEF_EVENT, { detail: { projectId } }));
 }
 
-export async function loadContext(projectId: string): Promise<ProjectContext> {
-  const { data, error } = await supabase.rpc('project_context', { p_project: projectId });
-  if (error) throw new Error('Could not read the project');
-  return { ...EMPTY_CONTEXT, ...((data ?? {}) as unknown as Partial<ProjectContext>) };
+/** What the suite knows of the project, through the shared fact reads (lib/os/facts). */
+export function loadContext(projectId: string, opts?: ReadOptions): Promise<ProjectContext> {
+  return readContext(projectId, opts);
 }
 
 /** The project's latest script, measured like the editor does. */
@@ -118,11 +117,11 @@ export function useProjectBrief(projectId: string | null | undefined, format: st
   const loading = !!key && loadedKey !== key;
   const [error, setError] = useState<string | null>(null);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (fresh = false) => {
     if (!projectId) return;
     const loadingKey = `${projectId}|${format}|${wantScript}`;
     await Promise.all([
-      loadQuestions(), loadAnswers(projectId), loadContext(projectId),
+      loadQuestions(), loadAnswers(projectId, { fresh }), loadContext(projectId, { fresh }),
       wantScript ? loadScriptFacts(projectId, format).catch(() => null) : Promise.resolve(null),
     ]).then(
       // The brief speaks the project's format: per-format overrides are
@@ -135,8 +134,8 @@ export function useProjectBrief(projectId: string | null | undefined, format: st
 
   useEffect(() => { void reload(); }, [reload]);
   useEffect(() => {
-    const on = (e: Event) => { if ((e as CustomEvent).detail?.projectId === projectId) void reload(); };
-    const focus = () => void reload();
+    const on = (e: Event) => { if ((e as CustomEvent).detail?.projectId === projectId) void reload(true); };
+    const focus = () => void reload(true);
     window.addEventListener(BRIEF_EVENT, on);
     window.addEventListener('focus', focus);
     return () => { window.removeEventListener(BRIEF_EVENT, on); window.removeEventListener('focus', focus); };
@@ -193,15 +192,17 @@ export function useBriefAnswer(projectId: string | null | undefined, question: s
   useEffect(() => {
     if (!projectId || !key) return;
     let alive = true;
-    const load = async () => {
-      const { data } = await supabase.from('project_brief').select('value').eq('project_id', projectId).eq('question', question).maybeSingle();
-      if (alive) setGot({ key, value: (data?.value as BriefValue | undefined) ?? null });
+    // The whole brief through the shared fact reads: the panels on the same page that read it ride the same request.
+    const load = async (fresh = false) => {
+      const answers = await readAnswers(projectId, { fresh }).catch(() => null);
+      if (alive) setGot({ key, value: answers?.[question] ?? null });
     };
     void load();
-    const on = (e: Event) => { if ((e as CustomEvent).detail?.projectId === projectId) void load(); };
+    const on = (e: Event) => { if ((e as CustomEvent).detail?.projectId === projectId) void load(true); };
+    const focus = () => void load(true);
     window.addEventListener(BRIEF_EVENT, on);
-    window.addEventListener('focus', load);
-    return () => { alive = false; window.removeEventListener(BRIEF_EVENT, on); window.removeEventListener('focus', load); };
+    window.addEventListener('focus', focus);
+    return () => { alive = false; window.removeEventListener(BRIEF_EVENT, on); window.removeEventListener('focus', focus); };
   }, [projectId, question, key]);
   return key && got?.key === key ? got.value : null;
 }

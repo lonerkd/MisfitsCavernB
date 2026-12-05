@@ -8,62 +8,62 @@
 
 | Route | Access | File (lines) | Built from | e2e |
 |---|---|---|---|---|
-| `/b/[token]` | open (page checks) | `app/(public)/b/[token]/page.tsx` (131) | 67 files · components: boards, brand, ui · lib: auth, film, formats, island, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | board-slideshow |
-| `/p/[token]` | open (page checks) | `app/(public)/p/[token]/page.tsx` (49) | 62 files · components: brand, ui · lib: auth, formats, hooks, moderation, notifications, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, portfolio-page, share-pages, split |
+| `/b/[token]` | open (page checks) | `app/(public)/b/[token]/page.tsx` (131) | 72 files · components: boards, brand, ui · lib: auth, brief, film, formats, island, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | board-slideshow |
+| `/p/[token]` | open (page checks) | `app/(public)/p/[token]/page.tsx` (49) | 67 files · components: brand, ui · lib: auth, brief, formats, hooks, moderation, notifications, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, portfolio-page, share-pages, split |
 | `/portfolios` | open (page checks) | `app/(public)/portfolios/page.tsx` (131) | 6 files · components: — · lib: portfolio, supabase | portfolio-page |
 | `/privacy` | open (page checks) | `app/(public)/privacy/page.tsx` (138) | 3 files · components: legal · lib: legal | legal |
 | `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (40) | 8 files · components: — · lib: ad, review, supabase | review-audiences |
 | `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (175) | 17 files · components: — · lib: formats, scriptos, supabase | **none** |
-| `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (204) | 66 files · components: brand, ui · lib: auth, credits, film, formats, island, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, keyboard-audit, portfolio-page |
+| `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (204) | 71 files · components: brand, ui · lib: auth, brief, credits, film, formats, island, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, keyboard-audit, portfolio-page |
 | `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 6 files · components: — · lib: supabase | **none** |
 | `/terms` | open (page checks) | `app/(public)/terms/page.tsx` (116) | 3 files · components: legal · lib: legal | legal |
 | `/u/[handle]` | open (page checks) | `app/(public)/u/[handle]/page.tsx` (132) | 14 files · components: portfolio, ui · lib: credits, portfolio, print, supabase, util | portfolio-page, task-mention-person |
-| `/admin/analytics` | admin | `app/(suite)/admin/analytics/page.tsx` (243) | 47 files · components: brand, ui · lib: auth, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-support-analytics, admin-sweep |
-| `/admin/audit-logs` | admin | `app/(suite)/admin/audit-logs/page.tsx` (434) | 48 files · components: brand, ui · lib: audit, auth, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
-| `/admin/brief-questions` | admin | `app/(suite)/admin/brief-questions/page.tsx` (161) | 56 files · components: admin, brand, ui · lib: auth, brief, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep |
-| `/admin/channel-presets` | admin | `app/(suite)/admin/channel-presets/page.tsx` (110) | 49 files · components: brand, ui · lib: auth, formats, hooks, lounge, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-channel-presets, admin-sweep |
-| `/admin/crafts` | admin | `app/(suite)/admin/crafts/page.tsx` (103) | 51 files · components: brand, ui · lib: auth, crafts, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-crafts, admin-sweep |
-| `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (133) | 48 files · components: brand, ui · lib: auth, errors, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep, errors |
-| `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (118) | 52 files · components: brand, formats, ui · lib: auth, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-formats, admin-sweep |
-| `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (182) | 52 files · components: brand, hub, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep |
-| `/admin` | admin | `app/(suite)/admin/page.tsx` (345) | 52 files · components: brand, ui · lib: auth, formats, hooks, hub, moderation, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
-| `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (193) | 49 files · components: brand, ui · lib: auth, formats, hooks, moderation, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, reports |
-| `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (93) | 48 files · components: brand, hub, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-support-analytics, admin-sweep |
-| `/admin/users` | admin | `app/(suite)/admin/users/page.tsx` (282) | 45 files · components: brand, ui · lib: auth, formats, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
-| `/auth/callback` | public | `app/(suite)/auth/callback/page.tsx` (81) | 49 files · components: brand, ui · lib: auth, formats, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | **none** |
-| `/auth` | public | `app/(suite)/auth/page.tsx` (509) | 61 files · components: Flag, brand, ui · lib: account, auth, flags, formats, hooks, logging, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, auth-validation, community-page, install, island, keyboard-audit, legal, login-smoke, password-recovery, route-smoke, split, suspend-user, theme-default |
+| `/admin/analytics` | admin | `app/(suite)/admin/analytics/page.tsx` (243) | 52 files · components: brand, ui · lib: auth, brief, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-support-analytics, admin-sweep |
+| `/admin/audit-logs` | admin | `app/(suite)/admin/audit-logs/page.tsx` (434) | 53 files · components: brand, ui · lib: audit, auth, brief, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
+| `/admin/brief-questions` | admin | `app/(suite)/admin/brief-questions/page.tsx` (161) | 57 files · components: admin, brand, ui · lib: auth, brief, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep |
+| `/admin/channel-presets` | admin | `app/(suite)/admin/channel-presets/page.tsx` (110) | 54 files · components: brand, ui · lib: auth, brief, formats, hooks, lounge, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-channel-presets, admin-sweep |
+| `/admin/crafts` | admin | `app/(suite)/admin/crafts/page.tsx` (103) | 56 files · components: brand, ui · lib: auth, brief, crafts, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-crafts, admin-sweep |
+| `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (133) | 53 files · components: brand, ui · lib: auth, brief, errors, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep, errors |
+| `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (118) | 57 files · components: brand, formats, ui · lib: auth, brief, formats, hooks, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-formats, admin-sweep |
+| `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (182) | 57 files · components: brand, hub, ui · lib: auth, brief, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep |
+| `/admin` | admin | `app/(suite)/admin/page.tsx` (345) | 57 files · components: brand, ui · lib: auth, brief, formats, hooks, hub, moderation, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
+| `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (193) | 54 files · components: brand, ui · lib: auth, brief, formats, hooks, moderation, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, reports |
+| `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (93) | 53 files · components: brand, hub, ui · lib: auth, brief, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-support-analytics, admin-sweep |
+| `/admin/users` | admin | `app/(suite)/admin/users/page.tsx` (282) | 50 files · components: brand, ui · lib: auth, brief, formats, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
+| `/auth/callback` | public | `app/(suite)/auth/callback/page.tsx` (81) | 54 files · components: brand, ui · lib: auth, brief, formats, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | **none** |
+| `/auth` | public | `app/(suite)/auth/page.tsx` (509) | 66 files · components: Flag, brand, ui · lib: account, auth, brief, flags, formats, hooks, logging, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, auth-validation, community-page, install, island, keyboard-audit, legal, login-smoke, password-recovery, route-smoke, split, suspend-user, theme-default |
 | `/auth/reset` | public | `app/(suite)/auth/reset/page.tsx` (154) | 12 files · components: ui · lib: account, auth, logging, supabase, ui, util | password-recovery |
-| `/auth/spotify-callback` | public | `app/(suite)/auth/spotify-callback/page.tsx` (77) | 51 files · components: brand, ui · lib: auth, errors, formats, hooks, os, push, scriptos, spotify, studio, supabase, types, util, validation, writing | **none** |
-| `/call/[id]` | signed in | `app/(suite)/call/[id]/page.tsx` (335) | 80 files · components: brand, ui · lib: auth, brief, film, formats, island, os, print, push, scriptos, studio, supabase, types, util, validation, writing | call-sheet-safety, call-sheets, push |
-| `/call` | signed in | `app/(suite)/call/page.tsx` (88) | 66 files · components: brand, ui · lib: auth, film, formats, island, os, push, scriptos, studio, supabase, today, types, util, validation, writing | performer-calls |
+| `/auth/spotify-callback` | public | `app/(suite)/auth/spotify-callback/page.tsx` (77) | 56 files · components: brand, ui · lib: auth, brief, errors, formats, hooks, os, push, scriptos, spotify, studio, supabase, types, util, validation, writing | **none** |
+| `/call/[id]` | signed in | `app/(suite)/call/[id]/page.tsx` (335) | 81 files · components: brand, ui · lib: auth, brief, film, formats, island, os, print, push, scriptos, studio, supabase, types, util, validation, writing | call-sheet-safety, call-sheets, push |
+| `/call` | signed in | `app/(suite)/call/page.tsx` (88) | 71 files · components: brand, ui · lib: auth, brief, film, formats, island, os, push, scriptos, studio, supabase, today, types, util, validation, writing | performer-calls |
 | `/cavern` | signed in | `app/(suite)/cavern/page.tsx` (22) | 2 files · components: — · lib: cavern | **none** |
 | `/community` | signed in | `app/(suite)/community/page.tsx` (13) | 1 files · components: — · lib: — | admin-actions, auth-journey, community-page, community-personas, community-phone, crew-invitations, director-day, editor-offline-merge, global-chords, home-music, home-routing, install, island-compact-dock, island-projects-keys, island-recording, island, layout, looks-day, mobile, script-formats, shortcut-search, today-owner |
-| `/crew/[id]` | signed in | `app/(suite)/crew/[id]/page.tsx` (370) | 63 files · components: brand, ui · lib: auth, credits, formats, hooks, moderation, notifications, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, credits, portfolio-page, suspend-user |
-| `/crew` | signed in | `app/(suite)/crew/page.tsx` (294) | 61 files · components: brand, crafts, ui · lib: auth, crafts, formats, hooks, island, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, auth-journey, keyboard-audit, layout, mobile, page-errors, route-smoke, your-data |
-| `/editor` | signed in | `app/(suite)/editor/page.tsx` (1374) | 288 files · components: ad, audio, brand, breakdown, characters, editor, notes, phone, story, studio, ui · lib: ad, audio, auth, breakdown, brief, characters, errors, film, formats, guides, hooks, integrations, island, notes, notifications, os, pocket, print, push, scriptos, split, spotify, storage, story, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, beat-to-script, breakdown-noticed, breakdown, character-insights, character-rename, compare-versions, cut-notes, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-highland-import, editor-keyboard-reorder, editor-multicursor, editor-offline-merge, editor-project-script, editor-safety-net, editor-script-picker, editor-snippets, editor-undo, emphasis, fdx-export, format-publish, global-chords, island-activity, keep-offline, keyboard-audit, layout, margin-note-card, margin-note-undo, mobile, notes, onboarding, page-errors, phases, phone-editor, phone-sheet, previous-draft, production-from-script, production-tools-open, reading-corrections, route-smoke, scene-numbers-lock, script-branches, script-knowledge, script-share, sound-phone, split, story-interview, studio-journey, suite-priors, table-read, writing-loop |
-| `/hub/[id]` | signed in | `app/(suite)/hub/[id]/page.tsx` (68) | 54 files · components: brand, hub, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
-| `/hub/help/[id]` | signed in | `app/(suite)/hub/help/[id]/page.tsx` (44) | 48 files · components: brand, hub, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
-| `/hub/help` | signed in | `app/(suite)/hub/help/page.tsx` (86) | 47 files · components: brand, ui · lib: auth, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
+| `/crew/[id]` | signed in | `app/(suite)/crew/[id]/page.tsx` (370) | 68 files · components: brand, ui · lib: auth, brief, credits, formats, hooks, moderation, notifications, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, credits, portfolio-page, suspend-user |
+| `/crew` | signed in | `app/(suite)/crew/page.tsx` (294) | 66 files · components: brand, crafts, ui · lib: auth, brief, crafts, formats, hooks, island, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, auth-journey, keyboard-audit, layout, mobile, page-errors, route-smoke, your-data |
+| `/editor` | signed in | `app/(suite)/editor/page.tsx` (1374) | 289 files · components: ad, audio, brand, breakdown, characters, editor, notes, phone, story, studio, ui · lib: ad, audio, auth, breakdown, brief, characters, errors, film, formats, guides, hooks, integrations, island, notes, notifications, os, pocket, print, push, scriptos, split, spotify, storage, story, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, beat-to-script, breakdown-noticed, breakdown, character-insights, character-rename, compare-versions, cut-notes, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-highland-import, editor-keyboard-reorder, editor-multicursor, editor-offline-merge, editor-project-script, editor-safety-net, editor-script-picker, editor-snippets, editor-undo, emphasis, fdx-export, format-publish, global-chords, island-activity, keep-offline, keyboard-audit, layout, margin-note-card, margin-note-undo, mobile, notes, onboarding, page-errors, phases, phone-editor, phone-sheet, previous-draft, production-from-script, production-tools-open, reading-corrections, route-smoke, scene-numbers-lock, script-branches, script-knowledge, script-share, sound-phone, split, story-interview, studio-journey, suite-priors, table-read, writing-loop |
+| `/hub/[id]` | signed in | `app/(suite)/hub/[id]/page.tsx` (68) | 59 files · components: brand, hub, ui · lib: auth, brief, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
+| `/hub/help/[id]` | signed in | `app/(suite)/hub/help/[id]/page.tsx` (44) | 53 files · components: brand, hub, ui · lib: auth, brief, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
+| `/hub/help` | signed in | `app/(suite)/hub/help/page.tsx` (86) | 52 files · components: brand, ui · lib: auth, brief, formats, hooks, hub, os, push, scriptos, studio, supabase, types, util, validation, writing | admin-support-analytics |
 | `/hub` | signed in | `app/(suite)/hub/page.tsx` (13) | 1 files · components: — · lib: — | auth-journey, community-page, home-routing |
-| `/jobs/[id]` | signed in | `app/(suite)/jobs/[id]/page.tsx` (560) | 51 files · components: brand, ui · lib: auth, formats, hooks, moderation, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, hiring, keyboard-audit, reports |
-| `/jobs` | signed in | `app/(suite)/jobs/page.tsx` (503) | 73 files · components: brand, crafts, jobs, ui · lib: auth, crafts, formats, hooks, island, moderation, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, brief, hiring, keyboard-audit, layout, mobile, onboarding, page-errors, reports, route-smoke |
-| `/lounge` | signed in | `app/(suite)/lounge/page.tsx` (129) | 118 files · components: brand, hub, lounge, ui · lib: auth, brief, film, formats, hooks, hub, island, lounge, moderation, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, webrtc, writing | accessibility, announcements, auth-journey, brief, community-personas, community, hide-message, island-back-popovers, island-call, island, keyboard-audit, layout, lounge, mobile, page-errors, phone-keyboard, route-smoke, voice-full-room, voice-two-people |
+| `/jobs/[id]` | signed in | `app/(suite)/jobs/[id]/page.tsx` (560) | 56 files · components: brand, ui · lib: auth, brief, formats, hooks, moderation, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, hiring, keyboard-audit, reports |
+| `/jobs` | signed in | `app/(suite)/jobs/page.tsx` (503) | 78 files · components: brand, crafts, jobs, ui · lib: auth, brief, crafts, formats, hooks, island, moderation, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, brief, hiring, keyboard-audit, layout, mobile, onboarding, page-errors, reports, route-smoke |
+| `/lounge` | signed in | `app/(suite)/lounge/page.tsx` (129) | 119 files · components: brand, hub, lounge, ui · lib: auth, brief, film, formats, hooks, hub, island, lounge, moderation, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, webrtc, writing | accessibility, announcements, auth-journey, brief, community-personas, community, hide-message, island-back-popovers, island-call, island, keyboard-audit, layout, lounge, mobile, page-errors, phone-keyboard, route-smoke, voice-full-room, voice-two-people |
 | `/m/[id]` (api) | open (page checks) | `app/(suite)/m/[id]/route.ts` (28) | 3 files · components: — · lib: supabase | share-pages |
-| `/` | public | `app/(suite)/page.tsx` (109) | 177 files · components: Flag, brand, community, home, landing, mobile, roles, shell, ui · lib: auth, brain, brand, breakdown, brief, crafts, film, flags, formats, guides, home, hooks, hub, island, notifications, os, pocket, portfolio, push, pwa, roles, scriptos, spotify, studio, supabase, themes, today, types, ui, util, validation, writing | accessibility, account-deletion, board-slideshow, errors, home-page-crash, home-routing, island, keyboard-audit, legal, page-errors, real-data, route-smoke |
-| `/portfolio/manage` | signed in | `app/(suite)/portfolio/manage/page.tsx` (320) | 59 files · components: brand, portfolio, ui · lib: auth, formats, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, portfolio-page |
-| `/portfolio` | signed in | `app/(suite)/portfolio/page.tsx` (488) | 60 files · components: brand, portfolio, ui · lib: auth, formats, island, os, portfolio, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, keyboard-audit, page-errors, portfolio-page, route-smoke |
-| `/profile` | signed in | `app/(suite)/profile/page.tsx` (370) | 58 files · components: availability, brand, crafts, ui · lib: auth, availability, crafts, formats, hooks, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, auth-journey, availability, keyboard-audit, page-errors, your-data |
-| `/projects/[id]` | signed in | `app/(suite)/projects/[id]/page.tsx` (376) | 186 files · components: brand, brief, crafts, film, formats, guides, progress, projects, roles, studio, ui · lib: auth, brain, breakdown, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, os, pocket, push, review, roles, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, announcements, brief, budget-lines, finishing-path, free-project, guides, island-back-popovers, keep-offline, keyboard-audit, layout, mobile, page-errors, phases, project-manager, split, table-read, task-card, task-edit, task-mention-person, themes, view-as-role, view-as |
-| `/projects/[id]/pitch` | signed in | `app/(suite)/projects/[id]/pitch/page.tsx` (627) | 69 files · components: brand, ui · lib: auth, film, formats, island, notifications, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, project-manager |
+| `/` | public | `app/(suite)/page.tsx` (109) | 178 files · components: Flag, brand, community, home, landing, mobile, roles, shell, ui · lib: auth, brain, brand, breakdown, brief, crafts, film, flags, formats, guides, home, hooks, hub, island, notifications, os, pocket, portfolio, push, pwa, roles, scriptos, spotify, studio, supabase, themes, today, types, ui, util, validation, writing | accessibility, account-deletion, board-slideshow, errors, home-page-crash, home-routing, island, keyboard-audit, legal, page-errors, real-data, route-smoke |
+| `/portfolio/manage` | signed in | `app/(suite)/portfolio/manage/page.tsx` (320) | 64 files · components: brand, portfolio, ui · lib: auth, brief, formats, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, portfolio-page |
+| `/portfolio` | signed in | `app/(suite)/portfolio/page.tsx` (488) | 65 files · components: brand, portfolio, ui · lib: auth, brief, formats, island, os, portfolio, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, keyboard-audit, page-errors, portfolio-page, route-smoke |
+| `/profile` | signed in | `app/(suite)/profile/page.tsx` (370) | 63 files · components: availability, brand, crafts, ui · lib: auth, availability, brief, crafts, formats, hooks, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, auth-journey, availability, keyboard-audit, page-errors, your-data |
+| `/projects/[id]` | signed in | `app/(suite)/projects/[id]/page.tsx` (376) | 187 files · components: brand, brief, crafts, film, formats, guides, progress, projects, roles, studio, ui · lib: auth, brain, breakdown, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, os, pocket, push, review, roles, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, announcements, brief, budget-lines, finishing-path, free-project, guides, island-back-popovers, keep-offline, keyboard-audit, layout, mobile, page-errors, phases, project-manager, split, table-read, task-card, task-edit, task-mention-person, themes, view-as-role, view-as |
+| `/projects/[id]/pitch` | signed in | `app/(suite)/projects/[id]/pitch/page.tsx` (627) | 74 files · components: brand, ui · lib: auth, brief, film, formats, island, notifications, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, project-manager |
 | `/projects/[id]/world` | signed in | `app/(suite)/projects/[id]/world/page.tsx` (17) | 14 files · components: ui, world · lib: print, supabase, util, world | **none** |
-| `/projects` | signed in | `app/(suite)/projects/page.tsx` (697) | 76 files · components: brand, formats, ui · lib: auth, brief, formats, hooks, island, lounge, onboarding, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, free-project, island-back-popovers, island-one-popover, island, keyboard-audit, layout, login-smoke, mobile, notes-studio, onboarding, page-errors, phone-sheet, projects-keyboard-phase, route-smoke, search, themes |
-| `/settings` | signed in | `app/(suite)/settings/page.tsx` (477) | 82 files · components: Flag, brand, guides, settings, ui · lib: account, auth, flags, formats, guides, hooks, island, notifications, os, pocket, push, scriptos, studio, supabase, themes, types, ui, util, validation, writing | accessibility, account-deletion, admin-actions, auth-journey, island, keyboard-audit, mobile, page-errors, phases, phone-keyboard, quiet-hours, route-smoke, themes, your-data |
+| `/projects` | signed in | `app/(suite)/projects/page.tsx` (697) | 77 files · components: brand, formats, ui · lib: auth, brief, formats, hooks, island, lounge, onboarding, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, free-project, island-back-popovers, island-one-popover, island, keyboard-audit, layout, login-smoke, mobile, notes-studio, onboarding, page-errors, phone-sheet, projects-keyboard-phase, route-smoke, search, themes |
+| `/settings` | signed in | `app/(suite)/settings/page.tsx` (477) | 87 files · components: Flag, brand, guides, settings, ui · lib: account, auth, brief, flags, formats, guides, hooks, island, notifications, os, pocket, push, scriptos, studio, supabase, themes, types, ui, util, validation, writing | accessibility, account-deletion, admin-actions, auth-journey, island, keyboard-audit, mobile, page-errors, phases, phone-keyboard, quiet-hours, route-smoke, themes, your-data |
 | `/showcase` | open (page checks) | `app/(suite)/showcase/page.tsx` (174) | 9 files · components: ui · lib: studio, supabase, ui | accessibility, keyboard-audit, route-smoke |
-| `/soundtrack` | signed in | `app/(suite)/soundtrack/page.tsx` (301) | 105 files · components: audio, brand, phone, studio, ui · lib: audio, auth, brief, cavern, errors, film, formats, island, os, push, scriptos, spotify, studio, supabase, types, util, validation, writing | accessibility, auth-journey, keyboard-audit, page-errors, sound-phone, spotify-connect |
+| `/soundtrack` | signed in | `app/(suite)/soundtrack/page.tsx` (301) | 106 files · components: audio, brand, phone, studio, ui · lib: audio, auth, brief, cavern, errors, film, formats, island, os, push, scriptos, spotify, studio, supabase, types, util, validation, writing | accessibility, auth-journey, keyboard-audit, page-errors, sound-phone, spotify-connect |
 | `/split` | signed in | `app/(suite)/split/page.tsx` (287) | 6 files · components: ui · lib: hooks, split | global-chords, page-errors, split |
-| `/studio` | signed in | `app/(suite)/studio/page.tsx` (315) | 435 files · components: ad, boards, brand, breakdown, brief, characters, crafts, editor, film, formats, notes, progress, projects, roles, studio, ui, world · lib: ad, auth, availability, brain, breakdown, brief, casting, characters, crafts, film, formats, guides, hooks, hub, integrations, island, lounge, moderation, notes, notifications, os, pocket, print, push, references, review, roles, scriptos, split, storage, studio, supabase, themes, types, ui, util, validation, world, writing | accessibility, ad-export, approve-and-lock, auth-journey, availability, beat-to-script, board-pins-access, board-share, board-slideshow, breakdown-categories-phone, breakdown-cost, breakdown-doubt, breakdown, budget-excel, budget-fringes, budget-lines, budget-template, call-sheet-safety, call-sheets, cash-flow, casting-by-character, casting-candidates, casting-photos-audition, change-impact, character-cards, character-insights, character-look-undo, continuity, coverage, credit-request, crew-craft, crew-records, cut-notes, daylight, document-card, documents, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-keyboard-reorder, editor-offline-merge, editor-package, editor-project-script, editor-safety-net, editor-script-picker, editor-undo, finishing-path, free-project, grant-request, hiring, island-activity, island-back-popovers, island-onset-clock, island-upload, keyboard-audit, layout, location-rename, locations, margin-note-card, mobile, money, mood-boards, notes-overview, notes-studio, notes, on-set, onset-offline, onset-phone, page-errors, performer-calls, phase-lock, phases, phone-dialogs, previous-draft, production-from-script, production-tools-open, project-manager, readiness-day-date, readiness, reading-corrections, real-data, records-links, review-draft-undo, role-scoped-money, route-smoke, scene-cost, schedule-versions, script-formats, script-knowledge, script-supervisor, search, shot-designer, split, story-interview, stripboard-move-day, studio-find-presence, studio-journey, studio-undo-media, studio-undo, suite-priors, tool-find-presence, transcripts, view-as-role, world-locations, your-workflow |
+| `/studio` | signed in | `app/(suite)/studio/page.tsx` (315) | 436 files · components: ad, boards, brand, breakdown, brief, characters, crafts, editor, film, formats, notes, progress, projects, roles, studio, ui, world · lib: ad, auth, availability, brain, breakdown, brief, casting, characters, crafts, film, formats, guides, hooks, hub, integrations, island, lounge, moderation, notes, notifications, os, pocket, print, push, references, review, roles, scriptos, split, storage, studio, supabase, themes, types, ui, util, validation, world, writing | accessibility, ad-export, approve-and-lock, auth-journey, availability, beat-to-script, board-pins-access, board-share, board-slideshow, breakdown-categories-phone, breakdown-cost, breakdown-doubt, breakdown, budget-excel, budget-fringes, budget-lines, budget-template, call-sheet-safety, call-sheets, cash-flow, casting-by-character, casting-candidates, casting-photos-audition, change-impact, character-cards, character-insights, character-look-undo, continuity, coverage, credit-request, crew-craft, crew-records, cut-notes, daylight, document-card, documents, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-keyboard-reorder, editor-offline-merge, editor-package, editor-project-script, editor-safety-net, editor-script-picker, editor-undo, finishing-path, free-project, grant-request, hiring, island-activity, island-back-popovers, island-onset-clock, island-upload, keyboard-audit, layout, location-rename, locations, margin-note-card, mobile, money, mood-boards, notes-overview, notes-studio, notes, on-set, onset-offline, onset-phone, page-errors, performer-calls, phase-lock, phases, phone-dialogs, previous-draft, production-from-script, production-tools-open, project-manager, readiness-day-date, readiness, reading-corrections, real-data, records-links, review-draft-undo, role-scoped-money, route-smoke, scene-cost, schedule-versions, script-formats, script-knowledge, script-supervisor, search, shot-designer, split, story-interview, stripboard-move-day, studio-find-presence, studio-journey, studio-undo-media, studio-undo, suite-priors, tool-find-presence, transcripts, view-as-role, world-locations, your-workflow |
 | `/today` | signed in | `app/(suite)/today/page.tsx` (12) | 1 files · components: — · lib: — | community-page, home-routing, island-onset-clock |
-| `/welcome` | signed in | `app/(suite)/welcome/page.tsx` (250) | 80 files · components: brand, brief, crafts, formats, guides, progress, ui · lib: auth, brief, crafts, formats, guides, hooks, lounge, notifications, onboarding, os, pocket, push, scriptos, split, studio, supabase, themes, types, util, validation, writing | accessibility, auth-journey, keyboard-audit, onboarding |
+| `/welcome` | signed in | `app/(suite)/welcome/page.tsx` (250) | 81 files · components: brand, brief, crafts, formats, guides, progress, ui · lib: auth, brief, crafts, formats, guides, hooks, lounge, notifications, onboarding, os, pocket, push, scriptos, split, studio, supabase, themes, types, util, validation, writing | accessibility, auth-journey, keyboard-audit, onboarding |
 | `/api/calendar/[token]` (api) | public | `app/api/calendar/[token]/route.ts` (21) | 2 files · components: — · lib: calendar | **none** |
 | `/api/discord/notify` (api) | public | `app/api/discord/notify/route.ts` (91) | 5 files · components: — · lib: supabase, util, validation | **none** |
 | `/api/discord/test` (api) | public | `app/api/discord/test/route.ts` (65) | 3 files · components: — · lib: util, validation | **none** |
@@ -77,15 +77,15 @@
 
 ### `/b/[token]`
 
-- **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `crafts`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_portfolio_page`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `crafts`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_portfolio_page`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Storage:** `project-media`
 - **Realtime:** `project`, `projects:list`
 
 ### `/p/[token]`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `media`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `list_public_portfolios`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `media`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `scenes`, `scripts`, `timeline_items`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `list_public_portfolios`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/portfolios`
@@ -109,8 +109,8 @@
 
 ### `/shared/[token]`
 
-- **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `crafts`, `credit_requests`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_portfolio_page`, `get_press_kit`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project`, `get_shared_project_id`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `crafts`, `credit_requests`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_portfolio_page`, `get_press_kit`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project`, `get_shared_project_id`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `project`, `projects:list`
 
 ### `/sign/[token]`
@@ -129,14 +129,14 @@
 
 ### `/admin/analytics`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_platform_analytics`, `get_my_account`, `get_platform_stats`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `admin_platform_analytics`, `get_my_account`, `get_platform_stats`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/audit-logs`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/brief-questions`
@@ -147,68 +147,68 @@
 
 ### `/admin/channel-presets`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `channel_presets`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `channel_presets`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/crafts`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `crafts`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `crafts`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/errors`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/formats`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `project_formats`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_formats`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/hub`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_list_users`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_platform_stats`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `support_case_messages`, `support_cases`, `timeline_items`
+- **Functions:** `admin_close_job`, `admin_list_users`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_platform_stats`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/reports`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/support`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/users`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_list_users`, `admin_set_suspended`, `get_my_account`, `set_user_admin`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `admin_list_users`, `admin_set_suspended`, `get_my_account`, `project_context`, `set_user_admin`
 - **Realtime:** `project`, `projects:list`
 
 ### `/auth/callback`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/auth`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `log_password_breach`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
+- **Functions:** `get_my_account`, `log_password_breach`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/auth/reset`
@@ -218,8 +218,8 @@
 
 ### `/auth/spotify-callback`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `spotify_connections`, `timeline_items`
-- **Functions:** `get_my_account`, `report_client_error`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `spotify_connections`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`, `report_client_error`
 - **Realtime:** `project`, `projects:list`
 
 ### `/call/[id]`
@@ -230,8 +230,8 @@
 
 ### `/call`
 
-- **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `move_shoot_day`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_shared_board`, `get_shared_lookbook`, `issue_call_sheet`, `move_shoot_day`, `project_context`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `live`, `project`, `projects:list`
 
 ### `/cavern`
@@ -244,14 +244,14 @@
 
 ### `/crew/[id]`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `media`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_person_credits`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `media`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `scenes`, `scripts`, `timeline_items`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_person_credits`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`
 - **Realtime:** `lounge-presence`, `project`, `projects:list`
 
 ### `/crew`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `my_crew_invitations`, `respond_to_crew_invitation`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
+- **Functions:** `get_my_account`, `my_crew_invitations`, `project_context`, `respond_to_crew_invitation`
 - **Realtime:** `lounge-presence`, `project`, `projects:list`
 
 ### `/editor`
@@ -262,20 +262,20 @@
 
 ### `/hub/[id]`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/hub/help/[id]`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/hub/help`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `get_my_account`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/hub`
@@ -284,14 +284,14 @@
 
 ### `/jobs/[id]`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `job_applications`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `respond_to_application`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `job_applications`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
+- **Functions:** `get_my_account`, `project_context`, `respond_to_application`
 - **Realtime:** `project`, `projects:list`
 
 ### `/jobs`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `job_applications`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `respond_to_application`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `job_applications`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `project_context`, `respond_to_application`
 - **Realtime:** `project`, `projects:list`
 
 ### `/lounge`
@@ -314,20 +314,20 @@
 
 ### `/portfolio/manage`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `media`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_crew`, `project_formats`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `media`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_formats`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
+- **Functions:** `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/portfolio`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `media`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `media`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `timeline_items`
+- **Functions:** `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_portfolio`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/profile`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`, `unavailability`
-- **Functions:** `get_my_account`, `project_availability`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`, `unavailability`
+- **Functions:** `get_my_account`, `project_availability`, `project_context`
 - **Realtime:** `project`, `projects:list`
 
 ### `/projects/[id]`
@@ -338,8 +338,8 @@
 
 ### `/projects/[id]/pitch`
 
-- **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_crew`, `project_documents`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `move_shoot_day`, `my_crew_invitations`, `reading_memory_for_user`, `respond_to_crew_invitation`, `set_paper_edit`, `sync_script_scenes`
+- **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
+- **Functions:** `ack_call_sheet`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `move_shoot_day`, `my_crew_invitations`, `project_context`, `reading_memory_for_user`, `respond_to_crew_invitation`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `project`, `projects:list`
 
 ### `/projects/[id]/world`
@@ -354,8 +354,8 @@
 
 ### `/settings`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `calendar_feeds`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_audio_references`, `project_beats`, `project_crew`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `sfx_assets`, `timeline_items`
-- **Functions:** `account_deletion_plan`, `delete_my_account`, `get_my_account`, `get_my_ui_prefs`, `set_my_ui_prefs`, `transfer_project`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `calendar_feeds`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_audio_references`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scenes`, `scripts`, `sfx_assets`, `timeline_items`
+- **Functions:** `account_deletion_plan`, `delete_my_account`, `get_my_account`, `get_my_ui_prefs`, `project_context`, `set_my_ui_prefs`, `transfer_project`
 - **Realtime:** `project`, `projects:list`
 
 ### `/showcase`
@@ -505,7 +505,7 @@
 | `profiles` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/soundtrack`, `/studio`, `/welcome`, `/api/discord/notify`, `/api/push/dispatch` |
 | `project_audio_references` | `/editor`, `/settings`, `/soundtrack` |
 | `project_beats` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/soundtrack`, `/studio`, `/welcome` |
-| `project_brief` | `/admin/brief-questions`, `/call/[id]`, `/editor`, `/lounge`, `/`, `/projects/[id]`, `/projects`, `/soundtrack`, `/studio`, `/welcome` |
+| `project_brief` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/soundtrack`, `/studio`, `/welcome` |
 | `project_crew` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/soundtrack`, `/studio`, `/welcome` |
 | `project_crew_crafts` | `/`, `/projects/[id]`, `/studio` |
 | `project_documents` | `/b/[token]`, `/shared/[token]`, `/sign/[token]`, `/call/[id]`, `/call`, `/editor`, `/lounge`, `/`, `/projects/[id]`, `/projects/[id]/pitch`, `/soundtrack`, `/studio` |
