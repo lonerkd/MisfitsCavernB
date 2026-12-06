@@ -70,6 +70,15 @@ test.describe('Production Management (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('projects').select('festival_submissions').eq('id', projectId).single()).data?.festival_submissions)
       .toMatchObject([{ name: `Tidewater Fest ${TAG}`, status: 'submitted' }]);
 
+    // An insurance policy: bound, with an expiry, warns when it is near.
+    await sam.getByLabel('Expires').fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
+    await sam.getByPlaceholder('Production package, Aviva').fill(`Package ${TAG}`);
+    await sam.getByPlaceholder('Production package, Aviva').press('Enter');
+    await sam.getByLabel(`Package ${TAG} status`).selectOption('bound');
+    await expect(sam.getByTestId('deal-watch')).toContainText(/expires in (9|10) days/);
+    await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
+      .toMatchObject({ deals: { insurance: [{ party: `Package ${TAG}`, status: 'bound' }] } });
+
     // Crew: an unknown name is refused; a real one joins.
     await sam.locator('#add-crew-username').fill(`nobody${TAG}`);
     await sam.getByRole('button', { name: 'ADD TO CREW' }).click();

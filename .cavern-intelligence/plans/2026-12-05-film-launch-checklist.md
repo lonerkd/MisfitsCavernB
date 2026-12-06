@@ -22,7 +22,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Mood boards and references | Built | 4.5 |
 | Table read | Built (browser voices) | AI voices wait on a service (4.14) |
 | Pitch deck, concept sign-off | Built | Pitch tab, review versions |
-| Financing | **Partial** | A guide step only; no financing tracker (investors, grants, deferrals) |
+| Financing | Built (2026-12-06) | Owner-only list on the project page: investor, grant or deferral, amount, due date, status, secured total |
 
 ## 2. Pre-production
 | Line | Status | Where / what is left |
@@ -38,7 +38,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Department prep: props, costume, makeup, VFX, gear, transport, catering, safety, risk | Built | **Only the owner saves in these views** (owner call) |
 | Paperwork: contracts, releases, permits, signatures | Built | — |
 | Rehearsals | Built | — |
-| Insurance | **Partial** | Claims built; no policy/certificate tracker |
+| Insurance | Built (2026-12-06) | Claims, plus policies on the project page with an expiry warning |
 
 ## 3. Production
 | Line | Status | Where / what is left |
@@ -58,14 +58,14 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Editorial handoff, spotting, cues, VFX tracking | Built | — |
 | Paper edit and transcripts | Built | — |
 | Sound and colour passes as one finishing path | **Partial** | `lib/os/finish.ts`; colour and titles have no tool of their own; a master file's spec is not checked |
-| Music clearance | **Partial** | A guide step and cue sheet deliverable; no licence tracker per cue |
+| Music clearance | Built | Cue sheet and licence tracker per cue (`lib/studio/cues.ts`) |
 
 ## 5. Delivery and release
 | Line | Status | Where / what is left |
 |---|---|---|
 | Deliverables: master, stems, subtitles, captions, cue sheet, trailer, key art, press kit, screener | **Partial** | Listed as finishing-path deliverables; nothing checks a file against a spec |
 | Festival plan and submissions | **Partial** | Promos campaigns and laurels; no submission tracker (deadlines, fees, status) |
-| Distribution and sales | **Missing** | No distributor/sales-agent tracking, no delivery schedule |
+| Distribution and sales | Built (2026-12-06) | Distributor or sales-agent list on the project page: status, answer-by date; a delivery schedule is still open |
 | Share, screeners, case study, portfolio, credits | Built | — |
 
 ## 6. Around the work
