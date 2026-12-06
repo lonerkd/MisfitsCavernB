@@ -331,7 +331,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                                 <span style={{ minWidth: 0 }}>
                                   <span className={v.rowName} style={{ display: 'block' }}>{e.name}<span className="sr-only">, {STATUS_LABEL[e.status]}</span></span>
                                   <span className={v.rowSub} style={{ display: 'block' }}>
-                                    {where.length ? `Sc ${where.map((x) => x.scene_number).join(' · ')}` : 'Not in this script'}{owner ? ` · ${owner}` : ''}
+                                    {where.length ? `Sc ${where.map((x) => sceneLabel(x)).join(' · ')}` : 'Not in this script'}{owner ? ` · ${owner}` : ''}
                                   </span>
                                 </span>
                                 <span className={v.rowCost}>{e.cost != null ? money(e.cost) : c.unit_cost ? `${money(c.unit_cost)}*` : '—'}</span>
