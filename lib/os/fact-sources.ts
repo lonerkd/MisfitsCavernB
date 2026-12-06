@@ -89,6 +89,7 @@ export const FACT_SOURCES: {
     campaigns: progress('person', 'Promotion campaigns'),
     festivals_submitted: progress('person', 'Festival entries submitted or accepted'),
     portfolio: progress('person', 'Portfolio entries made from the project'),
+    items: progress('person', 'Items of the project’s own kinds (episodes, guests, levels…; read from the state read, not the progress count)'),
   },
   context: {
     scenes: context('script', 'Scenes in the scene list (not removed)'),
@@ -115,5 +116,6 @@ export const FACT_SOURCES: {
     shoot_days: graph('person', 'Rows of the shoot-day table (planned days)'),
     shots: graph('person', 'Planned shots'),
     elements: graph('person', 'Breakdown elements'),
+    items: graph('person', 'Items of the project’s own kinds (episodes, guests, levels…)'),
   },
 };

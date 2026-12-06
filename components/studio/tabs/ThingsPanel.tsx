@@ -11,6 +11,8 @@ import { addItem, addProposals, useItems, type ProjectItem } from '@/lib/film/it
 import { useCharacters, useSceneCharacters } from '@/lib/studio';
 import { intakeKind, proposeFromScript } from '@/lib/os/intake';
 import { toPacks } from '@/lib/os/packs';
+import { formatKindsOf } from '@/lib/formats/core';
+import { useFormats } from '@/lib/formats/formats';
 import { kindDefOf, kindsFor, slugOfKind, toCustomKinds, withField, withoutField, type FieldType, type KindDef } from '@/lib/os/kinds';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import { useStudio } from '../StudioContext';
@@ -26,7 +28,8 @@ export function ThingsPanel() {
   const [custom, setCustom] = useState<unknown>(project.settings?.kinds);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [newKind, setNewKind] = useState('');
-  const kinds = useMemo(() => kindsFor(project.type, custom, toPacks(project.settings?.packs, project.type)), [project.type, project.settings?.packs, custom]);
+  const { formats } = useFormats();
+  const kinds = useMemo(() => kindsFor(project.type, custom, toPacks(project.settings?.packs, project.type), formatKindsOf(formats)), [project.type, project.settings?.packs, custom, formats]);
   const byKind = useMemo(() => {
     const m = new Map<string, ProjectItem[]>();
     for (const i of items.rows) m.set(i.kind, [...(m.get(i.kind) ?? []), i]);
