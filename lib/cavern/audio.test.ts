@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBeatTracker, levelsOf, smoothLevel, SILENT } from './audio';
+import { createBeatTracker, createTempoTracker, levelsOf, paceForTempo, smoothLevel, SILENT } from './audio';
 
 const SR = 48000, FFT = 1024;
 const spectrum = (fill: (hz: number) => number) => Uint8Array.from({ length: FFT / 2 }, (_, i) => fill((i * SR) / FFT));
@@ -48,5 +48,32 @@ describe('smoothing', () => {
     const up = smoothLevel(0, 1, 1 / 60), down = 1 - smoothLevel(1, 0, 1 / 60);
     expect(up).toBeGreaterThan(down);
     expect(smoothLevel(0.5, 0.5, 1 / 60)).toBe(0.5);
+  });
+});
+
+describe('tempo', () => {
+  it('reads the tempo from steady beats and ignores a loose scatter', () => {
+    const t = createTempoTracker();
+    let bpm: number | null = null;
+    for (let i = 0; i < 8; i++) bpm = t.beat(i * 0.5);
+    expect(bpm).toBe(120);
+    const loose = createTempoTracker();
+    let got: number | null = 0;
+    for (const x of [0, 0.3, 1.1, 1.3, 2.4, 2.5, 3.9]) got = loose.beat(x);
+    expect(got).toBeNull();
+  });
+  it('folds a double-time count into the song’s own range, and starts over after silence', () => {
+    const t = createTempoTracker();
+    let bpm: number | null = null;
+    for (let i = 0; i < 9; i++) bpm = t.beat(i * 0.25);
+    expect(bpm).toBe(120);
+    t.beat(30);
+    expect(t.beat(30.5)).toBeNull();
+  });
+  it('keeps the runner’s pace gentle: no tempo means the cave’s own pace', () => {
+    expect(paceForTempo(null)).toBe(1);
+    expect(paceForTempo(120)).toBe(1);
+    expect(paceForTempo(60)).toBe(0.8);
+    expect(paceForTempo(200)).toBe(1.25);
   });
 });

@@ -39,12 +39,19 @@ export interface RefusedWrite { at: string; table: string; method: string; messa
 const KEEP_HEADERS = new Set(['content-type', 'prefer', 'accept', 'accept-profile', 'content-profile']);
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 
-/** The table a REST write is for, or null when this request is not one that can be queued. */
+/**
+ * RPC saves that may wait offline: ones whose callers read nothing from the answer, so "it went through" can be said now.
+ * Add a name here only after checking its callers ignore the data it returns.
+ */
+export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit', 'mark_lounge_read']);
+
+/** The table a REST write is for (`rpc/<name>` for an allowed RPC), or null when this request is not one that can be queued. */
 export function queueableTable(method: string, url: string, restBase: string): string | null {
   if (!WRITE_METHODS.has(method.toUpperCase())) return null;
   if (!url.startsWith(`${restBase}/`)) return null;
   const rest = url.slice(restBase.length + 1).split('?')[0];
-  if (!rest || rest.startsWith('rpc/') || rest.includes('/')) return null;
+  if (rest.startsWith('rpc/')) { const name = rest.slice(4); return QUEUEABLE_RPCS.has(name) ? `rpc/${name}` : null; }
+  if (!rest || rest.includes('/')) return null;
   return decodeURIComponent(rest);
 }
 
@@ -86,9 +93,9 @@ export function makeEntry(
 
 /** The answer given to the screen for a write that waits: what the server would have said, as far as it can be known now. */
 export function queuedResponse(e: QueuedWrite): Response {
-  const rows = wantsRows(e.headers);
+  const rows = wantsRows(e.headers) && !e.table.startsWith('rpc/');
   const mark = { 'content-type': 'application/json', 'x-mc-queued': '1' };
-  if (!rows) return new Response(null, { status: e.method === 'POST' ? 201 : 204, headers: { 'x-mc-queued': '1' } });
+  if (!rows) return new Response(null, { status: e.method === 'POST' && !e.table.startsWith('rpc/') ? 201 : 204, headers: { 'x-mc-queued': '1' } });
   let payload: unknown = [];
   if (e.body && e.method !== 'DELETE') {
     try { payload = JSON.parse(e.body); } catch { payload = []; }

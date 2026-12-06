@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
-import { Disc, Maximize2, Minimize2, Pause, PictureInPicture2, Play, SkipBack, SkipForward, X } from 'lucide-react';
+import { AudioLines, Disc, Maximize2, Minimize2, Pause, PictureInPicture2, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { blendCaves, hash, makeCave, seedOf, type Cave, type ZoneSegment } from '@/lib/cavern/cave';
 import { journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, needsResync, originFor, songFraction, type Journey, type JourneyStatus } from '@/lib/cavern/journey';
 import { useJourney } from '@/lib/cavern/useJourney';
 import { asLight, dominantColour, WARM, type Rgb } from '@/lib/cavern/palette';
 import { guideInput, heightOf, isAuto, newRunner, NO_INPUT, stepRunner, type Input, type Runner } from '@/lib/cavern/runner';
+import { createBeatTracker, createTempoTracker, paceForTempo, smoothLevel, SILENT, type Levels } from '@/lib/cavern/audio';
+import { captureSupported, startCapture, CaptureError, type Capture } from '@/lib/cavern/capture';
+import { useToast } from '@/components/ui/Toast';
 import { makeSpores, stepSpores, type Spore } from '@/lib/cavern/spores';
 import { BURST_LIFE, drawScene, RUNNER_AT, type BurstMote } from './cavernScene';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
@@ -127,6 +130,31 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
 
   const kick = useRef<() => void>(() => {});
 
+  // Listening (opt-in): the person shares a tab's or the screen's sound and the cave hears it. Nothing is recorded or sent; the beat
+  // lights the cave, the tempo sets the runner's pace, and with no sound the cave is simply calm. Spotify's own analysis is closed to
+  // new apps, so this is the beat source.
+  const { toast } = useToast();
+  const listen = useRef<{ cap: Capture | null; lv: Levels; pulse: number; bpm: number | null }>({ cap: null, lv: SILENT, pulse: 0, bpm: null });
+  const [listening, setListening] = useState(false);
+  const stopListening = useCallback(() => {
+    listen.current.cap?.stop();
+    listen.current = { cap: null, lv: SILENT, pulse: 0, bpm: null };
+    setListening(false);
+    kick.current();
+  }, []);
+  const toggleListening = useCallback(async () => {
+    if (listen.current.cap) { stopListening(); return; }
+    try {
+      const cap = await startCapture();
+      cap.onEnded(stopListening);
+      listen.current = { cap, lv: SILENT, pulse: 0, bpm: null };
+      setListening(true);
+    } catch (e) {
+      toast(e instanceof CaptureError ? e.message : 'Could not start listening.', 'error');
+    }
+  }, [stopListening, toast]);
+  useEffect(() => () => { listen.current.cap?.stop(); }, []);
+
   // The light takes the cover's colour. A cover the browser will not let us read (cross-origin) leaves the warm default.
   useEffect(() => {
     if (!art) { world.current.cover = WARM; return; }
@@ -187,6 +215,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
     let t = 0, last = performance.now(), raf = 0, shown = 0;
     W.runner = newRunner(W.cave, 0);
     let spores: Spore[] = makeSpores(70, W.cave, 0, AHEAD, W.seed);
+    const tracker = createBeatTracker(), tempo = createTempoTracker();
     const size = () => {
       w = c.clientWidth; h = c.clientHeight;
       // Spend pixels carefully: a big screen at a high pixel ratio is drawn at fewer pixels rather than at a stutter.
@@ -239,10 +268,22 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       // A mouse left resting over the cave lets go.
       if (W.mouse && W.guide && now - W.aimedAt > HOVER_REST_MS) W.guide = null;
       energy += ((playing.current ? 1 : 0.15) - energy) * Math.min(1, dt * 1.5);
+      // What the cave hears: smoothed levels, a pulse on each beat, and the tempo the beats agree on. Silence (or no share) is a calm cave.
+      const L = listen.current;
+      if (L.cap && L.cap.hearing()) {
+        const raw = L.cap.read();
+        const smooth = (a: number, b: number) => smoothLevel(a, b, dt);
+        L.lv = { bass: smooth(L.lv.bass, raw.bass), mid: smooth(L.lv.mid, raw.mid), treble: smooth(L.lv.treble, raw.treble), level: smooth(L.lv.level, raw.level) };
+        L.pulse = tracker.update(raw.bass, dt);
+        if (L.pulse === 1) L.bpm = tempo.beat(now / 1000) ?? L.bpm;
+      } else if (L.lv.level > 0 || L.pulse > 0) {
+        L.lv = SILENT; L.pulse = 0; L.bpm = null; tempo.reset();
+      }
+      const beatPace = paceForTempo(L.bpm);
       t += dt * (0.25 + energy * 0.75);
       if (!reduce) {
         // While the person steers, the journey's pace band narrows: the song owns the map, the hands own the figure.
-        W.runner = stepRunner(r0, dt, W.guide ?? W.input, W.cave, playing.current, jkey ? journeyPace(r0.x, journeyTarget(frac!, length, W.origin), !isAuto(r0)) : 1);
+        W.runner = stepRunner(r0, dt, W.guide ?? W.input, W.cave, playing.current, (jkey ? journeyPace(r0.x, journeyTarget(frac!, length, W.origin), !isAuto(r0)) : 1) * beatPace);
         spores = stepSpores(spores, W.cave, W.runner.x, AHEAD, dt, W.seed);
         // A death just happened: a breath of spores off the figure where it fell, drifting and fading.
         const r1 = W.runner;
@@ -259,7 +300,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
         }
       }
       const r = W.runner!;
-      drawScene(ctx, w, h, { cave: W.cave, far: W.far, mid: W.mid, runner: r, t, energy, tint: W.tint, spores, seed: W.seed, level: 0, bass: 0, pulse: 0, burst: W.burst });
+      drawScene(ctx, w, h, { cave: W.cave, far: W.far, mid: W.mid, runner: r, t, energy, tint: W.tint, spores, seed: W.seed, level: listen.current.lv.level, bass: listen.current.lv.bass, pulse: listen.current.pulse, burst: W.burst });
       const tally = `${Math.round(r.x * 3).toLocaleString()} m in`;
       if (now - shown > 500) {
         shown = now;
@@ -310,6 +351,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
           )}
           <div className={`${v.corner} ${fade}`}>
             {canFullscreen && <button type="button" aria-label={fs ? 'Leave fullscreen' : 'Fullscreen'} aria-pressed={fs} title={fs ? 'Leave fullscreen (F)' : 'Fullscreen (F)'} onClick={toggleFullscreen} className={v.btn}>{fs ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>}
+            {captureSupported() && <button type="button" aria-label={listening ? 'Stop listening to the music' : 'Let the cave hear the music'} aria-pressed={listening} title={listening ? 'Stop listening' : 'Share a tab or the screen with audio, and the cave moves to the beat'} onClick={toggleListening} className={v.btn}><AudioLines size={20} /></button>}
             {onMinimise && <button type="button" aria-label="Minimise to the corner" title="Keep it in the corner while you work (Esc)" onClick={onMinimise} className={v.btn}><PictureInPicture2 size={20} /></button>}
             <button type="button" aria-label="Close the visualizer" title="Close" onClick={onClose} className={v.btn}><X size={20} /></button>
           </div>
