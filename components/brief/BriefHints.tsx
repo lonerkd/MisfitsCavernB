@@ -6,6 +6,7 @@ import { AlertTriangle, CircleDashed, Lightbulb } from 'lucide-react';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { accentVars } from '@/components/progress/Bricks';
 import { useToast } from '@/components/ui/Toast';
+import type { Phase } from '@/lib/os/phases';
 import { pushUndo } from '@/lib/os/undo';
 import { questionPlaces, rolePost, rolePostHref, useCanShape, useProjectBrief, type AskPlace, type BriefValue, type Move } from '@/lib/brief';
 import { Question } from './BriefPanel';
@@ -18,13 +19,13 @@ const ICON = { warn: AlertTriangle, gap: CircleDashed, tip: Lightbulb, ask: Ligh
  * is done: roles to fill beside the crew, categories to tag in the breakdown.
  * Shows nothing when there's nothing to say.
  */
-export function BriefHints({ projectId, projectTitle, ids, accent, style, place, isOwner = false }: { projectId: string; projectTitle: string; ids: string[]; accent?: string | null; style?: React.CSSProperties; place?: AskPlace; isOwner?: boolean }) {
+export function BriefHints({ projectId, projectTitle, ids, accent, style, place, isOwner = false, format: formatProp, phase: phaseProp }: { projectId: string; projectTitle: string; ids: string[]; accent?: string | null; style?: React.CSSProperties; place?: AskPlace; isOwner?: boolean; /** Where no Studio progress is around (the Lounge): the project's own format and phase. */ format?: string | null; phase?: Phase | null }) {
   const { toast } = useToast();
   const canShape = useCanShape(projectId, isOwner);
   const [undo, setUndo] = React.useState<{ key: string; label: string; before: BriefValue | null } | null>(null);
   const progress = useProgressContext();
-  const format = progress?.signals?.project_type ?? null;
-  const phase = progress?.progress?.current.id ?? null;
+  const format = progress?.signals?.project_type ?? formatProp ?? null;
+  const phase = progress?.progress?.current.id ?? phaseProp ?? null;
   const brief = useProjectBrief(phase ? projectId : null, format, phase);
   const moves = brief.moves.filter((m: Move) => ids.includes(m.id));
 

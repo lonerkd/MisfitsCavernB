@@ -25,6 +25,7 @@ import { GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_STEP, GRAIN_SPEED_MAX,
 import { CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, readCursorColour, readCursorLabels, readCursorSize, readCursorStyle, readCursorTrail, writeCursorColour, writeCursorLabels, writeCursorSize, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorStyle } from '@/lib/ui/cursor';
 import { readSplitButtonPref, splitButtonVisible, writeSplitButtonPref } from '@/lib/island/splitButton';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
+import { forgetMyCopies } from '@/lib/studio/live';
 
 const PREF_KEYS = {
   cursor: 'mc_custom_cursor',
@@ -204,7 +205,7 @@ export default function SettingsPage() {
 
   // Dynamic import: push code stays out of every page's first-load JS (bundle budget).
   const forgetPush = () => import('@/lib/push/client').then((m) => m.forgetThisDevicePush());
-  const signOut = async () => { await forgetPush(); await supabase.auth.signOut(); router.replace('/auth'); };
+  const signOut = async () => { await forgetPush(); await forgetMyCopies(); await supabase.auth.signOut(); router.replace('/auth'); };
   const signOutEverywhere = async () => {
     setBusy('global');
     await forgetPush();

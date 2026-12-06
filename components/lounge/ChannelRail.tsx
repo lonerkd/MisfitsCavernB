@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { type Channel } from '@/lib/supabase/channels';
 import { findPeopleByName } from '@/lib/supabase/profiles';
 import Avatar from '@/components/ui/Avatar';
+import { BriefHints } from '@/components/brief/BriefHints';
+import { mapStatusToPhase } from '@/lib/os/phases';
 import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { useHubUnread } from '@/components/hub/useHubUnread';
 import { useVoiceCall } from '@/lib/webrtc/VoiceCall';
@@ -178,6 +180,10 @@ export function ChannelRail({ l }: { l: Lounge }) {
                     </button>
                   ))}
                 </div>
+              )}
+              {ownsActive && (
+                <BriefHints projectId={activeProject.id} projectTitle={activeProject.title} accent={activeProject.accent_color} ids={[]} place="lounge" isOwner
+                  format={activeProject.project_type ?? null} phase={mapStatusToPhase(activeProject.status)} style={{ marginTop: 8 }} />
               )}
             </>
           )}

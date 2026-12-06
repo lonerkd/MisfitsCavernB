@@ -38,6 +38,8 @@ describe('where a question is felt', () => {
     const q = (options: Array<{ id: string; label: string; implies?: Record<string, unknown> }>) => ({ options } as never);
     expect(questionPlaces(q([{ id: 'a', label: 'A', implies: { crafts: ['Gaffer'] } }, { id: 'b', label: 'B', implies: { breakdown: ['stunts'] } }]))).toEqual(['crew', 'breakdown']);
     expect(questionPlaces(q([{ id: 'a', label: 'A', implies: { channels: ['x'] } }, { id: 'b', label: 'B', implies: { pages_per_day: 3 } }]))).toEqual(['lounge', 'schedule']);
+    expect(questionPlaces(q([{ id: 'a', label: 'A', implies: { crafts: ['Stunt performer'], breakdown: ['stunts'] } }]))).toEqual(['crew', 'breakdown', 'cast']);
+    expect(questionPlaces(q([{ id: 'a', label: 'A', implies: { breakdown: ['extras'] } }]))).toEqual(['breakdown', 'cast']);
     expect(questionPlaces(q([{ id: 'a', label: 'A' }]))).toEqual([]);
   });
 });

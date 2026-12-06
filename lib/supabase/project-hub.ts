@@ -13,7 +13,7 @@ export interface BudgetRow { id: string; category: string; amount: number; actua
 export interface TimelineRow { id: string; title: string; start_date: string | null; end_date: string | null }
 export interface CrewRow { id: string; user_id: string; role: string; craft: string | null; status?: string | null; profiles?: { username: string } | null }
 export interface PortfolioRow { id: string; title: string; share_token: string }
-export interface FestivalRow { id: string; name: string; deadline?: string; status: 'planned' | 'submitted' | 'accepted' | 'rejected'; notes?: string; fee?: number }
+export interface FestivalRow { id: string; name: string; deadline?: string; status: 'planned' | 'submitted' | 'accepted' | 'rejected'; notes?: string; fee?: number; url?: string }
 function isFestivalStatus(status: Json | undefined): status is FestivalRow['status'] {
   return status === 'planned' || status === 'submitted' || status === 'accepted' || status === 'rejected';
 }
@@ -27,6 +27,7 @@ function festivalRows(list: Json | null | undefined): FestivalRow[] {
       id, name, status,
       ...(typeof f.deadline === 'string' ? { deadline: f.deadline } : {}),
       ...(typeof f.notes === 'string' ? { notes: f.notes } : {}),
+      ...(typeof f.url === 'string' && /^https?:\/\//i.test(f.url) ? { url: f.url } : {}),
       ...(typeof f.fee === 'number' && Number.isFinite(f.fee) && f.fee >= 0 ? { fee: f.fee } : {}),
     }];
   });
@@ -196,6 +197,13 @@ export async function addBudgetItem(projectId: string, userId: string | null, ca
 export async function setBudgetActual(id: string, actual: number | null): Promise<void> {
   const { error } = await supabase.from('budget_items').update({ actual_cost: actual }).eq('id', id);
   if (error) throw error;
+}
+
+export async function setBudgetAmount(id: string, amount: number): Promise<void> {
+  const { data, error } = await supabase.from('budget_items').update({ amount }).eq('id', id).select('id');
+  if (error) throw new Error(describeFailure(error, 'Could not update the line'));
+  // Row-level security answers a refused update with no rows and no error.
+  if (!data?.length) throw new Error('Nothing was updated: the line is gone, or you do not have “Edit the budget” on this project.');
 }
 
 export async function deleteBudgetItem(id: string): Promise<void> {

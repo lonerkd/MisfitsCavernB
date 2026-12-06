@@ -67,12 +67,19 @@ test.describe('Production Management (local Supabase)', () => {
     await sam.getByPlaceholder('Festival name').fill(`Tidewater Fest ${TAG}`);
     await sam.getByLabel('Deadline').last().fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
     await sam.getByPlaceholder('Festival name').locator('xpath=ancestor::div[1]').locator('input[type=number]').fill('45');
+    await sam.getByLabel('Submission link').fill('filmfreeway.com/tidewater');
     await sam.getByPlaceholder('Festival name').press('Enter');
     await expect(sam.getByTestId('festival-deadline')).toContainText(/closes in [45] days/);
-    await expect(sam.getByText('$45')).toBeVisible();
+    await expect(sam.getByText('$45', { exact: true })).toBeVisible();
+    await expect(sam.getByRole('link', { name: `Open the Tidewater Fest ${TAG} submission page` })).toHaveAttribute('href', 'https://filmfreeway.com/tidewater');
+    // The fees can become one budget line, on the owner's say-so.
+    await sam.getByRole('button', { name: 'Add to budget' }).click();
+    await expect.poll(async () => (await admin.from('budget_items').select('category, amount').eq('project_id', projectId)).data)
+      .toEqual([{ category: 'Festival fees', amount: 45 }]);
+    await expect(sam.getByRole('button', { name: 'Add to budget' })).toHaveCount(0);
     await sam.getByLabel(`Tidewater Fest ${TAG} submission status`).selectOption('submitted');
     await expect.poll(async () => (await admin.from('projects').select('festival_submissions').eq('id', projectId).single()).data?.festival_submissions)
-      .toMatchObject([{ name: `Tidewater Fest ${TAG}`, status: 'submitted', fee: 45 }]);
+      .toMatchObject([{ name: `Tidewater Fest ${TAG}`, status: 'submitted', fee: 45, url: 'https://filmfreeway.com/tidewater' }]);
 
     // An insurance policy: bound, with an expiry, warns when it is near.
     await sam.getByLabel('Expires').fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
@@ -82,6 +89,18 @@ test.describe('Production Management (local Supabase)', () => {
     await expect(sam.getByTestId('deal-watch')).toContainText(/expires in (9|10) days/);
     await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
       .toMatchObject({ deals: { insurance: [{ party: `Package ${TAG}`, status: 'bound' }] } });
+
+    // A distributor who signs owes deliveries, each with a date, ticked off as it goes.
+    await sam.getByPlaceholder('Mongrel Media, Canada').fill(`Mongrel ${TAG}`);
+    await sam.getByPlaceholder('Mongrel Media, Canada').press('Enter');
+    await sam.getByLabel(`Mongrel ${TAG} status`).selectOption('signed');
+    await sam.getByPlaceholder('Master, subtitles, key art…').fill('Subtitles');
+    await sam.getByPlaceholder('Master, subtitles, key art…').press('Enter');
+    await expect(sam.getByTestId('delivery-summary')).toContainText('0 of 1 delivered');
+    await sam.getByLabel('Subtitles delivered').check();
+    await expect(sam.getByTestId('delivery-summary')).toContainText('all 1 delivered');
+    await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
+      .toMatchObject({ deals: { distribution: [{ party: `Mongrel ${TAG}`, status: 'signed', deliveries: [{ item: 'Subtitles', done: true }] }] } });
 
     // The project's own stages: skip one, rename another; both are saved on the project.
     await sam.getByRole('switch', { name: 'skip Post-Production' }).click();
