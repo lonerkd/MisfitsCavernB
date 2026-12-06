@@ -21,6 +21,8 @@ import type { Deal, DealKind } from '@/lib/projects/deals';
 export interface ProjectSettings {
   /** This project's own say over its stages: phases it skips, names it gives them (owner only; `lib/os/stages.ts`). */
   stages?: { skip_phases?: string[]; phase_labels?: Record<string, { label: string; abbr: string }> };
+  /** Companion formats this project also is (a feature with a companion podcast): the path is the union of the packs' work (owner only; `lib/os/packs.ts`). */
+  packs?: string[];
   /** Financing, insurance policies and distribution deals (owner only; `lib/projects/deals.ts`). */
   deals?: Partial<Record<DealKind, Deal[]>>;
 

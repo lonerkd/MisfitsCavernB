@@ -13,6 +13,7 @@ import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { PHASES } from '@/lib/os/phases';
 import { SKIPPABLE, setLabel, setSkipped, toStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { patchProjectSettings } from '@/lib/supabase/progress';
+import { PackPicker } from './PackPicker';
 import { getProductionData, type BudgetRow, type CrewRow, type FestivalRow, type PortfolioRow, type TaskRow, type TimelineRow } from '@/lib/supabase/project-hub';
 import { notify } from '@/lib/supabase/notifications';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -217,6 +218,11 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     setSettings({ ...settings, stages: next });
     if (!await attempt(() => patchProjectSettings(projectId, { stages: next }))) setSettings(prev);
   };
+  const savePacks = async (next: string[]) => {
+    const prev = settings;
+    setSettings({ ...settings, packs: next });
+    if (!await attempt(() => patchProjectSettings(projectId, { packs: next }))) setSettings(prev);
+  };
   const setDefaultFormat = (format: ScriptFormat | '') => {
     saveSettings({ ...settings, defaultScriptFormat: format || undefined });
   };
@@ -411,6 +417,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               )}
             </Row>
           ))}
+          <PackPicker projectId={projectId} packs={settings.packs ?? []} onChange={(next) => void savePacks(next)} accent={accent} />
           <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Ecosystem modules</div>
           {([
             ['scriptos', 'ScriptOS'], ['studio', 'Studio'], ['lounge', 'Lounge'],
