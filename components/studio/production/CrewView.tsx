@@ -62,7 +62,7 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
   return (
     <div className={s.stack} style={{ gap: 32 }}>
       <div style={{ maxWidth: 760 }}>
-        <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['roles', 'night']} style={{ marginBottom: 16 }} />
+        <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['roles', 'night']} place="crew" isOwner={isOwner} style={{ marginBottom: 16 }} />
         <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.crew} title="Crew" purpose="Who is on the project, their craft and when they are away. Casting a character is in Cast." accent={project.accent_color}
           stats={[{ label: crew.length === 1 ? 'person' : 'people', value: crew.length }]}
           next={crew.length === 0 ? { text: isOwner ? 'Recruit your first person, or post a role to Jobs.' : 'The project owner recruits crew.' } : null}
