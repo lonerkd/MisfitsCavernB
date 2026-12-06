@@ -8,6 +8,7 @@ import { formatTimecode } from '@/lib/studio/timecode';
 import type { ScriptLineLite } from '../StudioContext';
 import type { CutPlayerHandle } from './CutPlayer';
 import c from './cutscript.module.css';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 export interface LinePick { sceneId: string; offset: number; text: string }
 
@@ -106,8 +107,8 @@ export function CutScript({ scenes, sceneLines, notes, player, live, picked, onP
           return (
             <button key={sc.id} type="button" className={c.pip} aria-current={i === shown ? 'true' : undefined} onClick={() => go(i)}
               style={{ flexGrow: Math.max(0.5, len) }}
-              aria-label={`Scene ${sc.scene_number}: ${sc.heading ?? sc.title}${n ? `, ${n} open note${n === 1 ? '' : 's'}` : ''}`}
-              title={`${sc.scene_number}. ${sc.heading ?? sc.title} · ≈${formatTimecode(map.starts[i])}`}>
+              aria-label={`Scene ${sceneLabel(sc)}: ${sc.heading ?? sc.title}${n ? `, ${n} open note${n === 1 ? '' : 's'}` : ''}`}
+              title={`${sceneLabel(sc)}. ${sc.heading ?? sc.title} · ≈${formatTimecode(map.starts[i])}`}>
               {n > 0 && <span className={c.pipCount} aria-hidden>{n}</span>}
             </button>
           );

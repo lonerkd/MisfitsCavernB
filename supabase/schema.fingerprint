@@ -923,11 +923,13 @@ column scenes.id uuid default uuid_generate_v4() not null
 column scenes.location text
 column scenes.location_id uuid
 column scenes.note text
+column scenes.omitted boolean default false not null
 column scenes.ordinal integer
 column scenes.project_id uuid not null
 column scenes.read_at timestamp with time zone
 column scenes.read_seconds numeric(7,1)
 column scenes.removed_at timestamp with time zone
+column scenes.scene_label text
 column scenes.scene_number integer not null
 column scenes.script_id uuid
 column scenes.shoot_day integer default 1
@@ -1817,6 +1819,7 @@ constraint scenes.scenes_note_check CHECK ((char_length(note) <= 5000))
 constraint scenes.scenes_pkey PRIMARY KEY (id)
 constraint scenes.scenes_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint scenes.scenes_read_seconds_check CHECK (((read_seconds IS NULL) OR ((read_seconds > (0)::numeric) AND (read_seconds <= (36000)::numeric))))
+constraint scenes.scenes_scene_label_check CHECK (((scene_label IS NULL) OR (scene_label ~ '^[A-Za-z0-9.-]{1,12}$'::text)))
 constraint scenes.scenes_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint scenes.scenes_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint scenes.scenes_story_day_check CHECK (((story_day IS NULL) OR (story_day >= 1)))
@@ -2169,7 +2172,7 @@ function public.set_my_ui_prefs(p_patch jsonb) body=c1fa628a1c22cf9168a08af0d5e1
 function public.set_paper_edit(p_project uuid, p_line_ids uuid[]) body=b5a59a26ef1800855579b43d2ea7bc72
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
-function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=fa1280f297dc6e67b412711fe4d49e8e
+function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=11d934110709adc567cebee3bca38608
 function public.tag_scene_element(p_scene uuid, p_name text, p_category uuid) body=59dc3fbdf93b154c40d6c24603fc8972
 function public.toggle_message_reaction(p_message uuid, p_emoji text) body=7541910170337e67eb33e1f13087fe83
 function public.transfer_project(p_project uuid, p_to uuid) body=4c29e8d35cfbba786d52dc7715f088f3

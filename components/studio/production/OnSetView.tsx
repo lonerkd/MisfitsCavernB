@@ -18,6 +18,7 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 import o from './onset.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 function localToday(): string {
   const d = new Date();
@@ -316,10 +317,10 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
   const mediaPath = (id: string | null) => (id ? media.rows.find((m) => m.id === id)?.storage_path ?? null : null);
 
   return (
-    <article className={cx(o.scene, wrapped && o.sceneWrapped)} aria-label={`Scene ${scene.scene_number}: ${scene.heading ?? scene.title}`}>
+    <article className={cx(o.scene, wrapped && o.sceneWrapped)} aria-label={`Scene ${sceneLabel(scene)}: ${scene.heading ?? scene.title}`}>
       <header className={o.sceneHead}>
         <div style={{ minWidth: 0 }}>
-          <h4 className={o.sceneTitle}><span className={o.num}>{scene.scene_number}</span> {scene.heading ?? scene.title}</h4>
+          <h4 className={o.sceneTitle}><span className={o.num}>{sceneLabel(scene)}</span> {scene.heading ?? scene.title}</h4>
           <p className={o.meta}>
             <span>{pages(eighthsOf(scene.est_duration) || 1)} pg</span>
             {castOf(scene).length > 0 && <span>{castOf(scene).join(', ')}</span>}
@@ -338,7 +339,7 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
       {ordered.length === 0 ? (
         <p className={s.hint}>No shots planned for this scene — it can still be wrapped.</p>
       ) : (
-        <ul className={o.shots} aria-label={`Shots in scene ${scene.scene_number}`}>
+        <ul className={o.shots} aria-label={`Shots in scene ${sceneLabel(scene)}`}>
           {ordered.map((sh) => (
             <li key={sh.id} className={cx(o.shot, sh.status === 'shot' && o.shotGot, sh.status === 'omitted' && o.shotDropped)}>
               <span className={o.shotNum}>{sh.shot_number}</span>
@@ -414,7 +415,7 @@ function ContinuityComposer({ sync, projectId, userId, scene, shots, onLog, onUn
     try {
       let mediaId: string | null = null;
       if (photo) {
-        const m = await studio.uploadFile(projectId, userId, photo, { title: `Continuity · Sc ${scene.scene_number}`, board: 'Continuity' });
+        const m = await studio.uploadFile(projectId, userId, photo, { title: `Continuity · Sc ${sceneLabel(scene)}`, board: 'Continuity' });
         onMedia(m);
         mediaId = m.id;
       }
@@ -438,7 +439,7 @@ function ContinuityComposer({ sync, projectId, userId, scene, shots, onLog, onUn
 
   return (
     <div className={o.composer}>
-      <label className={s.srOnly} htmlFor={`${id}-body`}>Continuity note for scene {scene.scene_number}</label>
+      <label className={s.srOnly} htmlFor={`${id}-body`}>Continuity note for scene {sceneLabel(scene)}</label>
       <textarea id={`${id}-body`} className={s.textarea} rows={2} maxLength={2000} placeholder="What to match — hair, props, eyelines, what’s in whose hand…"
         value={body} onChange={(e) => setBody(e.target.value)} />
       <div className={o.composerRow}>
