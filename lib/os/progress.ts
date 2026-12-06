@@ -10,6 +10,7 @@ import { type Phase, type FormatRules, phasesFor, mapStatusToPhase, phaseIndexIn
 import { evaluate, factsOf, progressOf, type Fact } from './rules/condition';
 import { MILESTONE_RULES, type MilestoneRule } from './rules/milestones';
 import { finishSteps, nextStep, toFinishSignals, type FinishSignal } from './finish';
+import type { Answers } from '../brief/core';
 
 /** Counts from `project_progress(project)` — what the caller can see. */
 export interface ProjectSignals {
@@ -72,6 +73,8 @@ export interface ProjectSignals {
   deliverables_done: number;
   /** The steps of the finishing path on this project (post items with a key), each with what still stands (lib/os/finish.ts). */
   finish: FinishSignal[];
+  /** The brief's answers by question key (Project OS slice 3): what a rule's `answered`, `chose` and `atleast` read. Empty where the answers were not read. */
+  answers: Answers;
   campaigns: number;
   festivals_submitted: number;
   portfolio: number;
@@ -81,7 +84,7 @@ export const EMPTY_SIGNALS: ProjectSignals = {
   status: null, project_type: null, format: null, visibility: null, unlock_all: false, logline: false,
   scripts: 0, characters: 0, scenes: 0, scenes_wrapped: 0, scenes_read: 0, documents: 0, documents_done: 0, documents_open: 0, beats: 0, media: 0, media_shared: 0,
   crew: 0, crew_confirmed: 0, castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
-  cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [],
+  cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [], answers: {},
   campaigns: 0, festivals_submitted: 0, portfolio: 0,
 };
 
@@ -215,7 +218,7 @@ export function compileMilestones(rules: readonly MilestoneRule[]): MilestoneDef
     const { done, progress } = r;
     return {
       id: r.id, phase: r.stage, label: r.label, hint: r.hint, place: r.place,
-      done: (s: ProjectSignals) => evaluate(done, s),
+      done: (s: ProjectSignals) => evaluate(done, s, s.answers),
       ...(progress ? { progress: (s: ProjectSignals) => progressOf(progress, s) } : {}),
       reads: factsOf(done, progress),
     };
@@ -448,6 +451,7 @@ export function toSignals(raw: unknown): ProjectSignals | null {
   for (const key of Object.keys(EMPTY_SIGNALS)) {
     if (key === 'format') { out.format = toFormatRules(r.format); continue; }
     if (key === 'finish') { out.finish = toFinishSignals(r.finish); continue; }
+    if (key === 'answers') { out.answers = {}; continue; } // the progress read does not carry them; readSignals adds them
     const base = (EMPTY_SIGNALS as unknown as Record<string, unknown>)[key];
     const v = r[key];
     if (typeof base === 'number') out[key] = count(v);

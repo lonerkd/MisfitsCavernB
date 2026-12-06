@@ -23,7 +23,8 @@ export async function fetchProjectSignals(projectId: string): Promise<ProjectSig
 export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<ProjectSignals | null> {
   return sharedFactRead(`${projectId}|signals`, async () => {
     const state = await readState(projectId, opts);
-    return state ? toSignals(state.signals) : null;
+    const signals = state ? toSignals(state.signals) : null;
+    return signals && state ? { ...signals, answers: state.answers } : signals;
   }, !!opts.fresh);
 }
 
