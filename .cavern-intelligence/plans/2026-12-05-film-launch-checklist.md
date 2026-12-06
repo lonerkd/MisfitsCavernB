@@ -30,7 +30,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Script breakdown with categories, eighths, suggestions | Built | Breakdown; AI first pass is a cost call (parity gap 5) |
 | Stripboard, auto-schedule, day out of days, versions, move a day | Built | Crew with `schedule.write` saving versions (4.10); #988 move a day |
 | Budget: lines, fringes, per diems, rates × days, currency, tax, approval | Built | Union rate tables need a producer; Movie Magic budget file has no public spec |
-| Cash flow | **Partial** | By week only; by shoot day missing (4.6) |
+| Cash flow | Built (2026-12-06) | By week and by shoot day (Money › Cash flow) |
 | Casting: candidates, auditions, audition day, sides, compare, decisions | Built | Candidates' own photos when applying (4.15) |
 | Crew hiring: jobs board, invites, roles, rights | Built | Crew saving in department tools (**owner call**, 3.38) |
 | Locations: scouting, permits, daylight, distances | Built | Map view needs Google keys (**owner**) |
