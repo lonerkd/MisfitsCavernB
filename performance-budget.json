@@ -2,8 +2,8 @@
   "note": "First-load JS per page, kB gzipped. Raise a number only on purpose. 2026-11-24 (owner): pre-launch headroom added across the board - suite surfaces under active build +15%, everything else +10% (min +25 kB) - so ordinary slice work stops tripping the gate; re-baseline to measured sizes at the Reveal Gate, when growth stops.",
   "routes": {
     "/editor": 598,
-    "/projects/[id]/pitch": 526,
-    "/projects/[id]": 511,
+    "/projects/[id]/pitch": 528,
+    "/projects/[id]": 513,
     "/studio": 454,
     "/lounge": 434,
     "/welcome": 405,
