@@ -105,8 +105,13 @@ export const changes = (n: number) => `${n} change${n === 1 ? '' : 's'}`;
 
 // ── On this device ───────────────────────────────────────────────
 
-const QUEUE = (projectId: string) => `mc:onset-queue:${projectId}`;
-const SNAPSHOT = (projectId: string) => `mc:onset-day:${projectId}`;
+// Both are kept per account and project (`onSetScope`): a shared phone or laptop must not open one person's day, or send
+// one person's queued changes, as another. Copies saved before this, under the project alone, are left alone and unused.
+const QUEUE = (scope: string) => `mc:onset-queue:${scope}`;
+const SNAPSHOT = (scope: string) => `mc:onset-day:${scope}`;
+
+/** The key a signed-in person's copy of a project's day and queue lives under. */
+export const onSetScope = (userId: string, projectId: string) => `${userId}:${projectId}`;
 
 function read<T>(key: string): T | null {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : null; } catch { return null; }
@@ -115,9 +120,9 @@ function write(key: string, value: unknown) {
   try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch { /* full or blocked: the live view still works */ }
 }
 
-export const loadQueue = (projectId: string): OnSetOp[] => read<OnSetOp[]>(QUEUE(projectId)) ?? [];
-export const saveQueue = (projectId: string, q: OnSetOp[]) => write(QUEUE(projectId), q.length ? q : null);
+export const loadQueue = (scope: string): OnSetOp[] => read<OnSetOp[]>(QUEUE(scope)) ?? [];
+export const saveQueue = (scope: string, q: OnSetOp[]) => write(QUEUE(scope), q.length ? q : null);
 
 export interface DaySnapshot<Sheet, Call, Log, Scene, Shot> { savedAt: string; sheets: Sheet[]; calls: Call[]; log: Log[]; scenes: Scene[]; shots: Shot[] }
-export const loadSnapshot = <S, C, L, Sc, Sh>(projectId: string) => read<DaySnapshot<S, C, L, Sc, Sh>>(SNAPSHOT(projectId));
-export const saveSnapshot = (projectId: string, snap: DaySnapshot<unknown, unknown, unknown, unknown, unknown>) => write(SNAPSHOT(projectId), snap);
+export const loadSnapshot = <S, C, L, Sc, Sh>(scope: string) => read<DaySnapshot<S, C, L, Sc, Sh>>(SNAPSHOT(scope));
+export const saveSnapshot = (scope: string, snap: DaySnapshot<unknown, unknown, unknown, unknown, unknown>) => write(SNAPSHOT(scope), snap);
