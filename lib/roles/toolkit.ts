@@ -90,7 +90,7 @@ export const TOOLKITS: Record<string, Toolkit> = {
   'Composer': T(['cues', 'sound', 'editorial', 'revisions'], ['Spotify playback is verified with fakes only (R17)']),
   'Music supervisor': T(['cues', 'sound', 'editorial', 'revisions', 'paperwork'], ['Spotify playback is verified with fakes only (R17)']),
   // Performance: their surface is the call page, not the Studio
-  'Actor': T(['rehearsal'], ['Calls, the call sheet and their own pages are on the call pages (My calls); there is no lines-learning or self-tape tool, and nothing after the shoot day (R19)'], 'call'),
+  'Actor': T(['rehearsal'], ['Calls, the call sheet and their own pages are on the call pages (My calls), with a Learn my lines mode; there is no self-tape tool, and nothing after the shoot day (R19)'], 'call'),
   'Stunt performer': T(['rehearsal', 'safety'], ['Calls and pages only; no stunt-specific plan or safety sign-off (R19)'], 'call'),
   'Voice actor': T([], ['Calls and pages only; no recording-session view (R19)'], 'call'),
   // Outside the crew: a review link for their audience (lib/review/audiences.ts), not the Studio

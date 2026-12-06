@@ -511,7 +511,7 @@ A full redesign of the Lounge plus a platform-wide hub: *What's new*, *Learn*, *
 
 ### 3.63 Alignment leftovers: small things the 2026-12-05 audit found and did not fix — S each (checked against the code 2026-12-05)
 Full reports: [archive/2026-12-05-alignment-audit/](archive/2026-12-05-alignment-audit/README.md); summaries in `sessions/2026-12-05-alignment-audit.md` and `sessions/2026-12-05-backlog-vs-code.md`. Each is small and confirmed in the code unless it says otherwise:
-- `lib/roles/toolkit.ts:93`: the Actor line says "no lines-learning or self-tape tool"; Learn my lines exists on `app/(suite)/call/[id]/page.tsx`, so say only self-tape is missing (a code string: needs its test in the same PR).
+- ~~`lib/roles/toolkit.ts:93` Actor line~~ — fixed 2026-12-06: it now says Learn my lines exists and only self-tape is missing (`lib/roles/toolkit.test.ts` pins it).
 - 4.10 / 3.51: schedule versions insert and delete need `can_shape_project`, so a member with only `schedule.write` can read but not save (`20261122000600_schedule_versions.sql`); move them to `has_capability(..., 'schedule.write')` (a migration, solo, with a persona test).
 - 3.51: casting notes, auditions and history writes are creator-only (`internal.is_project_creator`), not `casting.decide`.
 - 3.60: the hub's task and milestone deletes (`components/projects/hub/ProductionManager.tsx:166`, `:177`) are not undoable.

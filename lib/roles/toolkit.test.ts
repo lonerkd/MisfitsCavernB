@@ -30,6 +30,13 @@ describe('role toolkits', () => {
     }
   });
 
+  it('the Actor gap names only what is still missing: Learn my lines exists, a self-tape tool does not', () => {
+    const gaps = TOOLKITS['Actor'].gaps.join(' ');
+    expect(gaps).toContain('Learn my lines');
+    expect(gaps).not.toContain('no lines-learning');
+    expect(gaps).toContain('no self-tape tool');
+  });
+
   it('falls back to the craft, then the department, then the generic suite', () => {
     expect(toolkitFor('Gaffer', 'Lighting & grip')).toBe(TOOLKITS['Gaffer']);
     expect(toolkitFor('A craft an admin added', 'Sound')).toBe(DEPARTMENT_DEFAULTS['Sound']);
