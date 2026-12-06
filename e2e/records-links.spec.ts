@@ -62,6 +62,7 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
   });
 
   test('crew link a camera report to a scene; renumbering the scene shows in the record', async ({ browser }) => {
+    await admin.from('projects').update({ status: 'production' }).eq('id', projectId);
     const page = await signIn(browser, crew);
     await openTool(page, 'Camera report');
     await page.getByLabel('Scene: add a scene').selectOption(sceneId);
@@ -93,6 +94,8 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
   });
 
   test('a scene not written yet stays a label with no link, and Costumes link a real character', async ({ browser }) => {
+    // Costumes belong to prep: opened in a project in pre-production (a project in production re-renders this form under the spec).
+    await admin.from('projects').update({ status: 'pre-production' }).eq('id', projectId);
     const page = await signIn(browser, crew);
     await openTool(page, 'Costumes');
     await page.getByLabel('Scene: add a scene').selectOption('__other__');
@@ -106,6 +109,8 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
   });
 
   test('a look for a scene its character is not in is flagged (a note, never a change)', async ({ browser }) => {
+    // Costumes belong to prep: opened in a project in pre-production (a project in production re-renders this form under the spec).
+    await admin.from('projects').update({ status: 'pre-production' }).eq('id', projectId);
     const page = await signIn(browser, crew);
     await openTool(page, 'Costumes');
     await page.getByLabel('Scene: add a scene').selectOption(sceneId);

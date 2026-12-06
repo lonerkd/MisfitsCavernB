@@ -15,3 +15,4 @@ Issue #731 (the nightly red since Dec 1). Read from the Dec 6 run's logs (a clou
 **Added**: `e2e/phone-core-surfaces.spec.ts` (eleven core surfaces at 393x852 and 852x393: opens, not blank, no error screen, no sideways scroll, no page error) and `e2e/journey-idea-to-delivery.spec.ts` (idea → script read → shoot day path → post finishing path and picture lock → deliverable spec check → project page).
 
 **Not verified**: the two new specs and the spec fixes have not run against a local stack; the first nightly shows it. A phone surface that scrolls sideways at 852x393 would fail the new spec by design.
+
