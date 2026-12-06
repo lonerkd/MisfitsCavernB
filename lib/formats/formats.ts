@@ -16,10 +16,11 @@ let cache: Promise<ProjectFormat[]> | null = null;
 export function loadFormats(force = false): Promise<ProjectFormat[]> {
   if (!cache || force) {
     cache = (async () => {
-      const { data, error } = await supabase
-        .from('project_formats')
-        .select('name, blurb, icon, script_format, phase_labels, skip_phases, skip_milestones, approval_gates, phased, position')
-        .order('position');
+      const cols = 'name, blurb, icon, script_format, phase_labels, skip_phases, skip_milestones, approval_gates, phased, position';
+      let res = await supabase.from('project_formats').select(`${cols}, kinds`).order('position');
+      // A server that has not got the `kinds` column yet (the app deployed before the migration was applied) is read without it.
+      if (res.error && (res.error.code === '42703' || /kinds/i.test(res.error.message))) res = (await supabase.from('project_formats').select(cols).order('position')) as unknown as typeof res;
+      const { data, error } = res;
       if (error) { cache = null; throw new Error(error.message || 'Could not load project formats'); }
       return data.map(toProjectFormat);
     })();

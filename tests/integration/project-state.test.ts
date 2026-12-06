@@ -30,8 +30,15 @@ describe('project_state', () => {
     const s = r.data as Record<string, any>;
     expect(Object.keys(s).sort()).toEqual(['answers', 'context', 'graph', 'rules', 'signals']);
     const days = (await cast.sam.client.from('shoot_days').select('id', { count: 'exact', head: true }).eq('project_id', projectId)).count;
-    expect(s.graph).toEqual({ scenes: 1, characters: 1, locations: 0, shoot_days: days, shots: 0, elements: 0 }); // a removed scene is not counted
+    expect(s.graph).toEqual({ scenes: 1, characters: 1, locations: 0, shoot_days: days, shots: 0, elements: 0, items: 0 }); // a removed scene is not counted
     expect(Object.keys(s.answers)).toHaveLength(1);
+  });
+
+  it('counts the project\'s open-kind items, and crew see the same count', async () => {
+    const add = await cast.sam.client.from('project_items').insert({ project_id: projectId, kind: 'episode', label: 'Pilot' });
+    expect(add.error).toBeNull();
+    expect(((await state('sam')).data as Record<string, any>).graph.items).toBe(1);
+    expect(((await state('jordan')).data as Record<string, any>).graph.items).toBe(1);
   });
 
   it('it is exactly what the separate reads return (signals and context), so nothing is computed twice differently', async () => {

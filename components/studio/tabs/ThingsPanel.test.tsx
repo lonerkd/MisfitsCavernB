@@ -82,6 +82,18 @@ describe('ThingsPanel', () => {
     expect(upsertLocal).toHaveBeenCalled();
   });
 
+  it('lets the owner declare a field on their own kind, and saves it', async () => {
+    patch.mockResolvedValue({});
+    studio.project.settings = { kinds: [{ kind: 'level', label: 'Level', plural: 'Levels', fields: [] }] };
+    render(<ThingsPanel />);
+    fireEvent.change(screen.getByLabelText('New field for levels'), { target: { value: 'Par time' } });
+    fireEvent.change(screen.getByLabelText('Field type'), { target: { value: 'number' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add field' }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('p1', { kinds: [expect.objectContaining({ kind: 'level', fields: [{ key: 'par_time', label: 'Par time', type: 'number' }] })] }));
+    expect(await screen.findByText(/Par time/)).toBeTruthy();
+    studio.project.settings = {};
+  });
+
   it('shows crew nothing on a film project that has no things yet', () => {
     studio.isOwner = false;
     studio.project.type = 'Feature';

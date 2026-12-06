@@ -4435,6 +4435,7 @@ export type Database = {
           blurb: string;
           created_at: string;
           icon: string;
+          kinds: NonNullable<Json>;
           name: string;
           phase_labels: NonNullable<Json>;
           phased: boolean;
@@ -4449,6 +4450,7 @@ export type Database = {
           blurb?: string;
           created_at?: string;
           icon?: string;
+          kinds?: NonNullable<Json>;
           name: string;
           phase_labels?: NonNullable<Json>;
           phased?: boolean;
@@ -4462,6 +4464,7 @@ export type Database = {
           blurb?: string;
           created_at?: string;
           icon?: string;
+          kinds?: NonNullable<Json>;
           name?: string;
           phase_labels?: NonNullable<Json>;
           phased?: boolean;

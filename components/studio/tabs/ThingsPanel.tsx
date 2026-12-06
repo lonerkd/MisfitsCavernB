@@ -11,7 +11,9 @@ import { addItem, addProposals, useItems, type ProjectItem } from '@/lib/film/it
 import { useCharacters, useSceneCharacters } from '@/lib/studio';
 import { intakeKind, proposeFromScript } from '@/lib/os/intake';
 import { toPacks } from '@/lib/os/packs';
-import { kindDefOf, kindsFor, slugOfKind, toCustomKinds, type KindDef } from '@/lib/os/kinds';
+import { formatKindsOf } from '@/lib/formats/core';
+import { useFormats } from '@/lib/formats/formats';
+import { kindDefOf, kindsFor, slugOfKind, toCustomKinds, withField, withoutField, type FieldType, type KindDef } from '@/lib/os/kinds';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
@@ -26,7 +28,8 @@ export function ThingsPanel() {
   const [custom, setCustom] = useState<unknown>(project.settings?.kinds);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [newKind, setNewKind] = useState('');
-  const kinds = useMemo(() => kindsFor(project.type, custom, toPacks(project.settings?.packs, project.type)), [project.type, project.settings?.packs, custom]);
+  const { formats } = useFormats();
+  const kinds = useMemo(() => kindsFor(project.type, custom, toPacks(project.settings?.packs, project.type), formatKindsOf(formats)), [project.type, project.settings?.packs, custom, formats]);
   const byKind = useMemo(() => {
     const m = new Map<string, ProjectItem[]>();
     for (const i of items.rows) m.set(i.kind, [...(m.get(i.kind) ?? []), i]);
@@ -63,6 +66,24 @@ export function ThingsPanel() {
     res.items.forEach((i) => items.upsertLocal(i));
     toast(`Added ${res.items.length} from your script.`, 'success');
   };
+
+  const saveOwnKinds = async (next: KindDef[]): Promise<boolean> => {
+    try {
+      await patchProjectSettings(project.id, { kinds: next });
+      setCustom(next);
+      return true;
+    } catch (e) {
+      toast(`Could not save it: ${e instanceof Error ? e.message : 'try again'}`, 'error');
+      return false;
+    }
+  };
+  const declareField = async (kind: string, field: { name: string; type: FieldType; options?: string[] }): Promise<boolean> => {
+    const r = withField(toCustomKinds(custom), kind, field);
+    if ('error' in r) { toast(r.error, 'error'); return false; }
+    return saveOwnKinds(r.kinds);
+  };
+  const dropField = (kind: string, key: string) => saveOwnKinds(withoutField(toCustomKinds(custom), kind, key));
+  const ownKinds = new Set(toCustomKinds(custom).map((k) => k.kind));
 
   const addKind = async () => {
     const name = newKind.trim();
@@ -118,6 +139,7 @@ export function ThingsPanel() {
                 />
                 <button type="submit" className={s.btnGhost}>Add</button>
               </form>
+              {isOwner && ownKinds.has(def.kind) && <KindFields def={def} onAdd={(f) => declareField(def.kind, f)} onDrop={(key) => dropField(def.kind, key)} />}
             </section>
           );
         })}
@@ -130,5 +152,40 @@ export function ThingsPanel() {
         )}
       </div>
     </div>
+  );
+}
+
+const FIELD_TYPES: Array<[FieldType, string]> = [['text', 'Short text'], ['longtext', 'Long text'], ['number', 'Number'], ['date', 'Date'], ['select', 'Pick one'], ['check', 'Yes / no']];
+
+/** The owner declares the fields a kind of their own has (the card then types and checks them); anyone may still add free ones on an item. */
+function KindFields({ def, onAdd, onDrop }: { def: KindDef; onAdd: (f: { name: string; type: FieldType; options?: string[] }) => Promise<boolean>; onDrop: (key: string) => Promise<boolean> }) {
+  const [name, setName] = useState('');
+  const [type, setType] = useState<FieldType>('text');
+  const [options, setOptions] = useState('');
+  const box: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 6, color: 'var(--fg-strong)' };
+  return (
+    <details style={{ marginTop: 6 }}>
+      <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--fg-muted)' }}>Fields of {def.plural.toLowerCase()}{def.fields.length ? ` · ${def.fields.length}` : ''}</summary>
+      <ul style={{ listStyle: 'none', margin: '6px 0', padding: 0, display: 'grid', gap: 4, fontSize: 13 }}>
+        {def.fields.map((f) => (
+          <li key={f.key} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <span style={{ flex: 1 }}>{f.label} <span style={{ color: 'var(--fg-muted)' }}>({FIELD_TYPES.find(([t]) => t === f.type)?.[1].toLowerCase()}{f.options ? `: ${f.options.join(', ')}` : ''})</span></span>
+            <button type="button" aria-label={`Remove the ${f.label} field`} className={s.btnGhost} onClick={() => void onDrop(f.key)}>×</button>
+          </li>
+        ))}
+      </ul>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void onAdd({ name, type, options: type === 'select' ? options.split(',').map((o) => o.trim()).filter(Boolean) : undefined }).then((ok) => { if (ok) { setName(''); setOptions(''); } });
+        }}
+        style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
+      >
+        <input aria-label={`New field for ${def.plural.toLowerCase()}`} placeholder="Field name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} style={{ ...box, flex: 1, minWidth: 120 }} />
+        <select aria-label="Field type" value={type} onChange={(e) => setType(e.target.value as FieldType)} style={box}>{FIELD_TYPES.map(([t, label]) => <option key={t} value={t}>{label}</option>)}</select>
+        {type === 'select' && <input aria-label="Options, separated by commas" placeholder="Options, separated by commas" value={options} onChange={(e) => setOptions(e.target.value)} style={{ ...box, flex: 1, minWidth: 140 }} />}
+        <button type="submit" className={s.btnGhost}>Add field</button>
+      </form>
+    </details>
   );
 }

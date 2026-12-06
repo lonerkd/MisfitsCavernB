@@ -20,7 +20,7 @@ import {
   BRIEF_EVENT, FACTS_JOIN_MS, FACTS_TTL_MS, PROGRESS_EVENT, forgetProjectFacts, readAnswers, readContext, readGraph, readState, sharedFactRead,
 } from './facts';
 
-const GRAPH = { scenes: 4, characters: 3, locations: 2, shoot_days: 1, shots: 0, elements: 9 };
+const GRAPH = { scenes: 4, characters: 3, locations: 2, shoot_days: 1, shots: 0, elements: 9, items: 2 };
 const state = (over: Record<string, unknown> = {}) => ({ data: { signals: { scenes: 4 }, context: { scenes: 4 }, answers: { tone: 'dark' }, graph: GRAPH, ...over }, error: null });
 
 const signals = (scenes: number) => ({ ...EMPTY_SIGNALS, scenes });
