@@ -12,6 +12,7 @@ import { weightsByName } from '@/lib/characters/weight';
 import { MediaThumbVisual } from './media/MediaThumb';
 import { MediaPicker } from './media/MediaPicker';
 import { MediaDetail } from './media/MediaDetail';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { cx } from './ui';
 import { CharacterCardDetail, useCharacterDepth } from '@/components/characters/CharacterCardDetail';
 import { useCanShape } from '@/lib/brief';
@@ -74,9 +75,15 @@ export function CharacterBible() {
   };
 
   const unlink = async (characterId: string, mediaId: string) => {
+    const origin = undoOrigin();
+    const was = looks.rows.find((l) => l.character_id === characterId && l.media_id === mediaId);
     try {
       await studio.unlinkCharacterMedia(characterId, mediaId);
       looks.removeLocal(characterMediaKey({ character_id: characterId, media_id: mediaId }));
+      pushUndo('Took a look off a character', async () => {
+        await studio.linkCharacterMedia(project.id, userId, characterId, mediaId, was?.position);
+        await looks.reload();
+      }, origin);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }

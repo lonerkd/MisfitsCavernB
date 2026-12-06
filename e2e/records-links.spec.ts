@@ -42,7 +42,8 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
       const data = await stack.createUser({ email: who.email, password: PASSWORD, username: who.name });
       who.id = data.id;
     }
-    projectId = (await admin.from('projects').insert({ title: `Links ${TAG}`, creator_id: owner.id, status: 'pre-production' }).select('id').single()).data!.id;
+    // In production: the Camera report is an On set tool and stays locked until the project reaches the shoot (the lock screen).
+    projectId = (await admin.from('projects').insert({ title: `Links ${TAG}`, creator_id: owner.id, status: 'production' }).select('id').single()).data!.id;
     const crewRow = await admin.from('project_crew').insert({ project_id: projectId, user_id: crew.id, craft: 'Camera operator', role: 'contributor', status: 'confirmed' });
     if (crewRow.error) throw crewRow.error;
     const script = await admin.from('scripts').insert({ title: 'Pier', content: 'INT. KITCHEN - DAY\n\nMAYA\nHi.\n', project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single();
