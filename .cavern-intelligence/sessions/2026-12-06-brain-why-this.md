@@ -1,0 +1,3 @@
+# 2026-12-06: "Why this?" on the brain's next-up
+
+Project OS slice 2, last piece. Home's brain line now has a **Why this?** button. It opens one sentence set read off the need and its rule (`lib/brain/why.ts`, pure, unit-tested): what the rule read (its `reads`), what it found (the need's detail), why it ranks first (scenes it holds up) and why this viewer sees it (owner-only, a capability named from the catalogue, or anyone who can shape the project). No new data; the label loads only when the panel is opened. Spec `e2e/brain-why.spec.ts` (looked at in a browser). Not done: the island and the project hub's panels do not carry the button yet.
