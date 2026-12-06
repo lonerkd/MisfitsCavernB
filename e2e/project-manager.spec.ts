@@ -66,7 +66,7 @@ test.describe('Production Management (local Supabase)', () => {
     // A festival, then its status.
     await sam.getByPlaceholder('Festival name').fill(`Tidewater Fest ${TAG}`);
     await sam.getByLabel('Deadline').last().fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
-    await sam.locator('input[type=number]').last().fill('45');
+    await sam.getByPlaceholder('Festival name').locator('xpath=ancestor::div[1]').locator('input[type=number]').fill('45');
     await sam.getByPlaceholder('Festival name').press('Enter');
     await expect(sam.getByTestId('festival-deadline')).toContainText(/closes in [45] days/);
     await expect(sam.getByText('$45')).toBeVisible();
