@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import { useBreakdown } from '@/lib/breakdown';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 // The breakdown's categories each department reads (owner, 2026-12-05: each department shows its own). 'makeup' is the key the
 // breakdown seeds for "Hair & makeup"; 'hair-makeup' is what a custom category of that name would get.
@@ -48,7 +49,7 @@ export function BreakdownByScene({ dept, showCategory = false }: { dept: ReturnT
       {dept.scenes.map(({ scene: sc, elements }) => (
         <section key={sc.id} className={s.panel} style={{ padding: 12 }}>
           <div className={s.row} style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontFamily: 'var(--display)', fontSize: '1.05rem' }}>Sc {sc.scene_number}</span>
+            <span style={{ fontFamily: 'var(--display)', fontSize: '1.05rem' }}>Sc {sceneLabel(sc)}</span>
             <span className={s.hint}>{sc.heading ?? sc.title}</span>
             {sc.shoot_day && <span className={s.hint} style={{ marginLeft: 'auto' }}>Day {sc.shoot_day}</span>}
           </div>

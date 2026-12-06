@@ -114,7 +114,7 @@ describe('planSceneSync', () => {
 
   it('builds rows exactly as the server stores them', () => {
     expect(toPlanRow('x', { heading: '', timeOfDay: 'UNKNOWN', characters: [], eighths: 0 }, 4)).toEqual({
-      id: 'x', heading: 'Scene 5', location: null, time_of_day: 'DAY', cast_list: null, est_duration: '1/8 pg',
+      id: 'x', heading: 'Scene 5', location: null, time_of_day: 'DAY', cast_list: null, scene_label: null, est_duration: '1/8 pg',
     });
   });
 
