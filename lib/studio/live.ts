@@ -10,6 +10,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
+import { forgetCopies, loadCopy, saveCopy } from './live-cache';
+import { isNetworkError } from './onset-offline';
+import { clearStale, markStale } from './stale-copy';
+
+/** Before signing out: this device forgets the saved copies of the account that is leaving. */
+export async function forgetMyCopies(): Promise<void> {
+  const u = await sessionUser();
+  if (u) forgetCopies(u);
+}
 
 export type LiveStatus = 'loading' | 'ready' | 'error';
 
@@ -45,6 +54,11 @@ function newer(a: Row | undefined, b: Row): boolean {
 }
 
 const EMPTY: Row[] = [];
+
+/** The signed-in account, from the session kept on this device (it answers without signal). */
+async function sessionUser(): Promise<string | null> {
+  try { return (await supabase.auth?.getSession())?.data.session?.user.id ?? null; } catch { return null; }
+}
 
 export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T> {
   // The rows, tagged with the scope they're for: a new scope starts empty and
@@ -87,12 +101,32 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
         if (w.row) merged.set(key, w.row);
         else merged.delete(key);
       });
-      setData({ scope: optsRef.current.scope, rows: finish(Array.from(merged.values())), status: 'ready', error: null });
+      const rows = finish(Array.from(merged.values()));
+      const { scope, table } = optsRef.current;
+      setData({ scope, rows, status: 'ready', error: null });
+      if (scope) {
+        clearStale(`${table}:${scope}`);
+        void sessionUser().then((u) => { if (u) saveCopy(u, table, scope, rows); });
+      }
     } catch (e) {
       if (gen !== generation.current) return;
-      const scope = optsRef.current.scope;
-      const message = e instanceof Error ? e.message : 'Could not load';
-      setData((d) => ({ scope, rows: d && d.scope === scope ? d.rows : [], status: 'error', error: message }));
+      const { scope, table } = optsRef.current;
+      const message = e instanceof Error ? e.message : (e as { message?: string } | null)?.message || 'Could not load';
+      // No rows yet and no connection (a refusal is not a reason to show old rows): the copy this account saved last time, marked as a copy, is better than an empty list.
+      let copy: { rows: T[]; savedAt: string } | null = null;
+      if (scope && isNetworkError(new Error(message), typeof navigator === 'undefined' || navigator.onLine)) {
+        const u = await sessionUser();
+        if (gen !== generation.current) return;
+        copy = u ? loadCopy<T>(u, table, scope) : null;
+      }
+      setData((d) => {
+        const have = d && d.scope === scope ? d.rows : [];
+        if (copy && scope && have.length === 0) {
+          markStale(`${table}:${scope}`, copy.savedAt);
+          return { scope, rows: finish(copy.rows), status: 'ready', error: null };
+        }
+        return { scope, rows: have, status: 'error', error: message };
+      });
     }
   }, [finish]);
 
@@ -150,6 +184,7 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onVisible);
       void supabase.removeChannel(channel);
+      clearStale(`${table}:${scope}`);
     };
   }, [scope, table, filter, reload, upsertLocal, removeLocal]);
 

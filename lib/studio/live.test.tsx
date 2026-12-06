@@ -94,3 +94,33 @@ describe('useLiveRows', () => {
     expect(result.current.error).toBe('offline');
   });
 });
+
+describe('useLiveRows without signal', () => {
+  it('shows this account’s saved copy when the first load fails for want of a connection, and says so', async () => {
+    const { saveCopy } = await import('./live-cache');
+    const { staleSnapshot } = await import('./stale-copy');
+    // The mocked client has no session; give it one for this test.
+    const client = await import('@/lib/supabase/client');
+    (client.supabase as unknown as { auth: unknown }).auth = { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) };
+    saveCopy('u1', 'things', 'p1', [{ id: '1', scope: 'p1', title: 'Saved' }], new Date('2026-12-06T10:00:00Z'));
+    const { result } = renderHook(() => useLiveRows(opts('p1', async () => { throw new Error('Failed to fetch'); })));
+    await waitFor(() => expect(result.current.rows.map((r) => r.title)).toEqual(['Saved']));
+    expect(result.current.status).toBe('ready');
+    expect(staleSnapshot()).toEqual({ count: 1, oldest: '2026-12-06T10:00:00.000Z' });
+  });
+
+  it('shows the error, not a copy, when the database refused', async () => {
+    const { saveCopy } = await import('./live-cache');
+    saveCopy('u1', 'things', 'p2', [{ id: '1', scope: 'p2', title: 'Saved' }]);
+    const { result } = renderHook(() => useLiveRows(opts('p2', async () => { throw new Error('permission denied for table things'); })));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.rows).toEqual([]);
+  });
+
+  it('keeps a copy after a good load and drops the stale mark', async () => {
+    const { loadCopy } = await import('./live-cache');
+    const { result } = renderHook(() => useLiveRows(opts('p3', async () => [{ id: '9', scope: 'p3', title: 'Fresh' }])));
+    await waitFor(() => expect(result.current.rows.length).toBe(1));
+    await waitFor(() => expect(loadCopy<Row>('u1', 'things', 'p3')?.rows[0].title).toBe('Fresh'));
+  });
+});
