@@ -26,6 +26,7 @@ import { useProjectBrief, useCanShape } from '@/lib/brief';
 import { BriefPanel } from '@/components/brief/BriefPanel';
 import { PhasePanel } from '@/components/progress/PhasePanel';
 import { GuidePanel } from '@/components/guides/GuidePanel';
+import { NextCard } from '@/components/guides/NextCard';
 import { ViewAsSwitch, ViewAsBanner, OutsiderPreview } from '@/components/projects/ViewAs';
 import { AnnouncementBox } from '@/components/projects/AnnouncementBox';
 import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
@@ -200,6 +201,14 @@ export default function ProjectHubPage() {
               onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
             />
           </motion.div>
+        )}
+
+        {isRealProject && progressState.signals && (
+          <div style={{ marginBottom: 16 }}>
+            <NextCard projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
+              structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
+              accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null} projectOff={projectGuidanceOff} />
+          </div>
         )}
 
         <motion.div

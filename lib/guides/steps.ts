@@ -318,7 +318,7 @@ const S: StepDef[] = [
     why: 'The shoot is done when every scene is — the schedule shows what’s left.',
     how: ['Follow each day’s call sheet.', 'Move unfinished scenes to a later day.', 'Keep the set log for the editor.'],
   } },
-  { id: 'backup', phase: 'production', title: 'Back up every card, twice', place: view('onset'), hours: 1, text: {
+  { id: 'backup', phase: 'production', title: 'Back up every card, twice', place: view('onset'), hours: 1, auto: { op: 'all', of: [{ op: 'gt', fact: 'offloads', value: 0 }, { op: 'eq', fact: 'offloads_pending', value: 0 }] }, text: {
     do: 'Copy the footage to two drives before wiping any card.',
     tip: 'Two copies, two places. Check them before you format.',
     why: 'Lost footage can’t be reshot for free. A copy on the same desk isn’t a backup.',
@@ -486,13 +486,13 @@ const S: StepDef[] = [
     why: 'Paperwork protects you as much as the production.',
     how: ['Open Studio › Paperwork — “Your paperwork” lists yours.', 'Ask about anything unclear.', 'Sign and return it.'],
   } },
-  { id: 'crew-call', phase: 'production', title: 'Check your call sheet', place: view('schedule'), hours: 0.5, text: {
+  { id: 'crew-call', phase: 'production', title: 'Check your call sheet', place: view('schedule'), hours: 0.5, auto: { op: 'gt', fact: 'my_sheets_seen', value: 0 }, text: {
     do: 'Read the call sheet for each of your days.',
     tip: 'Note your call time, the location and parking the night before.',
     why: 'The call sheet is the day’s plan. It changes; the latest one is the one that counts.',
     how: ['Open the schedule to see your days.', 'Acknowledge the call sheet.', 'Watch for changes — you’ll be notified.'],
   } },
-  { id: 'crew-hours', phase: 'production', title: 'Log your hours', place: view('money'), hours: 0.5, depts: ['direction', 'production', 'camera', 'sound', 'art', 'post', 'other'], text: {
+  { id: 'crew-hours', phase: 'production', title: 'Log your hours', place: view('money'), hours: 0.5, depts: ['direction', 'production', 'camera', 'sound', 'art', 'post', 'other'], auto: { op: 'gt', fact: 'my_hours', value: 0 }, text: {
     do: 'Log your hours for each day you work.',
     tip: 'Log them the same day, while you remember.',
     why: 'Approved timesheets are how you get paid on time.',
