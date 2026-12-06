@@ -113,9 +113,9 @@ export function computeGuide(input: GuideInput): GuideView {
     if (!applies(def, input, depth, skipped)) continue;
     const milestone = def.milestone ? MILESTONES.find((m) => m.id === def.milestone) : undefined;
     if (def.milestone && !milestone) continue; // its milestone is switched off
-    const handTick = !milestone && !!def.auto && !!def.tickable && evaluate(def.tickable, s);
+    const handTick = !milestone && !!def.auto && !!def.tickable && evaluate(def.tickable, s, s.answers);
     const auto = !!(milestone || def.auto) && !handTick;
-    const done = milestone ? milestone.done(s) : def.auto ? evaluate(def.auto, s) || (handTick && ticked.has(id)) : ticked.has(id);
+    const done = milestone ? milestone.done(s) : def.auto ? evaluate(def.auto, s, s.answers) || (handTick && ticked.has(id)) : ticked.has(id);
     const raw = milestone?.progress?.(s) ?? null;
     const progress = raw && raw.of > 0 ? raw : null;
     const share = done ? 0 : progress ? 1 - Math.min(progress.value, progress.of) / progress.of : 1;

@@ -84,6 +84,7 @@ export const FACT_SOURCES: {
     deliverables: progress('person', 'Deliverables'),
     deliverables_done: progress('person', 'Deliverables done with nothing blocking them'),
     finish: progress('count', 'Each finishing step with what still blocks it'),
+    answers: progress('person', 'What the brief’s questions were answered (read from the brief, not the progress count)'),
     campaigns: progress('person', 'Promotion campaigns'),
     festivals_submitted: progress('person', 'Festival entries submitted or accepted'),
     portfolio: progress('person', 'Portfolio entries made from the project'),
