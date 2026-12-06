@@ -17,6 +17,7 @@ import { continuityDoc, wardrobeDoc } from '@/lib/studio/continuity-print';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 const PARTS = ['dawn', 'morning', 'day', 'afternoon', 'evening', 'dusk', 'night'];
 
@@ -171,7 +172,7 @@ export function ContinuityView() {
           {g.scenes.map((sc) => (
             <div key={sc.id} className={s.stack} style={{ borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 10 }}>
               <div className={s.row}>
-                <strong>{sc.scene_number}. {sc.heading ?? sc.title}</strong>
+                <strong>{sceneLabel(sc)}. {sc.heading ?? sc.title}</strong>
                                 <span className={s.hint}>{storyLabel(sc.story_day, sc.story_time)}{sc.story_confirmed ? '' : sc.story_day != null ? ' (read from the script)' : ''}</span>
                                 <span className={s.hint}>{sc.shoot_day != null ? `Shoots day ${sc.shoot_day}` : 'Not scheduled'}</span>
                                 {doubtfulSceneOrdinals.has(sc.ordinal ?? -1) && <span className={s.hint} style={{ color: 'var(--warn)' }}>⚠ review</span>}
@@ -207,7 +208,7 @@ export function ContinuityView() {
                     <div className={s.row} style={{ alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                       {photoSrc && <img src={photoSrc} alt={`Reference for ${name}: ${photo?.title ?? 'photo'}`} style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 8 }} />}
                       <label className={s.stack}>
-                        <span className="sr-only">Photo for {name} in scene {sc.scene_number}</span>
+                        <span className="sr-only">Photo for {name} in scene {sceneLabel(sc)}</span>
                         <select className={s.select} value={prev?.media_id ?? ''} onChange={(e) => void setPhoto(sc, id, prev, e.target.value)}>
                           <option value="">No photo</option>
                           {photos.map((m) => <option key={m.id} value={m.id}>{m.title || 'Untitled photo'}</option>)}
@@ -220,7 +221,7 @@ export function ContinuityView() {
                         </span>
                       ))}
                       <label className={s.stack}>
-                        <span className="sr-only">Add an element to {name}’s look in scene {sc.scene_number}</span>
+                        <span className="sr-only">Add an element to {name}’s look in scene {sceneLabel(sc)}</span>
                         <select className={s.select} value="" onChange={(e) => { if (e.target.value) void toggleElement(sc, id, prev, e.target.value, true); }}>
                           <option value="">Add wardrobe, make-up or prop…</option>
                           {lookElements.filter((e) => !mine.some((m) => m.id === e.id)).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
