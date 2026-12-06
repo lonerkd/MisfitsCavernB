@@ -50,6 +50,8 @@ test.describe('On set shows the shoot day’s path (local Supabase)', () => {
       const asOwner = stack.anonClient();
       expect((await asOwner.auth.signInWithPassword({ email, password: PASSWORD })).error).toBeNull();
       expect((await asOwner.rpc('issue_call_sheet', { p_sheet: sheet })).error).toBeNull();
+      // The day reads the sheet on load; a reload makes the check about the path, not about a realtime delivery under CI load.
+      await page.reload();
       await expect(path).toContainText('Next: Crew call', { timeout: 60_000 });
       await page.getByRole('button', { name: /Crew call/ }).first().click();
       await expect(path).toContainText('Next: First roll', { timeout: 30_000 });
