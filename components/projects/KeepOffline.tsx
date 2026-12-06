@@ -7,6 +7,7 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { CloudDownload, Check } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/Confirm';
 import { useNow } from '@/lib/hooks/useNow';
 import { KEPT_EVENT, keptKey, type KeptRecord } from '@/lib/offline/kept-record';
 
@@ -42,6 +43,7 @@ export function summarize(r: KeptRecord): string {
 
 export function KeepOffline({ projectId, userId }: { projectId: string; userId: string }) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   // The record is read as its stored text (stable between reads), so the server render and the first client render agree.
   const raw = useSyncExternalStore(subscribeKept, () => { try { return localStorage.getItem(keptKey(projectId, userId)); } catch { return null; } }, () => null);
@@ -63,8 +65,16 @@ export function KeepOffline({ projectId, userId }: { projectId: string; userId: 
     } finally { setBusy(false); }
   };
 
+  const forget = async () => {
+    if (!(await confirm({ title: 'Remove the offline copy?', message: 'The shoot day saved on this device is removed. Your scripts stay in the editor, and you can keep the project again any time.', confirmLabel: 'Remove', danger: true }))) return;
+    const { forgetKept } = await import('@/lib/offline/keep');
+    forgetKept(projectId, userId);
+    toast('The offline copy was removed from this device.', 'success');
+  };
+
   const label = busy ? 'Keeping…' : kept ? `Kept offline · ${ago(kept.savedAt, now)}` : 'Keep offline';
   return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
     <button
       type="button" onClick={keep} disabled={busy || !online}
       title={!online ? 'Connect to keep or refresh the offline copy.' : kept ? `${summarize(kept)} Press to refresh the copy.` : 'Copy this project’s scripts, shoot day and pages to this device, to open and work on with no signal.'}
@@ -72,5 +82,9 @@ export function KeepOffline({ projectId, userId }: { projectId: string; userId: 
     >
       {kept && !busy ? <Check size={13} aria-hidden /> : <CloudDownload size={13} aria-hidden />} {label}
     </button>
+    {kept && !busy && (
+      <button type="button" onClick={() => void forget()} aria-label="Remove the offline copy from this device" style={{ fontSize: 12, background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Remove</button>
+    )}
+    </span>
   );
 }

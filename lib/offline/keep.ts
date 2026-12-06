@@ -11,7 +11,7 @@
  * What was kept and when is a device-level fact, so it lives in localStorage (one key per project).
  */
 import { keepProjectScripts } from '@/lib/scriptos/storage';
-import { saveSnapshot } from '@/lib/studio/onset-offline';
+import { clearSnapshot, onSetScope, saveSnapshot } from '@/lib/studio/onset-offline';
 import { ON_SET_HREF } from '@/lib/island/onset';
 
 import { KEPT_EVENT, keptKey, type KeptRecord } from './kept-record';
@@ -24,6 +24,7 @@ export function readKept(projectId: string, userId: string): KeptRecord | null {
 }
 
 export function forgetKept(projectId: string, userId: string): void {
+  clearSnapshot(onSetScope(userId, projectId));
   try { localStorage.removeItem(KEY(projectId, userId)); } catch { /* private window: nothing was stored */ }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(KEPT_EVENT));
 }
@@ -72,7 +73,7 @@ export async function keepProject(projectId: string, deps: KeepDeps): Promise<Ke
   try {
     const d = await deps.readDay(projectId);
     if (d.sheets.length) {
-      saveSnapshot(projectId, { savedAt: deps.now().toISOString(), ...d });
+      saveSnapshot(onSetScope(deps.userId, projectId), { savedAt: deps.now().toISOString(), ...d });
       day = true;
     }
   } catch { /* the day stays as On set last saw it */ }
