@@ -13,7 +13,7 @@ export function writeActivity(waiting: number, online: boolean, sync: () => void
 export function writeNotices(r: { sent: number; refused: { table: string; message: string }[] }): { text: string; tone: 'success' | 'error' }[] {
   const out: { text: string; tone: 'success' | 'error' }[] = [];
   if (r.sent) out.push({ text: `${r.sent} ${r.sent === 1 ? 'change' : 'changes'} made offline ${r.sent === 1 ? 'was' : 'were'} saved.`, tone: 'success' });
-  for (const f of r.refused.slice(0, 3)) out.push({ text: `A change made offline to ${f.table.replace(/_/g, ' ')} couldn’t be saved: ${f.message}`, tone: 'error' });
+  for (const f of r.refused.slice(0, 3)) out.push({ text: `A change made offline to ${f.table.replace(/^rpc\//, '').replace(/_/g, ' ')} couldn’t be saved: ${f.message}`, tone: 'error' });
   if (r.refused.length > 3) out.push({ text: `${r.refused.length - 3} more changes made offline couldn’t be saved.`, tone: 'error' });
   return out;
 }
