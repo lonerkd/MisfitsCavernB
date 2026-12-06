@@ -214,6 +214,9 @@ Nothing built. Translate a script into 50+ languages (a translation service), si
 ### 3.28 The Lounge overhaul and the platform hub — L (owner, 2026-10-25)
 A full redesign of the Lounge plus a platform-wide hub: *What's new*, *Learn*, *Status* (incidents), *Case studies*, *Help* (support cases). _(full text: `backlog-detail.md`, 3.28)_
 
+### 3.63 Alignment leftovers: small things the 2026-12-05 audit found and did not fix — S each (checked against the code 2026-12-05)
+Full reports: [archive/2026-12-05-alignment-audit/](archive/2026-12-05-alignment-audit/README.md); summaries in `sessions/2026-12-05-alignment-audit.md` and `sessions/2026-12-05-backlog-vs-code.md`. _(full text: `backlog-detail.md`, 3.63)_
+
 ### 3.62 Owner alerts: fewer rows read per load — S (code review, 2026-11-29)
 The unacknowledged-call-sheet and over-budget alerts (`lib/supabase/today.ts`) page every issued call sheet, shoot day, budget line and expense of each owned project to the browser, on every load of Your day and each time the tab becomes visible. _(full text: `backlog-detail.md`, 3.62)_
 
