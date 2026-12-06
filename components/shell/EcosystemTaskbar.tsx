@@ -737,6 +737,8 @@ export default function EcosystemTaskbar() {
                 aria-label={`Back to ${backPlan.kind === 'history' ? islandRoute(backPlan.path).title : route.back.label}`}
                 onClick={(e) => {
                   // A layer over the page (the Lounge's search, Capture) is where he just was: back closes it first.
+                  // A modified or middle click opens the link elsewhere; it must not close a layer here.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                   if (closeTopOverlay()) { e.preventDefault(); return; }
                   // Back is where you just were; the parent link is only for when there is no earlier page in the app.
                   if (backPlan.kind !== 'history' || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
