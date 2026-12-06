@@ -425,3 +425,12 @@ describe('every need carries its place', () => {
     expectPlaces(r.needs);
   });
 });
+
+describe('the brief need goes to where its answer is felt', () => {
+  it('sends a crew question to Crew and an unplaced one to the project page', () => {
+    const q = (key: string, options: BriefQuestion['options']): BriefQuestion => ({ key, phase: 'development', label: key, hint: '', kind: 'one', options, unit: null, min_value: null, max_value: null, ask_when: {}, position: 1 } as BriefQuestion);
+    const asked = (question: BriefQuestion) => projectNeeds([scene("a")], input({ brief: { questions: [question], answers: {}, format: null } })).needs.find((n) => n.domain === 'brief');
+    expect(asked(q('look', [{ id: 'a', label: 'A', implies: { crafts: ['Gaffer'] } }]))?.place).toEqual({ kind: 'studio', tab: 'production', view: 'crew' });
+    expect(asked(q('tone', [{ id: 'a', label: 'A' }]))?.place).toEqual({ kind: 'hub', anchor: 'brief' });
+  });
+});
