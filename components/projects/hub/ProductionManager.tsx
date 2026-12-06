@@ -8,8 +8,9 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import * as hub from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
-import { DEAL_COPY, DEAL_KINDS, DEAL_STATUSES, dealList, dealWatch, financingTotal, type Deal, type DealKind } from '@/lib/projects/deals';
+import { DEAL_COPY, DEAL_KINDS, DEAL_STATUSES, dealList, dealWatch, deliverySummary, financingTotal, type Deal, type DealKind } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
+import { FESTIVAL_FEES_CATEGORY, festivalFees, submissionUrl } from '@/lib/projects/festival-fees';
 import { PHASES } from '@/lib/os/phases';
 import { SKIPPABLE, setLabel, setSkipped, toStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { patchProjectSettings } from '@/lib/supabase/progress';
@@ -230,10 +231,25 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     setFestivals(next);
     if (!await attempt(() => hub.saveFestivals(projectId, next))) setFestivals(prev);
   };
-  const addFestival = (name: string, deadline: string, fee: string) => {
+  const addFestival = (name: string, deadline: string, fee: string, link: string) => {
     if (!name.trim()) return;
     const amount = Number(fee);
-    saveFestivals([...festivals, { id: crypto.randomUUID(), name: name.trim(), deadline: deadline || undefined, status: 'planned', ...(fee !== '' && Number.isFinite(amount) && amount >= 0 ? { fee: amount } : {}) }]);
+    const url = submissionUrl(link);
+    if (link.trim() && !url) { setErr('That submission link is not a web address, so nothing was saved. Try a link like filmfreeway.com/…'); return; }
+    saveFestivals([...festivals, { id: crypto.randomUUID(), name: name.trim(), deadline: deadline || undefined, status: 'planned', ...(fee !== '' && Number.isFinite(amount) && amount >= 0 ? { fee: amount } : {}), ...(url ? { url } : {}) }]);
+  };
+  // The fees on the tracker as one budget line, made or brought up to date on the owner's say-so (the budget is real money, not a mirror).
+  const fees = festivalFees(festivals);
+  const feeLine = budget.find((b) => b.category === FESTIVAL_FEES_CATEGORY);
+  const pushFees = async () => {
+    let row: BudgetRow | undefined;
+    const ok = await attempt(async () => {
+      if (feeLine) await hub.setBudgetAmount(feeLine.id, fees.total);
+      else row = await hub.addBudgetItem(projectId, userId, FESTIVAL_FEES_CATEGORY, fees.total);
+    });
+    if (!ok) return;
+    setBudget((p) => feeLine ? p.map((b) => b.id === feeLine.id ? { ...b, amount: fees.total } : b) : [...p, row!]);
+    toast(`Budget line “${FESTIVAL_FEES_CATEGORY}” is $${fees.total.toLocaleString()}`, 'success');
   };
   const setFestivalStatus = (id: string, status: FestivalRow['status']) =>
     saveFestivals(festivals.map(f => f.id === id ? { ...f, status } : f));
@@ -351,11 +367,12 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           )}
         </Panel>
 
-        <Panel title="Festival Submissions" accent={accent}>
+        <Panel title="Festival Submissions" accent={accent} headerRight={fees.counted > 0 ? `fees $${fees.total.toLocaleString()}` : undefined}>
           {festivals.length === 0 && <Empty>No submissions tracked yet</Empty>}
           {festivals.map(f => (
             <Row key={f.id}>
               <span style={{ flex: 1, fontSize: 11 }}>{f.name}</span>
+              {f.url && <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label={`Open the ${f.name} submission page`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, minHeight: 24, color: 'var(--fg-dim)' }}><ExternalLink size={12} aria-hidden /></a>}
               {f.deadline && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{new Date(f.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
               {(() => { const n = festivalDeadline(f); return n && <span data-testid="festival-deadline" style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: n.tone === 'late' ? 'var(--danger)' : n.tone === 'soon' ? 'var(--warn)' : 'var(--fg-dim)' }}>{n.text}</span>; })()}
               {f.fee !== undefined && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{f.fee === 0 ? 'free' : `$${f.fee}`}</span>}
@@ -371,7 +388,13 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               {isOwner && <DelBtn onClick={() => delFestival(f.id)} />}
             </Row>
           ))}
-          {isOwner && <AddForm placeholder="Festival name" fields={['text', 'date', 'number']} dateLabels={['Deadline']} onSubmit={(v) => v[0] && addFestival(v[0], v[1], v[2])} accent={accent} rawAccent={rawAccent} />}
+          {isOwner && fees.total > 0 && fees.total !== Number(feeLine?.amount ?? -1) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
+              <span style={{ flex: 1 }}>Fees: ${fees.toPay.toLocaleString()} still to pay, ${fees.paid.toLocaleString()} sent{feeLine ? ` · budget line says $${Number(feeLine.amount).toLocaleString()}` : ''}</span>
+              <button type="button" onClick={() => void pushFees()} style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11 }}>{feeLine ? 'Update budget line' : 'Add to budget'}</button>
+            </div>
+          )}
+          {isOwner && <AddForm placeholder="Festival name" placeholders={['', '', 'Fee', 'Submission link']} fields={['text', 'date', 'number', 'text']} dateLabels={['Deadline']} onSubmit={(v) => v[0] && addFestival(v[0], v[1], v[2], v[3] ?? '')} accent={accent} rawAccent={rawAccent} />}
         </Panel>
 
         {isOwner && DEAL_KINDS.map(kind => (
@@ -478,7 +501,7 @@ function DelBtn({ onClick }: { onClick: () => void }) {
   return <button type="button" onClick={onClick} aria-label="Delete" style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 13, lineHeight: 1, flexShrink: 0, minWidth: 24, minHeight: 24 }} onMouseEnter={e => (e.currentTarget.style.opacity = '1')} onMouseLeave={e => (e.currentTarget.style.opacity = '0.7')}>×</button>;
 }
 
-function AddForm({ placeholder, second, fields, dateLabels, onSubmit, accent, rawAccent }: { placeholder: string; second?: string; fields: string[]; dateLabels?: string[]; onSubmit: (vals: string[]) => void; accent: string; rawAccent?: string | null }) {
+function AddForm({ placeholder, placeholders, second, fields, dateLabels, onSubmit, accent, rawAccent }: { placeholder: string; placeholders?: string[]; second?: string; fields: string[]; dateLabels?: string[]; onSubmit: (vals: string[]) => void; accent: string; rawAccent?: string | null }) {
   const tintBase = rawAccent || 'var(--accent)';
   const [vals, setVals] = useState<string[]>(fields.map(() => ''));
   const set = (i: number, v: string) => setVals(p => p.map((x, idx) => idx === i ? v : x));
@@ -501,7 +524,8 @@ function AddForm({ placeholder, second, fields, dateLabels, onSubmit, accent, ra
             value={vals[i]}
             onChange={e => set(i, e.target.value)}
             onKeyDown={e => e.key === 'Enter' && submit()}
-            placeholder={i === 0 ? placeholder : ''}
+            placeholder={i === 0 ? placeholder : (placeholders?.[i] ?? '')}
+            aria-label={i === 0 ? undefined : (placeholders?.[i] || undefined)}
             style={{ ...inputStyle, flex: f === 'number' ? '0 0 90px' : 1 }}
           />
         ))}
@@ -561,8 +585,12 @@ function DealPanel({ kind, list, onChange, confirmRemove, accent, rawAccent }: {
       {list.length === 0 && <Empty>{copy.empty}</Empty>}
       {list.map(d => {
         const watch = dealWatch(kind, d);
+        const setDeliveries = (next: NonNullable<Deal['deliveries']>) => onChange(list.map(x => x.id === d.id ? { ...x, deliveries: next } : x));
+        const schedule = kind === 'distribution' && d.status === 'signed';
+        const sum = schedule ? deliverySummary(d.deliveries) : null;
         return (
-          <Row key={d.id}>
+          <React.Fragment key={d.id}>
+          <Row>
             <span style={{ flex: 1, fontSize: 11 }}>{d.party}</span>
             {d.amount !== undefined && <span style={small}>{d.amount.toLocaleString('en-US')}</span>}
             {d.date && <span style={small}>{new Date(`${d.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
@@ -577,6 +605,23 @@ function DealPanel({ kind, list, onChange, confirmRemove, accent, rawAccent }: {
             </select>
             <DelBtn onClick={async () => { if (await confirmRemove()) onChange(list.filter(x => x.id !== d.id)); }} />
           </Row>
+          {schedule && (
+            <div style={{ margin: '2px 0 8px 14px', paddingLeft: 10, borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)' }} aria-label={`${d.party} delivery schedule`}>
+              <div style={{ ...small, marginBottom: 4 }} data-testid="delivery-summary" role="status">Deliveries owed{sum ? <> · <span style={{ color: sum.warn ? 'var(--warn)' : 'var(--fg-dim)' }}>{sum.text}</span></> : ' · none listed yet'}</div>
+              {(d.deliveries ?? []).map(x => (
+                <Row key={x.id}>
+                  <input type="checkbox" checked={x.done} aria-label={`${x.item} delivered`} onChange={e => setDeliveries((d.deliveries ?? []).map(y => y.id === x.id ? { ...y, done: e.target.checked } : y))} />
+                  <span style={{ flex: 1, fontSize: 11, textDecoration: x.done ? 'line-through' : undefined, color: x.done ? 'var(--fg-dim)' : undefined }}>{x.item}</span>
+                  {x.due && <span style={small}>{new Date(`${x.due}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
+                  <DelBtn onClick={() => setDeliveries((d.deliveries ?? []).filter(y => y.id !== x.id))} />
+                </Row>
+              ))}
+              <AddForm placeholder="Master, subtitles, key art…" fields={['text', 'date']} dateLabels={['Due']}
+                onSubmit={(v) => { if (v[0]?.trim()) setDeliveries([...(d.deliveries ?? []), { id: crypto.randomUUID(), item: v[0].trim(), done: false, ...(v[1] ? { due: v[1] } : {}) }]); }}
+                accent={accent} rawAccent={rawAccent} />
+            </div>
+          )}
+          </React.Fragment>
         );
       })}
       <AddForm placeholder={copy.example} fields={['text', 'date', 'number']} dateLabels={[copy.date]}

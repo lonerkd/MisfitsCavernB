@@ -132,7 +132,7 @@ export default function CommandPalette() {
       // Only an admin is offered the admin area (the server turns anyone else away from it either way).
       ...(isAdmin ? [{ id: 'nav-admin', label: 'Open Admin', hint: 'Run the platform: people, reports, catalogues', icon: <ShieldCheck size={15} />, run: go('/admin'), group: 'Account', keywords: 'admin moderation users reports support errors' } as Command] : []),
       { id: 'act-shortcuts', label: 'Keyboard shortcuts', icon: <Keyboard size={15} />, group: 'Account', keywords: 'help keys hotkeys', run: () => { setOpen(false); setTimeout(() => window.dispatchEvent(new Event('mc-open-shortcuts')), 60); } },
-      { id: 'act-signout', label: 'Sign out', icon: <LogOut size={15} />, group: 'Account', keywords: 'log out logout', run: async () => { setOpen(false); const { forgetThisDevicePush } = await import('@/lib/push/client'); await forgetThisDevicePush(); await supabase.auth.signOut(); router.replace('/auth'); } },
+      { id: 'act-signout', label: 'Sign out', icon: <LogOut size={15} />, group: 'Account', keywords: 'log out logout', run: async () => { setOpen(false); const { forgetThisDevicePush } = await import('@/lib/push/client'); await forgetThisDevicePush(); const { forgetMyCopies } = await import('@/lib/studio/live'); await forgetMyCopies(); await supabase.auth.signOut(); router.replace('/auth'); } },
     ];
     const proj: Command[] = projects.map(p => ({
       id: `proj-${p.id}`,

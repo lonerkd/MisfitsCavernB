@@ -76,3 +76,12 @@
   font-size: 13px; line-height: 1.5; color: var(--fg); border: 1px solid rgba(124, 196, 255, 0.35); background: rgba(124, 196, 255, 0.08);
 }
 .syncOff { border-color: rgba(245, 165, 36, 0.5); background: rgba(245, 165, 36, 0.1); }
+
+.dayPath.dayPath { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; border-top: 1px dashed rgba(var(--ink-rgb), 0.12); }
+.dayPathList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dayPathList li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-muted); min-height: 24px; }
+.dayPathList li svg { flex-shrink: 0; }
+.dayPathList li span { flex: 1; min-width: 0; }
+.dayPathCurrent { color: var(--fg); }
+.dayPathCurrent strong { color: var(--fg); }
+.dayPathGo { min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(var(--ink-rgb), 0.15); background: none; color: var(--fg); cursor: pointer; font: inherit; font-size: 12px; }

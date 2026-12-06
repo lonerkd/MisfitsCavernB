@@ -21,7 +21,7 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 /** Casting's one home (owner, 2026-12-05: Cast is casting, Crew is people): who plays each character, with scenes and days,
  *  and the Casting Board (candidates, auditions, casting a person). */
 export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
-  const { project, userId, scriptId, scriptFormat, scenes, sceneLines } = useStudio();
+  const { project, userId, isOwner, scriptId, scriptFormat, scenes, sceneLines } = useStudio();
   const { chars, status } = useScriptCharacters(scriptId, userId, scriptFormat);
   const storyChars = useCharacters(project.id);
   const sceneLinks = useSceneCharacters(project.id);
@@ -85,7 +85,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
   if (chars.length === 0) {
     return (
       <div className={s.stack} style={{ gap: 32 }}>
-        <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['casting']} />
+        <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['casting']} place="cast" isOwner={isOwner} />
         <EmptyState
           icon={<Users size={26} />}
           title="No characters yet"
@@ -109,7 +109,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
   return (
     <div className={s.stack} style={{ gap: 32 }}>
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['casting']} />
+      <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['casting']} place="cast" isOwner={isOwner} />
       <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cast} title="Cast" purpose="Who plays each character, with their scenes and shoot days. Cast them on the Casting Board below." accent={project.accent_color} summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
           project: project.title, accent: project.accent_color, logo: project.logo_url,
           rows: sorted.map((c) => {

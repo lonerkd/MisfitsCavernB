@@ -1,0 +1,5 @@
+# The shoot day's path on On set (2026-12-06)
+
+One Path slice 4, first step. On set now shows what to do next on the chosen day, read from data and not ticked: the call sheet sent (`issued_at`), the viewer's call read (`call_sheet_acks`, only when they have a call that day), the clock stamps (crew call, first roll, wrap), the day's scenes wrapped, the card offloads (`production_records` kind `mediaOffloads`: none pending), and the viewer's hours on the day's date (`timesheets`, only when they have a call). `lib/studio/day-path.ts` is the pure rule (tested); `components/studio/production/DayPath.tsx` draws it and its own reads fail quietly, so an offline day still works. No migration.
+
+Known limit: offloads have no date, so the backup step is project-wide ("2 of 5 cards still wait for a checksum"). Left: dating offloads, and pointing the Guide's `crew-call`, `crew-hours` and `backup` steps at the same rule so the Guide and On set agree. `e2e/onset-day-path.spec.ts` is new (needs the local stack).
