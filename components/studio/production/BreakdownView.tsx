@@ -273,7 +273,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         <PrintButton label="the location report" build={locationReport} />
       </div>
 
-      <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['breakdown']} style={{ marginBottom: 16 }} />
+      <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['breakdown']} place="breakdown" isOwner={isOwner} style={{ marginBottom: 16 }} />
 
       <ScriptSuggestions projectId={project.id} bd={bd} scenes={scenes.rows} sceneLines={sceneLines} castOf={castOfScene} doubtful={doubtfulSceneOrdinals} />
 

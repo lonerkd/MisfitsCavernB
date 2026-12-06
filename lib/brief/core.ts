@@ -25,6 +25,19 @@ export interface Implies {
   pages_per_day?: number;
 }
 
+/** The tools a question's answer is felt in, read off what its options imply (no new data): crafts are Crew, breakdown categories are the Breakdown, channels the Lounge, a pace the Schedule. */
+export type AskPlace = 'crew' | 'breakdown' | 'lounge' | 'schedule';
+export function questionPlaces(q: Pick<BriefQuestion, 'options'>): AskPlace[] {
+  const out = new Set<AskPlace>();
+  for (const o of q.options ?? []) {
+    if (o.implies?.crafts?.length) out.add('crew');
+    if (o.implies?.breakdown?.length) out.add('breakdown');
+    if (o.implies?.channels?.length) out.add('lounge');
+    if (o.implies?.pages_per_day != null) out.add('schedule');
+  }
+  return [...out];
+}
+
 export interface BriefOption { id: string; label: string; hint?: string; implies?: Implies; detect?: Detect }
 
 export interface BriefQuestion {

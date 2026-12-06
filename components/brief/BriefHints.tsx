@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { AlertTriangle, CircleDashed, Lightbulb } from 'lucide-react';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { accentVars } from '@/components/progress/Bricks';
-import { rolePost, rolePostHref, useProjectBrief, type Move } from '@/lib/brief';
+import { useToast } from '@/components/ui/Toast';
+import { pushUndo } from '@/lib/os/undo';
+import { questionPlaces, rolePost, rolePostHref, useCanShape, useProjectBrief, type AskPlace, type BriefValue, type Move } from '@/lib/brief';
+import { Question } from './BriefPanel';
 import b from './brief.module.css';
 
 const ICON = { warn: AlertTriangle, gap: CircleDashed, tip: Lightbulb, ask: Lightbulb } as const;
@@ -15,17 +18,49 @@ const ICON = { warn: AlertTriangle, gap: CircleDashed, tip: Lightbulb, ask: Ligh
  * is done: roles to fill beside the crew, categories to tag in the breakdown.
  * Shows nothing when there's nothing to say.
  */
-export function BriefHints({ projectId, projectTitle, ids, accent, style }: { projectId: string; projectTitle: string; ids: string[]; accent?: string | null; style?: React.CSSProperties }) {
+export function BriefHints({ projectId, projectTitle, ids, accent, style, place, isOwner = false }: { projectId: string; projectTitle: string; ids: string[]; accent?: string | null; style?: React.CSSProperties; place?: AskPlace; isOwner?: boolean }) {
+  const { toast } = useToast();
+  const canShape = useCanShape(projectId, isOwner);
+  const [undo, setUndo] = React.useState<{ key: string; label: string; before: BriefValue | null } | null>(null);
   const progress = useProgressContext();
   const format = progress?.signals?.project_type ?? null;
   const phase = progress?.progress?.current.id ?? null;
   const brief = useProjectBrief(phase ? projectId : null, format, phase);
   const moves = brief.moves.filter((m: Move) => ids.includes(m.id));
-  if (!moves.length) return null;
+
+  // Ask in place: the most useful open question whose answer is felt in this tool, one at a time. Answering applies at once
+  // and offers Undo; the same answer can be taken back with Ctrl+Z.
+  const ask = place && canShape
+    ? brief.moves.map((m) => (m.kind === 'ask' && m.question ? brief.questions.find((q) => q.key === m.question) : undefined)).find((q) => q && questionPlaces(q).includes(place))
+    : undefined;
+  const answer = async (key: string, label: string, v: BriefValue | null) => {
+    const before = brief.answers[key] ?? null;
+    try {
+      await brief.answer(key, v);
+      setUndo({ key, label, before });
+      pushUndo(`Answer: ${label}`, async () => { await brief.answer(key, before); });
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not save that', 'error'); }
+  };
+  const takeBack = async () => {
+    if (!undo) return;
+    try { await brief.answer(undo.key, undo.before); setUndo(null); } catch (e) { toast(e instanceof Error ? e.message : 'Could not undo that', 'error'); }
+  };
+  if (!moves.length && !ask && !undo) return null;
 
   return (
     <aside className={b.panel} style={{ ...accentVars(accent), padding: 14, ...style }} aria-label="From the project brief">
-      <ul className={b.moves}>
+      {(ask || undo) && (
+        <div data-testid="ask-in-place" style={{ marginBottom: moves.length ? 12 : 0 }}>
+          {ask && <Question q={ask} value={undefined} disabled={false} onAnswer={(v) => void answer(ask.key, ask.label, v)} />}
+          {undo && (
+            <p className={b.moveDetail} style={{ marginTop: 6 }}>
+              Saved, and the suite has fitted itself to it.{' '}
+              <button type="button" className={b.link} onClick={() => void takeBack()}>Undo</button>
+            </p>
+          )}
+        </div>
+      )}
+      {moves.length > 0 && <ul className={b.moves}>
         {moves.map((m) => {
           const Icon = ICON[m.kind];
           return (
@@ -47,7 +82,7 @@ export function BriefHints({ projectId, projectTitle, ids, accent, style }: { pr
             </li>
           );
         })}
-      </ul>
+      </ul>}
     </aside>
   );
 }
