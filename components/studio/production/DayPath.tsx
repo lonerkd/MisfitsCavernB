@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Circle } from 'lucide-react';
 import { useCallSheetAcks, useTimesheets, type CallSheet } from '@/lib/studio';
-import { dayPath, type DayStepPlace } from '@/lib/studio/day-path';
+import { dayPath, offloadsOn, type DayStepPlace } from '@/lib/studio/day-path';
 import type { DayClock } from '@/lib/studio/onset';
 import type { Place, ProductionView } from '@/lib/os/progress';
 import { listRecords } from '@/lib/supabase/productionRecords';
@@ -23,11 +23,11 @@ export function DayPath({ sheet, clock, scenes, hasCall, onNavigate }: {
   const { project, userId } = useStudio();
   const acks = useCallSheetAcks(project.id);
   const sheetsHours = useTimesheets(project.id);
-  const [offloads, setOffloads] = useState<{ total: number; pending: number }>({ total: 0, pending: 0 });
+  const [offloads, setOffloads] = useState<Array<Record<string, unknown>>>([]);
   useEffect(() => {
     let alive = true;
     listRecords(project.id, 'mediaOffloads')
-      .then((rows) => { if (alive) setOffloads({ total: rows.length, pending: rows.filter((r) => r.status === 'pending').length }); })
+      .then((rows) => { if (alive) setOffloads(rows); })
       .catch(() => { /* offline or refused: the step stays open */ });
     return () => { alive = false; };
   }, [project.id]);
@@ -37,7 +37,7 @@ export function DayPath({ sheet, clock, scenes, hasCall, onNavigate }: {
     seen: hasCall && userId ? acks.rows.some((a) => a.call_sheet_id === sheet.id && a.user_id === userId) : null,
     clock,
     scenes,
-    offloads,
+    offloads: offloadsOn(offloads, sheet.shoot_date ?? null),
     hoursLogged: hasCall && userId && sheet.shoot_date ? sheetsHours.rows.some((t) => t.user_id === userId && t.work_date === sheet.shoot_date) : null,
   }), [sheet.issued_at, sheet.id, sheet.shoot_date, hasCall, userId, acks.rows, clock, scenes, offloads, sheetsHours.rows]);
 

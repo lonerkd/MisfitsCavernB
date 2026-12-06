@@ -4,9 +4,10 @@ import React, { useMemo, useState } from 'react';
 import { HardDrive, Plus } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useSettingsList } from './useSettingsList';
+import { todayLocal } from '@/lib/studio/day-path';
 import s from '../studio.module.css';
 
-export interface OffloadEntry { id: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' }
+export interface OffloadEntry { id: string; date?: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' }
 
 interface Candidate { card: string; camera: string; reports: number }
 
@@ -44,7 +45,7 @@ export function OffloadsFromReports({ items, save }: { items: OffloadEntry[]; sa
     setBusy(true);
     try {
       const next = cards.map((c): OffloadEntry => ({
-        id: `mo-${crypto.randomUUID()}`, card: c.card, camera: c.camera, size: '', checksum: '', destination: '', status: 'pending',
+        id: `mo-${crypto.randomUUID()}`, date: todayLocal(), card: c.card, camera: c.camera, size: '', checksum: '', destination: '', status: 'pending',
       }));
       if (await save([...items, ...next])) toast(next.length === 1 ? 'Added to the offload log' : `${next.length} cards added to the offload log`, 'success');
     } finally { setBusy(false); }

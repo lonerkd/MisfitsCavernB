@@ -13,14 +13,30 @@ export interface DayFacts {
   seen: boolean | null;
   clock: DayClock;
   scenes: { done: number; total: number };
-  /** Card offloads on the project (they carry no date), and how many still wait for a checksum. */
-  offloads: { total: number; pending: number };
+  /** Card offloads logged for this day, how many still wait for a checksum, and how many older entries carry no date (they cannot prove this day). */
+  offloads: { total: number; pending: number; undated?: number };
   /** Whether the viewer has logged hours on the day's date; null when they are not crew (owners and guests log nothing). */
   hoursLogged: boolean | null;
 }
 
 export interface DayStep { id: DayStepId; title: string; detail: string; done: boolean; place: DayStepPlace }
 export interface DayPath { steps: DayStep[]; current: DayStep | null; done: number }
+
+/**
+ * The offloads that belong to a shoot day: the entries dated that day. An entry with no date (logged before offloads were dated)
+ * cannot prove any day, so it is counted apart; a day with no date counts every entry.
+ */
+export function offloadsOn(entries: Array<Record<string, unknown>>, date: string | null): { total: number; pending: number; undated: number } {
+  const mine = date ? entries.filter((e) => e.date === date) : entries;
+  const undated = date ? entries.filter((e) => typeof e.date !== 'string' || !e.date).length : 0;
+  return { total: mine.length, pending: mine.filter((e) => e.status === 'pending').length, undated };
+}
+
+/** Today's date on this device, as YYYY-MM-DD (a card offloaded on set is dated the day it was offloaded). */
+export function todayLocal(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -42,7 +58,8 @@ export function dayPath(f: DayFacts): DayPath {
       detail: f.scenes.total === 0 ? 'No scenes are on this day yet.' : allScenes ? 'Every scene is wrapped.' : `${f.scenes.done} of ${plural(f.scenes.total, 'scene')} wrapped.` },
     { id: 'wrap', title: 'Call the wrap', done: wrapped, place: null, detail: wrapped ? 'Stamped.' : 'Tap Wrap when the last shot is done.' },
     { id: 'backup', title: 'Back up the cards', done: f.offloads.total > 0 && f.offloads.pending === 0, place: 'offload',
-      detail: f.offloads.total === 0 ? 'Log each card in the offload record, and verify its checksum.'
+      detail: f.offloads.total === 0
+        ? (f.offloads.undated ? `No card is logged for this day. ${plural(f.offloads.undated, 'older entry', 'older entries')} carry no date, so they cannot count: date them in the offload record.` : 'Log each card in the offload record, and verify its checksum.')
         : f.offloads.pending === 0 ? `${plural(f.offloads.total, 'card')} logged and verified.` : `${f.offloads.pending} of ${plural(f.offloads.total, 'card')} still wait for a checksum.` },
   );
   if (f.hoursLogged !== null) {

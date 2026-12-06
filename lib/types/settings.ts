@@ -70,7 +70,7 @@ export interface ProjectSettings {
   /** Purchase orders / petty cash. */
   purchaseOrders?: Array<{ id: string; poNumber: string; vendor: string; department: string; amount: string; status: 'draft' | 'approved' | 'paid' }>;
   /** Media offload log (DIT). */
-  mediaOffloads?: Array<{ id: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' }>;
+  mediaOffloads?: Array<{ id: string; date?: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' }>;
   /** Extras (background actors) booked per scene. */
   extras?: Array<{ id: string; scene_ids?: string[]; scene: string; role: string; count: string; wardrobe: string; call: string; status: 'requested' | 'booked' | 'confirmed'; notes: string }>;
   /** Editorial handoff: what goes to the editor and when. */

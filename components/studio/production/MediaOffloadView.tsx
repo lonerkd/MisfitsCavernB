@@ -9,8 +9,9 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { todayLocal } from '@/lib/studio/day-path';
 
-type MediaEntry = { id: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' };
+type MediaEntry = { id: string; date?: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' };
 
 const STATUSES: MediaEntry['status'][] = ['pending', 'verified', 'archived'];
 
@@ -18,6 +19,7 @@ export function MediaOffloadView() {
   const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('mediaOffloads');
   const [draft, setDraft] = useState<Omit<MediaEntry, 'id'>>({
+    date: todayLocal(),
     card: '',
     camera: '',
     size: '',
@@ -32,7 +34,7 @@ export function MediaOffloadView() {
   const add = async () => {
     if (!draft.card.trim()) return;
     if (!(await save([...items, { ...draft, id: `mo-${Date.now()}` }]))) return;
-    setDraft({ card: '', camera: '', size: '', checksum: '', destination: '', status: 'pending' });
+    setDraft({ date: todayLocal(), card: '', camera: '', size: '', checksum: '', destination: '', status: 'pending' });
   };
 
   const updateStatus = async (id: string, status: MediaEntry['status']) => {
@@ -54,6 +56,10 @@ export function MediaOffloadView() {
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <label className={s.field} style={{ flex: '0 0 140px' }}>
+            <span className={s.label}>Offloaded on</span>
+            <input className={s.input} type="date" value={draft.date ?? ''} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+          </label>
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>Card</span>
             <input className={s.input} value={draft.card} onChange={(e) => setDraft({ ...draft, card: e.target.value })} placeholder="Card 3" />
@@ -86,6 +92,7 @@ export function MediaOffloadView() {
           <li key={m.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600 }}>{m.card}</span>
+              <span className={s.hint}>{m.date ?? 'no date'}</span>
               {m.camera && <span className={s.hint}>{m.camera}</span>}
               {m.size && <span className={s.chip}>{m.size} GB</span>}
               {m.destination && <span className={s.hint}>{m.destination}</span>}
