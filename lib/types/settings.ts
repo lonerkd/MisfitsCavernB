@@ -16,7 +16,11 @@ export const DEFAULT_ECOSYSTEM_MODULES: EcosystemModules = {
   distribution: true,
 };
 
+import type { Deal, DealKind } from '@/lib/projects/deals';
+
 export interface ProjectSettings {
+  /** Financing, insurance policies and distribution deals (owner only; `lib/projects/deals.ts`). */
+  deals?: Partial<Record<DealKind, Deal[]>>;
 
   defaultScriptFormat?: ScriptFormat;
   modules: EcosystemModules;

@@ -66,13 +66,22 @@ test.describe('Production Management (local Supabase)', () => {
     // A festival, then its status.
     await sam.getByPlaceholder('Festival name').fill(`Tidewater Fest ${TAG}`);
     await sam.getByLabel('Deadline').last().fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
-    await sam.locator('input[type=number]').last().fill('45');
+    await sam.getByPlaceholder('Festival name').locator('xpath=ancestor::div[1]').locator('input[type=number]').fill('45');
     await sam.getByPlaceholder('Festival name').press('Enter');
     await expect(sam.getByTestId('festival-deadline')).toContainText(/closes in [45] days/);
     await expect(sam.getByText('$45')).toBeVisible();
     await sam.getByLabel(`Tidewater Fest ${TAG} submission status`).selectOption('submitted');
     await expect.poll(async () => (await admin.from('projects').select('festival_submissions').eq('id', projectId).single()).data?.festival_submissions)
       .toMatchObject([{ name: `Tidewater Fest ${TAG}`, status: 'submitted', fee: 45 }]);
+
+    // An insurance policy: bound, with an expiry, warns when it is near.
+    await sam.getByLabel('Expires').fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
+    await sam.getByPlaceholder('Production package, Aviva').fill(`Package ${TAG}`);
+    await sam.getByPlaceholder('Production package, Aviva').press('Enter');
+    await sam.getByLabel(`Package ${TAG} status`).selectOption('bound');
+    await expect(sam.getByTestId('deal-watch')).toContainText(/expires in (9|10) days/);
+    await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
+      .toMatchObject({ deals: { insurance: [{ party: `Package ${TAG}`, status: 'bound' }] } });
 
     // Crew: an unknown name is refused; a real one joins.
     await sam.locator('#add-crew-username').fill(`nobody${TAG}`);

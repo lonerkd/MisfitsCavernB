@@ -5,8 +5,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/Confirm';
 import * as hub from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
+import { DEAL_COPY, DEAL_KINDS, DEAL_STATUSES, dealList, dealWatch, financingTotal, type Deal, type DealKind } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { getProductionData, type BudgetRow, type CrewRow, type FestivalRow, type PortfolioRow, type TaskRow, type TimelineRow } from '@/lib/supabase/project-hub';
 import { notify } from '@/lib/supabase/notifications';
@@ -38,6 +40,7 @@ async function fetchProjectPage(projectId: string) {
 
 export function ProductionManager({ projectId, projectTitle, accent, rawAccent, isOwner, visibility }: { projectId: string; projectTitle: string; accent: string; rawAccent?: string | null; isOwner: boolean; visibility?: string | null }) {
   const { toast } = useToast();
+  const confirmDialog = useConfirm();
   // Tints mix from the accent as the owner chose it, never from `accent`
   // itself: that string is readable() output (a light-dark() pair), and an
   // alpha suffixed onto it is invalid CSS — the buttons rendered untinted.
@@ -362,6 +365,12 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           {isOwner && <AddForm placeholder="Festival name" fields={['text', 'date', 'number']} dateLabels={['Deadline']} onSubmit={(v) => v[0] && addFestival(v[0], v[1], v[2])} accent={accent} rawAccent={rawAccent} />}
         </Panel>
 
+        {isOwner && DEAL_KINDS.map(kind => (
+          <DealPanel key={kind} kind={kind} list={dealList(settings, kind)} accent={accent} rawAccent={rawAccent}
+            onChange={(next) => saveSettings({ ...settings, deals: { ...settings.deals, [kind]: next } })}
+            confirmRemove={() => confirmDialog(`Remove this ${kind === 'insurance' ? 'policy' : kind === 'financing' ? 'financing line' : 'distributor'}?`)} />
+        ))}
+
         {isOwner && <Panel title="Settings" accent={accent}>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Default script format</div>
           <select
@@ -513,3 +522,42 @@ function AddCrewForm({ accent, rawAccent, onAdd }: { accent: string; rawAccent?:
   );
 }
 
+
+/** One of the owner's deal lists (financing, insurance, distribution): party, amount, date, status, with a watch line. */
+function DealPanel({ kind, list, onChange, confirmRemove, accent, rawAccent }: { kind: DealKind; list: Deal[]; onChange: (next: Deal[]) => void; confirmRemove: () => Promise<boolean>; accent: string; rawAccent?: string | null }) {
+  const copy = DEAL_COPY[kind];
+  const total = kind === 'financing' ? financingTotal(list) : null;
+  const small: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' };
+  return (
+    <Panel title={copy.title} accent={accent} headerRight={total && total.secured > 0 ? `${total.secured.toLocaleString('en-US')} secured` : undefined}>
+      {list.length === 0 && <Empty>{copy.empty}</Empty>}
+      {list.map(d => {
+        const watch = dealWatch(kind, d);
+        return (
+          <Row key={d.id}>
+            <span style={{ flex: 1, fontSize: 11 }}>{d.party}</span>
+            {d.amount !== undefined && <span style={small}>{d.amount.toLocaleString('en-US')}</span>}
+            {d.date && <span style={small}>{new Date(`${d.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
+            {watch && <span data-testid="deal-watch" style={{ ...small, color: watch.warn ? 'var(--warn)' : 'var(--fg-dim)' }}>{watch.text}</span>}
+            <select
+              value={d.status}
+              onChange={e => onChange(list.map(x => x.id === d.id ? { ...x, status: e.target.value } : x))}
+              aria-label={`${d.party} status`}
+              style={{ background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', color: 'var(--fg)', borderRadius: 4, padding: '2px 4px', ...small }}
+            >
+              {DEAL_STATUSES[kind].map(st => <option key={st} value={st}>{st}</option>)}
+            </select>
+            <DelBtn onClick={async () => { if (await confirmRemove()) onChange(list.filter(x => x.id !== d.id)); }} />
+          </Row>
+        );
+      })}
+      <AddForm placeholder={copy.example} fields={['text', 'date', 'number']} dateLabels={[copy.date]}
+        onSubmit={(v) => {
+          if (!v[0]?.trim()) return;
+          const amount = Number(v[2]);
+          onChange([...list, { id: crypto.randomUUID(), party: v[0].trim(), status: DEAL_STATUSES[kind][0], ...(v[1] ? { date: v[1] } : {}), ...(v[2] !== '' && Number.isFinite(amount) && amount >= 0 ? { amount } : {}) }]);
+        }}
+        accent={accent} rawAccent={rawAccent} />
+    </Panel>
+  );
+}
