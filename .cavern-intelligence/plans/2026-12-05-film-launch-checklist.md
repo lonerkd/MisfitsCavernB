@@ -64,7 +64,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Line | Status | Where / what is left |
 |---|---|---|
 | Deliverables: master, stems, subtitles, captions, cue sheet, trailer, key art, press kit, screener | **Partial** | Listed as finishing-path deliverables; nothing checks a file against a spec |
-| Festival plan and submissions | **Partial** | Promos campaigns and laurels; no submission tracker (deadlines, fees, status) |
+| Festival plan and submissions | **Partial** | The project page tracks each festival: deadline with a days-left countdown, fee, status (2026-12-06). Still open: submission link and notes, fee total in the budget |
 | Distribution and sales | **Missing** | No distributor/sales-agent tracking, no delivery schedule |
 | Share, screeners, case study, portfolio, credits | Built | — |
 

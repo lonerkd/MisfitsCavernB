@@ -7,6 +7,7 @@ import { ExternalLink } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import * as hub from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
+import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { getProductionData, type BudgetRow, type CrewRow, type FestivalRow, type PortfolioRow, type TaskRow, type TimelineRow } from '@/lib/supabase/project-hub';
 import { notify } from '@/lib/supabase/notifications';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -217,9 +218,10 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     setFestivals(next);
     if (!await attempt(() => hub.saveFestivals(projectId, next))) setFestivals(prev);
   };
-  const addFestival = (name: string, deadline: string) => {
+  const addFestival = (name: string, deadline: string, fee: string) => {
     if (!name.trim()) return;
-    saveFestivals([...festivals, { id: crypto.randomUUID(), name: name.trim(), deadline: deadline || undefined, status: 'planned' }]);
+    const amount = Number(fee);
+    saveFestivals([...festivals, { id: crypto.randomUUID(), name: name.trim(), deadline: deadline || undefined, status: 'planned', ...(fee !== '' && Number.isFinite(amount) && amount >= 0 ? { fee: amount } : {}) }]);
   };
   const setFestivalStatus = (id: string, status: FestivalRow['status']) =>
     saveFestivals(festivals.map(f => f.id === id ? { ...f, status } : f));
@@ -343,6 +345,8 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
             <Row key={f.id}>
               <span style={{ flex: 1, fontSize: 11 }}>{f.name}</span>
               {f.deadline && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{new Date(f.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
+              {(() => { const n = festivalDeadline(f); return n && <span data-testid="festival-deadline" style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: n.tone === 'late' ? 'var(--danger)' : n.tone === 'soon' ? 'var(--warn)' : 'var(--fg-dim)' }}>{n.text}</span>; })()}
+              {f.fee !== undefined && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{f.fee === 0 ? 'free' : `$${f.fee}`}</span>}
               <select
                 value={f.status}
                 disabled={!isOwner}
@@ -355,7 +359,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               {isOwner && <DelBtn onClick={() => delFestival(f.id)} />}
             </Row>
           ))}
-          {isOwner && <AddForm placeholder="Festival name" fields={['text', 'date']} dateLabels={['Deadline']} onSubmit={(v) => v[0] && addFestival(v[0], v[1])} accent={accent} rawAccent={rawAccent} />}
+          {isOwner && <AddForm placeholder="Festival name" fields={['text', 'date', 'number']} dateLabels={['Deadline']} onSubmit={(v) => v[0] && addFestival(v[0], v[1], v[2])} accent={accent} rawAccent={rawAccent} />}
         </Panel>
 
         {isOwner && <Panel title="Settings" accent={accent}>
