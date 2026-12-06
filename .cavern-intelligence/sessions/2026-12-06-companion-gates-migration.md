@@ -1,0 +1,7 @@
+# 2026-12-06: the database enforces companion formats' approval gates (Project OS slice 4)
+
+The draft from #1016 is now `supabase/migrations/20261206000300_companion_approval_gates.sql` (moved with `git mv`; the function body is unchanged, the DRAFT header became a short comment). It replaces only the body of `internal.projects_approval_gate()` (same name, signature, owner, grants, search_path; already on the SECURITY DEFINER allowlist): the gates of the formats named in `settings.packs` are unioned with the main format's, so no path (a plain update, `advance_phase`, the board) moves a phase past a companion's gate. Unknown names and a non-array `packs` are ignored. `supabase/schema.fingerprint` is regenerated; `database.types.ts` did not change.
+
+**Persona test** (`tests/integration/approval-gates.test.ts`, new `companion formats` block): Sam owns a Feature project with `packs = ['Advertising']`; pre-production to production is refused (55000) with nothing sent, while a version is sent and undecided, and passes once the client approves and the team confirms; with `packs = []` the move passes at once; an unknown format name and a non-list `packs` are ignored.
+
+**Verified:** `db:reset` on the local stack, `db:drift -- --update`, `db:types` (no change), `npx vitest run -c vitest.integration.config.ts tests/integration/approval-gates.test.ts` (17 passed: 14 existing, 3 new). **For the owner:** apply the exact file to production, then staging (SQL editor), then dispatch `production-drift.yml`; until then a companion's gate stops the move in the UI only.

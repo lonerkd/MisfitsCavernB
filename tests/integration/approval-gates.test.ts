@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
 import { createCrewedProject, createScript } from './support/project';
+import type { Json } from '@/lib/supabase/database.types';
 
 // Client-approval gates. A format can name phases that cannot be left until, for
 // every script sent for review, its latest sent version is approved by the client
@@ -145,5 +146,56 @@ describe('who is and is not gated', () => {
   it('Riley still cannot move the phase at all', async () => {
     await cast.riley.client.from('projects').update({ status: 'pre-production' }).eq('id', projectId);
     expect(await status()).toBe('concept');
+  });
+});
+
+// Companion formats (settings.packs, Project OS slice 4): their gates apply as well as the main format's, in the database
+// as in the UI. The main format here (Feature) has none; the companion Advertising gates pre-production.
+describe('companion formats', () => {
+  let pid: string;
+  let script: string;
+  const st = async () => (await admin().from('projects').select('status').eq('id', pid).single()).data!.status;
+  const go = (to: string) => sam().from('projects').update({ status: to }).eq('id', pid);
+  const setPacks = async (packs: Json) => {
+    expect((await admin().from('projects').update({ settings: { packs } }).eq('id', pid)).error).toBeNull();
+  };
+  beforeAll(async () => {
+    ({ projectId: pid } = await createCrewedProject(cast, 'Companion gated project'));
+    await admin().from('projects').update({ project_type: 'Feature', status: 'pre-production' }).eq('id', pid);
+    script = await createScript(cast, pid, 'INT. C - DAY');
+  });
+  afterAll(async () => {
+    await admin().from('projects').delete().eq('id', pid);
+  });
+
+  it('a companion that gates pre-production refuses the move to production until the client approves', async () => {
+    await setPacks(['Advertising']);
+    expect((await go('production')).error?.message).toMatch(/client has not approved/);
+    expect(await st()).toBe('pre-production');
+    const v = await sam().from('item_versions').insert({ project_id: pid, script_id: script, label: 'Round' }).select('id').single();
+    expect(v.error).toBeNull();
+    expect((await sam().from('item_versions').update({ status: 'sent' }).eq('id', v.data!.id)).error).toBeNull();
+    expect((await go('production')).error).not.toBeNull(); // sent, undecided
+    const link = (await sam().from('review_links').insert({ project_id: pid, version_ids: [v.data!.id] }).select('token').single()).data!;
+    expect((await guest().rpc('decide_review', { p_token: link.token, p_version: v.data!.id, p_decision: 'approved', p_name: 'Casey' })).data).toBe(true);
+    expect((await sam().from('item_versions').update({ confirmed_at: new Date().toISOString() }).eq('id', v.data!.id)).error).toBeNull();
+    expect((await go('production')).error).toBeNull();
+    expect(await st()).toBe('production');
+  });
+
+  it('with no companions the same move passes at once', async () => {
+    await admin().from('projects').update({ status: 'pre-production' }).eq('id', pid);
+    await admin().from('item_versions').delete().eq('project_id', pid);
+    await setPacks([]);
+    expect((await go('production')).error).toBeNull();
+    await admin().from('projects').update({ status: 'pre-production' }).eq('id', pid);
+  });
+
+  it('a name in packs that is not a format is ignored, as is a packs value that is not a list', async () => {
+    await setPacks(['No such format']);
+    expect((await go('production')).error).toBeNull();
+    await admin().from('projects').update({ status: 'pre-production' }).eq('id', pid);
+    await setPacks('Advertising');
+    expect((await go('production')).error).toBeNull();
   });
 });
