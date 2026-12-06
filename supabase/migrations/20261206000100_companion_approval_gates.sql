@@ -1,18 +1,11 @@
--- DRAFT, not in supabase/migrations on purpose (2026-12-06): it was written in a cloud container that cannot run the local
--- Supabase stack, so it has not been run, and `supabase/schema.fingerprint` could not be regenerated for it (CI's drift check
--- would fail on it). A session with Docker moves it to supabase/migrations/<timestamp>_companion_approval_gates.sql, runs
--- `npm run db:reset`, `npm run db:drift -- --update`, `npm run db:types`, adds a persona test (below), and opens it solo.
---
--- Why: a project can carry companion formats (settings.packs, lib/os/packs.ts). The client-approval gates of the companions
--- apply as well as the main format's. The UI already unions them (components/progress/PhasePanel.tsx via gatesFor); this makes
--- the database enforce the same union, so no path can move the phase past a companion's gate.
---
--- The function and its trigger already exist (20261031000600_approval_gates.sql) and are already on the SECURITY DEFINER
--- allowlist, so this only replaces the body: same name, signature, owner, grants and search_path.
---
--- Persona test (tests/integration/approval-gates.test.ts): Sam owns a Feature project (no gates) with settings.packs =
--- ['Advertising'] (gate on pre-production). Moving it from pre-production to production is refused with 55000 until the client
--- approves; after approval it passes; with settings.packs = [] it passes at once; a name in packs that is not a format is ignored.
+-- Companion formats' approval gates (Project OS slice 4). A project can carry companion formats (settings.packs,
+-- lib/os/packs.ts); their client-approval gates apply as well as the main format's. The UI already unions them
+-- (components/progress/PhasePanel.tsx via gatesFor); this makes the database enforce the same union.
+-- Only the body of internal.projects_approval_gate() changes (same name, signature, owner, grants, search_path; already on
+-- the SECURITY DEFINER allowlist).
+-- Persona test (tests/integration/approval-gates.test.ts): Sam, owner of a Feature project with settings.packs =
+-- ['Advertising'], is refused (55000) at pre-production -> production until the client approves; with packs = [] it passes;
+-- a name in packs that is not a format is ignored.
 
 CREATE OR REPLACE FUNCTION internal.projects_approval_gate()
  RETURNS trigger
