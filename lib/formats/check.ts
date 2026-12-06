@@ -1,6 +1,7 @@
 // Checks a project format (public.project_formats, admin-written) before it is
 // saved. The database enforces the same limits; this says them in words. Pure.
 
+import { toCustomKinds, type KindDef } from '@/lib/os/kinds';
 import { PHASES, type Phase } from '@/lib/os/phases';
 import { MILESTONE_RULES } from '@/lib/os/rules/milestones';
 
@@ -23,6 +24,8 @@ export interface FormatInput {
   skip_milestones?: string[];
   /** False for a pack with no phases at all: no checklist, every tool open. Absent means true. */
   phased?: boolean;
+  /** The kinds of thing a project in this format keeps (open entity kinds, `lib/os/kinds`). Left out: the column is not touched. */
+  kinds?: KindDef[];
 }
 
 /** Every milestone a pack can switch off, for the pack editor's list. */
@@ -54,6 +57,7 @@ export function checkFormat(input: FormatInput, existing: string[] = []): Format
     value: {
       name, blurb, icon: input.icon, script_format: input.script_format, skip_phases: skip, approval_gates: gates,
       phase_labels: labels, skip_milestones: skipMilestones, phased: input.phased === false ? false : true,
+      ...(input.kinds ? { kinds: toCustomKinds(input.kinds) } : {}),
     },
   };
 }

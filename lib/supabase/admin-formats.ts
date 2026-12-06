@@ -4,10 +4,14 @@
 
 import { supabase } from './client';
 import type { FormatInput } from '@/lib/formats/check';
+import type { Json } from './database.types';
+
+/** A format input as the table's columns (the kinds are stored as json). */
+const toRow = <T extends Pick<FormatInput, 'kinds'>>({ kinds, ...rest }: T) => ({ ...rest, ...(kinds ? { kinds: kinds as unknown as NonNullable<Json> } : {}) });
 
 /** Add a format at the end of the list. Returns an error message, or null. */
 export async function addFormat(format: FormatInput, position: number): Promise<string | null> {
-  const { error } = await supabase.from('project_formats').insert({ ...format, position });
+  const { error } = await supabase.from('project_formats').insert({ ...toRow(format), position });
   return error ? error.message : null;
 }
 
@@ -21,7 +25,7 @@ export async function removeFormat(name: string): Promise<string | null> {
 export async function updateFormat(name: string, format: FormatInput): Promise<string | null> {
   const { name: _name, ...fields } = format;
   void _name;
-  const { data, error } = await supabase.from('project_formats').update(fields).eq('name', name).select('name');
+  const { data, error } = await supabase.from('project_formats').update(toRow(fields)).eq('name', name).select('name');
   if (error) return error.message;
   return data?.length ? null : 'Nothing was changed (are you an admin?).';
 }

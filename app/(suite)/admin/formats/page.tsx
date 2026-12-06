@@ -15,6 +15,7 @@ import { addFormat, removeFormat, updateFormat } from '@/lib/supabase/admin-form
 import { checkFormat, FORMAT_ICONS, FORMAT_SCRIPTS, GATEABLE_PHASES, PACK_MILESTONES, SKIPPABLE_PHASES, type FormatInput } from '@/lib/formats/check';
 import type { ProjectFormat } from '@/lib/formats/core';
 import { PHASES } from '@/lib/os/phases';
+import { kindsText, parseKindsText } from '@/lib/os/kinds';
 import { FormatIcon } from '@/components/formats/FormatPicker';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
@@ -28,6 +29,7 @@ const toInput = (f: ProjectFormat): FormatInput => ({
   name: f.name, blurb: f.blurb, icon: f.icon as FormatInput['icon'], script_format: f.script_format as FormatInput['script_format'],
   skip_phases: f.rules.skip_phases as FormatInput['skip_phases'], approval_gates: (f.rules.approval_gates ?? []) as FormatInput['approval_gates'],
   phase_labels: f.rules.phase_labels, skip_milestones: f.rules.skip_milestones, phased: f.rules.phased !== false,
+  ...(f.kinds.length ? { kinds: f.kinds } : {}),
 });
 
 export default function AdminFormatsPage() {
@@ -39,9 +41,17 @@ export default function AdminFormatsPage() {
   const [busy, setBusy] = useState(false);
   /** The name of the pack being edited, or null when adding a new one. */
   const [editing, setEditing] = useState<string | null>(null);
+  /** The kinds as typed (one line each); read into `draft.kinds` on save. Null: not touched, the column is left alone. */
+  const [kindsInput, setKindsInput] = useState<string | null>(null);
 
   const save = async () => {
-    const checked = checkFormat(draft, formats.map((f) => f.name).filter((n) => n !== editing));
+    let input = draft;
+    if (kindsInput !== null) {
+      const parsed = parseKindsText(kindsInput);
+      if ('error' in parsed) { toast(parsed.error, 'error'); return; }
+      input = { ...draft, kinds: parsed.kinds };
+    }
+    const checked = checkFormat(input, formats.map((f) => f.name).filter((n) => n !== editing));
     if (!checked.ok) { toast(checked.error, 'error'); return; }
     setBusy(true);
     const error = editing ? await updateFormat(editing, checked.value) : await addFormat(checked.value, formats.length + 1);
@@ -50,10 +60,11 @@ export default function AdminFormatsPage() {
     toast(`${editing ? 'Saved' : 'Added'} ${checked.value.name}`, 'success');
     setDraft({ ...EMPTY });
     setEditing(null);
+    setKindsInput(null);
     loaded.reload();
   };
-  const startEdit = (f: ProjectFormat) => { setEditing(f.name); setDraft(toInput(f)); window.scrollTo?.({ top: 0 }); };
-  const cancelEdit = () => { setEditing(null); setDraft({ ...EMPTY }); };
+  const startEdit = (f: ProjectFormat) => { setEditing(f.name); setDraft(toInput(f)); setKindsInput(f.kinds.length ? kindsText(f.kinds) : null); window.scrollTo?.({ top: 0 }); };
+  const cancelEdit = () => { setEditing(null); setDraft({ ...EMPTY }); setKindsInput(null); };
 
   const remove = async (name: string) => {
     if (!(await confirm({ title: `Remove ${name}?`, message: 'Projects already made keep it. It just stops being offered when someone starts a project.', confirmLabel: 'Remove' }))) return;
@@ -126,6 +137,9 @@ export default function AdminFormatsPage() {
               ))}
             </div>
           </fieldset>
+          <label style={{ ...label, width: '100%' }}>Kinds of thing a project in this pack keeps (one per line, e.g. Episode: Number (number), Status (Idea | Booked | Aired), Air date (date), Notes (longtext))
+            <textarea value={kindsInput ?? ''} rows={3} maxLength={4000} onChange={(e) => setKindsInput(e.target.value)} aria-label="Kinds" placeholder="Level: Par time (number), Boss (check), Notes (longtext)" style={{ ...field, fontFamily: 'inherit' }} />
+          </label>
           <Button type="submit" disabled={busy}>{editing ? null : <Plus size={14} aria-hidden />} {busy ? 'Saving…' : editing ? 'Save changes' : 'Add format'}</Button>
           {editing && <Button type="button" onClick={cancelEdit}>Cancel</Button>}
         </form>
