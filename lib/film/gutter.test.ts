@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gutterLabel, sceneGutter, type GutterRow } from './gutter';
+import { gutterCost, gutterLabel, sceneGutter, type GutterRow } from './gutter';
 
 const scenes = [
   { heading: 'INT. KITCHEN - NIGHT', startIndex: 0 },
@@ -58,5 +58,15 @@ describe('gutterLabel', () => {
     expect(gutterLabel({ line: 0, day: 2, time: 'morning', shoot: 3, guessed: true, cost: null })).toBe('story day 2, morning, shoot day 3 (read from the script)');
     expect(gutterLabel({ line: 0, day: 2, time: null, shoot: null, guessed: false, cost: null })).toBe('story day 2');
     expect(gutterLabel({ line: 0, day: null, time: null, shoot: 4, guessed: true, cost: null })).toBe('shoot day 4');
+  });
+});
+
+describe('gutterCost', () => {
+  it('keeps a cost inside the narrow gutter', () => {
+    expect(gutterCost(250)).toBe('$250');
+    expect(gutterCost(9999)).toBe('$9,999');
+    expect(gutterCost(12500)).toBe('$12.5k');
+    expect(gutterCost(1_200_000)).toBe('$1.2M');
+    expect(gutterCost(25_000_000)).toBe('$25M');
   });
 });
