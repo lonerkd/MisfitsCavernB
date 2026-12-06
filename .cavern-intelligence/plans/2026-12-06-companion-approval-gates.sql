@@ -1,0 +1,3 @@
+-- The draft that was here is now a migration: supabase/migrations/20261206000300_companion_approval_gates.sql
+-- (verified on a local stack with persona tests in tests/integration/approval-gates.test.ts). This file stays only so the
+-- history of #1016 reads; do not edit or apply it.
