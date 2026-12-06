@@ -267,7 +267,7 @@ export default function MobileTabBar() {
       <nav className={`${m.pill} ${keyboard ? m.hidden : ''}`} aria-label="Suite" data-mobile-tabbar data-keyboard={keyboard ? 'up' : 'down'}
         aria-hidden={keyboard || undefined} inert={keyboard}>
         {route.back && (
-          <Link href={route.back.href} className={m.pillBack} aria-label={`Back to ${route.back.label}`} onClick={(e) => { if (closeTopOverlay()) e.preventDefault(); }}><ChevronLeft size={20} aria-hidden /></Link>
+          <Link href={route.back.href} className={m.pillBack} aria-label={`Back to ${route.back.label}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; if (closeTopOverlay()) e.preventDefault(); }}><ChevronLeft size={20} aria-hidden /></Link>
         )}
         <button type="button" className={m.pillMain} aria-expanded={more} aria-haspopup="dialog" onClick={() => setMore(true)}
           aria-label={`Menu. ${[activeProject?.title, place, condition.label].filter(Boolean).join(' ')}${unread ? `, ${unread} unread` : ''}`}>
