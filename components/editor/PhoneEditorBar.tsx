@@ -23,10 +23,11 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
       background: 'var(--surface)', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)',
     }}>
       <Link href="/projects" aria-label="Back to projects" style={{ ...tap, color: 'var(--fg-muted)' }}><ArrowLeft size={20} /></Link>
-      <button type="button" onClick={onScripts} aria-label={`Scripts and scenes: ${currentScript?.title || 'Untitled'}${saving ? ' Saving…' : ''}`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', fontWeight: 600, fontSize: 16 }}>
+      <button type="button" onClick={onScripts} aria-label={`Scripts and scenes: ${currentScript?.title || 'Untitled'}`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', fontWeight: 600, fontSize: 16 }}>
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentScript?.title || 'Untitled'}</span>
-        {saving && <span aria-live="polite" style={{ fontSize: 11, color: 'var(--fg-muted)', fontWeight: 400 }}>Saving…</span>}
       </button>
+      {/* Beside the title button, not inside it: the button's visible text stays what its accessible name says (WCAG 2.5.3). */}
+      {saving && <span aria-live="polite" style={{ fontSize: 11, color: 'var(--fg-muted)', fontWeight: 400, flexShrink: 0 }}>Saving…</span>}
       <button type="button" onClick={onViews} aria-label={`View: ${VIEW_LABELS[activeView]}. Change view`} style={tap}><Layers size={18} /><span>{VIEW_LABELS[activeView]}</span><ChevronDown size={14} /></button>
       <button type="button" onClick={onTools} aria-label="Tools: breakdown, notes, references, history" style={tap}><PanelRight size={20} /></button>
       <button type="button" onClick={onMore} aria-label="More: save, export, share, find" style={tap}><MoreHorizontal size={20} /></button>
