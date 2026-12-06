@@ -80,7 +80,7 @@ export async function loadScriptFacts(projectId: string, format: string | null):
     format ? supabase.from('project_formats').select('script_format').eq('name', format).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   if (!script?.content?.trim()) return null;
-  const { data: reads } = await supabase.from('scenes').select('read_seconds').eq('script_id', script.id).is('removed_at', null).order('ordinal');
+  const { data: reads } = await supabase.from('scenes').select('read_seconds').eq('script_id', script.id).is('removed_at', null).eq('omitted', false).order('ordinal');
   const parsed = parseScript(script.content, (fmt?.script_format as ScriptFormat) || 'screenplay');
   const timing = timeScript(parsed.lines, (reads ?? []).map((r) => (r.read_seconds == null ? null : Number(r.read_seconds))));
   const questions = await loadQuestions().catch(() => []);

@@ -158,7 +158,7 @@ export async function getDirectorDay(projectId: string, today: string): Promise<
   const day = (days.data ?? [])[0] as { day_number: number; shoot_date: string | null } | undefined;
   if (!day) return null;
   const [scenes, sheet, crew] = await Promise.all([
-    supabase.from('scenes').select('id, scene_number, title, time_of_day, location, status, scene_characters(characters(name))').eq('project_id', projectId).eq('shoot_day', day.day_number).order('scene_number'),
+    supabase.from('scenes').select('id, scene_number, title, time_of_day, location, status, scene_characters(characters(name))').eq('project_id', projectId).eq('shoot_day', day.day_number).eq('omitted', false).order('scene_number'),
     supabase.from('call_sheets').select('id, issued_at, version, general_call, location_address, weather').eq('project_id', projectId).eq('shoot_day', day.day_number).maybeSingle(),
     supabase.from('project_crew').select('user_id').eq('project_id', projectId).eq('status', 'confirmed'),
   ]);
@@ -190,7 +190,7 @@ export async function getLookDay(projectId: string, today: string): Promise<impo
   const day = (days.data ?? [])[0] as { day_number: number; shoot_date: string | null } | undefined;
   if (!day) return null;
   const [scenes, characters, links, states] = await Promise.all([
-    supabase.from('scenes').select('id, scene_number, title, story_day, shoot_day').eq('project_id', projectId),
+    supabase.from('scenes').select('id, scene_number, title, story_day, shoot_day').eq('project_id', projectId).eq('omitted', false),
     supabase.from('characters').select('id, name').eq('project_id', projectId),
     supabase.from('scene_characters').select('scene_id, character_id').eq('project_id', projectId),
     supabase.from('scene_states').select('scene_id, character_id, look').eq('project_id', projectId),

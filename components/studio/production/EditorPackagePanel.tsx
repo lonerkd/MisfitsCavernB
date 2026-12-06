@@ -22,6 +22,7 @@ import { downloadCsv } from '@/lib/print/download';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 export function EditorPackagePanel() {
   const { project, shots, userId } = useStudio();
@@ -89,7 +90,7 @@ export function EditorPackagePanel() {
           <ul aria-label="Scenes in the package" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
             {pkg.scenes.map((sc) => (
               <li key={sc.scene_id}>
-                <strong>Scene {sc.scene_number}{sc.heading ? ` · ${sc.heading}` : ''}</strong>
+                <strong>Scene {sceneLabel(sc)}{sc.heading ? ` · ${sc.heading}` : ''}</strong>
                 <span className={s.hint}> · {sc.takes} take{sc.takes === 1 ? '' : 's'} · {sc.soundReports} sound · {sc.cameraReports} camera{sc.soundReports && sc.roomTone ? ' · room tone' : ''}{sc.wildTrack ? ' · wild track' : ''}</span>
                 <ul style={{ listStyle: 'none', margin: '2px 0 0', padding: 0 }}>
                   {sc.shots.map((sh) => {

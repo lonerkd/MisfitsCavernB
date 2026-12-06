@@ -14,6 +14,7 @@ import { MediaViewer } from './MediaViewer';
 import { TranscriptPanel } from './TranscriptPanel';
 import { kindLabel } from './MediaThumb';
 import s from '../studio.module.css';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 function formatBytes(n: number | null) {
   if (!n) return null;
@@ -187,7 +188,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
                 const sc = sceneById.get(sid);
                 return (
                   <div key={sid} className={s.linkedItem}>
-                    <span>{sc ? `${sc.scene_number}. ${sc.heading ?? sc.title}` : 'A scene in another script'}</span>
+                    <span>{sc ? `${sceneLabel(sc)}. ${sc.heading ?? sc.title}` : 'A scene in another script'}</span>
                     <button type="button" className={s.iconBtn} onClick={() => unlink(sid)} aria-label="Unlink from scene"><X size={13} /></button>
                   </div>
                 );
@@ -197,7 +198,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
               <div className={s.row} style={{ marginTop: 8 }}>
                 <select className={s.select} value={linkTo} onChange={(e) => { setLinkTo(e.target.value); void link(e.target.value); }} aria-label="Link to a scene">
                   <option value="">Link to a scene…</option>
-                  {linkable.map((sc) => <option key={sc.id} value={sc.id}>{sc.scene_number}. {sc.heading ?? sc.title}</option>)}
+                  {linkable.map((sc) => <option key={sc.id} value={sc.id}>{sceneLabel(sc)}. {sc.heading ?? sc.title}</option>)}
                 </select>
               </div>
             )}

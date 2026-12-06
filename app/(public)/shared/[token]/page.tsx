@@ -17,6 +17,7 @@ import { videoEmbed } from '@/lib/studio/media-kind';
 import { pressKitSections, type KitCredit } from '@/lib/credits/core';
 import AskToBeCredited from './AskToBeCredited';
 import s from './shared.module.css';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 export const dynamic = 'force-dynamic';
 
@@ -154,7 +155,7 @@ export default async function SharedProjectPage({ params }: { params: Promise<{ 
         <section className={s.section} aria-label="Scenes">
           {lookbook.scenes.map((sc) => (
             <article key={sc.id} className={s.scene}>
-              <h2 className={s.sceneHeading}><span className={s.sceneNum}>{sc.scene_number}</span>{sc.heading}</h2>
+              <h2 className={s.sceneHeading}><span className={s.sceneNum}>{sceneLabel(sc)}</span>{sc.heading}</h2>
               <div className={s.grid}>
                 {sc.media_ids.map((id) => byId.get(id)).filter(Boolean).map((m) => <MediaItem key={m!.id} m={m!} />)}
               </div>
