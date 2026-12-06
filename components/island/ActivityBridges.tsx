@@ -3,6 +3,7 @@ import { Suspense, useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { clearSharedBrainReads } from '@/lib/brain/assemble';
 import { useSyncActivity } from '@/lib/island/useSyncActivity';
+import { useWriteActivity } from '@/lib/island/useWriteActivity';
 import { useCallActivity } from '@/lib/island/useCallActivity';
 import { useMusicActivity } from '@/lib/island/useMusicActivity';
 
@@ -15,6 +16,7 @@ import { useMusicActivity } from '@/lib/island/useMusicActivity';
  */
 export function ActivityBridges() {
   useSyncActivity();
+  useWriteActivity();
   useCallActivity();
   useMusicActivity();
   return <Suspense fallback={null}><ForgetReadsOnNavigation /></Suspense>;
