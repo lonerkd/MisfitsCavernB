@@ -90,6 +90,10 @@ export const FACT_SOURCES: {
     festivals_submitted: progress('person', 'Festival entries submitted or accepted'),
     portfolio: progress('person', 'Portfolio entries made from the project'),
     items: progress('person', 'Items of the project’s own kinds (episodes, guests, levels…; read from the state read, not the progress count)'),
+    offloads: progress('person', 'Card offloads logged on set (read from the project’s records, not the progress count)'),
+    offloads_pending: progress('person', 'Card offloads still waiting for a checksum'),
+    my_sheets_seen: progress('person', 'Call sheets the viewer acknowledged (read for the signed-in person)'),
+    my_hours: progress('person', 'Timesheet rows the viewer logged (read for the signed-in person)'),
   },
   context: {
     scenes: context('script', 'Scenes in the scene list (not removed)'),
