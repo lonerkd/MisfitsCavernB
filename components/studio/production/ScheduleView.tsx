@@ -9,6 +9,7 @@ import { sceneCosts } from '@/lib/studio/scene-cost';
 import { StripboardView } from './StripboardView';
 import { CallSheetsPanel } from './CallSheetsPanel';
 import { useStudio } from '../StudioContext';
+import { BriefHints } from '@/components/brief/BriefHints';
 import s from '../studio.module.css';
 
 /**
@@ -17,7 +18,7 @@ import s from '../studio.module.css';
  * counts come from the screenplay; days and status are set here.
  */
 export function ScheduleView({ crew }: { crew: Array<{ user_id: string; role: string; username?: string }> }) {
-  const { project, scenes, scriptId } = useStudio();
+  const { project, scenes, scriptId, isOwner } = useStudio();
   const bd = useBreakdown(project.id);
   const elementCounts = useMemo(() => {
     const m = new Map<string, number>();
@@ -45,6 +46,7 @@ export function ScheduleView({ crew }: { crew: Array<{ user_id: string; role: st
 
   return (
     <div className={s.stack} style={{ gap: 28 }}>
+      <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={[]} place="schedule" isOwner={isOwner} />
       <StripboardView elementCounts={elementCounts} costs={costs} />
       <CallSheetsPanel scenes={scenes.rows} crew={crew} />
     </div>
