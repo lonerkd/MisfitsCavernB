@@ -60,6 +60,27 @@ const KIND_ORDER: EntityKind[] = ['task', 'document', 'media', 'note', 'scene', 
 const rankOf = (k: EntityKind) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? KIND_ORDER.length : i; };
 
 const key = (s: string | null | undefined) => (s ?? '').trim().toUpperCase();
+const TIMESTAMP = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*[-–—]\s*\S/;
+const seconds = (heading: string | null | undefined): number | null => {
+  const m = (heading ?? '').trim().match(TIMESTAMP);
+  if (!m) return null;
+  return m[3] != null ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : Number(m[1]) * 60 + Number(m[2]);
+};
+const clock = (sec: number) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), r = sec % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`; };
+
+/**
+ * A rundown's own minutes: a section headed "0:45 - Sponsor" starts at 0:45, and runs until the next timed section starts.
+ * Null for a scene whose heading carries no time (a screenplay's slug, an untimed section). The minutes are read off the heading,
+ * so editing the heading edits them; nothing separate is stored.
+ */
+export function rundownTimes(scene: Pick<CardScene, 'id' | 'scene_number' | 'heading'>, all: ReadonlyArray<Pick<CardScene, 'scene_number' | 'heading'>>): { starts: string; runs: string | null } | null {
+  const start = seconds(scene.heading);
+  if (start == null) return null;
+  const next = [...all].sort((a, b) => a.scene_number - b.scene_number).filter((s) => s.scene_number > scene.scene_number).map((s) => seconds(s.heading)).find((n) => n != null);
+  const len = next != null && next > start ? next - start : null;
+  return { starts: clock(start), runs: len == null ? null : len < 60 ? `${len} sec` : `about ${Math.round(len / 60)} min` };
+}
+
 const sceneLabel = (s: CardScene) => `${s.scene_number}. ${s.heading?.trim() || s.title}`;
 const byNumber = (a: CardScene, b: CardScene) => a.scene_number - b.scene_number;
 
@@ -119,6 +140,8 @@ export function cardOf(id: string, input: CardInput): Card | null {
     if (place) connected.push({ title: 'Location', items: [{ id: place.id, label: place.name, kind: 'location' }] });
     if (day) connected.push({ title: 'Shoots on', items: [{ id: day.id, label: `Day ${day.day_number}`, kind: 'shoot_day' }] });
     const facts: Card['facts'] = [];
+    const times = rundownTimes(scene, input.scenes);
+    if (times) facts.push({ label: 'Starts at', value: times.starts }, ...(times.runs ? [{ label: 'Runs', value: times.runs }] : []));
     if (scene.time_of_day) facts.push({ label: 'Time', value: scene.time_of_day });
     if (!place && scene.location) facts.push({ label: 'Location', value: scene.location });
     if (!day) facts.push({ label: 'Schedule', value: 'Not scheduled yet' });

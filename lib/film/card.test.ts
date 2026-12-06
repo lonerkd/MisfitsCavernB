@@ -127,3 +127,21 @@ describe('an open-kind item', () => {
     expect(card?.attached).toEqual([{ title: 'Guests', items: [{ id: 'g1', label: 'Ada', kind: 'guest', linkId: 'l1' }] }]);
   });
 });
+
+describe('a rundown section’s minutes', () => {
+  const rundown = input({
+    entities: [ent('s1', 'scene', '1. 0:00 - Cold open'), ent('s2', 'scene', '2. 1:30 - Sponsor'), ent('s3', 'scene', '3. 6:30 - Interview')],
+    scenes: [scene('s1', 1, { heading: '0:00 - Cold open' }), scene('s2', 2, { heading: '1:30 - Sponsor' }), scene('s3', 3, { heading: '6:30 - Interview' })],
+  });
+  it('read off the heading: where it starts and how long until the next timed section', () => {
+    const facts = (id: string) => Object.fromEntries(cardOf(id, rundown)!.facts.map((f) => [f.label, f.value]));
+    expect(facts('s1')).toMatchObject({ 'Starts at': '0:00', Runs: 'about 2 min' });
+    expect(facts('s2')).toMatchObject({ 'Starts at': '1:30', Runs: 'about 5 min' });
+    expect(facts('s3')['Starts at']).toBe('6:30');
+    expect(facts('s3').Runs).toBeUndefined(); // nothing after it to measure against
+  });
+  it('a screenplay slug carries no minutes', () => {
+    const facts = cardOf('s1', input())!.facts.map((f) => f.label);
+    expect(facts).not.toContain('Starts at');
+  });
+});
