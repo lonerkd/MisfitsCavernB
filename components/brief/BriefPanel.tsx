@@ -162,15 +162,15 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
     if (kind !== 'many') setOpenKey(null);
   };
 
-  if (brief.loading && !brief.questions.length) return <div className="skeleton" style={{ height: 220, borderRadius: 20 }} role="status" aria-busy="true" aria-label="Loading the brief" />;
+  if (brief.loading && !brief.questions.length) return <div className="skeleton" style={{ height: 220, borderRadius: 20 }} role="status" aria-busy="true" aria-label="Loading about this project" />;
   if (brief.error) return <div className={b.panel} style={accentVars(accent)}><p className={b.empty} role="alert">{brief.error}</p></div>;
 
   return (
     <section id="brief" className={b.panel} style={accentVars(accent)} aria-labelledby="brief-title">
       <div className={b.head}>
         <div>
-          <div className={b.eyebrow}>Project brief</div>
-          <h2 id="brief-title" className={b.title}>Project brief</h2>
+          <div className={b.eyebrow}>What the Path knows</div>
+          <h2 id="brief-title" className={b.title}>About this project</h2>
           <p className={b.summary}>{summary || 'What are you making?'}</p>
         </div>
         <div className={b.count}>{total.answered} of {total.of} answered</div>
@@ -208,7 +208,7 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
         </div>
 
         <div>
-          <h3 className={b.sectionTitle}>The brief</h3>
+          <h3 className={b.sectionTitle}>What you told us</h3>
           {!canEdit && <p className={b.readonly}>The owner and contributors fill this in.</p>}
           <div className={b.tabs} role="tablist" aria-label="Brief by phase">
             {phases.map((p) => {

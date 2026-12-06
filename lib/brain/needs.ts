@@ -12,7 +12,7 @@
 // rank.ts (B1); this read only reports. Needs come back grouped by domain
 // in a stable order, scene needs first by how many scenes they gate.
 
-import { visibleQuestions, type Answers, type BriefQuestion } from '../brief/core';
+import { questionPlaces, visibleQuestions, type Answers, type BriefQuestion } from '../brief/core';
 import type { GuideView } from '../guides/engine';
 import { PHASES, type Phase } from '../os/phases';
 import type { Place } from '../os/progress';
@@ -291,8 +291,11 @@ function briefNeeds(input: ProjectNeedsInput): ProjectNeed[] {
   const needs: ProjectNeed[] = [];
   for (const [phase, bucket] of byPhase) {
     if (bucket.open.length === 0) continue;
+    // The next question is asked where its answer is felt (Crew, Breakdown), not on a page of questions; elsewhere it stays on the project page.
+    const where = questionPlaces(bucket.open[0]).find((p) => p === 'crew' || p === 'breakdown');
     needs.push({
       id: `brief:${phase}`, domain: 'brief', ...ruled('brief.open'),
+      ...(where ? { place: { kind: 'studio', tab: 'production', view: where } as Place } : {}),
       detail: `${labelOf(phase)}: ${bucket.total - bucket.open.length} of ${bucket.total} answered — next: ${bucket.open[0].label}`,
       unblocks: 0, count: bucket.open.length,
     });

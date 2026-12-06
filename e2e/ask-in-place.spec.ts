@@ -31,4 +31,14 @@ test.describe('Ask in place (local Supabase)', () => {
     await ask.getByRole('button', { name: 'Undo' }).click();
     await expect.poll(async () => ((await stack.admin.from('project_brief').select('question').eq('project_id', projectId)).data ?? []).length).toBe(0);
   });
+
+  test('the schedule asks what sets its pace', async ({ page, stack }) => {
+    const scriptId = (await stack.admin.from('scripts').insert({ title: 'Ask', content: 'INT. KITCHEN - DAY\n', project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single()).data!.id;
+    await stack.admin.from('scenes').insert({ project_id: projectId, script_id: scriptId, ordinal: 0, scene_number: 1, title: 'INT. KITCHEN - DAY', heading: 'INT. KITCHEN - DAY', shoot_day: 1 });
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto(`/studio?project=${projectId}&tab=production&view=schedule`);
+    const ask = page.getByTestId('ask-in-place');
+    await expect(ask).toBeVisible({ timeout: 30_000 });
+    await expect(ask.getByText(/pace|budget/i).first()).toBeVisible();
+  });
 });
