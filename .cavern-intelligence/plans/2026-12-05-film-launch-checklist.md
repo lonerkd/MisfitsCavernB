@@ -49,7 +49,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Daily production report | Built | — |
 | Hours and timesheets | Built | — |
 | Works offline on set | **Partial** | On set works offline; other Studio views go empty (4.13) |
-| The day's path: what to do now on a shoot day | **Missing** | One Path slice 4 (call sheet, wrap, hours, backup) |
+| The day's path: what to do now on a shoot day | Built (2026-12-06) | On set shows the next step of the day from the data: sheet sent, your call read, crew call, first roll, scenes wrapped, wrap, cards backed up, your hours (`lib/studio/day-path.ts`). Card offloads carry no date, so the backup step reads the whole project's offload list |
 
 ## 4. Post-production
 | Line | Status | Where / what is left |
