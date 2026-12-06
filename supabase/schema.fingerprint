@@ -770,6 +770,15 @@ column project_formats.position integer default 0 not null
 column project_formats.script_format text default 'screenplay'::text not null
 column project_formats.skip_milestones text[] default '{}'::text[] not null
 column project_formats.skip_phases text[] default '{}'::text[] not null
+column project_items.created_at timestamp with time zone default now() not null
+column project_items.created_by uuid default auth.uid()
+column project_items.fields jsonb default '{}'::jsonb not null
+column project_items.id uuid default gen_random_uuid() not null
+column project_items.kind text not null
+column project_items.label text not null
+column project_items.project_id uuid not null
+column project_items.sort_order integer default 0 not null
+column project_items.updated_at timestamp with time zone default now() not null
 column project_locations.address text
 column project_locations.contact text
 column project_locations.cost numeric(12,2)
@@ -1414,7 +1423,7 @@ constraint discord_integrations.discord_integrations_channel_id_fkey FOREIGN KEY
 constraint discord_integrations.discord_integrations_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint discord_integrations.discord_integrations_pkey PRIMARY KEY (channel_id)
 constraint entities.entities_id_project_id_key UNIQUE (id, project_id)
-constraint entities.entities_kind_check CHECK ((kind = ANY (ARRAY['scene'::text, 'character'::text, 'location'::text, 'shoot_day'::text, 'task'::text, 'document'::text, 'media'::text, 'deliverable'::text, 'ad_reference'::text, 'brand_rule'::text, 'note'::text])))
+constraint entities.entities_kind_check CHECK ((kind ~ '^[a-z][a-z0-9_]{1,31}$'::text))
 constraint entities.entities_pkey PRIMARY KEY (id)
 constraint entities.entities_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint expenses.expenses_amount_check CHECK (((amount >= (0)::numeric) AND (amount < (100000000)::numeric)))
@@ -1693,6 +1702,12 @@ constraint project_formats.project_formats_phase_labels_check CHECK (((jsonb_typ
 constraint project_formats.project_formats_pkey PRIMARY KEY (name)
 constraint project_formats.project_formats_script_format_check CHECK ((script_format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text])))
 constraint project_formats.project_formats_skip_phases_check CHECK ((skip_phases <@ ARRAY['pre-production'::text, 'production'::text, 'post-production'::text]))
+constraint project_items.project_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint project_items.project_items_fields_check CHECK (((jsonb_typeof(fields) = 'object'::text) AND (octet_length((fields)::text) <= 16000)))
+constraint project_items.project_items_kind_check CHECK (((kind ~ '^[a-z][a-z0-9_]{1,31}$'::text) AND (kind <> ALL (ARRAY['scene'::text, 'character'::text, 'location'::text, 'shoot_day'::text, 'task'::text, 'document'::text, 'media'::text, 'deliverable'::text, 'ad_reference'::text, 'brand_rule'::text, 'note'::text]))))
+constraint project_items.project_items_label_check CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 200)))
+constraint project_items.project_items_pkey PRIMARY KEY (id)
+constraint project_items.project_items_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint project_locations.project_locations_coordinates_check CHECK ((((latitude IS NULL) = (longitude IS NULL)) AND ((latitude IS NULL) OR (((latitude >= ('-90'::integer)::numeric) AND (latitude <= (90)::numeric)) AND ((longitude >= ('-180'::integer)::numeric) AND (longitude <= (180)::numeric))))))
 constraint project_locations.project_locations_cost_check CHECK (((cost IS NULL) OR (cost >= (0)::numeric)))
 constraint project_locations.project_locations_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
@@ -1984,7 +1999,7 @@ function internal.character_arcs_keep_author() body=da0d3f4be6e5d92aea8c938079d8
 function internal.character_relationships_keep_author() body=91f622fe2146b13082dc7fadef4d43b3
 function internal.characters_rename() body=9d2e665689965316fae9899eddee454a
 function internal.credit_requests_guard() body=894d92e12c4c9d39898b073abdb61567
-function internal.entity_sync() body=d5958886ae64cde4b4fdf27f37750e8b
+function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
 function internal.expenses_sync_actuals() body=b08cb6e5ac9531c9ded321dc943b13ac
 function internal.has_capability(pid uuid, cap text) body=bf3d934ac7d4f15fd5023ef8e6dfeedb
@@ -2600,6 +2615,8 @@ index CREATE INDEX project_documents_location_fkey_idx ON public.project_documen
 index CREATE INDEX project_documents_person_idx ON public.project_documents USING btree (person_id)
 index CREATE INDEX project_documents_project_idx ON public.project_documents USING btree (project_id)
 index CREATE INDEX project_documents_vendor_fkey_idx ON public.project_documents USING btree (vendor_id, project_id)
+index CREATE INDEX project_items_created_by_idx ON public.project_items USING btree (created_by)
+index CREATE INDEX project_items_project_kind_idx ON public.project_items USING btree (project_id, kind, sort_order)
 index CREATE INDEX project_locations_created_by_fkey_idx ON public.project_locations USING btree (created_by)
 index CREATE INDEX project_locations_project_idx ON public.project_locations USING btree (project_id)
 index CREATE INDEX projects_budget_approved_by_idx ON public.projects USING btree (budget_approved_by)
@@ -2812,6 +2829,7 @@ index CREATE UNIQUE INDEX project_crew_pkey ON public.project_crew USING btree (
 index CREATE UNIQUE INDEX project_crew_project_id_user_id_key ON public.project_crew USING btree (project_id, user_id)
 index CREATE UNIQUE INDEX project_documents_pkey ON public.project_documents USING btree (id)
 index CREATE UNIQUE INDEX project_formats_pkey ON public.project_formats USING btree (name)
+index CREATE UNIQUE INDEX project_items_pkey ON public.project_items USING btree (id)
 index CREATE UNIQUE INDEX project_locations_id_project_key ON public.project_locations USING btree (id, project_id)
 index CREATE UNIQUE INDEX project_locations_name_key ON public.project_locations USING btree (project_id, name)
 index CREATE UNIQUE INDEX project_locations_pkey ON public.project_locations USING btree (id)
@@ -3146,6 +3164,10 @@ policy public.project_formats "project formats admin delete" PERMISSIVE DELETE t
 policy public.project_formats "project formats admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.project_formats "project formats admin update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check -
 policy public.project_formats "project formats view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.project_items "project items delete" PERMISSIVE DELETE to authenticated using ((created_by = ( SELECT auth.uid() AS uid)) OR internal.can_shape_project(project_id)) check -
+policy public.project_items "project items insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
+policy public.project_items "project items read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.project_items "project items update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.project_locations "project_locations access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.project_tasks "project_tasks access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.projects "Authenticated users create projects" PERMISSIVE INSERT to authenticated using - check ((( SELECT auth.uid() AS uid) IS NOT NULL) AND (creator_id = ( SELECT auth.uid() AS uid)))
@@ -3290,6 +3312,7 @@ realtime public.production_records
 realtime public.project_beats
 realtime public.project_crew
 realtime public.project_documents
+realtime public.project_items
 realtime public.project_locations
 realtime public.projects
 realtime public.reading_corrections
@@ -3393,6 +3416,7 @@ rls project_crew enabled=true forced=false
 rls project_crew_crafts enabled=true forced=false
 rls project_documents enabled=true forced=false
 rls project_formats enabled=true forced=false
+rls project_items enabled=true forced=false
 rls project_locations enabled=true forced=false
 rls project_tasks enabled=true forced=false
 rls projects enabled=true forced=false
@@ -3476,6 +3500,7 @@ trigger CREATE TRIGGER characters_rename AFTER UPDATE OF name ON public.characte
 trigger CREATE TRIGGER credit_requests_guard BEFORE UPDATE ON public.credit_requests FOR EACH ROW EXECUTE FUNCTION internal.credit_requests_guard()
 trigger CREATE TRIGGER deliverables_touch_updated_at BEFORE UPDATE ON public.deliverables FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF day_number ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
+trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF label ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF name ON public.characters FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF name ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF scene_number, heading, title ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
@@ -3486,6 +3511,7 @@ trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF title ON public.pro
 trigger CREATE TRIGGER entity_sync_delete AFTER DELETE ON public.characters FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync_delete AFTER DELETE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync_delete AFTER DELETE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
+trigger CREATE TRIGGER entity_sync_delete AFTER DELETE ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync_delete AFTER DELETE ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync_delete AFTER DELETE ON public.project_tasks FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync_delete AFTER DELETE ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
@@ -3550,6 +3576,7 @@ trigger CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles FOR 
 trigger CREATE TRIGGER project_brief_guard BEFORE INSERT OR UPDATE ON public.project_brief FOR EACH ROW EXECUTE FUNCTION internal.project_brief_guard()
 trigger CREATE TRIGGER project_documents_sync_permit AFTER INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_sync_permit()
 trigger CREATE TRIGGER project_documents_touch BEFORE INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_touch()
+trigger CREATE TRIGGER project_items_touch_updated_at BEFORE UPDATE ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER project_locations_link_scenes AFTER INSERT ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_link_scenes()
 trigger CREATE TRIGGER project_locations_touch BEFORE INSERT OR UPDATE ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_touch()
 trigger CREATE TRIGGER projects_approval_gate BEFORE UPDATE OF status ON public.projects FOR EACH ROW EXECUTE FUNCTION internal.projects_approval_gate()

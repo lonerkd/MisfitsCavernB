@@ -11,6 +11,7 @@ import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
 import { NotesPanel } from '@/components/notes/NotesPanel';
 import { NotesOverview } from './NotesOverview';
+import { ThingsPanel } from './ThingsPanel';
 import { TabHeader } from '../TabHeader';
 import s from '../studio.module.css';
 
@@ -63,6 +64,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
           subtitle={project.description || undefined}
         />
         <NotesOverview onOpen={onOpen} />
+        <ThingsPanel />
         <div className={s.panel}>
           <div className={s.panelTitle}><ActivityIcon size={14} /> Recent activity</div>
           {activity.length ? (
@@ -146,6 +148,8 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
           )}
         </div>
       </div>
+
+      <ThingsPanel />
 
       <div className={s.panel}>
         <div className={s.panelTitle}>Notes</div>

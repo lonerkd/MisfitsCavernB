@@ -17,10 +17,13 @@ export const DEFAULT_ECOSYSTEM_MODULES: EcosystemModules = {
 };
 
 import type { Deal, DealKind } from '@/lib/projects/deals';
+import type { KindDef } from '@/lib/os/kinds';
 
 export interface ProjectSettings {
   /** This project's own say over its stages: phases it skips, names it gives them (owner only; `lib/os/stages.ts`). */
   stages?: { skip_phases?: string[]; phase_labels?: Record<string, { label: string; abbr: string }> };
+  /** The kinds of thing this project keeps besides its pack's (owner only; `lib/os/kinds.ts`). */
+  kinds?: KindDef[];
   /** Financing, insurance policies and distribution deals (owner only; `lib/projects/deals.ts`). */
   deals?: Partial<Record<DealKind, Deal[]>>;
 

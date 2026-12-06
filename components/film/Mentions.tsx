@@ -10,11 +10,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { activeQuery, insertMention, plain, segments, tokenize } from '@/lib/film/mentions';
-import type { Entity, EntityKind } from '@/lib/film/links';
-
-const KIND_NAME: Record<EntityKind, string> = {
-  scene: 'Scene', character: 'Character', location: 'Location', shoot_day: 'Day', task: 'Task', document: 'Document', media: 'Media', note: 'Note',
-};
+import { kindName, type Entity } from '@/lib/film/links';
 
 /** Someone who can be mentioned: the project's owner or crew. `label` is their username. */
 export type MentionPerson = { id: string; label: string };
@@ -38,7 +34,7 @@ export function MentionText({ text, projectId, entities, people = [] }: { text: 
         // A mention of something since deleted stays readable, not a dead link.
         if (!e) return <span key={i} style={{ color: 'var(--fg-muted)', textDecoration: 'line-through' }} title="No longer exists">@{seg.label}</span>;
         return (
-          <Link key={i} href={`/studio?project=${projectId}&card=${e.id}`} title={KIND_NAME[e.kind]} style={{ color: 'var(--violet)', textDecoration: 'underline', textUnderlineOffset: 2 }}>
+          <Link key={i} href={`/studio?project=${projectId}&card=${e.id}`} title={kindName(e.kind)} style={{ color: 'var(--violet)', textDecoration: 'underline', textUnderlineOffset: 2 }}>
             @{e.label}
           </Link>
         );
@@ -78,7 +74,7 @@ export function MentionInput({ entities, people = [], placeholder, onSubmit, sty
     const q = active.query.trim().toLowerCase();
     const all: Option[] = [
       ...people.map((p) => ({ id: p.id, label: p.label, tag: 'Person' })),
-      ...entities.map((e) => ({ id: e.id, label: e.label, tag: KIND_NAME[e.kind] })),
+      ...entities.map((e) => ({ id: e.id, label: e.label, tag: kindName(e.kind) })),
     ];
     return all.filter((o) => !q || o.label.toLowerCase().includes(q)).slice(0, 6);
   }, [active, entities, people]);
