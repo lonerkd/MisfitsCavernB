@@ -2,8 +2,8 @@
 
 import React, { useMemo } from 'react';
 import { TrendingUp } from 'lucide-react';
-import { money } from '@/lib/studio';
-import { cashFlow } from '@/lib/studio/cash-flow';
+import { money, useShootDays } from '@/lib/studio';
+import { cashFlow, cashByShootDay } from '@/lib/studio/cash-flow';
 import { cashFlowDoc } from '@/lib/studio/cash-flow-print';
 import type { BudgetLine } from '@/lib/studio/money';
 import type { Expense, Timesheet } from '@/lib/studio';
@@ -25,6 +25,8 @@ const rule = '1px solid rgba(var(--ink-rgb), 0.06)';
  */
 export function CashFlowSection({ lines, expenses, timesheets, projectCurrency = '' }: { lines: BudgetLine[]; expenses: Expense[]; timesheets: Timesheet[]; projectCurrency?: string }) {
   const { project } = useStudio();
+  const shootDays = useShootDays(project.id);
+  const byDay = useMemo(() => cashByShootDay(expenses, timesheets, shootDays.rows), [expenses, timesheets, shootDays.rows]);
   const flow = useMemo(() => cashFlow(lines, expenses, timesheets, projectCurrency), [lines, expenses, timesheets, projectCurrency]);
   const dash = (v: number) => (v ? money(v) : '—');
   const empty = flow.weeks.length === 0 && flow.undated.total === 0;
@@ -79,6 +81,31 @@ export function CashFlowSection({ lines, expenses, timesheets, projectCurrency =
                   <td style={cell}>{money(flow.planned)}</td>
                 </tr>
               )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {byDay.some((d) => d.total > 0) && (
+        <div style={{ overflowX: 'auto' }}>
+          <table data-testid="cash-by-day" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, minWidth: 520 }}>
+            <caption className="sr-only">Money out on each shoot day: paid, committed, labour, the day&apos;s total and the running total</caption>
+            <thead>
+              <tr className={s.hint} style={{ textAlign: 'left' }}>
+                <th scope="col" style={{ padding: 6, fontWeight: 400 }}>Shoot day</th>
+                {['Paid', 'Committed', 'Labour', 'Out', 'Running total'].map((h) => <th key={h} scope="col" style={{ ...cell, fontWeight: 400 }}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {byDay.map((d) => (
+                <tr key={d.id} style={{ borderTop: rule }}>
+                  <th scope="row" style={{ padding: 6, textAlign: 'left', fontWeight: 400 }}>Day {d.dayNumber} · {short(d.date)}</th>
+                  <td style={cell}>{dash(d.paid)}</td>
+                  <td style={cell}>{dash(d.committed)}</td>
+                  <td style={cell}>{dash(d.labour)}</td>
+                  <td style={cell}>{dash(d.total)}</td>
+                  <td style={{ ...cell, fontWeight: 600 }}>{money(d.running)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

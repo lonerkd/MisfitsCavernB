@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashFlow } from './cash-flow';
+import { cashFlow, cashByShootDay } from './cash-flow';
 
 const line = (amount: number) => ({ id: String(amount), category: 'X', amount });
 const paid = (amount: number, d: string) => ({ amount, status: 'paid', spent_on: d, paid_at: `${d}T10:00:00Z` });
@@ -72,5 +72,25 @@ describe('cashFlow', () => {
     expect(c.planned).toBe(250.5);
     expect(c.weeks[0].paid).toBe(10.25);
     expect(c.remaining).toBe(240.25);
+  });
+});
+
+describe('cashByShootDay', () => {
+  const days = [
+    { id: 'd2', day_number: 2, shoot_date: '2026-12-08' },
+    { id: 'd1', day_number: 1, shoot_date: '2026-12-07' },
+    { id: 'd3', day_number: 3, shoot_date: null },
+  ];
+  it('puts spend and labour on the shoot day they are dated, in day order, with a running total', () => {
+    const rows = cashByShootDay(
+      [{ amount: 100, status: 'paid', spent_on: '2026-12-01', paid_at: '2026-12-07' }, { amount: 40, status: 'committed', spent_on: '2026-12-08' }, { amount: 999, status: 'paid', spent_on: '2026-12-20' }],
+      [{ hours: 10, rate: 20, status: 'approved', work_date: '2026-12-08' }, { hours: 5, rate: null, status: 'approved', work_date: '2026-12-08' }],
+      days,
+    );
+    expect(rows.map((r) => [r.dayNumber, r.paid, r.committed, r.labour, r.total, r.running])).toEqual([[1, 100, 0, 0, 100, 100], [2, 0, 40, 200, 240, 340]]);
+  });
+  it('leaves out days with no date and is empty with no days', () => {
+    expect(cashByShootDay([], [], [days[2]])).toEqual([]);
+    expect(cashByShootDay([], [], [])).toEqual([]);
   });
 });
