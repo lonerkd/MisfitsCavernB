@@ -25,8 +25,10 @@ export interface Implies {
   pages_per_day?: number;
 }
 
-/** The tools a question's answer is felt in, read off what its options imply (no new data): crafts are Crew, breakdown categories are the Breakdown, channels the Lounge, a pace the Schedule. */
-export type AskPlace = 'crew' | 'breakdown' | 'lounge' | 'schedule';
+/** The tools a question's answer is felt in, read off what its options imply (no new data): crafts are Crew, breakdown categories are the Breakdown, channels the Lounge, a pace the Schedule, extras and performer crafts (stunts) the Cast. */
+export type AskPlace = 'crew' | 'breakdown' | 'lounge' | 'schedule' | 'cast';
+/** A craft that is a person in front of the camera or with the cast: its question is felt in Cast as well as Crew. */
+const CAST_CRAFT = /stunt|performer|actor|cast|intimacy|choreograph/i;
 export function questionPlaces(q: Pick<BriefQuestion, 'options'>): AskPlace[] {
   const out = new Set<AskPlace>();
   for (const o of q.options ?? []) {
@@ -34,6 +36,7 @@ export function questionPlaces(q: Pick<BriefQuestion, 'options'>): AskPlace[] {
     if (o.implies?.breakdown?.length) out.add('breakdown');
     if (o.implies?.channels?.length) out.add('lounge');
     if (o.implies?.pages_per_day != null) out.add('schedule');
+    if (o.implies?.breakdown?.includes('extras') || o.implies?.crafts?.some((c) => CAST_CRAFT.test(c))) out.add('cast');
   }
   return [...out];
 }

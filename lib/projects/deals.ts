@@ -6,7 +6,9 @@ import type { ProjectSettings } from '@/lib/types/settings';
 export const DEAL_KINDS = ['financing', 'insurance', 'distribution'] as const;
 export type DealKind = (typeof DEAL_KINDS)[number];
 
-export interface Deal { id: string; party: string; status: string; amount?: number; date?: string; notes?: string }
+/** What a signed distributor is owed: one thing, when, and whether it has gone. */
+export interface Delivery { id: string; item: string; due?: string; done: boolean }
+export interface Deal { id: string; party: string; status: string; amount?: number; date?: string; notes?: string; deliveries?: Delivery[] }
 
 export const DEAL_STATUSES: Record<DealKind, readonly string[]> = {
   financing: ['pursuing', 'committed', 'received', 'declined'],
@@ -34,13 +36,40 @@ export function dealList(settings: ProjectSettings | null | undefined, kind: Dea
   return raw.flatMap((d): Deal[] => {
     if (!d || typeof d !== 'object') return [];
     if (typeof d.id !== 'string' || typeof d.party !== 'string' || !DEAL_STATUSES[kind].includes(d.status)) return [];
+    const deliveries = deliveryList(d.deliveries);
     return [{
       id: d.id, party: d.party, status: d.status,
       ...(typeof d.amount === 'number' && Number.isFinite(d.amount) && d.amount >= 0 ? { amount: d.amount } : {}),
       ...(typeof d.date === 'string' && d.date ? { date: d.date } : {}),
       ...(typeof d.notes === 'string' && d.notes ? { notes: d.notes } : {}),
+      ...(kind === 'distribution' && deliveries.length ? { deliveries } : {}),
     }];
   });
+}
+
+function deliveryList(raw: unknown): Delivery[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x): Delivery[] => {
+    if (!x || typeof x !== 'object' || typeof x.id !== 'string' || typeof x.item !== 'string' || !x.item.trim()) return [];
+    return [{ id: x.id, item: x.item, done: x.done === true, ...(typeof x.due === 'string' && x.due ? { due: x.due } : {}) }];
+  });
+}
+
+/** A signed deal's delivery schedule in one line: how many have gone, and the next one due (or the one that is late). */
+export function deliverySummary(list: Delivery[] | undefined, today: Date = new Date()): { text: string; warn: boolean } | null {
+  if (!list?.length) return null;
+  const done = list.filter((x) => x.done).length;
+  const now = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY);
+  const open = list.filter((x) => !x.done).map((x) => ({ x, n: x.due ? dayNumber(x.due) : null }));
+  if (!open.length) return { text: `all ${list.length} delivered`, warn: false };
+  const dated = open.filter((o) => o.n !== null).sort((a, b) => a.n! - b.n!);
+  const head = `${done} of ${list.length} delivered`;
+  if (!dated.length) return { text: head, warn: false };
+  const next = dated[0];
+  const left = next.n! - now;
+  if (left < 0) return { text: `${head} · ${next.x.item} ${-left} day${left === -1 ? '' : 's'} late`, warn: true };
+  if (left === 0) return { text: `${head} · ${next.x.item} due today`, warn: true };
+  return { text: `${head} · ${next.x.item} in ${left} day${left === 1 ? '' : 's'}`, warn: left <= 14 };
 }
 
 /** Money that is promised or in: financing that is committed or received. */

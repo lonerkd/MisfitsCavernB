@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dealList, dealWatch, financingTotal } from './deals';
+import { dealList, dealWatch, deliverySummary, financingTotal } from './deals';
 import type { ProjectSettings } from '@/lib/types/settings';
 
 const today = new Date(2026, 11, 6);
@@ -47,5 +47,20 @@ describe('dealWatch', () => {
     expect(dealWatch('distribution', { status: 'signed', date: '2026-12-08' }, today)).toBeNull();
     expect(dealWatch('insurance', { status: 'bound' }, today)).toBeNull();
     expect(dealWatch('insurance', { status: 'bound', date: 'later' }, today)).toBeNull();
+  });
+});
+
+describe('delivery schedule', () => {
+  it('is read only for a distribution deal, skipping malformed items', () => {
+    const rows = [{ id: 'd', party: 'Mongrel', status: 'signed', deliveries: [{ id: '1', item: 'DCP', due: '2026-12-20', done: false }, { id: '2', item: '  ' }, { id: '3', item: 'Subtitles', done: true }] }];
+    expect(dealList(settings({ distribution: rows }), 'distribution')[0].deliveries).toEqual([{ id: '1', item: 'DCP', due: '2026-12-20', done: false }, { id: '3', item: 'Subtitles', done: true }]);
+    expect(dealList(settings({ financing: [{ ...rows[0], status: 'committed' }] }), 'financing')[0].deliveries).toBeUndefined();
+  });
+  it('says what has gone and what is next or late', () => {
+    expect(deliverySummary(undefined, today)).toBeNull();
+    expect(deliverySummary([{ id: '1', item: 'DCP', done: true }], today)?.text).toBe('all 1 delivered');
+    expect(deliverySummary([{ id: '1', item: 'DCP', due: '2026-12-10', done: false }, { id: '2', item: 'Stems', done: true }], today)).toEqual({ text: '1 of 2 delivered · DCP in 4 days', warn: true });
+    expect(deliverySummary([{ id: '1', item: 'DCP', due: '2026-12-01', done: false }], today)).toEqual({ text: '0 of 1 delivered · DCP 5 days late', warn: true });
+    expect(deliverySummary([{ id: '1', item: 'DCP', due: '2027-03-01', done: false }], today)?.warn).toBe(false);
   });
 });
