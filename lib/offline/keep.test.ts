@@ -35,6 +35,7 @@ describe('keeping a project offline', () => {
     expect(heard).toHaveBeenCalled();
     forgetKept('p1', 'u1');
     expect(readKept('p1', 'u1')).toBeNull();
+    expect(loadSnapshot('u1:p1')).toBeNull(); // the day copy goes with it
   });
 
   it('keeps the scripts when the day and the pages cannot be, and says so', async () => {

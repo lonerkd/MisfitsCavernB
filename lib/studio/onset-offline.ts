@@ -125,4 +125,6 @@ export const saveQueue = (scope: string, q: OnSetOp[]) => write(QUEUE(scope), q.
 
 export interface DaySnapshot<Sheet, Call, Log, Scene, Shot> { savedAt: string; sheets: Sheet[]; calls: Call[]; log: Log[]; scenes: Scene[]; shots: Shot[] }
 export const loadSnapshot = <S, C, L, Sc, Sh>(scope: string) => read<DaySnapshot<S, C, L, Sc, Sh>>(SNAPSHOT(scope));
+/** Forget this account's saved copy of the day (the project's offline copy was removed). */
+export const clearSnapshot = (scope: string) => write(SNAPSHOT(scope), null);
 export const saveSnapshot = (scope: string, snap: DaySnapshot<unknown, unknown, unknown, unknown, unknown>) => write(SNAPSHOT(scope), snap);
