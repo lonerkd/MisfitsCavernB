@@ -48,7 +48,7 @@ describe('PRODUCTION_VIEWS', () => {
       sound: 'onset', mediaoffload: 'onset', stills: 'onset', reports: 'onset', wrap: 'onset',
       money: 'budget', paperwork: 'crew',
       po: undefined, claims: undefined, risk: undefined, comms: undefined,
-      editorial: undefined, spotting: undefined, cues: undefined, vfx: undefined,
+      editorial: undefined, spotting: undefined, cues: undefined, vfx: undefined, colour: undefined, titles: undefined,
     };
     expect(Object.keys(expected).sort()).toEqual([...PRODUCTION_VIEWS].sort());
     for (const v of PRODUCTION_VIEWS) expect(PRODUCTION_VIEW_TOOL[v], v).toBe(expected[v]);
