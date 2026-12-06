@@ -50,11 +50,26 @@ const DOCUMENTARY: KindDef[] = [
   ] },
 ];
 
+// A game's script holds its story and dialogue; what the team also tracks is the build of the game itself.
+const GAME: KindDef[] = [
+  { kind: 'level', label: 'Level', plural: 'Levels', fields: [
+    { key: 'number', label: 'Number', type: 'number' }, text('setting', 'Setting'),
+    pick('status', 'Status', ['Idea', 'Blockout', 'Playable', 'Polished', 'Locked']), { key: 'par_minutes', label: 'Par time (minutes)', type: 'number' }, note(),
+  ] },
+  { kind: 'quest', label: 'Quest', plural: 'Quests', fields: [
+    text('giver', 'Who gives it'), pick('status', 'Status', ['Idea', 'Written', 'Implemented', 'Tested']), { key: 'optional', label: 'Optional', type: 'check' }, note(),
+  ] },
+  { kind: 'mechanic', label: 'Mechanic', plural: 'Mechanics', fields: [
+    pick('status', 'Status', ['Idea', 'Prototype', 'In the build', 'Cut']), note(),
+  ] },
+];
+
 /** A pack's id for a project's format (by name; a format the suite does not know has only the free kinds). */
-export function packOf(format: string | null | undefined): 'podcast' | 'documentary' | 'free' {
+export function packOf(format: string | null | undefined): 'podcast' | 'documentary' | 'game' | 'free' {
   const f = (format ?? '').trim().toLowerCase();
   if (f === 'podcast') return 'podcast';
   if (f === 'documentary') return 'documentary';
+  if (f === 'video game') return 'game';
   return 'free';
 }
 
@@ -70,7 +85,7 @@ export function packKinds(format: string | null | undefined, companions: Readonl
   for (const f of [format, ...companions]) {
     const own = rows[(f ?? '').trim().toLowerCase()];
     const p = packOf(f);
-    for (const k of own?.length ? own : p === 'podcast' ? PODCAST : p === 'documentary' ? DOCUMENTARY : []) if (!out.some((o) => o.kind === k.kind)) out.push(k);
+    for (const k of own?.length ? own : p === 'podcast' ? PODCAST : p === 'documentary' ? DOCUMENTARY : p === 'game' ? GAME : []) if (!out.some((o) => o.kind === k.kind)) out.push(k);
   }
   return [...out.filter((k) => !FREE.some((f) => f.kind === k.kind)), ...FREE];
 }
