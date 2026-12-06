@@ -51,6 +51,47 @@ export function createBeatTracker(): BeatTracker {
   };
 }
 
+export interface TempoTracker {
+  /** Note a beat at `t` seconds; returns the tempo in beats a minute once a few beats agree, else null. */
+  beat: (t: number) => number | null;
+  reset: () => void;
+}
+
+/**
+ * The song's tempo from the beats the tracker found: the middle of the last few gaps between beats, folded into 70–170 BPM (a half-time
+ * or double-time guess is the same song). Needs five beats and gaps that agree; a long silence starts over.
+ */
+export function createTempoTracker(): TempoTracker {
+  let last = -1;
+  let gaps: number[] = [];
+  return {
+    reset() { last = -1; gaps = []; },
+    beat(t) {
+      if (last >= 0) {
+        const gap = t - last;
+        if (gap > 2) gaps = [];
+        else gaps = [...gaps, gap].slice(-8);
+      }
+      last = t;
+      if (gaps.length < 4) return null;
+      const sorted = [...gaps].sort((a, b) => a - b);
+      const mid = sorted[sorted.length >> 1];
+      const agree = gaps.filter((g) => Math.abs(g - mid) <= mid * 0.2).length;
+      if (agree < Math.ceil(gaps.length * 0.6)) return null;
+      let bpm = 60 / mid;
+      while (bpm < 70) bpm *= 2;
+      while (bpm > 170) bpm /= 2;
+      return Math.round(bpm);
+    },
+  };
+}
+
+/** How much quicker or slower the runner goes for a tempo: 120 BPM is the cave's own pace; the range is held to 0.8–1.25 so a ballad does not stall it. */
+export function paceForTempo(bpm: number | null): number {
+  if (bpm == null) return 1;
+  return Math.min(1.25, Math.max(0.8, 0.6 + bpm / 300));
+}
+
 /** Eases a level toward a new reading: quick to rise, slower to fall, so the light does not flicker like a strobe. */
 export function smoothLevel(prev: number, next: number, dt: number): number {
   const rate = next > prev ? 18 : 5;
