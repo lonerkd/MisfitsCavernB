@@ -103,6 +103,8 @@ export const VIEWS: Array<{ id: View; label: string; icon: React.ReactNode; grou
   { id: 'spotting', label: PRODUCTION_VIEW_LABELS.spotting, icon: <AudioWaveform size={12} />, group: PRODUCTION_VIEW_GROUP.spotting },
   { id: 'cues', label: PRODUCTION_VIEW_LABELS.cues, icon: <Music2 size={12} />, group: PRODUCTION_VIEW_GROUP.cues },
   { id: 'vfx', label: PRODUCTION_VIEW_LABELS.vfx, icon: <Sparkles size={12} />, group: PRODUCTION_VIEW_GROUP.vfx },
+  { id: 'colour', label: PRODUCTION_VIEW_LABELS.colour, icon: <Sparkles size={12} />, group: PRODUCTION_VIEW_GROUP.colour },
+  { id: 'titles', label: PRODUCTION_VIEW_LABELS.titles, icon: <FileText size={12} />, group: PRODUCTION_VIEW_GROUP.titles },
   { id: 'money', label: PRODUCTION_VIEW_LABELS.money, icon: <DollarSign size={12} />, group: PRODUCTION_VIEW_GROUP.money },
   { id: 'po', label: PRODUCTION_VIEW_LABELS.po, icon: <Receipt size={12} />, group: PRODUCTION_VIEW_GROUP.po },
   { id: 'claims', label: PRODUCTION_VIEW_LABELS.claims, icon: <ShieldAlert size={12} />, group: PRODUCTION_VIEW_GROUP.claims },
