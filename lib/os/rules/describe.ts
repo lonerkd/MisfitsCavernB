@@ -15,6 +15,9 @@ export function describeCondition(c: Condition): string {
     case 'share': return `${name(c.fact)} is at least ${c.percent}% of ${name(c.of)}`;
     case 'is': return `${name(c.fact)} is ${c.value ? 'yes' : 'no'}`;
     case 'in': return `${name(c.fact)} is ${c.values.join(' or ')}`;
+    case 'answered': return `the brief's “${c.key}” is answered`;
+    case 'chose': return `the brief's “${c.key}” is ${c.values.join(' or ')}`;
+    case 'atleast': return `the brief's “${c.key}” is at least ${c.value}`;
     case 'all': return c.of.map(describeCondition).join(', and ');
     case 'any': return c.of.map((x) => describeCondition(x)).join(', or ');
     case 'not': return `not: ${describeCondition(c.of)}`;

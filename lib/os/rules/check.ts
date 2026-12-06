@@ -21,7 +21,11 @@ const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
 const only = (o: Record<string, unknown>, keys: string[]) => Object.keys(o).find((k) => !keys.includes(k));
 
 /** A condition an admin wrote, checked fact by fact. */
-export function checkCondition(x: unknown): Checked<Condition> {
+export function checkCondition(x: unknown, known: { questions?: readonly string[] } = {}): Checked<Condition> {
+  const key = (k: unknown): string | null => {
+    if (typeof k !== 'string' || !/^[a-z][a-z0-9_]{0,40}$/.test(k)) return 'A question is named by its key.';
+    return known.questions && !known.questions.includes(k) ? `There is no brief question “${k}”.` : null;
+  };
   let nodes = 0;
   const walk = (c: unknown, depth: number): Checked<Condition> => {
     if (++nodes > MAX_NODES) return fail('That condition is too long.');
@@ -57,6 +61,29 @@ export function checkCondition(x: unknown): Checked<Condition> {
         if (!WORD_FACTS.includes(c.fact as WordFact)) return fail(`“${String(c.fact)}” is not a word fact.`);
         if (!Array.isArray(c.values) || c.values.length === 0 || c.values.length > 12 || !c.values.every((w) => typeof w === 'string' && w.length > 0 && w.length <= 40)) return fail('List one to twelve short words.');
         return { ok: true, value: { op: 'in', fact: c.fact as WordFact, values: c.values as string[] } };
+      }
+      case 'answered': {
+        const bad = only(c, ['op', 'key']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        const e = key(c.key);
+        return e ? fail(e) : { ok: true, value: { op: 'answered', key: c.key as string } };
+      }
+      case 'chose': {
+        const bad = only(c, ['op', 'key', 'values']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        const e = key(c.key);
+        if (e) return fail(e);
+        const v = c.values;
+        if (!Array.isArray(v) || v.length < 1 || v.length > 12 || v.some((o) => typeof o !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,40}$/.test(o))) return fail('Pick one to twelve options.');
+        return { ok: true, value: { op: 'chose', key: c.key as string, values: v as string[] } };
+      }
+      case 'atleast': {
+        const bad = only(c, ['op', 'key', 'value']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        const e = key(c.key);
+        if (e) return fail(e);
+        if (typeof c.value !== 'number' || !Number.isFinite(c.value) || Math.abs(c.value) > 1_000_000) return fail('A number is needed.');
+        return { ok: true, value: { op: 'atleast', key: c.key as string, value: c.value } };
       }
       case 'all': case 'any': {
         const bad = only(c, ['op', 'of']);
