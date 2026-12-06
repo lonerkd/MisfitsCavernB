@@ -81,7 +81,7 @@ export async function getProjectOverview(projectId: string): Promise<ProjectOver
     supabase.from('project_tasks').select('completed').eq('project_id', projectId),
     supabase.from('budget_items').select('amount, fringe_amount').eq('project_id', projectId),
     supabase.from('timeline_items').select('id, title, end_date, status').eq('project_id', projectId),
-    supabase.from('scenes').select('est_duration').eq('project_id', projectId).is('removed_at', null),
+    supabase.from('scenes').select('est_duration').eq('project_id', projectId).is('removed_at', null).eq('omitted', false),
     supabase.from('media').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
     supabase.from('portfolio_projects').select('id, title').eq('source_project_id', projectId),
     supabase.from('projects').select('festival_submissions').eq('id', projectId).maybeSingle(),
@@ -264,7 +264,7 @@ export interface FeedItem { kind: FeedKind; label: string; t: string }
 /** The latest things added to a project (scenes, budget, milestones, crew, references, script notes), newest first. */
 export async function getProductionFeed(projectId: string, limit = 8): Promise<FeedItem[]> {
   const [sc, bd, tl, cr, ca, sn] = await Promise.all([
-    supabase.from('scenes').select('title,created_at').eq('project_id', projectId).is('removed_at', null).order('created_at', { ascending: false }).limit(4),
+    supabase.from('scenes').select('title,created_at').eq('project_id', projectId).is('removed_at', null).eq('omitted', false).order('created_at', { ascending: false }).limit(4),
     supabase.from('budget_items').select('category,created_at').eq('project_id', projectId).order('created_at', { ascending: false }).limit(4),
     supabase.from('timeline_items').select('title,created_at').eq('project_id', projectId).order('created_at', { ascending: false }).limit(4),
     supabase.from('project_crew').select('role,craft,created_at,profiles!project_crew_user_id_fkey(username)').eq('project_id', projectId).order('created_at', { ascending: false }).limit(4),

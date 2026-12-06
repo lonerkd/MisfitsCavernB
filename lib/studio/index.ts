@@ -158,6 +158,7 @@ export function useProjectScenes(projectId: string | null) {
   return useLiveRows<SceneRow>({
     scope: projectId, table: 'scenes', filter: `project_id=eq.${projectId}`,
     load: () => studio.listProjectScenes(projectId!), keyOf: (x) => String(x.id),
+    exclude: (s) => s.omitted, // a scene cut from a locked script is not shot: the tools leave it out
     sort: (a, b) => a.scene_number - b.scene_number,
   });
 }
@@ -412,7 +413,20 @@ export function useScriptScenes(scriptId: string | null) {
     filter: `script_id=eq.${scriptId}`,
     load: () => studio.listScenes(scriptId!),
     keyOf: (s) => String(s.id),
-    exclude: (s) => !!s.removed_at,
+    exclude: (s) => !!s.removed_at || s.omitted,
+    sort: (a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0),
+  });
+}
+
+/** The scenes cut from one script's locked numbers (OMITTED), live: they keep their number and leave the tools. */
+export function useOmittedScenes(scriptId: string | null) {
+  return useLiveRows<SceneRow>({
+    scope: scriptId,
+    table: 'scenes',
+    filter: `script_id=eq.${scriptId}`,
+    load: async () => (await studio.listScenes(scriptId!, { includeOmitted: true })).filter((s) => s.omitted),
+    keyOf: (s) => String(s.id),
+    exclude: (s) => !!s.removed_at || !s.omitted,
     sort: (a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0),
   });
 }

@@ -14,6 +14,7 @@ import type { Project } from '@/lib/os';
 import { postToSplit, useSplitMessages } from '@/lib/split/pane';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { parseScript } from '@/lib/scriptos/parser';
+import { numbersLocked, sceneNumbers } from '@/lib/scriptos/scene-numbers';
 import { contextFromProject } from '@/lib/scriptos/context';
 import { withSuitePriors } from '@/lib/scriptos/suite-priors';
 import { withPreviousDraft } from '@/lib/scriptos/reading-context';
@@ -45,6 +46,7 @@ import {
   useSceneMedia,
   useLiveRows,
   useScriptScenes,
+  useOmittedScenes,
   type LiveRows,
   type Media,
   type ProjectScript,
@@ -72,6 +74,8 @@ export interface StudioData {
   scriptId: string | null;
   setScriptId: (id: string) => void;
   scenes: LiveRows<SceneRow>;
+  /** Scenes cut from a locked script: they keep their number and are out of the tools (shown on the Scenes tab as OMITTED). */
+  omittedScenes: LiveRows<SceneRow>;
   sceneSync: { state: SyncState; error: string | null; run: () => Promise<void> };
   /** media id → linked scene ids, and scene id → linked media ids, from `links`. */
   scenesByMedia: Map<string, string[]>;
@@ -141,6 +145,7 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
   }, [projectId]);
 
   const scenes = useScriptScenes(scriptId);
+  const omittedScenes = useOmittedScenes(scriptId);
 
   // Bring the scene index up to date with the script's saved text whenever a
   // script is opened here — the editor syncs as you write, this covers edits
@@ -187,7 +192,9 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
         scriptId: id,
         scenes: parsed.scenes.map((sc) => parsed.lines.slice(sc.startIndex, sc.endIndex + 1).map((l, i) => ({ type: l.type, text: l.text, confidence: l.confidence, reasoning: l.reasoning, index: l.index ?? i }))),
       });
-      await studio.syncScriptScenes(id, parsed.scenes);
+      // A locked script's scenes carry the numbers it holds (12, 12A); an unlocked one has none to store.
+      const held = numbersLocked(parsed.lines) ? sceneNumbers(parsed.lines) : null;
+      await studio.syncScriptScenes(id, parsed.scenes.map((sc) => ({ ...sc, label: held?.get(sc.startIndex) ?? null })));
       await reloadScenes();
       // Scenes count toward the phase milestones and open the Scenes tab.
       announceProgressChange(projectId);
@@ -288,6 +295,7 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
     scriptId,
     setScriptId,
     scenes,
+    omittedScenes,
     sceneSync: { state: syncState, error: syncError, run },
     scenesByMedia,
     mediaByScene,

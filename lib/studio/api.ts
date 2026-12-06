@@ -35,7 +35,7 @@ export type MoodBoardPin = Tables<'mood_board_pins'>;
 export type CallSheet = Tables<'call_sheets'>;
 export type CallSheetCall = Tables<'call_sheet_calls'>;
 export type CallSheetAck = Tables<'call_sheet_acks'>;
-export interface CallSheetScene { id: string; scene_number: number; ordinal: number | null; script_id: string | null; heading: string | null; title: string; location: string | null; est_duration: string | null; /** Who is in it: the linked characters (upper case, by name), else the older cast text. */ cast: string[] }
+export interface CallSheetScene { id: string; scene_number: number; scene_label?: string | null; ordinal: number | null; script_id: string | null; heading: string | null; title: string; location: string | null; est_duration: string | null; /** Who is in it: the linked characters (upper case, by name), else the older cast text. */ cast: string[] }
 export interface CallSheetPerson { id: string; username: string; craft: string | null }
 /** One issued call sheet as one person sees it: where, when, and the call they have on it. */
 export interface MyCall {
@@ -337,9 +337,10 @@ export function createStudioApi(db: Client) {
 
   // ── Scene index ──────────────────────────────────────────────────────────
 
-  async function listScenes(scriptId: string, opts: { includeRemoved?: boolean } = {}): Promise<SceneRow[]> {
+  async function listScenes(scriptId: string, opts: { includeRemoved?: boolean; includeOmitted?: boolean } = {}): Promise<SceneRow[]> {
     let q = db.from('scenes').select('*').eq('script_id', scriptId);
     if (!opts.includeRemoved) q = q.is('removed_at', null);
+    if (!opts.includeRemoved && !opts.includeOmitted) q = q.eq('omitted', false);
     const { data, error } = await q;
     if (error) fail(error, 'Could not load scenes');
     return data.sort(byOrdinal);
@@ -358,8 +359,8 @@ export function createStudioApi(db: Client) {
     return out;
   }
 
-  async function listProjectScenes(projectId: string): Promise<SceneRow[]> {
-    const { data, error } = await db.from('scenes').select('*').eq('project_id', projectId).is('removed_at', null);
+  async function listProjectScenes(projectId: string, opts: { omitted?: boolean } = {}): Promise<SceneRow[]> {
+    const { data, error } = await db.from('scenes').select('*').eq('project_id', projectId).is('removed_at', null).eq('omitted', !!opts.omitted);
     if (error) fail(error, 'Could not load scenes');
     return data.sort(byOrdinal);
   }
@@ -372,9 +373,11 @@ export function createStudioApi(db: Client) {
     for (let attempt = 0; attempt < 4; attempt++) {
       const rows = await listScenes(scriptId, { includeRemoved: true });
       const cast = await listSceneCastNames(rows.map((r) => r.id));
-      const existing = rows.map((r) => ({ ...r, cast: cast.get(r.id) ?? [] }));
+      // An omitted scene is out of the text: to the plan it is a removed one (it can come back by its heading), and the
+      // server leaves it out of the index it checks, as this does.
+      const existing = rows.map((r) => ({ ...r, removed_at: r.removed_at ?? (r.omitted ? 'omitted' : null), cast: cast.get(r.id) ?? [] }));
       const plan = planSceneSync(existing, parsed, () => crypto.randomUUID());
-      if (!plan.changed) return rows.filter((s) => !s.removed_at).sort(byOrdinal);
+      if (!plan.changed) return rows.filter((s) => !s.removed_at && !s.omitted).sort(byOrdinal);
       const { error } = await db.rpc('sync_script_scenes', {
         p_script_id: scriptId,
         p_base_ids: plan.baseIds,
@@ -641,8 +644,8 @@ export function createStudioApi(db: Client) {
     const [p, cl, sc, crew, cast, ack, places] = await Promise.all([
       db.from('projects').select('id, title, creator_id').eq('id', sheet.project_id).maybeSingle(),
       db.from('call_sheet_calls').select('*').eq('call_sheet_id', sheet.id),
-      db.from('scenes').select('id, scene_number, ordinal, script_id, heading, title, location, location_id, est_duration, scene_characters(characters(name))')
-        .eq('project_id', sheet.project_id).eq('shoot_day', sheet.shoot_day).is('removed_at', null).order('scene_number'),
+      db.from('scenes').select('id, scene_number, scene_label, ordinal, script_id, heading, title, location, location_id, est_duration, scene_characters(characters(name))')
+        .eq('project_id', sheet.project_id).eq('shoot_day', sheet.shoot_day).is('removed_at', null).eq('omitted', false).order('scene_number'),
       db.from('project_crew').select('user_id, craft, profiles!project_crew_user_id_fkey(username)').eq('project_id', sheet.project_id),
       db.from('character_castings').select('character_id, character_name, characters(name)').eq('project_id', sheet.project_id).eq('crew_user_id', userId),
       db.from('call_sheet_acks').select('version').eq('call_sheet_id', sheet.id).eq('user_id', userId).maybeSingle(),
