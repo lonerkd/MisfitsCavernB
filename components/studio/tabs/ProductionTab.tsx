@@ -281,9 +281,9 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
                     {VIEWS.filter((v) => v.group === group && shown(v)).map((v) => (
                       <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={cx(s.chip, view === v.id && s.chipOn)} onClick={() => pickFromList(v.id)}>
                         {v.icon} {v.label}
-                        {isPostView(v.id) && <span style={{ opacity: 0.7 }}> · in Post</span>}
-                        {isStoryView(v.id) && <span style={{ opacity: 0.7 }}> · in Story &amp; World</span>}
-                        {v.id === 'wrap' && <span style={{ opacity: 0.7 }}> · in Production reports</span>}
+                        {isPostView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Post</span>}
+                        {isStoryView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Story &amp; World</span>}
+                        {v.id === 'wrap' && <span style={{ fontStyle: 'italic' }}> · in Production reports</span>}
                         {lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}
                       </button>
                     ))}
