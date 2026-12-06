@@ -547,7 +547,7 @@ export default function EditorPage() {
 
     // A stash snippet's trigger (`;word`) right before the caret: Tab puts the snippet there, as one undo step.
     if (e.key === 'Tab' && !e.shiftKey && editor && editor.selectionStart === editor.selectionEnd) {
-      const edit = expandSnippet(content, editor.selectionStart, stash.rows);
+      const edit = expandSnippet(content, editor.selectionStart, stash.rows, { title: currentScript?.title, scene: sceneHeading });
       if (edit) {
         e.preventDefault();
         stopUndoCapturing();
@@ -636,6 +636,7 @@ export default function EditorPage() {
   const scenesList = useMemo(() => lines.filter(l => l.type === 'slug').map((l) => (ownNumber(l.text) === null ? l : { ...l, text: withoutNumber(l.text) })), [lines]);
 
   const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
+  const sceneHeading = scenesList[currentSceneIdx]?.text;
 
 
   const scenePositions = useMemo(() => positionsOfScenes(scenesList, content), [scenesList, content]);

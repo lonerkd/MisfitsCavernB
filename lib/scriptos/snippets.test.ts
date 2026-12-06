@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expandSnippet, normalizeTrigger, snippetAt } from './snippets';
+import { expandSnippet, fillMacros, normalizeTrigger, snippetAt } from './snippets';
 
 const STASH = [{ trigger: 'cold', text: 'EXT. HARBOUR - NIGHT' }, { trigger: null, text: 'unnamed' }, { trigger: 'maya', text: 'MAYA\nNot again.' }];
 
@@ -36,5 +36,24 @@ describe('snippet expansion', () => {
     expect(normalizeTrigger('two words')).toBeNull();
     expect(normalizeTrigger('')).toBeNull();
     expect(normalizeTrigger('x'.repeat(25))).toBeNull();
+  });
+});
+
+describe('snippet macros', () => {
+  const now = new Date(2026, 11, 6, 9, 5);
+  it('fills date, time, title and scene, and leaves what it cannot read as typed', () => {
+    expect(fillMacros('{date} {time} {title} / {scene} {nope}', { now, title: ' Harbour ', scene: 'INT. LAB - DAY' }).text)
+      .toBe('2026-12-06 09:05 Harbour / INT. LAB - DAY {nope}');
+    expect(fillMacros('{title}{scene}', { now }).text).toBe('{title}{scene}');
+  });
+  it('puts the caret at {cursor} and drops the marker', () => {
+    expect(fillMacros('MAYA\n({cursor})\nGo.', { now })).toEqual({ text: 'MAYA\n()\nGo.', cursor: 6 });
+    expect(fillMacros('a{cursor}b{cursor}', { now })).toEqual({ text: 'ab', cursor: 1 });
+    expect(fillMacros('plain', { now }).cursor).toBeNull();
+  });
+  it('expands with macros and lands the caret inside', () => {
+    const stash = [{ trigger: 'par', text: '({cursor})' }, { trigger: 'ts', text: 'Noted {date}.' }];
+    expect(expandSnippet('MAYA\n;par', 9, stash, { now })).toEqual({ next: 'MAYA\n()', caret: 6, trigger: 'par' });
+    expect(expandSnippet(';ts', 3, stash, { now })?.next).toBe('Noted 2026-12-06.');
   });
 });
