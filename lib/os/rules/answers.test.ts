@@ -42,3 +42,13 @@ describe('conditions that read the brief (intent)', () => {
     expect(checkCondition({ op: 'atleast', key: 'x', value: 'ten' }).ok).toBe(false);
   });
 });
+
+describe('answers reach the rules that run on a project', () => {
+  it('a milestone whose rule reads an answer is done when the signals carry it', async () => {
+    const { compileMilestones } = await import('../progress');
+    const [m] = compileMilestones([{ id: 'pitch-festivals', stage: 'development', label: 'x', hint: 'x', place: { kind: 'hub' }, done: { op: 'chose', key: 'goal', values: ['festivals'] }, crafts: [] } as never]);
+    expect(m.done({ ...s, answers: { goal: ['festivals'] } })).toBe(true);
+    expect(m.done({ ...s, answers: { goal: ['ads'] } })).toBe(false);
+    expect(m.done(s)).toBe(false);
+  });
+});
