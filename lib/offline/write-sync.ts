@@ -1,6 +1,6 @@
 // Sending the queue of offline writes (see write-queue.ts): when the connection returns, when the page opens, and on a
 // timer while something waits. Browser only; `client.ts` starts it once.
-import { WRITES_EVENT, flushWrites, judge, loadWrites, type FlushResult, type QueuedWrite, type SendOutcome } from './write-queue';
+import { WRITES_EVENT, flushWrites, judge, loadWrites, sendHeaders, type FlushResult, type QueuedWrite, type SendOutcome } from './write-queue';
 
 export const WRITES_RESULT_EVENT = 'mc:writes-result';
 const RETRY_MS = 30_000;
@@ -18,8 +18,8 @@ export function startWriteSync(d: SyncDeps): () => void {
   const send = (token: string) => async (e: QueuedWrite): Promise<SendOutcome> => {
     if (!navigator.onLine) return { kind: 'network' };
     try {
-      const res = await d.restFetch(e.url, { method: e.method, headers: { ...e.headers, apikey: d.apikey, authorization: `Bearer ${token}` }, body: e.body });
-      return await judge(res);
+      const res = await d.restFetch(e.url, { method: e.method, headers: { ...sendHeaders(e), apikey: d.apikey, authorization: `Bearer ${token}` }, body: e.body });
+      return await judge(res, e.method);
     } catch { return { kind: 'network' }; }
   };
 
