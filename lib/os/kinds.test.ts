@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields } from './kinds';
+import { withField, withoutField, BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields } from './kinds';
 
 describe('packs', () => {
   it('a podcast has episodes and guests; every project has ideas', () => {
@@ -78,5 +78,26 @@ describe('fields', () => {
   it('makes a field key from words', () => {
     expect(fieldKeyOf('Home town')).toBe('home_town');
     expect(fieldKeyOf('???')).toBeNull();
+  });
+});
+
+describe('declaring fields on the owner’s own kinds', () => {
+  const own = toCustomKinds([{ kind: 'level', label: 'Level', fields: [] }]);
+  it('adds a typed field and keeps the others', () => {
+    const r = withField(own, 'level', { name: 'Par time', type: 'number' });
+    expect('kinds' in r && r.kinds[0].fields).toEqual([{ key: 'par_time', label: 'Par time', type: 'number' }]);
+    const again = 'kinds' in r ? withField(r.kinds, 'level', { name: 'Par Time', type: 'text' }) : r;
+    expect(again).toEqual({ error: 'It already has that field.' });
+  });
+  it('a pick-one field needs options, and only own kinds take fields', () => {
+    expect(withField(own, 'level', { name: 'Mood', type: 'select' })).toEqual({ error: 'A pick-one field needs at least one option.' });
+    const r = withField(own, 'level', { name: 'Mood', type: 'select', options: ['Calm', ' ', 'Tense'] });
+    expect('kinds' in r && r.kinds[0].fields[0].options).toEqual(['Calm', 'Tense']);
+    expect(withField(own, 'guest', { name: 'x', type: 'text' })).toHaveProperty('error');
+    expect(withField(own, 'level', { name: '???', type: 'text' })).toHaveProperty('error');
+  });
+  it('removes a declared field', () => {
+    const r = withField(own, 'level', { name: 'Par time', type: 'number' });
+    expect('kinds' in r && withoutField(r.kinds, 'level', 'par_time')[0].fields).toEqual([]);
   });
 });
