@@ -1039,7 +1039,9 @@ column shots.angle text
 column shots.created_at timestamp with time zone default now()
 column shots.created_by uuid default auth.uid()
 column shots.description text
+column shots.frame_arrows jsonb default '[]'::jsonb not null
 column shots.frame_media_id uuid
+column shots.frame_tags text[] default '{}'::text[] not null
 column shots.id uuid default uuid_generate_v4() not null
 column shots.lens text
 column shots.movement text
@@ -1877,7 +1879,9 @@ constraint shoot_days.shoot_days_project_id_fkey FOREIGN KEY (project_id) REFERE
 constraint shots.shots_camera_len CHECK (((char_length(COALESCE(shot_size, ''::text)) <= 12) AND (char_length(COALESCE(angle, ''::text)) <= 40) AND (char_length(COALESCE(movement, ''::text)) <= 40) AND (char_length(COALESCE(lens, ''::text)) <= 40)))
 constraint shots.shots_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint shots.shots_description_len CHECK ((char_length(description) <= 2000))
+constraint shots.shots_frame_arrows_shape CHECK (((jsonb_typeof(frame_arrows) = 'array'::text) AND (jsonb_array_length(frame_arrows) <= 12) AND (octet_length((frame_arrows)::text) <= 2000)))
 constraint shots.shots_frame_fkey FOREIGN KEY (frame_media_id, project_id) REFERENCES media(id, project_id) ON DELETE SET NULL (frame_media_id)
+constraint shots.shots_frame_tags_shape CHECK (((cardinality(frame_tags) <= 8) AND (octet_length(array_to_string(frame_tags, ','::text)) <= 240)))
 constraint shots.shots_number_len CHECK (((char_length(shot_number) >= 1) AND (char_length(shot_number) <= 12)))
 constraint shots.shots_pkey PRIMARY KEY (id)
 constraint shots.shots_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE

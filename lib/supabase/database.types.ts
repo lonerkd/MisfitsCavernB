@@ -5981,7 +5981,9 @@ export type Database = {
           created_at: string | null;
           created_by: string | null;
           description: string | null;
+          frame_arrows: NonNullable<Json>;
           frame_media_id: string | null;
+          frame_tags: string[];
           id: string;
           lens: string | null;
           movement: string | null;
@@ -5998,7 +6000,9 @@ export type Database = {
           created_at?: string | null;
           created_by?: string | null;
           description?: string | null;
+          frame_arrows?: NonNullable<Json>;
           frame_media_id?: string | null;
+          frame_tags?: string[];
           id?: string;
           lens?: string | null;
           movement?: string | null;
@@ -6014,7 +6018,9 @@ export type Database = {
           created_at?: string | null;
           created_by?: string | null;
           description?: string | null;
+          frame_arrows?: NonNullable<Json>;
           frame_media_id?: string | null;
+          frame_tags?: string[];
           id?: string;
           lens?: string | null;
           movement?: string | null;
