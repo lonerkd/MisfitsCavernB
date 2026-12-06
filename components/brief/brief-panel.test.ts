@@ -9,7 +9,7 @@ const src = readFileSync(join(process.cwd(), 'components', 'brief', 'BriefPanel.
 
 describe('the brief panel head', () => {
   it('the heading is the panel’s name, and the facts string is a meta line under it', () => {
-    expect(src).toContain('<h2 id="brief-title" className={b.title}>Project brief</h2>');
+    expect(src).toContain('<h2 id="brief-title" className={b.title}>About this project</h2>');
     expect(src).toContain('<p className={b.summary}>{summary ||');
     expect(src).not.toContain('<h2 id="brief-title" className={b.title}>{summary');
   });

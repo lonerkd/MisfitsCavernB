@@ -76,7 +76,7 @@ export function BriefHints({ projectId, projectTitle, ids, accent, style, place,
                       Post: {craft}
                     </Link>
                   ))}
-                  <Link className={b.link} href={`/projects/${projectId}#brief`}>Project brief</Link>
+                  <Link className={b.link} href={`/projects/${projectId}#brief`}>About this project</Link>
                 </div>
               </div>
             </li>
