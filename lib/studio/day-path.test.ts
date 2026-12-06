@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dayPath, type DayFacts } from './day-path';
+import { dayPath, offloadsOn, todayLocal, type DayFacts } from './day-path';
 
 const base: DayFacts = {
   issued: false, seen: null,
@@ -35,5 +35,29 @@ describe('dayPath', () => {
     const all = dayPath({ ...carded, hoursLogged: true });
     expect(all.current).toBeNull();
     expect(all.done).toBe(all.steps.length);
+  });
+});
+
+describe('offloadsOn', () => {
+  const entries = [
+    { date: '2026-12-06', status: 'verified' },
+    { date: '2026-12-06', status: 'pending' },
+    { date: '2026-12-05', status: 'pending' },
+    { status: 'verified' },
+  ];
+  it('counts only the cards dated that day, and names the undated ones apart', () => {
+    expect(offloadsOn(entries, '2026-12-06')).toEqual({ total: 2, pending: 1, undated: 1 });
+    expect(offloadsOn(entries, '2026-12-07')).toEqual({ total: 0, pending: 0, undated: 1 });
+  });
+  it('counts every card when the day has no date', () => {
+    expect(offloadsOn(entries, null)).toEqual({ total: 4, pending: 2, undated: 0 });
+  });
+  it('tells the crew why an undated log does not prove the backup', () => {
+    const f = { ...base, offloads: offloadsOn(entries, '2026-12-07') };
+    expect(dayPath(f).steps.find((s) => s.id === 'backup')).toMatchObject({ done: false });
+    expect(dayPath(f).steps.find((s) => s.id === 'backup')?.detail).toContain('1 older entry carry no date');
+  });
+  it('dates a card the day it is offloaded, on this device', () => {
+    expect(todayLocal(new Date(2026, 11, 6, 23, 59))).toBe('2026-12-06');
   });
 });
