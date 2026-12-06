@@ -111,6 +111,8 @@ const announce = () => { if (typeof window !== 'undefined') window.dispatchEvent
 export const loadWrites = (userId: string): QueuedWrite[] => readList<QueuedWrite>(KEY(userId));
 export const loadRefused = (userId: string): RefusedWrite[] => readList<RefusedWrite>(REFUSED_KEY(userId));
 export const clearRefused = (userId: string) => { writeList(REFUSED_KEY(userId), []); announce(); };
+/** Remove one refused change from the list (the person has read it). */
+export const dismissRefused = (userId: string, at: string, table: string) => { writeList(REFUSED_KEY(userId), loadRefused(userId).filter((r) => !(r.at === at && r.table === table))); announce(); };
 
 /** Add a write to the end of the account's queue. False when it cannot be kept (full or blocked). */
 export function enqueueWrite(e: QueuedWrite): boolean {
@@ -126,9 +128,27 @@ export function enqueueWrite(e: QueuedWrite): boolean {
 
 export type SendOutcome = { kind: 'sent' } | { kind: 'network' } | { kind: 'auth' } | { kind: 'refused'; message: string };
 
+/**
+ * The headers a queued write is sent with. An update or a delete asks for the rows it touched, so a write that changed
+ * nothing (the row is gone, or no longer yours to change) can be told from one that did.
+ */
+export function sendHeaders(e: Pick<QueuedWrite, 'method' | 'headers'>): Record<string, string> {
+  if ((e.method === 'PATCH' || e.method === 'DELETE') && !/return=/.test(e.headers.prefer ?? '')) {
+    return { ...e.headers, prefer: [e.headers.prefer, 'return=representation'].filter(Boolean).join(',') };
+  }
+  return e.headers;
+}
+
+export const NOTHING_CHANGED = 'Nothing was changed: the item was removed, or you can no longer change it.';
+
 /** What the server's answer to one queued write means. */
-export async function judge(res: Response): Promise<SendOutcome> {
-  if (res.ok) return { kind: 'sent' };
+export async function judge(res: Response, method: string = 'POST'): Promise<SendOutcome> {
+  if (res.ok) {
+    if ((method === 'PATCH' || method === 'DELETE') && res.status === 200) {
+      try { const rows = await res.clone().json() as unknown; if (Array.isArray(rows) && rows.length === 0) return { kind: 'refused', message: NOTHING_CHANGED }; } catch { /* no rows to read: counts as sent */ }
+    }
+    return { kind: 'sent' };
+  }
   if (res.status === 401) return { kind: 'auth' };
   let message = `The server said no (${res.status})`;
   let code = '';
