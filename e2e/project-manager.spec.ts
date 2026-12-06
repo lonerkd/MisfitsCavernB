@@ -83,6 +83,13 @@ test.describe('Production Management (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
       .toMatchObject({ deals: { insurance: [{ party: `Package ${TAG}`, status: 'bound' }] } });
 
+    // The project's own stages: skip one, rename another; both are saved on the project.
+    await sam.getByRole('switch', { name: 'skip Post-Production' }).click();
+    await sam.getByLabel('Name for Production', { exact: true }).fill('Principal photography');
+    await sam.getByLabel('Name for Production', { exact: true }).blur();
+    await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
+      .toMatchObject({ stages: { skip_phases: ['post-production'], phase_labels: { production: { label: 'Principal photography' } } } });
+
     // Crew: an unknown name is refused; a real one joins.
     await sam.locator('#add-crew-username').fill(`nobody${TAG}`);
     await sam.getByRole('button', { name: 'ADD TO CREW' }).click();

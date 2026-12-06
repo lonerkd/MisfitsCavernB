@@ -10,6 +10,9 @@ import * as hub from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { DEAL_COPY, DEAL_KINDS, DEAL_STATUSES, dealList, dealWatch, financingTotal, type Deal, type DealKind } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
+import { PHASES } from '@/lib/os/phases';
+import { SKIPPABLE, setLabel, setSkipped, toStageOverrides, type StageOverrides } from '@/lib/os/stages';
+import { patchProjectSettings } from '@/lib/supabase/progress';
 import { getProductionData, type BudgetRow, type CrewRow, type FestivalRow, type PortfolioRow, type TaskRow, type TimelineRow } from '@/lib/supabase/project-hub';
 import { notify } from '@/lib/supabase/notifications';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -208,6 +211,12 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     setSettings(next);
     if (!await attempt(() => hub.saveProjectSettings(projectId, next))) setSettings(prev);
   };
+  const stages = toStageOverrides(settings.stages);
+  const saveStages = async (next: StageOverrides) => {
+    const prev = settings;
+    setSettings({ ...settings, stages: next });
+    if (!await attempt(() => patchProjectSettings(projectId, { stages: next }))) setSettings(prev);
+  };
   const setDefaultFormat = (format: ScriptFormat | '') => {
     saveSettings({ ...settings, defaultScriptFormat: format || undefined });
   };
@@ -383,7 +392,26 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
             {SCRIPT_FORMATS.map(f => <option key={f} value={f}>{SCRIPT_FORMAT_LABELS[f]}</option>)}
           </select>
 
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', marginBottom: 6 }}>Ecosystem modules</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Phases for this project</div>
+          {PHASES.map(ph => (
+            <Row key={ph.id}>
+              <input
+                aria-label={`Name for ${ph.label}`}
+                defaultValue={stages.phase_labels[ph.id]?.label ?? ''}
+                placeholder={ph.label}
+                maxLength={30}
+                onBlur={e => { if ((e.target.value.trim()) !== (stages.phase_labels[ph.id]?.label ?? '')) void saveStages(setLabel(stages, ph.id, e.target.value)); }}
+                style={{ flex: 1, minWidth: 0, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '3px 6px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11 }}
+              />
+              {SKIPPABLE.includes(ph.id) && (
+                <>
+                  <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>Skip</span>
+                  <DiscSwitch on={stages.skip_phases.includes(ph.id)} onChange={() => void saveStages(setSkipped(stages, ph.id, !stages.skip_phases.includes(ph.id)))} label={`skip ${ph.label}`} accent={accent} />
+                </>
+              )}
+            </Row>
+          ))}
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Ecosystem modules</div>
           {([
             ['scriptos', 'ScriptOS'], ['studio', 'Studio'], ['lounge', 'Lounge'],
             ['portfolio', 'Portfolio'], ['distribution', 'Distribution'],
