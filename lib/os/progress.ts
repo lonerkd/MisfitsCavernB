@@ -75,6 +75,8 @@ export interface ProjectSignals {
   finish: FinishSignal[];
   /** The brief's answers by question key (Project OS slice 3): what a rule's `answered`, `chose` and `atleast` read. Empty where the answers were not read. */
   answers: Answers;
+  /** Companion formats the project carries (`settings.packs`, `lib/os/packs.ts`). Only where readSignals added them. */
+  packs?: string[];
   campaigns: number;
   festivals_submitted: number;
   portfolio: number;
@@ -84,7 +86,7 @@ export const EMPTY_SIGNALS: ProjectSignals = {
   status: null, project_type: null, format: null, visibility: null, unlock_all: false, logline: false,
   scripts: 0, characters: 0, scenes: 0, scenes_wrapped: 0, scenes_read: 0, documents: 0, documents_done: 0, documents_open: 0, beats: 0, media: 0, media_shared: 0,
   crew: 0, crew_confirmed: 0, castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
-  cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [], answers: {},
+  cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [], answers: {}, packs: [],
   campaigns: 0, festivals_submitted: 0, portfolio: 0,
 };
 
@@ -451,6 +453,7 @@ export function toSignals(raw: unknown): ProjectSignals | null {
   for (const key of Object.keys(EMPTY_SIGNALS)) {
     if (key === 'format') { out.format = toFormatRules(r.format); continue; }
     if (key === 'finish') { out.finish = toFinishSignals(r.finish); continue; }
+    if (key === 'packs') { out.packs = []; continue; } // readSignals adds the companion formats from the project's settings
     if (key === 'answers') { out.answers = {}; continue; } // the progress read does not carry them; readSignals adds them
     const base = (EMPTY_SIGNALS as unknown as Record<string, unknown>)[key];
     const v = r[key];

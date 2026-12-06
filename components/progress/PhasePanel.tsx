@@ -10,6 +10,7 @@ import { suggestPhase, toolsOpenedAt, type Place, type ProjectProgress, type Too
 import type { ProjectProgressState } from '@/lib/hooks/useProjectProgress';
 import { listVersions, approvalBlocker } from '@/lib/review/versions';
 import { findFormat, useFormats } from '@/lib/formats/formats';
+import { gatesFor } from '@/lib/os/packs';
 import { advancePhase, listWorkingMedia, setProjectFormat, setProjectPhase, setUnlockAllTools } from '@/lib/supabase/progress';
 import { gateItems, toBulk, type GateDecision, type GateItem } from '@/lib/studio/gate';
 import dynamic from 'next/dynamic';
@@ -114,7 +115,8 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
     const forward = index > progress.currentIndex;
     // A phase the client has to sign off cannot be left until they have (the database enforces it too).
     if (forward && signals) {
-      const gates = findFormat(formats, signals.project_type)?.rules.approval_gates ?? [];
+      // The main format's gates and its companion formats' (the database enforces the same union).
+      const gates = gatesFor(findFormat(formats, signals.project_type)?.rules.approval_gates, (signals.packs ?? []).map((n) => findFormat(formats, n)?.rules.approval_gates));
       const leaving = progress.phases.slice(progress.currentIndex, index).map((ph) => ph.id);
       if (leaving.some((id) => gates.includes(id))) {
         setBusy(true);
