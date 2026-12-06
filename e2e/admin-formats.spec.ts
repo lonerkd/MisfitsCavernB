@@ -57,6 +57,17 @@ test.describe.serial('Admin formats (local Supabase)', () => {
     await expect(boss.page.getByRole('list', { name: 'Formats' }).getByText(NAME)).toBeVisible();
     expect((await admin.from('project_formats').select('name, blurb, script_format, skip_phases').eq('name', NAME).single()).data).toEqual({ name: NAME, blurb: 'One night, one room.', script_format: 'treatment', skip_phases: ['post-production'] });
 
+    // The pack editor: change what its production phase is called and which milestone does not apply.
+    await boss.page.getByRole('button', { name: `Edit ${NAME}` }).click();
+    const edit = boss.page.getByRole('form', { name: `Edit ${NAME}` });
+    await edit.getByLabel('Production is called', { exact: true }).fill('Live night');
+    await edit.getByLabel('Cast a role').check();
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(boss.page.getByText(`Saved ${NAME}`)).toBeVisible({ timeout: 20_000 });
+    const saved = (await admin.from('project_formats').select('phase_labels, skip_milestones, skip_phases').eq('name', NAME).single()).data;
+    expect(saved).toMatchObject({ skip_milestones: ['casting'], skip_phases: ['post-production'] });
+    expect((saved?.phase_labels as Record<string, { label: string }>).production.label).toBe('Live night');
+
     await fill();
     await form.getByRole('button', { name: 'Add format' }).click();
     await expect(boss.page.getByText(`“${NAME}” is already a format.`)).toBeVisible();

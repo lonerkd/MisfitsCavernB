@@ -5,7 +5,7 @@ const base: FormatInput = { name: ' Live  Event ', blurb: 'A one-night show.', i
 
 describe('checkFormat', () => {
   it('accepts a good format, tidied', () => {
-    expect(checkFormat(base)).toEqual({ ok: true, value: { ...base, name: 'Live Event', approval_gates: [] } });
+    expect(checkFormat(base)).toEqual({ ok: true, value: { ...base, name: 'Live Event', approval_gates: [], phase_labels: {}, skip_milestones: [], phased: true } });
   });
   it('says what is wrong, in words', () => {
     expect(checkFormat({ ...base, name: ' ' })).toEqual({ ok: false, error: 'Give the format a name.' });
@@ -33,5 +33,21 @@ describe('approval gates', () => {
   });
   it('no gates by default', () => {
     expect(checkFormat(base)).toMatchObject({ ok: true, value: { approval_gates: [] } });
+  });
+});
+
+describe('the pack editor\'s fields', () => {
+  it('keeps phase names (trimmed, abbreviated) and drops empty ones', () => {
+    const r = checkFormat({ ...base, phase_labels: { production: { label: '  Principal  photography ', abbr: '' }, delivery: { label: '  ', abbr: 'X' } } });
+    expect(r).toMatchObject({ ok: true, value: { phase_labels: { production: { label: 'Principal photography', abbr: 'PRINC' } } } });
+    expect(r.ok && r.value.phase_labels?.delivery).toBeUndefined();
+    expect(checkFormat({ ...base, phase_labels: { production: { label: 'x'.repeat(31), abbr: '' } } })).toMatchObject({ ok: false });
+  });
+  it('keeps only milestones that exist, once each', () => {
+    const r = checkFormat({ ...base, skip_milestones: ['casting', 'casting', 'not-a-milestone'] });
+    expect(r).toMatchObject({ ok: true, value: { skip_milestones: ['casting'] } });
+  });
+  it('keeps a pack with no phases', () => {
+    expect(checkFormat({ ...base, phased: false })).toMatchObject({ ok: true, value: { phased: false } });
   });
 });

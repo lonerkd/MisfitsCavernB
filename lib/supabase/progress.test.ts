@@ -4,7 +4,7 @@ import { useFake } from '@/tests/unit-support/fakeSupabase';
 vi.mock('./client', async () => ({ supabase: (await import('@/tests/unit-support/fakeSupabase')).supabaseProxy }));
 
 import {
-  PROGRESS_EVENT, announceProgressChange, fetchProjectSignals, fetchProjectsSignals, patchProjectSettings, setProjectArchived,
+  PROGRESS_EVENT, announceProgressChange, fetchProjectSignals, readSignals, fetchProjectsSignals, patchProjectSettings, setProjectArchived,
   setProjectFormat, setProjectLogline, setProjectPhase, setUnlockAllTools,
 } from './progress';
 
@@ -137,5 +137,26 @@ describe('patchProjectSettings', () => {
     const f = useFake({}, { patch_project_settings: { data: { unlockAllTools: true } } });
     await setUnlockAllTools('p1', true);
     expect(f.calls[0].table).toBe('rpc:patch_project_settings');
+  });
+});
+
+describe('readSignals composes the project\'s packs', () => {
+  const podcast = { name: 'Podcast', blurb: '', icon: 'mic', script_format: 'podcast', phase_labels: {}, skip_phases: ['pre-production'], skip_milestones: ['casting'], approval_gates: [], phased: true, position: 1 };
+  const state = (format: unknown) => ({ data: { signals: { project_type: 'Music Video', format }, answers: {} } });
+  const mv = { phase_labels: {}, skip_phases: ['pre-production'], skip_milestones: ['casting'], approval_gates: [] };
+
+  // Order matters: the formats list is cached once it has been read, so the failed read goes first.
+  it('leaves the format alone with no companions, or when the companion cannot be read', async () => {
+    useFake({ projects: { data: { settings: {} } } }, { project_state: state(mv) });
+    expect((await readSignals('p-packs-2', { fresh: true }))?.format?.skip_phases).toEqual(['pre-production']);
+    useFake({ projects: { data: { settings: { packs: ['Feature'] } } }, project_formats: { error: boom } }, { project_state: state(mv) });
+    expect((await readSignals('p-packs-3', { fresh: true }))?.format?.skip_phases).toEqual(['pre-production']);
+  });
+
+  it('keeps a phase the main format skips when a companion keeps it', async () => {
+    useFake({ projects: { data: { settings: { packs: ['Feature'] } } }, project_formats: { data: [{ ...podcast, name: 'Feature', skip_phases: [], skip_milestones: [] }] } }, { project_state: state(mv) });
+    const s = await readSignals('p-packs-1', { fresh: true });
+    expect(s?.format?.skip_phases).toEqual([]);
+    expect(s?.format?.skip_milestones).toEqual([]);
   });
 });

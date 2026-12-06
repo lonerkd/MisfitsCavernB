@@ -1,6 +1,9 @@
 // Checks a project format (public.project_formats, admin-written) before it is
 // saved. The database enforces the same limits; this says them in words. Pure.
 
+import { PHASES, type Phase } from '@/lib/os/phases';
+import { MILESTONE_RULES } from '@/lib/os/rules/milestones';
+
 export const FORMAT_ICONS = ['film', 'clapperboard', 'tv', 'globe', 'music', 'video', 'megaphone', 'mic', 'sparkles'] as const;
 export const FORMAT_SCRIPTS = ['screenplay', 'teleplay', 'stage-play', 'treatment', 'podcast', 'doc-outline', 'copy', 'video-script', 'prose', 'game-script'] as const;
 export const SKIPPABLE_PHASES = ['pre-production', 'production', 'post-production'] as const;
@@ -14,7 +17,16 @@ export interface FormatInput {
   script_format: (typeof FORMAT_SCRIPTS)[number];
   skip_phases: (typeof SKIPPABLE_PHASES)[number][];
   approval_gates?: (typeof GATEABLE_PHASES)[number][];
+  /** What this pack calls a phase, over the standard name (the pack editor). */
+  phase_labels?: Partial<Record<Phase, { label: string; abbr: string }>>;
+  /** Milestones that do not apply to this pack (ids in `lib/os/rules/milestones`). */
+  skip_milestones?: string[];
+  /** False for a pack with no phases at all: no checklist, every tool open. Absent means true. */
+  phased?: boolean;
 }
+
+/** Every milestone a pack can switch off, for the pack editor's list. */
+export const PACK_MILESTONES: readonly { id: string; label: string; stage: Phase }[] = MILESTONE_RULES.map((m) => ({ id: m.id, label: m.label, stage: m.stage }));
 export type FormatCheck = { ok: true; value: FormatInput } | { ok: false; error: string };
 
 export function checkFormat(input: FormatInput, existing: string[] = []): FormatCheck {
@@ -28,5 +40,20 @@ export function checkFormat(input: FormatInput, existing: string[] = []): Format
   const skip = SKIPPABLE_PHASES.filter((p) => input.skip_phases.includes(p));
   // A gate on a phase the format skips would never be reached.
   const gates = GATEABLE_PHASES.filter((p) => (input.approval_gates ?? []).includes(p) && !skip.includes(p as never));
-  return { ok: true, value: { name, blurb, icon: input.icon, script_format: input.script_format, skip_phases: skip, approval_gates: gates } };
+  const labels: NonNullable<FormatInput['phase_labels']> = {};
+  for (const ph of PHASES) {
+    const l = input.phase_labels?.[ph.id]?.label?.trim().replace(/\s+/g, ' ') ?? '';
+    if (!l) continue;
+    if (l.length > 30) return { ok: false, error: `Keep the name for ${ph.label} under 30 characters.` };
+    labels[ph.id] = { label: l, abbr: input.phase_labels?.[ph.id]?.abbr?.trim() || l.slice(0, 5).toUpperCase() };
+  }
+  const known = new Set(PACK_MILESTONES.map((m) => m.id));
+  const skipMilestones = PACK_MILESTONES.map((m) => m.id).filter((id) => (input.skip_milestones ?? []).includes(id) && known.has(id));
+  return {
+    ok: true,
+    value: {
+      name, blurb, icon: input.icon, script_format: input.script_format, skip_phases: skip, approval_gates: gates,
+      phase_labels: labels, skip_milestones: skipMilestones, phased: input.phased === false ? false : true,
+    },
+  };
 }

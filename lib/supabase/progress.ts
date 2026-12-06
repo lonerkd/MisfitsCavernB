@@ -1,5 +1,7 @@
 import { supabase } from './client';
 import type { Json } from './database.types';
+import { loadFormats, findFormat } from '@/lib/formats/formats';
+import { composeRules, toPacks } from '@/lib/os/packs';
 import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
 import { toSignals, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -23,19 +25,31 @@ export async function fetchProjectSignals(projectId: string): Promise<ProjectSig
 /** The signals through the one state read (lib/os/facts): one request per project at a time, briefly reused, shared with the Brief and the brain. */
 export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<ProjectSignals | null> {
   return sharedFactRead(`${projectId}|signals`, async () => {
-    const [state, stages] = await Promise.all([readState(projectId, opts), readStages(projectId, opts)]);
+    const [state, own] = await Promise.all([readState(projectId, opts), readOwnPath(projectId, opts)]);
     const signals = state ? toSignals(state.signals) : null;
-    // The project's own stages (skipped or renamed phases) lie over its format's.
-    return signals && state ? { ...signals, answers: state.answers, format: withStageOverrides(signals.format, stages) } : signals;
+    if (!signals || !state) return signals;
+    // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
+    const companions = await companionRules(own.packs, signals.project_type);
+    return { ...signals, answers: state.answers, format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
   }, !!opts.fresh);
 }
 
-/** The project's own say over its stages (`settings.stages`); with none, or when it cannot be read, the format's stages stand. */
-function readStages(projectId: string, opts: ReadOptions): Promise<StageOverrides> {
+/** The rules of the companion formats a project carries; one that cannot be read or no longer exists is left out. */
+async function companionRules(packs: string[], main: string | null | undefined) {
+  if (!packs.length) return [];
+  try {
+    const formats = await loadFormats();
+    return toPacks(packs, main).map((n) => findFormat(formats, n)?.rules).filter((r): r is NonNullable<typeof r> => !!r);
+  } catch { return []; }
+}
+
+/** The project's own say over its path (`settings.stages` and `settings.packs`); with none, or when it cannot be read, the format's path stands. */
+function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[] }> {
   return sharedFactRead(`${projectId}|stages`, async () => {
     const { data, error } = await supabase.from('projects').select('settings').eq('id', projectId).maybeSingle();
-    if (error) return NO_STAGE_OVERRIDES;
-    return toStageOverrides((data?.settings as { stages?: unknown } | null)?.stages);
+    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [] };
+    const s = data?.settings as { stages?: unknown; packs?: unknown } | null;
+    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs) };
   }, !!opts.fresh);
 }
 
