@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { fetchBrainInput, type BrainAssembly } from '@/lib/brain/assemble';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import type { ProjectNeedsInput } from '@/lib/brain/needs';
@@ -9,7 +9,7 @@ import type { ReadinessScene } from '@/lib/studio/readiness';
 import { ProjectBrainLine } from './ProjectBrainLine';
 
 vi.mock('@/lib/brain/assemble', () => ({ fetchBrainInput: vi.fn() }));
-vi.mock('@/lib/roles/capabilities', () => ({ useMyCapabilities: vi.fn() }));
+vi.mock('@/lib/roles/capabilities', () => ({ useMyCapabilities: vi.fn(), useCapabilityLabel: () => 'Decide casting' }));
 
 const mem = vi.hoisted(() => ({
   rows: [] as Array<{ need_id: string; decision: string; reason: string | null; created_at: string; updated_at: string }>,
@@ -110,5 +110,18 @@ describe('ProjectBrainLine — the brain on Home, quiet by decision', () => {
     const { container } = render(<ProjectBrainLine projectId="p1" isOwner={true} />);
     await settle();
     expect(container.textContent).toBe('');
+  });
+
+  it('"Why this?" opens what the brain read, what it found, the ranking and the viewer\'s door', async () => {
+    fetchMock.mockResolvedValue(assembly(new Set()));
+    capsMock.mockReturnValue(caps(['casting.decide']));
+    render(<ProjectBrainLine projectId="p1" isOwner={false} />);
+    await settle();
+    expect(screen.queryByTestId('brain-why')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Why this?' }));
+    const why = screen.getByTestId('brain-why').textContent ?? '';
+    expect(why).toContain('Read the scenes and the cast list.');
+    expect(why).toContain('holds up 1 scene');
+    expect(why).toContain('decide casting');
   });
 });

@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**56 pages · 9 API routes · 126 tables · 91 database functions · 185 e2e specs**
+**56 pages · 9 API routes · 126 tables · 91 database functions · 186 e2e specs**
 
 ## Routes
 
@@ -50,7 +50,7 @@
 | `/jobs` | signed in | `app/(suite)/jobs/page.tsx` (503) | 83 files · components: brand, crafts, jobs, ui · lib: auth, brief, crafts, formats, hooks, island, moderation, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, brief, hiring, keyboard-audit, layout, mobile, onboarding, page-errors, reports, route-smoke |
 | `/lounge` | signed in | `app/(suite)/lounge/page.tsx` (129) | 124 files · components: brand, hub, lounge, ui · lib: auth, brief, film, formats, hooks, hub, island, lounge, moderation, notifications, os, push, scriptos, studio, supabase, types, ui, util, validation, webrtc, writing | accessibility, announcements, auth-journey, brief, community-personas, community, hide-message, island-back-popovers, island-call, island, keyboard-audit, layout, lounge, mobile, page-errors, phone-keyboard, route-smoke, voice-full-room, voice-two-people |
 | `/m/[id]` (api) | open (page checks) | `app/(suite)/m/[id]/route.ts` (28) | 3 files · components: — · lib: supabase | share-pages |
-| `/` | public | `app/(suite)/page.tsx` (109) | 183 files · components: Flag, brand, community, home, landing, mobile, roles, shell, ui · lib: auth, brain, brand, breakdown, brief, crafts, film, flags, formats, guides, home, hooks, hub, island, notifications, os, pocket, portfolio, push, pwa, roles, scriptos, spotify, studio, supabase, themes, today, types, ui, util, validation, writing | accessibility, account-deletion, board-slideshow, errors, home-page-crash, home-routing, island, keyboard-audit, legal, page-errors, real-data, route-smoke |
+| `/` | public | `app/(suite)/page.tsx` (109) | 184 files · components: Flag, brand, community, home, landing, mobile, roles, shell, ui · lib: auth, brain, brand, breakdown, brief, crafts, film, flags, formats, guides, home, hooks, hub, island, notifications, os, pocket, portfolio, push, pwa, roles, scriptos, spotify, studio, supabase, themes, today, types, ui, util, validation, writing | accessibility, account-deletion, board-slideshow, brain-why, errors, home-page-crash, home-routing, island, keyboard-audit, legal, page-errors, real-data, route-smoke |
 | `/portfolio/manage` | signed in | `app/(suite)/portfolio/manage/page.tsx` (320) | 69 files · components: brand, portfolio, ui · lib: auth, brief, formats, os, portfolio, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, portfolio-page |
 | `/portfolio` | signed in | `app/(suite)/portfolio/page.tsx` (488) | 70 files · components: brand, portfolio, ui · lib: auth, brief, formats, island, os, portfolio, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, keyboard-audit, page-errors, portfolio-page, route-smoke |
 | `/profile` | signed in | `app/(suite)/profile/page.tsx` (370) | 68 files · components: availability, brand, crafts, ui · lib: auth, availability, brief, crafts, formats, hooks, notifications, os, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, auth-journey, availability, keyboard-audit, page-errors, your-data |
@@ -679,6 +679,7 @@
 | `board-pins-access.spec.ts` | `/studio` |
 | `board-share.spec.ts` | `/studio` |
 | `board-slideshow.spec.ts` | `/`, `/b/*`, `/studio` |
+| `brain-why.spec.ts` | `/`, `/tmp/brain-why.png` |
 | `breakdown-categories-phone.spec.ts` | `/studio` |
 | `breakdown-cost.spec.ts` | `/studio` |
 | `breakdown-doubt.spec.ts` | `/studio` |

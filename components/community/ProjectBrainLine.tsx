@@ -12,14 +12,15 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fetchBrainInput } from '@/lib/brain/assemble';
 import { useBrainMemory } from '@/lib/brain/memory';
-import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
+import { projectNeeds, type ProjectNeed, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend } from '@/lib/brain/rank';
+import { whyNeed } from '@/lib/brain/why';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { getProjectRow } from '@/lib/supabase/project-hub';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { useCurrentUser } from '@/lib/os/hooks';
 import { placeHref } from '@/lib/os/progress';
-import { useMyCapabilities } from '@/lib/roles/capabilities';
+import { useCapabilityLabel, useMyCapabilities } from '@/lib/roles/capabilities';
 
 export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
   const caps = useMyCapabilities(projectId);
@@ -27,6 +28,7 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
   const memory = useBrainMemory(projectId, me?.id ?? null);
   const [read, setRead] = useState<ProjectNeeds | null>(null);
   const [projectOff, setProjectOff] = useState(false);
+  const [why, setWhy] = useState(false);
   const { state: guidance } = useGuidance(projectId, projectOff);
 
   useEffect(() => {
@@ -58,7 +60,27 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
           {top.detail}
         </Link>
         {rec.items.length > 1 && <span style={{ color: 'var(--fg-dim)' }}> · +{rec.items.length - 1} more</span>}
+        <button
+          type="button"
+          onClick={() => setWhy((v) => !v)}
+          aria-expanded={why}
+          style={{ marginLeft: 8, background: 'none', border: 0, padding: 0, color: 'var(--fg-dim)', fontSize: 12, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
+        >
+          Why this?
+        </button>
+        {why && <WhyThis need={top} isOwner={isOwner} />}
       </span>
     </p>
+  );
+}
+
+/** Mounts only when asked, so the capability catalogue loads on demand. */
+function WhyThis({ need, isOwner }: { need: ProjectNeed; isOwner: boolean }) {
+  const label = useCapabilityLabel(need.capability ?? '');
+  const w = whyNeed(need, { isOwner }, label);
+  return (
+    <span data-testid="brain-why" style={{ display: 'block', marginTop: 4, color: 'var(--fg-dim)' }}>
+      {w.read && <>Read {w.read}. </>}{w.found}. {w.rank} {w.audience}
+    </span>
   );
 }
