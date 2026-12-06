@@ -567,6 +567,17 @@ export default function EditorPage() {
     const editor = textareaRef.current;
     if (!editor) return;
     const cursor = editor.selectionStart;
+    // The phone's Tab button expands a `;word` trigger too, as the desk Tab does.
+    if (!reverse && cursor === editor.selectionEnd) {
+      const snip = expandSnippet(content, cursor, stash.rows, { title: currentScript?.title, scene: sceneHeading });
+      if (snip) {
+        stopUndoCapturing();
+        setContent(snip.next);
+        placeCaret(editor, snip.caret);
+        setTimeout(stopUndoCapturing, 0);
+        return;
+      }
+    }
     const lineIdx = content.substring(0, content.lastIndexOf('\n', cursor - 1) + 1).split('\n').length - 1;
     const edit = cycleLine(content, cursor, lines[lineIdx]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType);
     if (edit === 'empty') { insertElement('scene'); return; }

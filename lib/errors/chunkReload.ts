@@ -59,6 +59,8 @@ export interface ChunkReloadDeps {
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
   reload?: () => void;
   now?: number;
+  /** Whether the device has a connection (default: `navigator.onLine`). */
+  online?: boolean;
 }
 
 /**
@@ -69,6 +71,8 @@ export interface ChunkReloadDeps {
 export function maybeReloadForChunkError(err: unknown, deps: ChunkReloadDeps = {}): boolean {
   try {
     if (!isChunkLoadError(err)) return false;
+    // Offline, a reload cannot fetch the new build and throws away what was typed since the last save: stay put.
+    if ((deps.online ?? (typeof navigator === 'undefined' ? true : navigator.onLine)) === false) return false;
     const storage = deps.storage !== undefined ? deps.storage : typeof window !== 'undefined' ? window.sessionStorage : null;
     if (!storage) return false;
     const now = deps.now ?? Date.now();
