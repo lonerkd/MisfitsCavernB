@@ -8,3 +8,4 @@ Owner (2026-12-06): offline queued writes "global for everything".
 - **Island:** "N changes saved on this device" offline, "N changes waiting to send" + Send now online (`writeActivity`, `useWriteActivity` in `ActivityBridges`).
 - **Verified:** vitest, full suite (4831 pass) including new `write-queue.test.ts` and `writeActivity.test.ts`; typecheck; eslint. **Not verified:** a real offline write and reconnect in a browser (needs the local stack; the cloud container cannot run it); PostgREST's exact behaviour for upserts with `on_conflict` replayed later.
 - **Left:** see BACKLOG 4.13 (a browser spec, a refused-changes screen, RPC saves, zero-row PATCH/DELETE).
+- The write queue sits in the root client bundle (about 1 kB gzipped on every page); `/projects/[id]` was within 1 kB of its budget, so its budget went 522 → 530 kB (`performance-budget.json`).
