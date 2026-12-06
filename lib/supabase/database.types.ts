@@ -4476,7 +4476,7 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string | null;
-          fields: Json;
+          fields: NonNullable<Json>;
           id: string;
           kind: string;
           label: string;
@@ -4488,7 +4488,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by?: string | null;
-          fields?: Json;
+          fields?: NonNullable<Json>;
           id?: string;
           kind: string;
           label: string;
@@ -4499,7 +4499,7 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string | null;
-          fields?: Json;
+          fields?: NonNullable<Json>;
           id?: string;
           kind?: string;
           label?: string;

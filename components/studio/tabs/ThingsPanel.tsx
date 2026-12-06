@@ -7,16 +7,21 @@
 import React, { useMemo, useState } from 'react';
 import { Layers } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { addItem, useItems, type ProjectItem } from '@/lib/film/items';
+import { addItem, addProposals, useItems, type ProjectItem } from '@/lib/film/items';
+import { useCharacters, useSceneCharacters } from '@/lib/studio';
+import { intakeKind, proposeFromScript } from '@/lib/os/intake';
 import { kindDefOf, kindsFor, packOf, slugOfKind, toCustomKinds, type KindDef } from '@/lib/os/kinds';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
 
 export function ThingsPanel() {
-  const { project, isOwner, openCard } = useStudio();
+  const { project, isOwner, openCard, scenes } = useStudio();
   const { toast } = useToast();
   const items = useItems(project.id);
+  const characters = useCharacters(intakeKind(project.type) ? project.id : null);
+  const sceneCharacters = useSceneCharacters(intakeKind(project.type) ? project.id : null);
+  const [reading, setReading] = useState(false);
   const [custom, setCustom] = useState<unknown>(project.settings?.kinds);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [newKind, setNewKind] = useState('');
@@ -29,6 +34,13 @@ export function ThingsPanel() {
   // Kinds that have items but no definition now (the owner took the kind away) still show, so nothing is hidden.
   const shown: KindDef[] = [...kinds, ...[...byKind.keys()].filter((k) => !kinds.some((d) => d.kind === k)).map((k) => kindDefOf(kinds, k))];
 
+  // What the script already says about the project's people (a podcast's speakers, a documentary's subjects), offered, not made.
+  const proposals = proposeFromScript({
+    format: project.type, characters: characters.rows, sceneCharacters: sceneCharacters.rows,
+    sceneIds: scenes.rows.map((r) => r.id), items: items.rows,
+  });
+  const kindName = kinds.find((k) => k.kind === intakeKind(project.type));
+
   if (!isOwner && items.rows.length === 0 && packOf(project.type) === 'free') return null;
   if (items.status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load this project’s things. <button type="button" onClick={() => void items.reload()}>Try again</button></p></div>;
 
@@ -40,6 +52,15 @@ export function ThingsPanel() {
     if ('error' in res) { toast(`Could not add it: ${res.error}`, 'error'); return; }
     items.upsertLocal(res.item);
     setDraft((d) => ({ ...d, [def.kind]: '' }));
+  };
+
+  const takeProposals = async () => {
+    setReading(true);
+    const res = await addProposals(project.id, proposals, Math.max(-1, ...items.rows.map((i) => i.sort_order)) + 1);
+    setReading(false);
+    if ('error' in res) { toast(res.error, 'error'); void items.reload(); return; }
+    res.items.forEach((i) => items.upsertLocal(i));
+    toast(`Added ${res.items.length} from your script.`, 'success');
   };
 
   const addKind = async () => {
@@ -62,6 +83,14 @@ export function ThingsPanel() {
     <div className={s.panel} aria-label="Things">
       <div className={s.panelTitle}><Layers size={14} /> Things</div>
       <p className={s.hint} style={{ marginTop: 0 }}>Everything this project keeps besides its scenes and characters. Each one is a card you can attach to anything.</p>
+      {proposals.length > 0 && kindName && (
+        <div role="status" className={s.row} style={{ gap: 10, flexWrap: 'wrap', margin: '0 0 12px', padding: 10, border: '1px dashed var(--border-2)', borderRadius: 8 }}>
+          <span style={{ flex: 1, minWidth: 200 }}>
+            Your script names {proposals.length} {proposals.length === 1 ? 'person' : 'people'} not in your {kindName.plural.toLowerCase()} yet: {proposals.slice(0, 4).map((p) => (p.fields.subject as string | undefined) ?? p.label).join(', ')}{proposals.length > 4 ? '…' : ''}.
+          </span>
+          <button type="button" className={s.btnGhost} disabled={reading} onClick={() => void takeProposals()}>{reading ? 'Adding…' : `Add as ${kindName.plural.toLowerCase()}`}</button>
+        </div>
+      )}
       <div className={s.stack} style={{ gap: 16 }}>
         {shown.map((def) => {
           const list = byKind.get(def.kind) ?? [];

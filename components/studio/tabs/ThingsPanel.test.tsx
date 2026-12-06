@@ -6,21 +6,29 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 const toast = vi.fn();
 const addItem = vi.fn();
 const patch = vi.fn();
-const studio = { project: { id: 'p1', type: 'Podcast', settings: {} as Record<string, unknown> }, isOwner: true, openCard: vi.fn() };
+const people = { rows: [] as Array<Record<string, string>> };
+const studio = { scenes: { rows: [] as Array<{ id: string }> }, project: { id: 'p1', type: 'Podcast', settings: {} as Record<string, unknown> }, isOwner: true, openCard: vi.fn() };
 const rows = [{ id: 'i1', project_id: 'p1', kind: 'guest', label: 'Ada', fields: {}, sort_order: 0, created_by: null, updated_at: '' }];
 const upsertLocal = vi.fn();
+const sceneLinks = { rows: [] as Array<Record<string, string>> };
+const addProposals = vi.fn();
 
 vi.mock('../StudioContext', () => ({ useStudio: () => studio }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/lib/film/items', () => ({
   addItem: (...a: unknown[]) => addItem(...a),
+  addProposals: (...a: unknown[]) => addProposals(...a),
   useItems: () => ({ rows, status: 'ready', error: null, reload: vi.fn(), upsertLocal, removeLocal: vi.fn() }),
+}));
+vi.mock('@/lib/studio', () => ({
+  useCharacters: () => ({ rows: people.rows }),
+  useSceneCharacters: () => ({ rows: sceneLinks.rows }),
 }));
 vi.mock('@/lib/supabase/progress', () => ({ patchProjectSettings: (...a: unknown[]) => patch(...a) }));
 
 import { ThingsPanel } from './ThingsPanel';
 
-beforeEach(() => { studio.isOwner = true; studio.project.type = 'Podcast'; vi.clearAllMocks(); });
+beforeEach(() => { studio.isOwner = true; studio.project.type = 'Podcast'; studio.scenes.rows = []; people.rows = []; sceneLinks.rows = []; vi.clearAllMocks(); });
 afterEach(cleanup);
 
 describe('ThingsPanel', () => {
@@ -60,6 +68,18 @@ describe('ThingsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add kind' }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith('p1', { kinds: [expect.objectContaining({ kind: 'game_level', plural: 'Game Levels' })] }));
     expect(await screen.findByRole('region', { name: 'Game Levels' })).toBeTruthy();
+  });
+
+  it('offers the script’s speakers as guests, and adds them with their scenes', async () => {
+    studio.scenes.rows = [{ id: 's1' }, { id: 's2' }];
+    people.rows = [{ id: 'g', name: 'GRACE' }];
+    sceneLinks.rows = [{ scene_id: 's2', character_id: 'g' }];
+    addProposals.mockResolvedValue({ items: [{ ...rows[0], id: 'i9', label: 'Grace' }] });
+    render(<ThingsPanel />);
+    expect(screen.getByRole('status').textContent).toContain('Grace');
+    fireEvent.click(screen.getByRole('button', { name: 'Add as guests' }));
+    await waitFor(() => expect(addProposals).toHaveBeenCalledWith('p1', [{ kind: 'guest', label: 'Grace', fields: {}, sceneIds: ['s2'] }], 1));
+    expect(upsertLocal).toHaveBeenCalled();
   });
 
   it('shows crew nothing on a film project that has no things yet', () => {

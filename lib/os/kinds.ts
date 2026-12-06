@@ -29,6 +29,7 @@ const FREE: KindDef[] = [
   { kind: 'idea', label: 'Idea', plural: 'Ideas', fields: [pick('status', 'Status', ['Loose', 'Worth a try', 'In use', 'Dropped']), note()] },
 ];
 
+// A podcast's segments are its script's scenes (the script reader makes them), so they are not a kind of their own.
 const PODCAST: KindDef[] = [
   { kind: 'episode', label: 'Episode', plural: 'Episodes', fields: [
     { key: 'number', label: 'Number', type: 'number' },
@@ -38,7 +39,6 @@ const PODCAST: KindDef[] = [
   { kind: 'guest', label: 'Guest', plural: 'Guests', fields: [
     text('about', 'Who they are'), text('contact', 'How to reach them'), pick('status', 'Status', ['Pitched', 'Booked', 'Recorded', 'Declined']), note(),
   ] },
-  { kind: 'segment', label: 'Segment', plural: 'Segments', fields: [{ key: 'minutes', label: 'Minutes', type: 'number' }, note()] },
 ];
 
 const DOCUMENTARY: KindDef[] = [

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields } from './kinds';
 
 describe('packs', () => {
-  it('a podcast has episodes, guests and segments; every project has ideas', () => {
-    expect(packKinds('Podcast').map((k) => k.kind)).toEqual(['episode', 'guest', 'segment', 'idea']);
+  it('a podcast has episodes and guests; every project has ideas', () => {
+    expect(packKinds('Podcast').map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
     expect(packKinds('Feature').map((k) => k.kind)).toEqual(['idea']);
     expect(packOf('  documentary ')).toBe('documentary');
     expect(packOf(null)).toBe('free');
@@ -39,7 +39,7 @@ describe('kind names', () => {
     expect(own[0].plural).toBe('Levels');
     expect(own[0].fields.map((f) => f.key)).toEqual(['bpm']);
     const all = kindsFor('Podcast', own);
-    expect(all.map((k) => k.kind)).toEqual(['episode', 'segment', 'idea', 'level', 'guest']);
+    expect(all.map((k) => k.kind)).toEqual(['episode', 'idea', 'level', 'guest']);
     expect(all.find((k) => k.kind === 'guest')?.label).toBe('VIP');
     expect(toCustomKinds(undefined)).toEqual([]);
   });

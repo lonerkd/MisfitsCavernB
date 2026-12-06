@@ -4,6 +4,7 @@
 import { supabase } from '@/lib/supabase/client';
 import { useLiveRows } from '@/lib/studio/live';
 import { toFields, type Fields } from '@/lib/os/kinds';
+import type { IntakeProposal } from '@/lib/os/intake';
 
 export type ProjectItem = { id: string; project_id: string; kind: string; label: string; fields: Fields; sort_order: number; created_by: string | null; updated_at: string };
 
@@ -22,6 +23,28 @@ export async function addItem(projectId: string, kind: string, label: string, fi
   const { data, error } = await supabase.from('project_items').insert({ project_id: projectId, kind, label: label.trim(), fields, sort_order }).select(COLUMNS).single();
   if (error) return { error: error.message };
   return { item: read(data as unknown as Raw) };
+}
+
+/**
+ * Create what a script proposed (guests, interviews) and link each to the scenes it speaks in. Items go in one request, links in a
+ * second, so a failure of the second leaves the items (they are real and can be linked by hand) and says so.
+ * Returns the new items, or an error message.
+ */
+export async function addProposals(projectId: string, proposals: IntakeProposal[], firstOrder = 0): Promise<{ items: ProjectItem[] } | { error: string }> {
+  if (proposals.length === 0) return { items: [] };
+  const rows = proposals.map((p, i) => ({ project_id: projectId, kind: p.kind, label: p.label, fields: p.fields, sort_order: firstOrder + i }));
+  const { data, error } = await supabase.from('project_items').insert(rows).select(COLUMNS);
+  if (error) return { error: error.message };
+  const items = ((data ?? []) as unknown as Raw[]).map(read);
+  const links = proposals.flatMap((p) => {
+    const made = items.find((i) => i.kind === p.kind && i.label === p.label);
+    return made ? p.sceneIds.map((sceneId) => ({ project_id: projectId, from_entity: made.id, to_entity: sceneId, kind: 'about' })) : [];
+  });
+  if (links.length) {
+    const { error: linkError } = await supabase.from('links').upsert(links, { onConflict: 'from_entity,to_entity,kind', ignoreDuplicates: true });
+    if (linkError) return { error: `They were added, but linking them to their scenes failed: ${linkError.message}` };
+  }
+  return { items };
 }
 
 /** Change an item's label and fields. Returns an error message, or null. */
