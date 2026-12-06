@@ -17,6 +17,7 @@ describe('what is queued', () => {
     expect(queueableTable('DELETE', `${BASE}/notes?id=eq.1`, BASE)).toBe('notes');
     expect(queueableTable('GET', `${BASE}/notes`, BASE)).toBeNull();
     expect(queueableTable('POST', `${BASE}/rpc/do_thing`, BASE)).toBeNull();
+    expect(queueableTable('POST', `${BASE}/rpc/set_arc_positions`, BASE)).toBe('rpc/set_arc_positions');
     expect(queueableTable('POST', 'https://p.supabase.co/auth/v1/token', BASE)).toBeNull();
     expect(queueableTable('POST', `${BASE}/a/b`, BASE)).toBeNull();
   });
@@ -126,6 +127,12 @@ describe('judging an answer', () => {
     expect(await judge(res(401))).toEqual({ kind: 'auth' });
     expect(await judge(res(403, { message: 'new row violates row-level security policy' }))).toEqual({ kind: 'refused', message: 'new row violates row-level security policy' });
     expect(await judge(res(500))).toEqual({ kind: 'refused', message: 'The server said no (500)' });
+  });
+});
+
+describe('an allowed RPC save', () => {
+  it('is answered with no content, like a function that returns nothing', () => {
+    expect(queuedResponse(mk({ table: 'rpc/set_paper_edit', url: `${BASE}/rpc/set_paper_edit` })).status).toBe(204);
   });
 });
 
