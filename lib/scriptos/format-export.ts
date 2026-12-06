@@ -200,8 +200,13 @@ export function proseArticleDoc(script: StoredScript, generated: string, titleOv
   const { lead, sections, words } = proseParts(script);
   const blocks: PrintBlock[] = [];
   if (lead) blocks.push({ type: 'text', text: lead, lead: true });
+  let leadTaken = false;
   for (const s of sections) {
-    const inner = s.blocks.filter((b) => !(lead && b.type === 'text' && b.text === lead));
+    // Only the lead's own block is dropped (it is shown as the lead): a later paragraph that repeats its words stays.
+    const inner = s.blocks.filter((b) => {
+      if (lead && !leadTaken && b.type === 'text' && b.text === lead) { leadTaken = true; return false; }
+      return true;
+    });
     if (!inner.length && !s.heading) continue;
     if (s.heading) blocks.push({ type: 'section', title: s.heading, blocks: inner });
     else blocks.push(...inner);

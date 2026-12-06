@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { gutterLabel, type GutterItem } from '@/lib/film/gutter';
+import { gutterCost, gutterLabel, type GutterItem } from '@/lib/film/gutter';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 
 /** Narrower than this the script has no left margin to spare; the scene card carries it instead.
@@ -69,7 +69,7 @@ export function SceneGutter({ items, highlightRef, textareaRef, content }: {
             {it.day != null && <div>Day {it.day}</div>}
             {it.time && <div>{it.time}</div>}
             {it.shoot != null && <div style={{ fontStyle: 'normal', color: 'var(--fg-dim)' }}>Shoot {it.shoot}</div>}
-            {it.cost != null && <div style={{ fontStyle: 'normal', color: 'var(--fg-dim)' }}>${Math.round(it.cost).toLocaleString('en-US')}</div>}
+            {it.cost != null && <div style={{ fontStyle: 'normal', color: 'var(--fg-dim)' }}>{gutterCost(it.cost)}</div>}
           </div>
         );
       })}

@@ -100,6 +100,12 @@ describe('proseArticleDoc', () => {
     expect(html).toContain('Editors talk about rhythm the way drummers do, in counts and rests.');
   });
 
+  it('drops only the lead from its own place: a later paragraph that repeats its words stays', () => {
+    const again = script('Echo', 'prose', ['# Echo', 'Say it once.', '## Later', 'Say it once.'].join('\n'));
+    const flat = JSON.stringify(proseArticleDoc(again, '26 Nov 2026').blocks);
+    expect(flat.split('Say it once.').length - 1).toBe(2);
+  });
+
   it('sets a pull quote apart from the body text', () => {
     const doc = proseArticleDoc(PROSE, '26 Nov 2026');
     const flat = JSON.stringify(doc.blocks);
