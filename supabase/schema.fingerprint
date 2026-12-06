@@ -763,6 +763,7 @@ column project_formats.approval_gates text[] default '{}'::text[] not null
 column project_formats.blurb text default ''::text not null
 column project_formats.created_at timestamp with time zone default now() not null
 column project_formats.icon text default 'film'::text not null
+column project_formats.kinds jsonb default '[]'::jsonb not null
 column project_formats.name text not null
 column project_formats.phase_labels jsonb default '{}'::jsonb not null
 column project_formats.phased boolean default true not null
@@ -1697,6 +1698,7 @@ constraint project_documents.project_documents_vendor_fkey FOREIGN KEY (vendor_i
 constraint project_formats.project_formats_approval_gates_check CHECK ((approval_gates <@ ARRAY['development'::text, 'pre-production'::text, 'production'::text, 'post-production'::text]))
 constraint project_formats.project_formats_blurb_len CHECK ((char_length(blurb) <= 140))
 constraint project_formats.project_formats_icon_check CHECK ((icon ~ '^[a-z-]{1,30}$'::text))
+constraint project_formats.project_formats_kinds_check CHECK (((jsonb_typeof(kinds) = 'array'::text) AND (pg_column_size(kinds) <= 12000)))
 constraint project_formats.project_formats_name_len CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 40)))
 constraint project_formats.project_formats_phase_labels_check CHECK (((jsonb_typeof(phase_labels) = 'object'::text) AND ((phase_labels - ARRAY['development'::text, 'pre-production'::text, 'production'::text, 'post-production'::text, 'delivery'::text]) = '{}'::jsonb)))
 constraint project_formats.project_formats_pkey PRIMARY KEY (name)
@@ -2146,7 +2148,7 @@ function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_ha
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
 function public.project_context(p_project uuid) body=ee65d82f9155bacab1bb65d4e0d189c1
 function public.project_progress(p_project uuid) body=ca7a398653186a965d417353ed0f701d
-function public.project_state(p_project uuid) body=c295260ba678ab18aae206eadacb2748
+function public.project_state(p_project uuid) body=7db15ee99503f762eb03fc73481a5f19
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
 function public.reading_memory_for_user(p_user_id uuid, p_format text) body=2a66ee1818dfad753f1ee9a348cafd3d
 function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=17a56ee9bd9512a893269fc1968c990a

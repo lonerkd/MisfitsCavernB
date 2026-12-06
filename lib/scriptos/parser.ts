@@ -823,6 +823,8 @@ export class ScriptParser {
     }
     if (/^=+\s*$/.test(trim) && trim.length >= 3) return { type: 'pagebreak', confidence: THRESHOLDS.forcedPageBreakConfidence.value, scores: this.emptyScores(), reasoning: ['Page break'] };
     if (trim.startsWith('[[') && trim.endsWith(']]')) return { type: 'note', confidence: THRESHOLDS.forcedNoteConfidence.value, scores: this.emptyScores(), reasoning: ['Note'] };
+    // A treatment is not Fountain: a `#` heading names a part of the story, so it is a scene, not an outline marker.
+    if (this.format === 'treatment' && /^#{1,6}\s/.test(trim)) return { type: 'slug', confidence: THRESHOLDS.treatmentHeaderConfidence.value, scores: this.emptyScores(), reasoning: ['Treatment section header'], meta: { heading: trim.replace(/^#+\s*/, ''), sceneNumber: this.extractSceneNumber(trim) } };
     if (/^#{1,6}\s/.test(trim)) return { type: 'section', confidence: THRESHOLDS.forcedSectionConfidence.value, scores: this.emptyScores(), reasoning: ['Section'], meta: { level: (trim.match(/^#+/) || ['#'])[0].length } };
     if (/^=\s*(?![\s=])/.test(trim)) return { type: 'synopsis', confidence: THRESHOLDS.forcedSynopsisConfidence.value, scores: this.emptyScores(), reasoning: ['Synopsis'] };
     if (trim.startsWith('~')) return { type: 'lyric', confidence: THRESHOLDS.forcedLyricConfidence.value, scores: this.emptyScores(), reasoning: ['Lyric'] };

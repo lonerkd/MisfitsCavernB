@@ -84,7 +84,7 @@ export interface ReadOptions {
 }
 
 /** The counts of the film graph's rows (public.project_state). */
-export interface GraphCounts { scenes: number; characters: number; locations: number; shoot_days: number; shots: number; elements: number }
+export interface GraphCounts { scenes: number; characters: number; locations: number; shoot_days: number; shots: number; elements: number; items?: number }
 
 /**
  * Everything the project's surfaces read, in one answer (public.project_state): the raw progress signals (turned into

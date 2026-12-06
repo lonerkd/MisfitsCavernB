@@ -71,7 +71,8 @@ describe('readingFormat: which rules a script is read with', () => {
     expect(readingFormat('video-script')).toBe('video-script');
     expect(readingFormat('prose')).toBe('prose');
     expect(readingFormat('game-script')).toBe('game-script');
-    for (const f of ['screenplay', 'teleplay', 'stage-play', 'treatment', null, undefined, 'unknown']) expect(readingFormat(f)).toBe('screenplay');
+    expect(readingFormat('treatment')).toBe('treatment');
+    for (const f of ['screenplay', 'teleplay', 'stage-play', null, undefined, 'unknown']) expect(readingFormat(f)).toBe('screenplay');
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { withField, withoutField, BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields } from './kinds';
+import { kindsText, parseKindsText, withField, withoutField, BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields } from './kinds';
 
 describe('packs', () => {
   it('a podcast has episodes and guests; every project has ideas', () => {
@@ -99,5 +99,32 @@ describe('declaring fields on the owner’s own kinds', () => {
   it('removes a declared field', () => {
     const r = withField(own, 'level', { name: 'Par time', type: 'number' });
     expect('kinds' in r && withoutField(r.kinds, 'level', 'par_time')[0].fields).toEqual([]);
+  });
+});
+
+describe('kinds from a format’s own row and typed as lines', () => {
+  it('a format with kinds in its row uses them instead of the built-in pack, and the free kinds stay', () => {
+    const level = { kind: 'level', label: 'Level', plural: 'Levels', fields: [] };
+    const k = kindsFor('Game', [], [], { game: [level] });
+    expect(k.map((x) => x.kind)).toEqual(['level', 'idea']);
+    expect(kindsFor('Podcast', [], [], { podcast: [level] }).map((x) => x.kind)).toEqual(['level', 'idea']);
+    expect(kindsFor('Podcast', [], [], {}).map((x) => x.kind)).toEqual(['episode', 'guest', 'idea']);
+  });
+
+  it('kinds read from lines and written back the same', () => {
+    const text = 'Level/Stages: Par time (number), Boss (check), Mood (Calm | Tense), Notes (longtext), Name\nGuest: Who';
+    const r = parseKindsText(text);
+    if (!('kinds' in r)) throw new Error(r.error);
+    expect(r.kinds[0]).toMatchObject({ kind: 'level', label: 'Level', plural: 'Stages' });
+    expect(r.kinds[0].fields.map((f) => [f.key, f.type])).toEqual([['par_time', 'number'], ['boss', 'check'], ['mood', 'select'], ['notes', 'longtext'], ['name', 'text']]);
+    expect(r.kinds[0].fields[2].options).toEqual(['Calm', 'Tense']);
+    expect(parseKindsText(kindsText(r.kinds))).toEqual(r);
+  });
+
+  it('says what is wrong with a line', () => {
+    expect(parseKindsText('Scene: x')).toHaveProperty('error');
+    expect(parseKindsText('Level: A, A')).toHaveProperty('error');
+    expect(parseKindsText('Level: Mood ()')).toHaveProperty('error');
+    expect(parseKindsText('')).toEqual({ kinds: [] });
   });
 });

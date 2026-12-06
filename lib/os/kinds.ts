@@ -58,14 +58,21 @@ export function packOf(format: string | null | undefined): 'podcast' | 'document
   return 'free';
 }
 
+/**
+ * What a format's own row says its kinds are (`project_formats.kinds`, edited in Admin › Formats), by lower-cased format name.
+ * A format with kinds in its row uses them; one without keeps the built-in pack of its name.
+ */
+export type FormatKinds = Readonly<Record<string, KindDef[]>>;
+
 /** The kinds a main format has, and those of its companion formats (a feature with a companion podcast also has episodes and guests). */
-export function packKinds(format: string | null | undefined, companions: ReadonlyArray<string> = []): KindDef[] {
+export function packKinds(format: string | null | undefined, companions: ReadonlyArray<string> = [], rows: FormatKinds = {}): KindDef[] {
   const out: KindDef[] = [];
   for (const f of [format, ...companions]) {
+    const own = rows[(f ?? '').trim().toLowerCase()];
     const p = packOf(f);
-    for (const k of p === 'podcast' ? PODCAST : p === 'documentary' ? DOCUMENTARY : []) if (!out.some((o) => o.kind === k.kind)) out.push(k);
+    for (const k of own?.length ? own : p === 'podcast' ? PODCAST : p === 'documentary' ? DOCUMENTARY : []) if (!out.some((o) => o.kind === k.kind)) out.push(k);
   }
-  return [...out, ...FREE];
+  return [...out.filter((k) => !FREE.some((f) => f.kind === k.kind)), ...FREE];
 }
 
 /** A name a person typed → a kind's slug, or null when it makes none or is a built-in one. */
@@ -103,9 +110,9 @@ export function toCustomKinds(raw: unknown): KindDef[] {
 }
 
 /** The kinds a project offers: its pack's, then its own (an owner's kind named like a pack's replaces it). */
-export function kindsFor(format: string | null | undefined, custom: unknown, companions: ReadonlyArray<string> = []): KindDef[] {
+export function kindsFor(format: string | null | undefined, custom: unknown, companions: ReadonlyArray<string> = [], rows: FormatKinds = {}): KindDef[] {
   const own = toCustomKinds(custom);
-  return [...packKinds(format, companions).filter((k) => !own.some((o) => o.kind === k.kind)), ...own];
+  return [...packKinds(format, companions, rows).filter((k) => !own.some((o) => o.kind === k.kind)), ...own];
 }
 
 /** A kind the project has no definition for (an item written before the owner took it away) still shows, with no declared fields. */
@@ -197,4 +204,53 @@ export function withField(own: KindDef[], kind: string, field: { name: string; t
 /** The owner's kinds without one of a kind's declared fields (values already saved on items stay, shown as free fields). */
 export function withoutField(own: KindDef[], kind: string, key: string): KindDef[] {
   return own.map((k) => (k.kind === kind ? { ...k, fields: k.fields.filter((f) => f.key !== key) } : k));
+}
+
+const TYPE_WORDS: Record<string, FieldType> = { text: 'text', longtext: 'longtext', number: 'number', date: 'date', check: 'check' };
+
+/**
+ * Kinds as plain lines, for the admin to type: `Episode/Episodes: Number (number), Status (Idea | Booked), Air date (date), Notes (longtext)`.
+ * A field's type is in brackets: text (the default), longtext, number, date, check, or a list of choices split by `|`.
+ */
+export function kindsText(kinds: ReadonlyArray<KindDef>): string {
+  return kinds.map((k) => {
+    const fields = k.fields.map((f) => f.type === 'select' ? `${f.label} (${(f.options ?? []).join(' | ')})` : f.type === 'text' ? f.label : `${f.label} (${f.type})`);
+    return `${k.label}${k.plural !== `${k.label}s` ? `/${k.plural}` : ''}: ${fields.join(', ')}`.trimEnd();
+  }).join('\n');
+}
+
+/** The lines `kindsText` writes, back into kinds; the first problem in words when a line cannot be read. */
+export function parseKindsText(input: string): { kinds: KindDef[] } | { error: string } {
+  const kinds: KindDef[] = [];
+  for (const raw of input.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const colon = line.indexOf(':');
+    const head = (colon < 0 ? line : line.slice(0, colon)).trim();
+    const [labelPart, pluralPart] = head.split('/').map((x) => x.trim());
+    const kind = slugOfKind(labelPart ?? '');
+    if (!kind) return { error: `“${head}” cannot be a kind name (use letters and numbers, and not a name the suite already uses)` };
+    if (kinds.some((k) => k.kind === kind)) return { error: `“${labelPart}” is listed twice` };
+    const label = labelPart.slice(0, 40);
+    const fields: FieldDef[] = [];
+    for (const part of colon < 0 ? [] : line.slice(colon + 1).split(',')) {
+      const f = part.trim();
+      if (!f) continue;
+      const m = f.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+      const fieldLabel = (m ? m[1] : f).trim();
+      const key = fieldKeyOf(fieldLabel);
+      if (!key) return { error: `“${f}” in ${label} cannot be a field name` };
+      if (fields.some((x) => x.key === key)) return { error: `${label} has “${fieldLabel}” twice` };
+      const inner = m ? m[2].trim().toLowerCase() : 'text';
+      if (TYPE_WORDS[inner]) fields.push({ key, label: fieldLabel.slice(0, 60), type: TYPE_WORDS[inner] });
+      else {
+        const options = (m ? m[2] : '').split('|').map((o) => o.trim()).filter(Boolean).slice(0, 20);
+        if (!options.length) return { error: `“${f}” in ${label}: say a type (number, date, check, longtext) or a list of choices split by |` };
+        fields.push({ key, label: fieldLabel.slice(0, 60), type: 'select', options });
+      }
+    }
+    kinds.push({ kind, label, plural: (pluralPart || `${label}s`).slice(0, 40), fields });
+  }
+  if (kinds.length > 12) return { error: 'A format can name at most 12 kinds' };
+  return { kinds };
 }
