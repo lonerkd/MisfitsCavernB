@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MAX_COMPANIONS, composeRules, setPack, toPacks } from './packs';
+import { MAX_COMPANIONS, composeRules, gatesFor, setPack, toPacks } from './packs';
 import { phasesFor, type FormatRules } from './phases';
 
 const film: FormatRules = { phase_labels: {}, skip_phases: [], skip_milestones: [], approval_gates: ['production'] };
@@ -49,5 +49,12 @@ describe('pack composition', () => {
     expect(setPack([], 'Podcast', true, 'Feature')).toEqual(['Podcast']);
     expect(setPack(['Podcast'], 'Podcast', false)).toEqual([]);
     expect(setPack([], 'Feature', true, 'Feature')).toEqual([]);
+  });
+});
+
+describe('approval gates across packs', () => {
+  it('unions the main format\'s gates with its companions\', in phase order', () => {
+    expect(gatesFor(['production'], [['pre-production'], undefined, ['production']])).toEqual(['pre-production', 'production']);
+    expect(gatesFor(undefined, [])).toEqual([]);
   });
 });

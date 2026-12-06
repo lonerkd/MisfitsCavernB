@@ -1,10 +1,10 @@
 // Packs compose. A project has one main format (its pack) and may carry companions: a feature with a companion podcast is
 // Feature + Podcast. The path it walks is the union of the packs' work: a phase is skipped only when every pack skips it, a
 // milestone is dropped only when every pack drops it, and the main pack names the phases (a companion names one only to bring
-// back a phase the main pack skips). Approval gates stay the main format's, because the database enforces those from it alone.
+// back a phase the main pack skips). Approval gates are the union of the packs' (`gatesFor`); they are not part of the composed rules.
 // Kept on the project (`settings.packs`, owner only). Pure.
 
-import type { FormatRules, Phase } from './phases';
+import { PHASES, type FormatRules, type Phase } from './phases';
 
 /** How many companions a project may carry. */
 export const MAX_COMPANIONS = 3;
@@ -49,4 +49,10 @@ export function composeRules(main: FormatRules | null, companions: FormatRules[]
 /** The companions after the owner ticks one on or off. */
 export function setPack(packs: string[], name: string, on: boolean, main?: string | null): string[] {
   return toPacks(on ? [...packs, name] : packs.filter((p) => p !== name), main);
+}
+
+/** The phases the client must approve before the project leaves them: the main format's gates and its companions', in phase order. */
+export function gatesFor(main: readonly Phase[] | undefined, companions: ReadonlyArray<readonly Phase[] | undefined>): Phase[] {
+  const all = new Set<Phase>([...(main ?? []), ...companions.flatMap((c) => c ?? [])]);
+  return PHASES.map((p) => p.id).filter((id) => all.has(id));
 }
