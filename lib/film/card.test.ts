@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { attachCandidates, cardOf, type CardInput, type CardScene } from './card';
 import type { Entity, Link } from './links';
+import { kindsFor } from '@/lib/os/kinds';
 
 const scene = (id: string, n: number, over: Partial<CardScene> = {}): CardScene => ({
   id, scene_number: n, heading: `INT. ROOM ${n} - DAY`, title: `Scene ${n}`, time_of_day: 'DAY',
@@ -108,5 +109,21 @@ describe('attachCandidates', () => {
 
   it('a link in either direction counts as linked', () => {
     expect(attachCandidates('s1', all, [link('m1', 's1')], '').map((x) => x.id)).toEqual(['t1', 'd1']);
+  });
+});
+
+describe('an open-kind item', () => {
+  it('shows its fields as facts, declared ones first, and what is attached to it', () => {
+    const item = { id: 'e1', project_id: 'p', kind: 'episode', label: 'Pilot', fields: { notes: 'cold open', number: 1, guestish: 'maybe' }, sort_order: 0, created_by: null, updated_at: '' };
+    const guest = { id: 'g1', project_id: 'p', kind: 'guest', label: 'Ada', fields: {}, sort_order: 0, created_by: null, updated_at: '' };
+    const card = cardOf('e1', {
+      entities: [{ id: 'e1', project_id: 'p', kind: 'episode', label: 'Pilot' }, { id: 'g1', project_id: 'p', kind: 'guest', label: 'Ada' }],
+      links: [{ id: 'l1', project_id: 'p', from_entity: 'e1', to_entity: 'g1', kind: 'about', created_by: null, created_at: '' }],
+      scenes: [], characters: [], places: [], days: [], castOf: () => [], sceneCharacters: [],
+      items: [item, guest], kinds: kindsFor('Podcast', undefined),
+    });
+    expect(card?.title).toBe('Pilot');
+    expect(card?.facts).toEqual([{ label: 'Number', value: '1' }, { label: 'Notes', value: 'cold open' }, { label: 'Guestish', value: 'maybe' }]);
+    expect(card?.attached).toEqual([{ title: 'Guests', items: [{ id: 'g1', label: 'Ada', kind: 'guest', linkId: 'l1' }] }]);
   });
 });

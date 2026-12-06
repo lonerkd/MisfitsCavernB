@@ -1,0 +1,3 @@
+# Declared fields for the owner's own kinds (2026-12-06)
+
+Slice 5 leftover. In the Things panel the owner can now add typed fields (text, long text, number, date, choice with options, check) to a kind they named, and remove one. `withField` and `withoutField` in `lib/os/kinds.ts` are pure and tested; the list saves into `settings.kinds` through `patchProjectSettings`, so there is no migration. A removed field leaves its saved values on the items (they show as free fields). Pack kinds stay fixed. Tests: `lib/os/kinds.test.ts` and `ThingsPanel.test.tsx` (declare "Par time" as a number on a "level" kind). Left in slices 5 and 6: item counts in `project_state` (needs a migration), treatments and outlines into the graph, kinds as data in the format table, a game pack.

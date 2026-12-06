@@ -7,20 +7,18 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import dynamic from 'next/dynamic';
 import { ArrowLeft, X } from 'lucide-react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useStudio } from '@/components/studio/StudioContext';
 import { useCharacters, useSceneCharacters, useProjectLocations, useShootDays } from '@/lib/studio';
-import { attach, detach, useEntities, useLinks, type EntityKind } from '@/lib/film/links';
+import { attach, detach, kindName, useEntities, useLinks } from '@/lib/film/links';
+import { useItems } from '@/lib/film/items';
+import { toPacks } from '@/lib/os/packs';
+import { kindDefOf, kindsFor } from '@/lib/os/kinds';
+const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
 import { useToast } from '@/components/ui/Toast';
-
-const KIND_NAME: Record<EntityKind, string> = {
-  scene: 'Scene', character: 'Character', location: 'Location', shoot_day: 'Shoot day',
-  task: 'Task', document: 'Document', media: 'Media', note: 'Note',
-};
-// Only these have a card of their own with connections; the rest show what they're attached to.
-const OPENS = new Set<EntityKind>(['scene', 'character', 'location', 'shoot_day', 'task', 'document', 'media', 'note']);
 
 export function EntityCardHost() {
   const { project, scenes, castOf, cardId, closeCard, recordsByScene } = useStudio();
@@ -32,6 +30,9 @@ export function EntityCardHost() {
   const sceneCharacters = useSceneCharacters(scope);
   const places = useProjectLocations(scope);
   const days = useShootDays(scope);
+  const items = useItems(scope);
+  const kinds = useMemo(() => kindsFor(project.type, project.settings?.kinds, toPacks(project.settings?.packs, project.type)), [project.type, project.settings?.kinds, project.settings?.packs]);
+  const [editing, setEditing] = useState(false);
   // Where you've been inside the card, so Back works after following a link.
   const [trail, setTrail] = useState<string[]>([]);
   const current = trail[trail.length - 1] ?? cardId;
@@ -42,7 +43,7 @@ export function EntityCardHost() {
 
   // A new card opened from outside starts a fresh trail.
   useOnChange(cardId, () => setTrail([]));
-  useOnChange(current, () => { setPicking(false); setQuery(''); });
+  useOnChange(current, () => { setPicking(false); setQuery(''); setEditing(false); });
   useEffect(() => {
     if (!open) return;
     panel.current?.focus();
@@ -63,9 +64,12 @@ export function EntityCardHost() {
       castOf: (s) => { const row = scenes.rows.find((r) => r.id === s.id); return row ? castOf(row) : []; },
       sceneCharacters: sceneCharacters.rows,
       recordsByScene,
+      items: items.rows,
+      kinds,
     });
-  }, [current, entities.rows, links.rows, scenes.rows, characters.rows, places.rows, days.rows, castOf, sceneCharacters.rows, recordsByScene]);
+  }, [current, items.rows, kinds, entities.rows, links.rows, scenes.rows, characters.rows, places.rows, days.rows, castOf, sceneCharacters.rows, recordsByScene]);
 
+  const currentItem = current ? items.rows.find((i) => i.id === current) : undefined;
   const candidates = useMemo(
     () => (current && picking ? attachCandidates(current, entities.rows, links.rows, query) : []),
     [current, picking, entities.rows, links.rows, query],
@@ -95,7 +99,7 @@ export function EntityCardHost() {
       ref={panel}
       tabIndex={-1}
       role="dialog"
-      aria-label={card ? `${KIND_NAME[card.kind]}: ${card.title}` : 'Card'}
+      aria-label={card ? `${kindName(card.kind)}: ${card.title}` : 'Card'}
       style={{
         position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(420px, 100vw)', zIndex: 120, overflowY: 'auto',
         background: 'var(--bg-2)', color: 'var(--fg)', borderLeft: '1px solid var(--border-2)', padding: '16px 16px 96px', outline: 'none',
@@ -105,7 +109,7 @@ export function EntityCardHost() {
         {trail.length > 0 && (
           <button type="button" aria-label="Back" onClick={() => setTrail((t) => t.slice(0, -1))} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><ArrowLeft size={16} aria-hidden /></button>
         )}
-        <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{card ? KIND_NAME[card.kind] : ''}</span>
+        <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{card ? kindName(card.kind) : ''}</span>
         <button type="button" aria-label="Close card" onClick={closeCard} style={{ marginLeft: 'auto', display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><X size={16} aria-hidden /></button>
       </div>
 
@@ -126,15 +130,16 @@ export function EntityCardHost() {
               ))}
             </dl>
           )}
+          {currentItem && (editing
+            ? <ItemEditor item={currentItem} def={kindDefOf(kinds, currentItem.kind)} onDone={() => setEditing(false)} onRemoved={() => { void entities.reload(); void links.reload(); closeCard(); }} />
+            : <button type="button" onClick={() => setEditing(true)} style={{ marginTop: 10, background: 'none', border: '1px solid var(--border-2)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>Edit details</button>)}
           {[...card.connected, ...card.attached].map((g) => (
             <section key={g.title} aria-label={g.title}>
               <h3 style={groupTitle}>{g.title}</h3>
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4 }}>
                 {g.items.map((item) => (
                   <li key={item.id} style={{ display: 'flex', gap: 6 }}>
-                    {OPENS.has(item.kind) ? (
-                      <button type="button" onClick={() => setTrail((t) => [...t, item.id])} style={{ flex: 1, textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>{item.label}</button>
-                    ) : <span style={{ flex: 1 }}>{item.label}</span>}
+                    <button type="button" onClick={() => setTrail((t) => [...t, item.id])} style={{ flex: 1, textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>{item.label}</button>
                     {item.linkId && (
                       <button type="button" aria-label={`Remove ${item.label}`} onClick={() => void doDetach(item.linkId!)} style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '0 10px', color: 'var(--fg-muted)', cursor: 'pointer' }}><X size={14} aria-hidden /></button>
                     )}
@@ -162,7 +167,7 @@ export function EntityCardHost() {
                     {candidates.map((c) => (
                       <li key={c.id}>
                         <button type="button" onClick={() => void doAttach(c.id)} style={{ width: '100%', textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>
-                          <span style={{ color: 'var(--fg-muted)', marginRight: 8 }}>{KIND_NAME[c.kind]}</span>{c.label}
+                          <span style={{ color: 'var(--fg-muted)', marginRight: 8 }}>{kindName(c.kind)}</span>{c.label}
                         </button>
                       </li>
                     ))}

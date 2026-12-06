@@ -2,7 +2,9 @@
 // shoot day — its facts, what the film graph connects it to, and what has been
 // attached to it. Pure: the component only draws this.
 
-import type { Entity, EntityKind, Link } from './links';
+import { kindName, type Entity, type EntityKind, type Link } from './links';
+import { toFields, type KindDef } from '@/lib/os/kinds';
+import type { ProjectItem } from './items';
 
 export interface CardScene {
   id: string;
@@ -31,6 +33,9 @@ export interface CardInput {
   sceneCharacters: Array<{ scene_id: string; character_id: string }>;
   /** scene id → the role-tool records linked to it, by tool (camera reports, costumes, …); absent when none. */
   recordsByScene?: ReadonlyMap<string, ReadonlyArray<{ label: string; count: number }>>;
+  /** Open-kind items (episodes, guests, levels…) and the kinds the project defines, for their facts. */
+  items?: ProjectItem[];
+  kinds?: KindDef[];
 }
 
 export interface CardItem { id: string; label: string; kind: EntityKind; /** The link that attached it (attached groups only) — what Remove deletes. */ linkId?: string }
@@ -46,11 +51,13 @@ export interface Card {
   attached: CardGroup[];
 }
 
-const GROUP_TITLE: Record<EntityKind, string> = {
+const GROUP_TITLE: Record<string, string> = {
   scene: 'Scenes', character: 'Characters', location: 'Locations', shoot_day: 'Days',
   task: 'Tasks', document: 'Documents', media: 'Media', note: 'Notes',
 };
 const KIND_ORDER: EntityKind[] = ['task', 'document', 'media', 'note', 'scene', 'character', 'location', 'shoot_day'];
+/** Open kinds come after the built-in ones, in the order they were first met. */
+const rankOf = (k: EntityKind) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? KIND_ORDER.length : i; };
 
 const key = (s: string | null | undefined) => (s ?? '').trim().toUpperCase();
 const sceneLabel = (s: CardScene) => `${s.scene_number}. ${s.heading?.trim() || s.title}`;
@@ -83,8 +90,8 @@ function attachedTo(id: string, input: CardInput): CardGroup[] {
     list.push({ id: e.id, label: e.label, kind: e.kind, linkId: l.id });
     groups.set(e.kind, list);
   }
-  return KIND_ORDER.filter((k) => groups.has(k)).map((k) => ({
-    title: GROUP_TITLE[k],
+  return [...groups.keys()].sort((a, b) => rankOf(a) - rankOf(b) || a.localeCompare(b)).map((k) => ({
+    title: GROUP_TITLE[k] ?? `${kindName(k)}s`,
     items: groups.get(k)!.sort((a, b) => a.label.localeCompare(b.label)),
   }));
 }
@@ -152,6 +159,23 @@ export function cardOf(id: string, input: CardInput): Card | null {
     return { ...base, facts, connected: scenes.length ? [{ title: 'Scenes', items: sceneItems(scenes) }] : [] };
   }
 
+  // An open kind: its fields are the facts; what it is attached to is the rest.
+  const item = input.items?.find((i) => i.id === id);
+  if (item) {
+    const def = input.kinds?.find((k) => k.kind === item.kind);
+    const declared = def?.fields ?? [];
+    const facts: Card['facts'] = [];
+    for (const f of declared) {
+      const v = item.fields[f.key];
+      if (v !== undefined) facts.push({ label: f.label, value: typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v) });
+    }
+    for (const [key, v] of Object.entries(toFields(item.fields))) {
+      if (declared.some((f) => f.key === key)) continue;
+      facts.push({ label: key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), value: typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v) });
+    }
+    return { ...base, facts, connected: [] };
+  }
+
   // task, document, media: their own tools draw them; the card shows what they are attached to.
   return { ...base, facts: [], connected: [] };
 }
@@ -173,7 +197,7 @@ export function attachCandidates(id: string, entities: Entity[], links: Link[], 
     else if (l.to_entity === id) linked.add(l.from_entity);
   }
   const q = query.trim().toLowerCase();
-  const rank = (k: EntityKind) => KIND_ORDER.indexOf(k);
+  const rank = rankOf;
   return entities
     .filter((e) => e.id !== id && !linked.has(e.id))
     .filter((e) => !(GRAPH_KINDS.includes(self.kind) && GRAPH_KINDS.includes(e.kind)))
