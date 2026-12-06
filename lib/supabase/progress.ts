@@ -3,6 +3,7 @@ import type { Json } from './database.types';
 import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
 import { toSignals, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
+import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
 
 /** Fired after anything that changes a project's progress, so every panel re-reads it (defined with the shared fact reads). */
@@ -22,9 +23,19 @@ export async function fetchProjectSignals(projectId: string): Promise<ProjectSig
 /** The signals through the one state read (lib/os/facts): one request per project at a time, briefly reused, shared with the Brief and the brain. */
 export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<ProjectSignals | null> {
   return sharedFactRead(`${projectId}|signals`, async () => {
-    const state = await readState(projectId, opts);
+    const [state, stages] = await Promise.all([readState(projectId, opts), readStages(projectId, opts)]);
     const signals = state ? toSignals(state.signals) : null;
-    return signals && state ? { ...signals, answers: state.answers } : signals;
+    // The project's own stages (skipped or renamed phases) lie over its format's.
+    return signals && state ? { ...signals, answers: state.answers, format: withStageOverrides(signals.format, stages) } : signals;
+  }, !!opts.fresh);
+}
+
+/** The project's own say over its stages (`settings.stages`); with none, or when it cannot be read, the format's stages stand. */
+function readStages(projectId: string, opts: ReadOptions): Promise<StageOverrides> {
+  return sharedFactRead(`${projectId}|stages`, async () => {
+    const { data, error } = await supabase.from('projects').select('settings').eq('id', projectId).maybeSingle();
+    if (error) return NO_STAGE_OVERRIDES;
+    return toStageOverrides((data?.settings as { stages?: unknown } | null)?.stages);
   }, !!opts.fresh);
 }
 
