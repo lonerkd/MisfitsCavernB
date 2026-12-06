@@ -1,0 +1,7 @@
+# Session - 2026-12-06: card offloads carry a date, so a day's backup is provable
+
+A card offload had no date, so the shoot day's "Back up the cards" step read the whole project's list: a card logged on day 1 marked day 9's backup done. Now each offload entry carries `date` (the day it was offloaded, defaulting to today on this device; a date field in the offload log, a Date column in print), the camera-report suggestions are dated the day they are added, and `offloadsOn()` (`lib/studio/day-path.ts`) counts only the cards dated the shoot day. Older entries have no date: they cannot prove any day, so the step says how many there are and asks for them to be dated. **No migration:** offloads are JSON in `production_records.data`.
+
+Also fixed `e2e/onset-day-path.spec.ts` (PR #1013, never run until now): it set `issued_at` directly, which the database refuses (`call_sheets_issue_shape`, and a guard that sheets are issued by `issue_call_sheet()`); it now issues through the RPC as the owner, like `stripboard-move-day.spec.ts`.
+
+**Verified:** typecheck, lint on the changed files, `lib/studio` and `components/studio/production` unit tests (new `offloadsOn` / `todayLocal` cases); on a local stack and a production build: `e2e/project-manager.spec.ts` (2 of 2) and `e2e/onset-day-path.spec.ts` pass. Not looked at on a phone. **Left:** the Guide's `backup` step still reads the whole list (BACKLOG, film launch gaps); storyboard arrows and frame tags (needs a migration on `shots`).

@@ -28,7 +28,7 @@ test.describe('On set shows the shoot day’s path (local Supabase)', () => {
     await admin.from('projects').delete().eq('id', projectId);
   });
 
-  test('the next step follows the call sheet and the crew call', async () => {
+  test('the next step follows the call sheet and the crew call', async ({ stack }) => {
     test.setTimeout(150_000);
     const sheet = (await admin.from('call_sheets').insert({ project_id: projectId, shoot_day: 1, shoot_date: local(new Date()) }).select('id').single()).data!.id;
     const browser = await chromium.launch({ executablePath: process.env.MC_LOCAL_CHROMIUM });
@@ -46,7 +46,10 @@ test.describe('On set shows the shoot day’s path (local Supabase)', () => {
       await expect(path).toContainText('Next: Send the call sheet', { timeout: 30_000 });
 
       // Sent: the next step is the crew call, and tapping Crew call moves it on again.
-      await admin.from('call_sheets').update({ issued_at: new Date().toISOString() }).eq('id', sheet);
+      // Issued the way the app does it: the owner calls issue_call_sheet() (a direct write is refused by the database).
+      const asOwner = stack.anonClient();
+      expect((await asOwner.auth.signInWithPassword({ email, password: PASSWORD })).error).toBeNull();
+      expect((await asOwner.rpc('issue_call_sheet', { p_sheet: sheet })).error).toBeNull();
       await expect(path).toContainText('Next: Crew call', { timeout: 60_000 });
       await page.getByRole('button', { name: /Crew call/ }).first().click();
       await expect(path).toContainText('Next: First roll', { timeout: 30_000 });
