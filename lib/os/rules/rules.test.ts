@@ -130,6 +130,9 @@ describe('the guide steps as data', () => {
     revisions: { auto: (s) => s.revisions > 0 },
     paperwork: { auto: paperworkDone, tickable: (s) => s.documents === 0 },
     'record-episodes': { auto: (s) => s.media > 0 },
+    backup: { auto: (s) => s.offloads > 0 && s.offloads_pending === 0 },
+    'crew-call': { auto: (s) => s.my_sheets_seen > 0 },
+    'crew-hours': { auto: (s) => s.my_hours > 0 },
   };
 
   it('the checks that were code give the same answers as conditions, on 3,000 projects (and every scene count up to 40 for the table read)', async () => {

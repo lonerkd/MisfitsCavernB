@@ -6,6 +6,7 @@ import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
 import { toSignals, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
+import { listRecords } from './productionRecords';
 import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
 
 /** Fired after anything that changes a project's progress, so every panel re-reads it (defined with the shared fact reads). */
@@ -30,7 +31,7 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
     const companions = await companionRules(own.packs, signals.project_type);
-    return { ...signals, items: state.graph?.items ?? 0, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
+    return { ...signals, items: state.graph?.items ?? 0, ...own.work, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
   }, !!opts.fresh);
 }
 
@@ -44,13 +45,34 @@ async function companionRules(packs: string[], main: string | null | undefined) 
 }
 
 /** The project's own say over its path (`settings.stages` and `settings.packs`); with none, or when it cannot be read, the format's path stands. */
-function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[] }> {
+function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[]; work: WorkFacts }> {
   return sharedFactRead(`${projectId}|stages`, async () => {
-    const { data, error } = await supabase.from('projects').select('settings').eq('id', projectId).maybeSingle();
-    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [] };
-    const s = data?.settings as { stages?: unknown; packs?: unknown } | null;
-    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs) };
+    const [{ data, error }, work] = await Promise.all([supabase.from('projects').select('settings').eq('id', projectId).maybeSingle(), readWorkFacts(projectId)]);
+    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [], work };
+    const s = data?.settings as { stages?: unknown; packs?: unknown; mediaOffloads?: unknown } | null;
+    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs), work };
   }, !!opts.fresh);
+}
+
+type WorkFacts = Pick<ProjectSignals, 'offloads' | 'offloads_pending' | 'my_sheets_seen' | 'my_hours'>;
+
+/**
+ * What the shoot-day steps of the Guide read: the card offloads logged, and the signed-in person's own acknowledged call sheets and
+ * hours. Each read that fails (offline, refused) counts as nothing, so the step stays open rather than ticking on a guess.
+ */
+async function readWorkFacts(projectId: string): Promise<WorkFacts> {
+  const out: WorkFacts = { offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0 };
+  const uid = await Promise.resolve(supabase.auth?.getUser?.()).then((r) => r?.data?.user?.id).catch(() => undefined);
+  const [rec, acks, hours] = await Promise.all([
+    listRecords(projectId, 'mediaOffloads').catch(() => []),
+    uid ? supabase.from('call_sheet_acks').select('call_sheet_id').eq('project_id', projectId).eq('user_id', uid) : Promise.resolve({ data: [], error: null }),
+    uid ? supabase.from('timesheets').select('id', { count: 'exact', head: true }).eq('project_id', projectId).eq('user_id', uid) : Promise.resolve({ count: 0, error: null }),
+  ]);
+  out.offloads = rec.length;
+  out.offloads_pending = rec.filter((e) => (e as Record<string, unknown>).status === 'pending').length;
+  if (!acks.error) out.my_sheets_seen = (acks.data ?? []).length;
+  if (!hours.error) out.my_hours = hours.count ?? 0;
+  return out;
 }
 
 /** `projects_progress` reads at most this many ids per call. */
