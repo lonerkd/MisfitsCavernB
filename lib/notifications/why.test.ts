@@ -14,7 +14,7 @@ describe('whyThis', () => {
     expect(s).toContain('hold its push');
   });
   it('knows the context kinds, which quiet hours may hold', () => {
-    for (const type of ['call_sheet_stale', 'cut_notes', 'budget_changed']) {
+    for (const type of ['call_sheet_stale', 'cut_notes', 'budget_changed', 'milestone_near']) {
       expect(whyThis(type)).not.toContain('This is a "');
       expect(whyThis(type)).toContain('hold its push');
     }

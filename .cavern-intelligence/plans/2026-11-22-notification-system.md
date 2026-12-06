@@ -32,6 +32,7 @@ The Cavern knows what no generic app does: the shoot day, who is called, which p
 > are not built.
 
 2. **Deliver what was held**: when quiet hours end, send one batched push ("3 things while you were away", each specific) instead of dropping them to the bell only. Needs a scheduled flush (pg_cron plus the existing dispatch route).
+> **2026-12-06:** the milestone check (three milestones with one named last item) and the daily cap and gap are built (migration `20261206000600`); choosing the send time from the reading hour is not.
 > **2026-11-29:** the call sheet, cut notes and budget checks are built (migration `20261129000200`). "About to be locked" is read as the
 > picture-lock step being due within three days. The milestone check is not built.
 3. **Context notifications from the film graph**, evaluated daily per project, each only when something is genuinely at stake and never repeated for the same fact: a shoot in N days with an unconfirmed location or an open permit (the world checks already compute this), a call sheet changed since it was issued, notes still open on a cut the owner is about to lock, a budget that moved since it was approved, a milestone one step from done. Copy is specific; the link opens the exact place.
