@@ -29,7 +29,7 @@ describe('keeping a project offline', () => {
     const r = await keepProject('p1', deps({ keepPages: pages }));
     expect(r).toEqual({ savedAt: NOW.toISOString(), scripts: 2, pages: 6, pagesFailed: 0, filesFailed: 0, day: true });
     expect(pages.mock.calls[0][0]).toContain('/editor?script=s2');
-    expect(loadSnapshot('p1')?.sheets).toEqual([{ id: 'cs1', shoot_day: 1 }]);
+    expect(loadSnapshot('u1:p1')?.sheets).toEqual([{ id: 'cs1', shoot_day: 1 }]);
     expect(readKept('p1', 'u1')).toEqual(r);
     expect(readKept('p1', 'u2')).toBeNull(); // another account on this device has kept nothing
     expect(heard).toHaveBeenCalled();
@@ -43,13 +43,13 @@ describe('keeping a project offline', () => {
       keepPages: async () => { throw new Error('no worker'); },
     }));
     expect(r).toMatchObject({ scripts: 2, pages: 0, pagesFailed: 6, day: false });
-    expect(loadSnapshot('p1')).toBeNull();
+    expect(loadSnapshot('u1:p1')).toBeNull();
   });
 
   it('does not overwrite On set’s copy for a project with no call sheets', async () => {
     const r = await keepProject('p1', deps({ readDay: async () => ({ sheets: [], calls: [], log: [], scenes: [], shots: [] }) }));
     expect(r.day).toBe(false);
-    expect(loadSnapshot('p1')).toBeNull();
+    expect(loadSnapshot('u1:p1')).toBeNull();
   });
 
   it('fails when the scripts cannot be read, and records nothing', async () => {

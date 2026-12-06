@@ -35,6 +35,7 @@ export interface OnSetSync {
   run: (op: OnSetOp, live: () => Promise<void>) => Promise<'sent' | 'queued'>;
 }
 
+/** `projectId` is the `onSetScope(userId, projectId)` key: the queue is this account's own for the project. */
 export function useOnSetSync(projectId: string, opts: { reload: () => Promise<unknown>; onRefused: (messages: string[]) => void }): OnSetSync {
   const [online, setOnline] = useState(isOnline);
   // Changes waiting to be sent: what this device saved for the project until

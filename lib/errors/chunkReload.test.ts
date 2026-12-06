@@ -51,6 +51,14 @@ function fakeStorage(initial: Record<string, string> = {}) {
 const CHUNK_ERR = new Error('Loading chunk 9281 failed.');
 
 describe('maybeReloadForChunkError', () => {
+  it('does not reload offline, where it would lose typing and could not fetch the new build', () => {
+    const storage = fakeStorage();
+    const reload = vi.fn();
+    expect(maybeReloadForChunkError(CHUNK_ERR, { storage, reload, now: 100_000, online: false })).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(readChunkReloadState(storage)).toBeNull();
+  });
+
   it('reloads on the first chunk failure and records the spend', () => {
     const storage = fakeStorage();
     const reload = vi.fn();
