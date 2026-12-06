@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  createQueuedFetch, enqueueWrite, flushWrites, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable,
+  NOTHING_CHANGED, createQueuedFetch, dismissRefused, enqueueWrite, flushWrites, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, sendHeaders,
   type QueuedWrite, type SendOutcome,
 } from './write-queue';
 
@@ -126,5 +126,29 @@ describe('judging an answer', () => {
     expect(await judge(res(401))).toEqual({ kind: 'auth' });
     expect(await judge(res(403, { message: 'new row violates row-level security policy' }))).toEqual({ kind: 'refused', message: 'new row violates row-level security policy' });
     expect(await judge(res(500))).toEqual({ kind: 'refused', message: 'The server said no (500)' });
+  });
+});
+
+describe('a write that changed nothing', () => {
+  it('asks an update or delete for its rows, keeping any Prefer it had', () => {
+    expect(sendHeaders({ method: 'PATCH', headers: {} }).prefer).toBe('return=representation');
+    expect(sendHeaders({ method: 'DELETE', headers: { prefer: 'count=exact' } }).prefer).toBe('count=exact,return=representation');
+    expect(sendHeaders({ method: 'PATCH', headers: { prefer: 'return=minimal' } }).prefer).toBe('return=minimal');
+    expect(sendHeaders({ method: 'POST', headers: {} }).prefer).toBeUndefined();
+  });
+  it('refuses an update or delete that touched no row, and accepts one that did', async () => {
+    const ok = (rows: unknown) => new Response(JSON.stringify(rows), { status: 200 });
+    expect(await judge(ok([]), 'PATCH')).toEqual({ kind: 'refused', message: NOTHING_CHANGED });
+    expect(await judge(ok([]), 'DELETE')).toEqual({ kind: 'refused', message: NOTHING_CHANGED });
+    expect(await judge(ok([{ id: 1 }]), 'PATCH')).toEqual({ kind: 'sent' });
+    expect(await judge(ok([]), 'POST')).toEqual({ kind: 'sent' });
+    expect(await judge(new Response(null, { status: 204 }), 'PATCH')).toEqual({ kind: 'sent' });
+  });
+  it('lets a person dismiss one refused change', async () => {
+    enqueueWrite(mk({ id: 'a', method: 'PATCH' }));
+    await flushWrites('u1', async () => ({ kind: 'refused', message: 'no' }));
+    expect(loadRefused('u1')).toHaveLength(1);
+    dismissRefused('u1', 't', 'notes');
+    expect(loadRefused('u1')).toEqual([]);
   });
 });

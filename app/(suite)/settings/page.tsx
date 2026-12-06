@@ -18,6 +18,7 @@ import { GuideSetup } from '@/components/guides/GuideSetup';
 import { DEPTHS, EXPERIENCES, TEAMS, depthOf } from '@/lib/guides/profile';
 import DeleteAccount from '@/components/settings/DeleteAccount';
 import { CalendarFeed } from '@/components/settings/CalendarFeed';
+import { OfflineChanges, useOfflineChanges } from '@/components/settings/OfflineChanges';
 import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting';
 import { ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
 import { ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, ISLAND_SCALE_STEP, readIslandScale, writeIslandScale } from '@/lib/island/scale';
@@ -141,6 +142,7 @@ export default function SettingsPage() {
   }, [router]);
 
   const flash = (text: string, ok = true) => { setMsg({ text, ok }); setTimeout(() => setMsg(null), 3500); };
+  const offline = useOfflineChanges(user?.id);
   const push = usePushSetting(user?.id ?? null, (m) => flash(m, false));
 
   // Account prefs live in the DB: show the change, put it back if the save fails.
@@ -427,6 +429,12 @@ export default function SettingsPage() {
             } />
           )}
         </Section>
+
+        {(offline.waiting > 0 || offline.refused.length > 0) && (
+          <Section icon={<MonitorSmartphone size={15} />} title="Offline changes">
+            <OfflineChanges userId={user.id} />
+          </Section>
+        )}
 
         <Section icon={<CalendarDays size={15} />} title="Calendar">
           <CalendarFeed />
