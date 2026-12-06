@@ -49,7 +49,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Daily production report | Built | — |
 | Hours and timesheets | Built | — |
 | Works offline on set | **Partial** | On set works offline; other Studio views go empty (4.13) |
-| The day's path: what to do now on a shoot day | **Missing** | One Path slice 4 (call sheet, wrap, hours, backup) |
+| The day's path: what to do now on a shoot day | Built (2026-12-06) | On set shows the next step of the day from the data: sheet sent, your call read, crew call, first roll, scenes wrapped, wrap, cards backed up, your hours (`lib/studio/day-path.ts`). Card offloads carry no date, so the backup step reads the whole project's offload list |
 
 ## 4. Post-production
 | Line | Status | Where / what is left |
@@ -64,8 +64,8 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Line | Status | Where / what is left |
 |---|---|---|
 | Deliverables: master, stems, subtitles, captions, cue sheet, trailer, key art, press kit, screener | Built (2026-12-06) | Finishing-path steps; the attached library file is checked against a spec (size, orientation, length, kind, .srt) and says what is off |
-| Distribution and sales | Built (2026-12-06) | Distributor or sales-agent list on the project page: status, answer-by date; a delivery schedule is still open |
-| Festival plan and submissions | **Partial** | The project page tracks each festival: deadline with a days-left countdown, fee, status (2026-12-06). Still open: submission link and notes, fee total in the budget |
+| Distribution and sales | Built (2026-12-06) | Distributor or sales-agent list on the project page: status, answer-by date; a signed deal carries its delivery schedule (item, due date, delivered tick, "2 of 5 delivered · next in 4 days") |
+| Festival plan and submissions | **Partial** | The project page tracks each festival: deadline with a days-left countdown, fee, status (2026-12-06). Each also keeps a submission link, and the fee total can become a "Festival fees" budget line (2026-12-06). Still open: notes per submission |
 | Share, screeners, case study, portfolio, credits | Built | — |
 
 ## 6. Around the work

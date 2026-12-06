@@ -13,6 +13,7 @@ import { useOnSetSync, type OnSetSync } from '@/lib/studio/useOnSetSync';
 import { CLOCK, dayClock, dayProgress, dayStatus, eighthsOf, formatMinutes, plannedWrapAt, pickDay, type ClockKind } from '@/lib/studio/onset';
 import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
+import { DayPath } from './DayPath';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 import o from './onset.module.css';
@@ -182,6 +183,8 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
             {cover.state === 'behind' && `Coverage: behind. At ${cover.perHour} shots an hour the day gets about ${cover.canGet} more before wrap and ${cover.remaining} are left: ${cover.short} short. ${cover.protect.length ? `Protect ${cover.protect.length === 1 ? 'scene' : 'scenes'} ${cover.protect.join(', ')}. ` : ''}At risk: ${cover.atRisk.length ? `${cover.atRisk.length === 1 ? 'scene' : 'scenes'} ${cover.atRisk.join(', ')}` : 'part of scene ' + (dayScenes.find((x) => x.status !== 'wrapped')?.scene_number ?? '')}.`}
           </p>
         )}
+
+        <DayPath sheet={sheet} clock={clock} scenes={{ done: progress.scenesDone, total: progress.scenes }} hasCall={!!myCall} onNavigate={onNavigate} />
 
         <div className={o.progress} aria-label="The day’s progress">
           <Meter label="Scenes" done={progress.scenesDone} total={progress.scenes} />

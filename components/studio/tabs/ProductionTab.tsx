@@ -16,6 +16,7 @@ import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { recordKindOfView } from '@/lib/studio/records-print';
 import { useStudio } from '../StudioContext';
 import { SectionHeader, cx } from '../ui';
+import { StaleCopyBanner } from '../StaleCopyBanner';
 import { ToolHeader, ToolActionsContext } from '../ToolHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { usePresence } from '@/lib/os/PresenceContext';
@@ -175,6 +176,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
   return (
     <section aria-labelledby="production-title">
       <SectionHeader id="production-title" title="Production" />
+      <StaleCopyBanner />
       <ToolHereContext.Provider value={`production:${view}`}>
       <ToolFindProvider key={view}>
       {!lock && PRODUCTION_VIEW_TOOL[view] && <ToolIntro tool={toolState(progress, PRODUCTION_VIEW_TOOL[view]!)} accent={project.accent_color} />}
