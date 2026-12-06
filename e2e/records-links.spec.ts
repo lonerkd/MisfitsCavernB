@@ -15,6 +15,8 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
   let admin: SupabaseClient;
   const owner = { id: '', email: `rl-owner.${TAG}@journey.test`, name: `rlowner${TAG}` };
   const crew = { id: '', email: `rl-crew.${TAG}@journey.test`, name: `rlcrew${TAG}` };
+  // Crew save only in their own department's tools: Costumes are the wardrobe department's, the Camera report the camera crew's.
+  const wardrobe = { id: '', email: `rl-ward.${TAG}@journey.test`, name: `rlward${TAG}` };
   let projectId: string;
   let sceneId: string;
 
@@ -38,7 +40,7 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
 
   test.beforeAll(async ({ stack }) => {
     admin = stack.admin;
-    for (const who of [owner, crew]) {
+    for (const who of [owner, crew, wardrobe]) {
       const data = await stack.createUser({ email: who.email, password: PASSWORD, username: who.name });
       who.id = data.id;
     }
@@ -46,6 +48,8 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
     projectId = (await admin.from('projects').insert({ title: `Links ${TAG}`, creator_id: owner.id, status: 'production' }).select('id').single()).data!.id;
     const crewRow = await admin.from('project_crew').insert({ project_id: projectId, user_id: crew.id, craft: 'Camera operator', role: 'contributor', status: 'confirmed' });
     if (crewRow.error) throw crewRow.error;
+    const wardRow = await admin.from('project_crew').insert({ project_id: projectId, user_id: wardrobe.id, craft: 'Costume designer', role: 'contributor', status: 'confirmed' });
+    if (wardRow.error) throw wardRow.error;
     const script = await admin.from('scripts').insert({ title: 'Pier', content: 'INT. KITCHEN - DAY\n\nMAYA\nHi.\n', project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single();
     if (script.error) throw script.error;
     const scene = await admin.from('scenes').insert({ project_id: projectId, script_id: script.data.id, scene_number: 1, heading: 'INT. KITCHEN - DAY', title: 'KITCHEN', ordinal: 0 }).select('id').single();
@@ -96,7 +100,7 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
   test('a scene not written yet stays a label with no link, and Costumes link a real character', async ({ browser }) => {
     // Costumes belong to prep: opened in a project in pre-production (a project in production re-renders this form under the spec).
     await admin.from('projects').update({ status: 'pre-production' }).eq('id', projectId);
-    const page = await signIn(browser, crew);
+    const page = await signIn(browser, wardrobe);
     await openTool(page, 'Costumes');
     await page.getByLabel('Scene: add a scene').selectOption('__other__');
     await page.getByLabel('Scene (typed)').fill('40 (reshoot)');
@@ -111,7 +115,7 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
   test('a look for a scene its character is not in is flagged (a note, never a change)', async ({ browser }) => {
     // Costumes belong to prep: opened in a project in pre-production (a project in production re-renders this form under the spec).
     await admin.from('projects').update({ status: 'pre-production' }).eq('id', projectId);
-    const page = await signIn(browser, crew);
+    const page = await signIn(browser, wardrobe);
     await openTool(page, 'Costumes');
     await page.getByLabel('Scene: add a scene').selectOption(sceneId);
     await page.getByRole('combobox', { name: 'Character' }).selectOption({ label: 'ELI' });
