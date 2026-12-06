@@ -105,7 +105,7 @@ export function findCall<T extends Pick<CallSheetCall, 'crew_user_id' | 'charact
     ? calls.find((c) => c.crew_user_id === target.crew_user_id)
     : calls.find((c) => c.character_id != null && c.character_id === target.character_id);
 }
-export type ShotPatch = Partial<Pick<Shot, 'shot_size' | 'angle' | 'movement' | 'lens' | 'description' | 'status' | 'frame_media_id' | 'order_index'>>;
+export type ShotPatch = Partial<Pick<Shot, 'shot_size' | 'angle' | 'movement' | 'lens' | 'description' | 'status' | 'frame_media_id' | 'order_index' | 'frame_arrows' | 'frame_tags'>>;
 
 /** A "Shot" margin note in the script that created a shot (script_annotations routed to shots). */
 export type LineCutNote = PostNote & { cut_title: string };

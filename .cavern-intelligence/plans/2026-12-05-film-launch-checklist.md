@@ -34,7 +34,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Casting: candidates, auditions, audition day, sides, compare, decisions | Built | Candidates' own photos when applying (4.15) |
 | Crew hiring: jobs board, invites, roles, rights | Built | Crew saving in department tools (**owner call**, 3.38) |
 | Locations: scouting, permits, daylight, distances | Built | Map view needs Google keys (**owner**) |
-| Shot list, storyboards, shot designer | **Partial** | Storyboard arrows and frame tags (parity gap 6) |
+| Shot list, storyboards, shot designer | Built (2026-12-06) | Arrows drawn on a frame and tags per shot (`shots.frame_arrows`, `shots.frame_tags`; parity gap 6) |
 | Department prep: props, costume, makeup, VFX, gear, transport, catering, safety, risk | Built | **Only the owner saves in these views** (owner call) |
 | Paperwork: contracts, releases, permits, signatures | Built | — |
 | Rehearsals | Built | — |

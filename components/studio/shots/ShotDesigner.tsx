@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Camera, FileText, GripVertical, ImagePlus, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, FileText, GripVertical, ImagePlus, MoveUpRight, Plus, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { studio, mediaSrc, useSignedUrls, type Media, type SceneRow, type Shot, type ShotNote, type ShotPatch } from '@/lib/studio';
@@ -12,6 +12,8 @@ import { useStudio } from '../StudioContext';
 import { MediaPicker } from '../media/MediaPicker';
 import { cx } from '../ui';
 import { FramingDiagram } from './FramingDiagram';
+import { FrameMarks } from './FrameMarks';
+import { addTag, parseArrows, MAX_ARROWS, MAX_TAGS, MAX_TAG_LENGTH } from '@/lib/studio/storyboard-marks';
 import s from '../studio.module.css';
 import d from './shots.module.css';
 
@@ -32,6 +34,7 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
   const list = useMemo(() => shots.rows.filter((x) => x.scene_id === scene.id).sort(byOrder), [shots.rows, scene.id]);
   const [adding, setAdding] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [drawingId, setDrawingId] = useState<string | null>(null);
   const [framing, setFraming] = useState<Shot | null>(null);
 
   const frames = list.map((x) => (x.frame_media_id ? mediaById.get(x.frame_media_id) : undefined));
@@ -80,7 +83,7 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
             <li
               key={shot.id}
               className={cx(d.cardWrap, dragId === shot.id && d.dragging)}
-              draggable
+              draggable={drawingId !== shot.id}
               onDragStart={(e) => { setDragId(shot.id); e.dataTransfer.effectAllowed = 'move'; }}
               onDragEnd={() => setDragId(null)}
               onDragOver={(e) => { if (dragId && dragId !== shot.id) e.preventDefault(); }}
@@ -104,6 +107,8 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
                 last={i === list.length - 1}
                 onMove={(by) => move(shot.id, by)}
                 onPickFrame={() => setFraming(shot)}
+                drawing={drawingId === shot.id}
+                onDrawing={(on) => setDrawingId(on ? shot.id : null)}
               />
             </li>
           ))}
@@ -129,7 +134,7 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
   );
 }
 
-function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last, onMove, onPickFrame }: {
+function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last, onMove, onPickFrame, drawing, onDrawing }: {
   shot: Shot;
   sceneNumber: number;
   frame: Media | undefined;
@@ -140,12 +145,17 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
   last: boolean;
   onMove: (by: number) => void;
   onPickFrame: () => void;
+  drawing: boolean;
+  onDrawing: (on: boolean) => void;
 }) {
   const { shots, openInScript } = useStudio();
   const { toast } = useToast();
   const confirm = useConfirm();
   const [desc, setDesc] = useState(shot.description ?? '');
   const [camera, setCamera] = useState(false);
+  const [tag, setTag] = useState('');
+  const arrows = parseArrows(shot.frame_arrows);
+  const tags = shot.frame_tags ?? [];
   const editing = useRef(false);
   useEffect(() => { if (!editing.current) setDesc(shot.description ?? ''); }, [shot.description]);
 
@@ -180,6 +190,13 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
           // eslint-disable-next-line @next/next/no-img-element -- signed storage URLs of unknown dimensions
           ? <img src={frameSrc} alt={`Storyboard frame for shot ${label}${frame.title ? `: ${frame.title}` : ''}`} className={d.frameImg} />
           : <FramingDiagram size={shot.shot_size} angle={shot.angle} className={d.frameImg} title={size ? `${size.label} framing` : 'No framing chosen yet'} />}
+        <FrameMarks
+          arrows={arrows}
+          drawing={drawing}
+          label={`Shot ${label}`}
+          onChange={(next) => void save({ frame_arrows: next })}
+          onFull={() => toast(`A shot holds up to ${MAX_ARROWS} arrows`, 'error')}
+        />
         <span className={d.num}>{label}</span>
         <button type="button" className={cx(d.status, d[`status_${status}`])} onClick={() => void save({ status: nextStatus })} title={`Mark as ${nextStatus}`}>
           {status}<span className="sr-only"> — mark as {nextStatus}</span>
@@ -205,6 +222,26 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
         />
       </label>
 
+      <div className={d.tags} aria-label={`Tags for shot ${label}`}>
+        {tags.map((t) => (
+          <span key={t} className={d.tag}>{t}
+            <button type="button" className={d.tagX} onClick={() => void save({ frame_tags: tags.filter((x) => x !== t) })} aria-label={`Remove the tag ${t} from shot ${label}`}><X size={10} aria-hidden /></button>
+          </span>
+        ))}
+        {tags.length < MAX_TAGS && (
+          <input
+            className={d.tagInput}
+            value={tag}
+            maxLength={MAX_TAG_LENGTH}
+            placeholder={tags.length ? 'Add a tag' : 'Tags: push in, OTS…'}
+            aria-label={`Add a tag to shot ${label}`}
+            onChange={(e) => setTag(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const next = addTag(tags, tag); setTag(''); if (next.length !== tags.length) void save({ frame_tags: next }); } }}
+            onBlur={() => { const next = addTag(tags, tag); setTag(''); if (next.length !== tags.length) void save({ frame_tags: next }); }}
+          />
+        )}
+      </div>
+
       {note && (
         <button type="button" className={d.fromScript} onClick={() => openInScript(scene)} title="Open this scene in the script">
           <FileText size={10} aria-hidden /> From the script: “{note.text.length > 60 ? `${note.text.slice(0, 60)}…` : note.text}”
@@ -215,6 +252,10 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
         <button type="button" className={d.icon} onClick={onPickFrame} aria-label={shot.frame_media_id ? `Change the frame of shot ${label}` : `Add a storyboard frame to shot ${label}`} title="Storyboard frame">
           <ImagePlus size={13} aria-hidden />
         </button>
+        <button type="button" className={d.icon} onClick={() => onDrawing(!drawing)} aria-pressed={drawing} aria-label={drawing ? `Done drawing arrows on shot ${label}` : `Draw arrows on shot ${label}`} title={drawing ? 'Done drawing' : 'Draw arrows: drag on the frame'}>
+          <MoveUpRight size={13} aria-hidden />
+        </button>
+        {arrows.length > 0 && <button type="button" className={d.textBtn} onClick={() => void save({ frame_arrows: [] })}>Clear arrows</button>}
         {shot.frame_media_id && (
           <button type="button" className={d.textBtn} onClick={() => void save({ frame_media_id: null })}>Use framing</button>
         )}
