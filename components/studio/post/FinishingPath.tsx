@@ -15,8 +15,9 @@ import { useMyRole } from '@/lib/roles/capabilities';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import {
   canAddSteps, finishSteps, isMine, lookalikes, missingSteps, nextStep, oneFileNote, pathBadges, pathFor, setUpFailure, tally,
-  type FinishStep, type StepState,
+  type DeliverableKey, type FinishStep, type StepState,
 } from '@/lib/os/finish';
+import { checkDeliverable, hasSpec } from '@/lib/os/deliverable-specs';
 import type { Place } from '@/lib/os/progress';
 import { studio, usePostItems, POST_STATUSES, type PostItem, type PostStatus } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
@@ -225,6 +226,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   const today = new Date().toISOString().slice(0, 10);
   const canTick = step.state === 'ready' || step.status === 'done';
   const asset = row.asset_media_id ? mediaById.get(row.asset_media_id) : null;
+  const specResult = asset && step.kind === 'deliverable' && hasSpec(step.key as DeliverableKey) ? checkDeliverable(step.key as DeliverableKey, asset) : null;
   const doneBy = row.done_by ? people.find((p) => p.id === row.done_by)?.username : null;
   // A waiting step says only what it waits on, in one line (its own work shows once those are done); the steps it waits on are on
   // this page, so they get no Go.
@@ -306,6 +308,15 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
             </div>
           )}
         </div>
+      )}
+      {specResult && (
+        specResult.problems.length === 0
+          ? <p className={s.hint} data-testid="spec-ok" style={{ margin: '2px 0 0 23px' }}>The file matches what this usually has to be.</p>
+          : (
+            <ul className={s.hint} data-testid="spec-problems" style={{ margin: '2px 0 0 23px', paddingLeft: 16, color: specResult.checked ? 'var(--warn)' : undefined }}>
+              {specResult.problems.map((p) => <li key={p}>{p}</li>)}
+            </ul>
+          )
       )}
       <div className={s.pathMeta}>
         <select className={cx(s.select, s.itemStatus, s[`status_${row.status}`])} aria-label={`Status of ${step.label}`} value={row.status}

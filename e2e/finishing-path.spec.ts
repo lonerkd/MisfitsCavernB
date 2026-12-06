@@ -65,4 +65,20 @@ test.describe('The finishing path (local Supabase)', () => {
     await expect(page.getByRole('listitem', { name: /^Lock the picture:/ })).toHaveCount(0);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/finishing-path-colorist.png`, fullPage: true });
   });
+
+  test('a deliverable\'s file is checked against what it usually has to be', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const sam = await stack.createUser({ label: 'finishspec' });
+    const project = await stack.createProject(sam, { title: `Spec ${stack.tag}`, status: 'post-production' });
+    const media = await stack.insert('media', { project_id: project.id, kind: 'video', title: 'Master v1', external_url: 'https://example.com/master.mp4', width: 1280, height: 720, duration_seconds: 60, created_by: sam.id });
+    await signInAs(page, sam);
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    await page.goto(`/studio?project=${project.id}&tab=post&section=pipeline`);
+    await page.getByRole('button', { name: 'Set up the path' }).click({ timeout: 40_000 });
+    await expect(page.getByRole('listitem', { name: /^Lock the picture:/ })).toBeVisible({ timeout: 20_000 });
+    await stack.admin.from('post_items').update({ asset_media_id: media.id }).eq('project_id', project.id).eq('step_key', 'picture-master');
+    await page.reload();
+    const master = page.getByRole('listitem', { name: /^Picture master/ });
+    await expect(master.getByTestId('spec-problems')).toContainText('Smaller than expected: 1280 × 720', { timeout: 30_000 });
+  });
 });

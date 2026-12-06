@@ -63,7 +63,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 ## 5. Delivery and release
 | Line | Status | Where / what is left |
 |---|---|---|
-| Deliverables: master, stems, subtitles, captions, cue sheet, trailer, key art, press kit, screener | **Partial** | Listed as finishing-path deliverables; nothing checks a file against a spec |
+| Deliverables: master, stems, subtitles, captions, cue sheet, trailer, key art, press kit, screener | Built (2026-12-06) | Finishing-path steps; the attached library file is checked against a spec (size, orientation, length, kind, .srt) and says what is off |
 | Distribution and sales | Built (2026-12-06) | Distributor or sales-agent list on the project page: status, answer-by date; a delivery schedule is still open |
 | Festival plan and submissions | **Partial** | The project page tracks each festival: deadline with a days-left countdown, fee, status (2026-12-06). Still open: submission link and notes, fee total in the budget |
 | Share, screeners, case study, portfolio, credits | Built | — |
