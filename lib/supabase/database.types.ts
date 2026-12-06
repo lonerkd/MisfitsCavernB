@@ -4472,6 +4472,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      project_items: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          fields: NonNullable<Json>;
+          id: string;
+          kind: string;
+          label: string;
+          project_id: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          fields?: NonNullable<Json>;
+          id?: string;
+          kind: string;
+          label: string;
+          project_id: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          fields?: NonNullable<Json>;
+          id?: string;
+          kind?: string;
+          label?: string;
+          project_id?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_items_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       project_locations: {
         Row: {
           address: string | null;

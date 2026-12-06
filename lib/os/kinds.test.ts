@@ -1,0 +1,82 @@
+import { describe, it, expect } from 'vitest';
+import { BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields } from './kinds';
+
+describe('packs', () => {
+  it('a podcast has episodes and guests; every project has ideas', () => {
+    expect(packKinds('Podcast').map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
+    expect(packKinds('Feature').map((k) => k.kind)).toEqual(['idea']);
+    expect(packOf('  documentary ')).toBe('documentary');
+    expect(packOf(null)).toBe('free');
+  });
+  it('no pack names a built-in kind, and every kind is a valid slug', () => {
+    for (const f of ['Podcast', 'Documentary', 'Feature']) {
+      for (const k of packKinds(f)) {
+        expect(BUILT_IN_KINDS.has(k.kind)).toBe(false);
+        expect(slugOfKind(k.kind)).toBe(k.kind);
+      }
+    }
+  });
+});
+
+describe('companion packs', () => {
+  it('a feature with a companion podcast also has episodes and guests, once', () => {
+    expect(packKinds('Feature', ['Podcast']).map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
+    expect(packKinds('Podcast', ['Podcast', 'Documentary']).map((k) => k.kind)).toEqual(['episode', 'guest', 'interview', 'source', 'idea']);
+    expect(kindsFor('Feature', undefined, ['Podcast']).map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
+  });
+});
+
+describe('kind names', () => {
+  it('makes a slug from words, and refuses a built-in name or nothing', () => {
+    expect(slugOfKind('Game Level')).toBe('game_level');
+    expect(slugOfKind('  Recipes!  ')).toBe('recipes');
+    expect(slugOfKind('Scene')).toBeNull();
+    expect(slugOfKind('note')).toBeNull();
+    expect(slugOfKind('!!')).toBeNull();
+    expect(slugOfKind('9 lives')).toBeNull();
+  });
+  it('reads the owner’s kinds defensively and lets them replace a pack kind', () => {
+    const own = toCustomKinds([
+      { kind: 'level', label: 'Level', fields: [{ key: 'bpm', label: 'BPM', type: 'number' }, { key: 'x', label: 'X', type: 'select' }, { key: 'Bad Key', label: 'Bad', type: 'text' }] },
+      { kind: 'scene', label: 'Scene' },
+      { kind: 'level', label: 'Again' },
+      'junk',
+      { kind: 'guest', label: 'VIP' },
+    ]);
+    expect(own.map((k) => k.kind)).toEqual(['level', 'guest']);
+    expect(own[0].plural).toBe('Levels');
+    expect(own[0].fields.map((f) => f.key)).toEqual(['bpm']);
+    const all = kindsFor('Podcast', own);
+    expect(all.map((k) => k.kind)).toEqual(['episode', 'idea', 'level', 'guest']);
+    expect(all.find((k) => k.kind === 'guest')?.label).toBe('VIP');
+    expect(toCustomKinds(undefined)).toEqual([]);
+  });
+  it('still names a kind nobody defines', () => {
+    expect(kindDefOf([], 'game_level')).toMatchObject({ kind: 'game_level', label: 'Game level', fields: [] });
+  });
+});
+
+describe('fields', () => {
+  const guest = packKinds('Podcast').find((k) => k.kind === 'guest')!;
+  const episode = packKinds('Podcast').find((k) => k.kind === 'episode')!;
+  it('keeps only strings, finite numbers and booleans from storage', () => {
+    expect(toFields({ a: 'x', b: 2, c: true, d: null, e: { z: 1 }, f: NaN, 'Bad Key': 'no' })).toEqual({ a: 'x', b: 2, c: true });
+    expect(toFields([1])).toEqual({});
+    expect(toFields('x')).toEqual({});
+  });
+  it('types a declared field and drops empty ones', () => {
+    expect(cleanFields(episode, { number: '12', status: 'Booked', air_date: '', notes: undefined })).toEqual({ fields: { number: 12, status: 'Booked' } });
+    expect(cleanFields(episode, { number: 'twelve' })).toEqual({ error: 'Number needs a number.' });
+    expect(cleanFields(episode, { status: 'Whenever' })).toHaveProperty('error');
+    expect(cleanFields(episode, { air_date: 'tomorrow' })).toEqual({ error: 'Air date needs a date.' });
+  });
+  it('keeps a field nobody declared, as it was typed', () => {
+    expect(cleanFields(guest, { pronouns: 'they/them', status: 'Pitched' })).toEqual({ fields: { pronouns: 'they/them', status: 'Pitched' } });
+    expect(cleanFields(null, { anything: 'goes' })).toEqual({ fields: { anything: 'goes' } });
+    expect(cleanFields(null, { 'Not A Key': 'x' })).toHaveProperty('error');
+  });
+  it('makes a field key from words', () => {
+    expect(fieldKeyOf('Home town')).toBe('home_town');
+    expect(fieldKeyOf('???')).toBeNull();
+  });
+});

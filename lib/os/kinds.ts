@@ -1,0 +1,179 @@
+// Open entity kinds (Project OS slice 5, BACKLOG 3.63): the kinds of thing a project keeps besides the film graph's own (scenes,
+// characters, places, days). A pack names the kinds its projects usually have (a podcast: episode, guest, segment); the owner may
+// add a kind of their own (`settings.kinds`); and any item may carry fields nobody declared. The rows are `project_items`
+// (`20261206000100`), each with an `entities` row under its own id, so it has a card and links like a scene.
+// Pure: no Supabase, safe in tests. Everything read from storage is read defensively; a malformed kind or field is dropped.
+
+export type FieldType = 'text' | 'longtext' | 'number' | 'date' | 'select' | 'check';
+export interface FieldDef { key: string; label: string; type: FieldType; options?: string[] }
+export interface KindDef { kind: string; label: string; plural: string; fields: FieldDef[] }
+export type FieldValue = string | number | boolean;
+export type Fields = Record<string, FieldValue>;
+
+/** The kinds that already have their own tables; an open kind cannot take one of these names (the database refuses it too). */
+export const BUILT_IN_KINDS: ReadonlySet<string> = new Set([
+  'scene', 'character', 'location', 'shoot_day', 'task', 'document', 'media', 'deliverable', 'ad_reference', 'brand_rule', 'note',
+]);
+
+const SLUG = /^[a-z][a-z0-9_]{1,31}$/;
+const FIELD_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+export const MAX_FIELDS = 40;
+export const MAX_TEXT = 4000;
+
+const text = (key: string, label: string): FieldDef => ({ key, label, type: 'text' });
+const note = (key = 'notes', label = 'Notes'): FieldDef => ({ key, label, type: 'longtext' });
+const pick = (key: string, label: string, options: string[]): FieldDef => ({ key, label, type: 'select', options });
+
+/** What every project may keep, whatever its pack. */
+const FREE: KindDef[] = [
+  { kind: 'idea', label: 'Idea', plural: 'Ideas', fields: [pick('status', 'Status', ['Loose', 'Worth a try', 'In use', 'Dropped']), note()] },
+];
+
+// A podcast's segments are its script's scenes (the script reader makes them), so they are not a kind of their own.
+const PODCAST: KindDef[] = [
+  { kind: 'episode', label: 'Episode', plural: 'Episodes', fields: [
+    { key: 'number', label: 'Number', type: 'number' },
+    pick('status', 'Status', ['Idea', 'Booked', 'Recorded', 'Edited', 'Published']),
+    { key: 'air_date', label: 'Air date', type: 'date' }, note(),
+  ] },
+  { kind: 'guest', label: 'Guest', plural: 'Guests', fields: [
+    text('about', 'Who they are'), text('contact', 'How to reach them'), pick('status', 'Status', ['Pitched', 'Booked', 'Recorded', 'Declined']), note(),
+  ] },
+];
+
+const DOCUMENTARY: KindDef[] = [
+  { kind: 'interview', label: 'Interview', plural: 'Interviews', fields: [
+    text('subject', 'Subject'), { key: 'when', label: 'When', type: 'date' }, pick('status', 'Status', ['Wanted', 'Booked', 'Filmed', 'Transcribed']), note(),
+  ] },
+  { kind: 'source', label: 'Source', plural: 'Sources', fields: [
+    pick('type', 'Type', ['Archive', 'Document', 'Book', 'Person', 'Footage']), text('link', 'Where it is'), { key: 'cleared', label: 'Rights cleared', type: 'check' }, note(),
+  ] },
+];
+
+/** A pack's id for a project's format (by name; a format the suite does not know has only the free kinds). */
+export function packOf(format: string | null | undefined): 'podcast' | 'documentary' | 'free' {
+  const f = (format ?? '').trim().toLowerCase();
+  if (f === 'podcast') return 'podcast';
+  if (f === 'documentary') return 'documentary';
+  return 'free';
+}
+
+/** The kinds a main format has, and those of its companion formats (a feature with a companion podcast also has episodes and guests). */
+export function packKinds(format: string | null | undefined, companions: ReadonlyArray<string> = []): KindDef[] {
+  const out: KindDef[] = [];
+  for (const f of [format, ...companions]) {
+    const p = packOf(f);
+    for (const k of p === 'podcast' ? PODCAST : p === 'documentary' ? DOCUMENTARY : []) if (!out.some((o) => o.kind === k.kind)) out.push(k);
+  }
+  return [...out, ...FREE];
+}
+
+/** A name a person typed → a kind's slug, or null when it makes none or is a built-in one. */
+export function slugOfKind(name: string): string | null {
+  const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+  return SLUG.test(slug) && !BUILT_IN_KINDS.has(slug) ? slug : null;
+}
+
+const isFieldType = (t: unknown): t is FieldType => t === 'text' || t === 'longtext' || t === 'number' || t === 'date' || t === 'select' || t === 'check';
+
+function toFieldDef(raw: unknown): FieldDef | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.key !== 'string' || !FIELD_KEY.test(r.key) || typeof r.label !== 'string' || !r.label.trim() || !isFieldType(r.type)) return null;
+  const options = Array.isArray(r.options) ? r.options.filter((o): o is string => typeof o === 'string' && !!o.trim()).slice(0, 20) : undefined;
+  if (r.type === 'select' && !options?.length) return null;
+  return { key: r.key, label: r.label.trim().slice(0, 60), type: r.type, ...(r.type === 'select' ? { options } : {}) };
+}
+
+/** The owner's own kinds (`settings.kinds`), read defensively. */
+export function toCustomKinds(raw: unknown): KindDef[] {
+  if (!Array.isArray(raw)) return [];
+  const out: KindDef[] = [];
+  for (const k of raw.slice(0, 30)) {
+    if (!k || typeof k !== 'object') continue;
+    const r = k as Record<string, unknown>;
+    if (typeof r.kind !== 'string' || !SLUG.test(r.kind) || BUILT_IN_KINDS.has(r.kind) || typeof r.label !== 'string' || !r.label.trim()) continue;
+    if (out.some((o) => o.kind === r.kind)) continue;
+    const label = r.label.trim().slice(0, 40);
+    const plural = typeof r.plural === 'string' && r.plural.trim() ? r.plural.trim().slice(0, 40) : `${label}s`;
+    const fields = Array.isArray(r.fields) ? r.fields.map(toFieldDef).filter((f): f is FieldDef => !!f) : [];
+    out.push({ kind: r.kind, label, plural, fields });
+  }
+  return out;
+}
+
+/** The kinds a project offers: its pack's, then its own (an owner's kind named like a pack's replaces it). */
+export function kindsFor(format: string | null | undefined, custom: unknown, companions: ReadonlyArray<string> = []): KindDef[] {
+  const own = toCustomKinds(custom);
+  return [...packKinds(format, companions).filter((k) => !own.some((o) => o.kind === k.kind)), ...own];
+}
+
+/** A kind the project has no definition for (an item written before the owner took it away) still shows, with no declared fields. */
+export function kindDefOf(kinds: KindDef[], kind: string): KindDef {
+  return kinds.find((k) => k.kind === kind) ?? { kind, label: kind.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), plural: `${kind.replace(/_/g, ' ')}s`, fields: [] };
+}
+
+/** An item's stored fields, read defensively: only keys, strings, finite numbers and booleans survive. */
+export function toFields(raw: unknown): Fields {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Fields = {};
+  for (const [key, v] of Object.entries(raw as Record<string, unknown>).slice(0, MAX_FIELDS)) {
+    if (!FIELD_KEY.test(key)) continue;
+    if (typeof v === 'string') out[key] = v.slice(0, MAX_TEXT);
+    else if (typeof v === 'number' && Number.isFinite(v)) out[key] = v;
+    else if (typeof v === 'boolean') out[key] = v;
+  }
+  return out;
+}
+
+/** A free field's key from the words a person gave it. */
+export function fieldKeyOf(name: string): string | null {
+  const key = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+  return FIELD_KEY.test(key) ? key : null;
+}
+
+/**
+ * Fields ready to save: a declared field keeps its type (a number stays a number or goes; a select keeps only one of its options;
+ * empty values are left out), and an undeclared one is kept as free text. Returns the fields, or the first problem in words.
+ */
+export function cleanFields(def: KindDef | null, input: Record<string, FieldValue | undefined>): { fields: Fields } | { error: string } {
+  const declared = new Map((def?.fields ?? []).map((f) => [f.key, f]));
+  const out: Fields = {};
+  for (const [key, v] of Object.entries(input)) {
+    if (v === undefined || v === '' || v === null) continue;
+    if (!FIELD_KEY.test(key)) return { error: `“${key}” is not a name a field can have.` };
+    const d = declared.get(key);
+    if (!d) {
+      out[key] = typeof v === 'string' ? v.slice(0, MAX_TEXT) : v;
+      continue;
+    }
+    if (d.type === 'number') {
+      const n = typeof v === 'number' ? v : Number(String(v).trim());
+      if (!Number.isFinite(n)) return { error: `${d.label} needs a number.` };
+      out[key] = n;
+    } else if (d.type === 'check') {
+      out[key] = v === true || v === 'true';
+    } else if (d.type === 'select') {
+      if (!d.options?.includes(String(v))) return { error: `${d.label} has to be one of: ${d.options?.join(', ')}.` };
+      out[key] = String(v);
+    } else if (d.type === 'date') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return { error: `${d.label} needs a date.` };
+      out[key] = String(v);
+    } else {
+      out[key] = String(v).slice(0, MAX_TEXT);
+    }
+  }
+  if (Object.keys(out).length > MAX_FIELDS) return { error: `An item keeps at most ${MAX_FIELDS} fields.` };
+  return { fields: out };
+}
+
+/** How a stored value reads on a card. */
+export function showValue(def: FieldDef | undefined, v: FieldValue): string {
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  return String(v);
+}
+
+/** The label a field has on a card: its declared one, else its key made readable. */
+export function fieldLabel(def: KindDef, key: string): string {
+  return def.fields.find((f) => f.key === key)?.label ?? key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+}
