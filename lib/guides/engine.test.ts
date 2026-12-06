@@ -163,8 +163,20 @@ describe('pace', () => {
     expect(step(guide({ signals: sig({ media: 4 }) }), 'references').hours).toBeLessThan(step(guide(), 'references').hours);
   });
 
+  it('the shoot-day steps tick from the day\'s data: cards backed up, the call sheet seen, hours logged', () => {
+    const crew = (o: Partial<ProjectSignals>) => guide({ wf: 'on-the-crew', dept: 'camera', signals: sig(o) });
+    expect(step(crew({}), 'crew-call').done).toBe(false);
+    expect(step(crew({ my_sheets_seen: 1 }), 'crew-call').done).toBe(true);
+    expect(step(crew({}), 'crew-hours').done).toBe(false);
+    expect(step(crew({ my_hours: 2 }), 'crew-hours').done).toBe(true);
+    const owner = (o: Partial<ProjectSignals>) => step(guide({ wf: 'feature', signals: sig(o) }), 'backup');
+    expect(owner({}).done).toBe(false);
+    expect(owner({ offloads: 3, offloads_pending: 1 }).done).toBe(false);
+    expect(owner({ offloads: 3, offloads_pending: 0 }).done).toBe(true);
+  });
+
   it('a finished guide has nothing left', () => {
-    const v = guide({ wf: 'on-the-crew', dept: 'performer', ticked: WORKFLOW_BY_ID['on-the-crew'].steps });
+    const v = guide({ wf: 'on-the-crew', dept: 'performer', ticked: WORKFLOW_BY_ID['on-the-crew'].steps, signals: sig({ my_sheets_seen: 1, my_hours: 1 }) });
     expect(v).toMatchObject({ next: null, thisWeek: [], hoursLeft: 0, weeksLeft: 0 });
     expect(v.totals.done).toBe(v.totals.total);
   });
