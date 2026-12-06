@@ -117,3 +117,35 @@ export function cashFlow(lines: BudgetLine[], expenses: CashExpense[], hours: Ca
     pendingHours, unratedHours,
   };
 }
+
+export interface CashShootDay { id: string; day_number: number; shoot_date: string | null }
+export interface CashDayRow { id: string; dayNumber: number; date: string; paid: number; committed: number; labour: number; total: number; running: number }
+
+/**
+ * Money out on each shoot day: the spend and hours dated exactly on that day (paid on its paid day, committed on its date, approved or
+ * rated labour on the day worked), with a running total across the days. A day with no date is left out; spend on a day that is not a
+ * shoot day stays in the weekly table only. Pure, and uses the same rules as `cashFlow`.
+ */
+export function cashByShootDay(expenses: CashExpense[], hours: CashHours[], days: CashShootDay[]): CashDayRow[] {
+  const dated = days.filter((d): d is CashShootDay & { shoot_date: string } => dayOf(d.shoot_date) !== null).sort((a, b) => a.day_number - b.day_number);
+  const rows = new Map<number, { paid: number; committed: number; labour: number }>();
+  for (const d of dated) rows.set(dayOf(d.shoot_date)!, { paid: 0, committed: 0, labour: 0 });
+  const add = (day: number | null, kind: 'paid' | 'committed' | 'labour', amount: number) => {
+    const r = day == null ? undefined : rows.get(day);
+    if (r && amount) r[kind] += amount;
+  };
+  for (const e of expenses) {
+    if (e.status === 'paid') add(dayOf(e.paid_at) ?? dayOf(e.spent_on), 'paid', n(e.amount));
+    else add(dayOf(e.spent_on), 'committed', n(e.amount));
+  }
+  for (const t of hours) {
+    if ((t.status === 'approved' || t.status === 'submitted') && t.rate != null) add(dayOf(t.work_date), 'labour', n(t.hours) * n(t.rate));
+  }
+  let running = 0;
+  return dated.map((d) => {
+    const r = rows.get(dayOf(d.shoot_date)!)!;
+    const total = cents(r.paid + r.committed + r.labour);
+    running = cents(running + total);
+    return { id: d.id, dayNumber: d.day_number, date: d.shoot_date.slice(0, 10), paid: cents(r.paid), committed: cents(r.committed), labour: cents(r.labour), total, running };
+  });
+}

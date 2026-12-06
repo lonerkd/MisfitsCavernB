@@ -31,6 +31,10 @@ test.describe('Cash flow and the over-budget alert (local Supabase)', () => {
     await admin.from('expenses').insert([
       { project_id: projectId, budget_item_id: line, description: 'Lens PO', amount: 500, status: 'committed', spent_on: '2026-11-09' },
     ]);
+    await admin.from('shoot_days').insert([
+      { project_id: projectId, day_number: 1, shoot_date: '2026-11-02' },
+      { project_id: projectId, day_number: 2, shoot_date: '2026-11-09' },
+    ]);
   });
 
   test('the table shows each week and the running total, then crossing the plan marks that week and notifies the owner', async ({ stack }) => {
@@ -46,6 +50,9 @@ test.describe('Cash flow and the over-budget alert (local Supabase)', () => {
       await expect(flow.getByRole('row', { name: /^Nov 2 – Nov 8/ })).toContainText('$300', { timeout: 30_000 });
       await expect(flow.getByRole('row', { name: /^Nov 9 – Nov 15/ })).toContainText('$800');
       await expect(flow.getByRole('row', { name: /Planned, not yet scheduled/ })).toContainText('$200');
+      const byDay = flow.getByTestId('cash-by-day');
+      await expect(byDay.getByRole('row', { name: /^Day 1 · Nov 2/ })).toContainText('$300');
+      await expect(byDay.getByRole('row', { name: /^Day 2 · Nov 9/ })).toContainText('$800');
       await expect(flow.getByText('Over budget from here')).toHaveCount(0);
       expect((await admin.from('notifications').select('id').eq('user_id', me.id).eq('type', 'budget')).data).toEqual([]);
 
