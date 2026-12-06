@@ -76,7 +76,7 @@ export function slugOfKind(name: string): string | null {
 
 const isFieldType = (t: unknown): t is FieldType => t === 'text' || t === 'longtext' || t === 'number' || t === 'date' || t === 'select' || t === 'check';
 
-function toFieldDef(raw: unknown): FieldDef | null {
+export function toFieldDef(raw: unknown): FieldDef | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.key !== 'string' || !FIELD_KEY.test(r.key) || typeof r.label !== 'string' || !r.label.trim() || !isFieldType(r.type)) return null;
@@ -176,4 +176,25 @@ export function showValue(def: FieldDef | undefined, v: FieldValue): string {
 /** The label a field has on a card: its declared one, else its key made readable. */
 export function fieldLabel(def: KindDef, key: string): string {
   return def.fields.find((f) => f.key === key)?.label ?? key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+}
+
+/**
+ * The owner's kinds after adding a field to one of them: the field is read like any stored one (a bad key, a select with no options
+ * or a repeat of a key it already has comes back as an error in words). Only the owner's own kinds take fields; a pack's are fixed.
+ */
+export function withField(own: KindDef[], kind: string, field: { name: string; type: FieldType; options?: string[] }): { kinds: KindDef[] } | { error: string } {
+  const def = own.find((k) => k.kind === kind);
+  if (!def) return { error: 'Only a kind you named yourself takes fields of its own.' };
+  const key = fieldKeyOf(field.name);
+  if (!key) return { error: 'A field needs a name made of letters or numbers.' };
+  if (def.fields.some((f) => f.key === key)) return { error: 'It already has that field.' };
+  if (def.fields.length >= 12) return { error: 'A kind takes at most 12 declared fields.' };
+  const made = toFieldDef({ key, label: field.name.trim(), type: field.type, options: field.options });
+  if (!made) return { error: field.type === 'select' ? 'A pick-one field needs at least one option.' : 'That field could not be made.' };
+  return { kinds: own.map((k) => (k.kind === kind ? { ...k, fields: [...k.fields, made] } : k)) };
+}
+
+/** The owner's kinds without one of a kind's declared fields (values already saved on items stay, shown as free fields). */
+export function withoutField(own: KindDef[], kind: string, key: string): KindDef[] {
+  return own.map((k) => (k.kind === kind ? { ...k, fields: k.fields.filter((f) => f.key !== key) } : k));
 }
