@@ -24,6 +24,8 @@ export interface ProjectSettings {
   stages?: { skip_phases?: string[]; phase_labels?: Record<string, { label: string; abbr: string }> };
   /** The kinds of thing this project keeps besides its pack's (owner only; `lib/os/kinds.ts`). */
   kinds?: KindDef[];
+  /** Companion formats this project also is (a feature with a companion podcast): the path is the union of the packs' work (owner only; `lib/os/packs.ts`). */
+  packs?: string[];
   /** Financing, insurance policies and distribution deals (owner only; `lib/projects/deals.ts`). */
   deals?: Partial<Record<DealKind, Deal[]>>;
 

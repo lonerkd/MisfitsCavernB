@@ -10,7 +10,8 @@ import { useToast } from '@/components/ui/Toast';
 import { addItem, addProposals, useItems, type ProjectItem } from '@/lib/film/items';
 import { useCharacters, useSceneCharacters } from '@/lib/studio';
 import { intakeKind, proposeFromScript } from '@/lib/os/intake';
-import { kindDefOf, kindsFor, packOf, slugOfKind, toCustomKinds, type KindDef } from '@/lib/os/kinds';
+import { toPacks } from '@/lib/os/packs';
+import { kindDefOf, kindsFor, slugOfKind, toCustomKinds, type KindDef } from '@/lib/os/kinds';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
@@ -25,7 +26,7 @@ export function ThingsPanel() {
   const [custom, setCustom] = useState<unknown>(project.settings?.kinds);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [newKind, setNewKind] = useState('');
-  const kinds = useMemo(() => kindsFor(project.type, custom), [project.type, custom]);
+  const kinds = useMemo(() => kindsFor(project.type, custom, toPacks(project.settings?.packs, project.type)), [project.type, project.settings?.packs, custom]);
   const byKind = useMemo(() => {
     const m = new Map<string, ProjectItem[]>();
     for (const i of items.rows) m.set(i.kind, [...(m.get(i.kind) ?? []), i]);
@@ -41,7 +42,7 @@ export function ThingsPanel() {
   });
   const kindName = kinds.find((k) => k.kind === intakeKind(project.type));
 
-  if (!isOwner && items.rows.length === 0 && packOf(project.type) === 'free') return null;
+  if (!isOwner && items.rows.length === 0 && kinds.every((k) => k.kind === 'idea')) return null;
   if (items.status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load this project’s things. <button type="button" onClick={() => void items.reload()}>Try again</button></p></div>;
 
   const add = async (def: KindDef) => {

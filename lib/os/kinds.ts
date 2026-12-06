@@ -58,9 +58,14 @@ export function packOf(format: string | null | undefined): 'podcast' | 'document
   return 'free';
 }
 
-export function packKinds(format: string | null | undefined): KindDef[] {
-  const p = packOf(format);
-  return [...(p === 'podcast' ? PODCAST : p === 'documentary' ? DOCUMENTARY : []), ...FREE];
+/** The kinds a main format has, and those of its companion formats (a feature with a companion podcast also has episodes and guests). */
+export function packKinds(format: string | null | undefined, companions: ReadonlyArray<string> = []): KindDef[] {
+  const out: KindDef[] = [];
+  for (const f of [format, ...companions]) {
+    const p = packOf(f);
+    for (const k of p === 'podcast' ? PODCAST : p === 'documentary' ? DOCUMENTARY : []) if (!out.some((o) => o.kind === k.kind)) out.push(k);
+  }
+  return [...out, ...FREE];
 }
 
 /** A name a person typed → a kind's slug, or null when it makes none or is a built-in one. */
@@ -98,9 +103,9 @@ export function toCustomKinds(raw: unknown): KindDef[] {
 }
 
 /** The kinds a project offers: its pack's, then its own (an owner's kind named like a pack's replaces it). */
-export function kindsFor(format: string | null | undefined, custom: unknown): KindDef[] {
+export function kindsFor(format: string | null | undefined, custom: unknown, companions: ReadonlyArray<string> = []): KindDef[] {
   const own = toCustomKinds(custom);
-  return [...packKinds(format).filter((k) => !own.some((o) => o.kind === k.kind)), ...own];
+  return [...packKinds(format, companions).filter((k) => !own.some((o) => o.kind === k.kind)), ...own];
 }
 
 /** A kind the project has no definition for (an item written before the owner took it away) still shows, with no declared fields. */

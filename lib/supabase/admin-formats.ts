@@ -16,3 +16,12 @@ export async function removeFormat(name: string): Promise<string | null> {
   const { error } = await supabase.from('project_formats').delete().eq('name', name);
   return error ? error.message : null;
 }
+
+/** Change a format's own fields (not its name, which projects point at). Returns an error message, or null. */
+export async function updateFormat(name: string, format: FormatInput): Promise<string | null> {
+  const { name: _name, ...fields } = format;
+  void _name;
+  const { data, error } = await supabase.from('project_formats').update(fields).eq('name', name).select('name');
+  if (error) return error.message;
+  return data?.length ? null : 'Nothing was changed (are you an admin?).';
+}

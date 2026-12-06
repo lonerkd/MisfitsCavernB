@@ -14,6 +14,7 @@ import { useStudio } from '@/components/studio/StudioContext';
 import { useCharacters, useSceneCharacters, useProjectLocations, useShootDays } from '@/lib/studio';
 import { attach, detach, kindName, useEntities, useLinks } from '@/lib/film/links';
 import { useItems } from '@/lib/film/items';
+import { toPacks } from '@/lib/os/packs';
 import { kindDefOf, kindsFor } from '@/lib/os/kinds';
 const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
@@ -30,7 +31,7 @@ export function EntityCardHost() {
   const places = useProjectLocations(scope);
   const days = useShootDays(scope);
   const items = useItems(scope);
-  const kinds = useMemo(() => kindsFor(project.type, project.settings?.kinds), [project.type, project.settings?.kinds]);
+  const kinds = useMemo(() => kindsFor(project.type, project.settings?.kinds, toPacks(project.settings?.packs, project.type)), [project.type, project.settings?.kinds, project.settings?.packs]);
   const [editing, setEditing] = useState(false);
   // Where you've been inside the card, so Back works after following a link.
   const [trail, setTrail] = useState<string[]>([]);

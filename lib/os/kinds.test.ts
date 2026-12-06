@@ -18,6 +18,14 @@ describe('packs', () => {
   });
 });
 
+describe('companion packs', () => {
+  it('a feature with a companion podcast also has episodes and guests, once', () => {
+    expect(packKinds('Feature', ['Podcast']).map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
+    expect(packKinds('Podcast', ['Podcast', 'Documentary']).map((k) => k.kind)).toEqual(['episode', 'guest', 'interview', 'source', 'idea']);
+    expect(kindsFor('Feature', undefined, ['Podcast']).map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
+  });
+});
+
 describe('kind names', () => {
   it('makes a slug from words, and refuses a built-in name or nothing', () => {
     expect(slugOfKind('Game Level')).toBe('game_level');
