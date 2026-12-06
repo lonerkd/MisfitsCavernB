@@ -55,13 +55,19 @@ describe('project_items', () => {
     }
   });
 
-  it('only the creator or a shaper removes: crew cannot remove the owner’s item, the owner can remove crew’s', async () => {
+  it('only the creator or a shaper removes: a viewer cannot remove the owner’s item, can remove their own; the owner removes anyone’s', async () => {
+    const demote = await cast.sam.client.from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id);
+    expect(demote.error).toBeNull();
     const gone = await items(cast.jordan.client).delete().eq('id', itemId).select('id');
     expect(gone.data ?? []).toEqual([]);
     const mine = await items(cast.jordan.client).insert({ project_id: projectId, kind: 'idea', label: 'Mine' }).select('id').single();
-    const removed = await items(cast.sam.client).delete().eq('id', mine.data.id).select('id');
+    expect(mine.error).toBeNull();
+    const own = await items(cast.jordan.client).delete().eq('id', mine.data.id).select('id');
+    expect(own.data).toHaveLength(1);
+    const theirs = await items(cast.jordan.client).insert({ project_id: projectId, kind: 'idea', label: 'Theirs' }).select('id').single();
+    const removed = await items(cast.sam.client).delete().eq('id', theirs.data.id).select('id');
     expect(removed.data).toHaveLength(1);
-    expect((await cast.sam.client.from('entities').select('id').eq('id', mine.data.id)).data).toEqual([]);
+    expect((await cast.sam.client.from('entities').select('id').eq('id', theirs.data.id)).data).toEqual([]);
   });
 
   it('an outsider sees nothing and writes nothing; anon too', async () => {

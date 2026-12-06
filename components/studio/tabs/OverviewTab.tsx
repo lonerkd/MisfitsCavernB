@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Activity as ActivityIcon, DollarSign } from 'lucide-react';
 import Avatar from '@/components/ui/Avatar';
 import { supabase } from '@/lib/supabase/client';
@@ -11,7 +12,8 @@ import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
 import { NotesPanel } from '@/components/notes/NotesPanel';
 import { NotesOverview } from './NotesOverview';
-import { ThingsPanel } from './ThingsPanel';
+// Loaded when the Overview opens, not with the page: it is the one part that needs the kinds, the item editor and the intake reader.
+const ThingsPanel = dynamic(() => import('./ThingsPanel').then((m) => m.ThingsPanel), { ssr: false });
 import { TabHeader } from '../TabHeader';
 import s from '../studio.module.css';
 

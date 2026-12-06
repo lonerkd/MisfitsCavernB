@@ -7,6 +7,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import dynamic from 'next/dynamic';
 import { ArrowLeft, X } from 'lucide-react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useStudio } from '@/components/studio/StudioContext';
@@ -14,7 +15,7 @@ import { useCharacters, useSceneCharacters, useProjectLocations, useShootDays } 
 import { attach, detach, kindName, useEntities, useLinks } from '@/lib/film/links';
 import { useItems } from '@/lib/film/items';
 import { kindDefOf, kindsFor } from '@/lib/os/kinds';
-import { ItemEditor } from './ItemEditor';
+const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
 import { useToast } from '@/components/ui/Toast';
 
