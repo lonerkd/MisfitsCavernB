@@ -23,6 +23,7 @@ export function useOfflineChanges(userId: string | undefined): { waiting: number
   return { waiting: Number(raw.slice(0, i)), refused: JSON.parse(raw.slice(i + 1)) as RefusedWrite[] };
 }
 
+const place = (t: string) => t.replace(/^rpc\//, '').replace(/_/g, ' ');
 const what = (r: RefusedWrite) => ({ POST: 'Add', PATCH: 'Edit', PUT: 'Save', DELETE: 'Delete' } as Record<string, string>)[r.method] ?? 'Change';
 
 export function OfflineChanges({ userId }: { userId: string }) {
@@ -36,7 +37,7 @@ export function OfflineChanges({ userId }: { userId: string }) {
       {refused.map((r) => (
         <div key={`${r.at}-${r.table}-${r.message}`} style={line}>
           <span>
-            <strong style={{ fontWeight: 600 }}>{what(r)} in {r.table.replace(/_/g, ' ')}</strong> couldn’t be saved. <span style={{ color: 'var(--fg-muted)' }}>{r.message}</span>
+            <strong style={{ fontWeight: 600 }}>{what(r)} in {place(r.table)}</strong> couldn’t be saved. <span style={{ color: 'var(--fg-muted)' }}>{r.message}</span>
             <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)' }}>Made offline {new Date(r.at).toLocaleString()}</span>
           </span>
           <button type="button" onClick={() => dismissRefused(userId, r.at, r.table)} aria-label="Dismiss" style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', fontSize: 12, textDecoration: 'underline' }}>Dismiss</button>
