@@ -33,10 +33,42 @@ export function snippetAt(content: string, caret: number, snippets: readonly Sni
   return { start: caret - word.length - 1, snippet };
 }
 
-/** The text with the `;word` before the caret replaced by its snippet, and where the caret goes; null when nothing expands. */
-export function expandSnippet(content: string, caret: number, snippets: readonly Snippet[]): { next: string; caret: number; trigger: string } | null {
+/** What a macro can read where the snippet lands. */
+export interface MacroContext { title?: string; scene?: string; now?: Date }
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * A snippet's macros, filled in: `{date}` (2026-12-06), `{time}` (14:05), `{title}` (the script), `{scene}` (the heading the
+ * caret is under, without its number) and `{cursor}`, which is not text: the caret lands there. An unknown `{word}` or a
+ * macro with nothing to read is left as typed, so a snippet that only looks like a macro is never damaged. Returns the
+ * text and the offset of `{cursor}` (the first one; any other is dropped), or null when there is none.
+ */
+export function fillMacros(text: string, ctx: MacroContext = {}): { text: string; cursor: number | null } {
+  const now = ctx.now ?? new Date();
+  const values: Record<string, string | undefined> = {
+    date: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
+    time: `${two(now.getHours())}:${two(now.getMinutes())}`,
+    title: ctx.title?.trim() || undefined,
+    scene: ctx.scene?.trim() || undefined,
+  };
+  let out = '';
+  let cursor: number | null = null;
+  let last = 0;
+  for (const m of text.matchAll(/\{(date|time|title|scene|cursor)\}/g)) {
+    out += text.slice(last, m.index);
+    last = m.index + m[0].length;
+    if (m[1] === 'cursor') { cursor ??= out.length; continue; }
+    out += values[m[1]] ?? m[0];
+  }
+  return { text: out + text.slice(last), cursor };
+}
+
+/** The text with the `;word` before the caret replaced by its snippet (macros filled), and where the caret goes; null when nothing expands. */
+export function expandSnippet(content: string, caret: number, snippets: readonly Snippet[], ctx?: MacroContext): { next: string; caret: number; trigger: string } | null {
   const hit = snippetAt(content, caret, snippets);
   if (!hit) return null;
-  const next = content.slice(0, hit.start) + hit.snippet.text + content.slice(caret);
-  return { next, caret: hit.start + hit.snippet.text.length, trigger: hit.snippet.trigger! };
+  const filled = fillMacros(hit.snippet.text, ctx);
+  const next = content.slice(0, hit.start) + filled.text + content.slice(caret);
+  return { next, caret: hit.start + (filled.cursor ?? filled.text.length), trigger: hit.snippet.trigger! };
 }

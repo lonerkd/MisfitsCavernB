@@ -384,7 +384,7 @@ copy, cut and paste (one line per caret when the counts match) act on every care
 Not built: a co-writer's edit drops the extra carets rather than moving them; Tab and autocomplete act on the box's own
 caret only; the phone has no way in (no Alt, no Ctrl).
 **Built 2026-12-05:** snippet expansion: a stash item gets a trigger word in the Script panel, and `;word` then Tab in the script puts the snippet there, one undo step (`lib/scriptos/snippets.ts`, `components/editor/StashTrigger.tsx`, `20261205000300`, spec `e2e/editor-snippets.spec.ts`). **Left (S):** the phone's tool-strip Tab button does not expand (it only cycles the element); a list of triggers in the autocomplete when `;` is typed. **Seen while there (S):** in the Script panel's Revisions header the "Compare" button sits on top of the word "Revisions" at 1400 px (look at it: `EditorSidePanels.tsx` SectionHeader `right`).
-**To add**: macros;
+**Built 2026-12-06:** snippet macros: `{date}`, `{time}`, `{title}`, `{scene}` and `{cursor}` in a stash snippet are filled when it expands (`fillMacros`, `lib/scriptos/snippets.ts`). **To add**:
 context-aware commands; percentages of a script (page / scene / character
 filters in compare).
 
