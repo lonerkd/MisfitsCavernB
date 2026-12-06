@@ -20,6 +20,7 @@ import { MediaDetail } from '../media/MediaDetail';
 import { MediaPicker } from '../media/MediaPicker';
 import { ShotDesigner } from '../shots/ShotDesigner';
 import { ScenePassport } from '../ScenePassport';
+import { sceneLabel } from '@/lib/studio/scene-label';
 import s from '../studio.module.css';
 
 /**
@@ -28,7 +29,7 @@ import s from '../studio.module.css';
  * scene through rewrites.
  */
 export function ScenesTab() {
-  const { project, userId, scripts, scriptsStatus, scriptId, setScriptId, scenes, sceneSync, media, mediaById, mediaByScene, links, followScene } = useStudio();
+  const { project, userId, scripts, scriptsStatus, scriptId, setScriptId, scenes, omittedScenes, sceneSync, media, mediaById, mediaByScene, links, followScene } = useStudio();
   const { shown: shownScenes } = useRecordFind(scenes.rows as unknown as Array<Record<string, unknown>>);
 
   // Linked split screen: bring the script's current scene into view.
@@ -151,6 +152,21 @@ export function ScenesTab() {
         </div>
       )}
 
+      {omittedScenes.rows.length > 0 && (
+        <section className={s.panel} style={{ padding: 12, marginTop: 12 }} aria-label="Omitted scenes" data-testid="omitted-scenes">
+          <p className={s.hint} style={{ margin: '0 0 6px' }}><strong>Omitted</strong> · cut from the locked script. They keep their numbers, so nothing renumbers, and they are out of the schedule and the call sheets.</p>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {omittedScenes.rows.map((sc) => (
+              <li key={sc.id} style={{ display: 'flex', gap: 10, alignItems: 'baseline', fontSize: 13 }}>
+                <strong style={{ minWidth: 40, fontFamily: 'var(--mono)' }}>{sceneLabel(sc)}</strong>
+                <span style={{ letterSpacing: '0.06em', fontWeight: 600 }}>OMITTED</span>
+                <span className={s.hint} style={{ textDecoration: 'line-through' }}>{sc.heading ?? sc.title}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {pickFor && (
         <MediaPicker
           title={`References for ${pickFor.scene_number}. ${pickFor.heading ?? pickFor.title}`}
@@ -221,9 +237,9 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
 
   const meta = [scene.time_of_day, castOf(scene).join(', '), scene.est_duration].filter(Boolean).join(' · ');
   return (
-    <article id={`scene-${scene.id}`} className={cx(s.scene, following && s.sceneFollow)} aria-label={`Scene ${scene.scene_number}: ${scene.heading ?? scene.title}`} aria-current={following ? 'location' : undefined}>
+    <article id={`scene-${scene.id}`} className={cx(s.scene, following && s.sceneFollow)} aria-label={`Scene ${sceneLabel(scene)}: ${scene.heading ?? scene.title}`} aria-current={following ? 'location' : undefined}>
       <div className={s.sceneBar} style={scene.color ? { background: scene.color } : undefined} />
-      <div className={s.sceneNum}>{scene.scene_number}</div>
+      <div className={s.sceneNum}>{sceneLabel(scene)}</div>
       <div className={s.sceneMain}>
         <div className={s.sceneHead}>
           <div style={{ minWidth: 0 }}>

@@ -26,11 +26,14 @@ import type { Scene } from '@/lib/scriptos/types';
 type SceneColumns = Tables<'scenes'>;
 
 /** The parts of a parsed scene (lib/scriptos/parser) the index stores. */
-export type ParsedSceneInput = Pick<Scene, 'heading'> & Partial<Pick<Scene, 'location' | 'timeOfDay' | 'characters' | 'eighths'>>;
+export type ParsedSceneInput = Pick<Scene, 'heading'> & Partial<Pick<Scene, 'location' | 'timeOfDay' | 'characters' | 'eighths'>> & {
+  /** The scene's number as a locked script holds it ("12", "12A"); absent or null when the script is not locked. */
+  label?: string | null;
+};
 
 /** A scene row as read from public.scenes for one script. */
 export type IndexedScene = Pick<SceneColumns, 'id' | 'heading' | 'ordinal' | 'removed_at'> &
-  Partial<Pick<SceneColumns, 'location' | 'time_of_day' | 'est_duration'>> & {
+  Partial<Pick<SceneColumns, 'location' | 'time_of_day' | 'est_duration' | 'scene_label'>> & {
     /** The upper-case names of the characters linked to the scene (its cast), sorted; absent when not loaded. */
     cast?: string[];
   };
@@ -44,6 +47,8 @@ export type ScenePlanRow = Pick<SceneColumns, 'id' | 'location'> & {
 } & {
   /** The script's cast cue (comma-separated names); the server turns it into links, it is not stored as text. */
   cast_list: string | null;
+  /** The number a locked script holds for the scene; null when the script is not locked. */
+  scene_label: string | null;
 };
 
 export interface ScenePlan {
@@ -76,6 +81,7 @@ export function toPlanRow(id: string, scene: ParsedSceneInput, index: number): S
     location: scene.location?.trim() || null,
     time_of_day: tod && tod !== 'UNKNOWN' ? tod : 'DAY',
     cast_list: cast || null,
+    scene_label: scene.label?.trim() || null,
     est_duration: `${Math.max(1, scene.eighths || 1)}/8 pg`,
   };
 }
@@ -210,7 +216,8 @@ export function planSceneSync(existing: IndexedScene[], parsed: ParsedSceneInput
         (cur.location ?? null) !== row.location ||
         (cur.time_of_day ?? null) !== row.time_of_day ||
         !sameCast(cur.cast ?? [], row.cast_list) ||
-        (cur.est_duration ?? null) !== row.est_duration
+        (cur.est_duration ?? null) !== row.est_duration ||
+        (cur.scene_label ?? null) !== row.scene_label
       );
     });
 

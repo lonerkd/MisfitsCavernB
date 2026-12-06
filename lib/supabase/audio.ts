@@ -159,10 +159,10 @@ export async function listSpotifyRefs(projectId: string, limit = 20): Promise<{ 
 
 /** A project's scenes in script order, labelled for a picker ("3 · INT. KITCHEN - DAY"). */
 export async function listSceneChoices(projectId: string): Promise<{ id: string; label: string; scriptId: string | null }[]> {
-  const { data, error } = await supabase.from('scenes').select('id, scene_number, heading, title, script_id').eq('project_id', projectId)
+  const { data, error } = await supabase.from('scenes').select('id, scene_number, scene_label, heading, title, script_id').eq('project_id', projectId).eq('omitted', false)
     .order('scene_number', { ascending: true }).limit(500);
   if (error) throw error;
-  return (data ?? []).map((sc) => ({ id: sc.id, label: `${sc.scene_number ?? '·'} · ${sc.heading || sc.title || 'Untitled scene'}`, scriptId: sc.script_id ?? null }));
+  return (data ?? []).map((sc) => ({ id: sc.id, label: `${sc.scene_label || sc.scene_number || '·'} · ${sc.heading || sc.title || 'Untitled scene'}`, scriptId: sc.script_id ?? null }));
 }
 
 /** A project's own sound-effect uploads, newest first. */
@@ -188,7 +188,7 @@ export async function loadScriptForTimeline(scriptId: string): Promise<{
   const [script, scenes] = await Promise.all([
     supabase.from('scripts').select('content').eq('id', scriptId).maybeSingle(),
     supabase.from('scenes').select('id, scene_number, heading, time_of_day, est_duration, read_seconds').eq('script_id', scriptId)
-      .is('removed_at', null).order('scene_number', { ascending: true }).limit(1000),
+      .is('removed_at', null).eq('omitted', false).order('scene_number', { ascending: true }).limit(1000),
   ]);
   if (script.error) throw script.error;
   if (scenes.error) throw scenes.error;
