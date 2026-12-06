@@ -2,7 +2,7 @@
 
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AudioWaveform, CheckCircle2, Circle, FileText, Film, ListChecks, Lock, Music2, Plus, Send, Sparkles, Trash2, Unlock, X } from 'lucide-react';
+import { AudioWaveform, CheckCircle2, Circle, FileText, Film, ListChecks, Lock, Music2, Palette, Plus, ScrollText, Send, Sparkles, Trash2, Unlock, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
@@ -39,6 +39,8 @@ const EditorialView = dynamic(() => import('../production/EditorialView').then((
 const SpottingView = dynamic(() => import('../production/SpottingView').then((m) => m.SpottingView), { loading: toolLoading });
 const CuesView = dynamic(() => import('../production/CuesView').then((m) => m.CuesView), { loading: toolLoading });
 const VfxView = dynamic(() => import('../production/VfxView').then((m) => m.VfxView), { loading: toolLoading });
+const ColourView = dynamic(() => import('../production/ColourView').then((m) => m.ColourView), { loading: toolLoading });
+const TitlesView = dynamic(() => import('../production/TitlesView').then((m) => m.TitlesView), { loading: toolLoading });
 const PrintRecordsButton = dynamic(() => import('../production/PrintRecordsButton').then((m) => m.PrintRecordsButton), { loading: () => null });
 /** In the order the work arrives: the shoot handed to the editor, then sound, music and VFX. */
 export const POST_TOOLS: Array<{ id: PostToolView; icon: React.ReactNode }> = [
@@ -46,6 +48,8 @@ export const POST_TOOLS: Array<{ id: PostToolView; icon: React.ReactNode }> = [
   { id: 'spotting', icon: <AudioWaveform size={12} /> },
   { id: 'cues', icon: <Music2 size={12} /> },
   { id: 'vfx', icon: <Sparkles size={12} /> },
+  { id: 'colour', icon: <Palette size={12} /> },
+  { id: 'titles', icon: <ScrollText size={12} /> },
 ];
 const DEPT_LABEL = POST_DEPT_LABEL;
 const STATUS_LABEL: Record<PostStatus, string> = { todo: 'To do', in_progress: 'In progress', review: 'In review', done: 'Done' };
@@ -109,6 +113,8 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
               {tool === 'spotting' && <SpottingView />}
               {tool === 'cues' && <CuesView />}
               {tool === 'vfx' && <VfxView />}
+              {tool === 'colour' && <ColourView />}
+              {tool === 'titles' && <TitlesView />}
             </ToolActionsContext.Provider>
           </ToolFindProvider>
         </ToolHereContext.Provider>
