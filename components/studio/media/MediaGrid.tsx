@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Archive, Check, Globe, Link2, Search } from 'lucide-react';
 import { useSignedUrls, mediaSrc, type Media } from '@/lib/studio';
 import { MediaThumbVisual, kindLabel } from './MediaThumb';
+import { removedNote } from '@/lib/moderation/moderation';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 
@@ -122,6 +123,7 @@ export function MediaGrid({
                 {m.board && <span className={s.tag}>{m.board}</span>}
                 {scenes > 0 && <span className={cx(s.tag, s.tagStudio)}><Link2 size={9} /> {scenes} scene{scenes === 1 ? '' : 's'}</span>}
                 {m.shared && <span className={cx(s.tag, s.tagShared)}><Globe size={9} /> Shared</span>}
+                {m.hidden_at && <span className={s.tag} title={removedNote('media', m.hidden_reason)}>Removed by moderators</span>}
                 {m.lifecycle === 'archived' && <span className={cx(s.tag, s.tagArchived)}><Archive size={9} /> Archived</span>}
               </div>
             </div>

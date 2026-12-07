@@ -68,11 +68,10 @@ describe('reporting a piece and a media item', () => {
     expect(closed.data?.[0].share_token).toBeNull();
   });
 
-  it('the queue knows the author, cannot hide either, can suspend, and tells the reporter', async () => {
+  it('the queue knows the author, can suspend, and tells the reporter (hiding is in hide-reported-items.test.ts)', async () => {
     for (const rid of Object.values(reports)) {
       const target = await casey.client.rpc('admin_report_target', { p_report: rid });
       expect(target.data?.[0]).toMatchObject({ author_id: cast.jordan.id, hidden: false });
-      expect((await casey.client.rpc('admin_moderate_report', { p_report: rid, p_action: 'hide', p_reason: 'x' })).error).not.toBeNull();
     }
     expect((await casey.client.rpc('admin_moderate_report', { p_report: reports.media, p_action: 'suspend', p_reason: 'Stolen work' })).error).toBeNull();
     expect((await casey.client.rpc('admin_set_suspended', { p_user: cast.jordan.id, p_suspended: false })).error).toBeNull();

@@ -22,14 +22,14 @@ import AdminReportsPage from './page';
 afterEach(() => { cleanup(); state.orphan = false; });
 
 describe('admin queue: pieces and media', () => {
-  it('links a reported piece to its page, with suspend but no hide', () => {
+  it('links a reported piece to its page, with hide and suspend', () => {
     state.rows = [row('1', 'portfolio')];
     state.item = { title: 'Night Shift', detail: 'unlisted', share_token: 'abc', external_url: null };
     render(<AdminReportsPage />);
     expect(screen.getByRole('link', { name: 'Open the piece' }).getAttribute('href')).toBe('/p/abc');
     expect(screen.getByRole('button', { name: 'Suspend the author' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Hide/ })).toBeNull();
-    expect(screen.queryByText(/is visible/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Hide the portfolio piece' })).toBeTruthy();
+    expect(screen.getByText(/is visible/)).toBeTruthy();
   });
 
   it('links a reported media item to its external link', () => {

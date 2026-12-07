@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
 import { getPortfolioProjects, createPortfolioProject, addPortfolioMedia, deletePortfolioProject, deletePortfolioMedia, setPortfolioCover, setPortfolioVisibility, savePortfolioOrder } from '@/lib/supabase/portfolio';
 import { arrange, move, placements, togglePin, MAX_PINNED } from '@/lib/portfolio/curation';
+import { removedNote } from '@/lib/moderation/moderation';
 import { hasLiveLink, VISIBILITIES, VISIBILITY_LABEL, VISIBILITY_NOTE, visibilityOf, type PortfolioVisibility } from '@/lib/portfolio/visibility';
 import { isCoverUrl } from '@/lib/portfolio/header';
 import { LaurelsEditor } from '@/components/portfolio/LaurelsEditor';
@@ -30,6 +31,8 @@ interface PortfolioProject {
   role?: string;
   cover_url?: string | null;
   visibility?: string;
+  hidden_at?: string | null;
+  hidden_reason?: string | null;
   pinned?: boolean;
   position?: number | null;
   created_at?: string;
@@ -241,6 +244,7 @@ export default function ManagePortfolioPage() {
                     <div style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', fontFamily: 'var(--mono)', marginTop: 4, color: 'var(--fg-dim)' }}>
                       {[project.category, project.year, project.role].filter(Boolean).join(' · ')}
                     </div>
+                    {project.hidden_at && <div role="status" style={{ marginTop: 6, fontSize: 12, color: 'var(--danger)' }}>{removedNote('portfolio', project.hidden_reason)}</div>}
                   </div>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button onClick={() => void rearrange(togglePin(projects, project.id))} aria-pressed={!!project.pinned} aria-label={project.pinned ? `Unpin ${project.title}` : `Pin ${project.title} to the top`} title={project.pinned ? 'Unpin' : 'Pin to the top'}
