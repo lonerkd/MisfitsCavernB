@@ -53,3 +53,17 @@ describe('candidate photos', () => {
     expect(out[A].map((x) => x.url)).toEqual(['https://signed/a', 'https://x.test/i.jpg']);
   });
 });
+
+describe('shared reads', () => {
+  it('two shortlists asking at once make one read; a detach makes the next one fresh', async () => {
+    const { forgetSharedReads } = await import('./casting');
+    forgetSharedReads();
+    h.selectData = [];
+    const [a, b] = [listCandidatePhotos(P), listCandidatePhotos(P)];
+    expect(a).toBe(b);
+    await a;
+    h.selectData = [{ media_id: B }];
+    await detachCandidatePhoto(A, B);
+    expect(listCandidatePhotos(P)).not.toBe(a);
+  });
+});
