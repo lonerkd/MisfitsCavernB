@@ -315,6 +315,7 @@ body.custom-cursor-active * {
    space beside it (owner's shots, 2026-12-03). Their scroll ends stop there too, instead of
    chaining the gesture to whatever sits behind them. */
 .mc-lounge-rail-scroll, .mc-lounge-crew, .mc-lounge-thread { overflow-x: hidden; overscroll-behavior: contain; }
+.mc-lounge-listtabs { display: none; }
 
 /* Lounge on a phone: one pane at a time — the list (channels, then people)
    or the conversation, full width, the composer above the tab bar. A phone held sideways (wider than 760 px, under 500 px tall) gets
@@ -332,6 +333,13 @@ body.custom-cursor-active * {
   .mc-lounge-body[data-pane='chat'] .mc-lounge-channels,
   .mc-lounge-body[data-pane='chat'] .mc-lounge-crew { display: none !important; }
   .mc-lounge-channels button, .mc-lounge-crew > div[title] { min-height: 44px; font-size: 14px !important; }
+  /* The list pane's two stops: Channels (the rail) or Crew & people, one at a time, so finding a person is not a scroll past every channel. */
+  .mc-lounge-body[data-pane='list'] .mc-lounge-listtabs { display: flex; gap: 6px; padding: 10px 12px 0; flex-shrink: 0; background: var(--bg-2); }
+  .mc-lounge-listtabs button { flex: 1; min-height: 44px; border-radius: 9999px; border: 1px solid rgba(var(--ink-rgb), 0.1); background: transparent; color: var(--fg-muted); font-family: var(--mono); font-size: 12px; cursor: pointer; }
+  .mc-lounge-listtabs button[data-on] { background: var(--accent-dim); color: var(--fg-strong); border-color: var(--accent); }
+  .mc-lounge-body[data-pane='list'][data-tab='channels'] .mc-lounge-crew { display: none !important; }
+  .mc-lounge-body[data-pane='list'][data-tab='crew'] .mc-lounge-channels { display: none !important; }
+  .mc-lounge-body[data-split='true'] .mc-lounge-listtabs { display: none !important; }
   .mc-lounge-sechead > button { font-size: 12px !important; }
   /* Held sideways with 700 px or more left after the insets (the page sets data-split), the rail and the conversation share the
      screen; the crew column steps aside (the rail's People area has the same people) and the back button has nothing to go back to.

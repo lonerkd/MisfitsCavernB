@@ -26,6 +26,9 @@ export default function LoungePage() {
   const { phone, landscape } = usePhoneLayout();
   const root = useRef<HTMLDivElement>(null);
   const [usable, setUsable] = useState(0);
+  // On a phone's list pane the channels and the crew are two stops, not one long scroll (BACKLOG 3.59; the call is easy to flip: the
+  // default tab, or removing the switch, restores the single stack).
+  const [listTab, setListTab] = useState<'channels' | 'crew'>('channels');
   const mounted = !l.isLoading;
   useEffect(() => {
     const el = root.current;
@@ -50,7 +53,15 @@ export default function LoungePage() {
       <LoungeTopBar l={l} />
       <LoungeWelcome />
 
-      <div className="mc-lounge-body" data-pane={pane} data-split={split || undefined} style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="mc-lounge-body" data-pane={pane} data-split={split || undefined} data-tab={listTab} style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+
+        <div className="mc-lounge-listtabs" role="tablist" aria-label="Lounge list">
+          {(['channels', 'crew'] as const).map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={listTab === t} data-on={listTab === t || undefined} onClick={() => setListTab(t)}>
+              {t === 'channels' ? 'Channels' : 'Crew & people'}
+            </button>
+          ))}
+        </div>
 
         <ChannelRail l={l} />
 
