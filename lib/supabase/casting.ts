@@ -313,10 +313,29 @@ export async function listAllCandidates(projectId: string): Promise<Array<Castin
 
 export interface CandidatePhoto { candidate_id: string; media_id: string; title: string | null; url: string | null }
 
+// One shortlist is mounted per character, and each used to read the whole project's photos, tapes and library lists. Calls for the
+// same project within a moment share one read; any attach or detach drops the lot so the next read is fresh. Failures are not kept.
+const SHARE_MS = 1500;
+const shared = new Map<string, { at: number; p: Promise<unknown> }>();
+function sharedRead<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const hit = shared.get(key);
+  if (hit && Date.now() - hit.at < SHARE_MS) return hit.p as Promise<T>;
+  const p = read();
+  shared.set(key, { at: Date.now(), p });
+  p.catch(() => { if (shared.get(key)?.p === p) shared.delete(key); });
+  return p;
+}
+/** Test hook and mutation hook: forget every shared read. */
+export function forgetSharedReads() { shared.clear(); }
+
 const PHOTO_BUCKET = 'project-media';
 
 /** The photos on a project's candidates, keyed by candidate id, each with a short-lived link to the image (or its external address). */
-export async function listCandidatePhotos(projectId: string): Promise<Record<string, CandidatePhoto[]>> {
+export function listCandidatePhotos(projectId: string): Promise<Record<string, CandidatePhoto[]>> {
+  return sharedRead(`photos:${projectId}`, () => listCandidatePhotosRead(projectId));
+}
+
+async function listCandidatePhotosRead(projectId: string): Promise<Record<string, CandidatePhoto[]>> {
   const { data, error } = await supabase
     .from('casting_candidate_photos')
     .select('candidate_id, media_id, position, created_at, media:media!casting_candidate_photos_media_fkey(title, storage_path, external_url)')
@@ -340,7 +359,11 @@ export async function listCandidatePhotos(projectId: string): Promise<Record<str
 }
 
 /** The project's library images, newest first: what a producer can attach to a candidate. */
-export async function listLibraryImages(projectId: string): Promise<Array<{ id: string; title: string | null }>> {
+export function listLibraryImages(projectId: string): Promise<Array<{ id: string; title: string | null }>> {
+  return sharedRead(`images:${projectId}`, () => listLibraryImagesRead(projectId));
+}
+
+async function listLibraryImagesRead(projectId: string): Promise<Array<{ id: string; title: string | null }>> {
   const { data, error } = await supabase.from('media').select('id, title')
     .eq('project_id', projectId).eq('kind', 'image').order('created_at', { ascending: false }).limit(100);
   if (error) throw error;
@@ -348,6 +371,7 @@ export async function listLibraryImages(projectId: string): Promise<Array<{ id: 
 }
 
 export async function attachCandidatePhoto(projectId: string, candidateId: string, mediaId: string) {
+  forgetSharedReads();
   if (!UUID.test(candidateId) || !UUID.test(mediaId)) throw new Error('Pick a candidate and an image');
   const { error } = await supabase.from('casting_candidate_photos').insert({ project_id: projectId, candidate_id: candidateId, media_id: mediaId });
   if (error) {
@@ -435,6 +459,7 @@ export async function issueAuditionDay(id: string, userId: string): Promise<stri
 }
 
 export async function detachCandidatePhoto(candidateId: string, mediaId: string) {
+  forgetSharedReads();
   changed(await supabase.from('casting_candidate_photos').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the photo', DECIDES);
 }
 
@@ -443,7 +468,11 @@ export async function detachCandidatePhoto(candidateId: string, mediaId: string)
 export interface CandidateTape { candidate_id: string; media_id: string; title: string | null; kind: 'video' | 'link'; url: string | null }
 
 /** The tapes on a project's candidates, keyed by candidate id, each with a short-lived link to the video (or its external address). */
-export async function listCandidateTapes(projectId: string): Promise<Record<string, CandidateTape[]>> {
+export function listCandidateTapes(projectId: string): Promise<Record<string, CandidateTape[]>> {
+  return sharedRead(`tapes:${projectId}`, () => listCandidateTapesRead(projectId));
+}
+
+async function listCandidateTapesRead(projectId: string): Promise<Record<string, CandidateTape[]>> {
   const { data, error } = await supabase
     .from('casting_candidate_tapes')
     .select('candidate_id, media_id, created_at, media:media!casting_candidate_tapes_media_fkey(title, kind, storage_path, external_url)')
@@ -467,7 +496,11 @@ export async function listCandidateTapes(projectId: string): Promise<Record<stri
 }
 
 /** The project's library videos and links, newest first: what a producer can attach to a candidate as a tape. */
-export async function listLibraryTapes(projectId: string): Promise<Array<{ id: string; title: string | null }>> {
+export function listLibraryTapes(projectId: string): Promise<Array<{ id: string; title: string | null }>> {
+  return sharedRead(`libtapes:${projectId}`, () => listLibraryTapesRead(projectId));
+}
+
+async function listLibraryTapesRead(projectId: string): Promise<Array<{ id: string; title: string | null }>> {
   const { data, error } = await supabase.from('media').select('id, title')
     .eq('project_id', projectId).in('kind', ['video', 'link']).order('created_at', { ascending: false }).limit(100);
   if (error) throw error;
@@ -475,6 +508,7 @@ export async function listLibraryTapes(projectId: string): Promise<Array<{ id: s
 }
 
 export async function attachCandidateTape(projectId: string, candidateId: string, mediaId: string) {
+  forgetSharedReads();
   if (!UUID.test(candidateId) || !UUID.test(mediaId)) throw new Error('Pick a candidate and a video');
   const { error } = await supabase.from('casting_candidate_tapes').insert({ project_id: projectId, candidate_id: candidateId, media_id: mediaId });
   if (error) {
@@ -484,6 +518,7 @@ export async function attachCandidateTape(projectId: string, candidateId: string
 }
 
 export async function detachCandidateTape(candidateId: string, mediaId: string) {
+  forgetSharedReads();
   changed(await supabase.from('casting_candidate_tapes').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the tape', DECIDES);
 }
 
