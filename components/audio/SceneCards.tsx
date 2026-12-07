@@ -30,7 +30,7 @@ export function SceneCards({ cards, selected, onSelect, onFind }: {
         <ul className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(15rem, 1fr))' }}>
           {shown.map((c) => (
             <li key={c.id} className="rounded-xl border border-[rgba(var(--ink-rgb),0.1)] p-3 flex flex-col gap-2" style={{ borderLeft: `4px solid ${c.color}`, background: selected === c.id ? 'rgba(var(--ink-rgb),0.05)' : undefined }}>
-              <button type="button" onClick={() => onSelect(c.id)} aria-label={`Open scene ${c.number}`} className="text-left min-h-[44px]">
+              <button type="button" onClick={() => onSelect(c.id)} className="text-left min-h-[44px]">
                 <span className="mc-title text-sm block truncate">{c.number}. {c.heading}</span>
                 <span className="mc-text text-xs text-[var(--fg-dim)]">{c.mood} · {formatMinutes(c.minutes)}</span>
               </button>

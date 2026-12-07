@@ -22,7 +22,7 @@ export interface CallSheetPrintInput {
   notes: string | null;
   /** Emergency details; every part optional. A sheet with none prints no emergency block. */
   emergency?: { hospitalName?: string | null; hospitalAddress?: string | null; hospitalPhone?: string | null; policePhone?: string | null; medic?: string | null };
-  scenes: Array<{ number: number; heading: string }>;
+  scenes: Array<{ number: number | string; heading: string }>;
   pages: string | null;
   locations: string[];
   cast: Array<{ name: string; call: string; remarks: string | null }>;
