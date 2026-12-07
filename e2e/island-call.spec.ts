@@ -45,6 +45,9 @@ test.describe('The island holds a voice call (local Supabase)', () => {
    */
   const goTo = async (page: Page, app: string, path: RegExp) => {
     await expect(async () => {
+      // Already there (a slow page can land after the wait below gave up): do not press the link again. On the page it
+      // names, a second press only pins the island open, and a pinned island shows its deck instead of resting.
+      if (path.test(page.url())) return;
       const link = island(page).getByRole('link', { name: app, exact: true });
       if (!(await link.isVisible())) await island(page).getByRole('button', { name: /^Open the island/ }).click();
       await link.click({ timeout: 5000 });
@@ -86,6 +89,16 @@ test.describe('The island holds a voice call (local Supabase)', () => {
       // Chromium's fake microphone beeps, so the call hears the person talking: the island says so.
       await expect(island(page).getByText(/you.re speaking/)).toBeVisible({ timeout: 20_000 });
       await shot(page, 'call-speaking');
+
+      // Open the island: the deck comes out, and the call is still on it, with its controls (it must not look dropped).
+      await island(page).getByRole('button', { name: /^Open the island/ }).click();
+      await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible();
+      await expect(island(page).getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
+      await expect(island(page).getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
+      if (SHOTS) { await page.mouse.move(10, 10); await page.waitForTimeout(1200); } // pointer away, deck finished opening
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/call-deck.png`, clip: { x: 350, y: 640, width: 900, height: 260 } });
+      await island(page).getByRole('button', { name: /^Close the island/ }).click();
+      await page.mouse.move(10, 10);
 
       // The island offers the way back to the room (anywhere but the Lounge), and it lands on that room.
       await island(page).getByRole('button', { name: 'Room', exact: true }).click();
