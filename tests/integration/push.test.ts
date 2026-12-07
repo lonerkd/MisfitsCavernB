@@ -97,6 +97,51 @@ describe('dispatchNotification', () => {
   });
 });
 
+describe('dispatchNotification pacing: a daily cap and a gap between pushes (BACKLOG 3.53)', () => {
+  const sent: string[] = [];
+  const ok: PushSend = async (target) => { sent.push(target.endpoint); return { statusCode: 201 }; };
+  const minsAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  let d: ReturnType<typeof device>;
+  beforeAll(async () => {
+    d = device();
+    await admin().from('notifications').delete().eq('user_id', cast.riley.id);
+    await admin().from('push_subscriptions').insert({ user_id: cast.riley.id, ...d });
+  });
+  afterAll(async () => { await admin().from('push_subscriptions').delete().eq('endpoint', d.endpoint); });
+
+  it('the first push goes; one right behind it stays in the bell with the reason written on it', async () => {
+    sent.length = 0;
+    const first = await notify(cast.riley.id, 'note');
+    expect(await dispatchNotification(admin(), first, ok)).toEqual({ sent: 1, removed: 0, failed: 0 });
+    const second = await notify(cast.riley.id, 'note');
+    expect((await dispatchNotification(admin(), second, ok)).skipped).toBe('gap');
+    expect(sent).toHaveLength(1);
+    const row = (await admin().from('notifications').select('pushed_at, push_skipped').eq('id', second).single()).data;
+    expect(row).toEqual({ pushed_at: null, push_skipped: 'gap' });
+    // It is still there to read.
+    expect((await cast.riley.client.from('notifications').select('id').eq('id', second)).data).toHaveLength(1);
+  });
+
+  it('after the daily cap further pushes are capped, but a call sheet still goes', async () => {
+    await admin().from('notifications').delete().eq('user_id', cast.riley.id);
+    // Eight earlier pushes, each more than an hour apart, all inside the last day.
+    await admin().from('notifications').insert(Array.from({ length: 8 }, (_, i) => ({ user_id: cast.riley.id, type: 'note', title: 'earlier', pushed_at: minsAgo(70 + i * 60) })));
+    sent.length = 0;
+    const over = await notify(cast.riley.id, 'note');
+    expect((await dispatchNotification(admin(), over, ok)).skipped).toBe('capped');
+    expect((await admin().from('notifications').select('push_skipped').eq('id', over).single()).data?.push_skipped).toBe('capped');
+    expect(sent).toEqual([]);
+    expect((await dispatchNotification(admin(), await notify(cast.riley.id, 'call_sheet'), ok)).sent).toBe(1);
+  });
+
+  it('a person cannot write the new reasons on their own notification', async () => {
+    const id = await notify(cast.riley.id, 'note');
+    await cast.riley.client.from('notifications').update({ push_skipped: 'capped' }).eq('id', id);
+    expect((await admin().from('notifications').select('push_skipped').eq('id', id).single()).data?.push_skipped).toBeNull();
+    expect((await admin().from('notifications').update({ push_skipped: 'nonsense' }).eq('id', id)).error).not.toBeNull();
+  });
+});
+
 describe('the notifications trigger', () => {
   // pg_net queues a request inside the transaction; read it before commit and
   // roll back, so nothing is ever sent.
