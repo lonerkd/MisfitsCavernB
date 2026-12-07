@@ -92,9 +92,6 @@
     }
   },
   "app/(suite)/jobs/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
     "no-restricted-syntax": {
       "count": 3
     }

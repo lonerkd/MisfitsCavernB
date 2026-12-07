@@ -290,6 +290,7 @@ body.custom-cursor-active * {
 }
 
 /* Jobs on a phone: the role filter is a row of chips over the list. */
+.mc-jobs-filter-sep { display: none; }
 @media (max-width: 760px) {
   .mc-jobs-top { padding: 0 12px !important; }
   .mc-jobs-top > div { gap: 8px !important; }
@@ -300,7 +301,9 @@ body.custom-cursor-active * {
     scrollbar-width: none;
   }
   .mc-jobs-filter::-webkit-scrollbar { display: none; }
-  .mc-jobs-filter > button { width: auto !important; flex-shrink: 0; white-space: nowrap; gap: 8px; min-height: 40px; margin: 0 !important; }
+  .mc-jobs-filter > button { width: auto !important; flex-shrink: 0; white-space: nowrap; gap: 8px; min-height: 32px; padding: 4px 10px !important; margin: 0 !important; }
+  /* One row: a thin rule marks where the crafts end and the rates begin. */
+  .mc-jobs-filter-sep { display: block; flex-shrink: 0; width: 1px; align-self: stretch; margin: 4px 2px; background: var(--border); }
 }
 
 /* A tap-out scrim behind the Lounge's side panels (search, pinned, thread): phones only — on a desk the
