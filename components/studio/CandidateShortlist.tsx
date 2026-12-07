@@ -6,6 +6,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { CandidateCompare } from './CandidateCompare';
+import { TapePlayer } from './TapePlayer';
 import { TapeRequests } from './TapeRequests';
 
 const MAX_COMPARE = 3;
@@ -116,7 +117,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
           {picked.length > 0 && <button type="button" onClick={() => { setPicked([]); setComparing(false); }} style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 11 }}>Clear</button>}
         </div>
       )}
-      {comparing && compared.length >= 2 && <CandidateCompare character={character} candidates={compared} photos={photos} onClose={() => setComparing(false)} />}
+      {comparing && compared.length >= 2 && <CandidateCompare character={character} candidates={compared} photos={photos} tapes={tapes} onClose={() => setComparing(false)} />}
       {rows.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8, marginBottom: 10 }}>
           {rows.map((c) => (
@@ -153,9 +154,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
                 <ul data-testid="candidate-tapes" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {tapes[c.id].map((t) => (
                     <li key={t.media_id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                      {t.url
-                        ? <a href={t.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--mono)', color: 'var(--accent)', overflowWrap: 'anywhere' }}>Watch tape: {t.title || 'Untitled'} ↗</a>
-                        : <span style={{ color: 'var(--fg-dim)' }}>{t.title || 'Untitled'} (no link)</span>}
+                      <div style={{ flex: 1, minWidth: 0 }}><TapePlayer tape={t} who={c.name} /></div>
                       {canEdit && <button type="button" onClick={() => void detachTape(c, t.media_id)} aria-label={`Remove tape ${t.title || ''} from ${c.name}`} style={{ background: 'none', color: 'var(--fg-muted)', border: 'none', cursor: 'pointer', fontSize: 12, padding: '0 2px' }}>×</button>}
                     </li>
                   ))}

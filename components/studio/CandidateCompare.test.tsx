@@ -35,4 +35,21 @@ describe('CandidateCompare', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close compare' }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('plays each candidate\'s self-tapes in their column: a stored video natively, a Vimeo link embedded, other links as a link', () => {
+    const tape = (media_id: string, kind: 'video' | 'link', url: string | null, title = 'take') => ({ candidate_id: 'a', media_id, title, kind, url });
+    const { container } = render(
+      <CandidateCompare
+        character="MAYA"
+        candidates={[cand('a', 'Ana'), cand('b', 'Bea')]}
+        photos={{}}
+        tapes={{ a: [tape('t1', 'video', 'https://signed/v.mp4', 'one'), tape('t2', 'link', 'https://vimeo.com/987654', 'two'), tape('t3', 'link', 'https://example.com/x', 'three')] }}
+        onClose={() => {}}
+      />,
+    );
+    expect(container.querySelector('video')?.getAttribute('src')).toBe('https://signed/v.mp4');
+    expect(screen.getByTitle('Self-tape: two (Ana)').getAttribute('src')).toBe('https://player.vimeo.com/video/987654');
+    expect(screen.getByRole('link', { name: /Tape: three/ }).getAttribute('href')).toBe('https://example.com/x');
+    expect(screen.getAllByTestId('compare-tape')).toHaveLength(3);
+  });
 });

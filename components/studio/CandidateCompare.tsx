@@ -1,19 +1,21 @@
 'use client';
 
-// Two or three candidates for one role, side by side (wishlist 4.15): every photo at a size you can judge a face by, the reel
-// playing inline where it is a YouTube, Vimeo or Drive link, the note and where each stands. Read-only: decisions stay on the
+// Two or three candidates for one role, side by side (wishlist 4.15): every photo at a size you can judge a face by, the reel and
+// self-tapes playing inline where it is a YouTube, Vimeo or Drive link, the note and where each stands. Read-only: decisions stay on the
 // shortlist cards, so this view cannot drift from them.
 
 import React from 'react';
 import { videoEmbed } from '@/lib/studio/media-kind';
-import type { CandidatePhoto, CastingCandidate, CandidateStatus } from '@/lib/supabase/casting';
+import { TapePlayer } from './TapePlayer';
+import type { CandidatePhoto, CandidateTape, CastingCandidate, CandidateStatus } from '@/lib/supabase/casting';
 
 const label = (s: CandidateStatus) => (s === 'shortlisted' ? 'Shortlisted' : s === 'callback' ? 'Callback' : 'Passed');
 
-export function CandidateCompare({ character, candidates, photos, onClose }: {
+export function CandidateCompare({ character, candidates, photos, tapes = {}, onClose }: {
   character: string;
   candidates: CastingCandidate[];
   photos: Record<string, CandidatePhoto[]>;
+  tapes?: Record<string, CandidateTape[]>;
   onClose: () => void;
 }) {
   return (
@@ -30,6 +32,7 @@ export function CandidateCompare({ character, candidates, photos, onClose }: {
         {candidates.map((c) => {
           const embed = videoEmbed(c.reel_url);
           const pics = photos[c.id] ?? [];
+          const own = tapes[c.id] ?? [];
           return (
             <article key={c.id} data-testid="compare-column" aria-label={c.name} style={{ display: 'grid', gap: 8, alignContent: 'start', minWidth: 180 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
@@ -55,6 +58,7 @@ export function CandidateCompare({ character, candidates, photos, onClose }: {
               ) : c.reel_url ? (
                 <a href={c.reel_url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>Watch reel ↗</a>
               ) : <div style={{ fontSize: 11, color: 'var(--fg-dim)' }}>No reel.</div>}
+              {own.map((t) => <div key={t.media_id} data-testid="compare-tape"><TapePlayer tape={t} who={c.name} /></div>)}
               {c.note && <div style={{ fontSize: 12, color: 'var(--fg-muted)', whiteSpace: 'pre-wrap' }}>{c.note}</div>}
             </article>
           );
