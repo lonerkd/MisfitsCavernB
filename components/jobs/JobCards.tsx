@@ -256,37 +256,27 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
       style={{
         background: 'var(--glass)',
         border: '1px solid rgba(var(--ink-rgb), 0.06)',
-        borderRadius: 14, padding: '20px 22px',
+        borderRadius: 14, padding: '22px 24px',
       }}
     >
+      {/* The same anatomy as the board's card: the title leads, then one quiet meta line (role · status · applicants), and the one action. */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <div style={{
-              padding: '3px 9px', borderRadius: 9999,
-              background: `${color}14`, border: `1px solid ${color}33`,
-              fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-              color: readable(color), textTransform: 'var(--caps)',
-            }}>
-              {job.role}
-            </div>
-            <div style={{
-              padding: '3px 9px', borderRadius: 9999,
-              background: job.status === 'open' ? 'rgba(16,185,129,0.1)' : 'rgba(var(--ink-rgb), 0.04)',
-              border: `1px solid ${job.status === 'open' ? 'rgba(16,185,129,0.3)' : 'rgba(var(--ink-rgb), 0.06)'}`,
-              fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-              color: job.status === 'open' ? 'var(--ok)' : 'var(--fg-dim)',
-              textTransform: 'var(--caps)',
-            }}>
-              {job.status}
-            </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em', lineHeight: 1.2, marginBottom: 6 }}>{job.title}</div>
+          <div style={{
+            display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8,
+            fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)',
+          }}>
+            <span style={{ color: readable(color), textTransform: 'var(--caps)' }}>{job.role}</span>
+            <span aria-hidden>·</span>
+            <span style={{ color: job.status === 'open' ? 'var(--ok)' : 'var(--fg-dim)', textTransform: 'var(--caps)' }}>{job.status}</span>
             {(job.application_count ?? 0) > 0 && (
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>
-                {job.application_count} applicant{job.application_count !== 1 ? 's' : ''}
-              </div>
+              <>
+                <span aria-hidden>·</span>
+                <span>{job.application_count} applicant{job.application_count !== 1 ? 's' : ''}</span>
+              </>
             )}
           </div>
-          <div style={{ fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>{job.title}</div>
           {job.hidden_at && <p role="status" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--danger)' }}>{removedNote('job', job.hidden_reason)}</p>}
         </div>
 
@@ -298,21 +288,12 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
               setClosing(false);
             }}
             style={{
-              padding: '7px 14px', borderRadius: 9999,
+              padding: '7px 14px', borderRadius: 9999, minHeight: 32,
               background: 'transparent',
               border: '1px solid rgba(var(--ink-rgb), 0.08)',
               color: 'var(--fg-dim)',
               fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
               textTransform: 'var(--caps)', cursor: 'pointer',
-              transition: 'border-color 0.2s, color 0.2s',
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.borderColor = 'rgba(239,68,68,0.4)';
-              (e.currentTarget as HTMLElement).style.color = 'var(--danger)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.borderColor = 'rgba(var(--ink-rgb), 0.08)';
-              (e.currentTarget as HTMLElement).style.color = 'rgba(var(--fg-rgb), 0.3)';
             }}
           >
             {closing ? 'Closing…' : 'Close'}
