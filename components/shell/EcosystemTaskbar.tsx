@@ -757,7 +757,7 @@ export default function EcosystemTaskbar() {
               aria-label={pinned ? 'Close the island' : deck ? 'Keep the island open' : `Open the island — ${[
                 handleTitle,
                 mode === 'live' && transient ? transient.label : '',
-                mode === 'activity' && activity ? [activity.title, activity.detail].filter(Boolean).join(', ') : '',
+                (mode === 'activity' || deck) && activity ? [activity.title, activity.detail].filter(Boolean).join(', ') : '',
                 condition.label && mode !== 'dot' ? condition.label : '',
                 mode === 'rest' && lead ? `${lead.label} ${lead.value}` : '',
               ].filter(Boolean).join(' ')}`}
@@ -767,14 +767,15 @@ export default function EcosystemTaskbar() {
             >
               <span className={s.dot} data-pinned={pinned} aria-hidden />
               {mode === 'live' && transient && <span className={s.label} role="status">{transient.label}</span>}
-              {mode === 'activity' && activity && <ActivityLabel activity={activity} />}
+              {/* An open island still says what it is holding: a call does not vanish from view because the deck came out. */}
+              {(mode === 'activity' || deck) && activity && <ActivityLabel activity={activity} />}
               {/* One slot each, so what's under the pointer survives the change of shape. */}
               {mode === 'rest' && <span className={s.glyph}><Glyph size={15} strokeWidth={1.6} aria-hidden /></span>}
               {(mode === 'rest' || mode === 'context' || deck) && ((mode !== 'rest' && crumbs) || <span className={s.title}>{title}</span>)}{' '}
               {condition.label && mode !== 'dot' && <span className={s.condition} data-kind={condition.kind} role="status">{condition.label}</span>}{' '}
               {mode === 'rest' && lead && <span className={s.lead}><small>{lead.label}</small>{' '}<span style={lead.color ? { color: readable(lead.color) } : undefined}>{lead.value}</span></span>}
             </button>
-            {mode === 'activity' && activity && <ActivityControls activity={activity} count={activities.length} onCycle={() => setPick(shownIndex + 1)} />}
+            {(mode === 'activity' || deck) && activity && <ActivityControls activity={activity} count={activities.length} onCycle={() => setPick(shownIndex + 1)} />}
             {onSet && mode === 'rest' && (
                 <span className={s.onset}>
                   <Link href={ON_SET_HREF} prefetch={false} className={s.onsetLink}>{onSet.label}{onSet.line ? ` · ${onSet.line.full}` : ''}</Link>
