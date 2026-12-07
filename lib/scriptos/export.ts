@@ -5,6 +5,7 @@ import { stripPrivate } from './private-text';
 import { serializeFountain } from './fountain-export';
 import { readingFormat } from './reading-format';
 import { paginate, PAGE } from './paginate';
+import { lockedPageLabels, pageSlots } from './locked-pages';
 
 /** The export choices a script's format offers: Final Draft (.fdx) has no elements for podcast, copy, video, prose, game or outline scripts.
  *  A video script also offers its publish package; an article offers the publish-ready Markdown and HTML files;
@@ -110,7 +111,24 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
     numbers,
     strip: withoutNumber,
   });
-  const pageLabel = (n: number) => `${n + 1}.`;
+  // A locked script keeps its page numbers: the latest locked draft's pages are the reference.
+  let slots = pages.map((_, n) => ({ label: String(n + 1), page: n as number | null }));
+  if (numbers && script.id) {
+    try {
+      const { getRevisions } = await import('./revisions');
+      const revs = await getRevisions(script.id);
+      const snap = revs.length ? revs[revs.length - 1].snapshot : '';
+      if (snap) {
+        const toLines = (t: string) => parseScript(stripPrivate(t)).lines.map((l) => ({ type: l.type, text: l.text }));
+        const { labels, omitted } = lockedPageLabels(
+          result.lines.map((l) => ({ type: l.type, text: l.text })),
+          toLines(snap),
+          { wrap: (text, width) => doc.splitTextToSize(text, width) as string[], numbers, strip: withoutNumber },
+        );
+        slots = pageSlots(labels, omitted);
+      }
+    } catch { /* no locked draft to follow: plain numbering */ }
+  }
 
   if (titlePage?.title || script.title) {
     doc.setFontSize(14);
@@ -123,12 +141,16 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
     doc.addPage();
   }
 
-  pages.forEach((page, n) => {
+  slots.forEach((slot, n) => {
     if (n > 0) doc.addPage();
     doc.setFontSize(10);
-    doc.text(pageLabel(n), 7.5, 0.6, { align: 'right' });
+    doc.text(`${slot.label}.`, 7.5, 0.6, { align: 'right' });
     doc.setFontSize(12);
-    for (const op of page.ops) {
+    if (slot.page === null) {
+      doc.text('OMITTED', 4.25, 5.5, { align: 'center' });
+      return;
+    }
+    for (const op of pages[slot.page].ops) {
       doc.text(op.text, op.x, op.y);
       if (op.sceneNumber) {
         doc.text(op.sceneNumber, PAGE.left - 0.25, op.y, { align: 'right' });
