@@ -376,7 +376,8 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
         <Panel title="Festival Submissions" accent={accent} headerRight={fees.counted > 0 ? `fees $${fees.total.toLocaleString()}` : undefined}>
           {festivals.length === 0 && <Empty>No submissions tracked yet</Empty>}
           {festivals.map(f => (
-            <Row key={f.id}>
+            <React.Fragment key={f.id}>
+            <Row>
               <span style={{ flex: 1, fontSize: 11 }}>{f.name}</span>
               {f.url && <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label={`Open the ${f.name} submission page`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, minHeight: 24, color: 'var(--fg-dim)' }}><ExternalLink size={12} aria-hidden /></a>}
               {f.deadline && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{new Date(f.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
@@ -393,6 +394,12 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               </select>
               {isOwner && <DelBtn onClick={() => delFestival(f.id)} />}
             </Row>
+            {(isOwner || f.notes) && (isOwner
+              ? <input key={f.notes ?? ''} aria-label={`Notes on ${f.name}`} placeholder="Note" defaultValue={f.notes ?? ''} maxLength={500}
+                  onBlur={e => { const v = e.target.value.trim(); if (v !== (f.notes ?? '')) saveFestivals(festivals.map(x => x.id === f.id ? { ...x, notes: v || undefined } : x)); }}
+                  style={{ width: '100%', background: 'transparent', border: 0, color: 'var(--fg-muted)', fontSize: 11 }} />
+              : <p style={{ margin: 0, fontSize: 11, color: 'var(--fg-muted)' }}>{f.notes}</p>)}
+            </React.Fragment>
           ))}
           {isOwner && fees.total > 0 && fees.total !== Number(feeLine?.amount ?? -1) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>

@@ -218,6 +218,8 @@ export interface MilestoneDef {
   hint: string;
   place: Place;
   done: (s: ProjectSignals) => boolean;
+  /** Whether the milestone belongs to this project at all (its rule's "applies when"); one that does not reads as done and is left out of the counts. */
+  applies?: (s: ProjectSignals) => boolean;
   /** Partial progress toward `done`, when it is a count. */
   progress?: (s: ProjectSignals) => { value: number; of: number };
   /** The facts it reads (computed from its rule). */
@@ -231,6 +233,7 @@ export function compileMilestones(rules: readonly MilestoneRule[]): MilestoneDef
     return {
       id: r.id, phase: r.stage, label: r.label, hint: r.hint, place: r.place,
       done: (s: ProjectSignals) => (applies && !evaluate(applies, s, s.answers)) || evaluate(done, s, s.answers),
+      ...(applies ? { applies: (s: ProjectSignals) => evaluate(applies, s, s.answers) } : {}),
       ...(progress ? { progress: (s: ProjectSignals) => progressOf(progress, s) } : {}),
       reads: factsOf(applies ? { op: 'all', of: [done, applies] } : done, progress),
     };
@@ -333,6 +336,8 @@ export interface MilestoneState {
   hint: string;
   place: Place;
   done: boolean;
+  /** The project's own answers rule it out ("not for this project"): shown as such, read as done, and not counted in the phase's totals. */
+  notFor?: boolean;
   progress: { value: number; of: number } | null;
   /** For the pipeline and the deliverables: the next step of the finishing path and what it waits on, in one line. */
   detail?: string | null;
@@ -397,14 +402,17 @@ export function computeProgress(s: ProjectSignals, opts: { unlockAll?: boolean }
   for (const m of MILESTONES) {
     if (!phased || skipped.has(m.id)) continue;
     const phase = phases[phaseIndexIn(format, m.phase)];
-    const done = m.done(s);
+    const notFor = !!m.applies && !m.applies(s);
+    const done = notFor || m.done(s);
     const progress = m.progress ? m.progress(s) : null;
     const detail = done ? null : detailOf(m.id);
     phase.milestones.push({
       id: m.id, label: m.label, hint: m.hint, place: m.place, done,
+      ...(notFor ? { notFor: true } : {}),
       progress: progress && progress.of > 0 ? progress : null,
       ...(detail ? { detail } : {}),
     });
+    if (notFor) continue;
     phase.total += 1;
     if (done) phase.done += 1;
   }
