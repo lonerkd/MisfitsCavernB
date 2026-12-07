@@ -4,7 +4,8 @@
 // route uses web-push; tests use a stand-in.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { readPrefs, typeEnabled } from '@/lib/notifications/prefs';
-import { holdPush } from '@/lib/notifications/quiet';
+import { holdPush, isUrgent } from '@/lib/notifications/quiet';
+import { pushPacing } from '@/lib/notifications/timing';
 
 export interface PushTarget { endpoint: string; p256dh: string; auth: string }
 export type PushSend = (target: PushTarget, payload: string) => Promise<{ statusCode: number }>;
@@ -19,7 +20,7 @@ export interface PushPayload {
   tag: string;
 }
 
-export interface DispatchResult { sent: number; removed: number; failed: number; skipped?: 'not-found' | 'switched-off' | 'quiet-hours' | 'no-devices' }
+export interface DispatchResult { sent: number; removed: number; failed: number; skipped?: 'not-found' | 'switched-off' | 'quiet-hours' | 'no-devices' | 'capped' | 'gap' }
 
 /** The message a device shows: title, a short body, a link inside the app. */
 export function toPayload(n: { id: string; type: string; title: string; body: string | null; link: string | null }): PushPayload {
@@ -51,6 +52,25 @@ export async function dispatchNotification(db: SupabaseClient, notificationId: s
   if (!typeEnabled(n.type, prefs)) return await skip(db, n.id, 'switched-off');
   // Quiet hours: a normal notification waits in the bell (a call sheet never does).
   if (holdPush(n.type, prefs, now)) return await skip(db, n.id, 'quiet-hours');
+
+  // Pacing: a daily cap and a minimum gap, from this person's own pushes and reading hours (a call sheet is never paced).
+  if (!isUrgent(n.type)) {
+    const dayAgo = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
+    const [pushed, read] = await Promise.all([
+      db.from('notifications').select('pushed_at').eq('user_id', n.user_id).gt('pushed_at', dayAgo).limit(50),
+      db.from('notifications').select('read_at').eq('user_id', n.user_id).gt('read_at', monthAgo).limit(500),
+    ]);
+    if (pushed.error) throw pushed.error;
+    if (read.error) throw read.error;
+    const why = pushPacing({
+      type: n.type, now, tz: prefs.quiet.tz,
+      // A batched release stamps many rows with one time: that is one push, not many.
+      pushedAt: [...new Set((pushed.data ?? []).map((r) => r.pushed_at as string))].map((s) => new Date(s)),
+      readAts: (read.data ?? []).map((r) => new Date(r.read_at as string)),
+    });
+    if (why) return await skip(db, n.id, why);
+  }
 
   const { data: subs, error: sErr } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', n.user_id);
   if (sErr) throw sErr;

@@ -6,6 +6,8 @@ export interface DeliveryFields { push_skipped?: string | null; pushed_at?: stri
 export function deliveryNote(n: DeliveryFields): string | null {
   switch (n.push_skipped) {
     case 'quiet-hours': return 'Held for your quiet hours. It did not buzz your phone.';
+    case 'capped': return 'Kept here: your phone had already buzzed the most it will in a day.';
+    case 'gap': return 'Kept here: your phone had only just buzzed for something else.';
     case 'failed': return 'Your phone could not be reached for this one.';
     default: return null;
   }
