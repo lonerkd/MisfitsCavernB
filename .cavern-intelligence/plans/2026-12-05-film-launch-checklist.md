@@ -65,7 +65,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 |---|---|---|
 | Deliverables: master, stems, subtitles, captions, cue sheet, trailer, key art, press kit, screener | Built (2026-12-06) | Finishing-path steps; the attached library file is checked against a spec (size, orientation, length, kind, .srt) and says what is off |
 | Distribution and sales | Built (2026-12-06) | Distributor or sales-agent list on the project page: status, answer-by date; a signed deal carries its delivery schedule (item, due date, delivered tick, "2 of 5 delivered · next in 4 days") |
-| Festival plan and submissions | **Partial** | The project page tracks each festival: deadline with a days-left countdown, fee, status (2026-12-06). Each also keeps a submission link, and the fee total can become a "Festival fees" budget line (2026-12-06). Still open: notes per submission |
+| Festival plan and submissions | Built (2026-12-07) | The project page tracks each festival: deadline with a days-left countdown, fee, status (2026-12-06). Each also keeps a submission link, and the fee total can become a "Festival fees" budget line (2026-12-06). Each submission also keeps a note (owner edits it, crew read it, 2026-12-07) |
 | Share, screeners, case study, portfolio, credits | Built | — |
 
 ## 6. Around the work
