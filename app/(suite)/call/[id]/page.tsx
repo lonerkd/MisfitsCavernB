@@ -116,7 +116,7 @@ export default function CallSheetPage() {
       }
       const rows = mySides({
         castAs,
-        rows: scenes.map((sc) => ({ id: sc.id, heading: sc.heading, title: sc.title, scene_number: sc.scene_number, ordinal: sc.ordinal })),
+        rows: scenes.map((sc) => ({ id: sc.id, heading: sc.heading, title: sc.title, scene_number: sceneLabel(sc), ordinal: sc.ordinal })),
         parsed,
         actor: people.get(user?.id ?? '')?.username ?? null,
         call: hhmm(mine?.call_time) || null,
