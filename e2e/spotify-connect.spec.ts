@@ -21,7 +21,7 @@ test.describe('Spotify connect (local Supabase)', () => {
     test.setTimeout(90_000);
     await signInAs(page, { email: me.email, password: PASSWORD });
 
-    await page.goto('/soundtrack');
+    await page.goto('/soundtrack?tab=search');
     await page.getByRole('button', { name: /Connect Spotify/ }).first().click();
 
     // Either Spotify isn't configured in this build, or this address isn't one Spotify accepts:
