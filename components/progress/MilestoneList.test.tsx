@@ -25,4 +25,11 @@ describe('MilestoneList', () => {
     const now = rows.map((r) => /milestoneNow/.test(r.className));
     expect(now).toEqual([false, true, false]);
   });
+  it('says a milestone the brief rules out is not for this project, with no Go link', () => {
+    const p = { phases: [{ milestones: [{ ...ms('a', true), notFor: true }, ms('b', false)] }] } as unknown as ProjectProgress;
+    const { container, getByText } = render(<MilestoneList progress={p} phaseIndex={0} projectId="p1" />);
+    expect(container.querySelectorAll('li')[0].textContent).toMatch(/not for this project/i);
+    expect(getByText(/rules this out/)).toBeTruthy();
+    expect(container.querySelectorAll('li')[0].querySelector('a')).toBeNull();
+  });
 });

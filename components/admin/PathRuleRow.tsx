@@ -19,7 +19,7 @@ const lab: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap
 
 /** The values of a rule as shipped, in the shape of a patch. */
 export interface Shipped {
-  label?: string; hint?: string; crafts?: string[]; done?: Condition;
+  label?: string; hint?: string; crafts?: string[]; done?: Condition; applies?: Condition;
   capability?: string | null;
   title?: string; hours?: number; text?: { do: string; tip: string; why: string; how: string[]; watch?: string };
 }
@@ -43,6 +43,9 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
   }));
   const [done, setDone] = useState<Condition | null>((patch.done ?? shipped.done) ?? null);
   const [doneError, setDoneError] = useState<string | null>(null);
+  // "Applies when": null means the milestone belongs to every project.
+  const [applies, setApplies] = useState<Condition | null>(patch.applies !== undefined ? (patch.applies as Condition | null) : shipped.applies ?? null);
+  const [appliesError, setAppliesError] = useState<string | null>(null);
   const off = edit?.off ?? false;
   // A row the app cannot read is ignored by every project; say so instead of showing it as a working edit.
   const unreadable = !!edit && !checkPatch(kind, edit.patch).ok;
@@ -54,6 +57,7 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
       if (f.hint !== shipped.hint) out.hint = f.hint;
       if (!same(f.crafts, shipped.crafts)) out.crafts = f.crafts;
       if (done && !same(done, shipped.done)) out.done = done;
+      if (!same(applies, shipped.applies ?? null)) out.applies = applies;
     } else if (kind === 'need') {
       if (f.label !== shipped.label) out.label = f.label;
       if (f.capability !== (shipped.capability ?? null)) out.capability = f.capability;
@@ -73,7 +77,7 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
   };
 
   const save = async () => {
-    if (doneError) { toast(doneError, 'error'); return; }
+    if (doneError || appliesError) { toast((doneError ?? appliesError)!, 'error'); return; }
     const next = build();
     const checked = checkPatch(kind, next, { crafts: kind === 'milestone' ? crafts : undefined, capabilities: capabilities.length ? capabilities : undefined });
     if (!checked.ok) { toast(checked.error, 'error'); return; }
@@ -113,6 +117,7 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
           {unreadable && <span role="alert" style={{ marginLeft: 8, fontSize: 11, color: 'var(--danger)' }}>This edit cannot be read, so projects ignore it. Put the shipped rule back, or save it again.</span>}
           {off && <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--fg-muted)' }}>Switched off</span>}
           {(kind === 'milestone' && (patch.done ?? shipped.done)) ? <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Done when {describeCondition((patch.done ?? shipped.done)!)}</div> : null}
+          {(kind === 'milestone' && (patch.applies !== undefined ? patch.applies : shipped.applies)) ? <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Applies when {describeCondition((patch.applies !== undefined ? patch.applies : shipped.applies) as Condition)}</div> : null}
           {edit && <div style={{ fontSize: 11, color: 'var(--fg-dim)' }}>Last changed {new Date(edit.updated_at).toLocaleString()}</div>}
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -133,6 +138,16 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
             </fieldset>
           )}
           {kind === 'milestone' && done && <ConditionEditor value={done} onChange={(c, e) => { if (c) setDone(c); setDoneError(e); }} />}
+          {kind === 'milestone' && (
+            <fieldset style={{ border: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>
+              <legend style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 4 }}>Applies when</legend>
+              <label style={{ fontSize: 12, display: 'flex', gap: 6 }}>
+                <input type="checkbox" checked={applies !== null} onChange={(e) => { setAppliesError(null); setApplies(e.target.checked ? { op: 'chose', key: 'goal', values: ['festivals'] } : null); }} />
+                Only for projects whose brief says so (the rest read it as “not for this project”)
+              </label>
+              {applies && <ConditionEditor value={applies} onChange={(c, e) => { if (c) setApplies(c); setAppliesError(e); }} />}
+            </fieldset>
+          )}
           {kind === 'need' && (
             <label style={lab}>Who can act on it (anyone who can shape the project, if none is picked)
               <select value={f.capability ?? ''} onChange={(e) => setF({ ...f, capability: e.target.value === '' ? null : e.target.value })} style={field}>
