@@ -11,8 +11,6 @@ export type ReportKind = 'message' | 'job' | 'profile' | 'portfolio' | 'media';
 /** What each kind is called on screen. */
 export const KIND_NOUN: Record<ReportKind, string> = { message: 'message', job: 'job', profile: 'profile', portfolio: 'portfolio piece', media: 'media item' };
 
-/** Whether an admin can hide this kind (a portfolio piece or media item cannot be hidden yet; the database refuses). */
-export const canHide = (kind: ReportKind) => kind === 'message' || kind === 'job' || kind === 'profile';
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';
 export const REASON_MAX = 500;
 

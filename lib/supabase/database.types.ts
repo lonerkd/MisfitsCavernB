@@ -2900,6 +2900,9 @@ export type Database = {
           duration_seconds: number | null;
           external_url: string | null;
           height: number | null;
+          hidden_at: string | null;
+          hidden_by: string | null;
+          hidden_reason: string | null;
           id: string;
           kind: string;
           lifecycle: string;
@@ -2921,6 +2924,9 @@ export type Database = {
           duration_seconds?: number | null;
           external_url?: string | null;
           height?: number | null;
+          hidden_at?: string | null;
+          hidden_by?: string | null;
+          hidden_reason?: string | null;
           id?: string;
           kind: string;
           lifecycle?: string;
@@ -2941,6 +2947,9 @@ export type Database = {
           duration_seconds?: number | null;
           external_url?: string | null;
           height?: number | null;
+          hidden_at?: string | null;
+          hidden_by?: string | null;
+          hidden_reason?: string | null;
           id?: string;
           kind?: string;
           lifecycle?: string;
@@ -2958,6 +2967,13 @@ export type Database = {
           {
             foreignKeyName: "media_created_by_fkey";
             columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "media_hidden_by_fkey";
+            columns: ["hidden_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -3594,6 +3610,9 @@ export type Database = {
           cover_url: string | null;
           created_at: string | null;
           description: string | null;
+          hidden_at: string | null;
+          hidden_by: string | null;
+          hidden_reason: string | null;
           id: string;
           pinned: boolean;
           position: number | null;
@@ -3613,6 +3632,9 @@ export type Database = {
           cover_url?: string | null;
           created_at?: string | null;
           description?: string | null;
+          hidden_at?: string | null;
+          hidden_by?: string | null;
+          hidden_reason?: string | null;
           id?: string;
           pinned?: boolean;
           position?: number | null;
@@ -3631,6 +3653,9 @@ export type Database = {
           cover_url?: string | null;
           created_at?: string | null;
           description?: string | null;
+          hidden_at?: string | null;
+          hidden_by?: string | null;
+          hidden_reason?: string | null;
           id?: string;
           pinned?: boolean;
           position?: number | null;
@@ -3650,6 +3675,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "project_formats";
             referencedColumns: ["name"];
+          },
+          {
+            foreignKeyName: "portfolio_projects_hidden_by_fkey";
+            columns: ["hidden_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "portfolio_projects_source_project_id_fkey";

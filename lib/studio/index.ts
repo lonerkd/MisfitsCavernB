@@ -264,11 +264,13 @@ export function useReadingMemory(userId: string | null) {
 
 /** How long to wait before reading the suite's rows again after a part of them failed. */
 export const SUITE_PRIOR_RETRY_MS: readonly number[] = [1500, 5000];
+/** How long a burst of breakdown edits is allowed to settle before the suite's rows are read again. */
+export const SUITE_PRIOR_LIVE_MS = 800;
 
 /**
  * What the rest of the suite knows about a script's project, as priors for the reader (lib/scriptos/suite-priors.ts): the bible
  * entries a person wrote, the breakdown's cast and things, the roles being cast. Loaded when the script is opened and again when
- * the page comes back into view (a breakdown or a bible edited in another tab), and on `reload`. Null until loaded, and null
+ * the page comes back into view (a bible edited in another tab), whenever the project's breakdown changes (Realtime), and on `reload`. Null until loaded, and null
  * for no project: the reader then reads as it did without the suite.
  *
  * A part that failed to load is read again (SUITE_PRIOR_RETRY_MS). Until the retries run out, a partial reading replaces nothing
@@ -310,6 +312,19 @@ export function useSuitePriors(projectId: string | null, scriptId: string | null
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [reload]);
+  // A breakdown edited in another tab or by a crew mate reaches the reader at once, not on the next focus (topic `project:<id>:…`
+  // is covered by the realtime rule for project people). A burst of edits is read once.
+  useEffect(() => {
+    if (!projectId || !scriptId || typeof supabase.channel !== 'function') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => { clearTimeout(timer); timer = setTimeout(reload, SUITE_PRIOR_LIVE_MS); };
+    const channel = supabase.channel(`project:${projectId}:suite-priors`, { config: { private: true } });
+    for (const table of ['breakdown_elements', 'breakdown_categories']) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `project_id=eq.${projectId}` }, soon);
+    }
+    channel.subscribe();
+    return () => { clearTimeout(timer); void supabase.removeChannel(channel); };
+  }, [projectId, scriptId, reload]);
   return { priors: state && state.key === key ? state.priors : null, failed: failure && failure.key === key ? failure.parts : '', reload };
 }
 
