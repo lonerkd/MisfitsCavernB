@@ -42,3 +42,12 @@ describe('the scene plan carries the label', () => {
     expect(plan.scenes.map((s) => s.id)).toEqual(['a', 'c']);
   });
 });
+
+describe('the labels the Studio screens show', () => {
+  it('shows a locked script\'s number, and the position while it is not locked', () => {
+    expect(sceneLabel({ scene_number: 13, scene_label: '12A' })).toBe('12A');
+    expect(sceneLabel({ scene_number: 1, scene_label: 'A1' })).toBe('A1');
+    expect(sceneLabel({ scene_number: 4, scene_label: ' ' })).toBe('4');
+    expect(sceneLabel({ scene_number: 4, scene_label: null })).toBe('4');
+  });
+});

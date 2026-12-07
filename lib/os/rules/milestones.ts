@@ -19,6 +19,11 @@ export interface MilestoneRule {
   hint: string;
   place: Place;
   done: Condition;
+  /**
+   * When the milestone belongs to this project at all, by what the brief says ("applies when"). Left out: it always does. A
+   * milestone that does not apply reads as done, so the project is not asked for something its own answers rule out.
+   */
+  applies?: Condition;
   progress?: Progress;
   /** Who usually does it: crafts from the role model. The project's owner can always do any of them. */
   crafts: string[];
@@ -137,6 +142,8 @@ export const MILESTONE_RULES: MilestoneRule[] = [
     crafts: ['Producer'] },
   { id: 'festival', stage: 'delivery', label: 'Submit to a festival', hint: 'Track submissions and results on the project page.',
     place: { kind: 'hub', anchor: 'production' }, done: { op: 'gt', fact: 'festivals_submitted', value: 0 },
+    // Only a project whose brief aims at festivals or sales is asked to submit; one with no answer yet is asked, as before.
+    applies: { op: 'any', of: [{ op: 'not', of: { op: 'answered', key: 'goal' } }, { op: 'chose', key: 'goal', values: ['festivals', 'distribution'] }] },
     crafts: ['Producer', 'Director'] },
   { id: 'portfolio', stage: 'delivery', label: 'Add it to your portfolio', hint: 'Show the work on your profile.',
     place: { kind: 'path', path: '/portfolio' }, done: { op: 'gt', fact: 'portfolio', value: 0 },
