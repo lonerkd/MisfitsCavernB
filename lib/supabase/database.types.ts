@@ -1409,6 +1409,106 @@ export type Database = {
           },
         ];
       };
+      casting_tape_requests: {
+        Row: {
+          character_name: string;
+          created_at: string;
+          created_by: string | null;
+          expires_at: string;
+          id: string;
+          project_id: string;
+          revoked_at: string | null;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          character_name: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string;
+          id?: string;
+          project_id: string;
+          revoked_at?: string | null;
+          token?: string;
+        };
+        Update: {
+          character_name?: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string;
+          id?: string;
+          project_id?: string;
+          revoked_at?: string | null;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "casting_tape_requests_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "casting_tape_requests_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      casting_tape_submissions: {
+        Row: {
+          character_name: string;
+          created_at: string;
+          id: string;
+          name: string;
+          note: string | null;
+          project_id: string;
+          request_id: string;
+          status: string;
+          updated_at: string;
+          url: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          character_name: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          note?: string | null;
+          project_id: string;
+          request_id: string;
+          status?: string;
+          updated_at?: string;
+          url: string;
+          user_id: string;
+        };
+        Update: {
+          character_name?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          project_id?: string;
+          request_id?: string;
+          status?: string;
+          updated_at?: string;
+          url?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "casting_tape_submissions_request_fkey";
+            columns: ["request_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "casting_tape_requests";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
       change_acknowledgements: {
         Row: {
           created_at: string;
@@ -6781,6 +6881,7 @@ export type Database = {
       };
     };
     Functions: {
+      accept_casting_tape: { Args: { p_submission: string }; Returns: string };
       account_deletion_plan: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -6996,6 +7097,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      get_casting_tape_request: { Args: { p_token: string }; Returns: Json };
       get_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -7350,6 +7452,15 @@ export type Database = {
       sign_document: {
         Args: { p_agree: boolean; p_name: string; p_token: string };
         Returns: boolean;
+      };
+      submit_casting_tape: {
+        Args: {
+          p_name: string;
+          p_note?: string;
+          p_token: string;
+          p_url: string;
+        };
+        Returns: undefined;
       };
       sync_script_scenes: {
         Args: { p_base_ids: string[]; p_scenes: Json; p_script_id: string };

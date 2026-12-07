@@ -6,7 +6,7 @@
 
 ## Areas with no stage
 
-`/admin` · `/auth` · `/call` · `/cavern` · `/community` · `/hub` · `/profile` · `/settings` · `/showcase` · `/soundtrack` · `/split` · `/today` · `/welcome`
+`/admin` · `/auth` · `/call` · `/cast` · `/cavern` · `/community` · `/hub` · `/profile` · `/settings` · `/showcase` · `/soundtrack` · `/split` · `/today` · `/welcome`
 
 ## Registrations
 

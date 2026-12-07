@@ -6,6 +6,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { CandidateCompare } from './CandidateCompare';
+import { TapeRequests } from './TapeRequests';
 
 const MAX_COMPARE = 3;
 
@@ -191,6 +192,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
           <button type="button" onClick={() => void add()} disabled={busy || !name.trim()} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Shortlist</button>
         </div>
       )}
+      {canEdit && <TapeRequests projectId={projectId} character={character} onShortlisted={() => { void load(); onChanged?.(); }} />}
     </div>
   );
 }

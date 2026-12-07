@@ -14,7 +14,7 @@ libs/components behind it. Auth gating is enforced in `proxy.ts` (real
 - **PROTECTED** — redirects to `/auth?redirect=<path>` if no valid session:
   `/editor`, `/lounge`, `/studio`, `/projects`, `/crew`, `/jobs`,
   `/portfolio`, `/profile`, `/settings`, `/soundtrack`, `/cavern`, `/split`, `/welcome`,
-  `/today`, `/call`, `/hub`.
+  `/today`, `/call`, `/cast`, `/hub`.
 - **ADMIN** — protected **and** server-verifies `profiles.is_admin`; non-admins
   redirect to `/`: `/admin/*`.
 
@@ -57,6 +57,7 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | `/welcome` | protected | Onboarding | `app/(suite)/welcome`, `lib/onboarding/onboarding.ts` — a new account's first stop (sign-up and first OAuth sign-in): craft, what they came for, a first project with brief answers; opens the tool for its first step. |
 | `/call` | protected | My calls | `app/(suite)/call/page.tsx` — a performer's (or anyone's) list of every issued call sheet on their productions with their own call on each, upcoming first, and whether they have confirmed the version (`studio.listMyCalls`); each row opens the call sheet. Draft sheets are not listed. |
 | `/call/[id]` | protected | Crew call sheet | `app/(suite)/call/[id]` — where call sheet notifications land: the viewer's own call, "Got it" (confirms the issued version), the day, scenes, everyone's calls, and for a performer **Your pages**: their scenes of the day with their own speeches marked, printable (`lib/film/my-sides.ts`, read on demand from the script); RLS-scoped to the production. |
+| `/cast/[token]` | protected | Send a self-tape | `app/(suite)/cast/[token]` — a performer opens the link the casting team made for a role, signs in (the proxy returns them here), reads the role and the production's title, and pastes a link to their tape (no upload); they can replace it until the team has looked at it. Through `get_casting_tape_request` / `submit_casting_tape` only. |
 | `/soundtrack` | protected | Sound | `lib/spotify/*`, `GlobalAudioWidget`, the sound Library |
 | `/cavern` | protected | The cavern as its own page | `CavernVisualizer`, `lib/cavern/*` |
 | `/hub`, `/hub/[id]` | protected | **Hub** | `lib/hub/posts.ts`, `components/hub/` — Misfits Cavern's newsletter: What's new and Learn, filtered by audience (everyone, developers, filmmakers, buyers, investors), pinned first, a "New" mark until opened (`hub_reads`); the taskbar's Hub icon carries an unread pip. **Where sign-in lands** (`/auth` default and the OAuth callback). Admins write at `/admin/hub`. **Status** tab (flag `hub_status`): incidents — severity, running updates (`hub_incident_updates`), resolve; `components/hub/IncidentBanner.tsx` in the `(suite)` layout shows the most severe open one (dismissible per session, refreshed every 60 s). **Help** at `/hub/help`, `/hub/help/[id]` (flag `hub_help`, `lib/hub/support.ts`): support cases; admins answer at `/admin/support`. |

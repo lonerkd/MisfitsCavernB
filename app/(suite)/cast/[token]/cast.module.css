@@ -1,0 +1,12 @@
+/* /cast/[token] — a performer sends their own self-tape (a link to it). */
+.page { min-height: 100vh; background: var(--bg); color: var(--fg); display: flex; justify-content: center; padding: clamp(32px, 8vh, 80px) 16px calc(var(--taskbar-height, 94px) + 32px); }
+.frame { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0; }
+.title { font-family: var(--display); font-size: clamp(2.2rem, 7vw, 3.4rem); letter-spacing: -0.02em; line-height: 1; margin: -8px 0 0; font-weight: 400; overflow-wrap: anywhere; }
+.lead { font-family: var(--serif); font-size: 1.05rem; color: var(--fg-muted); margin: 0; }
+.banner { margin: 0; padding: 10px 14px; border-radius: 8px; border: 1px dashed var(--border); font-size: 13px; line-height: 1.5; }
+.form { display: grid; gap: 12px; }
+.label { display: grid; gap: 4px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
+.input { background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 15px; font-family: inherit; text-transform: none; letter-spacing: normal; }
+.send { justify-self: start; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; background: var(--accent); color: var(--on-accent); font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); font-weight: 600; }
+.send:disabled { opacity: 0.6; cursor: default; }

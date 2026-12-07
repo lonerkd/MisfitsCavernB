@@ -248,6 +248,25 @@ column casting_notes.created_by uuid
 column casting_notes.id uuid default gen_random_uuid() not null
 column casting_notes.note text not null
 column casting_notes.project_id uuid not null
+column casting_tape_requests.character_name text not null
+column casting_tape_requests.created_at timestamp with time zone default now() not null
+column casting_tape_requests.created_by uuid default auth.uid()
+column casting_tape_requests.expires_at timestamp with time zone default (now() + '30 days'::interval) not null
+column casting_tape_requests.id uuid default gen_random_uuid() not null
+column casting_tape_requests.project_id uuid not null
+column casting_tape_requests.revoked_at timestamp with time zone
+column casting_tape_requests.token text default (replace((gen_random_uuid())::text, '-'::text, ''::text) || replace((gen_random_uuid())::text, '-'::text, ''::text)) not null
+column casting_tape_submissions.character_name text not null
+column casting_tape_submissions.created_at timestamp with time zone default now() not null
+column casting_tape_submissions.id uuid default gen_random_uuid() not null
+column casting_tape_submissions.name text not null
+column casting_tape_submissions.note text
+column casting_tape_submissions.project_id uuid not null
+column casting_tape_submissions.request_id uuid not null
+column casting_tape_submissions.status text default 'new'::text not null
+column casting_tape_submissions.updated_at timestamp with time zone default now() not null
+column casting_tape_submissions.url text not null
+column casting_tape_submissions.user_id uuid not null
 column change_acknowledgements.created_at timestamp with time zone default now() not null
 column change_acknowledgements.note_id text not null
 column change_acknowledgements.project_id uuid not null
@@ -1336,6 +1355,20 @@ constraint casting_notes.casting_notes_character_fkey FOREIGN KEY (character_id,
 constraint casting_notes.casting_notes_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id)
 constraint casting_notes.casting_notes_pkey PRIMARY KEY (id)
 constraint casting_notes.casting_notes_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint casting_tape_requests.casting_tape_requests_character_name_check CHECK (((char_length(btrim(character_name)) >= 1) AND (char_length(btrim(character_name)) <= 200)))
+constraint casting_tape_requests.casting_tape_requests_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint casting_tape_requests.casting_tape_requests_id_project_key UNIQUE (id, project_id)
+constraint casting_tape_requests.casting_tape_requests_pkey PRIMARY KEY (id)
+constraint casting_tape_requests.casting_tape_requests_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint casting_tape_requests.casting_tape_requests_token_key UNIQUE (token)
+constraint casting_tape_submissions.casting_tape_submissions_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 120)))
+constraint casting_tape_submissions.casting_tape_submissions_note_check CHECK (((note IS NULL) OR (char_length(note) <= 1000)))
+constraint casting_tape_submissions.casting_tape_submissions_one_per_person UNIQUE (request_id, user_id)
+constraint casting_tape_submissions.casting_tape_submissions_pkey PRIMARY KEY (id)
+constraint casting_tape_submissions.casting_tape_submissions_request_fkey FOREIGN KEY (request_id, project_id) REFERENCES casting_tape_requests(id, project_id) ON DELETE CASCADE
+constraint casting_tape_submissions.casting_tape_submissions_status_check CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'dismissed'::text])))
+constraint casting_tape_submissions.casting_tape_submissions_url_check CHECK (((url ~* '^https?://[^[:space:]]+$'::text) AND (char_length(url) <= 2000)))
+constraint casting_tape_submissions.casting_tape_submissions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint change_acknowledgements.change_acknowledgements_note_id_check CHECK (((char_length(note_id) >= 1) AND (char_length(note_id) <= 80)))
 constraint change_acknowledgements.change_acknowledgements_pkey PRIMARY KEY (project_id, note_id, user_id)
 constraint change_acknowledgements.change_acknowledgements_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -2120,6 +2153,7 @@ function internal.sync_budget_actual(p_line uuid) body=f84f664d31888f41683568535
 function internal.takes_credit_requests(pid uuid) body=dfe504875d7d37a13a386400df90593b
 function internal.timesheets_guard() body=120e37b024775f62f4ba26fc34af9a54
 function internal.transcript_lines_touch() body=3d8fc285ad822ebeb99819705d0dfb7a
+function public.accept_casting_tape(p_submission uuid) body=af2af1711543409626bedc99cd623486
 function public.account_deletion_plan() body=96ef76bf7981c235068953050ac518e3
 function public.ack_call_sheet(p_sheet uuid) body=4a34709dbe6fa1cdd52443a08a0e3cc8
 function public.add_review_comment(p_token text, p_version uuid, p_name text, p_body text) body=79af4ef9c5d2faf421655554e7a166b9
@@ -2149,6 +2183,7 @@ function public.decide_review(p_token text, p_version uuid, p_decision text, p_n
 function public.decline_signing(p_token text, p_reason text) body=1c8db71b29bc26f3ec24cc6092288e74
 function public.delete_my_account(p_confirm text) body=8ef9379ae7b3335ec94b05c3aa743bbb
 function public.edit_message(p_message uuid, p_content text) body=7fec8e3c17540291a72437ae7c83598c
+function public.get_casting_tape_request(p_token text) body=530c6766ae967203edd8f1e834f7d15d
 function public.get_my_account() body=cf0d46c5bc28d66b3ac22ce525fab001
 function public.get_my_portfolio_page() body=11a8dfbdb07374e7d9a54e1ab5abbb1d
 function public.get_my_ui_prefs() body=3e3ed4dda074f3d52b03774bed341871
@@ -2204,6 +2239,7 @@ function public.set_my_ui_prefs(p_patch jsonb) body=c1fa628a1c22cf9168a08af0d5e1
 function public.set_paper_edit(p_project uuid, p_line_ids uuid[]) body=b5a59a26ef1800855579b43d2ea7bc72
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
+function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) body=87cb7e85fdf3074637c60657def39814
 function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=11d934110709adc567cebee3bca38608
 function public.tag_scene_element(p_scene uuid, p_name text, p_category uuid) body=59dc3fbdf93b154c40d6c24603fc8972
 function public.toggle_message_reaction(p_message uuid, p_emoji text) body=7541910170337e67eb33e1f13087fe83
@@ -2342,6 +2378,7 @@ grant function internal.sync_budget_actual(p_line uuid) postgres
 grant function internal.takes_credit_requests(pid uuid) authenticated,postgres
 grant function internal.timesheets_guard() postgres
 grant function internal.transcript_lines_touch() postgres
+grant function public.accept_casting_tape(p_submission uuid) authenticated,postgres,service_role
 grant function public.account_deletion_plan() authenticated,postgres,service_role
 grant function public.ack_call_sheet(p_sheet uuid) authenticated,postgres,service_role
 grant function public.add_review_comment(p_token text, p_version uuid, p_name text, p_body text) anon,authenticated,postgres,service_role
@@ -2371,6 +2408,7 @@ grant function public.decide_review(p_token text, p_version uuid, p_decision tex
 grant function public.decline_signing(p_token text, p_reason text) anon,authenticated,postgres,service_role
 grant function public.delete_my_account(p_confirm text) authenticated,postgres,service_role
 grant function public.edit_message(p_message uuid, p_content text) authenticated,postgres,service_role
+grant function public.get_casting_tape_request(p_token text) authenticated,postgres,service_role
 grant function public.get_my_account() authenticated,postgres,service_role
 grant function public.get_my_portfolio_page() authenticated,postgres,service_role
 grant function public.get_my_ui_prefs() authenticated,postgres,service_role
@@ -2426,6 +2464,7 @@ grant function public.set_my_ui_prefs(p_patch jsonb) authenticated,postgres,serv
 grant function public.set_paper_edit(p_project uuid, p_line_ids uuid[]) authenticated,postgres,service_role
 grant function public.set_user_admin(p_user uuid, p_admin boolean) authenticated,postgres,service_role
 grant function public.sign_document(p_token text, p_name text, p_agree boolean) anon,authenticated,postgres,service_role
+grant function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) authenticated,postgres,service_role
 grant function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) authenticated,postgres,service_role
 grant function public.tag_scene_element(p_scene uuid, p_name text, p_category uuid) authenticated,postgres,service_role
 grant function public.toggle_message_reaction(p_message uuid, p_emoji text) authenticated,postgres,service_role
@@ -2490,6 +2529,11 @@ index CREATE INDEX casting_history_project_id_idx ON public.casting_history USIN
 index CREATE INDEX casting_notes_character_idx ON public.casting_notes USING btree (character_id, project_id)
 index CREATE INDEX casting_notes_created_by_idx ON public.casting_notes USING btree (created_by)
 index CREATE INDEX casting_notes_project_id_idx ON public.casting_notes USING btree (project_id)
+index CREATE INDEX casting_tape_requests_created_by_idx ON public.casting_tape_requests USING btree (created_by)
+index CREATE INDEX casting_tape_requests_project_idx ON public.casting_tape_requests USING btree (project_id, character_name)
+index CREATE INDEX casting_tape_submissions_project_idx ON public.casting_tape_submissions USING btree (project_id, character_name, status)
+index CREATE INDEX casting_tape_submissions_request_project_idx ON public.casting_tape_submissions USING btree (request_id, project_id)
+index CREATE INDEX casting_tape_submissions_user_idx ON public.casting_tape_submissions USING btree (user_id)
 index CREATE INDEX change_acknowledgements_user_idx ON public.change_acknowledgements USING btree (user_id)
 index CREATE INDEX change_reviews_created_by_idx ON public.change_reviews USING btree (created_by)
 index CREATE INDEX change_reviews_project_id_idx ON public.change_reviews USING btree (project_id)
@@ -2797,6 +2841,11 @@ index CREATE UNIQUE INDEX casting_candidates_id_project_key ON public.casting_ca
 index CREATE UNIQUE INDEX casting_candidates_pkey ON public.casting_candidates USING btree (id)
 index CREATE UNIQUE INDEX casting_history_pkey ON public.casting_history USING btree (id)
 index CREATE UNIQUE INDEX casting_notes_pkey ON public.casting_notes USING btree (id)
+index CREATE UNIQUE INDEX casting_tape_requests_id_project_key ON public.casting_tape_requests USING btree (id, project_id)
+index CREATE UNIQUE INDEX casting_tape_requests_pkey ON public.casting_tape_requests USING btree (id)
+index CREATE UNIQUE INDEX casting_tape_requests_token_key ON public.casting_tape_requests USING btree (token)
+index CREATE UNIQUE INDEX casting_tape_submissions_one_per_person ON public.casting_tape_submissions USING btree (request_id, user_id)
+index CREATE UNIQUE INDEX casting_tape_submissions_pkey ON public.casting_tape_submissions USING btree (id)
 index CREATE UNIQUE INDEX change_acknowledgements_pkey ON public.change_acknowledgements USING btree (project_id, note_id, user_id)
 index CREATE UNIQUE INDEX change_reviews_pkey ON public.change_reviews USING btree (id)
 index CREATE UNIQUE INDEX change_reviews_project_id_script_id_change_key_key ON public.change_reviews USING btree (project_id, script_id, change_key)
@@ -3028,6 +3077,13 @@ policy public.casting_notes "casting_notes_delete" PERMISSIVE DELETE to public u
 policy public.casting_notes "casting_notes_insert" PERMISSIVE INSERT to public using - check internal.is_project_creator(project_id)
 policy public.casting_notes "casting_notes_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.casting_notes "casting_notes_update" PERMISSIVE UPDATE to public using internal.is_project_creator(project_id) check internal.is_project_creator(project_id)
+policy public.casting_tape_requests "casting_tape_requests add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND (created_by = ( SELECT auth.uid() AS uid)))
+policy public.casting_tape_requests "casting_tape_requests change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
+policy public.casting_tape_requests "casting_tape_requests remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
+policy public.casting_tape_requests "casting_tape_requests view" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
+policy public.casting_tape_submissions "casting_tape_submissions decide" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
+policy public.casting_tape_submissions "casting_tape_submissions remove" PERMISSIVE DELETE to authenticated using (internal.has_capability(project_id, 'casting.decide'::text) OR (user_id = ( SELECT auth.uid() AS uid))) check -
+policy public.casting_tape_submissions "casting_tape_submissions view" PERMISSIVE SELECT to authenticated using (internal.has_capability(project_id, 'casting.read'::text) OR (user_id = ( SELECT auth.uid() AS uid))) check -
 policy public.change_acknowledgements "change acks add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.change_acknowledgements "change acks view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.can_shape_project(project_id)) check -
 policy public.change_acknowledgements "change acks withdraw" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
@@ -3423,6 +3479,8 @@ rls casting_candidate_tapes enabled=true forced=false
 rls casting_candidates enabled=true forced=false
 rls casting_history enabled=true forced=false
 rls casting_notes enabled=true forced=false
+rls casting_tape_requests enabled=true forced=false
+rls casting_tape_submissions enabled=true forced=false
 rls change_acknowledgements enabled=true forced=false
 rls change_reviews enabled=true forced=false
 rls channel_members enabled=true forced=false
@@ -3560,6 +3618,7 @@ trigger CREATE TRIGGER casting_candidate_tapes_video BEFORE INSERT OR UPDATE OF 
 trigger CREATE TRIGGER casting_candidates_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_candidates FOR EACH ROW EXECUTE FUNCTION internal.casting_candidates_link_character()
 trigger CREATE TRIGGER casting_history_link_character BEFORE INSERT ON public.casting_history FOR EACH ROW EXECUTE FUNCTION internal.casting_history_link_character()
 trigger CREATE TRIGGER casting_notes_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_link_character()
+trigger CREATE TRIGGER casting_tape_submissions_touch BEFORE UPDATE ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF character_name ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.castings_link_character()
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()
 trigger CREATE TRIGGER character_arcs_keep_author BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.character_arcs_keep_author()

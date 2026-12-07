@@ -486,3 +486,79 @@ export async function attachCandidateTape(projectId: string, candidateId: string
 export async function detachCandidateTape(candidateId: string, mediaId: string) {
   changed(await supabase.from('casting_candidate_tapes').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the tape', DECIDES);
 }
+
+
+// ── Self-tape requests: a link per role; a performer signs in and sends a tape link (casting_tape_requests / _submissions) ─────
+
+export interface TapeRequest { id: string; character_name: string; token: string; expires_at: string; revoked_at: string | null }
+export interface TapeSubmission { id: string; request_id: string; character_name: string; name: string; url: string; note: string | null; status: 'new' | 'accepted' | 'dismissed'; user_id: string; created_at: string }
+
+/** The address a performer opens (the suite's own page; it asks them to sign in first). */
+export function tapeRequestUrl(token: string, origin: string): string { return `${origin.replace(/\/$/, '')}/cast/${token}`; }
+
+/** A role's request links, newest first (only people who decide casting can read them). */
+export async function listTapeRequests(projectId: string, characterName: string): Promise<TapeRequest[]> {
+  const { data, error } = await supabase.from('casting_tape_requests').select('id, character_name, token, expires_at, revoked_at')
+    .eq('project_id', projectId).eq('character_name', characterName.trim().toUpperCase()).order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as TapeRequest[];
+}
+
+/** Makes a link for a role that is open for 30 days. */
+export async function createTapeRequest(projectId: string, characterName: string): Promise<TapeRequest> {
+  const { data, error } = await supabase.from('casting_tape_requests')
+    .insert({ project_id: projectId, character_name: characterName.trim().toUpperCase() })
+    .select('id, character_name, token, expires_at, revoked_at').single();
+  if (error) refused(error, 'Could not make the link');
+  return data as TapeRequest;
+}
+
+/** Closes a link at once: a performer who opens it afterwards is told it is not open any more. */
+export async function revokeTapeRequest(id: string) {
+  changed(await supabase.from('casting_tape_requests').update({ revoked_at: new Date().toISOString() }).eq('id', id).select('id'), 'Could not close the link', DECIDES);
+}
+
+/** Tapes sent to a role's links that are not dismissed, newest first. */
+export async function listTapeSubmissions(projectId: string, characterName: string): Promise<TapeSubmission[]> {
+  const { data, error } = await supabase.from('casting_tape_submissions')
+    .select('id, request_id, character_name, name, url, note, status, user_id, created_at')
+    .eq('project_id', projectId).eq('character_name', characterName.trim().toUpperCase()).neq('status', 'dismissed').order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as TapeSubmission[];
+}
+
+export async function dismissTapeSubmission(id: string) {
+  changed(await supabase.from('casting_tape_submissions').update({ status: 'dismissed' }).eq('id', id).select('id'), 'Could not dismiss the tape', DECIDES);
+}
+
+/** Adds the performer to the role's shortlist with their tape as the reel link, and marks the tape accepted, in one step. */
+export async function acceptTapeSubmission(id: string): Promise<string> {
+  const { data, error } = await supabase.rpc('accept_casting_tape', { p_submission: id });
+  if (error) refused(error, 'Could not add the performer to the shortlist');
+  return data as string;
+}
+
+export interface TapeRequestView { character_name: string; project_title: string; expires_at: string; mine: { name: string; url: string; note: string | null; status: TapeSubmission['status'] } | null }
+
+/** What a performer sees at a link: null when it is unknown, closed or expired. */
+export async function getTapeRequest(token: string): Promise<TapeRequestView | null> {
+  const { data, error } = await supabase.rpc('get_casting_tape_request', { p_token: token });
+  if (error) throw error;
+  return (data ?? null) as TapeRequestView | null;
+}
+
+/** A performer sends (or replaces, until the team looks at it) their tape. The database's sentences are shown as they are. */
+export async function submitTape(token: string, input: { name: string; url: string; note?: string }) {
+  let url: string | null;
+  try { url = cleanReelUrl(input.url); } catch { throw new Error('The tape must be a web link starting with http:// or https://'); }
+  if (!url) throw new Error('Paste the link to your tape');
+  const { error } = await supabase.rpc('submit_casting_tape', { p_token: token, p_name: input.name, p_url: url, p_note: input.note ?? '' });
+  if (error) throw new Error(['P0001', '22023', '28000'].includes(error.code ?? '') ? error.message : describeFailure(error, 'Could not send your tape'));
+}
+
+/** The signed-in person's username, to pre-fill the name on a self-tape. Empty when there is none. */
+export async function getMyUsername(userId: string): Promise<string> {
+  const { data, error } = await supabase.from('profiles').select('username').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return data?.username ?? '';
+}
