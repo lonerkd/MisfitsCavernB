@@ -771,6 +771,10 @@ column project_formats.position integer default 0 not null
 column project_formats.script_format text default 'screenplay'::text not null
 column project_formats.skip_milestones text[] default '{}'::text[] not null
 column project_formats.skip_phases text[] default '{}'::text[] not null
+column project_guide_ticks.project_id uuid not null
+column project_guide_ticks.step_key text not null
+column project_guide_ticks.ticked_at timestamp with time zone default now() not null
+column project_guide_ticks.ticked_by uuid
 column project_items.created_at timestamp with time zone default now() not null
 column project_items.created_by uuid default auth.uid()
 column project_items.fields jsonb default '{}'::jsonb not null
@@ -1708,6 +1712,10 @@ constraint project_formats.project_formats_phase_labels_check CHECK (((jsonb_typ
 constraint project_formats.project_formats_pkey PRIMARY KEY (name)
 constraint project_formats.project_formats_script_format_check CHECK ((script_format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text])))
 constraint project_formats.project_formats_skip_phases_check CHECK ((skip_phases <@ ARRAY['pre-production'::text, 'production'::text, 'post-production'::text]))
+constraint project_guide_ticks.project_guide_ticks_pkey PRIMARY KEY (project_id, step_key)
+constraint project_guide_ticks.project_guide_ticks_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint project_guide_ticks.project_guide_ticks_step_key_check CHECK ((step_key ~ '^[A-Za-z0-9_.:-]{1,80}$'::text))
+constraint project_guide_ticks.project_guide_ticks_ticked_by_fkey FOREIGN KEY (ticked_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_items.project_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint project_items.project_items_fields_check CHECK (((jsonb_typeof(fields) = 'object'::text) AND (octet_length((fields)::text) <= 16000)))
 constraint project_items.project_items_kind_check CHECK (((kind ~ '^[a-z][a-z0-9_]{1,31}$'::text) AND (kind <> ALL (ARRAY['scene'::text, 'character'::text, 'location'::text, 'shoot_day'::text, 'task'::text, 'document'::text, 'media'::text, 'deliverable'::text, 'ad_reference'::text, 'brand_rule'::text, 'note'::text]))))
@@ -2626,6 +2634,7 @@ index CREATE INDEX project_documents_location_fkey_idx ON public.project_documen
 index CREATE INDEX project_documents_person_idx ON public.project_documents USING btree (person_id)
 index CREATE INDEX project_documents_project_idx ON public.project_documents USING btree (project_id)
 index CREATE INDEX project_documents_vendor_fkey_idx ON public.project_documents USING btree (vendor_id, project_id)
+index CREATE INDEX project_guide_ticks_ticked_by_idx ON public.project_guide_ticks USING btree (ticked_by)
 index CREATE INDEX project_items_created_by_idx ON public.project_items USING btree (created_by)
 index CREATE INDEX project_items_project_kind_idx ON public.project_items USING btree (project_id, kind, sort_order)
 index CREATE INDEX project_locations_created_by_fkey_idx ON public.project_locations USING btree (created_by)
@@ -2840,6 +2849,7 @@ index CREATE UNIQUE INDEX project_crew_pkey ON public.project_crew USING btree (
 index CREATE UNIQUE INDEX project_crew_project_id_user_id_key ON public.project_crew USING btree (project_id, user_id)
 index CREATE UNIQUE INDEX project_documents_pkey ON public.project_documents USING btree (id)
 index CREATE UNIQUE INDEX project_formats_pkey ON public.project_formats USING btree (name)
+index CREATE UNIQUE INDEX project_guide_ticks_pkey ON public.project_guide_ticks USING btree (project_id, step_key)
 index CREATE UNIQUE INDEX project_items_pkey ON public.project_items USING btree (id)
 index CREATE UNIQUE INDEX project_locations_id_project_key ON public.project_locations USING btree (id, project_id)
 index CREATE UNIQUE INDEX project_locations_name_key ON public.project_locations USING btree (project_id, name)
@@ -3175,6 +3185,9 @@ policy public.project_formats "project formats admin delete" PERMISSIVE DELETE t
 policy public.project_formats "project formats admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.project_formats "project formats admin update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check -
 policy public.project_formats "project formats view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.project_guide_ticks "project_guide_ticks read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.project_guide_ticks "project_guide_ticks tick" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (ticked_by = ( SELECT auth.uid() AS uid)))
+policy public.project_guide_ticks "project_guide_ticks untick" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.project_items "project items delete" PERMISSIVE DELETE to authenticated using ((created_by = ( SELECT auth.uid() AS uid)) OR internal.can_shape_project(project_id)) check -
 policy public.project_items "project items insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.project_items "project items read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
@@ -3427,6 +3440,7 @@ rls project_crew enabled=true forced=false
 rls project_crew_crafts enabled=true forced=false
 rls project_documents enabled=true forced=false
 rls project_formats enabled=true forced=false
+rls project_guide_ticks enabled=true forced=false
 rls project_items enabled=true forced=false
 rls project_locations enabled=true forced=false
 rls project_tasks enabled=true forced=false
