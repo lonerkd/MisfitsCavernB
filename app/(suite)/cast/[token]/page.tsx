@@ -6,6 +6,7 @@
 // exact token (get_casting_tape_request / submit_casting_tape); a closed, expired or unknown link all look the same.
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useOSGate } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
@@ -91,6 +92,7 @@ export default function CastTapePage() {
               </label>
               {!locked && <button type="submit" className={c.send} disabled={busy || !name.trim() || !url.trim()}>{view.mine ? 'Replace my tape' : 'Send my tape'}</button>}
             </form>
+            <Link href="/cast" className={c.eyebrow} style={{ color: 'var(--accent)' }}>See all the tapes you sent →</Link>
           </>
         )}
       </div>
