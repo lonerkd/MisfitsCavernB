@@ -42,4 +42,10 @@ describe('the printed call sheet', () => {
     expect(doc.title).toBe('Day 3');
     expect(printHtml(doc)).not.toContain('<script>x');
   });
+
+  it('prints a locked scene number as the script holds it (12A, A1), not the position', () => {
+    const html = printHtml(callSheetDoc(input({ scenes: [{ number: '12A', heading: 'INT. LAB - NIGHT' }, { number: 'A1', heading: 'EXT. ROOF - DAWN' }] })));
+    expect(html).toContain('12A');
+    expect(html).toContain('A1');
+  });
 });
