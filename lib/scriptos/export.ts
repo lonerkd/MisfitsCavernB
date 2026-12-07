@@ -4,6 +4,7 @@ import { parseScript } from './parser';
 import { stripPrivate } from './private-text';
 import { serializeFountain } from './fountain-export';
 import { readingFormat } from './reading-format';
+import { paginate, PAGE } from './paginate';
 
 /** The export choices a script's format offers: Final Draft (.fdx) has no elements for podcast, copy, video, prose, game or outline scripts.
  *  A video script also offers its publish package; an article offers the publish-ready Markdown and HTML files;
@@ -102,111 +103,39 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
   doc.setFont('courier', 'normal');
   doc.setFontSize(12);
 
-  const PAGE_HEIGHT = 11;
-  const TOP_MARGIN = 1;
-  const BOTTOM_MARGIN = 1;
-  const LEFT_MARGIN = 1.5;
-  const LINE_HEIGHT = 12 / 72 * 1.2;
-  const CONTENT_BOTTOM = PAGE_HEIGHT - BOTTOM_MARGIN;
-
-  const ELEMENT_LEFT: Record<string, number> = {
-    slug: LEFT_MARGIN,
-    action: LEFT_MARGIN,
-    character: LEFT_MARGIN + 2.2,
-    dialogue: LEFT_MARGIN + 1.0,
-    parenthetical: LEFT_MARGIN + 1.6,
-    transition: 5.5,
-    note: LEFT_MARGIN,
-  };
-  const ELEMENT_WIDTH: Record<string, number> = {
-    slug: 6,
-    action: 6,
-    character: 3,
-    dialogue: 3.5,
-    parenthetical: 2.5,
-    transition: 2,
-    note: 6,
-  };
-
-  let y = TOP_MARGIN;
-  let pageNum = 1;
-
-  const newPage = () => {
-    doc.addPage();
-    pageNum += 1;
-    doc.setFontSize(10);
-    doc.text(`${pageNum}.`, 7.5, 0.6, { align: 'right' });
-    doc.setFontSize(12);
-    y = TOP_MARGIN;
-  };
-
-  const ensureSpace = (linesNeeded: number) => {
-    if (y + linesNeeded * LINE_HEIGHT > CONTENT_BOTTOM) newPage();
-  };
+  // The layout is `paginate` (lib/scriptos/paginate.ts); this draws what it says.
+  const numbers = numbersLocked(result.lines) ? sceneNumbers(result.lines) : null;
+  const pages = paginate(result.lines.map((l) => ({ type: l.type, text: l.text })), {
+    wrap: (text, width) => doc.splitTextToSize(text, width) as string[],
+    numbers,
+    strip: withoutNumber,
+  });
+  const pageLabel = (n: number) => `${n + 1}.`;
 
   if (titlePage?.title || script.title) {
     doc.setFontSize(14);
-    const title = (titlePage?.title || script.title || 'Untitled').toUpperCase();
+    const title = (titlePage?.title || script.title).toUpperCase();
     doc.text(title, 4.25, 4.5, { align: 'center' });
     doc.setFontSize(12);
     doc.text(titlePage?.credit || 'Written by', 4.25, 5, { align: 'center' });
     if (titlePage?.author) doc.text(titlePage.author, 4.25, 5.3, { align: 'center' });
     if (titlePage?.draftDate) doc.text(titlePage.draftDate, 4.25, 10, { align: 'center' });
     doc.addPage();
-    doc.setFontSize(10);
-    doc.text('1.', 7.5, 0.6, { align: 'right' });
-    doc.setFontSize(12);
-  } else {
-    doc.setFontSize(10);
-    doc.text('1.', 7.5, 0.6, { align: 'right' });
-    doc.setFontSize(12);
   }
 
-  let currentSpeaker: string | null = null;
-  // A locked script prints its scene numbers in both margins, the way a production draft does (`scene-numbers.ts`);
-  // a draft still being written prints none, as before.
-  const numbers = numbersLocked(result.lines) ? sceneNumbers(result.lines) : null;
-
-  for (const [index, line] of result.lines.entries()) {
-    const type = line.type === 'empty' ? 'empty' : line.type;
-    if (type === 'empty') {
-      y += LINE_HEIGHT;
-      continue;
+  pages.forEach((page, n) => {
+    if (n > 0) doc.addPage();
+    doc.setFontSize(10);
+    doc.text(pageLabel(n), 7.5, 0.6, { align: 'right' });
+    doc.setFontSize(12);
+    for (const op of page.ops) {
+      doc.text(op.text, op.x, op.y);
+      if (op.sceneNumber) {
+        doc.text(op.sceneNumber, PAGE.left - 0.25, op.y, { align: 'right' });
+        doc.text(op.sceneNumber, 7.6, op.y);
+      }
     }
-    if (type === 'slug') currentSpeaker = null;
-    if (type === 'character') currentSpeaker = line.text.trim().toUpperCase();
-
-    const x = ELEMENT_LEFT[type] ?? LEFT_MARGIN;
-    const width = ELEMENT_WIDTH[type] ?? 6;
-
-    let text = type === 'slug' ? withoutNumber(line.text) : line.text;
-    if (type === 'slug' || type === 'character' || type === 'transition') text = text.toUpperCase();
-
-    const wrapped: string[] = doc.splitTextToSize(text, width) as string[];
-
-    if (type === 'slug') { ensureSpace(2); y += LINE_HEIGHT; }
-    if (type === 'character') { ensureSpace(wrapped.length + 1); y += LINE_HEIGHT; }
-
-    if ((type === 'dialogue' || type === 'parenthetical') && y + wrapped.length * LINE_HEIGHT > CONTENT_BOTTOM && currentSpeaker) {
-      doc.text('(MORE)', ELEMENT_LEFT.dialogue, y, { align: 'left' });
-      newPage();
-      doc.text(`${currentSpeaker} (CONT'D)`, ELEMENT_LEFT.character, y);
-      y += LINE_HEIGHT * 1.5;
-    } else {
-      ensureSpace(wrapped.length);
-    }
-    const number = type === 'slug' ? numbers?.get(index) : undefined;
-    if (number) {
-      doc.text(number, LEFT_MARGIN - 0.25, y, { align: 'right' });
-      doc.text(number, 7.6, y);
-    }
-    for (const wl of wrapped) {
-      doc.text(wl, x, y);
-      y += LINE_HEIGHT;
-    }
-
-    if (type === 'slug' || type === 'dialogue' || type === 'transition') y += LINE_HEIGHT * 0.5;
-  }
+  });
 
   doc.save(`${script.title.replace(/[^a-z0-9]/gi, '_')}.pdf`);
 }
