@@ -149,6 +149,13 @@ describe('the Lounge on a phone (CSS)', () => {
     expect(css).toMatch(/\.mc-lounge-body\[data-pane='chat'\] \.mc-lounge-channels,/);
   });
 
+  it('splits the list pane into Channels and Crew & people stops, hidden on the desk and when the rail sits beside the chat', () => {
+    expect(css).toMatch(/\.mc-lounge-listtabs \{ display: none; \}/);
+    expect(css).toMatch(/\.mc-lounge-body\[data-pane='list'\]\[data-tab='channels'\] \.mc-lounge-crew \{ display: none !important; \}/);
+    expect(css).toMatch(/\.mc-lounge-body\[data-pane='list'\]\[data-tab='crew'\] \.mc-lounge-channels \{ display: none !important; \}/);
+    expect(css).toMatch(/\.mc-lounge-body\[data-split='true'\] \.mc-lounge-listtabs \{ display: none !important; \}/);
+  });
+
   it('gives every rail row and area header a 44 pt target on touch, and 16 px text in the finder', () => {
     expect(css).toMatch(/@media \(pointer: coarse\), \(max-width: 760px\) \{\s*\.mc-lounge-row, \.mc-lounge-sechead > button \{ min-height: 44px; \}/);
     expect(css).toMatch(/\.mc-lounge-channels input \{ font-size: 16px !important; \}/);

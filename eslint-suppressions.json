@@ -96,7 +96,7 @@
       "count": 2
     },
     "no-restricted-syntax": {
-      "count": 4
+      "count": 3
     }
   },
   "app/(suite)/opengraph-image.tsx": {
