@@ -562,6 +562,34 @@ export async function listTapeSubmissions(projectId: string, characterName: stri
   return (data ?? []) as TapeSubmission[];
 }
 
+/** How many tapes performers sent that the team has not looked at yet, per role (character name, upper case). Casting readers only. */
+export async function countNewTapes(projectId: string): Promise<Record<string, number>> {
+  const { data, error } = await supabase.from('casting_tape_submissions').select('character_name').eq('project_id', projectId).eq('status', 'new');
+  if (error) throw error;
+  const out: Record<string, number> = {};
+  for (const r of (data ?? []) as Array<{ character_name: string }>) out[r.character_name] = (out[r.character_name] ?? 0) + 1;
+  return out;
+}
+
+export interface MyTape { id: string; character_name: string; name: string; url: string; note: string | null; status: TapeSubmission['status']; created_at: string }
+
+/** The tapes the signed-in person sent through request links, newest first (the table's own-row read; no project title: a
+ *  performer who is not on the project cannot read it). */
+export async function listMyTapes(): Promise<MyTape[]> {
+  const { data: u } = await supabase.auth.getUser();
+  const uid = u.user?.id;
+  if (!uid) return [];
+  const { data, error } = await supabase.from('casting_tape_submissions')
+    .select('id, character_name, name, url, note, status, created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(200);
+  if (error) throw error;
+  return (data ?? []) as MyTape[];
+}
+
+/** A performer withdraws a tape they sent (the table's own-row delete). */
+export async function withdrawMyTape(id: string) {
+  changed(await supabase.from('casting_tape_submissions').delete().eq('id', id).select('id'), 'Could not withdraw the tape', 'Nothing changed: that tape is already gone.');
+}
+
 export async function dismissTapeSubmission(id: string) {
   changed(await supabase.from('casting_tape_submissions').update({ status: 'dismissed' }).eq('id', id).select('id'), 'Could not dismiss the tape', DECIDES);
 }
