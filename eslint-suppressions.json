@@ -91,11 +91,6 @@
       "count": 7
     }
   },
-  "app/(suite)/jobs/page.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "app/(suite)/opengraph-image.tsx": {
     "no-restricted-syntax": {
       "count": 4
