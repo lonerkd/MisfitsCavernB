@@ -132,7 +132,7 @@ Six read-only agents compared all 30 plans in `plans/` and the wishlist and upgr
 **Update 2026-10-27:** the owner chose Copilot as the worker and set `CLAUDE_CODE_OAUTH_TOKEN`, so the `agent-ready` label also runs the Claude worker. _(full text: `backlog-detail.md`, 3.34)_
 
 ### 3.18 Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
-Done: days and places (1), characters and sides (2), story time and continuity (3). _(full text: `backlog-detail.md`, 3.18)_
+<<<<<<< ours Done: days and places (1), characters and sides (2), story time and continuity (3). _(full text: `backlog-detail.md`, 3.18)_
 
 ### 3.32 Ad writing and copywriting — a format and an editor — L (owner, 2026-10-27: "probably the main one")
 **Built 2026-10-27:** the `Advertising` and `Copywriting` formats, client review links and numbered versions; script-backed deliverables (30/15/6 s spots, radio, posters, banners, headlines, social and other), project-scoped RLS and cards; the `copy`… _(full text: `backlog-detail.md`, 3.32)_
