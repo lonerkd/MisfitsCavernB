@@ -3354,6 +3354,7 @@ realtime public.call_sheet_acks
 realtime public.call_sheet_calls
 realtime public.call_sheets
 realtime public.campaigns
+realtime public.casting_candidates
 realtime public.character_castings
 realtime public.character_media
 realtime public.characters
@@ -3385,6 +3386,7 @@ realtime public.scene_elements
 realtime public.scene_media
 realtime public.scene_states
 realtime public.scenes
+realtime public.script_characters
 realtime public.script_stash
 realtime public.scripts
 realtime public.set_log
