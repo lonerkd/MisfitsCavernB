@@ -8,7 +8,7 @@
 // holds, so it's the same work the desk sees.
 
 import { plain } from '@/lib/film/mentions';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, Circle, UserPlus, BadgeCheck, Clapperboard, Clock, FileText, LayoutGrid, MapPin, MessageSquare, CalendarDays, CheckSquare, CloudSun, Search } from 'lucide-react';
@@ -162,9 +162,16 @@ export function YourDay() {
     });
   }, [userId, projects, projectIds, today, projectById, toast, profileCraft]);
 
-  useEffect(() => { void load(); }, [load]);
+  const lastLoad = useRef(0);
+  useEffect(() => { lastLoad.current = Date.now(); void load(); }, [load]);
   useEffect(() => {
-    const again = () => { if (document.visibilityState === 'visible') void load(); };
+    // Coming back to the tab re-reads the day, but not within two minutes of the last read: each read pages every issued sheet,
+    // shoot day, budget line and expense of the projects the person runs (free-tier egress).
+    const again = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastLoad.current < 120_000) return;
+      lastLoad.current = Date.now();
+      void load();
+    };
     document.addEventListener('visibilitychange', again);
     return () => document.removeEventListener('visibilitychange', again);
   }, [load]);
