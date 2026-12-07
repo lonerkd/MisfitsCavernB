@@ -15,6 +15,7 @@ import { HereLine } from '@/components/studio/HereLine';
 import { useCanShape } from '@/lib/brief';
 import dynamic from 'next/dynamic';
 import { addAudioRef, getLatestScript, listSceneChoices } from '@/lib/supabase/audio';
+import { ProjectMatches } from '@/components/audio/ProjectMatches';
 import { TagToScene, type SceneChoice } from '@/components/audio/TagToScene';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -234,6 +235,8 @@ function SoundtrackContent() {
               </form>
               {filledFor && filledFor === activeProject?.id && <p className="mc-text text-xs text-[var(--fg-dim)] -mt-4 mb-6">Filled from {activeProject.title}’s script. Change it to search for anything.</p>}
 
+              {activeProject?.id && searchResults.length > 0 && <ProjectMatches projectId={activeProject.id} query={searchQuery} />}
+              <p className="mc-text text-xs text-[var(--fg-dim)] mb-3">Play needs Spotify Premium. Preview opens Spotify’s own player under the row: a clip unless you are signed in to Spotify in this browser.</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {searchResults.map((item: any) => (
                   <SpotifyPreview key={item.id} kind={item.type === 'playlist' ? 'playlist' : item.type === 'album' ? 'album' : 'track'} id={item.id} label={item.name}>{(previewButton, previewFrame) => (
