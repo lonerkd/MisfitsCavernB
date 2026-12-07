@@ -16,7 +16,7 @@ export interface GuideInput {
   workflow: Workflow;
   profile: GuideProfile;
   signals: ProjectSignals;
-  /** Steps ticked by hand (guide_progress.done). */
+  /** Steps ticked by hand (project_guide_ticks: the project's, shared by everyone who opens it). */
   ticked: readonly string[];
   /** The brief's story structure answer, if any. */
   structure?: string | null;

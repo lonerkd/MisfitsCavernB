@@ -4475,6 +4475,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      project_guide_ticks: {
+        Row: {
+          project_id: string;
+          step_key: string;
+          ticked_at: string;
+          ticked_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          project_id: string;
+          step_key: string;
+          ticked_at?: string;
+          ticked_by?: string | null;
+        };
+        Update: {
+          project_id?: string;
+          step_key?: string;
+          ticked_at?: string;
+          ticked_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_guide_ticks_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_guide_ticks_ticked_by_fkey";
+            columns: ["ticked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       project_items: {
         Row: {
           created_at: string;

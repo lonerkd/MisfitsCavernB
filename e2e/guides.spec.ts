@@ -85,8 +85,9 @@ test.describe('Guides (local Supabase)', () => {
     // Ticked by hand, kept.
     await guide.getByRole('checkbox', { name: /^Answer the brief/ }).check();
     await expect(guide.getByRole('heading', { name: 'Gather five references' })).toBeVisible();
-    await expect.poll(async () => (await admin.from('guide_progress').select('done').eq('user_id', owner.id).eq('project_id', projectId).maybeSingle()).data?.done)
-      .toEqual(['brief']);
+    // The tick is the project's (shared), credited to the person who made it.
+    await expect.poll(async () => (await admin.from('project_guide_ticks').select('step_key, ticked_by').eq('project_id', projectId)).data)
+      .toEqual([{ step_key: 'brief', ticked_by: owner.id }]);
 
     // Another guide for the same project.
     await guide.getByLabel('Guide', { exact: true }).selectOption('feature');
