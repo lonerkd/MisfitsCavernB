@@ -163,7 +163,7 @@ export default function JobsPage() {
           )}
 
           {user && (
-            <Button size="sm" onClick={() => setShowPost(true)} leftIcon={<Plus size={11} strokeWidth={2.5} />}>
+            <Button size="sm" style={{ fontSize: 'max(11px, var(--mc-min-font, 0px))' }} onClick={() => setShowPost(true)} leftIcon={<Plus size={11} strokeWidth={2.5} />}>
               Post<span className="mc-hide-phone">&nbsp;Job</span>
             </Button>
           )}
