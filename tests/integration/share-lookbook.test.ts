@@ -60,8 +60,18 @@ describe('get_shared_lookbook', () => {
     const book = await lookbook(shareToken);
     expect(book?.media.map((m) => m.title).sort()).toEqual(['Firelight', 'Frame grab']);
     expect(book?.scenes).toEqual([
-      { id: caveId, scene_number: 1, heading: 'INT. CAVE - NIGHT', media_ids: [published.id, publishedFile.id] },
+      { id: caveId, scene_number: 1, scene_label: null, heading: 'INT. CAVE - NIGHT', media_ids: [published.id, publishedFile.id] },
     ]);
+  });
+
+  it('carries the number a locked script holds, and leaves out an omitted scene', async () => {
+    await setVisibility(cast, projectId, 'link');
+    const admin = adminClient();
+    await admin.from('scenes').update({ scene_label: '12A' }).eq('id', caveId);
+    expect((await lookbook(shareToken))?.scenes[0]).toMatchObject({ id: caveId, scene_number: 1, scene_label: '12A' });
+    await admin.from('scenes').update({ omitted: true }).eq('id', caveId);
+    expect((await lookbook(shareToken))?.scenes).toEqual([]);
+    await admin.from('scenes').update({ omitted: false, scene_label: null }).eq('id', caveId);
   });
 
   it('never includes notes, authorship or unpublished items', async () => {
