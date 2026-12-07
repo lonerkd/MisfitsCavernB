@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import { Users, Check, X } from 'lucide-react';
 import { useStudio } from '../StudioContext';
@@ -13,6 +13,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { castDoc } from '@/lib/studio/cast-print';
 import { ToolHeader } from '../ToolHeader';
 import { CastingBoard } from '../CastingBoard';
+import { countNewTapes } from '@/lib/supabase/casting';
 import { BriefHints } from '@/components/brief/BriefHints';
 import type { CrewRow } from './CrewView';
 import s from '../studio.module.css';
@@ -78,6 +79,12 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
     [scenes.rows, sceneLines],
   );
 
+  const [newTapes, setNewTapes] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    countNewTapes(project.id).then((m) => { if (alive) setNewTapes(Object.values(m).reduce((a, b) => a + b, 0)); }, (e) => console.error('Could not count new self-tapes:', e));
+    return () => { alive = false; };
+  }, [project.id]);
   if (status === 'loading') {
     return <div className={s.stack}><p className={s.hint}>Loading characters…</p></div>;
   }
@@ -110,7 +117,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
     <div className={s.stack} style={{ gap: 32 }}>
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['casting']} place="cast" isOwner={isOwner} />
-      <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cast} title="Cast" purpose="Who plays each character, with their scenes and shoot days. Cast them on the Casting Board below." accent={project.accent_color} summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
+      <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cast} title="Cast" purpose="Who plays each character, with their scenes and shoot days. Cast them on the Casting Board below." accent={project.accent_color} summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes{newTapes > 0 && <> · <strong data-testid="new-tapes">{newTapes} new self-tape{newTapes === 1 ? '' : 's'}</strong></>}</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
           project: project.title, accent: project.accent_color, logo: project.logo_url,
           rows: sorted.map((c) => {
             const crewId = castingByChar.get(c.name.toUpperCase());
