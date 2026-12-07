@@ -2634,6 +2634,7 @@ index CREATE INDEX project_documents_location_fkey_idx ON public.project_documen
 index CREATE INDEX project_documents_person_idx ON public.project_documents USING btree (person_id)
 index CREATE INDEX project_documents_project_idx ON public.project_documents USING btree (project_id)
 index CREATE INDEX project_documents_vendor_fkey_idx ON public.project_documents USING btree (vendor_id, project_id)
+index CREATE INDEX project_guide_ticks_ticked_by_idx ON public.project_guide_ticks USING btree (ticked_by)
 index CREATE INDEX project_items_created_by_idx ON public.project_items USING btree (created_by)
 index CREATE INDEX project_items_project_kind_idx ON public.project_items USING btree (project_id, kind, sort_order)
 index CREATE INDEX project_locations_created_by_fkey_idx ON public.project_locations USING btree (created_by)

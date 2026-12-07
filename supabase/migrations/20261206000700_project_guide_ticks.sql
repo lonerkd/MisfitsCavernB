@@ -20,6 +20,7 @@ CREATE TABLE public.project_guide_ticks (
   CONSTRAINT project_guide_ticks_ticked_by_fkey FOREIGN KEY (ticked_by) REFERENCES public.profiles(id) ON DELETE SET NULL,
   CONSTRAINT project_guide_ticks_step_key_check CHECK (step_key ~ '^[A-Za-z0-9_.:-]{1,80}$')
 );
+CREATE INDEX project_guide_ticks_ticked_by_idx ON public.project_guide_ticks USING btree (ticked_by);
 ALTER TABLE public.project_guide_ticks ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "project_guide_ticks read" ON public.project_guide_ticks FOR SELECT TO authenticated
