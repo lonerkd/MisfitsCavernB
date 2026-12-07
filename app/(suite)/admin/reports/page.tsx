@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { ProtectedPage } from '@/lib/os';
 import { useLoad } from '@/lib/hooks/useLoad';
-import { canHide, closeReportedJob, getReportTarget, KIND_NOUN, listReports, moderateReport, readReportedItem, readReportedMessage, reinstateUser, restoreContent, settleReport, targetHref, type ReportRow, type ReportStatus } from '@/lib/supabase/reports';
+import { closeReportedJob, getReportTarget, KIND_NOUN, listReports, moderateReport, readReportedItem, readReportedMessage, reinstateUser, restoreContent, settleReport, targetHref, type ReportRow, type ReportStatus } from '@/lib/supabase/reports';
 import { cleanReason, outcomeLabel, REASON_MAX } from '@/lib/moderation/moderation';
 import { useCurrentUser } from '@/lib/os';
 import { Button } from '@/components/ui/Button';
@@ -84,6 +84,8 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
     if (!why) { toast(`Say why in a line (up to ${REASON_MAX} characters) first.`, 'error'); return; }
     const message = r.kind === 'message' ? 'Everyone will read "[Removed by an admin]" instead. You keep the words and can bring it back.'
       : r.kind === 'job' ? 'It leaves the board and its poster reads that moderators removed it, with your reason. You can bring it back.'
+      : r.kind === 'portfolio' ? 'It leaves their public page, the directory and its share link, and its owner reads that moderators removed it, with your reason. You can bring it back.'
+      : r.kind === 'media' ? 'It leaves the library for the crew, the share link and the file itself. The person who added it and the project owner still see it, with your reason. You can bring it back.'
       : 'Their public portfolio page comes down and they cannot turn it back on until you restore it.';
     if (!(await confirm({ title: `Hide this ${thing}?`, message: `${message} Recorded in the audit log, and the person who reported it is told it was resolved.`, confirmLabel: 'Hide it' }))) return;
     await run(() => moderateReport(r.id, 'hide', why), 'Hidden, and the report is resolved', 'Could not hide it');
@@ -130,20 +132,20 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
       {(r.kind === 'portfolio' || r.kind === 'media') && <ReportedItem reportId={r.id} kind={r.kind} />}
       {t && (
         <p style={MUTED}>
-          By {t.author_name}{t.suspended ? ` (suspended${t.suspended_reason ? `: ${t.suspended_reason}` : ''})` : ''}. {!canHide(r.kind) ? null : t.hidden ? `The ${thing} is hidden.` : `The ${thing} is visible.`}
+          By {t.author_name}{t.suspended ? ` (suspended${t.suspended_reason ? `: ${t.suspended_reason}` : ''})` : ''}. {t.hidden ? `The ${thing} is hidden.` : `The ${thing} is visible.`}
         </p>
       )}
       {r.kind === 'media' && !t && !target.loading && !target.error ? <p style={MUTED}>The author’s account is gone (or the item is), so there is nobody to suspend.</p> : null}
       {target.error ? <p role="alert" style={MUTED}>Could not read its state; it may be gone.</p> : null}
       {open && (
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>
-          Reason ({canHide(r.kind) ? 'needed to hide or suspend' : 'needed to suspend'}; kept in the audit log, and a hidden job shows it to its poster)
+          Reason (needed to hide or suspend; kept in the audit log, and a hidden job, piece or media item shows it to its owner)
           <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} disabled={busy}
             style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: 'transparent', color: 'var(--fg)', fontSize: 14 }} />
         </label>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {open && canHide(r.kind) && !t?.hidden && <Button variant="danger" disabled={busy} onClick={() => void hide()}>{r.kind === 'profile' ? 'Take the page down' : `Hide the ${r.kind}`}</Button>}
+        {open && !t?.hidden && <Button variant="danger" disabled={busy} onClick={() => void hide()}>{r.kind === 'profile' ? 'Take the page down' : `Hide the ${thing}`}</Button>}
         {open && !t?.suspended && !(r.kind === 'media' && !t && !target.loading) && <Button variant="danger" disabled={busy || !t} onClick={() => void suspend()}>Suspend the author</Button>}
         {open && r.kind === 'job' && <Button variant="ghost" disabled={busy} onClick={() => void closeJob()}>Close the job</Button>}
         {open && <Button variant="ghost" disabled={busy} onClick={() => void markResolved()}>Mark resolved</Button>}
