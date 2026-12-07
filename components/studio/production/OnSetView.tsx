@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { coverage } from '@/lib/studio/coverage';
 import { studio, useCallSheetCalls, useCallSheets, useSetLog, useSignedUrls, type CallSheet, type CallSheetCall, type SceneRow, type SetLogEntry, type SetLogRow, type Shot } from '@/lib/studio';
-import { changes, draftLogRow, loadSnapshot, saveSnapshot, type DaySnapshot } from '@/lib/studio/onset-offline';
+import { changes, draftLogRow, loadSnapshot, onSetScope, saveSnapshot, type DaySnapshot } from '@/lib/studio/onset-offline';
 import { useOnSetSync, type OnSetSync } from '@/lib/studio/useOnSetSync';
 import { CLOCK, dayClock, dayProgress, dayStatus, eighthsOf, formatMinutes, plannedWrapAt, pickDay, type ClockKind } from '@/lib/studio/onset';
 import type { Place } from '@/lib/os/progress';
@@ -18,6 +18,7 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 import o from './onset.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 function localToday(): string {
   const d = new Date();
@@ -56,7 +57,8 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
 
   // Without signal the day keeps working: changes wait on this device and
   // are sent in order when the connection is back.
-  const sync = useOnSetSync(project.id, {
+  const scope = onSetScope(userId, project.id);
+  const sync = useOnSetSync(scope, {
     reload: () => Promise.all([sheets.reload(), calls.reload(), log.reload(), scenes.reload(), shots.reload()]),
     onRefused: (m) => toast(`${changes(m.length)} made offline couldn’t be saved — ${m[0]}`, 'error'),
   });
@@ -68,10 +70,10 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
   // battery die) a moment after the last tap.
   useEffect(() => {
     if (!sheets.rows.length) return;
-    saveSnapshot(project.id, {
+    saveSnapshot(scope, {
       savedAt: new Date().toISOString(), sheets: sheets.rows, calls: calls.rows, log: log.rows, scenes: scenes.rows, shots: shots.rows,
     });
-  }, [project.id, sheets.rows, calls.rows, log.rows, scenes.rows, shots.rows]);
+  }, [scope, sheets.rows, calls.rows, log.rows, scenes.rows, shots.rows]);
   const hasSheets = sheets.rows.length > 0;
   const seedFromCopy = useEffectEvent((snap: DaySnapshot<CallSheet, CallSheetCall, SetLogRow, SceneRow, Shot>) => {
     snap.sheets.forEach(sheets.upsertLocal);
@@ -85,13 +87,13 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
     if (sheets.status === 'ready') return;
     // With no signal there's nothing to wait for; otherwise only once the load has failed.
     if ((sheets.status !== 'error' && sync.online) || hasSheets) return;
-    const snap = loadSnapshot<CallSheet, CallSheetCall, SetLogRow, SceneRow, Shot>(project.id);
+    const snap = loadSnapshot<CallSheet, CallSheetCall, SetLogRow, SceneRow, Shot>(scope);
     if (!snap) return;
     // Next tick: the Studio's own lists (scenes, shots) reset when they mount,
     // and their effects run after this one.
     const t = window.setTimeout(() => seedFromCopy(snap), 0);
     return () => window.clearTimeout(t);
-  }, [project.id, sheets.status, sync.online, hasSheets]);
+  }, [scope, sheets.status, sync.online, hasSheets]);
 
   const days = useMemo(() => [...sheets.rows].sort((a, b) => a.shoot_day - b.shoot_day), [sheets.rows]);
   const picked = useMemo(() => pickDay(sheets.rows, today), [sheets.rows, today]);
@@ -316,10 +318,10 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
   const mediaPath = (id: string | null) => (id ? media.rows.find((m) => m.id === id)?.storage_path ?? null : null);
 
   return (
-    <article className={cx(o.scene, wrapped && o.sceneWrapped)} aria-label={`Scene ${scene.scene_number}: ${scene.heading ?? scene.title}`}>
+    <article className={cx(o.scene, wrapped && o.sceneWrapped)} aria-label={`Scene ${sceneLabel(scene)}: ${scene.heading ?? scene.title}`}>
       <header className={o.sceneHead}>
         <div style={{ minWidth: 0 }}>
-          <h4 className={o.sceneTitle}><span className={o.num}>{scene.scene_number}</span> {scene.heading ?? scene.title}</h4>
+          <h4 className={o.sceneTitle}><span className={o.num}>{sceneLabel(scene)}</span> {scene.heading ?? scene.title}</h4>
           <p className={o.meta}>
             <span>{pages(eighthsOf(scene.est_duration) || 1)} pg</span>
             {castOf(scene).length > 0 && <span>{castOf(scene).join(', ')}</span>}
@@ -338,7 +340,7 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
       {ordered.length === 0 ? (
         <p className={s.hint}>No shots planned for this scene — it can still be wrapped.</p>
       ) : (
-        <ul className={o.shots} aria-label={`Shots in scene ${scene.scene_number}`}>
+        <ul className={o.shots} aria-label={`Shots in scene ${sceneLabel(scene)}`}>
           {ordered.map((sh) => (
             <li key={sh.id} className={cx(o.shot, sh.status === 'shot' && o.shotGot, sh.status === 'omitted' && o.shotDropped)}>
               <span className={o.shotNum}>{sh.shot_number}</span>
@@ -414,7 +416,7 @@ function ContinuityComposer({ sync, projectId, userId, scene, shots, onLog, onUn
     try {
       let mediaId: string | null = null;
       if (photo) {
-        const m = await studio.uploadFile(projectId, userId, photo, { title: `Continuity · Sc ${scene.scene_number}`, board: 'Continuity' });
+        const m = await studio.uploadFile(projectId, userId, photo, { title: `Continuity · Sc ${sceneLabel(scene)}`, board: 'Continuity' });
         onMedia(m);
         mediaId = m.id;
       }
@@ -438,7 +440,7 @@ function ContinuityComposer({ sync, projectId, userId, scene, shots, onLog, onUn
 
   return (
     <div className={o.composer}>
-      <label className={s.srOnly} htmlFor={`${id}-body`}>Continuity note for scene {scene.scene_number}</label>
+      <label className={s.srOnly} htmlFor={`${id}-body`}>Continuity note for scene {sceneLabel(scene)}</label>
       <textarea id={`${id}-body`} className={s.textarea} rows={2} maxLength={2000} placeholder="What to match — hair, props, eyelines, what’s in whose hand…"
         value={body} onChange={(e) => setBody(e.target.value)} />
       <div className={o.composerRow}>

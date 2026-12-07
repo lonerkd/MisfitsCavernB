@@ -5,6 +5,7 @@ import { Camera, Clapperboard, ClipboardList, DollarSign, Layers, MapPin, AlertT
 import { recordTotal } from '@/lib/studio/record-links';
 import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 interface ScenePassportProps {
   sceneId: string;
@@ -31,7 +32,7 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
   // Budget: count of budget_items whose description mentions this scene number
   const budgetLinked = useMemo(() => {
     if (!scene) return 0;
-    const sceneNum = String(scene.scene_number);
+    const sceneNum = sceneLabel(scene);
     return (project.budget_items ?? []).filter((b) =>
       (b.description ?? '').includes(`scene ${sceneNum}`) ||
       (b.description ?? '').includes(`Scene ${sceneNum}`) ||
@@ -68,7 +69,7 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
       <div
         className={s.row}
         style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}
-        aria-label={`Scene ${scene.scene_number} status: ${mediaCount} refs, ${shotCount} shots`}
+        aria-label={`Scene ${sceneLabel(scene)} status: ${mediaCount} refs, ${shotCount} shots`}
       >
         {chips.map((c) => (
           <span

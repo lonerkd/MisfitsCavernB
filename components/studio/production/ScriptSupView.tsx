@@ -3,6 +3,7 @@
 // The script supervisor's tool: the take log (scene, shot, take, slate, lens, the lines it covers, circled when it is the one to
 // print), the lined script (the scene's lines with a vertical bar for each take that covers them, and the lines no selected take
 // covers), and the selected takes the editor should use. Records are `production_records` of kind scriptNotes; no table of its own.
+import { sceneLabel } from '@/lib/studio/scene-label';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText, Plus, Trash2, Star } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
@@ -189,7 +190,7 @@ export function ScriptSupView() {
           <h3 id="ss-lined" className={s.panelTitle} style={{ margin: 0 }}>Lined script</h3>
           {t.scenes.length > 0 && (
             <select className={s.input} aria-label="Scene to line" value={linedScene?.id ?? ''} onChange={(e) => setLined(e.target.value)} style={{ maxWidth: 260 }}>
-              {t.scenes.map((sc) => <option key={sc.id} value={sc.id}>{sc.scene_number} · {(sc.heading || sc.title || '').slice(0, 32)}</option>)}
+              {t.scenes.map((sc) => <option key={sc.id} value={sc.id}>{sceneLabel(sc)} · {(sc.heading || sc.title || '').slice(0, 32)}</option>)}
             </select>
           )}
         </div>
@@ -206,7 +207,7 @@ export function ScriptSupView() {
                     : `Not covered by a selected take: ${cover.uncovered.map((r) => (r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`)).join(', ')}.`}
                 </p>
               )}
-              <div role="table" aria-label={`Lined script, scene ${linedScene.scene_number}`} style={{ display: 'grid', gridTemplateColumns: `36px repeat(${sceneTakes.length}, 28px) 1fr`, fontSize: 13, lineHeight: 1.5 }}>
+              <div role="table" aria-label={`Lined script, scene ${sceneLabel(linedScene)}`} style={{ display: 'grid', gridTemplateColumns: `36px repeat(${sceneTakes.length}, 28px) 1fr`, fontSize: 13, lineHeight: 1.5 }}>
                 <div role="row" style={{ display: 'contents' }}>
                   <span role="columnheader" aria-label="Line" />
                   {sceneTakes.map((k) => <span key={k.id} role="columnheader" title={`${k.shot_id ? `Shot ${shotName(k.shot_id) ?? '?'} · ` : ''}Take ${k.take}${k.circle ? ' (circled)' : ''}`} style={{ fontSize: 'var(--text-2xs)', textAlign: 'center', color: k.circle ? 'var(--warn)' : 'var(--fg-muted)' }}>{k.take}</span>)}

@@ -7,10 +7,13 @@ import { editorSceneHref } from '@/lib/audio/links';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useSpotify } from '@/lib/os/SpotifyContext';
+import { usePillStage } from '@/lib/os/PillContext';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import { TrackTagger } from '@/components/audio/TrackTagger';
+import { SceneCards } from '@/components/audio/SceneCards';
+import { sceneCards } from '@/lib/audio/scene-cards';
 import {
   axisWidth, buildTimeline, centredScrollLeft, formatMinutes, minimapSegments, sceneSummary, stripToScrollLeft, timelineScale, viewWindow,
   type LengthSource, type TimelineBar,
@@ -43,7 +46,7 @@ type Loaded = { key: string; scenes: Awaited<ReturnType<typeof loadScriptForTime
  */
 export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { projectId: string; projectTitle: string; canTag: boolean; onFind: (query: string, sceneId: string) => void }) {
   const { toast } = useToast();
-  const { playUri } = useSpotify();
+  const { playUri, currentTrack } = useSpotify();
   const phone = usePhoneLayout();
   const [scriptId, setScriptId] = useState<string | null>(null);
   const [data, setData] = useState<Loaded | null>(null);
@@ -96,6 +99,17 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
         .map((r) => ({ id: r.id, title: r.title, uri: r.uri, for_scene: r.for_scene ?? null, role: r.role ?? null, tags: r.tags ?? [] })),
     });
   }, [ready]);
+  // The island carries the work: how many scenes there are, how many still have no music, and what is playing.
+  usePillStage({
+    module: 'soundtrack',
+    title: 'Sound',
+    accent: '#8b5cf6',
+    fields: [
+      { label: 'Scenes', value: `${timeline?.scenes.length ?? 0}`, color: 'var(--fg)' },
+      { label: 'No music', value: `${timeline?.gaps.length ?? 0}`, color: 'var(--warn)' },
+      ...(currentTrack ? [{ label: 'Playing', value: currentTrack.name, color: 'var(--accent)' }] : []),
+    ],
+  });
 
   const sceneChoices = useMemo(() => timeline?.scenes.map((s) => ({ id: s.id, label: `${s.number} · ${s.heading}` })) ?? [], [timeline]);
   const refOf = (id: string) => ready?.refs.find((r) => r.id === id);
@@ -220,6 +234,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
         <p className="mc-text text-[var(--fg-dim)]">This script has no scenes yet. Write a scene heading (INT. / EXT.) in the editor and it appears here.</p>
       ) : (
         <>
+          <SceneCards cards={sceneCards(timeline, tracksIn)} selected={selected} onSelect={(id) => setSelected(selected === id ? null : id)} onFind={onFind} />
           {/* The whole script in one strip: a block a scene in its mood colour, paler when it has no music. The highlight is the part in view. */}
           <div ref={strip} role="group" aria-label="Whole script" onClick={jumpAlongScript}
             className="relative mb-2 cursor-pointer rounded-[4px] bg-[rgba(var(--ink-rgb),0.04)]" style={{ height: 14 }}>
@@ -232,6 +247,11 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
             <div aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, left: `${win.leftPct}%`, width: `${win.widthPct}%`, minWidth: 2, boxSizing: 'border-box', borderRadius: 4,
               border: '1px solid var(--fg-strong)', background: 'rgba(var(--ink-rgb),0.08)', pointerEvents: 'none' }} />
           </div>
+          <p className="mc-text text-xs text-[var(--fg-dim)]">
+            Width is how long a scene runs; colour is its mood; hatched marks are scenes with no music.
+            {canTag ? ' Drag a bar onto another scene to move its tag.' : ''}
+            {timeline.elsewhere > 0 ? ` ${timeline.elsewhere} track${timeline.elsewhere === 1 ? ' is' : 's are'} tagged to scenes in another script.` : ''}
+          </p>
           <p id={hintId} className="sr-only">Use the arrow keys to move between scenes. Press T to find music for the focused scene.</p>
           <div ref={box} onScroll={measure} className="overflow-x-auto pb-2" role="group" aria-label="Scenes timeline" aria-describedby={hintId}>
             <div style={{ width, minWidth: '100%', position: 'relative' }}>
@@ -275,11 +295,6 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
               </div>
             </div>
           </div>
-          <p className="mc-text text-xs text-[var(--fg-dim)]">
-            Width is how long a scene runs; colour is its mood; hatched marks are scenes with no music.
-            {canTag ? ' Drag a bar onto another scene to move its tag.' : ''}
-            {timeline.elsewhere > 0 ? ` ${timeline.elsewhere} track${timeline.elsewhere === 1 ? ' is' : 's are'} tagged to scenes in another script.` : ''}
-          </p>
 
           {scene && (phone.phone
             ? <BottomSheet open onClose={() => setSelected(null)} title={`Scene ${scene.number}`} keyboard={phone.keyboard} full>{detail(scene)}</BottomSheet>

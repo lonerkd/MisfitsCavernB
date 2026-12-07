@@ -532,7 +532,7 @@ function AddForm({ placeholder, placeholders, second, fields, dateLabels, onSubm
             onChange={e => set(i, e.target.value)}
             onKeyDown={e => e.key === 'Enter' && submit()}
             placeholder={i === 0 ? placeholder : (placeholders?.[i] ?? '')}
-            aria-label={i === 0 ? undefined : (placeholders?.[i] || undefined)}
+            aria-label={i === 0 ? undefined : (placeholders?.[i] || second || `${placeholder} (${f === 'number' ? 'number' : 'detail'})`)}
             style={{ ...inputStyle, flex: f === 'number' ? '0 0 90px' : 1 }}
           />
         ))}

@@ -923,11 +923,13 @@ column scenes.id uuid default uuid_generate_v4() not null
 column scenes.location text
 column scenes.location_id uuid
 column scenes.note text
+column scenes.omitted boolean default false not null
 column scenes.ordinal integer
 column scenes.project_id uuid not null
 column scenes.read_at timestamp with time zone
 column scenes.read_seconds numeric(7,1)
 column scenes.removed_at timestamp with time zone
+column scenes.scene_label text
 column scenes.scene_number integer not null
 column scenes.script_id uuid
 column scenes.shoot_day integer default 1
@@ -1039,7 +1041,9 @@ column shots.angle text
 column shots.created_at timestamp with time zone default now()
 column shots.created_by uuid default auth.uid()
 column shots.description text
+column shots.frame_arrows jsonb default '[]'::jsonb not null
 column shots.frame_media_id uuid
+column shots.frame_tags text[] default '{}'::text[] not null
 column shots.id uuid default uuid_generate_v4() not null
 column shots.lens text
 column shots.movement text
@@ -1815,6 +1819,7 @@ constraint scenes.scenes_note_check CHECK ((char_length(note) <= 5000))
 constraint scenes.scenes_pkey PRIMARY KEY (id)
 constraint scenes.scenes_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint scenes.scenes_read_seconds_check CHECK (((read_seconds IS NULL) OR ((read_seconds > (0)::numeric) AND (read_seconds <= (36000)::numeric))))
+constraint scenes.scenes_scene_label_check CHECK (((scene_label IS NULL) OR (scene_label ~ '^[A-Za-z0-9.-]{1,12}$'::text)))
 constraint scenes.scenes_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint scenes.scenes_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint scenes.scenes_story_day_check CHECK (((story_day IS NULL) OR (story_day >= 1)))
@@ -1877,7 +1882,9 @@ constraint shoot_days.shoot_days_project_id_fkey FOREIGN KEY (project_id) REFERE
 constraint shots.shots_camera_len CHECK (((char_length(COALESCE(shot_size, ''::text)) <= 12) AND (char_length(COALESCE(angle, ''::text)) <= 40) AND (char_length(COALESCE(movement, ''::text)) <= 40) AND (char_length(COALESCE(lens, ''::text)) <= 40)))
 constraint shots.shots_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint shots.shots_description_len CHECK ((char_length(description) <= 2000))
+constraint shots.shots_frame_arrows_shape CHECK (((jsonb_typeof(frame_arrows) = 'array'::text) AND (jsonb_array_length(frame_arrows) <= 12) AND (octet_length((frame_arrows)::text) <= 2000)))
 constraint shots.shots_frame_fkey FOREIGN KEY (frame_media_id, project_id) REFERENCES media(id, project_id) ON DELETE SET NULL (frame_media_id)
+constraint shots.shots_frame_tags_shape CHECK (((cardinality(frame_tags) <= 8) AND (octet_length(array_to_string(frame_tags, ','::text)) <= 240)))
 constraint shots.shots_number_len CHECK (((char_length(shot_number) >= 1) AND (char_length(shot_number) <= 12)))
 constraint shots.shots_pkey PRIMARY KEY (id)
 constraint shots.shots_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -2165,7 +2172,7 @@ function public.set_my_ui_prefs(p_patch jsonb) body=c1fa628a1c22cf9168a08af0d5e1
 function public.set_paper_edit(p_project uuid, p_line_ids uuid[]) body=b5a59a26ef1800855579b43d2ea7bc72
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
-function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=fa1280f297dc6e67b412711fe4d49e8e
+function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=11d934110709adc567cebee3bca38608
 function public.tag_scene_element(p_scene uuid, p_name text, p_category uuid) body=59dc3fbdf93b154c40d6c24603fc8972
 function public.toggle_message_reaction(p_message uuid, p_emoji text) body=7541910170337e67eb33e1f13087fe83
 function public.transfer_project(p_project uuid, p_to uuid) body=4c29e8d35cfbba786d52dc7715f088f3

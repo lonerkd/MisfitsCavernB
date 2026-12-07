@@ -3,6 +3,7 @@
 // catches the glow, a traveller drawn as a silhouette lit by its own lantern, framing rock in front, a vignette and film grain.
 // It only draws; the world is lib/cavern/cave.ts, the figure's movement is lib/cavern/runner.ts. The cavern is always dark,
 // whatever the theme: it is a room, not a page. The shadows are the brand's ink-blue (#040710), the light is the cover's colour.
+import { toothTips } from '@/lib/cavern/hazards';
 import { hash, type Cave } from '@/lib/cavern/cave';
 import type { Rgb } from '@/lib/cavern/palette';
 import { CROUCH_HEIGHT, DEATH_TIME, STAND_HEIGHT, type Runner } from '@/lib/cavern/runner';
@@ -231,6 +232,21 @@ export function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, s
     wall(ctx, s.mid, w, h, cam, 0.6, 0.9, edge, null, rimMid, 1.6);
     wall(ctx, s.cave, w, h, cam, 1, 1, edge, lit, rim, 3);
     wall(ctx, s.cave, w, h, cam, 1, 1, edge, null, lit, 14);
+  }
+
+  // A warning on the beat: the tips of the teeth ahead flash with the pulse, so a hazard is seen coming in time with the music.
+  if (pulse > 0.05) {
+    const aspect = w / h;
+    const before = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const tip of toothTips(s.cave, cam, cam + aspect * (1 - RUNNER_AT) + 0.2)) {
+      const px = (tip.x - cam) * h + w * RUNNER_AT, py = tip.y * h;
+      const reach = 6 + pulse * 10;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, reach);
+      g.addColorStop(0, rgba(tint, 0.9 * pulse)); g.addColorStop(1, rgba(tint, 0));
+      ctx.fillStyle = g; ctx.fillRect(px - reach, py - reach, reach * 2, reach * 2);
+    }
+    ctx.globalCompositeOperation = before;
   }
 
   // The wet floor: the lantern's glow, mirrored below the edge it stands on.

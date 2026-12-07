@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  NOTHING_CHANGED, createQueuedFetch, dismissRefused, enqueueWrite, flushWrites, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, sendHeaders,
+  type QueuedWrite, type SendOutcome,
+} from './write-queue';
+
+const BASE = 'https://p.supabase.co/rest/v1';
+beforeEach(() => localStorage.clear());
+
+const mk = (over: Partial<QueuedWrite> = {}): QueuedWrite => ({ id: 'w1', userId: 'u1', at: 't', method: 'POST', url: `${BASE}/notes`, headers: {}, body: '{"a":1}', table: 'notes', ...over });
+
+describe('what is queued', () => {
+  it('table writes only: not reads, RPC, other paths or nested paths', () => {
+    expect(queueableTable('POST', `${BASE}/notes`, BASE)).toBe('notes');
+    expect(queueableTable('PATCH', `${BASE}/notes?id=eq.1`, BASE)).toBe('notes');
+    expect(queueableTable('DELETE', `${BASE}/notes?id=eq.1`, BASE)).toBe('notes');
+    expect(queueableTable('GET', `${BASE}/notes`, BASE)).toBeNull();
+    expect(queueableTable('POST', `${BASE}/rpc/do_thing`, BASE)).toBeNull();
+    expect(queueableTable('POST', `${BASE}/rpc/set_arc_positions`, BASE)).toBe('rpc/set_arc_positions');
+    expect(queueableTable('POST', 'https://p.supabase.co/auth/v1/token', BASE)).toBeNull();
+    expect(queueableTable('POST', `${BASE}/a/b`, BASE)).toBeNull();
+  });
+
+  it('keeps only the headers the call needs and never credentials', () => {
+    expect(keptHeaders({ Authorization: 'Bearer x', apikey: 'k', Prefer: 'return=minimal', 'Content-Type': 'application/json', 'X-Client-Info': 'a' }))
+      .toEqual({ prefer: 'return=minimal', 'content-type': 'application/json' });
+    expect(keptHeaders(new Headers({ Accept: 'application/json', apikey: 'k' }))).toEqual({ accept: 'application/json' });
+  });
+
+  it('gives an insert that wants its row back an id, and leaves one that has an id alone', () => {
+    const ids = ['row', 'entry'];
+    const a = makeEntry({ method: 'POST', url: `${BASE}/notes`, headers: { Prefer: 'return=representation' }, body: '{"title":"x"}' }, 'notes', 'u1', new Date(0), () => ids.shift()!);
+    expect(JSON.parse(a.body!)).toEqual({ id: 'row', title: 'x' });
+    const b = makeEntry({ method: 'POST', url: `${BASE}/notes`, headers: { Prefer: 'return=representation' }, body: '[{"id":"mine","t":1},{"t":2}]' }, 'notes', 'u1', new Date(0), () => 'gen');
+    expect(JSON.parse(b.body!)).toEqual([{ id: 'mine', t: 1 }, { id: 'gen', t: 2 }]);
+    const c = makeEntry({ method: 'POST', url: `${BASE}/notes`, headers: { Prefer: 'return=minimal' }, body: '{"t":1}' }, 'notes', 'u1');
+    expect(JSON.parse(c.body!)).toEqual({ t: 1 });
+  });
+});
+
+describe('the answer given while it waits', () => {
+  it('says created or no content when no row is wanted', () => {
+    expect(queuedResponse(mk()).status).toBe(201);
+    expect(queuedResponse(mk({ method: 'PATCH' })).status).toBe(204);
+    expect(queuedResponse(mk({ method: 'DELETE' })).status).toBe(204);
+    expect(queuedResponse(mk()).headers.get('x-mc-queued')).toBe('1');
+  });
+  it('returns the row (or rows) when the caller asked for it', async () => {
+    const rows = queuedResponse(mk({ headers: { prefer: 'return=representation' }, body: '{"id":"r","a":1}' }));
+    expect(await rows.json()).toEqual([{ id: 'r', a: 1 }]);
+    const one = queuedResponse(mk({ headers: { prefer: 'return=representation', accept: 'application/vnd.pgrst.object+json' }, body: '{"id":"r"}' }));
+    expect(await one.json()).toEqual({ id: 'r' });
+  });
+});
+
+describe('the fetch the client uses', () => {
+  const base = vi.fn(async () => new Response('real'));
+  const make = (online: boolean, uid: string | null = 'u1') => createQueuedFetch({ base: base as unknown as typeof fetch, restBase: BASE, online: () => online, userId: async () => uid });
+  beforeEach(() => base.mockClear());
+
+  it('passes everything through while online', async () => {
+    await make(true)(`${BASE}/notes`, { method: 'POST', body: '{}' });
+    expect(base).toHaveBeenCalledTimes(1);
+    expect(loadWrites('u1')).toEqual([]);
+  });
+  it('keeps a table write made offline and answers as if it went through', async () => {
+    const res = await make(false)(`${BASE}/notes`, { method: 'POST', body: '{"a":1}', headers: { Authorization: 'Bearer x' } });
+    expect(res.status).toBe(201);
+    expect(base).not.toHaveBeenCalled();
+    const q = loadWrites('u1');
+    expect(q).toHaveLength(1);
+    expect(q[0]).toMatchObject({ table: 'notes', method: 'POST', userId: 'u1' });
+    expect(q[0].headers.authorization).toBeUndefined();
+  });
+  it('lets reads, RPC and signed-out writes fail as they did', async () => {
+    const f = make(false);
+    await f(`${BASE}/notes`);
+    await f(`${BASE}/rpc/x`, { method: 'POST', body: '{}' });
+    await make(false, null)(`${BASE}/notes`, { method: 'POST', body: '{}' });
+    expect(base).toHaveBeenCalledTimes(3);
+    expect(loadWrites('u1')).toEqual([]);
+  });
+});
+
+describe('sending the queue', () => {
+  const fill = () => { enqueueWrite(mk({ id: 'a' })); enqueueWrite(mk({ id: 'b', method: 'PATCH' })); enqueueWrite(mk({ id: 'c', method: 'DELETE' })); };
+
+  it('sends in order and empties the queue', async () => {
+    fill();
+    const seen: string[] = [];
+    const r = await flushWrites('u1', async (e) => { seen.push(e.id); return { kind: 'sent' }; });
+    expect(seen).toEqual(['a', 'b', 'c']);
+    expect(r).toMatchObject({ sent: 3, left: 0, stopped: null });
+    expect(loadWrites('u1')).toEqual([]);
+  });
+  it('stops where the connection drops and keeps the rest', async () => {
+    fill();
+    let n = 0;
+    const r = await flushWrites('u1', async () => (++n === 2 ? { kind: 'network' } : { kind: 'sent' }));
+    expect(r).toMatchObject({ sent: 1, left: 2, stopped: 'network' });
+    expect(loadWrites('u1').map((w) => w.id)).toEqual(['b', 'c']);
+  });
+  it('drops what the server refuses, records it and goes on', async () => {
+    fill();
+    const r = await flushWrites('u1', async (e): Promise<SendOutcome> => (e.id === 'b' ? { kind: 'refused', message: 'not allowed' } : { kind: 'sent' }));
+    expect(r.sent).toBe(2);
+    expect(r.refused).toEqual([{ at: 't', table: 'notes', method: 'PATCH', message: 'not allowed' }]);
+    expect(loadRefused('u1')).toHaveLength(1);
+    expect(loadWrites('u1')).toEqual([]);
+  });
+  it('keeps one account\'s queue away from another', async () => {
+    enqueueWrite(mk({ id: 'x', userId: 'u2' }));
+    expect(loadWrites('u1')).toEqual([]);
+    expect(loadWrites('u2')).toHaveLength(1);
+  });
+  it('refuses to grow past the cap', () => {
+    expect(enqueueWrite(mk({ body: 'x'.repeat(2_600_000) }))).toBe(false);
+  });
+});
+
+describe('judging an answer', () => {
+  const res = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
+  it('counts ok and an already-written duplicate as sent, an expired sign-in as a stop, the rest as refused', async () => {
+    expect(await judge(res(201))).toEqual({ kind: 'sent' });
+    expect(await judge(res(409, { code: '23505', message: 'dup' }))).toEqual({ kind: 'sent' });
+    expect(await judge(res(401))).toEqual({ kind: 'auth' });
+    expect(await judge(res(403, { message: 'new row violates row-level security policy' }))).toEqual({ kind: 'refused', message: 'new row violates row-level security policy' });
+    expect(await judge(res(500))).toEqual({ kind: 'refused', message: 'The server said no (500)' });
+  });
+});
+
+describe('an allowed RPC save', () => {
+  it('is answered with no content, like a function that returns nothing', () => {
+    expect(queuedResponse(mk({ table: 'rpc/set_paper_edit', url: `${BASE}/rpc/set_paper_edit` })).status).toBe(204);
+  });
+});
+
+describe('a write that changed nothing', () => {
+  it('asks an update or delete for its rows, keeping any Prefer it had', () => {
+    expect(sendHeaders({ method: 'PATCH', headers: {} }).prefer).toBe('return=representation');
+    expect(sendHeaders({ method: 'DELETE', headers: { prefer: 'count=exact' } }).prefer).toBe('count=exact,return=representation');
+    expect(sendHeaders({ method: 'PATCH', headers: { prefer: 'return=minimal' } }).prefer).toBe('return=minimal');
+    expect(sendHeaders({ method: 'POST', headers: {} }).prefer).toBeUndefined();
+  });
+  it('refuses an update or delete that touched no row, and accepts one that did', async () => {
+    const ok = (rows: unknown) => new Response(JSON.stringify(rows), { status: 200 });
+    expect(await judge(ok([]), 'PATCH')).toEqual({ kind: 'refused', message: NOTHING_CHANGED });
+    expect(await judge(ok([]), 'DELETE')).toEqual({ kind: 'refused', message: NOTHING_CHANGED });
+    expect(await judge(ok([{ id: 1 }]), 'PATCH')).toEqual({ kind: 'sent' });
+    expect(await judge(ok([]), 'POST')).toEqual({ kind: 'sent' });
+    expect(await judge(new Response(null, { status: 204 }), 'PATCH')).toEqual({ kind: 'sent' });
+  });
+  it('lets a person dismiss one refused change', async () => {
+    enqueueWrite(mk({ id: 'a', method: 'PATCH' }));
+    await flushWrites('u1', async () => ({ kind: 'refused', message: 'no' }));
+    expect(loadRefused('u1')).toHaveLength(1);
+    dismissRefused('u1', 't', 'notes');
+    expect(loadRefused('u1')).toEqual([]);
+  });
+});

@@ -20,6 +20,7 @@ import { MediaDetail } from '../media/MediaDetail';
 import { MediaPicker } from '../media/MediaPicker';
 import { ShotDesigner } from '../shots/ShotDesigner';
 import { ScenePassport } from '../ScenePassport';
+import { sceneLabel } from '@/lib/studio/scene-label';
 import s from '../studio.module.css';
 
 /**
@@ -28,7 +29,7 @@ import s from '../studio.module.css';
  * scene through rewrites.
  */
 export function ScenesTab() {
-  const { project, userId, scripts, scriptsStatus, scriptId, setScriptId, scenes, sceneSync, media, mediaById, mediaByScene, links, followScene } = useStudio();
+  const { project, userId, scripts, scriptsStatus, scriptId, setScriptId, scenes, omittedScenes, sceneSync, media, mediaById, mediaByScene, links, followScene } = useStudio();
   const { shown: shownScenes } = useRecordFind(scenes.rows as unknown as Array<Record<string, unknown>>);
 
   // Linked split screen: bring the script's current scene into view.
@@ -151,9 +152,24 @@ export function ScenesTab() {
         </div>
       )}
 
+      {omittedScenes.rows.length > 0 && (
+        <section className={s.panel} style={{ padding: 12, marginTop: 12 }} aria-label="Omitted scenes" data-testid="omitted-scenes">
+          <p className={s.hint} style={{ margin: '0 0 6px' }}><strong>Omitted</strong> · cut from the locked script. They keep their numbers, so nothing renumbers, and they are out of the schedule and the call sheets.</p>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {omittedScenes.rows.map((sc) => (
+              <li key={sc.id} style={{ display: 'flex', gap: 10, alignItems: 'baseline', fontSize: 13 }}>
+                <strong style={{ minWidth: 40, fontFamily: 'var(--mono)' }}>{sceneLabel(sc)}</strong>
+                <span style={{ letterSpacing: '0.06em', fontWeight: 600 }}>OMITTED</span>
+                <span className={s.hint} style={{ textDecoration: 'line-through' }}>{sc.heading ?? sc.title}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {pickFor && (
         <MediaPicker
-          title={`References for ${pickFor.scene_number}. ${pickFor.heading ?? pickFor.title}`}
+          title={`References for ${sceneLabel(pickFor)}. ${pickFor.heading ?? pickFor.title}`}
           projectId={project.id}
           userId={userId}
           media={media}
@@ -192,7 +208,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
     if ('note' in patch) before.note = scene.note;
     try {
       scenes.upsertLocal(await studio.updateScene(scene.id, patch));
-      pushUndo('color' in patch ? `Changed scene ${scene.scene_number}'s colour` : `Edited scene ${scene.scene_number}'s note`, async () => { scenes.upsertLocal(await studio.updateScene(scene.id, before)); }, origin);
+      pushUndo('color' in patch ? `Changed scene ${sceneLabel(scene)}'s colour` : `Edited scene ${sceneLabel(scene)}'s note`, async () => { scenes.upsertLocal(await studio.updateScene(scene.id, before)); }, origin);
       return true;
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save', 'error');
@@ -213,7 +229,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
     try {
       await studio.unlinkMedia(scene.id, mediaId);
       links.removeLocal(`${scene.id}:${mediaId}`);
-      pushUndo(`Unlinked a reference from scene ${scene.scene_number}`, async () => { links.upsertLocal(await studio.linkMedia(project.id, userId, scene.id, mediaId)); }, origin);
+      pushUndo(`Unlinked a reference from scene ${sceneLabel(scene)}`, async () => { links.upsertLocal(await studio.linkMedia(project.id, userId, scene.id, mediaId)); }, origin);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }
@@ -221,9 +237,9 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
 
   const meta = [scene.time_of_day, castOf(scene).join(', '), scene.est_duration].filter(Boolean).join(' · ');
   return (
-    <article id={`scene-${scene.id}`} className={cx(s.scene, following && s.sceneFollow)} aria-label={`Scene ${scene.scene_number}: ${scene.heading ?? scene.title}`} aria-current={following ? 'location' : undefined}>
+    <article id={`scene-${scene.id}`} className={cx(s.scene, following && s.sceneFollow)} aria-label={`Scene ${sceneLabel(scene)}: ${scene.heading ?? scene.title}`} aria-current={following ? 'location' : undefined}>
       <div className={s.sceneBar} style={scene.color ? { background: scene.color } : undefined} />
-      <div className={s.sceneNum}>{scene.scene_number}</div>
+      <div className={s.sceneNum}>{sceneLabel(scene)}</div>
       <div className={s.sceneMain}>
         <div className={s.sceneHead}>
           <div style={{ minWidth: 0 }}>

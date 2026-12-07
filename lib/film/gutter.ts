@@ -53,6 +53,14 @@ export function sceneGutter(scenes: GutterScene[], rows: (GutterRow | null)[], d
   return items;
 }
 
+/** A cost short enough for the 48 px gutter: 950, 12.5k, 1.2M. */
+export function gutterCost(n: number): string {
+  const v = Math.round(n);
+  if (v < 10_000) return `$${v.toLocaleString('en-US')}`;
+  if (v < 1_000_000) return `$${+(v / 1000).toFixed(1)}k`;
+  return `$${+(v / 1_000_000).toFixed(1)}M`;
+}
+
 /** The gutter's words for one item, as a screen reader gets them. */
 export function gutterLabel(item: GutterItem): string {
   const parts = [

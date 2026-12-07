@@ -547,7 +547,7 @@ export default function EditorPage() {
 
     // A stash snippet's trigger (`;word`) right before the caret: Tab puts the snippet there, as one undo step.
     if (e.key === 'Tab' && !e.shiftKey && editor && editor.selectionStart === editor.selectionEnd) {
-      const edit = expandSnippet(content, editor.selectionStart, stash.rows);
+      const edit = expandSnippet(content, editor.selectionStart, stash.rows, { title: currentScript?.title, scene: sceneHeading });
       if (edit) {
         e.preventDefault();
         stopUndoCapturing();
@@ -567,6 +567,17 @@ export default function EditorPage() {
     const editor = textareaRef.current;
     if (!editor) return;
     const cursor = editor.selectionStart;
+    // The phone's Tab button expands a `;word` trigger too, as the desk Tab does.
+    if (!reverse && cursor === editor.selectionEnd) {
+      const snip = expandSnippet(content, cursor, stash.rows, { title: currentScript?.title, scene: sceneHeading });
+      if (snip) {
+        stopUndoCapturing();
+        setContent(snip.next);
+        placeCaret(editor, snip.caret);
+        setTimeout(stopUndoCapturing, 0);
+        return;
+      }
+    }
     const lineIdx = content.substring(0, content.lastIndexOf('\n', cursor - 1) + 1).split('\n').length - 1;
     const edit = cycleLine(content, cursor, lines[lineIdx]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType);
     if (edit === 'empty') { insertElement('scene'); return; }
@@ -636,6 +647,7 @@ export default function EditorPage() {
   const scenesList = useMemo(() => lines.filter(l => l.type === 'slug').map((l) => (ownNumber(l.text) === null ? l : { ...l, text: withoutNumber(l.text) })), [lines]);
 
   const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
+  const sceneHeading = scenesList[currentSceneIdx]?.text;
 
 
   const scenePositions = useMemo(() => positionsOfScenes(scenesList, content), [scenesList, content]);

@@ -27,7 +27,7 @@ Not found in the code: **nearest hospital on a call sheet; call sheets sent by t
 3. **Budget depth: fringes, union rules, per diems, rate cards.** The biggest hole against Movie Magic for anything beyond a micro-budget. M/L, and it needs a producer's input on defaults. **Built 2026-11-22 (the mechanism, no preset tables):** a project's own fringes (percent, cap per line) applied to lines, per diem lines (days x rate x people), and every total, the alert and the exports on the fringed figure (`20261122000500`). Still open: preset union tables and rate cards, which need a producer.
 4. **Schedule versions** (try a different order without losing the current one). StudioBinder has it on paid plans. M. **Built 2026-11-22:** named versions of the stripboard with compare and restore (`schedule_versions`, migration `20261122000600`; a restore saves the live board first); `sessions/2026-11-22-schedule-versions.md`.
 5. **Breakdown speed:** an assisted first pass (Filmustage's whole pitch). We already read the script deterministically; the open question is whether to add a model, which is a product and cost call. M.
-6. **Storyboard annotation:** arrows for camera and character movement, tags on frames. S/M on top of the shot designer.
+6. **Storyboard annotation:** arrows for camera and character movement, tags on frames. S/M on top of the shot designer. **Built 2026-12-06:** up to 12 arrows drawn by dragging on a shot's frame, up to 8 tags per shot.
 
 ## The owner's read, and what it changes
 

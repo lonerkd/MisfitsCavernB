@@ -34,7 +34,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Casting: candidates, auditions, audition day, sides, compare, decisions | Built | Candidates' own photos when applying (4.15) |
 | Crew hiring: jobs board, invites, roles, rights | Built | Crew saving in department tools (**owner call**, 3.38) |
 | Locations: scouting, permits, daylight, distances | Built | Map view needs Google keys (**owner**) |
-| Shot list, storyboards, shot designer | **Partial** | Storyboard arrows and frame tags (parity gap 6) |
+| Shot list, storyboards, shot designer | Built (2026-12-06) | Arrows drawn on a frame and tags per shot (`shots.frame_arrows`, `shots.frame_tags`; parity gap 6) |
 | Department prep: props, costume, makeup, VFX, gear, transport, catering, safety, risk | Built | **Only the owner saves in these views** (owner call) |
 | Paperwork: contracts, releases, permits, signatures | Built | — |
 | Rehearsals | Built | — |
@@ -49,7 +49,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Daily production report | Built | — |
 | Hours and timesheets | Built | — |
 | Works offline on set | **Partial** | On set works offline; other Studio views go empty (4.13) |
-| The day's path: what to do now on a shoot day | Built (2026-12-06) | On set shows the next step of the day from the data: sheet sent, your call read, crew call, first roll, scenes wrapped, wrap, cards backed up, your hours (`lib/studio/day-path.ts`). Card offloads carry no date, so the backup step reads the whole project's offload list |
+| The day's path: what to do now on a shoot day | Built (2026-12-06) | On set shows the next step of the day from the data: sheet sent, your call read, crew call, first roll, scenes wrapped, wrap, cards backed up, your hours (`lib/studio/day-path.ts`). Card offloads carry a date (2026-12-06); the backup step counts the cards dated the shoot day, and says how many older undated entries cannot count |
 
 ## 4. Post-production
 | Line | Status | Where / what is left |
@@ -57,7 +57,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Cuts, notes, review, picture lock | Built | Post tab, `CutPlayer`, review |
 | Editorial handoff, spotting, cues, VFX tracking | Built | — |
 | Paper edit and transcripts | Built | — |
-| Sound and colour passes as one finishing path | **Partial** | `lib/os/finish.ts`; colour and titles have no tool of their own; a master file's spec is not checked |
+| Sound and colour passes as one finishing path | Built (2026-12-06) | `lib/os/finish.ts`; Colour (looks per scene, LUT, approval) and Titles and credits (the roll, from the crew list, copied as text) are tools in Post (`lib/os/finish-tools.ts`, `project_items` kinds `look` and `credit`); a master's header is read by "Check codec, frame rate and loudness" (`lib/media/probe.ts`, `loudness.ts`, `lib/os/master-spec.ts`). Left: files that are not MP4 / MOV (MXF, MKV), loudness over 300 MB, true peak, a project frame rate to compare against |
 | Music clearance | Built | Cue sheet and licence tracker per cue (`lib/studio/cues.ts`) |
 
 ## 5. Delivery and release

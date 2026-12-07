@@ -78,7 +78,7 @@ test.describe('On set offline (local Supabase)', () => {
 
     // Back online: sent, in order.
     await context.setOffline(false);
-    await expect(page.getByRole('status').filter({ hasText: 'Back online' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Back online — /)).toBeVisible({ timeout: 30_000 });
     await expect.poll(async () => (await admin.from('shots').select('status').eq('id', shot).single()).data?.status, { timeout: 20_000 }).toBe('shot');
     await expect.poll(async () => (await admin.from('scenes').select('status').eq('id', scene).single()).data?.status).toBe('wrapped');
     await expect.poll(async () => (await admin.from('set_log').select('body').eq('project_id', projectId).eq('kind', 'note')).data).toEqual([{ body: 'Generator out — shot on battery' }]);

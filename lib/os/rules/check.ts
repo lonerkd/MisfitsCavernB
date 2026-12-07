@@ -106,7 +106,7 @@ export function checkCondition(x: unknown, known: { questions?: readonly string[
 }
 
 export type RuleKind = 'milestone' | 'need' | 'step';
-export interface MilestonePatch { label?: string; hint?: string; crafts?: string[]; done?: Condition }
+export interface MilestonePatch { label?: string; hint?: string; crafts?: string[]; done?: Condition; applies?: Condition | null }
 export interface NeedPatch { label?: string; capability?: string | null }
 export interface StepTextPatch { do?: string; tip?: string; why?: string; how?: string[]; watch?: string }
 export interface StepPatch { title?: string; hours?: number; text?: StepTextPatch }
@@ -123,7 +123,7 @@ export function checkPatch(kind: RuleKind, raw: unknown, known: { crafts?: reado
   const knownCrafts = known.crafts;
   if (!isObject(raw)) return fail('A change is a set of fields.');
   if (kind === 'milestone') {
-    const bad = only(raw, ['label', 'hint', 'crafts', 'done']);
+    const bad = only(raw, ['label', 'hint', 'crafts', 'done', 'applies']);
     if (bad) return fail(`Unknown field “${bad}”.`);
     const out: MilestonePatch = {};
     if (raw.label !== undefined) { const e = text(raw.label, 'The label', 1, 120); if (e) return fail(e); out.label = (raw.label as string).trim(); }
@@ -136,6 +136,7 @@ export function checkPatch(kind: RuleKind, raw: unknown, known: { crafts?: reado
       out.crafts = c as string[];
     }
     if (raw.done !== undefined) { const r = checkCondition(raw.done); if (!r.ok) return r; out.done = r.value; }
+    if (raw.applies !== undefined) { if (raw.applies === null) out.applies = null; else { const r = checkCondition(raw.applies); if (!r.ok) return r; out.applies = r.value; } }
     return { ok: true, value: out };
   }
   if (kind === 'need') {

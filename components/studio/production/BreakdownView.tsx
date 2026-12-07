@@ -40,6 +40,7 @@ import v from './breakdownView.module.css';
  */
 import { BriefHints } from '@/components/brief/BriefHints';
 import dynamic from 'next/dynamic';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 // The "From your script" offers load on demand: their engine and UI
 // stay out of the Studio page's first-load graph (the page sits at its
@@ -330,7 +331,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                                 <span style={{ minWidth: 0 }}>
                                   <span className={v.rowName} style={{ display: 'block' }}>{e.name}<span className="sr-only">, {STATUS_LABEL[e.status]}</span></span>
                                   <span className={v.rowSub} style={{ display: 'block' }}>
-                                    {where.length ? `Sc ${where.map((x) => x.scene_number).join(' · ')}` : 'Not in this script'}{owner ? ` · ${owner}` : ''}
+                                    {where.length ? `Sc ${where.map((x) => sceneLabel(x)).join(' · ')}` : 'Not in this script'}{owner ? ` · ${owner}` : ''}
                                   </span>
                                 </span>
                                 <span className={v.rowCost}>{e.cost != null ? money(e.cost) : c.unit_cost ? `${money(c.unit_cost)}*` : '—'}</span>
@@ -364,7 +365,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                       {sceneIds.map((id) => {
                         const sc = sceneById.get(id)!;
                         const c = sceneCost.get(id);
-                        return <li key={id} className={v.rowSub} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>{sc.scene_number}. {sc.heading ?? sc.title}</span><span>{money(c?.amount ?? 0)}</span></li>;
+                        return <li key={id} className={v.rowSub} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>{sceneLabel(sc)}. {sc.heading ?? sc.title}</span><span>{money(c?.amount ?? 0)}</span></li>;
                       })}
                     </ul>
                   </section>
@@ -380,9 +381,9 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                     .map((c) => ({ c, items: elements.filter((e) => ids.has(e.id) && e.category_id === c.id && visible(e)) }))
                     .filter((x) => x.items.length || (x.c.id === castCat?.id && cast.length));
                   return (
-                    <section key={sc.id} className={v.sheet} aria-label={`Scene ${sc.scene_number}`}>
+                    <section key={sc.id} className={v.sheet} aria-label={`Scene ${sceneLabel(sc)}`}>
                       <div className={v.sheetHead}>
-                        <span className={v.sheetNum}>{sc.scene_number}</span>
+                        <span className={v.sheetNum}>{sceneLabel(sc)}</span>
                         <span className={v.sheetHeading}>{sc.heading ?? sc.title}</span>
                         <span className={v.sheetMeta}>{STRIP_LABEL[stripKind(sc)]} · {pages(eighthsOf(sc.est_duration))} pp · Day {sc.shoot_day ?? 1} · {money(sceneCost.get(sc.id)?.amount ?? 0)}</span>
                       </div>
@@ -415,7 +416,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                   element={open}
                   state={bd}
                   crew={crew}
-                  scenes={(scenesOf.get(open.id) ?? []).map((sc) => ({ key: sc.id, label: String(sc.scene_number) }))}
+                  scenes={(scenesOf.get(open.id) ?? []).map((sc) => ({ key: sc.id, label: sceneLabel(sc) }))}
                   scenesLabel={`In ${(scenesOf.get(open.id) ?? []).length} scene${(scenesOf.get(open.id) ?? []).length === 1 ? '' : 's'}`}
                   onClose={() => setOpenId(null)}
                   onNavigate={onNavigate}

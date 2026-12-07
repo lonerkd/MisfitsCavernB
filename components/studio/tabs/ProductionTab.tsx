@@ -103,6 +103,8 @@ export const VIEWS: Array<{ id: View; label: string; icon: React.ReactNode; grou
   { id: 'spotting', label: PRODUCTION_VIEW_LABELS.spotting, icon: <AudioWaveform size={12} />, group: PRODUCTION_VIEW_GROUP.spotting },
   { id: 'cues', label: PRODUCTION_VIEW_LABELS.cues, icon: <Music2 size={12} />, group: PRODUCTION_VIEW_GROUP.cues },
   { id: 'vfx', label: PRODUCTION_VIEW_LABELS.vfx, icon: <Sparkles size={12} />, group: PRODUCTION_VIEW_GROUP.vfx },
+  { id: 'colour', label: PRODUCTION_VIEW_LABELS.colour, icon: <Sparkles size={12} />, group: PRODUCTION_VIEW_GROUP.colour },
+  { id: 'titles', label: PRODUCTION_VIEW_LABELS.titles, icon: <FileText size={12} />, group: PRODUCTION_VIEW_GROUP.titles },
   { id: 'money', label: PRODUCTION_VIEW_LABELS.money, icon: <DollarSign size={12} />, group: PRODUCTION_VIEW_GROUP.money },
   { id: 'po', label: PRODUCTION_VIEW_LABELS.po, icon: <Receipt size={12} />, group: PRODUCTION_VIEW_GROUP.po },
   { id: 'claims', label: PRODUCTION_VIEW_LABELS.claims, icon: <ShieldAlert size={12} />, group: PRODUCTION_VIEW_GROUP.claims },
@@ -279,9 +281,9 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
                     {VIEWS.filter((v) => v.group === group && shown(v)).map((v) => (
                       <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={cx(s.chip, view === v.id && s.chipOn)} onClick={() => pickFromList(v.id)}>
                         {v.icon} {v.label}
-                        {isPostView(v.id) && <span style={{ opacity: 0.7 }}> · in Post</span>}
-                        {isStoryView(v.id) && <span style={{ opacity: 0.7 }}> · in Story &amp; World</span>}
-                        {v.id === 'wrap' && <span style={{ opacity: 0.7 }}> · in Production reports</span>}
+                        {isPostView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Post</span>}
+                        {isStoryView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Story &amp; World</span>}
+                        {v.id === 'wrap' && <span style={{ fontStyle: 'italic' }}> · in Production reports</span>}
                         {lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}
                       </button>
                     ))}

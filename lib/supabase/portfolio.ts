@@ -188,7 +188,7 @@ export interface PitchMaterial {
 export async function getPitchMaterial(projectId: string): Promise<PitchMaterial> {
   const [c, s, b, scr] = await Promise.all([
     supabase.from('media').select('id, title, storage_path, external_url, shared').eq('project_id', projectId).eq('kind', 'image').order('created_at'),
-    supabase.from('scenes').select('id, scene_number, title, location, time_of_day').eq('project_id', projectId).is('removed_at', null).order('scene_number'),
+    supabase.from('scenes').select('id, scene_number, title, location, time_of_day').eq('project_id', projectId).is('removed_at', null).eq('omitted', false).order('scene_number'),
     supabase.from('budget_items').select('category, amount, fringe_amount').eq('project_id', projectId).order('created_at'),
     supabase.from('scripts').select('content').eq('project_id', projectId).order('updated_at', { ascending: false }).limit(1),
   ]);

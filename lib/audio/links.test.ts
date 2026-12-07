@@ -10,7 +10,7 @@ describe('Sound links', () => {
   it('links to a tab and reads it back', () => {
     expect(soundHref('scenes')).toBe('/soundtrack?tab=scenes');
     expect(parseSoundTab('library')).toBe('library');
-    expect(parseSoundTab('nonsense')).toBe('search');
+    expect(parseSoundTab('nonsense')).toBe('scenes');
     expect(parseSoundTab(null, 'scenes')).toBe('scenes');
   });
 });

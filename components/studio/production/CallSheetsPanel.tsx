@@ -30,6 +30,7 @@ import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 import c from './callsheet.module.css';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 type CrewMember = { user_id: string; role: string; username?: string };
 
@@ -304,7 +305,7 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
     if (sheet) return;
     const patch: CallSheetPatch = {};
     if (facts.locations.length === 1) patch.location_address = facts.locations[0];
-    if (facts.dayScenes.length) patch.notes = facts.dayScenes.map((sc) => `${sc.scene_number}. ${sc.heading ?? sc.title ?? ''}`).join('\n');
+    if (facts.dayScenes.length) patch.notes = facts.dayScenes.map((sc) => `${sceneLabel(sc)}. ${sc.heading ?? sc.title ?? ''}`).join('\n');
     const row = await saveSheet(patch);
     if (row) toast('Call sheet seeded from the schedule', 'success');
   };
@@ -465,7 +466,7 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
         {facts.dayScenes.map((sc) => (
           <div key={sc.id} className={c.scene} style={{ ['--k' as string]: STRIP_COLOR[stripKind(sc)] }}>
             <u aria-hidden />
-            <i>{sc.scene_number}</i>
+            <i>{sceneLabel(sc)}</i>
             <span><button type="button" onClick={() => openCard(sc.id)} title="Open the card" style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', textDecoration: 'underline dotted' }}>{sc.heading ?? sc.title}</button></span>
             <em>{String(sc.est_duration || '').match(/\d+\s*\/\s*8/)?.[0]?.replace(/\s/g, '') ?? ''}</em>
             {doubtfulSceneOrdinals.has(sc.ordinal ?? -1) && <span style={{ color: 'var(--warn)', fontSize: '0.75rem', marginLeft: 4 }}>⚠ review</span>}
