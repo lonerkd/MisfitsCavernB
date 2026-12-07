@@ -1212,6 +1212,53 @@ export type Database = {
           },
         ];
       };
+      casting_candidate_tapes: {
+        Row: {
+          candidate_id: string;
+          created_at: string;
+          created_by: string | null;
+          media_id: string;
+          project_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          candidate_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          media_id: string;
+          project_id: string;
+        };
+        Update: {
+          candidate_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          media_id?: string;
+          project_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "casting_candidate_tapes_candidate_fkey";
+            columns: ["candidate_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "casting_candidates";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "casting_candidate_tapes_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "casting_candidate_tapes_media_fkey";
+            columns: ["media_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "media";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
       casting_candidates: {
         Row: {
           character_id: string | null;

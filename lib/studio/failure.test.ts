@@ -24,7 +24,7 @@ describe('a refused insert names the missing permission', () => {
 
   it.each([
     ['budget_items', 'budget.write'], ['expenses', 'budget.write'], ['vendors', 'budget.write'], ['project_documents', 'paperwork.write'],
-    ['character_castings', 'casting.decide'], ['casting_candidates', 'casting.decide'], ['casting_candidate_photos', 'casting.decide'],
+    ['character_castings', 'casting.decide'], ['casting_candidates', 'casting.decide'], ['casting_candidate_photos', 'casting.decide'], ['casting_candidate_tapes', 'casting.decide'],
     ['casting_audition_days', 'casting.decide'], ['casting_audition_slots', 'casting.decide'],
   ])('%s, by the catalogue’s name for %s', (table, key) => {
     // The catalogue row reads ('budget.write',     'Edit the budget', ...
