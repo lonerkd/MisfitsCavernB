@@ -121,7 +121,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
       planNotes: [...(film.get(day)?.notes ?? []).filter((n) => n.kind !== 'no-date' && n.kind !== 'no-place').map((n) => lightNoteText(n)), ...looksFor(day).map((l) => `Look change: ${l}`)],
       notes: sheet?.notes ?? null,
       emergency: sheet ? { hospitalName: sheet.hospital_name, hospitalAddress: sheet.hospital_address, hospitalPhone: sheet.hospital_phone, policePhone: sheet.police_phone, medic: sheet.medic } : undefined,
-      scenes: d.dayScenes.map((sc) => ({ number: sc.scene_number, heading: sc.heading ?? sc.title ?? '' })),
+      scenes: d.dayScenes.map((sc) => ({ number: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' })),
       pages: d.pages, locations: d.locations,
       cast: d.castEntries.map(({ id, name }) => { const c = callOf({ character_id: id, character_name: name }); return { name, call: hhmm(c?.call_time), remarks: c?.remarks ?? null }; }),
       crew: crew.map((m) => { const c = callOf({ crew_user_id: m.user_id }); return { name: m.username || 'Crew', role: m.role, call: hhmm(c?.call_time), remarks: c?.remarks ?? null }; }),
@@ -136,7 +136,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
     const sheet = sheetFor(day);
     const mine = calls.rows.filter((x) => x.call_sheet_id === sheet?.id);
     const sides = buildSides(
-      d.dayScenes.map((sc) => ({ heading: sc.heading ?? sc.title ?? '', sceneNumber: sc.scene_number, lines: sceneLines.get(sc.id) ?? [] })),
+      d.dayScenes.map((sc) => ({ heading: sc.heading ?? sc.title ?? '', sceneNumber: sceneLabel(sc), lines: sceneLines.get(sc.id) ?? [] })),
       d.castEntries.map(({ id, name }) => ({
         character: name,
         actor: crew.find((m) => m.user_id === castings.rows.find((k) => k.character_id === id)?.crew_user_id)?.username ?? null,
