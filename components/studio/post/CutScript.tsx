@@ -91,7 +91,7 @@ export function CutScript({ scenes, sceneLines, notes, player, live, picked, onP
       <div className={c.head}>
         <button type="button" className={c.nav} onClick={() => go(shown - 1)} disabled={shown <= 0} aria-label="Previous scene"><ChevronLeft size={14} /></button>
         <h3 className={c.title} aria-live="polite">
-          <span className={c.num}>Sc {scene!.scene_number}</span> {scene!.heading ?? scene!.title}
+          <span className={c.num}>Sc {sceneLabel(scene!)}</span> {scene!.heading ?? scene!.title}
         </h3>
         <button type="button" className={c.nav} onClick={() => go(shown + 1)} disabled={shown >= scenes.length - 1} aria-label="Next scene"><ChevronRight size={14} /></button>
         <button type="button" className={c.follow} aria-pressed={following} onClick={() => setFollow(true)} disabled={!live}
@@ -120,7 +120,7 @@ export function CutScript({ scenes, sceneLines, notes, player, live, picked, onP
         <p className={c.hint}>This scene’s lines aren’t loaded — open its script in Studio › Scenes.</p>
       ) : (
         <>
-          <ol ref={list} className={c.page} aria-label={`Lines of scene ${scene!.scene_number}`}>
+          <ol ref={list} className={c.page} aria-label={`Lines of scene ${sceneLabel(scene!)}`}>
             {lines.map((l, i) => {
               if (SILENT.has(l.type) || !l.text.trim()) return null;
               const on = byLine.get(i) ?? [];

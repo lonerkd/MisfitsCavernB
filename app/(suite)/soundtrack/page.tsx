@@ -156,7 +156,7 @@ function SoundtrackContent() {
   );
 
   return (
-    <div className={`mc-page ${pad} overflow-x-hidden`}>
+    <div className={`mc-page ${pad} pb-28 overflow-x-hidden`}>
       <header className={`${phone ? 'mb-4' : 'mb-8'} flex items-end justify-between`}>
         <div>
           <h1 className={`mc-title ${phone ? 'text-2xl' : 'text-4xl'} tracking-wide`}>Sound</h1>
