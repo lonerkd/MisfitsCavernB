@@ -1,5 +1,6 @@
 'use client';
 
+import { applicationStatusLabel } from '@/lib/jobs/applicationStatus';
 import { ReportButton } from '@/components/ui/ReportButton';
 import { FadeClamp } from '@/components/ui/fades';
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
@@ -167,7 +168,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
               padding: '10px 16px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.12)',
               fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)',
             }}>
-              Applied · {applied}
+              Applied · {applicationStatusLabel(applied)}
             </div>
           ) : (
             <motion.button

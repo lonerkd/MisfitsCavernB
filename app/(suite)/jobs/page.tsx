@@ -3,7 +3,7 @@
 import { useJobsBoard } from '@/lib/jobs/useJobsBoard';
 import { useState } from 'react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
-import { Search, Plus, Briefcase } from 'lucide-react';
+import { Plus, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence } from 'framer-motion';
@@ -17,6 +17,9 @@ import { JobsFilter } from '@/components/jobs/JobsFilter';
 import { PostModal } from '@/components/jobs/PostModal';
 import { JobCard, MyJobCard } from '@/components/jobs/JobCards';
 import { Button } from '@/components/ui/Button';
+import { SearchField } from '@/components/ui/SearchField';
+import { EmptyAction } from '@/components/jobs/EmptyAction';
+import { applicationStatusColor, applicationStatusLabel } from '@/lib/jobs/applicationStatus';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 
 export default function JobsPage() {
@@ -100,26 +103,7 @@ export default function JobsPage() {
 
           {tab === 'open' && (
             <>
-              <div style={{ position: 'relative', marginBottom: 28 }}>
-                <Search size={13} color="rgba(var(--fg-rgb), 0.25)" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }} />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Search positions…"
-                  style={{
-                    width: '100%', padding: '12px 16px 12px 38px',
-                    background: 'rgba(var(--ink-rgb), 0.03)',
-                    border: '1px solid rgba(var(--ink-rgb), 0.07)',
-                    borderRadius: 14, color: 'var(--fg)',
-                    fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
-                    outline: 'none', boxSizing: 'border-box',
-                    transition: 'border-color 0.2s',
-                  }}
-                  onFocus={e => (e.currentTarget.style.borderColor = 'rgba(139,92,246,0.4)')}
-                  onBlur={e => (e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.07)')}
-                />
-              </div>
+              <SearchField value={search} onChange={setSearch} label="Search positions" style={{ flex: 'none', width: '100%', marginBottom: 28 }} />
 
               {loading ? (
                 <div role="status" aria-busy="true" aria-label="Loading job listings" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -145,14 +129,7 @@ export default function JobsPage() {
                   title="No role matches"
                   subtitle={`${jobs.length} open role${jobs.length === 1 ? '' : 's'} — none for this search, craft or rate.`}
                   action={
-                    <button onClick={() => { setSearch(''); setRoleFilter(''); setRateFilter(''); }} style={{
-                      padding: '10px 22px', borderRadius: 9999,
-                      background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.3)',
-                      color: 'var(--violet)', cursor: 'pointer',
-                      fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
-                    }}>
-                      Show every role
-                    </button>
+                    <EmptyAction onClick={() => { setSearch(''); setRoleFilter(''); setRateFilter(''); }}>Show every role</EmptyAction>
                   }
                 />
               ) : filtered.length === 0 ? (
@@ -160,16 +137,7 @@ export default function JobsPage() {
                   icon={<Briefcase size={28} />}
                   title="No open positions"
                   subtitle="Post the first role."
-                  action={user && (
-                    <button onClick={() => setShowPost(true)} style={{
-                      padding: '10px 22px', borderRadius: 9999,
-                      background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.3)',
-                      color: 'var(--jobs-text)', cursor: 'pointer',
-                      fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
-                    }}>
-                      Post the first one
-                    </button>
-                  )}
+                  action={user ? <EmptyAction onClick={() => setShowPost(true)}>Post the first one</EmptyAction> : <EmptyAction href="/auth">Sign in to post one</EmptyAction>}
                 />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -197,14 +165,7 @@ export default function JobsPage() {
                   icon={<Briefcase size={28} />}
                   title="No positions posted yet"
                   action={
-                    <button onClick={() => setShowPost(true)} style={{
-                      padding: '10px 22px', borderRadius: 9999,
-                      background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.3)',
-                      color: 'var(--jobs-text)', cursor: 'pointer',
-                      fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
-                    }}>
-                      Post your first position
-                    </button>
+                    <EmptyAction onClick={() => setShowPost(true)}>Post your first position</EmptyAction>
                   }
                 />
               ) : (
@@ -231,9 +192,9 @@ export default function JobsPage() {
                       </Link>
                       <span style={{
                         fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', padding: '4px 10px', borderRadius: 9999,
-                        color: a.status === 'accepted' ? 'var(--ok)' : a.status === 'rejected' ? 'var(--danger)' : 'var(--fg-muted)',
+                        color: applicationStatusColor(a.status),
                         border: '1px solid rgba(var(--ink-rgb), 0.1)',
-                      }}>{a.status === 'accepted' ? 'Accepted' : a.status === 'rejected' ? 'Not selected' : 'Pending'}</span>
+                      }}>{applicationStatusLabel(a.status)}</span>
                     </li>
                   ))}
                 </ul>
