@@ -1,0 +1,9 @@
+# Session - 2026-12-07: an admin can hide a reported portfolio piece or media item (BACKLOG 3.14)
+
+Reports of a portfolio piece or media item could be read and the author suspended, but the thing stayed up. Now the queue has Hide and Bring back for both, and every reader obeys it.
+
+**Changed (migration `20261207000100`, apply to production then staging, then the drift check):** `hidden_at/hidden_by/hidden_reason` on `portfolio_projects` and `media`, writable only by an admin (two trigger guards, the same rule as a hidden job; a hidden media item also cannot be shared). A hidden piece is read by its owner only (they read the reason on `/portfolio/manage`) and leaves the public page, the share link, the directory, the credits link and the recent-work strip; its media and blocks follow it. A hidden media item is read by the person who added it and the project owner only: crew lose the row and the file (storage policy), and it leaves the share link, the public showcase and shared boards and lookbooks. `admin_hide_content`, `admin_report_target` and `admin_reported_item` learn the two kinds; table policies do not widen for admins (an admin still cannot browse a private piece or a library; they use the queue's read). Seven definer readers got one `hidden_at` test each (nothing else changed). UI: `canHide` is gone (every kind hides), a "Removed by moderators" tag on a hidden media card and a note on a hidden piece.
+
+**Verified:** `tests/integration/hide-reported-items.test.ts` (owner, author, crew, outsider, admin; row, storage file, share link, lookbook, public page, restore); the old report persona test and the moderation suite still pass; the queue's unit test; typecheck.
+
+**Left (S):** a hidden media item's title stays in its film-graph `entities` row (crew can read the label, not the item).

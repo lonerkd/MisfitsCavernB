@@ -487,6 +487,9 @@ column media.created_by uuid default auth.uid()
 column media.duration_seconds numeric
 column media.external_url text
 column media.height integer
+column media.hidden_at timestamp with time zone
+column media.hidden_by uuid
+column media.hidden_reason text
 column media.id uuid default gen_random_uuid() not null
 column media.kind text not null
 column media.lifecycle text default 'working'::text not null
@@ -612,6 +615,9 @@ column portfolio_projects.category text
 column portfolio_projects.cover_url text
 column portfolio_projects.created_at timestamp with time zone default now()
 column portfolio_projects.description text
+column portfolio_projects.hidden_at timestamp with time zone
+column portfolio_projects.hidden_by uuid
+column portfolio_projects.hidden_reason text
 column portfolio_projects.id uuid default uuid_generate_v4() not null
 column portfolio_projects.pinned boolean default false not null
 column portfolio_projects.position integer
@@ -1513,6 +1519,8 @@ constraint lounge_reads.lounge_reads_user_id_fkey FOREIGN KEY (user_id) REFERENC
 constraint media.media_board_check CHECK ((char_length(board) <= 60))
 constraint media.media_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint media.media_external_url_check CHECK (((external_url IS NULL) OR ((external_url ~* '^https?://'::text) AND (char_length(external_url) <= 2000))))
+constraint media.media_hidden_by_fkey FOREIGN KEY (hidden_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint media.media_hidden_reason_check CHECK (((hidden_reason IS NULL) OR (char_length(hidden_reason) <= 500)))
 constraint media.media_id_project_key UNIQUE (id, project_id)
 constraint media.media_kind_check CHECK ((kind = ANY (ARRAY['image'::text, 'video'::text, 'audio'::text, 'document'::text, 'link'::text, 'note'::text])))
 constraint media.media_lifecycle_check CHECK ((lifecycle = ANY (ARRAY['working'::text, 'archived'::text])))
@@ -1599,6 +1607,8 @@ constraint portfolio_media.portfolio_media_pkey PRIMARY KEY (id)
 constraint portfolio_media.portfolio_media_project_id_fkey FOREIGN KEY (project_id) REFERENCES portfolio_projects(id) ON DELETE CASCADE
 constraint portfolio_projects.portfolio_projects_category_fkey FOREIGN KEY (category) REFERENCES project_formats(name) ON UPDATE CASCADE ON DELETE SET NULL
 constraint portfolio_projects.portfolio_projects_cover_url_check CHECK (((cover_url IS NULL) OR ((char_length(cover_url) <= 2000) AND (cover_url ~* '^https://[^\s]+$'::text))))
+constraint portfolio_projects.portfolio_projects_hidden_by_fkey FOREIGN KEY (hidden_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint portfolio_projects.portfolio_projects_hidden_reason_check CHECK (((hidden_reason IS NULL) OR (char_length(hidden_reason) <= 500)))
 constraint portfolio_projects.portfolio_projects_pkey PRIMARY KEY (id)
 constraint portfolio_projects.portfolio_projects_position_check CHECK ((("position" IS NULL) OR (("position" >= 0) AND ("position" <= 10000))))
 constraint portfolio_projects.portfolio_projects_share_token_key UNIQUE (share_token)
@@ -2027,7 +2037,7 @@ function internal.hub_posts_touch() body=c072cc45379bf5457d16b3a473ea3cd5
 function internal.in_project_audience(pid uuid, aud text) body=0b751b6d12fe9b75547caadcf4a98d08
 function internal.is_project_creator(pid uuid) body=cde749e8dbf09f4c25357e28bd0271fe
 function internal.is_project_member(pid uuid) body=3ec152b6e40d467766b845bd2d662376
-function internal.is_shared_media_object(object_name text) body=66692bb8ad876a9b0deec051320ad75f
+function internal.is_shared_media_object(object_name text) body=3636859539d163e27b9e83d1fbc83576
 function internal.is_suspended() body=96c2cea6c81dfd2b96d04837dbec793f
 function internal.item_versions_guard() body=2d51f206903da69aa24f7ab267e3e251
 function internal.item_versions_keep_draft() body=3428e8002d72b78513c3e4e0c6038326
@@ -2039,6 +2049,8 @@ function internal.line_overrides_set_forced_by() body=c8eeafbd092d3e2d9355114898
 function internal.live_review_link(p_token text) body=971884db2ab87ec35d014433112e3758
 function internal.media_guard() body=887de08bd61e84332e8c1a4d7369da24
 function internal.media_lifecycle_guard() body=3e399863bb6be99f8cecb601a5858d2d
+function internal.media_moderation_guard() body=cee35b4f7a86acef8a71a34014794229
+function internal.media_object_hidden_from_me(object_name text) body=015e836afea61fc524b6c1957102e5c9
 function internal.messages_delete_guard() body=0daf185c8fe7170640c124fd694841d1
 function internal.messages_insert_guard() body=a199ce816b7e724611389a9fd7731c13
 function internal.moderation_write_guard() body=8e8fdfe96bd4fc8687aa7192a1fe87cb
@@ -2057,6 +2069,7 @@ function internal.notify_stale_call_sheets() body=cbf69ccdc51d156878117c28a339b5
 function internal.path_project_id(object_name text) body=c78b7805aa86e402c8a05787c6e162d9
 function internal.phase_rank(p_status text) body=c56184a234e0069def12fcde9b6239fb
 function internal.portfolio_laurels_guard() body=92df427843493295fdf81484d5461323
+function internal.portfolio_moderation_guard() body=03b97ae9dcc7f1d96f88e6c6ed638feb
 function internal.portfolio_pin_limit() body=4e0816ac860ac4927edf856512e82b69
 function internal.post_cuts_lock_guard() body=cb4c503568cd13e93f2dd0ab7d5677b2
 function internal.post_items_path_guard() body=747cb81834109ffa5b1a0d47df45ff37
@@ -2104,7 +2117,7 @@ function public.add_script_annotation(p_script uuid, p_line integer, p_type text
 function public.admin_case_study_projects() body=425af3f7c306d8b78f78e0bd35618964
 function public.admin_close_job(p_job uuid) body=cb7d3176e8c1bfa134a9e734e032b3af
 function public.admin_count_brief_answers(p_key text, p_option text) body=dc6d962870c59927e28120b6092aa998
-function public.admin_hide_content(p_kind text, p_target uuid, p_hidden boolean, p_reason text) body=6d8e16a5358ac70c3cf53cff87846acb
+function public.admin_hide_content(p_kind text, p_target uuid, p_hidden boolean, p_reason text) body=1d15943365b7647aad91b4330aa4a858
 function public.admin_hide_message(p_message uuid, p_hidden boolean) body=d02bc5d58f5a432253fa7db071935f8e
 function public.admin_list_users() body=aa2cb1890a926fadf81dce65533c93ba
 function public.admin_moderate_report(p_report uuid, p_action text, p_reason text) body=086776476a4c504f4a75c9543e5ab3f3
@@ -2112,8 +2125,8 @@ function public.admin_move_brief_question(p_key text, p_direction integer) body=
 function public.admin_platform_analytics(p_since timestamp with time zone) body=cf9f28ab50036aba557ef0862222e8be
 function public.admin_remove_brief_option(p_key text, p_option text) body=43b8b6d8b255ddbbe12dd8f9c3b87023
 function public.admin_remove_brief_question(p_key text) body=a5d30e8ca2e6aed0efa1144822c36654
-function public.admin_report_target(p_report uuid) body=02b9afd4706f772de4d057f6d4e50306
-function public.admin_reported_item(p_report uuid) body=551b8ede91d2a2e19e79b54896173a52
+function public.admin_report_target(p_report uuid) body=d48e51beb89f236c86c61a4c2e22d342
+function public.admin_reported_item(p_report uuid) body=4553ae84ed2476ceb25aa59f97ad44ef
 function public.admin_reported_message(p_report uuid) body=0a1074376d43971880f63e936fa00ece
 function public.admin_set_suspended(p_user uuid, p_suspended boolean) body=1dbb8a2d128f4476f0fb85ab5aecd23f
 function public.advance_phase(p_project uuid, p_to text, p_default text, p_exceptions jsonb) body=3a306a1b6ee8fc13cd2348be1aa96b02
@@ -2130,17 +2143,17 @@ function public.get_my_account() body=cf0d46c5bc28d66b3ac22ce525fab001
 function public.get_my_portfolio_page() body=11a8dfbdb07374e7d9a54e1ab5abbb1d
 function public.get_my_ui_prefs() body=3e3ed4dda074f3d52b03774bed341871
 function public.get_my_writing_prefs() body=540ce1a5f88dcb0acdd91fbd18480161
-function public.get_person_credits(p_user uuid) body=961ca42c9e17c3153039993079c7dc8b
+function public.get_person_credits(p_user uuid) body=7900c09d8847c8a171c5e6d3f67ccbb1
 function public.get_platform_stats() body=8e738289cc2c3d97baf954fa7a1197d2
-function public.get_portfolio_page(p_handle text) body=f5cd7d701a779817460421645176c22e
+function public.get_portfolio_page(p_handle text) body=a25bd0c3739fbe8986a46683bd2beead
 function public.get_press_kit(p_token text) body=1b8aa2b16d608e23c55abae6bc4cdb37
-function public.get_public_showcase(p_limit integer) body=d1fe377728dfc1500fab98f5fa910a4b
-function public.get_published_media(p_media_id uuid) body=452fedf24d2941407d4658e848bb6ede
-function public.get_recent_work(p_limit integer) body=c2b64fda478668ca6c5908e5a54ad4ca
+function public.get_public_showcase(p_limit integer) body=c083fe9d100557aeffbccf0bcf664fe5
+function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff521fa62e36
+function public.get_recent_work(p_limit integer) body=ba3609057f3798172af37010e283ecb4
 function public.get_review(p_token text) body=911a1941cb14915110ffeec34a9f9513
-function public.get_shared_board(p_token text) body=c2882dc8f8a88e978759a3b573d8effe
-function public.get_shared_lookbook(p_token text) body=8adc76740d4aeb34df40f71bc1221ccf
-function public.get_shared_portfolio(p_token text) body=20bfafc95c398156cb1e5e1490894500
+function public.get_shared_board(p_token text) body=93b3219917c9445188f514db508478ad
+function public.get_shared_lookbook(p_token text) body=983dd8c2946bbc4211b665a226d64ad2
+function public.get_shared_portfolio(p_token text) body=89658da31f6f315c8648a2c6cb07a886
 function public.get_shared_project(p_token text) body=eb2fe3fedb6898a501f8e7bb1d42aac8
 function public.get_shared_project_id(p_token text) body=2901bb65cd311ce1cb675dac1bc78ae3
 function public.get_shared_script(p_token text) body=b10410cba5e1a9adbd998eb246df4b6d
@@ -2149,7 +2162,7 @@ function public.handle_new_user() body=efc4fb36fb50105493aa11938debfd4f
 function public.has_discord_webhook(cid uuid) body=2330fcb7cac9591d23b52f3a07cfbec3
 function public.hub_case_study_project(p_post uuid) body=fec46019f2d6f2c42655f9f6736a8b28
 function public.issue_call_sheet(p_sheet uuid, p_note text) body=f35f1a842b33c28ca4bacd847b17916d
-function public.list_public_portfolios(p_query text, p_limit integer, p_offset integer) body=ffd399bcd01451c58f1f1b42bd5686b4
+function public.list_public_portfolios(p_query text, p_limit integer, p_offset integer) body=1a928575cdcbefab992de05ee2e855b7
 function public.log_password_breach(p_breach_count integer, p_context text, p_email text) body=0a18cd7dd10da49d159bdaa9f158e0ea
 function public.log_writing(p_day date, p_words integer, p_sprint boolean) body=f443b82da62a986f0ddd5f1d8fa31e0d
 function public.lounge_unread() body=899c63983f2e7e2d42741fa50e07e9f1
@@ -2257,6 +2270,8 @@ grant function internal.line_overrides_set_forced_by() postgres
 grant function internal.live_review_link(p_token text) postgres
 grant function internal.media_guard() postgres,service_role
 grant function internal.media_lifecycle_guard() postgres
+grant function internal.media_moderation_guard() postgres,service_role
+grant function internal.media_object_hidden_from_me(object_name text) authenticated,postgres,service_role
 grant function internal.messages_delete_guard() postgres
 grant function internal.messages_insert_guard() postgres
 grant function internal.moderation_write_guard() postgres,service_role
@@ -2275,6 +2290,7 @@ grant function internal.notify_stale_call_sheets() postgres
 grant function internal.path_project_id(object_name text) anon,authenticated,postgres,service_role
 grant function internal.phase_rank(p_status text) postgres
 grant function internal.portfolio_laurels_guard() postgres
+grant function internal.portfolio_moderation_guard() postgres,service_role
 grant function internal.portfolio_pin_limit() postgres
 grant function internal.post_cuts_lock_guard() postgres
 grant function internal.post_items_path_guard() postgres
@@ -2564,6 +2580,7 @@ index CREATE INDEX lounge_reads_channel_id_fkey_idx ON public.lounge_reads USING
 index CREATE INDEX lounge_reads_partner_id_fkey_idx ON public.lounge_reads USING btree (partner_id)
 index CREATE INDEX lounge_reads_user_id_fkey_idx ON public.lounge_reads USING btree (user_id)
 index CREATE INDEX media_created_by_idx ON public.media USING btree (created_by)
+index CREATE INDEX media_hidden_by_idx ON public.media USING btree (hidden_by)
 index CREATE INDEX media_lifecycle_idx ON public.media USING btree (project_id) WHERE (lifecycle = 'archived'::text)
 index CREATE INDEX media_project_created_idx ON public.media USING btree (project_id, created_at DESC)
 index CREATE INDEX messages_channel_created_idx ON public.messages USING btree (channel_uuid, created_at)
@@ -2597,6 +2614,7 @@ index CREATE INDEX portfolio_blocks_project_idx ON public.portfolio_blocks USING
 index CREATE INDEX portfolio_laurels_piece_idx ON public.portfolio_laurels USING btree (portfolio_project_id)
 index CREATE INDEX portfolio_laurels_user_idx ON public.portfolio_laurels USING btree (user_id)
 index CREATE INDEX portfolio_projects_category_idx ON public.portfolio_projects USING btree (category)
+index CREATE INDEX portfolio_projects_hidden_by_idx ON public.portfolio_projects USING btree (hidden_by)
 index CREATE INDEX portfolio_projects_user_id_fkey_idx ON public.portfolio_projects USING btree (user_id)
 index CREATE INDEX post_cuts_created_by_idx ON public.post_cuts USING btree (created_by)
 index CREATE INDEX post_cuts_locked_by_idx ON public.post_cuts USING btree (locked_by)
@@ -3090,7 +3108,7 @@ policy public.lounge_reads "lounge_reads own" PERMISSIVE SELECT to authenticated
 policy public.media "media delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.media "media insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.media "media update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
-policy public.media "media view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.media "media view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.messages "messages delete" PERMISSIVE DELETE to authenticated using ((hidden_at IS NULL) AND ((sender_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND can_manage_channel(channel_uuid)))) check -
 policy public.messages "messages read" PERMISSIVE SELECT to authenticated using ((sender_id = ( SELECT auth.uid() AS uid)) OR (receiver_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND internal.can_view_channel(channel_uuid))) check -
 policy public.messages "messages send" PERMISSIVE INSERT to authenticated using - check ((sender_id = ( SELECT auth.uid() AS uid)) AND (((receiver_id IS NOT NULL) AND (channel_uuid IS NULL)) OR ((receiver_id IS NULL) AND (channel_uuid IS NOT NULL) AND can_post_channel(channel_uuid))) AND (COALESCE(reactions, '{}'::jsonb) = '{}'::jsonb) AND (NOT pinned) AND (pinned_by IS NULL) AND (edited_at IS NULL))
@@ -3138,7 +3156,7 @@ policy public.portfolio_media "portfolio_media view" PERMISSIVE SELECT to anon,a
 policy public.portfolio_projects "portfolio_projects delete own" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.portfolio_projects "portfolio_projects insert own" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.portfolio_projects "portfolio_projects update own" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
-policy public.portfolio_projects "portfolio_projects view" PERMISSIVE SELECT to anon,authenticated using ((visibility = 'public'::text) OR (user_id = ( SELECT auth.uid() AS uid))) check -
+policy public.portfolio_projects "portfolio_projects view" PERMISSIVE SELECT to anon,authenticated using (((visibility = 'public'::text) AND (hidden_at IS NULL)) OR (user_id = ( SELECT auth.uid() AS uid))) check -
 policy public.post_cuts "post_cuts delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.post_cuts "post_cuts insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.post_cuts "post_cuts update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
@@ -3294,7 +3312,7 @@ policy public.worlds "worlds_insert" PERMISSIVE INSERT to public using - check i
 policy public.worlds "worlds_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.worlds "worlds_update" PERMISSIVE UPDATE to public using internal.can_access_project(project_id) check internal.is_project_creator(project_id)
 policy public.writing_days "writing_days own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
-policy storage.objects "project-media: members read" PERMISSIVE SELECT to authenticated using ((bucket_id = 'project-media'::text) AND internal.can_access_project(internal.path_project_id(name))) check -
+policy storage.objects "project-media: members read" PERMISSIVE SELECT to authenticated using ((bucket_id = 'project-media'::text) AND internal.can_access_project(internal.path_project_id(name)) AND (NOT internal.media_object_hidden_from_me(name))) check -
 policy storage.objects "project-media: members upload" PERMISSIVE INSERT to authenticated using - check ((bucket_id = 'project-media'::text) AND internal.can_access_project(internal.path_project_id(name)))
 policy storage.objects "project-media: shared read" PERMISSIVE SELECT to anon,authenticated using ((bucket_id = 'project-media'::text) AND internal.is_shared_media_object(name)) check -
 policy storage.objects "project-media: uploader or owner deletes" PERMISSIVE DELETE to authenticated using ((bucket_id = 'project-media'::text) AND internal.can_access_project(internal.path_project_id(name)) AND ((owner_id = (( SELECT auth.uid() AS uid))::text) OR internal.is_project_creator(internal.path_project_id(name)))) check -
@@ -3556,6 +3574,7 @@ trigger CREATE TRIGGER item_versions_prepare BEFORE INSERT ON public.item_versio
 trigger CREATE TRIGGER jobs_moderation_guard BEFORE INSERT OR UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.jobs_moderation_guard()
 trigger CREATE TRIGGER media_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_guard()
 trigger CREATE TRIGGER media_lifecycle_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_lifecycle_guard()
+trigger CREATE TRIGGER media_moderation_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_moderation_guard()
 trigger CREATE TRIGGER messages_delete_guard BEFORE DELETE ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.messages_delete_guard()
 trigger CREATE TRIGGER messages_insert_guard BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.messages_insert_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.job_applications FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
@@ -3585,6 +3604,7 @@ trigger CREATE TRIGGER notifications_timing_guard BEFORE INSERT OR UPDATE ON pub
 trigger CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user()
 trigger CREATE TRIGGER path_rules_touch_updated_at BEFORE UPDATE ON public.path_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER portfolio_laurels_guard BEFORE INSERT OR UPDATE ON public.portfolio_laurels FOR EACH ROW EXECUTE FUNCTION internal.portfolio_laurels_guard()
+trigger CREATE TRIGGER portfolio_moderation_guard BEFORE INSERT OR UPDATE ON public.portfolio_projects FOR EACH ROW EXECUTE FUNCTION internal.portfolio_moderation_guard()
 trigger CREATE TRIGGER portfolio_pin_limit BEFORE INSERT OR UPDATE OF pinned ON public.portfolio_projects FOR EACH ROW WHEN (new.pinned) EXECUTE FUNCTION internal.portfolio_pin_limit()
 trigger CREATE TRIGGER post_cuts_lock_guard BEFORE DELETE OR UPDATE ON public.post_cuts FOR EACH ROW EXECUTE FUNCTION internal.post_cuts_lock_guard()
 trigger CREATE TRIGGER post_items_path_guard BEFORE INSERT OR UPDATE ON public.post_items FOR EACH ROW EXECUTE FUNCTION internal.post_items_path_guard()
