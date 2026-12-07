@@ -108,7 +108,7 @@ export type Place =
 export type StudioSection = 'pipeline' | 'review';
 export type StudioTab = 'overview' | 'library' | 'story' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
 /** Every Production view, in the order of the tab. The type is derived from this list, so a page that validates `?view=` can never disagree with it. */
-export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'world'] as const;
+export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'colour', 'titles', 'world'] as const;
 export type ProductionView = (typeof PRODUCTION_VIEWS)[number];
 /**
  * Production's tools are grouped by the job's flow, not by kind of record: the story, then prep (the plan, places and people, the
@@ -124,7 +124,7 @@ export const PRODUCTION_VIEW_GROUP: Record<ProductionView, ProductionGroup> = {
   props: 'Prep · departments', costume: 'Prep · departments', makeup: 'Prep · departments', extras: 'Prep · departments', gear: 'Prep · departments',
   onset: 'Shoot · the day', weather: 'Shoot · the day', catering: 'Shoot · the day', transport: 'Shoot · the day', safety: 'Shoot · the day',
   scriptsup: 'Shoot · logs', camera: 'Shoot · logs', sound: 'Shoot · logs', mediaoffload: 'Shoot · logs', stills: 'Shoot · logs', reports: 'Shoot · logs', wrap: 'Shoot · logs',
-  editorial: 'After the shoot', spotting: 'After the shoot', cues: 'After the shoot', vfx: 'After the shoot',
+  editorial: 'After the shoot', spotting: 'After the shoot', cues: 'After the shoot', vfx: 'After the shoot', colour: 'After the shoot', titles: 'After the shoot',
   money: 'Office', po: 'Office', claims: 'Office', risk: 'Office', paperwork: 'Office', comms: 'Office',
 };
 /** What each Production view is called, in one place: the tab, a role's suite and Your day all use it. */
@@ -151,6 +151,8 @@ export const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
   claims: 'Insurance claims',
   cues: 'Music cues & licensing',
   spotting: 'Sound spotting',
+  colour: 'Colour',
+  titles: 'Titles and credits',
   extras: 'Extras',
   stills: 'Stills log',
   mediaoffload: 'Media offload',
@@ -179,7 +181,7 @@ export const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
  * views by id (a role's suite, its workflow, presence and print all name them that way); only where they open changed (2026-12-04).
  * An old link (`?tab=production&view=vfx`) still lands: the Studio reads it as the Post tab.
  */
-export const POST_VIEWS = ['editorial', 'spotting', 'cues', 'vfx'] as const satisfies readonly ProductionView[];
+export const POST_VIEWS = ['editorial', 'spotting', 'cues', 'vfx', 'colour', 'titles'] as const satisfies readonly ProductionView[];
 export type PostToolView = (typeof POST_VIEWS)[number];
 export function isPostView(v: string | null | undefined): v is PostToolView {
   return !!v && (POST_VIEWS as readonly string[]).includes(v);
@@ -225,12 +227,12 @@ export interface MilestoneDef {
 /** A list of milestone rules turned into the milestones every reader uses. */
 export function compileMilestones(rules: readonly MilestoneRule[]): MilestoneDef[] {
   return rules.map((r) => {
-    const { done, progress } = r;
+    const { done, progress, applies } = r;
     return {
       id: r.id, phase: r.stage, label: r.label, hint: r.hint, place: r.place,
-      done: (s: ProjectSignals) => evaluate(done, s, s.answers),
+      done: (s: ProjectSignals) => (applies && !evaluate(applies, s, s.answers)) || evaluate(done, s, s.answers),
       ...(progress ? { progress: (s: ProjectSignals) => progressOf(progress, s) } : {}),
-      reads: factsOf(done, progress),
+      reads: factsOf(applies ? { op: 'all', of: [done, applies] } : done, progress),
     };
   });
 }

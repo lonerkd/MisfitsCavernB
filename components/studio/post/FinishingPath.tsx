@@ -19,9 +19,10 @@ import {
 } from '@/lib/os/finish';
 import { checkDeliverable, hasSpec } from '@/lib/os/deliverable-specs';
 import type { Place } from '@/lib/os/progress';
-import { studio, usePostItems, POST_STATUSES, type PostItem, type PostStatus } from '@/lib/studio';
+import { studio, usePostItems, useSignedUrls, mediaSrc, POST_STATUSES, type PostItem, type PostStatus } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { MediaPicker } from '../media/MediaPicker';
+import { FileCheck } from './FileCheck';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 
@@ -34,6 +35,10 @@ function StateIcon({ state }: { state: StepState }) {
   if (state === 'ready') return <Circle size={15} aria-hidden style={{ color: 'var(--accent)' }} />;
   return <CircleDashed size={15} aria-hidden style={{ color: 'var(--fg-dim)' }} />;
 }
+
+/** The steps whose file is a video or sound the header can describe; the first four are held to a mastering codec. */
+const MASTERING_STEPS = new Set<string>(['master', 'picture-master', 'colour-grade']);
+const PROBE_STEPS = new Set<string>([...MASTERING_STEPS, 'sound-mix', 'audio-stems', 'episode-file', 'screener', 'trailer', 'social-cut', 'cutdowns']);
 
 export function FinishingPath({ items, people, onNavigate }: {
   items: ReturnType<typeof usePostItems>;
@@ -226,6 +231,9 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   const today = new Date().toISOString().slice(0, 10);
   const canTick = step.state === 'ready' || step.status === 'done';
   const asset = row.asset_media_id ? mediaById.get(row.asset_media_id) : null;
+  const signed = useSignedUrls([asset?.storage_path]);
+  const fileUrl = asset ? mediaSrc(asset, signed) : row.asset_url;
+  const probeable = step.asset && (asset ? asset.kind === 'video' || asset.kind === 'audio' : !!row.asset_url) && PROBE_STEPS.has(step.key);
   const specResult = asset && step.kind === 'deliverable' && hasSpec(step.key as DeliverableKey) ? checkDeliverable(step.key as DeliverableKey, asset) : null;
   const doneBy = row.done_by ? people.find((p) => p.id === row.done_by)?.username : null;
   // A waiting step says only what it waits on, in one line (its own work shows once those are done); the steps it waits on are on
@@ -318,6 +326,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
             </ul>
           )
       )}
+      {probeable && <FileCheck url={fileUrl ?? null} mastering={MASTERING_STEPS.has(step.key)} />}
       <div className={s.pathMeta}>
         <select className={cx(s.select, s.itemStatus, s[`status_${row.status}`])} aria-label={`Status of ${step.label}`} value={row.status}
           onChange={(e) => void save({ status: e.target.value as PostStatus })}>

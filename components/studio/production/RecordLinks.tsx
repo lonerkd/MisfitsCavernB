@@ -3,6 +3,7 @@
 // The scene and character fields of the role tools. A record links to real scenes and characters of the project (chosen from
 // the project's own, so a renumbered scene or a renamed character follows); "Other…" lets a person name a scene that is not
 // written yet, which stays a label with no link (shoot notes often come before the script).
+import { sceneLabel } from '@/lib/studio/scene-label';
 import React, { useCallback, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { useProjectScenes, useCharacters } from '@/lib/studio';
@@ -66,8 +67,8 @@ export function SceneLinkField({ label = 'Scene', scenes, sceneById, ids, text, 
             const sc = sceneById.get(id);
             return (
               <span key={id} className={s.chip}>
-                Sc {sc ? sc.scene_number : '?'}
-                <button type="button" className={s.iconBtn} aria-label={`Unlink scene ${sc ? sc.scene_number : ''}`} onClick={() => link(ids.filter((x) => x !== id))} style={{ marginLeft: 4 }}>
+                Sc {sc ? sceneLabel(sc) : '?'}
+                <button type="button" className={s.iconBtn} aria-label={`Unlink scene ${sc ? sceneLabel(sc) : ''}`} onClick={() => link(ids.filter((x) => x !== id))} style={{ marginLeft: 4 }}>
                   <X size={10} />
                 </button>
               </span>

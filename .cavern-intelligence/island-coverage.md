@@ -2,7 +2,7 @@
 
 > **Generated** by `npm run island:coverage` from the source — never edit by hand. `lib/island/coverage.test.ts` fails when this file is stale. It is step 0 of [the island plan](plans/2026-11-02-island-at-every-size.md): the island is only as deep as what pages tell it, so this is what the design is argued from.
 
-**8 stages** (a page describing itself to the island) and **2 zones** (a hover or focus area with its own controls) are registered. Areas with no stage get only a fallback name and next places from `lib/island/routes.ts`.
+**9 stages** (a page describing itself to the island) and **2 zones** (a hover or focus area with its own controls) are registered. Areas with no stage get only a fallback name and next places from `lib/island/routes.ts`.
 
 ## Areas with no stage
 
@@ -18,6 +18,7 @@
 | `app/(suite)/portfolio/page.tsx` | stage | (computed) | `Works` | — | — |
 | `app/(suite)/projects/page.tsx` | stage | Projects | `Total` | — | **Q** `new-project` + New Project (conditional) |
 | `app/(suite)/studio/page.tsx` | stage | (none) | `Tab` | — | — |
+| `components/audio/SceneTimeline.tsx` | stage | Sound | `Scenes` · `No music` · `Playing (conditional)` | — | — |
 | `components/editor/EditorCenterViews.tsx` | zone | (computed) | `Cast` · `Words` | — | **W** `jump-scene` → Jump to Scene |
 | `components/lounge/useLounge.ts` | stage | (computed) | `Online` · `Msgs` · `Unread (conditional)` | — | **E** `lounge-search` Search messages · **R** `lounge-pinned` Pinned (conditional) |
 | `components/projects/hub/HubIslandControls.tsx` | stage | (none) | — | — | **Q** `need:…` (computed) (conditional) · **~W** `suggestion:…` (computed) (conditional) |
