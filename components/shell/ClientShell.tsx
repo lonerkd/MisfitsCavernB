@@ -17,6 +17,7 @@ const OutboxFlusher = dynamic(() => import('@/components/mobile/Capture').then((
 const ContinueOffer = dynamic(() => import('@/components/mobile/Continue').then((x) => x.ContinueOffer), { ssr: false });
 
 import { ServiceWorkerRegister } from '@/components/shell/ServiceWorkerRegister';
+import { KeptRefresher } from '@/components/shell/KeptRefresher';
 import { PaneReporter, SplitShortcut } from '@/components/split/PaneShell';
 import { useInPane } from '@/lib/split/pane';
 
@@ -31,6 +32,7 @@ export default function ClientShell() {
       <SplitShortcut />
       <UndoKeys />
       <ServiceWorkerRegister />
+      <KeptRefresher />
       {!isSplit && <CustomCursor />}
       <CommandPalette />
       <ShortcutsOverlay />
