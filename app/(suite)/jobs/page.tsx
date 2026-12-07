@@ -1,123 +1,41 @@
 'use client';
 
-import { useSlowWhile } from '@/lib/util/useSlowWhile';
-import { useState, useEffect, useEffectEvent } from 'react';
+import { useJobsBoard } from '@/lib/jobs/useJobsBoard';
+import { useState } from 'react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { Search, Plus, Briefcase } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { AnimatePresence } from 'framer-motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
-import { useToast } from '@/components/ui/Toast';
-import { useConfirm } from '@/components/ui/Confirm';
 import EmptyState from '@/components/ui/EmptyState';
 import { usePillStage } from '@/lib/os/PillContext';
 import { useProject } from '@/lib/os';
-import { applyToJob, closeJob, listJobsPostedBy, listMyApplications, listOpenJobs, rateTypeOf, RATE_TYPE_OPTIONS, type JobRateType, type JobWithRelations as Job, type MyApplication } from '@/lib/supabase/jobs';
-import { logAuditAction } from '@/lib/supabase/audit';
-import { notify } from '@/lib/supabase/notifications';
-import { readable } from '@/lib/util/color';
-import { awaitOSUser } from '@/lib/os';
+import { rateTypeOf, RATE_TYPE_OPTIONS, type JobRateType } from '@/lib/supabase/jobs';
 import { useCrafts } from '@/lib/crafts/crafts';
-import { craftColor } from '@/components/jobs/craftColor';
+import { JobsFilter } from '@/components/jobs/JobsFilter';
 import { PostModal } from '@/components/jobs/PostModal';
 import { JobCard, MyJobCard } from '@/components/jobs/JobCards';
 import { Button } from '@/components/ui/Button';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 
 export default function JobsPage() {
-  const { toast } = useToast();
-  const router = useRouter();
-  const confirm = useConfirm();
   const { activeProject } = useProject();
   const searchParams = useSearchParams();
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [myJobs, setMyJobs] = useState<Job[]>([]);
-  const [loading, setLoading] = useState(true);
-  // After a few seconds of skeletons, say so: a silent wait reads as broken.
-  const slow = useSlowWhile(loading, 6000);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { jobs, myJobs, loading, slow, loadError, user, applied, myApps, loadJobs, reloadAfterPost, handleApply, handleCloseJob } = useJobsBoard();
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [rateFilter, setRateFilter] = useState<'' | JobRateType>('');
   const { crafts, byName: craftByName } = useCrafts();
   const [showPost, setShowPost] = useState(() => !!(searchParams.get('title') || searchParams.get('role')));
-  const [user, setUser] = useState<any>(null);
   const [tab, setTab] = useState<'open' | 'mine'>('open');
 
   const prefillTitle = searchParams.get('title') || '';
   const prefillRole = searchParams.get('role') || '';
   const prefillDescription = searchParams.get('description') || '';
   const prefillCharacter = searchParams.get('character') || '';
-  // job id → my application's status
-  const [applied, setApplied] = useState<Record<string, string>>({});
-  const [myApps, setMyApps] = useState<MyApplication[]>([]);
   // Arriving with a role to post (from casting or a project) opens the form.
   useOnChange(prefillTitle || prefillRole ? `${prefillTitle}\u0000${prefillRole}` : '', (k) => { if (k) setShowPost(true); });
-
-  const showJobs = (rows: Promise<Job[]>) => rows
-    .then((r) => setJobs(r))
-    .catch((error: any) => {
-      console.error(error);
-      setLoadError(error?.message || 'Failed to load job listings');
-      setJobs([]);
-    })
-    .finally(() => setLoading(false));
-  const loadJobs = () => {
-    setLoading(true);
-    setLoadError(null);
-    return showJobs(listOpenJobs());
-  };
-
-  const loadMyJobs = (userId: string) => listJobsPostedBy(userId)
-    .then((rows) => setMyJobs(rows))
-    .catch(() => toast('Could not load your postings.', 'error'));
-
-  const loadMyApplications = (userId: string) => listMyApplications(userId)
-    .then((rows) => {
-      setMyApps(rows);
-      setApplied(Object.fromEntries(rows.filter((r) => r.jobs).map((r) => [r.jobs!.id, r.status])));
-    })
-    .catch(() => toast('Could not load your applications.', 'error'));
-
-  const loadMine = useEffectEvent((userId: string) => { loadMyJobs(userId); void loadMyApplications(userId); });
-  const loadBoard = useEffectEvent(() => { void showJobs(listOpenJobs()); });
-  useEffect(() => {
-    awaitOSUser().then((user) => {
-      setUser(user);
-      if (user) loadMine(user.id);
-    });
-    loadBoard();
-  }, []);
-
-  /** Applies with an optional note and tells the poster. */
-  const handleApply = async (jobId: string, note: string): Promise<boolean> => {
-    if (!user) { router.push('/auth'); return false; }
-    let result: 'sent' | 'duplicate';
-    try { result = await applyToJob(jobId, user.id, note); }
-    catch { toast('Failed to submit application.', 'error'); return false; }
-    if (result === 'duplicate') toast('You already applied to this job.', 'info');
-    else {
-      toast('Application sent.', 'success');
-      const job = jobs.find((j) => j.id === jobId);
-      if (job) {
-        const notifyError = await notify(job.created_by, { type: 'application', title: `New application · ${job.title}`, body: note.trim() ? note.trim().slice(0, 300) : 'Someone applied to your posting.', link: `/jobs/${job.id}` }, user.id);
-        if (notifyError) toast(`Application sent, but the poster wasn’t notified: ${notifyError}`, 'error');
-      }
-    }
-    void loadMyApplications(user.id);
-    return true;
-  };
-
-  const handleCloseJob = async (jobId: string) => {
-    if (!await confirm('Close this job posting? It will stop accepting applications.')) return;
-    try { await closeJob(jobId); }
-    catch (error) { toast((error as { message?: string })?.message || 'Could not close job', 'error'); return; }
-    if (user) logAuditAction(user.id, 'job_closed', 'job', jobId);
-    toast('Job closed', 'success');
-    if (user) loadMyJobs(user.id);
-    loadJobs();
-  };
 
   const filtered = jobs.filter(j => {
     const q = search.toLowerCase();
@@ -172,114 +90,11 @@ export default function JobsPage() {
 
       <div className="mc-jobs-body" style={{ paddingTop: 0, display: 'flex', minHeight: '100vh' }}>
 
-        <div className="mc-jobs-filter" style={{
-          width: 220, flexShrink: 0, borderRight: '1px solid rgba(var(--ink-rgb), 0.04)',
-          padding: '32px 20px', position: 'sticky', top: 12,
-          height: 'calc(100vh - 58px)', overflowY: 'auto',
-          background: 'var(--surface-2)',
-        }}>
-          <div className="mc-hide-phone" style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 16 }}>
-            Filter by Role
-          </div>
-
-          <button
-            onClick={() => setRoleFilter('')}
-            style={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              width: '100%', padding: '8px 10px', borderRadius: 8,
-              background: !roleFilter ? 'rgba(var(--ink-rgb), 0.06)' : 'transparent',
-              border: 'none', cursor: 'pointer', marginBottom: 4,
-              color: !roleFilter ? 'var(--fg)' : 'var(--fg-dim)',
-              fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-              textTransform: 'var(--caps)', textAlign: 'left',
-              transition: 'background 0.2s, color 0.2s',
-            }}
-          >
-            All Roles
-            <span style={{ fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{loading ? '' : jobs.length}</span>
-          </button>
-
-          {postedCrafts.map(r => {
-            const count = roleCounts[r] ?? 0;
-            const active = roleFilter === r;
-            const color = craftColor(craftByName, r);
-            return (
-              <button
-                key={r}
-                onClick={() => setRoleFilter(active ? '' : r)}
-                style={{
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  width: '100%', padding: '8px 10px', borderRadius: 8,
-                  background: active ? `${color}12` : 'transparent',
-                  border: 'none', cursor: 'pointer', marginBottom: 2,
-                  color: active ? readable(color) : 'var(--fg-dim)',
-                  fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-                  textTransform: 'var(--caps)', textAlign: 'left',
-                  transition: 'background 0.2s, color 0.2s',
-                }}
-                onMouseEnter={e => !active && ((e.currentTarget as HTMLElement).style.color = 'rgba(var(--fg-rgb), 0.7)')}
-                onMouseLeave={e => !active && ((e.currentTarget as HTMLElement).style.color = 'rgba(var(--fg-rgb), 0.35)')}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 5, height: 5, borderRadius: '50%', background: active ? color : 'var(--fg-dim)', flexShrink: 0, boxShadow: active ? `0 0 6px ${color}` : 'none' }} />
-                  {r}
-                </div>
-                {count > 0 && <span style={{ fontSize: 'max(8px, var(--mc-min-font, 0px))', color: active ? readable(color) : 'var(--fg-dim)' }}>{count}</span>}
-              </button>
-            );
-          })}
-
-          {postedRateTypes.length > 1 && (
-            <>
-              <div className="mc-hide-phone" style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', margin: '24px 0 16px' }}>
-                Filter by Rate
-              </div>
-
-              <button
-                onClick={() => setRateFilter('')}
-                style={{
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  width: '100%', padding: '8px 10px', borderRadius: 8,
-                  background: !rateFilter ? 'rgba(var(--ink-rgb), 0.06)' : 'transparent',
-                  border: 'none', cursor: 'pointer', marginBottom: 4,
-                  color: !rateFilter ? 'var(--fg)' : 'var(--fg-dim)',
-                  fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-                  textTransform: 'var(--caps)', textAlign: 'left',
-                  transition: 'background 0.2s, color 0.2s',
-                }}
-              >
-                All Rates
-                <span style={{ fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{loading ? '' : jobs.length}</span>
-              </button>
-
-              {postedRateTypes.map(o => {
-                const active = rateFilter === o.value;
-                return (
-                  <button
-                    key={o.value}
-                    onClick={() => setRateFilter(active ? '' : o.value)}
-                    style={{
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      width: '100%', padding: '8px 10px', borderRadius: 8,
-                      background: active ? 'rgba(139,92,246,0.08)' : 'transparent',
-                      border: 'none', cursor: 'pointer', marginBottom: 2,
-                      color: active ? 'var(--jobs-text)' : 'var(--fg-dim)',
-                      fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-                      textTransform: 'var(--caps)', textAlign: 'left',
-                      transition: 'background 0.2s, color 0.2s',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <div style={{ width: 5, height: 5, borderRadius: '50%', background: active ? 'var(--jobs-color)' : 'var(--fg-dim)', flexShrink: 0, boxShadow: active ? '0 0 6px var(--jobs-color)' : 'none' }} />
-                      {o.label}
-                    </div>
-                    <span style={{ fontSize: 'max(8px, var(--mc-min-font, 0px))', color: active ? 'var(--jobs-text)' : 'var(--fg-dim)' }}>{rateCounts[o.value]}</span>
-                  </button>
-                );
-              })}
-            </>
-          )}
-        </div>
+        <JobsFilter
+          loading={loading} total={jobs.length}
+          roles={postedCrafts} roleCounts={roleCounts} craftByName={craftByName} roleFilter={roleFilter} onRole={setRoleFilter}
+          rateTypes={postedRateTypes} rateCounts={rateCounts} rateFilter={rateFilter} onRate={setRateFilter}
+        />
 
         <div style={{ flex: 1, padding: '32px 32px 100px', maxWidth: 800 }}>
 
@@ -432,7 +247,7 @@ export default function JobsPage() {
         {showPost && user && (
           <PostModal
             onClose={() => setShowPost(false)}
-            onCreated={() => { loadJobs(); if (user) loadMyJobs(user.id); }}
+            onCreated={reloadAfterPost}
             userId={user.id}
             projectId={activeProject?.id ?? null}
             projectTitle={activeProject?.title ?? null}
