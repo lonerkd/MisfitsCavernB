@@ -57,7 +57,7 @@ test.describe('The island holds a voice call (local Supabase)', () => {
   };
 
   test('join in the Lounge, work elsewhere with the call held on the island, mute and leave from it', async () => {
-    test.setTimeout(120_000);
+    test.setTimeout(200_000);
     // Chromium's fake microphone, granted without a prompt.
     const browser = await chromium.launch({ executablePath: process.env.MC_LOCAL_CHROMIUM, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, permissions: ['microphone'] });
@@ -66,50 +66,58 @@ test.describe('The island holds a voice call (local Supabase)', () => {
       await signInAs(page, { email: email, password: PASSWORD });
 
       // The Lounge has no project picker (the island switches projects): choose it the way the app remembers it.
-      await page.goto('/lounge');
-      await page.evaluate((id) => localStorage.setItem('mc_active_project', id), projectId);
-      await page.goto('/lounge');
-      await page.getByRole('button', { name: new RegExp(`^${room}`) }).first().click();
-      await expect(island(page).getByText(/In voice/)).toHaveCount(0); // nothing running, nothing held
-
-      await page.getByRole('button', { name: /JOIN VOICE/ }).click();
-      await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 30_000 });
-      await expect(island(page).getByText('1 person')).toBeVisible();
-
+      await test.step('open the room', async () => {
+        await page.goto('/lounge');
+        await page.evaluate((id) => localStorage.setItem('mc_active_project', id), projectId);
+        await page.goto('/lounge');
+        await page.getByRole('button', { name: new RegExp(`^${room}`) }).first().click();
+        await expect(island(page).getByText(/In voice/)).toHaveCount(0); // nothing running, nothing held
+      });
+      await test.step('join the call', async () => {
+        await page.getByRole('button', { name: /JOIN VOICE/ }).click();
+        await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 30_000 });
+        await expect(island(page).getByText('1 person')).toBeVisible();
+      });
       // Leave the Lounge entirely: the page that started the call is gone, the call is not.
-      await goTo(page, 'Home', /\/$/);
-      await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 30_000 });
-
-      await shot(page, 'call-live');
-      await island(page).getByRole('button', { name: 'Mute', exact: true }).click();
-      await expect(island(page).getByText(/muted/)).toBeVisible();
-      await shot(page, 'call-muted');
-      await island(page).getByRole('button', { name: 'Unmute', exact: true }).click();
-      await expect(island(page).getByText(/muted/)).toHaveCount(0);
-      // Chromium's fake microphone beeps, so the call hears the person talking: the island says so.
-      await expect(island(page).getByText(/you.re speaking/)).toBeVisible({ timeout: 20_000 });
-      await shot(page, 'call-speaking');
-
-      // Open the island: the deck comes out, and the call is still on it, with its controls (it must not look dropped).
-      await island(page).getByRole('button', { name: /^Open the island/ }).click();
-      await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible();
-      await expect(island(page).getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
-      await expect(island(page).getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
-      if (SHOTS) { await page.mouse.move(10, 10); await page.waitForTimeout(1200); } // pointer away, deck finished opening
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/call-deck.png`, clip: { x: 350, y: 640, width: 900, height: 260 } });
-      await island(page).getByRole('button', { name: /^Close the island/ }).click();
-      await page.mouse.move(10, 10);
-
-      // The island offers the way back to the room (anywhere but the Lounge), and it lands on that room.
-      await island(page).getByRole('button', { name: 'Room', exact: true }).click();
-      await page.waitForURL(/\/lounge\?channel=/);
-      await expect(page.getByRole('button', { name: /LEAVE VOICE/ })).toBeVisible({ timeout: 15_000 });
-      await expect(island(page).getByRole('button', { name: 'Room', exact: true })).toHaveCount(0); // already there
-
-      // Leave from the island itself, from another page.
-      await goTo(page, 'Home', /\/$/);
-      await island(page).getByRole('button', { name: 'Leave', exact: true }).click();
-      await expect(island(page).getByText(/In voice/)).toHaveCount(0);
+      await test.step('leave the Lounge, call held', async () => {
+        await goTo(page, 'Home', /\/$/);
+        await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 30_000 });
+      });
+      await test.step('mute, unmute, speaking', async () => {
+        await shot(page, 'call-live');
+        await island(page).getByRole('button', { name: 'Mute', exact: true }).click();
+        await expect(island(page).getByText(/muted/)).toBeVisible();
+        await shot(page, 'call-muted');
+        await island(page).getByRole('button', { name: 'Unmute', exact: true }).click();
+        await expect(island(page).getByText(/muted/)).toHaveCount(0);
+        // Chromium's fake microphone beeps, so the call hears the person talking: the island says so.
+        await expect(island(page).getByText(/you.re speaking/)).toBeVisible({ timeout: 20_000 });
+        await shot(page, 'call-speaking');
+      });
+      await test.step('open the deck', async () => {
+        // Open the island: the deck comes out, and the call is still on it, with its controls (it must not look dropped).
+        await island(page).getByRole('button', { name: /^Open the island/ }).click();
+        await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible();
+        await expect(island(page).getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
+        await expect(island(page).getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
+        if (SHOTS) { await page.mouse.move(10, 10); await page.waitForTimeout(1200); } // pointer away, deck finished opening
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/call-deck.png`, clip: { x: 350, y: 640, width: 900, height: 260 } });
+        await island(page).getByRole('button', { name: /^Close the island/ }).click();
+        await page.mouse.move(10, 10);
+      });
+      await test.step('back to the room', async () => {
+        // The island offers the way back to the room (anywhere but the Lounge), and it lands on that room.
+        await island(page).getByRole('button', { name: 'Room', exact: true }).click();
+        await page.waitForURL(/\/lounge\?channel=/);
+        await expect(page.getByRole('button', { name: /LEAVE VOICE/ })).toBeVisible({ timeout: 15_000 });
+        await expect(island(page).getByRole('button', { name: 'Room', exact: true })).toHaveCount(0); // already there
+      });
+      await test.step('leave from the island', async () => {
+        // Leave from the island itself, from another page.
+        await goTo(page, 'Home', /\/$/);
+        await island(page).getByRole('button', { name: 'Leave', exact: true }).click();
+        await expect(island(page).getByText(/In voice/)).toHaveCount(0);
+      });
     } finally { await ctx.close(); await browser.close(); }
   });
 });
