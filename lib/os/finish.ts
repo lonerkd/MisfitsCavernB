@@ -65,9 +65,9 @@ export const FINISH_STEPS: Record<FinishKey, FinishStepDef> = {
   music: stage('music', 'Score and clear the music', 'Every cue on the cue sheet cleared or original, and the music notes resolved.', 'music', ['picture-lock'],
     ['Composer', 'Music supervisor'], { kind: 'studio', tab: 'post', view: 'cues' }),
   'colour-grade': stage('colour-grade', 'Colour grade', 'Grade the locked cut, resolve the colour notes, then attach the graded export.', 'color', ['picture-lock', 'vfx'],
-    ['Colorist', 'Director of photography', 'Post supervisor'], POST, { asset: true, assetLabel: 'the graded export' }),
+    ['Colorist', 'Director of photography', 'Post supervisor'], { kind: 'studio', tab: 'post', view: 'colour' }, { asset: true, assetLabel: 'the graded export' }),
   titles: stage('titles', 'Titles and credits', 'Titles and the credit roll on the locked cut; resolve the titles notes.', 'titles', ['picture-lock'],
-    ['Editor', 'Motion designer', 'Post supervisor'], POST),
+    ['Editor', 'Motion designer', 'Post supervisor'], { kind: 'studio', tab: 'post', view: 'titles' }),
   master: stage('master', 'Master the film', 'The graded picture and the mix married into one master, once every stage before it is done.', 'edit', ['sound-mix', 'music', 'colour-grade', 'titles', 'vfx'],
     ['Post supervisor', 'Editor'], PIPELINE, { asset: true, assetLabel: 'the master' }),
 

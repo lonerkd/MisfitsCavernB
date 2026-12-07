@@ -85,3 +85,15 @@ export function allTags(items: LibraryItem[]): string[] {
   }
   return [...count.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).map((c) => c.label);
 }
+
+/**
+ * What the project already owns that a search is about: the songs and sounds whose title, artist or tags share a word (of three letters
+ * or more) with the query, so a mood search ("dread slow strings") finds the track already tagged "dread". Songs first.
+ */
+export function matchesQuery(items: LibraryItem[], query: string): LibraryItem[] {
+  const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3);
+  if (!words.length) return [];
+  return items
+    .filter((i) => { const hay = `${i.title} ${i.subtitle} ${i.tags.join(' ')}`.toLowerCase(); return words.some((w) => hay.includes(w)); })
+    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'song' ? -1 : 1));
+}

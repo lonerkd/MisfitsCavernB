@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneLabel } from '@/lib/studio/scene-label';
 import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -145,11 +146,11 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     const origin = undoOrigin(); // before the first await: where this was done
     const before = sc;
     scenes.upsertLocal({ ...sc, shoot_day: day, updated_at: new Date().toISOString() });
-    setAnnounce(`Scene ${sc.scene_number} moved to day ${day}.`);
+    setAnnounce(`Scene ${sceneLabel(sc)} moved to day ${day}.`);
     if (refocus) requestAnimationFrame(() => stripRefs.current.get(sc.id)?.focus());
     try {
       scenes.upsertLocal(await studio.updateScene(sc.id, { shoot_day: day }));
-      pushUndo(`Moved scene ${sc.scene_number} to day ${day}`, () => putBack(sc.id, { shoot_day: day }, { shoot_day: before.shoot_day ?? null }), origin);
+      pushUndo(`Moved scene ${sceneLabel(sc)} to day ${day}`, () => putBack(sc.id, { shoot_day: day }, { shoot_day: before.shoot_day ?? null }), origin);
     } catch (e) {
       scenes.upsertLocal({ ...before, updated_at: new Date().toISOString() });
       toast(e instanceof Error ? e.message : 'Could not move the scene', 'error');
@@ -192,9 +193,9 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     const origin = undoOrigin();
     try {
       scenes.upsertLocal(await studio.updateScene(sc.id, { status: next }));
-      pushUndo(`Scene ${sc.scene_number} set to ${next}`, () => putBack(sc.id, { status: next }, { status: sc.status ?? 'planned' }), origin);
-      setAnnounce(`Scene ${sc.scene_number}: ${next}.`);
-      if (next === 'wrapped') logActivity(`wrapped scene ${sc.scene_number} "${sc.heading ?? sc.title}"`, 'scene', sc.id, { project_id: project.id });
+      pushUndo(`Scene ${sceneLabel(sc)} set to ${next}`, () => putBack(sc.id, { status: next }, { status: sc.status ?? 'planned' }), origin);
+      setAnnounce(`Scene ${sceneLabel(sc)}: ${next}.`);
+      if (next === 'wrapped') logActivity(`wrapped scene ${sceneLabel(sc)} "${sc.heading ?? sc.title}"`, 'scene', sc.id, { project_id: project.id });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not update', 'error');
     }

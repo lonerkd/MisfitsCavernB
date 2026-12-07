@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { allTags, buildLibrary, filterLibrary, NO_FILTER } from './library';
+import { allTags, buildLibrary, filterLibrary, matchesQuery, NO_FILTER, type LibraryItem } from './library';
 import type { AudioReference, SfxAsset } from '@/lib/supabase/audio';
 
 const ref = (o: Partial<AudioReference>): AudioReference => ({ id: 'r', project_id: 'p', added_by: 'u', reference_type: 'spotify', uri: 'spotify:track:1', title: 'Theme', description: 'Ada', created_at: null, for_scene: null, role: null, tags: [], ...o } as AudioReference);
@@ -42,5 +42,17 @@ describe("a library item always has a title", () => {
       [sfx({ title: "", audio_url: "https://x/z/door.wav" })],
     );
     expect(items.map((i) => i.title)).toEqual(["Untitled song", "rain loop.mp3", "door.wav"]);
+  });
+});
+
+describe('matchesQuery', () => {
+  const item = (title: string, tags: string[], kind: 'song' | 'sound' = 'song'): LibraryItem => ({ key: title, refId: title, kind, title, subtitle: '', uri: 'x', role: null, tags, sceneId: null });
+  it('finds what the project already has that shares a word with the search, songs first', () => {
+    const items = [item('Door slam', ['dread'], 'sound'), item('Low Strings', ['dread', 'slow']), item('Sunny day', ['warm'])];
+    expect(matchesQuery(items, 'dread slow strings').map((i) => i.title)).toEqual(['Low Strings', 'Door slam']);
+  });
+  it('matches nothing for a short or empty search', () => {
+    expect(matchesQuery([item('Low Strings', [])], 'of')).toEqual([]);
+    expect(matchesQuery([item('Low Strings', [])], '  ')).toEqual([]);
   });
 });

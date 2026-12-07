@@ -5,6 +5,10 @@ describe('deliveryNote', () => {
   it('says a notification was held for quiet hours', () => {
     expect(deliveryNote({ push_skipped: 'quiet-hours' })).toMatch(/quiet hours/);
   });
+  it('says when the day’s limit or the gap kept a push in the bell', () => {
+    expect(deliveryNote({ push_skipped: 'capped' })).toMatch(/most it will in a day/);
+    expect(deliveryNote({ push_skipped: 'gap' })).toMatch(/only just buzzed/);
+  });
   it('says when the phone could not be reached', () => {
     expect(deliveryNote({ push_skipped: 'failed' })).toMatch(/could not be reached/);
   });

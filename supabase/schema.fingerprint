@@ -1574,7 +1574,7 @@ constraint notifications.notifications_body_len CHECK ((char_length(body) <= 100
 constraint notifications.notifications_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint notifications.notifications_link_internal CHECK (((link IS NULL) OR (link ~ '^/[^/\\]'::text)))
 constraint notifications.notifications_pkey PRIMARY KEY (id)
-constraint notifications.notifications_push_skipped_check CHECK (((push_skipped IS NULL) OR (push_skipped = ANY (ARRAY['switched-off'::text, 'quiet-hours'::text, 'no-devices'::text, 'failed'::text]))))
+constraint notifications.notifications_push_skipped_check CHECK (((push_skipped IS NULL) OR (push_skipped = ANY (ARRAY['switched-off'::text, 'quiet-hours'::text, 'no-devices'::text, 'failed'::text, 'capped'::text, 'gap'::text]))))
 constraint notifications.notifications_title_len CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))
 constraint notifications.notifications_type_len CHECK ((char_length(type) <= 40))
 constraint notifications.notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
@@ -2048,6 +2048,7 @@ function internal.notes_guard() body=82d05cc6e3308cb72b8594b19c7b1f03
 function internal.notes_notify() body=769b18be18b40f50d6fcb3e1e8c704e1
 function internal.notifications_timing_guard() body=22ad364d5ba92eab613de2b54724b9d6
 function internal.notify_budget_changed() body=85fe57bdf3fe38a683261fe42bfe5323
+function internal.notify_milestones_near() body=77f3c2a75e9f5cd2cdde7771fc8f13a6
 function internal.notify_open_cut_notes() body=a532d3e573ca86c962728b90fb2e9f43
 function internal.notify_review(p_project uuid, p_version uuid, p_title text, p_body text) body=372f2e21e143405a5033b521e85ef0e2
 function internal.notify_shoot_soon_permits() body=319dd2c954d8ebd2283a034613654ed5
@@ -2265,6 +2266,7 @@ grant function internal.notes_guard() postgres
 grant function internal.notes_notify() postgres
 grant function internal.notifications_timing_guard() postgres
 grant function internal.notify_budget_changed() postgres
+grant function internal.notify_milestones_near() postgres
 grant function internal.notify_open_cut_notes() postgres
 grant function internal.notify_review(p_project uuid, p_version uuid, p_title text, p_body text) postgres
 grant function internal.notify_shoot_soon_permits() postgres
