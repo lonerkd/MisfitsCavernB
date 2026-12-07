@@ -3,7 +3,7 @@
 
 export type ModerationAction = 'hide' | 'suspend' | 'dismiss';
 export type ReportOutcome = 'hidden' | 'suspended' | 'hidden_and_suspended';
-export type ModeratedKind = 'message' | 'job' | 'profile';
+export type ModeratedKind = 'message' | 'job' | 'profile' | 'portfolio' | 'media';
 
 export const REASON_MAX = 500;
 
@@ -35,7 +35,7 @@ export function outcomeLabel(outcome: string | null | undefined, status: string)
 
 /** The note the author reads in place of their own hidden work. */
 export function removedNote(kind: ModeratedKind, reason?: string | null): string {
-  const what = kind === 'job' ? 'This job' : kind === 'message' ? 'This message' : 'Your public page';
+  const what = kind === 'job' ? 'This job' : kind === 'message' ? 'This message' : kind === 'portfolio' ? 'This portfolio piece' : kind === 'media' ? 'This media item' : 'Your public page';
   const why = reason && reason.trim() ? ` Reason: ${reason.trim()}` : '';
   return `${what} was removed by moderators and is no longer visible to others.${why}`;
 }
