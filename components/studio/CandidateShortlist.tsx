@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, CANDIDATE_STATUSES, type CandidatePhoto, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
+import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { CandidateCompare } from './CandidateCompare';
 
@@ -42,6 +42,25 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     void listLibraryImages(projectId).then((l) => { if (active) setLibrary(l); }, () => { if (active) setLibrary([]); });
     return () => { active = false; };
   }, [projectId, canEdit]);
+  const [tapes, setTapes] = useState<Record<string, CandidateTape[]>>({});
+  const [libraryTapes, setLibraryTapes] = useState<Array<{ id: string; title: string | null }>>([]);
+  const loadTapes = useCallback(() => listCandidateTapes(projectId).then(setTapes, (e) => { setTapes({}); toast(e instanceof Error ? e.message : 'Could not load candidate tapes', 'error'); }), [projectId, toast]);
+  useEffect(() => { void loadTapes(); }, [loadTapes]);
+  useEffect(() => {
+    if (!canEdit) return;
+    let active = true;
+    void listLibraryTapes(projectId).then((l) => { if (active) setLibraryTapes(l); }, () => { if (active) setLibraryTapes([]); });
+    return () => { active = false; };
+  }, [projectId, canEdit]);
+  const attachTape = async (c: CastingCandidate, mediaId: string) => {
+    if (!mediaId) return;
+    try { await attachCandidateTape(projectId, c.id, mediaId); await loadTapes(); onChanged?.(); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not add the tape', 'error'); }
+  };
+  const detachTape = async (c: CastingCandidate, mediaId: string) => {
+    try { await detachCandidateTape(c.id, mediaId); setTapes((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not remove the tape', 'error'); }
+  };
   const attach = async (c: CastingCandidate, mediaId: string) => {
     if (!mediaId) return;
     try { await attachCandidatePhoto(projectId, c.id, mediaId); await loadPhotos(); onChanged?.(); }
@@ -72,12 +91,13 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not update', 'error'); }
   };
   const remove = async (c: CastingCandidate) => {
-    if (!await confirm(`Remove ${c.name} from the shortlist? Ctrl/⌘ Z brings them back with their photos; audition bookings are not restored.`)) return;
+    if (!await confirm(`Remove ${c.name} from the shortlist? Ctrl/⌘ Z brings them back with their photos and tapes; audition bookings are not restored.`)) return;
     const origin = undoOrigin();
     const photoIds = (photos[c.id] ?? []).map((x) => x.media_id); // removed with the candidate: Undo attaches them again
+    const tapeIds = (tapes[c.id] ?? []).map((x) => x.media_id);
     try {
       await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); setPicked((p) => p.filter((x) => x !== c.id)); onChanged?.();
-      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); for (const m of photoIds) await attachCandidatePhoto(projectId, c.id, m); loadPhotos(); setRows((r) => [...r, c]); onChanged?.(); }, origin);
+      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); for (const m of photoIds) await attachCandidatePhoto(projectId, c.id, m); for (const m of tapeIds) await attachCandidateTape(projectId, c.id, m); loadPhotos(); loadTapes(); setRows((r) => [...r, c]); onChanged?.(); }, origin);
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };
@@ -126,6 +146,24 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
                 <select value="" onChange={(e) => void attach(c, e.target.value)} aria-label={`Add a photo to ${c.name}`} style={field}>
                   <option value="">{library.length ? 'Add photo from library…' : 'No images in the library'}</option>
                   {library.filter((l) => !(photos[c.id] ?? []).some((x) => x.media_id === l.id)).map((l) => <option key={l.id} value={l.id}>{l.title || 'Untitled image'}</option>)}
+                </select>
+              )}
+              {(tapes[c.id]?.length ?? 0) > 0 && (
+                <ul data-testid="candidate-tapes" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {tapes[c.id].map((t) => (
+                    <li key={t.media_id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                      {t.url
+                        ? <a href={t.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--mono)', color: 'var(--accent)', overflowWrap: 'anywhere' }}>Watch tape: {t.title || 'Untitled'} ↗</a>
+                        : <span style={{ color: 'var(--fg-dim)' }}>{t.title || 'Untitled'} (no link)</span>}
+                      {canEdit && <button type="button" onClick={() => void detachTape(c, t.media_id)} aria-label={`Remove tape ${t.title || ''} from ${c.name}`} style={{ background: 'none', color: 'var(--fg-muted)', border: 'none', cursor: 'pointer', fontSize: 12, padding: '0 2px' }}>×</button>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canEdit && (
+                <select value="" onChange={(e) => void attachTape(c, e.target.value)} aria-label={`Add a self-tape to ${c.name}`} style={field}>
+                  <option value="">{libraryTapes.length ? 'Add self-tape from library…' : 'No videos or links in the library'}</option>
+                  {libraryTapes.filter((l) => !(tapes[c.id] ?? []).some((x) => x.media_id === l.id)).map((l) => <option key={l.id} value={l.id}>{l.title || 'Untitled video'}</option>)}
                 </select>
               )}
               {c.reel_url && <a href={c.reel_url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>Watch reel ↗</a>}

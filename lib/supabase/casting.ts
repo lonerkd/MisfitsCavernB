@@ -437,3 +437,52 @@ export async function issueAuditionDay(id: string, userId: string): Promise<stri
 export async function detachCandidatePhoto(candidateId: string, mediaId: string) {
   changed(await supabase.from('casting_candidate_photos').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the photo', DECIDES);
 }
+
+// ── Self-tapes: a video or link from the Library attached to a candidate (casting_candidate_tapes) ──────────────────────
+
+export interface CandidateTape { candidate_id: string; media_id: string; title: string | null; kind: 'video' | 'link'; url: string | null }
+
+/** The tapes on a project's candidates, keyed by candidate id, each with a short-lived link to the video (or its external address). */
+export async function listCandidateTapes(projectId: string): Promise<Record<string, CandidateTape[]>> {
+  const { data, error } = await supabase
+    .from('casting_candidate_tapes')
+    .select('candidate_id, media_id, created_at, media:media!casting_candidate_tapes_media_fkey(title, kind, storage_path, external_url)')
+    .eq('project_id', projectId)
+    .order('created_at');
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as Array<{ candidate_id: string; media_id: string; media: { title: string | null; kind: string; storage_path: string | null; external_url: string | null } | null }>;
+  const paths = Array.from(new Set(rows.map((r) => r.media?.storage_path).filter((p): p is string => !!p)));
+  const signed: Record<string, string> = {};
+  if (paths.length) {
+    const res = await supabase.storage.from(PHOTO_BUCKET).createSignedUrls(paths, 3600);
+    if (res.error) throw res.error;
+    for (const r of res.data ?? []) if (r.path && r.signedUrl && !r.error) signed[r.path] = r.signedUrl;
+  }
+  const out: Record<string, CandidateTape[]> = {};
+  for (const r of rows) {
+    const url = r.media?.storage_path ? signed[r.media.storage_path] ?? null : r.media?.external_url ?? null;
+    (out[r.candidate_id] ??= []).push({ candidate_id: r.candidate_id, media_id: r.media_id, title: r.media?.title ?? null, kind: r.media?.kind === 'link' ? 'link' : 'video', url });
+  }
+  return out;
+}
+
+/** The project's library videos and links, newest first: what a producer can attach to a candidate as a tape. */
+export async function listLibraryTapes(projectId: string): Promise<Array<{ id: string; title: string | null }>> {
+  const { data, error } = await supabase.from('media').select('id, title')
+    .eq('project_id', projectId).in('kind', ['video', 'link']).order('created_at', { ascending: false }).limit(100);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function attachCandidateTape(projectId: string, candidateId: string, mediaId: string) {
+  if (!UUID.test(candidateId) || !UUID.test(mediaId)) throw new Error('Pick a candidate and a video');
+  const { error } = await supabase.from('casting_candidate_tapes').insert({ project_id: projectId, candidate_id: candidateId, media_id: mediaId });
+  if (error) {
+    if (error.code === '23505') throw new Error('That tape is already on this candidate');
+    refused(error, 'Could not attach the tape');
+  }
+}
+
+export async function detachCandidateTape(candidateId: string, mediaId: string) {
+  changed(await supabase.from('casting_candidate_tapes').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the tape', DECIDES);
+}
