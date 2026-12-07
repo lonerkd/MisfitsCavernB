@@ -1,0 +1,5 @@
+# 2026-12-07 — the Lounge's phone list: Channels and Crew & people as two stops (BACKLOG 3.59)
+
+On a phone's list pane the channel rail and the crew column stacked in one scroll. The pane now has a two-segment switch (Channels | Crew & people), one stop at a time; the default is Channels. **A design call made without the owner (the coordinator said to decide):** a switch over leading with People or keeping the stack, because the rail already carries the channels people open most and the crew column is a second, shorter list; it is easy to flip (the default `listTab` in `app/(suite)/lounge/page.tsx`, or drop the switch and its four CSS rules in `app/globals.css` to restore the stack). The switch is hidden on the desk and when a phone held sideways shows the rail beside the chat (`data-split`).
+
+Verified: `tsc`, eslint, vitest for `components/lounge` and the board-swipe CSS guard (31 tests, one new pinning the rules). Not looked at in a browser or on a device (a cloud container has no local stack); the new phone-core-surfaces spec only checks the page opens and does not scroll sideways.
