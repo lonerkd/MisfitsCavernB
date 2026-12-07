@@ -3,12 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 const rows = vi.fn();
-vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
+const sb = vi.hoisted(() => ({ supabase: {} as Record<string, unknown> }));
+vi.mock('@/lib/supabase/client', () => sb);
 vi.mock('./api', async (original) => {
   const real = await original<typeof import('./api')>();
   return { ...real, createStudioApi: () => ({ listSuitePriorRows: (...a: unknown[]) => rows(...a) }) };
 });
-import { SUITE_PRIOR_RETRY_MS, useSuitePriors } from './index';
+import { SUITE_PRIOR_LIVE_MS, SUITE_PRIOR_RETRY_MS, useSuitePriors } from './index';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); });
 
@@ -47,5 +48,27 @@ describe('useSuitePriors with a part that fails', () => {
     for (const ms of SUITE_PRIOR_RETRY_MS) await wait(ms);
     expect(result.current.priors).not.toBeNull();
     expect(result.current.failed).toBe('breakdown');
+  });
+});
+
+describe('useSuitePriors follows the breakdown live', () => {
+  it('reads again once, after a burst of breakdown changes, and stops listening on unmount', async () => {
+    vi.useFakeTimers();
+    const handlers: Array<() => void> = [];
+    const removed = vi.fn();
+    const channel = { on: (_e: string, cfg: { table: string }, h: () => void) => { handlers.push(h); expect(cfg.table).toMatch(/^breakdown_/); return channel; }, subscribe: () => channel };
+    const topics: string[] = [];
+    sb.supabase = { channel: (topic: string, cfg: { config: { private: boolean } }) => { topics.push(topic); expect(cfg.config.private).toBe(true); return channel; }, removeChannel: removed };
+    rows.mockResolvedValue(full);
+    const { unmount } = renderHook(() => useSuitePriors('p1', 's1'));
+    await wait(0);
+    expect(topics).toEqual(['project:p1:suite-priors']);
+    expect(rows).toHaveBeenCalledTimes(1);
+    act(() => { handlers.forEach((h) => h()); handlers[0](); });
+    await wait(SUITE_PRIOR_LIVE_MS);
+    expect(rows).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(removed).toHaveBeenCalledWith(channel);
+    sb.supabase = {};
   });
 });
