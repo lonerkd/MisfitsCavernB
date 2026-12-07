@@ -64,7 +64,7 @@ export default function AdminPathPage() {
               <h2 style={{ fontSize: 14, color: 'var(--fg-muted)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: 'var(--caps-track)' }}>{p.label}</h2>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
                 {MILESTONE_RULES.filter((r) => r.stage === p.id).map((r) => (
-                  <PathRuleRow key={`${r.id}:${edit('milestone', r.id)?.updated_at ?? 'shipped'}`} kind="milestone" id={r.id} name={edit('milestone', r.id)?.patch.label as string ?? r.label} shipped={{ label: r.label, hint: r.hint, crafts: r.crafts, done: r.done }}
+                  <PathRuleRow key={`${r.id}:${edit('milestone', r.id)?.updated_at ?? 'shipped'}`} kind="milestone" id={r.id} name={edit('milestone', r.id)?.patch.label as string ?? r.label} shipped={{ label: r.label, hint: r.hint, crafts: r.crafts, done: r.done, applies: r.applies }}
                     edit={edit('milestone', r.id)} crafts={CRAFTS} capabilities={capabilities} onChanged={loaded.reload} />
                 ))}
               </ul>

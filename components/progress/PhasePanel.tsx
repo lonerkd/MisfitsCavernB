@@ -384,8 +384,9 @@ export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
           <div style={{ minWidth: 0 }}>
             <div className={p.mLabel}>
               {m.label}
-              <span className="sr-only">{m.done ? ' — done' : ' — to do'}</span>
+              <span className="sr-only">{m.notFor ? ' — not for this project' : m.done ? ' — done' : ' — to do'}</span>
             </div>
+            {m.notFor && <div className={p.mHint}>Not for this project: its brief rules this out.</div>}
             {m.id === next && <div className={p.mHint}>{m.hint}</div>}
             {!m.done && m.detail && <div className={p.mDetail}>{m.detail}</div>}
             {m.id === next && MILESTONE_ROLES[m.id]?.length > 0 && <div className={p.mWho}>Usually: {MILESTONE_ROLES[m.id].join(', ')}</div>}
