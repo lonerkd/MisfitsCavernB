@@ -22,6 +22,7 @@ const SENT_WHEN: Record<string, string> = {
   call_sheet_stale: 'An issued call sheet for a shoot in the next few days has changed since it went out. It goes to the project owner, leads and whoever issued it.',
   cut_notes: 'A post step that locks the edit is due within a few days and edit notes are still open. It goes to the project owner and leads.',
   budget_changed: 'A budget you approved has a different total or number of lines now. It goes to the project owner.',
+  milestone_near: 'A step on the Path is one thing from done: the last location to confirm, the last permit to clear, or the last role to cast. It goes to the project owner and leads.',
   report: 'Something you reported was reviewed.',
 };
 
@@ -33,6 +34,6 @@ export function whyThis(type: string): string {
   const control = key
     ? `The "${SWITCH_NAME[key]}" switch in Settings, under Notifications, controls it.`
     : 'No switch in Settings turns this kind off.';
-  const quiet = isUrgent(type) ? 'Quiet hours never hold its push.' : 'Quiet hours, if you set them, hold its push to your phone.';
+  const quiet = isUrgent(type) ? 'Quiet hours, the daily limit and the gap between pushes never hold its push.' : 'Quiet hours, if you set them, hold its push to your phone, and so do the daily limit and the gap between pushes.';
   return `${sent} ${control} ${quiet}`;
 }
