@@ -227,12 +227,12 @@ export interface MilestoneDef {
 /** A list of milestone rules turned into the milestones every reader uses. */
 export function compileMilestones(rules: readonly MilestoneRule[]): MilestoneDef[] {
   return rules.map((r) => {
-    const { done, progress } = r;
+    const { done, progress, applies } = r;
     return {
       id: r.id, phase: r.stage, label: r.label, hint: r.hint, place: r.place,
-      done: (s: ProjectSignals) => evaluate(done, s, s.answers),
+      done: (s: ProjectSignals) => (applies && !evaluate(applies, s, s.answers)) || evaluate(done, s, s.answers),
       ...(progress ? { progress: (s: ProjectSignals) => progressOf(progress, s) } : {}),
-      reads: factsOf(done, progress),
+      reads: factsOf(applies ? { op: 'all', of: [done, applies] } : done, progress),
     };
   });
 }
