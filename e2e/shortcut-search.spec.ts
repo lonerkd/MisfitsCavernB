@@ -22,9 +22,12 @@ test.describe('Searching the shortcuts (local Supabase)', () => {
     await page.waitForLoadState('domcontentloaded');
     await page.locator('body').click();
 
-    await page.keyboard.press('Control+k');
     const palette = page.getByRole('dialog', { name: 'Search the suite' });
-    await expect(palette).toBeVisible({ timeout: 15_000 });
+    // The chord is heard once the page has hydrated: press until the palette opens, not once and hope.
+    await expect(async () => {
+      await page.keyboard.press('Control+k');
+      await expect(palette).toBeVisible({ timeout: 4_000 });
+    }).toPass({ timeout: 30_000 });
     await palette.getByRole('textbox').fill('ctrl z');
     // The undo shortcut is offered, with its keys.
     const hit = palette.getByRole('button', { name: /Undo/ });
