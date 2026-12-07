@@ -48,3 +48,12 @@ describe('pageSlots', () => {
     expect(pageSlots(['1', '2'], [3]).map((s) => s.label)).toEqual(['1', '2', '3 OMITTED']);
   });
 });
+
+import { referenceSnapshot } from './locked-pages';
+describe('referenceSnapshot', () => {
+  it('prefers the database copy, newest last, and falls back to the cache', () => {
+    expect(referenceSnapshot([{ snapshot: 'a' }, { snapshot: 'b' }], [{ snapshot: 'c' }])).toBe('b');
+    expect(referenceSnapshot([], [{ snapshot: 'c' }])).toBe('c');
+    expect(referenceSnapshot([], [])).toBe('');
+  });
+});
