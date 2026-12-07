@@ -28,13 +28,15 @@ export function CandidateCompare({ character, candidates, photos, tapes = {}, on
         <div style={{ fontSize: 12, fontWeight: 700 }}>Side by side · {character}</div>
         <button type="button" onClick={onClose} autoFocus style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '4px 10px', fontSize: 12, color: 'var(--fg)', cursor: 'pointer' }}>Close compare</button>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${candidates.length}, minmax(0, 1fr))`, gap: 10, overflowX: 'auto' }}>
+      {/* On a phone the columns keep their width and this box scrolls sideways; containment stops them widening the panel. */}
+      <div style={{ overflowX: 'auto', contain: 'inline-size' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${candidates.length}, minmax(180px, 1fr))`, gap: 10 }}>
         {candidates.map((c) => {
           const embed = videoEmbed(c.reel_url);
           const pics = photos[c.id] ?? [];
           const own = tapes[c.id] ?? [];
           return (
-            <article key={c.id} data-testid="compare-column" aria-label={c.name} style={{ display: 'grid', gap: 8, alignContent: 'start', minWidth: 180 }}>
+            <article key={c.id} data-testid="compare-column" aria-label={c.name} style={{ display: 'grid', gap: 8, alignContent: 'start', minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{c.name}</div>
                 <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>{label(c.status)}</div>
@@ -63,6 +65,7 @@ export function CandidateCompare({ character, candidates, photos, tapes = {}, on
             </article>
           );
         })}
+      </div>
       </div>
     </section>
   );
