@@ -68,11 +68,18 @@ describe('nameUnread', () => {
 describe('getOwnerData', () => {
   it('keeps the other flags when the budget or acknowledgement reads fail, and names what is missing', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    useFake({ project_crew: { data: [{ project_id: 'p1' }] }, budget_items: { error: boom }, call_sheet_acks: { error: boom } });
+    useFake({ project_crew: { data: [{ project_id: 'p1' }] }, call_sheet_acks: { error: boom } }, { projects_over_budget: { error: boom } });
     const d = await getOwnerData(['p1'], '2026-10-10');
     expect(d.pendingCrew).toHaveLength(1);
     expect(d.overBudget).toEqual([]);
     expect(d.failed).toEqual(['budget alerts']);
+  });
+  it('asks the database which projects are over budget, in one call', async () => {
+    const f = useFake({ project_crew: { data: [] } }, { projects_over_budget: { data: ['p2'] } });
+    const d = await getOwnerData(['p1', 'p2'], '2026-10-10');
+    expect(d.overBudget).toEqual(['p2']);
+    expect(f.calls.filter((c) => c.table === 'rpc:projects_over_budget')).toHaveLength(1);
+    expect(f.calls.some((c) => c.table === 'budget_items' || c.table === 'expenses')).toBe(false);
   });
   it('names the acknowledgement alert when its read fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
