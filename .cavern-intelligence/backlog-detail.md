@@ -514,7 +514,7 @@ Full reports: [archive/2026-12-05-alignment-audit/](archive/2026-12-05-alignment
 - ~~`lib/roles/toolkit.ts:93` Actor line~~ — fixed 2026-12-06: it now says Learn my lines exists and only self-tape is missing (`lib/roles/toolkit.test.ts` pins it).
 - 4.10 / 3.51: schedule versions insert and delete need `can_shape_project`, so a member with only `schedule.write` can read but not save (`20261122000600_schedule_versions.sql`); move them to `has_capability(..., 'schedule.write')` (a migration, solo, with a persona test).
 - 3.51: casting notes, auditions and history writes are creator-only (`internal.is_project_creator`), not `casting.decide`.
-- 3.60: the hub's task and milestone deletes (`components/projects/hub/ProductionManager.tsx:166`, `:177`) are not undoable.
+- ~~3.60: the hub's task and milestone deletes~~ — undoable 2026-12-07 (`undoableDelete`); crew and festival removes still use a confirm only.
 - 3.18: confirm with the owner whether `20261129000600_shoot_day_number_freeze.sql` settles the day-renumbering decision (STATE lists it as waiting); `lib/supabase/today.ts` still reads the integer `shoot_day`.
 - 3.38 point 5: the parser reads `placeKeys` again; the text says the dead field is gone.
 - 4.8: the "warnings in the editor's Stats panel" are in the character bible and Studio insights, not in Stats.
