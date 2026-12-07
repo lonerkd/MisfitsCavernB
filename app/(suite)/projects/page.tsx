@@ -3,6 +3,7 @@
 import { stepTarget, focusSelector } from '@/lib/util/reorderKeys';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Plus, ArrowUpRight, Clock, Archive, ArchiveRestore, Search } from 'lucide-react';
+import { SearchField } from '@/components/ui/SearchField';
 import Link from 'next/link';
 import { Mark } from '@/components/brand/Mark';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -613,17 +614,7 @@ export default function ProjectsPage() {
         ) : (
         <>
 <div role="search" aria-label="Projects" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
-          <div style={{ position: 'relative', flex: '0 1 280px', minWidth: 180 }}>
-            <Search size={12} aria-hidden style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--fg-muted)' }} />
-            <input
-              type="search"
-              aria-label="Search projects"
-              placeholder="Search projects, people…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              style={{ width: '100%', padding: '7px 10px 7px 28px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.1)', background: 'rgba(var(--ink-rgb), 0.03)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11 }}
-            />
-          </div>
+          <SearchField value={query} onChange={setQuery} label="Search projects" placeholder="Search projects, people…" style={{ flex: '0 1 280px', minWidth: 180 }} />
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>
             Sort
             <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}

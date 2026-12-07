@@ -118,8 +118,8 @@ describe('JobCard (J1: the rebuilt card)', () => {
   });
 
   it('an applied card reads as a status in place of the Apply button', () => {
-    renderCard({}, { applied: 'Nov 20' });
-    expect(screen.getByRole('status').textContent).toContain('Applied · Nov 20');
+    renderCard({}, { applied: 'accepted' });
+    expect(screen.getByRole('status').textContent).toContain('Applied · Accepted');
     expect(screen.queryByRole('button', { name: /Apply/ })).toBeNull();
   });
 
