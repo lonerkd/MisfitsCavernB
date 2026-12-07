@@ -6,7 +6,7 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 import { Search, Plus, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -22,6 +22,8 @@ import { useCrafts } from '@/lib/crafts/crafts';
 import { craftColor } from '@/components/jobs/craftColor';
 import { PostModal } from '@/components/jobs/PostModal';
 import { JobCard, MyJobCard } from '@/components/jobs/JobCards';
+import { Button } from '@/components/ui/Button';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 
 export default function JobsPage() {
   const { toast } = useToast();
@@ -156,65 +158,14 @@ export default function JobsPage() {
       <nav className="mc-jobs-top" aria-label="Jobs" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '12px 28px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {user && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 2,
-              background: 'rgba(var(--ink-rgb), 0.03)',
-              border: '1px solid rgba(var(--ink-rgb), 0.06)',
-              borderRadius: 9999, padding: '3px 4px',
-            }}>
-              {(['open', 'mine'] as const).map(t => (
-                <motion.button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  style={{
-                    position: 'relative', padding: '6px 14px', borderRadius: 9999,
-                    background: 'transparent', border: 'none', cursor: 'pointer',
-                    fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-                    textTransform: 'var(--caps)',
-                    color: tab === t ? 'var(--fg)' : 'var(--fg-dim)',
-                    transition: 'color 0.2s',
-                  }}
-                >
-                  {tab === t && (
-                    <motion.div
-                      layoutId="jobs-tab-pill"
-                      style={{
-                        position: 'absolute', inset: 0, borderRadius: 9999,
-                        background: 'rgba(139,92,246,0.14)',
-                        border: '1px solid rgba(139,92,246,0.2)',
-                        zIndex: -1,
-                      }}
-                      transition={{ type: 'spring', stiffness: 500, damping: 36 }}
-                    />
-                  )}
-                  {t === 'open' ? 'Open' : `My Jobs${myJobs.length > 0 ? ` · ${myJobs.length}` : ''}`}
-                </motion.button>
-              ))}
-            </div>
+            <SegmentedControl label="Jobs view" layoutId="jobs-tab-pill" value={tab} onChange={setTab}
+              options={[{ value: 'open', label: 'Open' }, { value: 'mine', label: `My Jobs${myJobs.length > 0 ? ` · ${myJobs.length}` : ''}` }]} />
           )}
 
           {user && (
-            <button
-              onClick={() => setShowPost(true)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '8px 16px', borderRadius: 9999,
-                background: 'var(--violet)', color: 'var(--on-violet)', border: 'none',
-                fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
-                textTransform: 'var(--caps)', fontWeight: 600, cursor: 'pointer',
-                transition: 'transform 0.2s, box-shadow 0.3s',
-              }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
-                (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 20px rgba(139,92,246,0.4)';
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLElement).style.transform = '';
-                (e.currentTarget as HTMLElement).style.boxShadow = 'none';
-              }}
-            >
-              <Plus size={11} strokeWidth={2.5} /> Post<span className="mc-hide-phone">&nbsp;Job</span>
-            </button>
+            <Button size="sm" onClick={() => setShowPost(true)} leftIcon={<Plus size={11} strokeWidth={2.5} />}>
+              Post<span className="mc-hide-phone">&nbsp;Job</span>
+            </Button>
           )}
         </div>
       </nav>
