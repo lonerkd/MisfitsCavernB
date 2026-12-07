@@ -59,6 +59,7 @@ export async function proxy(request: NextRequest) {
     '/hub',
     '/community',
     '/call',
+    '/cast',
   ];
   const isAdminPath = path.startsWith('/admin');
   const isProtectedPath = protectedPaths.some((p) => path === p || path.startsWith(p + '/'));

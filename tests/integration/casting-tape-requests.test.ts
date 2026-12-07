@@ -1,0 +1,147 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { adminClient, anonClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
+import { createCrewedProject } from './support/project';
+
+// A performer sends their own self-tape (4.15). Sam owns; Cleo is a contributor Casting director (casting.read and casting.decide);
+// Jordan is a Production designer (neither); Riley and Dana are signed-in outsiders who hold a link; anon holds nothing.
+let cast: Cast;
+let cleo: Persona;
+let dana: Persona;
+let projectId: string;
+let token = '';
+let requestId = '';
+
+const requests = (c: Persona['client']) => c.from('casting_tape_requests');
+const subs = (c: Persona['client']) => c.from('casting_tape_submissions');
+const get = (c: Persona['client'], t = token) => c.rpc('get_casting_tape_request', { p_token: t });
+const send = (c: Persona['client'], over: Record<string, unknown> = {}, t = token) =>
+  c.rpc('submit_casting_tape', { p_token: t, p_name: 'Riley R', p_url: 'https://vimeo.com/123', p_note: 'Take two', ...over });
+
+beforeAll(async () => {
+  cast = await createCast();
+  cleo = await createPersona('cleo');
+  dana = await createPersona('dana');
+  ({ projectId } = await createCrewedProject(cast, 'Tape requests'));
+  await adminClient().from('project_crew').insert({ project_id: projectId, user_id: cleo.id, role: 'contributor', craft: 'Casting director', status: 'confirmed' });
+});
+afterAll(async () => { await destroyCast({ ...cast, cleo, dana }); });
+
+describe('self-tape request links', () => {
+  it('the casting team makes a link; a person without Decide casting cannot, or read any', async () => {
+    const made = await requests(cleo.client).insert({ project_id: projectId, character_name: 'MAYA' }).select('id, token').single();
+    expect(made.error).toBeNull();
+    token = made.data!.token;
+    requestId = made.data!.id;
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect((await requests(cast.jordan.client).insert({ project_id: projectId, character_name: 'MAYA' })).error).not.toBeNull();
+    for (const c of [cast.jordan.client, cast.riley.client, anonClient()]) {
+      expect((await requests(c).select('token').eq('project_id', projectId)).data ?? []).toEqual([]);
+    }
+    expect((await requests(cast.sam.client).select('id').eq('project_id', projectId)).data).toHaveLength(1);
+  });
+  it('the token and the project cannot be set or changed by the caller', async () => {
+    expect((await requests(cleo.client).insert({ project_id: projectId, character_name: 'REX', token: 'x'.repeat(40) } as never)).error).not.toBeNull();
+    expect((await requests(cleo.client).update({ token: 'y'.repeat(40) } as never).eq('id', requestId)).error).not.toBeNull();
+  });
+});
+
+describe('what a performer sees at a link', () => {
+  it('a signed-in outsider reads the role and the title and nothing else; anon is refused', async () => {
+    const { data, error } = await get(cast.riley.client);
+    expect(error).toBeNull();
+    expect(data).toMatchObject({ character_name: 'MAYA', project_title: 'Tape requests', mine: null });
+    expect(Object.keys(data as object).sort()).toEqual(['character_name', 'expires_at', 'mine', 'project_title']);
+    expect((await get(anonClient())).error).not.toBeNull();
+  });
+  it('an unknown or malformed token answers null, not an error', async () => {
+    expect((await get(cast.riley.client, 'a'.repeat(64))).data).toBeNull();
+    expect((await get(cast.riley.client, 'short')).data).toBeNull();
+  });
+});
+
+describe('sending a tape', () => {
+  it('refuses what is not a web link, a name, or a long note, with a sentence', async () => {
+    expect((await send(cast.riley.client, { p_url: 'javascript:alert(1)' })).error?.message).toMatch(/web link/);
+    expect((await send(cast.riley.client, { p_url: 'https://a b' })).error?.message).toMatch(/web link/);
+    expect((await send(cast.riley.client, { p_name: '   ' })).error?.message).toMatch(/name/);
+    expect((await send(cast.riley.client, { p_note: 'x'.repeat(1001) })).error?.message).toMatch(/note/);
+    expect((await send(cast.riley.client, {}, 'a'.repeat(64))).error?.message).toMatch(/not open/);
+    expect((await send(anonClient())).error).not.toBeNull();
+  });
+  it('an outsider sends one; a second send replaces it (one row per person)', async () => {
+    expect((await send(cast.riley.client)).error).toBeNull();
+    expect((await send(cast.riley.client, { p_url: 'https://vimeo.com/456' })).error).toBeNull();
+    const { data } = await subs(cast.riley.client).select('url, status, character_name, user_id').eq('project_id', projectId);
+    expect(data).toEqual([{ url: 'https://vimeo.com/456', status: 'new', character_name: 'MAYA', user_id: cast.riley.id }]);
+    expect((await get(cast.riley.client)).data).toMatchObject({ mine: { url: 'https://vimeo.com/456', status: 'new' } });
+  });
+  it('the casting team and the owner read it; another outsider and a crew member without casting.read do not', async () => {
+    expect((await subs(cleo.client).select('id').eq('project_id', projectId)).data).toHaveLength(1);
+    expect((await subs(cast.sam.client).select('id').eq('project_id', projectId)).data).toHaveLength(1);
+    expect((await subs(dana.client).select('id').eq('project_id', projectId)).data).toEqual([]);
+    expect((await subs(cast.jordan.client).select('id').eq('project_id', projectId)).data).toEqual([]);
+    expect((await subs(anonClient()).select('id').eq('project_id', projectId)).data ?? []).toEqual([]);
+  });
+  it('nobody writes a submission directly: not the performer, not the team (except the status)', async () => {
+    expect((await subs(cast.riley.client).insert({ request_id: requestId, project_id: projectId, character_name: 'MAYA', user_id: cast.riley.id, name: 'Me', url: 'https://x.test/1' })).error).not.toBeNull();
+    expect((await subs(cast.riley.client).update({ status: 'accepted' }).eq('project_id', projectId).select('id')).data ?? []).toEqual([]);
+    expect((await subs(cast.riley.client).update({ url: 'https://evil.test/1' } as never).eq('project_id', projectId)).error).not.toBeNull();
+    expect((await subs(cleo.client).update({ url: 'https://evil.test/2' } as never).eq('project_id', projectId)).error).not.toBeNull();
+    expect((await subs(cleo.client).insert({ request_id: requestId, project_id: projectId, character_name: 'MAYA', user_id: cleo.id, name: 'C', url: 'https://x.test/2' })).error).not.toBeNull();
+  });
+  it('Sam was told once', async () => {
+    const { data } = await adminClient().from('notifications').select('title, body').eq('user_id', cast.sam.id).eq('type', 'casting');
+    expect(data).toHaveLength(1);
+    expect(data![0].title).toMatch(/MAYA/);
+  });
+});
+
+describe('deciding', () => {
+  it('a crew member without Decide casting cannot add a tape to the shortlist', async () => {
+    const id = (await subs(cleo.client).select('id').eq('project_id', projectId)).data![0].id;
+    expect((await cast.jordan.client.rpc('accept_casting_tape', { p_submission: id })).error).not.toBeNull();
+    expect((await cast.riley.client.rpc('accept_casting_tape', { p_submission: id })).error).not.toBeNull();
+    expect((await cast.sam.client.from('casting_candidates').select('id').eq('project_id', projectId)).data).toEqual([]);
+  });
+  it('the team adds it to the shortlist in one step; it cannot be added twice, and the performer cannot change it after', async () => {
+    const id = (await subs(cleo.client).select('id').eq('project_id', projectId)).data![0].id;
+    const r = await cleo.client.rpc('accept_casting_tape', { p_submission: id });
+    expect(r.error).toBeNull();
+    const cand = await cast.sam.client.from('casting_candidates').select('character_name, name, user_id, reel_url, note, status').eq('id', r.data as string).single();
+    expect(cand.data).toMatchObject({ character_name: 'MAYA', name: 'Riley R', user_id: cast.riley.id, reel_url: 'https://vimeo.com/456', note: 'Take two', status: 'shortlisted' });
+    expect((await subs(cleo.client).select('status').eq('id', id).single()).data?.status).toBe('accepted');
+    expect((await cleo.client.rpc('accept_casting_tape', { p_submission: id })).error?.message).toMatch(/already/);
+    expect((await send(cast.riley.client, { p_url: 'https://vimeo.com/789' })).error?.message).toMatch(/already looked/);
+  });
+  it('a dismissed tape stays dismissed; the performer can still withdraw their own', async () => {
+    expect((await send(dana.client, { p_name: 'Dana D', p_url: 'https://youtu.be/abc' })).error).toBeNull();
+    const id = (await subs(dana.client).select('id').eq('project_id', projectId)).data![0].id;
+    expect((await subs(cast.sam.client).update({ status: 'dismissed' }).eq('id', id).select('id')).data).toHaveLength(1);
+    expect((await send(dana.client, { p_name: 'Dana D', p_url: 'https://youtu.be/def' })).error?.message).toMatch(/already looked/);
+    expect((await subs(dana.client).delete().eq('id', id).select('id')).data).toHaveLength(1);
+  });
+});
+
+describe('closing a link', () => {
+  it('a closed link answers like an unknown one and takes no more tapes', async () => {
+    expect((await requests(cast.jordan.client).update({ revoked_at: new Date().toISOString() }).eq('id', requestId).select('id')).data ?? []).toEqual([]);
+    expect((await requests(cleo.client).update({ revoked_at: new Date().toISOString() }).eq('id', requestId).select('id')).data).toHaveLength(1);
+    expect((await get(dana.client)).data).toBeNull();
+    expect((await send(dana.client)).error?.message).toMatch(/not open/);
+  });
+  it('an expired link does the same', async () => {
+    const made = await requests(cast.sam.client).insert({ project_id: projectId, character_name: 'REX' }).select('id, token').single();
+    expect((await get(dana.client, made.data!.token)).data).toMatchObject({ character_name: 'REX' });
+    await adminClient().from('casting_tape_requests').update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq('id', made.data!.id);
+    expect((await get(dana.client, made.data!.token)).data).toBeNull();
+    expect((await send(dana.client, {}, made.data!.token)).error?.message).toMatch(/not open/);
+  });
+  it('deleting the project takes the links and the tapes with it', async () => {
+    const { projectId: p2 } = await createCrewedProject(cast, 'Tape requests gone');
+    const q = await requests(cast.sam.client).insert({ project_id: p2, character_name: 'ZED' }).select('id, token').single();
+    expect((await send(dana.client, { p_name: 'Dana D' }, q.data!.token)).error).toBeNull();
+    await adminClient().from('projects').delete().eq('id', p2);
+    expect((await adminClient().from('casting_tape_requests').select('id').eq('id', q.data!.id)).data).toEqual([]);
+    expect((await adminClient().from('casting_tape_submissions').select('id').eq('request_id', q.data!.id)).data).toEqual([]);
+  });
+});
