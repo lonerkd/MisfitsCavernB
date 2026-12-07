@@ -13,6 +13,7 @@ test.describe('Casting photos and audition days (local Supabase)', () => {
     const project = await stack.createProject(sam, { title: `Photos ${stack.tag}`, status: 'pre-production' });
     await stack.insert('scripts', { title: 'Pier', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
     await stack.insert('media', { project_id: project.id, kind: 'image', title: 'headshot.jpg', external_url: 'https://example.com/headshot.jpg', created_by: sam.id });
+    await stack.insert('media', { project_id: project.id, kind: 'link', title: 'ana-selftape', external_url: 'https://example.com/ana-selftape', created_by: sam.id });
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
     await page.goto(`/studio?project=${project.id}&tab=production&view=cast`);
@@ -26,6 +27,11 @@ test.describe('Casting photos and audition days (local Supabase)', () => {
     await page.getByLabel('Add a photo to Ana Reyes').selectOption({ label: 'headshot.jpg' });
     await expect(card.getByTestId('candidate-photos')).toBeVisible();
     await expect.poll(async () => (await stack.admin.from('casting_candidate_photos').select('media_id').eq('project_id', project.id)).data?.length).toBe(1);
+
+    // A self-tape from the Library sits on the candidate and opens its link.
+    await page.getByLabel('Add a self-tape to Ana Reyes').selectOption({ label: 'ana-selftape' });
+    await expect(card.getByTestId('candidate-tapes')).toContainText('Watch tape: ana-selftape');
+    await expect.poll(async () => (await stack.admin.from('casting_candidate_tapes').select('media_id').eq('project_id', project.id)).data?.length).toBe(1);
 
     await page.getByLabel('Audition date').fill('2027-01-12');
     await page.getByLabel('Audition address').fill('12 Pier Rd');
@@ -42,9 +48,12 @@ test.describe('Casting photos and audition days (local Supabase)', () => {
     await page.reload();
     await page.getByRole('button', { name: /^MAYA/ }).click({ timeout: 60_000 });
     await expect(page.getByTestId('candidate-photos')).toBeVisible();
+    await expect(page.getByTestId('candidate-tapes')).toContainText('Watch tape: ana-selftape');
     await expect(page.getByTestId('audition-slot')).toContainText('Ana Reyes');
 
     await page.getByLabel('Remove photo headshot.jpg from Ana Reyes').click();
     await expect.poll(async () => (await stack.admin.from('casting_candidate_photos').select('media_id').eq('project_id', project.id)).data?.length).toBe(0);
+    await page.getByLabel('Remove tape ana-selftape from Ana Reyes').click();
+    await expect.poll(async () => (await stack.admin.from('casting_candidate_tapes').select('media_id').eq('project_id', project.id)).data?.length).toBe(0);
   });
 });

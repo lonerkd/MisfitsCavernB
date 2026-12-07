@@ -179,6 +179,7 @@ const NEEDED_PERMISSION: Record<string, string> = {
   character_castings: 'Decide casting',
   casting_candidates: 'Decide casting',
   casting_candidate_photos: 'Decide casting',
+  casting_candidate_tapes: 'Decide casting',
   casting_audition_days: 'Decide casting',
   casting_audition_slots: 'Decide casting',
 };
