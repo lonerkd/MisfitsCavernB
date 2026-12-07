@@ -394,13 +394,11 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               </select>
               {isOwner && <DelBtn onClick={() => delFestival(f.id)} />}
             </Row>
-            {(isOwner || f.notes) && (
-              isOwner
-                ? <input key={`${f.id}:${f.notes ?? ''}`} aria-label={`Notes on the ${f.name} submission`} placeholder="Note: category, waiver code, who to chase" defaultValue={f.notes ?? ''} maxLength={500}
-                    onBlur={e => { const v = e.target.value.trim(); if (v !== (f.notes ?? '')) saveFestivals(festivals.map(x => x.id === f.id ? { ...x, notes: v || undefined } : x)); }}
-                    style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-muted)', fontSize: 11, padding: '2px 0 4px' }} />
-                : <p style={{ margin: '0 0 4px', fontSize: 11, color: 'var(--fg-muted)' }}>{f.notes}</p>
-            )}
+            {(isOwner || f.notes) && (isOwner
+              ? <input key={f.notes ?? ''} aria-label={`Notes on ${f.name}`} placeholder="Note" defaultValue={f.notes ?? ''} maxLength={500}
+                  onBlur={e => { const v = e.target.value.trim(); if (v !== (f.notes ?? '')) saveFestivals(festivals.map(x => x.id === f.id ? { ...x, notes: v || undefined } : x)); }}
+                  style={{ width: '100%', background: 'transparent', border: 0, color: 'var(--fg-muted)', fontSize: 11 }} />
+              : <p style={{ margin: 0, fontSize: 11, color: 'var(--fg-muted)' }}>{f.notes}</p>)}
             </React.Fragment>
           ))}
           {isOwner && fees.total > 0 && fees.total !== Number(feeLine?.amount ?? -1) && (
