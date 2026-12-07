@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneLabel } from '@/lib/studio/scene-label';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Camera, FileText, GripVertical, ImagePlus, MoveUpRight, Plus, X } from 'lucide-react';
@@ -65,7 +66,7 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
   };
 
   return (
-    <div className={d.wrap} aria-label={`Shots for scene ${scene.scene_number}`}>
+    <div className={d.wrap} aria-label={`Shots for scene ${sceneLabel(scene)}`}>
       {doubtful && (
         <div style={{ padding: '6px 10px', marginBottom: 8, borderRadius: 4, background: 'rgba(232, 160, 32, 0.08)', border: '1px solid rgba(232, 160, 32, 0.2)', fontSize: 11, color: 'var(--fg-muted)' }}>
                   The reader wasn&apos;t sure about this scene. Review the script before designing shots.
@@ -116,7 +117,7 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
       )}
       {framing && (
         <MediaPicker
-          title={`Storyboard frame for shot ${scene.scene_number}.${framing.shot_number}`}
+          title={`Storyboard frame for shot ${sceneLabel(scene)}.${framing.shot_number}`}
           projectId={project.id}
           userId={userId}
           media={{ ...media, rows: media.rows.filter((m) => m.kind === 'image') }}

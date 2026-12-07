@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const phoneState = vi.hoisted(() => ({ value: { phone: true, landscape: false, keyboard: 0, typing: false, height: 852, offset: 0 } }));
+vi.mock('@/lib/os/PillContext', () => ({ usePillStage: () => {} }));
 vi.mock('@/lib/os/usePhone', () => ({ usePhoneLayout: () => phoneState.value }));
 
 const spotify = {
