@@ -51,12 +51,12 @@ describe('useSuitePriors with a part that fails', () => {
   });
 });
 
-describe('useSuitePriors follows the breakdown live', () => {
+describe('useSuitePriors follows the breakdown, the bible and the casting shortlist live', () => {
   it('reads again once, after a burst of breakdown changes, and stops listening on unmount', async () => {
     vi.useFakeTimers();
     const handlers: Array<() => void> = [];
     const removed = vi.fn();
-    const channel = { on: (_e: string, cfg: { table: string }, h: () => void) => { handlers.push(h); expect(cfg.table).toMatch(/^breakdown_/); return channel; }, subscribe: () => channel };
+    const channel = { on: (_e: string, cfg: { table: string }, h: () => void) => { handlers.push(h); expect(cfg.table).toMatch(/^(breakdown_|casting_candidates|character_media|script_characters)/); return channel; }, subscribe: () => channel };
     const topics: string[] = [];
     sb.supabase = { channel: (topic: string, cfg: { config: { private: boolean } }) => { topics.push(topic); expect(cfg.config.private).toBe(true); return channel; }, removeChannel: removed };
     rows.mockResolvedValue(full);

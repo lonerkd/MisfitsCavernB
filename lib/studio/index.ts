@@ -319,9 +319,11 @@ export function useSuitePriors(projectId: string | null, scriptId: string | null
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(reload, SUITE_PRIOR_LIVE_MS); };
     const channel = supabase.channel(`project:${projectId}:suite-priors`, { config: { private: true } });
-    for (const table of ['breakdown_elements', 'breakdown_categories']) {
+    for (const table of ['breakdown_elements', 'breakdown_categories', 'casting_candidates', 'character_media']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `project_id=eq.${projectId}` }, soon);
     }
+    // The character bible has no project column: it belongs to the script.
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'script_characters', filter: `script_id=eq.${scriptId}` }, soon);
     channel.subscribe();
     return () => { clearTimeout(timer); void supabase.removeChannel(channel); };
   }, [projectId, scriptId, reload]);
