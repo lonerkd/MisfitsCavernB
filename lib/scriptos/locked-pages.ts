@@ -111,3 +111,10 @@ export function pageSlots(labels: string[], omitted: number[]): PageSlot[] {
   flush(Infinity);
   return out;
 }
+
+/** The snapshot the PDF follows: the newest locked revision, from the database copy when it has one (a lock made on
+ *  another device), else from this browser's cache. Empty when nothing is locked. */
+export function referenceSnapshot(fromDb: { snapshot: string }[], fromCache: { snapshot: string }[]): string {
+  const list = fromDb.length ? fromDb : fromCache;
+  return list.length ? list[list.length - 1].snapshot : '';
+}

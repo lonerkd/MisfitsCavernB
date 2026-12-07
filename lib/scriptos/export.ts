@@ -5,7 +5,7 @@ import { stripPrivate } from './private-text';
 import { serializeFountain } from './fountain-export';
 import { readingFormat } from './reading-format';
 import { paginate, PAGE } from './paginate';
-import { lockedPageLabels, pageSlots } from './locked-pages';
+import { lockedPageLabels, pageSlots, referenceSnapshot } from './locked-pages';
 
 /** The export choices a script's format offers: Final Draft (.fdx) has no elements for podcast, copy, video, prose, game or outline scripts.
  *  A video script also offers its publish package; an article offers the publish-ready Markdown and HTML files;
@@ -115,9 +115,11 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
   let slots = pages.map((_, n) => ({ label: String(n + 1), page: n as number | null }));
   if (numbers && script.id) {
     try {
-      const { getRevisions } = await import('./revisions');
-      const revs = await getRevisions(script.id);
-      const snap = revs.length ? revs[revs.length - 1].snapshot : '';
+      // The database copy first, so a lock made on another device counts; the browser cache is the offline fallback.
+      const { getRevisions, fetchRevisionsDB } = await import('./revisions');
+      let revs = await fetchRevisionsDB(script.id);
+      if (!revs.length) revs = await getRevisions(script.id);
+      const snap = referenceSnapshot(revs, []);
       if (snap) {
         const toLines = (t: string) => parseScript(stripPrivate(t)).lines.map((l) => ({ type: l.type, text: l.text }));
         const { labels, omitted } = lockedPageLabels(
