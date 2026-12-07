@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import * as hub from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { DEAL_COPY, DEAL_KINDS, DEAL_STATUSES, dealList, dealWatch, deliverySummary, financingTotal, type Deal, type DealKind } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { FESTIVAL_FEES_CATEGORY, festivalFees, submissionUrl } from '@/lib/projects/festival-fees';
@@ -172,10 +173,10 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     await tellMentioned(t.title, next, 'changed');
   };
   const delTask = async (id: string) => {
-    if (!await confirm('Delete this task? This cannot be undone.')) return;
     const prev = tasks;
+    const gone = tasks.find(x => x.id === id);
     setTasks(p => p.filter(x => x.id !== id));
-    if (!await attempt(() => hub.deleteTask(id))) setTasks(prev);
+    if (!await attempt(() => undoableDelete({ label: `Deleted the task “${plain(gone?.title ?? '')}”`, sources: [{ table: 'project_tasks', column: 'id', value: id }], remove: () => hub.deleteTask(id), after: load }))) setTasks(prev);
   };
 
   const addTimeline = async (title: string, start: string, end: string) => {
@@ -183,10 +184,10 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     if (await attempt(async () => { row = await hub.addMilestone(projectId, userId, title, start, end); })) setTimeline(p => [...p, row!]);
   };
   const delTimeline = async (id: string) => {
-    if (!await confirm('Delete this milestone? This cannot be undone.')) return;
     const prev = timeline;
+    const gone = timeline.find(x => x.id === id);
     setTimeline(p => p.filter(x => x.id !== id));
-    if (!await attempt(() => hub.deleteMilestone(id))) setTimeline(prev);
+    if (!await attempt(() => undoableDelete({ label: `Deleted the milestone “${gone?.title ?? ''}”`, sources: [{ table: 'timeline_items', column: 'id', value: id }], remove: () => hub.deleteMilestone(id), after: load }))) setTimeline(prev);
   };
 
   const addCrew = async (username: string, craft: string | null) => {
@@ -202,7 +203,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     if (await attempt(async () => { await setCrewCraft(projectId, c.user_id, craft, userId, (reason) => toast(`Saved, but they weren’t notified: ${reason}`, 'error')); })) load();
   };
   const delCrew = async (id: string) => {
-    if (!await confirm('Remove this crew member from the project?')) return;
+    if (!await confirmDialog('Remove this crew member from the project?')) return;
     const prev = crew;
     setCrew(p => p.filter(x => x.id !== id));
     if (!await attempt(() => hub.removeCrewRow(id))) setCrew(prev);
@@ -260,7 +261,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
   const setFestivalStatus = (id: string, status: FestivalRow['status']) =>
     saveFestivals(festivals.map(f => f.id === id ? { ...f, status } : f));
   const delFestival = async (id: string) => {
-    if (!await confirm('Remove this festival submission?')) return;
+    if (!await confirmDialog('Remove this festival submission?')) return;
     saveFestivals(festivals.filter(f => f.id !== id));
   };
 
