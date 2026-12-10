@@ -98,8 +98,8 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
   });
 
   test('a scene not written yet stays a label with no link, and Costumes link a real character', async ({ browser }) => {
-    // Costumes belong to prep: opened in a project in pre-production (a project in production re-renders this form under the spec).
-    await admin.from('projects').update({ status: 'pre-production' }).eq('id', projectId);
+    // In production, like the Camera report above: the form waits for the permission answer instead of
+    // showing and then being taken away (the old "re-render loop" was that detach, 2026-12-06).
     const page = await signIn(browser, wardrobe);
     await openTool(page, 'Costumes');
     await page.getByLabel('Scene: add a scene').selectOption('__other__');
@@ -113,8 +113,6 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
   });
 
   test('a look for a scene its character is not in is flagged (a note, never a change)', async ({ browser }) => {
-    // Costumes belong to prep: opened in a project in pre-production (a project in production re-renders this form under the spec).
-    await admin.from('projects').update({ status: 'pre-production' }).eq('id', projectId);
     const page = await signIn(browser, wardrobe);
     await openTool(page, 'Costumes');
     await page.getByLabel('Scene: add a scene').selectOption(sceneId);

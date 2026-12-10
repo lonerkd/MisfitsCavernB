@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { festivalFees, submissionUrl } from './festival-fees';
+import { festivalFeeLinePlan, festivalFees, submissionUrl } from './festival-fees';
 
 describe('festivalFees', () => {
   it('splits what is still to pay from what is gone', () => {
@@ -21,5 +21,19 @@ describe('submissionUrl', () => {
     expect(submissionUrl('')).toBeUndefined();
     expect(submissionUrl('javascript:alert(1)')).toBeUndefined();
     expect(submissionUrl('not a link')).toBeUndefined();
+  });
+});
+
+describe('festivalFeeLinePlan', () => {
+  const line = (id: string, amount: number, category = 'Festival fees') => ({ id, category, amount });
+  it('makes the line when there is none, updates it when there is one', () => {
+    expect(festivalFeeLinePlan([], 120)).toEqual({ create: true, update: [] });
+    expect(festivalFeeLinePlan([line('a', 80)], 120)).toEqual({ create: false, update: [{ id: 'a', amount: 120 }] });
+    expect(festivalFeeLinePlan([line('a', 120)], 120)).toEqual({ create: false, update: [] });
+  });
+  it('zeroes duplicates so the fees are never counted twice, and a zero total zeroes the line', () => {
+    expect(festivalFeeLinePlan([line('a', 120), line('b', 120), line('c', 5, 'Travel')], 120))
+      .toEqual({ create: false, update: [{ id: 'b', amount: 0 }] });
+    expect(festivalFeeLinePlan([line('a', 120)], 0)).toEqual({ create: false, update: [{ id: 'a', amount: 0 }] });
   });
 });

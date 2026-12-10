@@ -101,6 +101,9 @@ Paper became the default theme and every screen was walked in it (2026-11-03: al
 ### 3.55 Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
 Eight read-only reviewers read every code merge since 1 November (docs excluded); the lead verified each finding in the code before acting. _(full text: `backlog-detail.md`, 3.55)_
 
+### 3.65 The 2026-12-10 audit: what is left — M (found by reading the code; the cheap half fixed the same night, session `2026-12-10-audit-rest.md`)
+Fixed 2026-12-10 (not here): the records-links form detach (permission unknown is no longer "yes"), stripboard held scene numbers, casting shared-read invalidation after the mutation, one shared guide-progress state for Next card / Guide panel / brain,… _(full text: `backlog-detail.md`, 3.65)_
+
 ### 3.60 Undo, everywhere a person can lose something — M (owner, 2026-12-04: "a lot of the stuff in Studio does not have undo")
 **Built 2026-12-04:** Studio checklist task, story beat, casting candidate and shot deletes, and the editor's Replace, Replace all and scene reorder (`sessions/2026-12-04-scriptos-pick-preview-undo.md`). _(full text: `backlog-detail.md`, 3.60)_
 

@@ -6,7 +6,7 @@
 // by hand are the PROJECT's (project_guide_ticks): everyone who opens it sees
 // the same ones, and those who shape the project tick and untick them.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase/client';
 
 export * from './profile';
@@ -59,41 +59,63 @@ export async function saveGuideProgress(userId: string, projectId: string, next:
   }
 }
 
-/** This person's guide state on a project, saved as it changes (optimistically). */
-export function useGuideProgress(projectId: string | null | undefined, userId: string | null | undefined) {
-  // Tagged with the project and person it belongs to; anything else is empty until loaded.
-  const key = projectId && userId ? `${projectId}|${userId}` : null;
-  const [state, setState] = useState<{ key: string; progress: GuideProgress; loaded: boolean } | null>(null);
-  const mine = key && state?.key === key ? state : null;
-  const progress = mine?.progress ?? EMPTY_GUIDE_PROGRESS;
-  const loaded = mine?.loaded ?? false;
-  const latest = useRef<{ key: string; progress: GuideProgress } | null>(null);
-  const setProgress = useCallback((k: string, p: GuideProgress, isLoaded?: boolean) => {
-    latest.current = { key: k, progress: p };
-    setState((st) => ({ key: k, progress: p, loaded: isLoaded ?? (st?.key === k && st.loaded) }));
-  }, []);
+// One store per project and person, shared by every surface that reads the guide (the Next card, the Guide
+// panel and the project brain mount side by side): a tick in one is the same state in the others at once,
+// never three copies drifting apart until a reload (2026-12-10 audit of #1037).
+interface GuideSnapshot { progress: GuideProgress; loaded: boolean }
+interface GuideEntry { snapshot: GuideSnapshot; loading: boolean; failed: boolean; listeners: Set<() => void> }
+const guideEntries = new Map<string, GuideEntry>();
+const EMPTY_SNAPSHOT: GuideSnapshot = { progress: EMPTY_GUIDE_PROGRESS, loaded: false };
 
-  useEffect(() => {
-    if (!projectId || !key) return;
-    let alive = true;
-    loadGuideProgress(projectId)
-      .then((p) => { if (alive) setProgress(key, p, true); })
-      .catch(() => { if (alive) setState((st) => ({ key, progress: st?.key === key ? st.progress : EMPTY_GUIDE_PROGRESS, loaded: true })); });
-    return () => { alive = false; };
-  }, [projectId, key, setProgress]);
+function guideEntry(key: string): GuideEntry {
+  let e = guideEntries.get(key);
+  if (!e) { e = { snapshot: EMPTY_SNAPSHOT, loading: false, failed: false, listeners: new Set() }; guideEntries.set(key, e); }
+  return e;
+}
+function setGuideEntry(key: string, progress: GuideProgress, loaded?: boolean) {
+  const e = guideEntry(key);
+  // A fresh snapshot object each change: useSyncExternalStore compares by identity.
+  e.snapshot = { progress, loaded: loaded ?? e.snapshot.loaded };
+  for (const fn of e.listeners) fn();
+}
+function loadGuideEntry(key: string, projectId: string) {
+  const e = guideEntry(key);
+  if ((e.snapshot.loaded && !e.failed) || e.loading) return;
+  e.loading = true;
+  loadGuideProgress(projectId)
+    .then((p) => { guideEntry(key).failed = false; setGuideEntry(key, p, true); })
+    // Loaded-but-failed: surfaces render (empty) rather than spin, and the next mount asks again.
+    .catch(() => { guideEntry(key).failed = true; setGuideEntry(key, guideEntry(key).snapshot.progress, true); })
+    .finally(() => { guideEntry(key).loading = false; });
+}
+
+/** This person's guide state on a project, saved as it changes (optimistically). Shared: see above. */
+export function useGuideProgress(projectId: string | null | undefined, userId: string | null | undefined) {
+  const key = projectId && userId ? `${projectId}|${userId}` : null;
+  const subscribe = useCallback((fn: () => void) => {
+    if (!key || !projectId) return () => {};
+    const e = guideEntry(key);
+    e.listeners.add(fn);
+    loadGuideEntry(key, projectId);
+    return () => { e.listeners.delete(fn); };
+  }, [key, projectId]);
+  const getSnapshot = useCallback(() => (key ? guideEntry(key).snapshot : EMPTY_SNAPSHOT), [key]);
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_SNAPSHOT);
+  const progress = key ? snapshot.progress : EMPTY_GUIDE_PROGRESS;
+  const loaded = key ? snapshot.loaded : false;
 
   const update = useCallback(async (patch: Partial<GuideProgress>) => {
     if (!projectId || !userId || !key) return;
-    const before = latest.current?.key === key ? latest.current.progress : EMPTY_GUIDE_PROGRESS;
+    const before = guideEntry(key).snapshot.progress;
     const next = { ...before, ...patch };
-    setProgress(key, next);
+    setGuideEntry(key, next);
     try {
       await saveGuideProgress(userId, projectId, next, before);
     } catch (e) {
-      setProgress(key, before);
+      if (guideEntry(key).snapshot.progress === next) setGuideEntry(key, before);
       throw e;
     }
-  }, [projectId, userId, key, setProgress]);
+  }, [projectId, userId, key]);
 
   return { progress, loaded, update };
 }

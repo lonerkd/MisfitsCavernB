@@ -76,5 +76,7 @@ export async function deleteMyAccount(userId: string, confirm: string): Promise<
   // Dynamic import: push code stays out of every page's first-load JS (bundle budget).
   const { forgetThisDevicePush } = await import('@/lib/push/client');
   await forgetThisDevicePush();
+  const { forgetCopies } = await import('@/lib/studio/live-cache');
+  forgetCopies(userId);
   await supabase.auth.signOut({ scope: 'local' });
 }

@@ -272,7 +272,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
         date: dateOf.get(d.day) ? new Date(`${dateOf.get(d.day)}T00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : null,
         pages: pages(d.eighths),
         locations: d.locations.length,
-        scenes: d.scenes.map((sc) => ({ number: sc.scene_number, heading: sc.heading ?? sc.title ?? '', kind: STRIP_LABEL[stripKind(sc)], cast: castOfScene(sc), pages: pages(eighthsOf(sc.est_duration)), status: sc.status ?? 'planned' })),
+        scenes: d.scenes.map((sc) => ({ number: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '', kind: STRIP_LABEL[stripKind(sc)], cast: castOfScene(sc), pages: pages(eighthsOf(sc.est_duration)), status: sc.status ?? 'planned' })),
       })),
       totalScenes: list.length,
       totalPages: pages(totalEighths),
@@ -289,7 +289,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       day: d.day,
       date: dateOf.get(d.day) ?? null,
       eighths: d.eighths,
-      scenes: d.scenes.map((sc) => ({ number: sc.scene_number, heading: sc.heading ?? sc.title ?? '', kind: stripKind(sc), cast: castOfScene(sc), eighths: eighthsOf(sc.est_duration) })),
+      scenes: d.scenes.map((sc) => ({ number: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '', kind: stripKind(sc), cast: castOfScene(sc), eighths: eighthsOf(sc.est_duration) })),
     })),
     generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
   });
@@ -452,7 +452,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                           data-cursor="grab"
                           draggable
                           tabIndex={0}
-                          aria-label={`Scene ${sc.scene_number}, ${sc.heading ?? sc.title}, ${pages(e)} pages${costed ? `, costs ${money(costed.total)}` : ''}, ${status}${sc.doubtful ? ', script read doubtful' : ''}`}
+                          aria-label={`Scene ${sceneLabel(sc)}, ${sc.heading ?? sc.title}, ${pages(e)} pages${costed ? `, costs ${money(costed.total)}` : ''}, ${status}${sc.doubtful ? ', script read doubtful' : ''}`}
                           aria-describedby="strip-help"
                           onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', sc.id); ev.dataTransfer.effectAllowed = 'move'; setDragId(sc.id); }}
                           onDragEnd={() => { setDragId(null); setDropDay(null); }}
@@ -462,7 +462,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                             if (ev.key === 'ArrowLeft' && d.day > 1) { ev.preventDefault(); void moveTo(row, d.day - 1, true); }
                           }}
                         >
-                          <span className={b.num}>{sc.scene_number}</span>
+                          <span className={b.num}>{sceneLabel(sc)}</span>
                           <span className={b.heading}>{sc.heading ?? sc.title}</span>
                           <span className={b.pg}>{pages(e)}</span>
                           <span className={b.meta}>
@@ -472,10 +472,10 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                             {els > 0 && <span>{els} element{els === 1 ? '' : 's'}</span>}
                             {costed && <span title={costed.unpriced > 0 ? `${costed.unpriced} element${costed.unpriced === 1 ? '' : 's'} with no price, so this is low` : costed.estimated > 0 ? `${money(costed.estimated)} of it is a default estimate` : undefined}>{money(costed.total)}</span>}
                           </span>
-                          <button type="button" aria-label={`Open the card for scene ${sc.scene_number}`} title="Open the card" onClick={() => openCard(sc.id)} draggable={false} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 4, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }}>
+                          <button type="button" aria-label={`Open the card for scene ${sceneLabel(sc)}`} title="Open the card" onClick={() => openCard(sc.id)} draggable={false} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 4, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }}>
                             <PanelRightOpen size={14} aria-hidden />
                           </button>
-                          <button type="button" className={b.statusBtn} aria-label={`Scene ${sc.scene_number} is ${status} — mark ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} title={`${status} — click for ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} onClick={() => void cycleStatus(row)} draggable={false}>
+                          <button type="button" className={b.statusBtn} aria-label={`Scene ${sceneLabel(sc)} is ${status} — mark ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} title={`${status} — click for ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} onClick={() => void cycleStatus(row)} draggable={false}>
                             <span className={cx(b.dot, b[`dot_${status}`])} aria-hidden />
                           </button>
                         </li>

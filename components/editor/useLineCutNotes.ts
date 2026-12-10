@@ -12,6 +12,7 @@ export function useLineCutNotes(projectId: string | null) {
   const live = useLiveRows<LineCutNote>({
     scope: projectId,
     table: 'post_notes',
+    copy: 'post_notes-line',
     filter: `project_id=eq.${projectId}`,
     load: () => studio.listLineCutNotes(projectId!),
     keyOf: (n) => String(n.id),

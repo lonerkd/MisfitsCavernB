@@ -8,7 +8,7 @@ export interface ScheduleDay {
   date: string | null;
   pages: string;
   locations: number;
-  scenes: Array<{ number: number; heading: string; kind: string; cast: string[]; pages: string; status: string }>;
+  scenes: Array<{ number: string; heading: string; kind: string; cast: string[]; pages: string; status: string }>;
 }
 
 export interface SchedulePrintInput {

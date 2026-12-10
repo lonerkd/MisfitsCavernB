@@ -314,7 +314,8 @@ export async function listAllCandidates(projectId: string): Promise<Array<Castin
 export interface CandidatePhoto { candidate_id: string; media_id: string; title: string | null; url: string | null }
 
 // One shortlist is mounted per character, and each used to read the whole project's photos, tapes and library lists. Calls for the
-// same project within a moment share one read; any attach or detach drops the lot so the next read is fresh. Failures are not kept.
+// same project within a moment share one read; any attach or detach drops the lot AFTER it lands, so a read that
+// started while the change was in flight cannot be served as the fresh one. Failures are not kept.
 const SHARE_MS = 1500;
 const shared = new Map<string, { at: number; p: Promise<unknown> }>();
 function sharedRead<T>(key: string, read: () => Promise<T>): Promise<T> {
@@ -371,13 +372,14 @@ async function listLibraryImagesRead(projectId: string): Promise<Array<{ id: str
 }
 
 export async function attachCandidatePhoto(projectId: string, candidateId: string, mediaId: string) {
-  forgetSharedReads();
   if (!UUID.test(candidateId) || !UUID.test(mediaId)) throw new Error('Pick a candidate and an image');
-  const { error } = await supabase.from('casting_candidate_photos').insert({ project_id: projectId, candidate_id: candidateId, media_id: mediaId });
-  if (error) {
-    if (error.code === '23505') throw new Error('That photo is already on this candidate');
-    refused(error, 'Could not attach the photo');
-  }
+  try {
+    const { error } = await supabase.from('casting_candidate_photos').insert({ project_id: projectId, candidate_id: candidateId, media_id: mediaId });
+    if (error) {
+      if (error.code === '23505') throw new Error('That photo is already on this candidate');
+      refused(error, 'Could not attach the photo');
+    }
+  } finally { forgetSharedReads(); }
 }
 
 // ── Audition days: a kind of call sheet (casting_audition_days / casting_audition_slots) ────────────────────────────────
@@ -459,8 +461,9 @@ export async function issueAuditionDay(id: string, userId: string): Promise<stri
 }
 
 export async function detachCandidatePhoto(candidateId: string, mediaId: string) {
-  forgetSharedReads();
-  changed(await supabase.from('casting_candidate_photos').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the photo', DECIDES);
+  try {
+    changed(await supabase.from('casting_candidate_photos').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the photo', DECIDES);
+  } finally { forgetSharedReads(); }
 }
 
 // ── Self-tapes: a video or link from the Library attached to a candidate (casting_candidate_tapes) ──────────────────────
@@ -508,18 +511,20 @@ async function listLibraryTapesRead(projectId: string): Promise<Array<{ id: stri
 }
 
 export async function attachCandidateTape(projectId: string, candidateId: string, mediaId: string) {
-  forgetSharedReads();
   if (!UUID.test(candidateId) || !UUID.test(mediaId)) throw new Error('Pick a candidate and a video');
-  const { error } = await supabase.from('casting_candidate_tapes').insert({ project_id: projectId, candidate_id: candidateId, media_id: mediaId });
-  if (error) {
-    if (error.code === '23505') throw new Error('That tape is already on this candidate');
-    refused(error, 'Could not attach the tape');
-  }
+  try {
+    const { error } = await supabase.from('casting_candidate_tapes').insert({ project_id: projectId, candidate_id: candidateId, media_id: mediaId });
+    if (error) {
+      if (error.code === '23505') throw new Error('That tape is already on this candidate');
+      refused(error, 'Could not attach the tape');
+    }
+  } finally { forgetSharedReads(); }
 }
 
 export async function detachCandidateTape(candidateId: string, mediaId: string) {
-  forgetSharedReads();
-  changed(await supabase.from('casting_candidate_tapes').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the tape', DECIDES);
+  try {
+    changed(await supabase.from('casting_candidate_tapes').delete().eq('candidate_id', candidateId).eq('media_id', mediaId).select('media_id'), 'Could not remove the tape', DECIDES);
+  } finally { forgetSharedReads(); }
 }
 
 

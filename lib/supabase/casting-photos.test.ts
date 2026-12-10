@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type Row = Record<string, unknown>;
-const h = vi.hoisted(() => ({ inserted: [] as Row[], insertError: null as null | { code?: string; message: string }, selectData: [] as Row[], signed: [] as Row[], deletes: [] as Array<[string, unknown]> }));
+const h = vi.hoisted(() => ({ inserted: [] as Row[], insertError: null as null | { code?: string; message: string }, selectData: [] as Row[], signed: [] as Row[], deletes: [] as Array<[string, unknown]>, insertGate: null as null | Promise<unknown> }));
 
 vi.mock('./client', () => ({
   supabase: {
     from: () => {
       const b: Record<string, unknown> = {
         select: () => b, eq: (c: string, v: unknown) => { h.deletes.push([c, v]); return b; }, order: () => b, limit: () => b,
-        insert: (r: Row) => { if (!h.insertError) h.inserted.push(r); return Promise.resolve({ error: h.insertError }); },
+        insert: (r: Row) => { if (!h.insertError) h.inserted.push(r); return (h.insertGate ?? Promise.resolve()).then(() => ({ error: h.insertError })); },
         delete: () => b,
         then: (resolve: (v: unknown) => void) => resolve({ data: h.selectData, error: null }),
       };
@@ -24,7 +24,7 @@ const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
 const P = '33333333-3333-4333-8333-333333333333';
 
-beforeEach(() => { h.inserted = []; h.insertError = null; h.selectData = []; h.signed = []; h.deletes = []; });
+beforeEach(() => { h.inserted = []; h.insertError = null; h.selectData = []; h.signed = []; h.deletes = []; h.insertGate = null; });
 
 describe('candidate photos', () => {
   it('attaches with the project, candidate and media ids', async () => {
@@ -65,5 +65,19 @@ describe('shared reads', () => {
     h.selectData = [{ media_id: B }];
     await detachCandidatePhoto(A, B);
     expect(listCandidatePhotos(P)).not.toBe(a);
+  });
+  it('a read that starts while an attach is in flight is not served after it lands', async () => {
+    const { forgetSharedReads } = await import('./casting');
+    forgetSharedReads();
+    let land!: () => void;
+    h.insertGate = new Promise<void>((r) => { land = r; });
+    const attaching = attachCandidatePhoto(P, A, B);
+    // Another shortlist mounts mid-attach and reads the pre-attach list.
+    const during = listCandidatePhotos(P);
+    await during;
+    land();
+    await attaching;
+    // The reload after the attach must re-read, not reuse the mid-flight answer.
+    expect(listCandidatePhotos(P)).not.toBe(during);
   });
 });

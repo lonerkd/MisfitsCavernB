@@ -34,6 +34,10 @@ export interface LiveRowsOptions<T extends Row> {
   keyOf: (row: Partial<T>) => string;
   /** Rows that should not be in the list (e.g. soft-removed scenes). */
   exclude?: (row: T) => boolean;
+  /** Names this list's saved offline copy when another list reads the same table at the same scope with a
+   *  different load/exclude (active scenes vs omitted scenes; all post notes vs line-pinned ones): without it
+   *  the two copies overwrite each other and one view opens empty offline. Defaults to the table name. */
+  copy?: string;
   sort?: (a: T, b: T) => number;
 }
 
@@ -102,27 +106,27 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
         else merged.delete(key);
       });
       const rows = finish(Array.from(merged.values()));
-      const { scope, table } = optsRef.current;
+      const { scope, table, copy } = optsRef.current;
       setData({ scope, rows, status: 'ready', error: null });
       if (scope) {
-        clearStale(`${table}:${scope}`);
-        void sessionUser().then((u) => { if (u) saveCopy(u, table, scope, rows); });
+        clearStale(`${copy ?? table}:${scope}`);
+        void sessionUser().then((u) => { if (u) saveCopy(u, copy ?? table, scope, rows); });
       }
     } catch (e) {
       if (gen !== generation.current) return;
-      const { scope, table } = optsRef.current;
+      const { scope, table, copy: copyName } = optsRef.current;
       const message = e instanceof Error ? e.message : (e as { message?: string } | null)?.message || 'Could not load';
       // No rows yet and no connection (a refusal is not a reason to show old rows): the copy this account saved last time, marked as a copy, is better than an empty list.
       let copy: { rows: T[]; savedAt: string } | null = null;
       if (scope && isNetworkError(new Error(message), typeof navigator === 'undefined' || navigator.onLine)) {
         const u = await sessionUser();
         if (gen !== generation.current) return;
-        copy = u ? loadCopy<T>(u, table, scope) : null;
+        copy = u ? loadCopy<T>(u, copyName ?? table, scope) : null;
       }
       setData((d) => {
         const have = d && d.scope === scope ? d.rows : [];
         if (copy && scope && have.length === 0) {
-          markStale(`${table}:${scope}`, copy.savedAt);
+          markStale(`${copyName ?? table}:${scope}`, copy.savedAt);
           return { scope, rows: finish(copy.rows), status: 'ready', error: null };
         }
         return { scope, rows: have, status: 'error', error: message };
@@ -148,7 +152,7 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
     setRows((prev) => prev.filter((r) => optsRef.current.keyOf(r) !== key));
   }, [setRows]);
 
-  const { scope, table, filter } = opts;
+  const { scope, table, filter, copy } = opts;
   useEffect(() => {
     generation.current++;
     localWrites.current.clear();
@@ -184,9 +188,9 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onVisible);
       void supabase.removeChannel(channel);
-      clearStale(`${table}:${scope}`);
+      clearStale(`${copy ?? table}:${scope}`);
     };
-  }, [scope, table, filter, reload, upsertLocal, removeLocal]);
+  }, [scope, table, filter, copy, reload, upsertLocal, removeLocal]);
 
   return { rows, status, error, reload, upsertLocal, removeLocal };
 }

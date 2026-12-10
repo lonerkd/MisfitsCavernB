@@ -81,6 +81,8 @@ export default function ProfilePage() {
     if (!await confirm({ message: 'Sign out of The Cavern?', confirmLabel: 'SIGN OUT', danger: false })) return;
     const { forgetThisDevicePush } = await import('@/lib/push/client');
     await forgetThisDevicePush();
+    const { forgetMyCopies } = await import('@/lib/studio/live');
+    await forgetMyCopies();
     await supabase.auth.signOut();
     router.replace('/auth');
   };

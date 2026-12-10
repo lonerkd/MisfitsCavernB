@@ -11,7 +11,7 @@ import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { DEAL_COPY, DEAL_KINDS, DEAL_STATUSES, dealList, dealWatch, deliverySummary, financingTotal, type Deal, type DealKind } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
-import { FESTIVAL_FEES_CATEGORY, festivalFees, submissionUrl } from '@/lib/projects/festival-fees';
+import { FESTIVAL_FEES_CATEGORY, festivalFeeLinePlan, festivalFees, submissionUrl } from '@/lib/projects/festival-fees';
 import { PHASES } from '@/lib/os/phases';
 import { SKIPPABLE, setLabel, setSkipped, toStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { patchProjectSettings } from '@/lib/supabase/progress';
@@ -247,15 +247,21 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
   };
   // The fees on the tracker as one budget line, made or brought up to date on the owner's say-so (the budget is real money, not a mirror).
   const fees = festivalFees(festivals);
-  const feeLine = budget.find((b) => b.category === FESTIVAL_FEES_CATEGORY);
+  const feeLines = budget.filter((b) => b.category === FESTIVAL_FEES_CATEGORY);
+  const feeLine = feeLines[0];
+  const feePlan = festivalFeeLinePlan(budget, fees.total);
+  const feeLineStale = feePlan.create ? fees.total > 0 : feePlan.update.length > 0;
   const pushFees = async () => {
     let row: BudgetRow | undefined;
     const ok = await attempt(async () => {
-      if (feeLine) await hub.setBudgetAmount(feeLine.id, fees.total);
-      else row = await hub.addBudgetItem(projectId, userId, FESTIVAL_FEES_CATEGORY, fees.total);
+      if (feePlan.create) row = await hub.addBudgetItem(projectId, userId, FESTIVAL_FEES_CATEGORY, fees.total);
+      else for (const u of feePlan.update) await hub.setBudgetAmount(u.id, u.amount);
     });
     if (!ok) return;
-    setBudget((p) => feeLine ? p.map((b) => b.id === feeLine.id ? { ...b, amount: fees.total } : b) : [...p, row!]);
+    setBudget((p) => row ? [...p, row] : p.map((b) => {
+      const u = feePlan.update.find((x) => x.id === b.id);
+      return u ? { ...b, amount: u.amount } : b;
+    }));
     toast(`Budget line “${FESTIVAL_FEES_CATEGORY}” is $${fees.total.toLocaleString()}`, 'success');
   };
   const setFestivalStatus = (id: string, status: FestivalRow['status']) =>
@@ -402,7 +408,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               : <p style={{ margin: 0, fontSize: 11, color: 'var(--fg-muted)' }}>{f.notes}</p>)}
             </React.Fragment>
           ))}
-          {isOwner && fees.total > 0 && fees.total !== Number(feeLine?.amount ?? -1) && (
+          {isOwner && feeLineStale && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
               <span style={{ flex: 1 }}>Fees: ${fees.toPay.toLocaleString()} still to pay, ${fees.paid.toLocaleString()} sent{feeLine ? ` · budget line says $${Number(feeLine.amount).toLocaleString()}` : ''}</span>
               <button type="button" onClick={() => void pushFees()} style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11 }}>{feeLine ? 'Update budget line' : 'Add to budget'}</button>
