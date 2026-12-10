@@ -8,9 +8,17 @@
 // have their own queues), sign-in and realtime. A failed request while the browser believes it is online is not queued:
 // the request may have reached the server, and sending it again could write twice.
 //
-// Conflicts: the last write wins, as it does online. When the server refuses a queued change when it is sent (it is no
-// longer allowed, the row is gone, a rule changed), the change is dropped, kept in a short "refused" list and the person
-// is told what it was and why. A write already made (a lost reply) counts as sent.
+// Conflicts: a queued edit or delete is sent with `updated_at=lte.<when it was made>` added, so a row changed online
+// after the offline change was made is not overwritten by the older change: it is refused, kept in the "refused" list
+// and the person is told a newer change was kept. Tables with no `updated_at` column are sent as before (nothing to
+// compare). A single-row upsert is checked the same way before it is sent. When the server refuses a queued change
+// (it is no longer allowed, the row is gone, a rule changed), the change is dropped, recorded and the person is told
+// what it was and why. A write already made (a lost reply) counts as sent.
+//
+// Several tabs: the queue lives in localStorage, shared by every tab, so sending and adding run under a Web Lock
+// (`navigator.locks`, one per account) — two tabs cannot send the same change twice or overwrite each other's queue.
+// Where Web Locks are missing the old behaviour stands (no worse than before); adding waits only a few seconds for
+// the lock, then adds anyway rather than lose the change.
 //
 // Per account: entries carry the account that made them and are only sent while that account is signed in.
 
@@ -32,6 +40,12 @@ export interface QueuedWrite {
   body: string | null;
   /** The table, for the notice. */
   table: string;
+  /**
+   * The moment the stale guard compares the row's `updated_at` against: when the change was made, moved forward
+   * when an earlier queued change to the same row is sent (that send bumps `updated_at`, and must not make the
+   * next change in the same chain look stale). Absent on entries queued before the guard existed: `at` is used.
+   */
+  guardAt?: string;
 }
 
 export interface RefusedWrite { at: string; table: string; method: string; message: string }
@@ -174,6 +188,34 @@ export function enqueueWrite(e: QueuedWrite): boolean {
   return ok;
 }
 
+// ── One tab at a time ────────────────────────────────────────────
+
+/** Runs `fn` holding the account's queue lock. Injectable so tests can stand in for a second tab. */
+export type QueueLock = <T>(name: string, fn: () => Promise<T>, waitMs?: number) => Promise<T>;
+
+export const queueLockName = (userId: string) => `mc:writes-lock:${userId}`;
+
+/**
+ * The Web Locks lock, where the browser has it: held across tabs, released if the holding tab closes. With
+ * `waitMs`, giving up waiting runs `fn` unlocked instead of not at all (adding a change must not lose it).
+ */
+export const withQueueLock: QueueLock = async (name, fn, waitMs) => {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (!locks) return fn();
+  if (waitMs === undefined) return locks.request(name, fn);
+  if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') return fn();
+  try {
+    return await locks.request(name, { signal: AbortSignal.timeout(waitMs) }, fn);
+  } catch (err) {
+    if (err instanceof DOMException && (err.name === 'AbortError' || err.name === 'TimeoutError')) return fn();
+    throw err;
+  }
+};
+
+/** Add a write under the queue lock, so another tab sending the queue cannot overwrite it (or be overwritten). */
+export const enqueueWriteLocked = (e: QueuedWrite, lock: QueueLock = withQueueLock): Promise<boolean> =>
+  lock(queueLockName(e.userId), async () => enqueueWrite(e), 3_000);
+
 // ── Sending ──────────────────────────────────────────────────────
 
 export type SendOutcome = { kind: 'sent' } | { kind: 'network' } | { kind: 'auth' } | { kind: 'refused'; message: string };
@@ -211,19 +253,111 @@ export async function judge(res: Response, method: string = 'POST'): Promise<Sen
   return { kind: 'refused', message };
 }
 
-export interface FlushResult { sent: number; refused: RefusedWrite[]; left: number; stopped: 'network' | 'auth' | null }
+export const STALE_MESSAGE = 'A newer change to this was saved after this one was made offline, so the newer change was kept.';
 
-let flushing = false;
+/** The row a write is aimed at (`table:id`), when it names one: by its address, or by the id in a single-row body. */
+export function rowKey(e: QueuedWrite): string | null {
+  const aimed = aimedId(e.url);
+  if (aimed) return `${e.table}:${aimed}`;
+  if (e.body) {
+    try {
+      const parsed = JSON.parse(e.body) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof (parsed as { id?: unknown }).id === 'string') {
+        return `${e.table}:${(parsed as { id: string }).id}`;
+      }
+    } catch { /* not JSON */ }
+  }
+  return null;
+}
 
 /**
- * Send the account's queue in order. A lost connection or an expired sign-in stops it and keeps what is left; a refused
+ * The address a queued edit or delete is sent to: the original, plus `updated_at=lte.<guard moment>` so it only
+ * touches rows not changed since the change was made. Null when no guard applies (an insert, an RPC, or a write
+ * that already filters on `updated_at` itself).
+ */
+export function guardedUrl(e: QueuedWrite): string | null {
+  if (e.method !== 'PATCH' && e.method !== 'DELETE') return null;
+  if (e.table.startsWith('rpc/')) return null;
+  if (/[?&]updated_at=/.test(e.url)) return null;
+  const sep = e.url.includes('?') ? '&' : '?';
+  return `${e.url}${sep}updated_at=lte.${encodeURIComponent(e.guardAt ?? e.at)}`;
+}
+
+/** Whether this is a single-row upsert, the one insert shape that can overwrite a row that already exists. */
+const upsertRowId = (e: QueuedWrite): string | null => {
+  if (e.method !== 'POST' || e.table.startsWith('rpc/')) return null;
+  if (!/resolution=merge-duplicates/.test(e.headers.prefer ?? '')) return null;
+  const key = rowKey(e);
+  return key ? key.slice(e.table.length + 1) : null;
+};
+
+/** One REST call for a replay, with credentials already added by the caller. */
+export type ReplayFetch = (url: string, method: string, headers: Record<string, string>, body: string | null) => Promise<Response>;
+
+const noUpdatedAtColumn = async (res: Response): Promise<boolean> => {
+  if (res.status !== 400) return false;
+  try { const j = await res.clone().json() as { code?: string }; return j.code === '42703'; } catch { return false; }
+};
+
+/**
+ * Send one queued write, refusing to overwrite a row changed online after the change was made offline.
+ * An edit or delete carries the guard in its address, so the check and the write are one step on the server;
+ * if it touches nothing, the row is read back to tell "changed since" (refused, newer kept) from "gone"
+ * (the usual nothing-changed refusal) and from a row whose `updated_at` is empty (sent unguarded).
+ * A table with no `updated_at` column answers 400/42703 to the guarded address and is then sent as before.
+ */
+export async function replayWrite(e: QueuedWrite, call: ReplayFetch): Promise<SendOutcome> {
+  const headers = sendHeaders(e);
+  const upsertId = upsertRowId(e);
+  if (upsertId) {
+    const base = e.url.split('?')[0];
+    const probe = await call(`${base}?id=eq.${encodeURIComponent(upsertId)}&select=updated_at`, 'GET', { accept: 'application/json' }, null);
+    if (probe.ok) {
+      const rows = await probe.json().catch(() => []) as { updated_at?: string | null }[];
+      const seen = rows[0]?.updated_at;
+      if (seen && Date.parse(seen) > Date.parse(e.guardAt ?? e.at)) return { kind: 'refused', message: STALE_MESSAGE };
+    } else if (!(await noUpdatedAtColumn(probe))) {
+      return judge(probe, e.method);
+    }
+    return judge(await call(e.url, e.method, headers, e.body), e.method);
+  }
+
+  const guarded = guardedUrl(e);
+  if (!guarded) return judge(await call(e.url, e.method, headers, e.body), e.method);
+  // The guard's answer is read from the rows touched, so a guarded send always asks for them back — with
+  // `return=minimal` a write the guard stopped would look exactly like one that went through.
+  const guardedHeaders = { ...headers, prefer: (headers.prefer ?? '').replace(/return=[^,]*/, 'return=representation') || 'return=representation' };
+  if (!/return=representation/.test(guardedHeaders.prefer)) guardedHeaders.prefer += ',return=representation';
+
+  const res = await call(guarded, e.method, guardedHeaders, e.body);
+  if (await noUpdatedAtColumn(res)) return judge(await call(e.url, e.method, headers, e.body), e.method);
+  const outcome = await judge(res, e.method);
+  if (outcome.kind !== 'refused' || outcome.message !== NOTHING_CHANGED) return outcome;
+
+  // Touched nothing: read the row(s) the write was aimed at to say why.
+  const base = e.url.split('?')[0];
+  const filters = (e.url.split('?')[1] ?? '').split('&').filter((pair) => pair && !/^(select|order|limit|offset)=/.test(pair)).join('&');
+  const probe = await call(`${base}?${filters ? `${filters}&` : ''}select=updated_at`, 'GET', { accept: 'application/json' }, null);
+  if (!probe.ok) return outcome;
+  const rows = await probe.json().catch(() => []) as { updated_at?: string | null }[];
+  if (!rows.length) return outcome;
+  const guardAt = e.guardAt ?? e.at;
+  if (rows.some((r) => r.updated_at && Date.parse(r.updated_at) > Date.parse(guardAt))) return { kind: 'refused', message: STALE_MESSAGE };
+  // The row is there and not newer (an empty `updated_at` slipped past the guard): send it as it was made.
+  return judge(await call(e.url, e.method, headers, e.body), e.method);
+}
+
+export interface FlushResult { sent: number; refused: RefusedWrite[]; left: number; stopped: 'network' | 'auth' | null }
+
+/**
+ * Send the account's queue in order, under the queue lock so another tab cannot send the same changes or lose
+ * ones added meanwhile. A lost connection or an expired sign-in stops it and keeps what is left; a refused
  * change is dropped and recorded; the rest go on.
  */
-export async function flushWrites(userId: string, send: (e: QueuedWrite) => Promise<SendOutcome>): Promise<FlushResult> {
-  const none: FlushResult = { sent: 0, refused: [], left: loadWrites(userId).length, stopped: null };
-  if (flushing) return none;
-  flushing = true;
-  try {
+export async function flushWrites(
+  userId: string, send: (e: QueuedWrite) => Promise<SendOutcome>, lock: QueueLock = withQueueLock,
+): Promise<FlushResult> {
+  return lock(queueLockName(userId), async () => {
     let sent = 0;
     const refused: RefusedWrite[] = [];
     let stopped: FlushResult['stopped'] = null;
@@ -233,17 +367,21 @@ export async function flushWrites(userId: string, send: (e: QueuedWrite) => Prom
       let outcome: SendOutcome;
       try { outcome = await send(next); } catch { outcome = { kind: 'network' }; }
       if (outcome.kind === 'network' || outcome.kind === 'auth') { stopped = outcome.kind; break; }
-      // Drop it from the front (writes made meanwhile were appended behind it).
-      writeList(KEY(userId), loadWrites(userId).filter((w) => w.id !== next.id));
+      // Drop it from the front (writes made meanwhile were appended behind it). A change just sent bumps its
+      // row's `updated_at`, so later queued changes to the same row get their guard moment moved past it —
+      // they are the same chain of offline edits, not stale against each other.
+      const key = outcome.kind === 'sent' ? rowKey(next) : null;
+      const now = new Date().toISOString();
+      writeList(KEY(userId), loadWrites(userId)
+        .filter((w) => w.id !== next.id)
+        .map((w) => (key && rowKey(w) === key ? { ...w, guardAt: now } : w)));
       if (outcome.kind === 'sent') sent++;
       else refused.push({ at: next.at, table: next.table, method: next.method, message: outcome.message });
     }
     if (refused.length) writeList(REFUSED_KEY(userId), [...loadRefused(userId), ...refused].slice(-MAX_REFUSED));
     announce();
     return { sent, refused, left: loadWrites(userId).length, stopped };
-  } finally {
-    flushing = false;
-  }
+  });
 }
 
 // ── The fetch the client uses ────────────────────────────────────
@@ -255,6 +393,7 @@ export interface QueuedFetchDeps {
   online: () => boolean;
   /** The signed-in account's id, read from the stored session (works offline); null when nobody is. */
   userId: () => Promise<string | null>;
+  lock?: QueueLock;
 }
 
 /** A `fetch` that keeps table writes made offline instead of failing them. Everything else passes straight through. */
@@ -269,6 +408,6 @@ export function createQueuedFetch(d: QueuedFetchDeps): typeof fetch {
     const uid = await d.userId();
     if (!uid) return d.base(input, init);
     const entry = makeEntry({ method, url, headers: init?.headers, body }, table, uid);
-    return enqueueWrite(entry) ? queuedResponse(entry) : d.base(input, init);
+    return (await enqueueWriteLocked(entry, d.lock)) ? queuedResponse(entry) : d.base(input, init);
   };
 }

@@ -9,8 +9,8 @@ import { useActivity } from './activities';
 import { writeActivity, writeNotices } from './writeActivity';
 
 const subscribe = (cb: () => void) => {
-  for (const e of [WRITES_EVENT, 'online', 'offline']) window.addEventListener(e, cb);
-  return () => { for (const e of [WRITES_EVENT, 'online', 'offline']) window.removeEventListener(e, cb); };
+  for (const e of [WRITES_EVENT, 'online', 'offline', 'storage']) window.addEventListener(e, cb);
+  return () => { for (const e of [WRITES_EVENT, 'online', 'offline', 'storage']) window.removeEventListener(e, cb); };
 };
 
 /** Holds the count of changes waiting on this device on the island, and says what happened when they were sent. */
