@@ -547,37 +547,45 @@ export default function ProjectsPage() {
 
   return (
     <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh', overflow: 'hidden' }}>
-      <h1 className="sr-only">Projects</h1>
       <GrainOverlay />
       <NewProjectModal open={showNew} initialType={newType} onClose={() => { setShowNew(false); setNewType('Feature'); }} onCreate={createFromModal} />
 
-      {/* The top bar is the island's now: back, place and project live there. What stays is the one action. */}
-      {/* On a phone the island's sheet carries New Project (and it is a thumb away); this band is for a desk. */}
-      <div className="mc-desk-only" style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'flex-end', padding: '20px 24px 0' }}>
-          <button
-            onClick={handleNewProject}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              background: 'var(--accent)', color: 'var(--on-accent)',
-              border: 'none', borderRadius: 9999,
-              fontFamily: 'var(--ui)', fontSize: 'var(--text-sm)', letterSpacing: 0,
-              fontWeight: 700,
-              padding: '8px 16px', cursor: 'pointer',
-              transition: 'transform 0.2s, box-shadow 0.3s',
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 20px rgba(232, 67, 26,0.35)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.transform = '';
-              (e.currentTarget as HTMLElement).style.boxShadow = 'none';
-            }}
-          >
-            <Plus size={11} strokeWidth={2.5} />
-            New Project
-          </button>
-      </div>
+      {/* The top bar is the island's now: back, place and project live there. The page has its own head, like Home's:
+          what this is, how much is in flight, and the one action (on a phone the island's sheet carries New Project). */}
+      <header style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', padding: '28px 24px 4px' }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 400, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--fg-strong)', margin: 0 }}>Projects</h1>
+          {loaded && total > 0 && (
+            <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--fg-muted)' }}>
+              {inFlight === 0 ? `${total} in the cavern, all delivered` : `${inFlight} in flight, ${total} in all`}
+            </p>
+          )}
+        </div>
+        <button
+          className="mc-desk-only"
+          onClick={handleNewProject}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 6,
+            background: 'var(--accent)', color: 'var(--on-accent)',
+            border: 'none', borderRadius: 9999,
+            fontFamily: 'var(--ui)', fontSize: 'var(--text-sm)', letterSpacing: 0,
+            fontWeight: 700,
+            padding: '8px 16px', cursor: 'pointer',
+            transition: 'transform 0.2s, box-shadow 0.3s',
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
+            (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 20px rgba(232, 67, 26,0.35)';
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLElement).style.transform = '';
+            (e.currentTarget as HTMLElement).style.boxShadow = 'none';
+          }}
+        >
+          <Plus size={11} strokeWidth={2.5} />
+          New Project
+        </button>
+      </header>
       <div ref={boardRef} data-more-left={boardMoreLeft || undefined} data-more-right={boardMoreRight || undefined} style={{
         paddingTop: 16,
         paddingBottom: 'calc(var(--taskbar-height, 94px) + 20px)',
