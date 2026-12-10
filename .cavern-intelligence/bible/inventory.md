@@ -653,6 +653,7 @@
 | `project_context` | called from a route |
 | `project_progress` | called from a route |
 | `project_state` | called from a route |
+| `projects_over_budget` | called from a route |
 | `projects_progress` | called from a route |
 | `reading_memory_for_user` | called from a route |
 | `report_client_error` | called from a route |
