@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 // Source: the app, the engine, the auth gate, edge functions and the scripts CI itself runs.
 const SRC = /^((app|components|lib|scripts|supabase\/functions)\/.+\.(ts|tsx|js|mjs|jsx)|proxy\.ts)$/;
 const TEST = /(\.test\.(ts|tsx|mjs|js)$|^tests\/|^e2e\/)/;
-const GENERATED = /^(lib\/supabase\/database\.types\.ts|supabase\/schema\.fingerprint|\.cavern-intelligence\/|package-lock\.json|eslint-suppressions\.json|performance-budget\.json)/;
+const GENERATED = /^(lib\/supabase\/database\.types\.ts|supabase\/schema\.fingerprint|\.cavern-intelligence\/|package-lock\.json|eslint-suppressions\.json|performance-budget\.json|scripts\/primitive-adoption-baseline\.json)/;
 const SESSIONS = /^\.cavern-intelligence\/sessions\/[^/]+\.md$/;
 const MIGRATION = /^supabase\/migrations\/[^/]+\.sql$/;
 
@@ -215,6 +215,20 @@ export function evaluate(ctx) {
       `eslint-suppressions.json grew: ${grew.slice(0, 6).join('; ')}${grew.length > 6 ? '; …' : ''}. Fix the new violation instead of recording it. (An owner-approved baseline change is not a thing an author can grant.)`);
   }
 
+  // 9b. The primitive-adoption baseline only shrinks (design upgrade Wave 2): raw
+  // <button>/<input>/<select>/<textarea> outside components/ui is a counted debt;
+  // a new one is migrated to the primitive, not recorded. Same shape as check 9.
+  if (ctx.adoption?.base) {
+    const grew = [];
+    const { base, head } = ctx.adoption;
+    for (const [file, tags] of Object.entries(head ?? {})) for (const [tag, n] of Object.entries(tags)) {
+      const before = base?.[file]?.[tag] ?? 0;
+      if ((n ?? 0) > before) grew.push(`${file} › <${tag}> (${before} → ${n})`);
+    }
+    add('adoption-baseline-shrinks', grew.length === 0,
+      `scripts/primitive-adoption-baseline.json grew: ${grew.slice(0, 6).join('; ')}${grew.length > 6 ? '; …' : ''}. Use the primitive from components/ui instead of recording a new raw control.`);
+  }
+
   // 10. What a change says about itself. Two checks, both about the description (the diff cannot say what was run):
   //   - a change to source of any size must not say it was NOT run, tested or looked at: a PR that says it is not ready is
   //     not ready. Work that is not done goes in the backlog, not in a merge. (A residual gap that only a real device, a real
@@ -275,9 +289,11 @@ export function contextFromGit(base, head, title, body) {
   const tests = git('ls-tree', '-r', '--name-only', head).split('\n').filter((p) => TEST.test(p));
   const testText = tests.map((p) => show(head, p)).join('\n');
   const parse = (ref) => { try { return JSON.parse(show(ref, 'eslint-suppressions.json') || 'null'); } catch { return null; } };
+  const parseAdoption = (ref) => { try { return JSON.parse(show(ref, 'scripts/primitive-adoption-baseline.json') || 'null'); } catch { return null; } };
   return {
     title, body, files, definedTokens,
     suppressions: { base: parse(base), head: parse(head) },
+    adoption: { base: parseAdoption(base), head: parseAdoption(head) },
     definerDoc: show(head, '.cavern-intelligence/database-and-security.md'),
     grep: (word) => new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(testText),
   };

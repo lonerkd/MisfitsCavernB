@@ -6,6 +6,7 @@ import { useSignedUrls, mediaSrc, type Media } from '@/lib/studio';
 import { MediaThumbVisual, kindLabel } from './MediaThumb';
 import { removedNote } from '@/lib/moderation/moderation';
 import { cx } from '../ui';
+import { Chip } from '@/components/ui/Chip';
 import s from '../studio.module.css';
 
 export type KindFilter = 'all' | Media['kind'];
@@ -76,9 +77,9 @@ export function MediaFilters({ f }: { f: ReturnType<typeof useMediaFilters> }) {
       <div className={s.toolbar} style={{ marginBottom: 0 }}>
         <div className={s.chips} role="group" aria-label="Filter by type">
           {KINDS.filter((k) => k.id === 'all' || f.kindCounts[k.id]).map((k) => (
-            <button key={k.id} type="button" aria-pressed={f.kind === k.id} className={cx(s.chip, f.kind === k.id && s.chipOn)} onClick={() => f.setKind(k.id)}>
+            <Chip key={k.id} selected={f.kind === k.id} onClick={() => f.setKind(k.id)}>
               {k.label} <span className={s.count}>{f.kindCounts[k.id] ?? 0}</span>
-            </button>
+            </Chip>
           ))}
         </div>
         <label className={cx(s.row, s.search)} style={{ gap: 6 }}>
@@ -90,26 +91,26 @@ export function MediaFilters({ f }: { f: ReturnType<typeof useMediaFilters> }) {
       {f.hasLinkage && (
         <div className={s.chips} role="group" aria-label="Filter by where it is used">
           {LINKAGE_FILTERS.map((l) => (
-            <button key={l.id} type="button" aria-pressed={f.linkage === l.id} className={cx(s.chip, f.linkage === l.id && s.chipOn)} onClick={() => f.setLinkage(l.id)}>
+            <Chip key={l.id} selected={f.linkage === l.id} onClick={() => f.setLinkage(l.id)}>
               {l.label} <span className={s.count}>{f.linkageCounts[l.id]}</span>
-            </button>
+            </Chip>
           ))}
         </div>
       )}
       {f.archivedCount > 0 && (
         <div className={s.chips} role="group" aria-label="Archived items">
-          <button type="button" aria-pressed={f.showArchived} className={cx(s.chip, f.showArchived && s.chipOn)} onClick={() => f.setShowArchived(!f.showArchived)}>
+          <Chip selected={f.showArchived} onClick={() => f.setShowArchived(!f.showArchived)}>
             {f.showArchived ? 'Hide' : 'Show'} archived <span className={s.count}>{f.archivedCount}</span>
-          </button>
+          </Chip>
         </div>
       )}
       {f.boards.length > 0 && (
         <div className={s.chips} role="group" aria-label="Filter by board">
-          <button type="button" aria-pressed={!f.board} className={cx(s.chip, !f.board && s.chipOn)} onClick={() => f.setBoard(null)}>All boards</button>
+          <Chip selected={!f.board} onClick={() => f.setBoard(null)}>All boards</Chip>
           {f.boards.map(([b, n]) => (
-            <button key={b} type="button" aria-pressed={f.board === b} className={cx(s.chip, f.board === b && s.chipOn)} onClick={() => f.setBoard(f.board === b ? null : b)}>
+            <Chip key={b} selected={f.board === b} onClick={() => f.setBoard(f.board === b ? null : b)}>
               {b} <span className={s.count}>{n}</span>
-            </button>
+            </Chip>
           ))}
         </div>
       )}

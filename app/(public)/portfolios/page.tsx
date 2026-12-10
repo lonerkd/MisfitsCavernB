@@ -9,6 +9,10 @@ import { listCraftNames, listPublicPortfolios, publicClient } from '@/lib/supaba
 import { DIRECTORY_PAGE_SIZE, directoryHref, parsePage, parseQuery } from '@/lib/portfolio/directory';
 import { pagePath } from '@/lib/portfolio/page-setting';
 import { headerOf } from '@/lib/portfolio/header';
+import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 const VISIBLE_CRAFTS = 12;
 
@@ -19,22 +23,19 @@ function CraftFilter({ crafts, q }: { crafts: string[]; q: string }) {
   const chip = (c: string) => {
     const on = c === selected;
     return (
-      <Link key={c} href={on ? '/portfolios' : directoryHref(c, 1)} aria-current={on ? 'true' : undefined}
-        style={{ padding: '4px 10px', borderRadius: 9999, border: '1px solid var(--border-2)', fontFamily: 'var(--mono)', fontSize: 11, textDecoration: 'none', color: on ? 'var(--on-accent)' : 'var(--fg-dim)', background: on ? 'var(--accent)' : 'transparent' }}>
+      <Chip key={c} size="sm" href={on ? '/portfolios' : directoryHref(c, 1)} selected={on}>
         {c}
-      </Link>
+      </Chip>
     );
   };
   return (
     <div className="craft-filter">
       <form action="/portfolios" method="get" className="craft-filter-select" aria-label="Filter by craft">
-        <label htmlFor="craft-select" className="sr-only">Craft</label>
-        <select id="craft-select" name="q" defaultValue={selected ?? ''}
-          style={{ flex: 1, minWidth: 0, padding: '10px 12px', background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border-2)', borderRadius: 4 }}>
+        <Select id="craft-select" name="q" defaultValue={selected ?? ''} aria-label="Craft" style={{ flex: 1, minWidth: 0 }}>
           <option value="">All crafts</option>
           {ordered.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <button type="submit" style={{ padding: '10px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11 }}>FILTER</button>
+        </Select>
+        <Button type="submit">Filter</Button>
       </form>
       <nav aria-label="Filter by craft" className="craft-filter-chips">
         {ordered.slice(0, VISIBLE_CRAFTS).map(chip)}
@@ -83,10 +84,9 @@ export default async function PortfoliosPage({ searchParams }: Props) {
         <p style={{ color: 'var(--fg-dim)', margin: '0 0 24px', maxWidth: 560 }}>Filmmakers who have chosen to be found, and the work they have made public.</p>
 
         <form action="/portfolios" method="get" role="search" style={{ display: 'flex', gap: 8, marginBottom: 32, flexWrap: 'wrap' }}>
-          <label htmlFor="portfolio-search" className="sr-only">Search by name, craft or place</label>
-          <input id="portfolio-search" name="q" defaultValue={q} placeholder="Name, craft or place" maxLength={80}
-            style={{ flex: '1 1 240px', padding: '10px 12px', background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border-2)', borderRadius: 4 }} />
-          <button type="submit" style={{ padding: '10px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>SEARCH</button>
+          <Input id="portfolio-search" name="q" defaultValue={q} placeholder="Name, craft or place" maxLength={80}
+            aria-label="Search by name, craft or place" style={{ flex: '1 1 240px' }} />
+          <Button type="submit">Search</Button>
         </form>
 
         {crafts.length > 0 && <CraftFilter crafts={crafts} q={q} />}

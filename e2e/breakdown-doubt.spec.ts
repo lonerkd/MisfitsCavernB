@@ -20,7 +20,7 @@ test.describe('A doubtful read shows in the breakdown (local Supabase)', () => {
     await picker.waitFor();
     if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
 
-    await page.getByRole('tab', { name: 'By scene' }).click();
+    await page.getByRole('button', { name: 'By scene' }).click();
     const first = page.getByRole('region', { name: 'Scene 1' });
     await expect(first.getByRole('note')).toContainText('doubtful', { timeout: 30_000 });
     await expect(page.getByRole('region', { name: 'Scene 2' }).getByRole('note')).toHaveCount(0);

@@ -1,0 +1,1087 @@
+{
+  "app/(public)/b/[token]/SharedSlideshow.tsx": {
+    "button": 1
+  },
+  "app/(public)/p/[token]/PortfolioView.tsx": {
+    "button": 1
+  },
+  "app/(public)/review/[token]/ReviewClient.tsx": {
+    "button": 3,
+    "input": 1,
+    "textarea": 1
+  },
+  "app/(public)/shared/[token]/AskToBeCredited.tsx": {
+    "button": 4,
+    "input": 1,
+    "textarea": 1
+  },
+  "app/(public)/sign/[token]/SignClient.tsx": {
+    "button": 4,
+    "input": 2,
+    "textarea": 1
+  },
+  "app/(suite)/admin/analytics/page.tsx": {
+    "button": 1
+  },
+  "app/(suite)/admin/audit-logs/page.tsx": {
+    "button": 3,
+    "select": 1
+  },
+  "app/(suite)/admin/brief-questions/page.tsx": {
+    "button": 1,
+    "input": 5,
+    "select": 2,
+    "textarea": 1
+  },
+  "app/(suite)/admin/channel-presets/page.tsx": {
+    "button": 2,
+    "input": 3,
+    "select": 1
+  },
+  "app/(suite)/admin/crafts/page.tsx": {
+    "button": 2,
+    "input": 4
+  },
+  "app/(suite)/admin/error.tsx": {
+    "button": 1
+  },
+  "app/(suite)/admin/errors/page.tsx": {
+    "button": 3
+  },
+  "app/(suite)/admin/formats/page.tsx": {
+    "button": 3,
+    "input": 7,
+    "select": 2,
+    "textarea": 1
+  },
+  "app/(suite)/admin/hub/page.tsx": {
+    "button": 5,
+    "input": 4,
+    "select": 4,
+    "textarea": 1
+  },
+  "app/(suite)/admin/path/page.tsx": {
+    "button": 2
+  },
+  "app/(suite)/admin/reports/page.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "app/(suite)/admin/support/page.tsx": {
+    "button": 3,
+    "select": 1
+  },
+  "app/(suite)/admin/users/page.tsx": {
+    "button": 2
+  },
+  "app/(suite)/auth/error.tsx": {
+    "button": 1
+  },
+  "app/(suite)/auth/page.tsx": {
+    "button": 4
+  },
+  "app/(suite)/call/[id]/page.tsx": {
+    "button": 6,
+    "input": 1
+  },
+  "app/(suite)/cast/[token]/page.tsx": {
+    "button": 1,
+    "input": 2,
+    "textarea": 1
+  },
+  "app/(suite)/cast/page.tsx": {
+    "button": 1
+  },
+  "app/(suite)/crew/[id]/page.tsx": {
+    "button": 1
+  },
+  "app/(suite)/crew/page.tsx": {
+    "button": 4
+  },
+  "app/(suite)/editor/error.tsx": {
+    "button": 1
+  },
+  "app/(suite)/editor/page.tsx": {
+    "button": 3
+  },
+  "app/(suite)/hub/[id]/page.tsx": {
+    "button": 1
+  },
+  "app/(suite)/hub/help/[id]/page.tsx": {
+    "button": 1
+  },
+  "app/(suite)/hub/help/page.tsx": {
+    "button": 1,
+    "input": 1,
+    "textarea": 1
+  },
+  "app/(suite)/jobs/[id]/page.tsx": {
+    "button": 4,
+    "input": 1
+  },
+  "app/(suite)/jobs/page.tsx": {
+    "button": 2
+  },
+  "app/(suite)/lounge/error.tsx": {
+    "button": 1
+  },
+  "app/(suite)/lounge/page.tsx": {
+    "button": 1
+  },
+  "app/(suite)/portfolio/manage/page.tsx": {
+    "button": 9,
+    "input": 3,
+    "select": 4
+  },
+  "app/(suite)/portfolio/page.tsx": {
+    "button": 2
+  },
+  "app/(suite)/profile/page.tsx": {
+    "button": 4,
+    "input": 4,
+    "textarea": 1
+  },
+  "app/(suite)/projects/[id]/pitch/page.tsx": {
+    "button": 9,
+    "input": 3,
+    "textarea": 2
+  },
+  "app/(suite)/projects/error.tsx": {
+    "button": 1
+  },
+  "app/(suite)/projects/page.tsx": {
+    "button": 3,
+    "select": 1
+  },
+  "app/(suite)/settings/page.tsx": {
+    "button": 6,
+    "input": 9,
+    "select": 2
+  },
+  "app/(suite)/soundtrack/page.tsx": {
+    "button": 3
+  },
+  "app/(suite)/split/page.tsx": {
+    "button": 8
+  },
+  "app/(suite)/studio/error.tsx": {
+    "button": 1
+  },
+  "app/(suite)/studio/page.tsx": {
+    "button": 1,
+    "select": 1
+  },
+  "app/(suite)/welcome/page.tsx": {
+    "button": 6
+  },
+  "app/error.tsx": {
+    "button": 1
+  },
+  "app/global-error.tsx": {
+    "button": 1
+  },
+  "components/ad/BrandKitPanel.tsx": {
+    "button": 5,
+    "input": 2,
+    "select": 3,
+    "textarea": 1
+  },
+  "components/ad/CopyEditor.tsx": {
+    "input": 1,
+    "textarea": 1
+  },
+  "components/ad/DeliverablesPanel.tsx": {
+    "button": 6,
+    "input": 3,
+    "select": 2
+  },
+  "components/admin/BriefQuestionRow.tsx": {
+    "button": 5,
+    "input": 13,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/admin/ConditionEditor.tsx": {
+    "button": 2,
+    "input": 3,
+    "select": 6,
+    "textarea": 1
+  },
+  "components/admin/PathRuleRow.tsx": {
+    "input": 6,
+    "select": 1,
+    "textarea": 5
+  },
+  "components/audio/ListenWithoutPremium.tsx": {
+    "button": 1
+  },
+  "components/audio/ProjectMatches.tsx": {
+    "button": 1
+  },
+  "components/audio/SceneCards.tsx": {
+    "button": 3
+  },
+  "components/audio/SceneTimeline.tsx": {
+    "button": 5,
+    "input": 1,
+    "select": 1
+  },
+  "components/audio/SoundDeck.tsx": {
+    "button": 8,
+    "input": 2
+  },
+  "components/audio/SoundLibrary.tsx": {
+    "button": 4,
+    "input": 2,
+    "select": 3
+  },
+  "components/audio/SpotifyPreview.tsx": {
+    "button": 1
+  },
+  "components/audio/TagToScene.tsx": {
+    "button": 1,
+    "select": 1
+  },
+  "components/audio/TrackTagger.tsx": {
+    "button": 2,
+    "input": 2,
+    "select": 2
+  },
+  "components/availability/AwayEditor.tsx": {
+    "button": 2,
+    "input": 3
+  },
+  "components/boards/BoardSlideshow.tsx": {
+    "button": 4,
+    "select": 1
+  },
+  "components/breakdown/CategoryChips.tsx": {
+    "button": 1
+  },
+  "components/breakdown/ElementCard.tsx": {
+    "button": 9,
+    "input": 2,
+    "textarea": 1
+  },
+  "components/brief/BriefHints.tsx": {
+    "button": 1
+  },
+  "components/brief/BriefPanel.tsx": {
+    "button": 5,
+    "input": 1
+  },
+  "components/characters/CharacterCardDetail.tsx": {
+    "button": 11,
+    "input": 4,
+    "select": 2,
+    "textarea": 1
+  },
+  "components/characters/CharacterCompare.tsx": {
+    "select": 1
+  },
+  "components/characters/RelationshipMap.tsx": {
+    "button": 2,
+    "input": 2,
+    "select": 1
+  },
+  "components/community/CrewStrip.tsx": {
+    "button": 1
+  },
+  "components/community/HubFeed.tsx": {
+    "button": 3
+  },
+  "components/community/ProjectBrainLine.tsx": {
+    "button": 1
+  },
+  "components/community/YourDay.tsx": {
+    "button": 15
+  },
+  "components/crafts/CraftPicker.tsx": {
+    "button": 3,
+    "input": 1
+  },
+  "components/editor/breakdown/BreakdownPanel.tsx": {
+    "button": 6,
+    "input": 1
+  },
+  "components/editor/breakdown/TagBar.tsx": {
+    "button": 5
+  },
+  "components/editor/CharacterBibleModal.tsx": {
+    "button": 2,
+    "select": 1
+  },
+  "components/editor/CharacterWarnings.tsx": {
+    "button": 3
+  },
+  "components/editor/CompareVersions.tsx": {
+    "button": 9,
+    "select": 1
+  },
+  "components/editor/CutNoteMarkers.tsx": {
+    "button": 3
+  },
+  "components/editor/DiffModal.tsx": {
+    "button": 10
+  },
+  "components/editor/DoubtfulReads.tsx": {
+    "button": 4
+  },
+  "components/editor/EditorCenterViews.tsx": {
+    "button": 6,
+    "textarea": 1
+  },
+  "components/editor/EditorErrorBoundary.tsx": {
+    "button": 1
+  },
+  "components/editor/EditorHeader.tsx": {
+    "button": 8,
+    "input": 1
+  },
+  "components/editor/EditorLeftNav.tsx": {
+    "button": 5,
+    "input": 1
+  },
+  "components/editor/EditorModals.tsx": {
+    "button": 4,
+    "input": 3
+  },
+  "components/editor/EditorSidePanels.tsx": {
+    "button": 17,
+    "input": 4
+  },
+  "components/editor/LineOverrideButton.tsx": {
+    "button": 3
+  },
+  "components/editor/MergeChunks.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/editor/PhoneEditorBar.tsx": {
+    "button": 4
+  },
+  "components/editor/PhoneToolStrip.tsx": {
+    "button": 1
+  },
+  "components/editor/ReadingCorrections.tsx": {
+    "button": 2
+  },
+  "components/editor/ReviewChanges.tsx": {
+    "button": 5
+  },
+  "components/editor/SceneMusic.tsx": {
+    "button": 2
+  },
+  "components/editor/SceneNumberLock.tsx": {
+    "button": 2
+  },
+  "components/editor/SceneReferencesPanel.tsx": {
+    "button": 4,
+    "textarea": 1
+  },
+  "components/editor/ScriptBranches.tsx": {
+    "button": 11
+  },
+  "components/editor/ScriptKnowledgePanel.tsx": {
+    "button": 3
+  },
+  "components/editor/ShareScriptButton.tsx": {
+    "button": 3,
+    "input": 1
+  },
+  "components/editor/SoundPanel.tsx": {
+    "button": 10,
+    "input": 1
+  },
+  "components/editor/StashTrigger.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "components/editor/SyncStatusChip.tsx": {
+    "button": 1
+  },
+  "components/editor/TimingPanel.tsx": {
+    "button": 2
+  },
+  "components/editor/TitlePageModal.tsx": {
+    "button": 1
+  },
+  "components/editor/WriteView.tsx": {
+    "button": 6,
+    "input": 1,
+    "textarea": 1
+  },
+  "components/editor/WritingLoop.tsx": {
+    "button": 7,
+    "input": 1
+  },
+  "components/film/EntityCard.tsx": {
+    "button": 9,
+    "input": 1
+  },
+  "components/film/ItemEditor.tsx": {
+    "button": 5,
+    "input": 5,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/film/Mentions.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "components/film/TimeBox.tsx": {
+    "input": 1
+  },
+  "components/formats/FormatPicker.tsx": {
+    "button": 1
+  },
+  "components/guides/GuidePanel.tsx": {
+    "button": 9,
+    "input": 1,
+    "select": 1
+  },
+  "components/guides/GuideSetup.tsx": {
+    "button": 3,
+    "input": 1
+  },
+  "components/guides/NextCard.tsx": {
+    "button": 1
+  },
+  "components/home/HouseMusic.tsx": {
+    "button": 1
+  },
+  "components/home/ModulePicker.tsx": {
+    "button": 1
+  },
+  "components/hub/IncidentBanner.tsx": {
+    "button": 1
+  },
+  "components/hub/IncidentDetail.tsx": {
+    "textarea": 1
+  },
+  "components/hub/SupportThread.tsx": {
+    "button": 1,
+    "textarea": 1
+  },
+  "components/island/IslandActivity.tsx": {
+    "button": 2
+  },
+  "components/jobs/EmptyAction.tsx": {
+    "button": 1
+  },
+  "components/jobs/JobCards.tsx": {
+    "button": 6
+  },
+  "components/jobs/JobsFilter.tsx": {
+    "button": 1
+  },
+  "components/jobs/PostModal.tsx": {
+    "button": 3,
+    "input": 1
+  },
+  "components/lounge/ChannelRail.tsx": {
+    "button": 6,
+    "input": 1
+  },
+  "components/lounge/ChatHeader.tsx": {
+    "button": 5
+  },
+  "components/lounge/Composer.tsx": {
+    "button": 3,
+    "textarea": 1
+  },
+  "components/lounge/LoungeEmpty.tsx": {
+    "button": 2
+  },
+  "components/lounge/LoungePanels.tsx": {
+    "button": 6,
+    "input": 1
+  },
+  "components/lounge/MessageParts.tsx": {
+    "button": 9,
+    "textarea": 1
+  },
+  "components/lounge/ThreadPanel.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "components/lounge/VoiceRoom.tsx": {
+    "button": 2
+  },
+  "components/mobile/Capture.tsx": {
+    "button": 17,
+    "input": 6,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/mobile/Continue.tsx": {
+    "button": 2
+  },
+  "components/mobile/InstallHint.tsx": {
+    "button": 2
+  },
+  "components/mobile/MobileTabBar.tsx": {
+    "button": 9
+  },
+  "components/notes/NotesPanel.tsx": {
+    "button": 8,
+    "input": 2,
+    "textarea": 2
+  },
+  "components/phone/BottomSheet.tsx": {
+    "button": 1
+  },
+  "components/portfolio/LaurelsEditor.tsx": {
+    "button": 2,
+    "input": 2,
+    "select": 1
+  },
+  "components/portfolio/PagePublishSetting.tsx": {
+    "button": 1,
+    "select": 1
+  },
+  "components/portfolio/PrintOneSheetButton.tsx": {
+    "button": 1
+  },
+  "components/progress/LockedTool.tsx": {
+    "button": 2
+  },
+  "components/progress/LoglineEditor.tsx": {
+    "textarea": 1
+  },
+  "components/progress/LogoEditor.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/progress/PhaseGate.tsx": {
+    "button": 4
+  },
+  "components/progress/PhasePanel.tsx": {
+    "button": 13
+  },
+  "components/progress/ToolIntro.tsx": {
+    "button": 1
+  },
+  "components/progress/UnlockReveal.tsx": {
+    "button": 1
+  },
+  "components/projects/AnnouncementBox.tsx": {
+    "textarea": 1
+  },
+  "components/projects/hub/ProductionManager.tsx": {
+    "button": 7,
+    "input": 7,
+    "select": 4
+  },
+  "components/projects/hub/ProjectCavern.tsx": {
+    "button": 2
+  },
+  "components/projects/hub/VisibilityPicker.tsx": {
+    "button": 1,
+    "select": 1
+  },
+  "components/projects/KeepOffline.tsx": {
+    "button": 2
+  },
+  "components/projects/TwoPanesOffer.tsx": {
+    "button": 1
+  },
+  "components/projects/ViewAs.tsx": {
+    "button": 2,
+    "select": 1
+  },
+  "components/roles/NeedsCapability.tsx": {
+    "button": 1
+  },
+  "components/settings/CalendarFeed.tsx": {
+    "button": 4,
+    "input": 1
+  },
+  "components/settings/DeleteAccount.tsx": {
+    "button": 4,
+    "input": 1,
+    "select": 1
+  },
+  "components/settings/OfflineChanges.tsx": {
+    "button": 1
+  },
+  "components/shell/CavernVisualizer.tsx": {
+    "button": 10,
+    "input": 1,
+    "select": 1
+  },
+  "components/shell/CommandPalette.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/shell/EcosystemTaskbar.tsx": {
+    "button": 10
+  },
+  "components/shell/GlobalAudioWidget.tsx": {
+    "button": 2
+  },
+  "components/shell/MiniPlayer.tsx": {
+    "button": 4
+  },
+  "components/shell/Navigation.tsx": {
+    "button": 3
+  },
+  "components/shell/NotificationBell.tsx": {
+    "button": 5
+  },
+  "components/shell/ShortcutsOverlay.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/story/StoryFirstRun.tsx": {
+    "button": 2
+  },
+  "components/story/StoryInterview.tsx": {
+    "button": 4,
+    "textarea": 2
+  },
+  "components/story/StructurePicker.tsx": {
+    "select": 1
+  },
+  "components/studio/AuditionDays.tsx": {
+    "button": 5,
+    "input": 7,
+    "select": 1
+  },
+  "components/studio/boards/BoardsPanel.tsx": {
+    "button": 28,
+    "input": 6,
+    "select": 4,
+    "textarea": 2
+  },
+  "components/studio/CandidateCompare.tsx": {
+    "button": 1
+  },
+  "components/studio/CandidateShortlist.tsx": {
+    "button": 7,
+    "input": 4,
+    "select": 3
+  },
+  "components/studio/CastingBoard.tsx": {
+    "button": 11,
+    "input": 2,
+    "select": 1
+  },
+  "components/studio/CharacterBible.tsx": {
+    "button": 6,
+    "input": 1,
+    "textarea": 1
+  },
+  "components/studio/CharacterInsights.tsx": {
+    "button": 1
+  },
+  "components/studio/CreditRequests.tsx": {
+    "button": 2
+  },
+  "components/studio/CrewBoards.tsx": {
+    "button": 2,
+    "input": 1,
+    "select": 1
+  },
+  "components/studio/CrewRights.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/studio/media/AddMedia.tsx": {
+    "button": 8,
+    "input": 3,
+    "textarea": 1
+  },
+  "components/studio/media/FindReferences.tsx": {
+    "button": 6,
+    "input": 1,
+    "select": 1
+  },
+  "components/studio/media/MediaDetail.tsx": {
+    "button": 4,
+    "input": 2,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/media/MediaGrid.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/studio/media/MediaPicker.tsx": {
+    "button": 2
+  },
+  "components/studio/media/TranscriptPanel.tsx": {
+    "button": 9,
+    "input": 4,
+    "textarea": 1
+  },
+  "components/studio/NextSteps.tsx": {
+    "button": 1
+  },
+  "components/studio/PitchDeck.tsx": {
+    "button": 5
+  },
+  "components/studio/post/CutScript.tsx": {
+    "button": 6
+  },
+  "components/studio/post/FileCheck.tsx": {
+    "button": 1
+  },
+  "components/studio/post/FinishingPath.tsx": {
+    "button": 8,
+    "input": 2,
+    "select": 2
+  },
+  "components/studio/post/PaperEdit.tsx": {
+    "button": 6
+  },
+  "components/studio/production/BreakdownFocus.tsx": {
+    "button": 2
+  },
+  "components/studio/production/BreakdownView.tsx": {
+    "button": 7,
+    "input": 5
+  },
+  "components/studio/production/BudgetApproval.tsx": {
+    "button": 2
+  },
+  "components/studio/production/BudgetLines.tsx": {
+    "button": 8,
+    "input": 12,
+    "select": 1
+  },
+  "components/studio/production/CallSheetsPanel.tsx": {
+    "button": 8,
+    "input": 4,
+    "textarea": 1
+  },
+  "components/studio/production/CameraReportView.tsx": {
+    "button": 2,
+    "input": 6,
+    "textarea": 1
+  },
+  "components/studio/production/CateringView.tsx": {
+    "button": 5,
+    "input": 4,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/ChangeAckBar.tsx": {
+    "button": 1
+  },
+  "components/studio/production/ChangeImpactPanel.tsx": {
+    "button": 2
+  },
+  "components/studio/production/ClaimsFromWraps.tsx": {
+    "button": 2
+  },
+  "components/studio/production/ClaimsView.tsx": {
+    "button": 2,
+    "input": 4,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/ColourView.tsx": {
+    "button": 3,
+    "input": 4,
+    "select": 1
+  },
+  "components/studio/production/CommsView.tsx": {
+    "button": 3,
+    "input": 3,
+    "select": 2,
+    "textarea": 1
+  },
+  "components/studio/production/ContinuityView.tsx": {
+    "button": 2,
+    "input": 2,
+    "select": 3
+  },
+  "components/studio/production/CostumeView.tsx": {
+    "button": 3,
+    "input": 1,
+    "select": 1
+  },
+  "components/studio/production/CrewView.tsx": {
+    "button": 2
+  },
+  "components/studio/production/CuesView.tsx": {
+    "button": 4,
+    "input": 5,
+    "select": 3
+  },
+  "components/studio/production/DayPath.tsx": {
+    "button": 1
+  },
+  "components/studio/production/DirectorNotebookView.tsx": {
+    "button": 2,
+    "input": 4,
+    "textarea": 1
+  },
+  "components/studio/production/EditorialView.tsx": {
+    "button": 2,
+    "input": 4,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/EditorPackagePanel.tsx": {
+    "button": 3
+  },
+  "components/studio/production/ExtrasView.tsx": {
+    "button": 2,
+    "input": 3,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/GearFromReports.tsx": {
+    "button": 2
+  },
+  "components/studio/production/GearView.tsx": {
+    "button": 3,
+    "input": 3,
+    "select": 1
+  },
+  "components/studio/production/GrantRequestBar.tsx": {
+    "button": 1
+  },
+  "components/studio/production/LabourSection.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/studio/production/LocationsView.tsx": {
+    "button": 6,
+    "input": 5,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/MakeupView.tsx": {
+    "button": 2,
+    "input": 3,
+    "textarea": 1
+  },
+  "components/studio/production/MediaOffloadView.tsx": {
+    "button": 3,
+    "input": 6,
+    "select": 1
+  },
+  "components/studio/production/MoneyView.tsx": {
+    "button": 7,
+    "input": 9,
+    "select": 3
+  },
+  "components/studio/production/OffloadsFromReports.tsx": {
+    "button": 2
+  },
+  "components/studio/production/OlderPermits.tsx": {
+    "button": 1
+  },
+  "components/studio/production/OnSetView.tsx": {
+    "button": 13,
+    "input": 4,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/PaperworkView.tsx": {
+    "button": 10,
+    "input": 4,
+    "select": 4
+  },
+  "components/studio/production/PlacePicker.tsx": {
+    "button": 2,
+    "input": 1,
+    "select": 1
+  },
+  "components/studio/production/PoView.tsx": {
+    "button": 3,
+    "input": 4,
+    "select": 1
+  },
+  "components/studio/production/PrintRecordsButton.tsx": {
+    "button": 2
+  },
+  "components/studio/production/ProductionReportView.tsx": {
+    "button": 4,
+    "textarea": 2
+  },
+  "components/studio/production/ReadinessView.tsx": {
+    "button": 6
+  },
+  "components/studio/production/RecordLinks.tsx": {
+    "button": 3,
+    "input": 2,
+    "select": 2
+  },
+  "components/studio/production/RehearsalView.tsx": {
+    "button": 2,
+    "input": 4,
+    "textarea": 1
+  },
+  "components/studio/production/RiskFromScript.tsx": {
+    "button": 2
+  },
+  "components/studio/production/RiskRegisterView.tsx": {
+    "button": 3,
+    "input": 3,
+    "select": 3,
+    "textarea": 1
+  },
+  "components/studio/production/SafetyFromScript.tsx": {
+    "button": 2
+  },
+  "components/studio/production/SafetyView.tsx": {
+    "button": 8,
+    "input": 6,
+    "select": 3,
+    "textarea": 2
+  },
+  "components/studio/production/ScheduleVersions.tsx": {
+    "button": 6,
+    "input": 1
+  },
+  "components/studio/production/ScoutsFromLocations.tsx": {
+    "button": 2
+  },
+  "components/studio/production/ScoutView.tsx": {
+    "button": 3,
+    "input": 4,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/ScriptSuggestions.tsx": {
+    "button": 3
+  },
+  "components/studio/production/ScriptSupView.tsx": {
+    "button": 3,
+    "input": 8,
+    "select": 3,
+    "textarea": 1
+  },
+  "components/studio/production/SendForSignature.tsx": {
+    "button": 6,
+    "input": 5,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/ShotListView.tsx": {
+    "button": 3,
+    "select": 1
+  },
+  "components/studio/production/SoundReportView.tsx": {
+    "button": 2,
+    "input": 4,
+    "textarea": 1
+  },
+  "components/studio/production/SpottingView.tsx": {
+    "button": 3,
+    "input": 3,
+    "select": 2
+  },
+  "components/studio/production/StillsView.tsx": {
+    "button": 2,
+    "input": 3,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/production/StoryView.tsx": {
+    "button": 3,
+    "input": 1,
+    "textarea": 1
+  },
+  "components/studio/production/StripboardView.tsx": {
+    "button": 12,
+    "input": 1
+  },
+  "components/studio/production/TaxSection.tsx": {
+    "button": 2,
+    "select": 1
+  },
+  "components/studio/production/TitlesView.tsx": {
+    "button": 5,
+    "input": 4,
+    "select": 2
+  },
+  "components/studio/production/VfxView.tsx": {
+    "button": 3,
+    "input": 3,
+    "select": 1
+  },
+  "components/studio/production/WeatherView.tsx": {
+    "button": 1,
+    "select": 1
+  },
+  "components/studio/production/YourWorkflow.tsx": {
+    "button": 1
+  },
+  "components/studio/shots/ShotDesigner.tsx": {
+    "button": 17,
+    "input": 2,
+    "textarea": 1
+  },
+  "components/studio/tabs/LibraryTab.tsx": {
+    "button": 1
+  },
+  "components/studio/tabs/NotesChecklist.tsx": {
+    "button": 2,
+    "input": 2
+  },
+  "components/studio/tabs/NotesOverview.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "components/studio/tabs/OverviewTab.tsx": {
+    "button": 1
+  },
+  "components/studio/tabs/PostTab.tsx": {
+    "button": 20,
+    "input": 5,
+    "select": 5,
+    "textarea": 1
+  },
+  "components/studio/tabs/ProductionTab.tsx": {
+    "button": 5,
+    "input": 1
+  },
+  "components/studio/tabs/PromosTab.tsx": {
+    "button": 5,
+    "input": 5
+  },
+  "components/studio/tabs/ReviewPanel.tsx": {
+    "button": 9,
+    "input": 4,
+    "select": 2
+  },
+  "components/studio/tabs/ScenesTab.tsx": {
+    "button": 6,
+    "select": 1,
+    "textarea": 1
+  },
+  "components/studio/tabs/ShareTab.tsx": {
+    "button": 4,
+    "input": 1
+  },
+  "components/studio/tabs/StoryTab.tsx": {
+    "button": 2
+  },
+  "components/studio/tabs/ThingsPanel.tsx": {
+    "button": 7,
+    "input": 4,
+    "select": 1
+  },
+  "components/studio/TapeRequests.tsx": {
+    "button": 5,
+    "input": 1
+  },
+  "components/studio/ToolHeader.tsx": {
+    "input": 1
+  },
+  "components/studio/ui.tsx": {
+    "button": 2
+  },
+  "components/studio/WorldInsights.tsx": {
+    "button": 3
+  },
+  "components/world/WorldEditor.tsx": {
+    "button": 7,
+    "input": 7
+  }
+}

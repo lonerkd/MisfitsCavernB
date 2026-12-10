@@ -1,9 +1,12 @@
 'use client';
 
-// The Cavern's switch: a disc. A ring with a lamp inside it; off, the lamp is a small dim dot resting at the rim, on, it
-// slides to the middle, grows and lights in the accent. The whole disc is the touch target (44 pt on a phone, where the
-// global touch rule makes a button at least that tall, and a round control that size is the point, not a defect).
-// One component for every on/off in the suite so the look stays one look.
+// The Cavern's switch: a disc. Doctrine holds — every on/off is the disc,
+// never a pill — but at row scale the old ring-with-a-centre-dot read as an
+// eyeball (design audit, Dec 10). So the disc is a dial now: the lamp rides
+// a track arc inside the ring, resting dim at seven o'clock when off and
+// travelling to twelve, lit and grown, when on; a tick at twelve marks the
+// destination. DiscSwitch also says the state in words beside the disc.
+// The whole control is the touch target (44 pt tall on a phone).
 
 import React from 'react';
 
@@ -13,36 +16,48 @@ export const DISC_SIZE = 28;
     `small` is the 18 px lamp for a chip; the default is the 28 px lamp of a switch row. */
 export function Lamp({ on, lit = 'var(--accent)', small }: { on: boolean; lit?: string; small?: boolean }) {
   const size = small ? 18 : DISC_SIZE;
-  const dotOn = small ? 8 : 14;
-  const dotOff = small ? 4 : 6;
-  const inner = size - 4;
-  const at = (d: number) => (inner - d) / 2;
+  const c = size / 2;
+  const ringR = c - 1.5;
+  const trackR = c - (small ? 4.5 : 6);
+  const dot = on ? (small ? 5 : 7) : (small ? 3.5 : 5);
+  // Seven o'clock off, twelve on — the lamp travels the arc between them.
+  const angle = on ? -90 : 135;
+  const rad = (angle * Math.PI) / 180;
+  const dx = c + trackR * Math.cos(rad);
+  const dy = c + trackR * Math.sin(rad);
+  const arcStart = { x: c + trackR * Math.cos((135 * Math.PI) / 180), y: c + trackR * Math.sin((135 * Math.PI) / 180) };
+  const arcEnd = { x: c, y: c - trackR };
   return (
     <span
       aria-hidden
+      data-state={on ? 'on' : 'off'}
       style={{
-        position: 'relative', display: 'inline-block', flexShrink: 0, width: size, height: size, borderRadius: '50%', boxSizing: 'border-box',
-        border: `2px solid ${on ? lit : 'rgba(var(--ink-rgb), 0.28)'}`,
+        position: 'relative', display: 'inline-block', flexShrink: 0, width: size, height: size,
+        borderRadius: '50%', boxSizing: 'border-box',
         background: on ? `color-mix(in srgb, ${lit} 16%, transparent)` : 'rgba(var(--ink-rgb), 0.04)',
         boxShadow: on ? `0 0 ${small ? 8 : 14}px color-mix(in srgb, ${lit} 45%, transparent)` : 'none',
-        transition: 'border-color 0.2s, background 0.2s, box-shadow 0.2s',
+        transition: 'background 0.2s, box-shadow 0.2s',
       }}
     >
-      <span
-        style={{
-          position: 'absolute', borderRadius: '50%',
-          width: on ? dotOn : dotOff, height: on ? dotOn : dotOff,
-          top: on ? at(dotOn) : small ? 1 : 3, left: on ? at(dotOn) : small ? 1 : 3,
-          background: on ? lit : 'var(--fg-dim)',
-          transition: 'all 0.22s cubic-bezier(.3,.9,.3,1)',
-        }}
-      />
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
+        <circle cx={c} cy={c} r={ringR} fill="none" strokeWidth={2}
+          stroke={on ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke 0.2s' }} />
+        {/* The track the lamp travels, and the tick at its destination. */}
+        <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 1 ${arcEnd.x} ${arcEnd.y}`}
+          fill="none" strokeWidth={small ? 1.5 : 2} strokeLinecap="round"
+          stroke={on ? `color-mix(in srgb, ${lit} 55%, transparent)` : 'rgba(var(--ink-rgb), 0.16)'}
+          style={{ transition: 'stroke 0.2s' }} />
+        <line x1={c} y1={small ? 2.5 : 3.5} x2={c} y2={small ? 5 : 7} strokeWidth={small ? 1.5 : 2} strokeLinecap="round"
+          stroke={on ? lit : 'rgba(var(--ink-rgb), 0.35)'} style={{ transition: 'stroke 0.2s' }} />
+        <circle cx={dx} cy={dy} r={dot / 2} fill={on ? lit : 'var(--fg-dim)'}
+          style={{ transition: 'cx 0.22s cubic-bezier(.3,.9,.3,1), cy 0.22s cubic-bezier(.3,.9,.3,1), r 0.22s, fill 0.2s' }} />
+      </svg>
     </span>
   );
 }
 
 export function DiscSwitch({
-  on, onChange, label, accent, disabled,
+  on, onChange, label, accent, disabled, hideState,
 }: {
   on: boolean;
   onChange: (next: boolean) => void;
@@ -51,6 +66,8 @@ export function DiscSwitch({
   /** The lit colour; the theme's accent by default. */
   accent?: string;
   disabled?: boolean;
+  /** Drop the visible On/Off word where the row already says the state. */
+  hideState?: boolean;
 }) {
   const lit = accent || 'var(--accent)';
   return (
@@ -63,12 +80,20 @@ export function DiscSwitch({
       onClick={() => onChange(!on)}
       className="mc-disc"
       style={{
-        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-        width: 44, height: 44, padding: 0, border: 'none', background: 'none', borderRadius: '50%',
+        display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0,
+        minWidth: 44, height: 44, padding: '0 4px', border: 'none', background: 'none', borderRadius: 9999,
         cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
       }}
     >
       <Lamp on={on} lit={lit} />
+      {!hideState && (
+        <span aria-hidden style={{
+          fontFamily: 'var(--ui)', fontSize: 11, fontWeight: 600, minWidth: 16, textAlign: 'left',
+          color: on ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color 0.2s',
+        }}>
+          {on ? 'On' : 'Off'}
+        </span>
+      )}
     </button>
   );
 }

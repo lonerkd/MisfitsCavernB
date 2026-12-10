@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Archive, LayoutGrid, Link2, Maximize2, Megaphone, Search, StickyNote } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
+import { Button } from '@/components/ui/Button';
 import type { Media } from '@/lib/studio';
 import type { LibrarySection } from '@/lib/os/studio-tabs';
 import type { StudioSection } from '@/lib/os/progress';
@@ -106,15 +107,15 @@ export function LibraryTab({ section, sections, onSection }: {
         tool={{ icon: <Archive size={16} />, eyebrow: 'Library', accent: project.accent_color, purpose: count ? `${count} item${count === 1 ? '' : 's'}: images, clips, audio, links and notes for the look.` : 'Images, clips, audio, links and notes for the look and feel.' }}
         actions={
           <>
-            <button type="button" className={s.btn} onClick={() => setFinding(true)}>
-              <Search size={12} /> Find references
-            </button>
-            <button type="button" className={s.btn} aria-expanded={writing} onClick={() => { setWriting((w) => !w); setAdding(false); }}>
-              <StickyNote size={12} /> Note
-            </button>
-            <button type="button" className={s.btn} aria-expanded={adding} onClick={() => { setAdding((a) => !a); setWriting(false); }}>
-              <Link2 size={12} /> Add link
-            </button>
+            <Button variant="quiet" size="sm" onClick={() => setFinding(true)}>
+              <Search /> Find references
+            </Button>
+            <Button variant="quiet" size="sm" aria-expanded={writing} onClick={() => { setWriting((w) => !w); setAdding(false); }}>
+              <StickyNote /> Note
+            </Button>
+            <Button variant="quiet" size="sm" aria-expanded={adding} onClick={() => { setAdding((a) => !a); setWriting(false); }}>
+              <Link2 /> Add link
+            </Button>
             <UploadButton onFiles={(files) => void uploader.add(files)} />
           </>
         }
@@ -132,7 +133,7 @@ export function LibraryTab({ section, sections, onSection }: {
           icon={<Archive size={28} />}
           title="Nothing here yet"
           subtitle="Find stills from a film you love, upload a file, or paste a link — then link it to scenes."
-          action={(<><button type="button" className={s.btnPrimary} onClick={() => setFinding(true)}><Search size={12} /> Find references</button><UploadButton onFiles={(files) => void uploader.add(files)} label="Upload files" /></>)}
+          action={(<><Button variant="primary" size="sm" onClick={() => setFinding(true)}><Search /> Find references</Button><UploadButton onFiles={(files) => void uploader.add(files)} label="Upload files" /></>)}
         />
       ) : (
         <>

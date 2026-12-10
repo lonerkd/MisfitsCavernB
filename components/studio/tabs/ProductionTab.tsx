@@ -117,10 +117,10 @@ const VIEW_IDS: string[] = VIEWS.map((v) => v.id);
 
 /** The views whose layout has no header of its own: the Production tab gives them one (the rest open with their own ToolHeader). */
 const TAB_HEADED: Partial<Record<View, string>> = {
-  breakdown: 'Every prop, costume, vehicle and effect the script needs, scene by scene.',
+  // Breakdown, Schedule and On set open with their own ToolHeader now (live
+  // counts in the summary, design upgrade Wave 2); Readiness still takes the
+  // tab's until its own lands with the IA restructure.
   readiness: 'What is ready for the next shoot day, and what unblocks the most.',
-  schedule: 'The stripboard: scenes onto shoot days, then the call sheet.',
-  onset: 'The shoot day as it happens: the call, the set log and the wrap.',
 };
 
 /** The groups, in the order of the job (lib/os/progress.ts says why). */
