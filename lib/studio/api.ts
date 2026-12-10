@@ -141,7 +141,7 @@ export interface LookbookMedia {
 
 export interface Lookbook {
   media: LookbookMedia[];
-  scenes: Array<{ id: string; scene_number: number; heading: string; media_ids: string[] }>;
+  scenes: Array<{ id: string; scene_number: number; scene_label?: string | null; heading: string; media_ids: string[] }>;
 }
 
 /** A failed call, with a message fit to show a person. */
