@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  NOTHING_CHANGED, createQueuedFetch, dismissRefused, enqueueWrite, flushWrites, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, sendHeaders,
-  type QueuedWrite, type SendOutcome,
+  NOTHING_CHANGED, STALE_MESSAGE, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
+  type QueueLock, type QueuedWrite, type ReplayFetch, type SendOutcome,
 } from './write-queue';
 
 const BASE = 'https://p.supabase.co/rest/v1';
@@ -192,5 +192,171 @@ describe('a write that changed nothing', () => {
     expect(loadRefused('u1')).toHaveLength(1);
     dismissRefused('u1', 't', 'notes');
     expect(loadRefused('u1')).toEqual([]);
+  });
+});
+
+describe('a stale replay does not overwrite a newer online change', () => {
+  const AT = '2026-12-10T01:00:00.000Z';
+  const OLDER = '2026-12-09T23:00:00.000Z';
+  const NEWER = '2026-12-10T02:00:00.000Z';
+
+  /** A tiny stand-in for PostgREST over one table: honours id=eq. and updated_at=lte. filters. */
+  const server = (rows: Record<string, { updated_at: string | null; title: string }>, hasUpdatedAt = true) => {
+    const calls: { url: string; method: string }[] = [];
+    const call: ReplayFetch = async (url, method, _headers, body) => {
+      calls.push({ url, method });
+      const q = new URL(url).searchParams;
+      if (!hasUpdatedAt && (q.has('updated_at') || (q.get('select') ?? '').includes('updated_at'))) {
+        return new Response(JSON.stringify({ code: '42703', message: 'column notes.updated_at does not exist' }), { status: 400 });
+      }
+      const id = (q.get('id') ?? '').replace(/^eq\./, '');
+      const row = rows[id];
+      const lte = q.get('updated_at')?.replace(/^lte\./, '');
+      const matches = row && (!lte || (row.updated_at !== null && row.updated_at <= lte));
+      if (method === 'GET') return new Response(JSON.stringify(row ? [{ updated_at: row.updated_at }] : []), { status: 200 });
+      if (!matches) return new Response(JSON.stringify([]), { status: 200 });
+      if (method === 'DELETE') { delete rows[id]; return new Response(JSON.stringify([{ id }]), { status: 200 }); }
+      if (body) Object.assign(row, JSON.parse(body));
+      return new Response(JSON.stringify([{ id, ...row }]), { status: 200 });
+    };
+    return { call, calls };
+  };
+  const patch = (over: Partial<QueuedWrite> = {}) => mk({ method: 'PATCH', url: `${BASE}/notes?id=eq.n1`, at: AT, body: '{"title":"offline"}', ...over });
+
+  it('adds the guard to an edit or delete, and to nothing else', () => {
+    expect(guardedUrl(patch())).toBe(`${BASE}/notes?id=eq.n1&updated_at=lte.${encodeURIComponent(AT)}`);
+    expect(guardedUrl(mk({ method: 'POST', at: AT }))).toBeNull();
+    expect(guardedUrl(patch({ url: `${BASE}/notes?id=eq.n1&updated_at=gt.x` }))).toBeNull();
+    expect(guardedUrl(patch({ guardAt: NEWER }))).toContain(encodeURIComponent(NEWER));
+  });
+
+  it('refuses the offline edit when the row changed online after it was made, and keeps the newer title', async () => {
+    const rows = { n1: { updated_at: NEWER, title: 'online' } };
+    const { call } = server(rows);
+    expect(await replayWrite(patch(), call)).toEqual({ kind: 'refused', message: STALE_MESSAGE });
+    expect(rows.n1.title).toBe('online');
+  });
+
+  it('still sends the offline edit when the row has not changed since', async () => {
+    const rows = { n1: { updated_at: OLDER, title: 'before' } };
+    const { call } = server(rows);
+    expect(await replayWrite(patch(), call)).toEqual({ kind: 'sent' });
+    expect(rows.n1.title).toBe('offline');
+  });
+
+  it('refuses a stale delete, and still says nothing-changed for a row that is gone', async () => {
+    const rows = { n1: { updated_at: NEWER, title: 'online' } };
+    const { call } = server(rows);
+    const del = patch({ method: 'DELETE', body: null });
+    expect(await replayWrite(del, call)).toEqual({ kind: 'refused', message: STALE_MESSAGE });
+    expect(rows.n1).toBeDefined();
+    expect(await replayWrite(patch({ url: `${BASE}/notes?id=eq.gone` }), call))
+      .toEqual({ kind: 'refused', message: NOTHING_CHANGED });
+  });
+
+  it('sends as before to a table with no updated_at column', async () => {
+    const rows = { n1: { updated_at: NEWER, title: 'online' } };
+    const { call, calls } = server(rows, false);
+    expect(await replayWrite(patch(), call)).toEqual({ kind: 'sent' });
+    expect(rows.n1.title).toBe('offline');
+    expect(calls.map((c) => c.method)).toEqual(['PATCH', 'PATCH']);
+  });
+
+  it('sends when the row has an empty updated_at (the guard cannot see it, so it must not block)', async () => {
+    const rows = { n1: { updated_at: null, title: 'before' } };
+    const { call } = server(rows);
+    expect(await replayWrite(patch(), call)).toEqual({ kind: 'sent' });
+    expect(rows.n1.title).toBe('offline');
+  });
+
+  it('checks a single-row upsert before sending, and refuses it when the row is newer', async () => {
+    const rows = { n1: { updated_at: NEWER, title: 'online' } };
+    const { call, calls } = server(rows);
+    const upsert = mk({
+      method: 'POST', url: `${BASE}/notes`, at: AT,
+      headers: { prefer: 'resolution=merge-duplicates,return=representation' }, body: '{"id":"n1","title":"offline"}',
+    });
+    expect(await replayWrite(upsert, call)).toEqual({ kind: 'refused', message: STALE_MESSAGE });
+    expect(rows.n1.title).toBe('online');
+    expect(calls.map((c) => c.method)).toEqual(['GET']);
+    rows.n1.updated_at = OLDER;
+    expect(await replayWrite(upsert, call)).toEqual({ kind: 'sent' });
+  });
+
+  it('a guarded send asks for its rows even when the original asked for none, so a stopped write is not read as sent', async () => {
+    const rows = { n1: { updated_at: NEWER, title: 'online' } };
+    const seen: Record<string, string>[] = [];
+    const { call } = server(rows);
+    const spy: ReplayFetch = (url, method, headers, body) => { seen.push(headers); return call(url, method, headers, body); };
+    expect(await replayWrite(patch({ headers: { prefer: 'return=minimal' } }), spy))
+      .toEqual({ kind: 'refused', message: STALE_MESSAGE });
+    expect(seen[0].prefer).toBe('return=representation');
+  });
+
+  it('a chain of offline edits to one row does not make itself stale', async () => {
+    enqueueWrite(patch({ id: 'a', body: '{"title":"one"}' }));
+    enqueueWrite(patch({ id: 'b', body: '{"title":"two"}' }));
+    const guards: (string | undefined)[] = [];
+    const r = await flushWrites('u1', async (e) => { guards.push(e.guardAt); return { kind: 'sent' }; });
+    expect(r.sent).toBe(2);
+    // The second edit's guard moment was moved past the first send, which bumped the row's updated_at.
+    expect(guards[0]).toBeUndefined();
+    expect(Date.parse(guards[1]!)).toBeGreaterThan(Date.parse(AT));
+  });
+
+  it('the moved guard moment survives a stopped flush, so the retry is not refused as stale', async () => {
+    enqueueWrite(patch({ id: 'a' }));
+    enqueueWrite(patch({ id: 'b' }));
+    let n = 0;
+    await flushWrites('u1', async () => (++n === 1 ? { kind: 'sent' } : { kind: 'network' }));
+    const [left] = loadWrites('u1');
+    expect(left.id).toBe('b');
+    expect(Date.parse(left.guardAt!)).toBeGreaterThan(Date.parse(AT));
+  });
+});
+
+describe('two tabs, one queue', () => {
+  /** A shared mutex standing in for the Web Lock both tabs would contend for. */
+  const sharedLock = (): QueueLock => {
+    let tail: Promise<unknown> = Promise.resolve();
+    return (_name, fn) => {
+      const run = tail.then(fn, fn);
+      tail = run.catch(() => {});
+      return run;
+    };
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+
+  it('two tabs sending at once send each change once, and lose none', async () => {
+    const lock = sharedLock();
+    enqueueWrite(mk({ id: 'a' })); enqueueWrite(mk({ id: 'b' })); enqueueWrite(mk({ id: 'c' }));
+    const sent: string[] = [];
+    const send = async (e: QueuedWrite): Promise<SendOutcome> => { await tick(); sent.push(e.id); return { kind: 'sent' }; };
+    const [r1, r2] = await Promise.all([flushWrites('u1', send, lock), flushWrites('u1', send, lock)]);
+    expect(sent).toEqual(['a', 'b', 'c']);
+    expect(r1.sent + r2.sent).toBe(3);
+    expect(loadWrites('u1')).toEqual([]);
+  });
+
+  it('a change added in one tab while another sends is neither lost nor sent twice', async () => {
+    const lock = sharedLock();
+    enqueueWrite(mk({ id: 'a' }));
+    const sent: string[] = [];
+    const send = async (e: QueuedWrite): Promise<SendOutcome> => { await tick(); sent.push(e.id); return { kind: 'sent' }; };
+    const flushing = flushWrites('u1', send, lock);
+    const adding = enqueueWriteLocked(mk({ id: 'b' }), lock);
+    await Promise.all([flushing, adding]);
+    expect(sent).toEqual(['a']);
+    expect(loadWrites('u1').map((w) => w.id)).toEqual(['b']);
+    const r = await flushWrites('u1', send, lock);
+    expect(r.sent).toBe(1);
+    expect(sent).toEqual(['a', 'b']);
+    expect(loadWrites('u1')).toEqual([]);
+  });
+
+  it('two tabs adding at once keep both changes', async () => {
+    const lock = sharedLock();
+    await Promise.all([enqueueWriteLocked(mk({ id: 'a' }), lock), enqueueWriteLocked(mk({ id: 'b' }), lock)]);
+    expect(loadWrites('u1').map((w) => w.id).sort()).toEqual(['a', 'b']);
   });
 });
