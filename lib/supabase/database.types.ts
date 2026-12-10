@@ -7371,6 +7371,10 @@ export type Database = {
       project_context: { Args: { p_project: string }; Returns: Json };
       project_progress: { Args: { p_project: string }; Returns: Json };
       project_state: { Args: { p_project: string }; Returns: Json };
+      projects_over_budget: {
+        Args: { p_projects: string[] };
+        Returns: string[];
+      };
       projects_progress: { Args: { p_projects: string[] }; Returns: Json };
       reading_memory_for_user: {
         Args: { p_format?: string; p_user_id: string };
