@@ -66,12 +66,12 @@ describe('spread and conditional entries', () => {
 describe('deckKeys', () => {
   it('fills unslotted controls with free keys, toggles then actions, marking what a conditional control moves', () => {
     expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'a', label: 'Open' }, { id: 'b', label: 'Go' }] })).toEqual({ toggles: ['Q'], actions: ['W', 'E'] });
-    expect(deckKeys({ toggles: [], actions: [{ id: 'a', label: 'One (conditional)' }, { id: 'b', label: 'Two' }] })).toEqual({ toggles: [], actions: ['Q', '~W'] });
+    expect(deckKeys({ toggles: [], actions: [{ id: 'a', label: 'One (conditional)' }, { id: 'b', label: 'Two' }] })).toEqual({ toggles: [], actions: ['Q', '≈W'] });
   });
 
   it('gives a slotted action its slot key on any page, and the unslotted ones the keys left', () => {
-    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'f', label: 'Find', slot: 'find' }] })).toEqual({ toggles: ['Q'], actions: ['E'] });
-    expect(deckKeys({ toggles: [], actions: [{ id: 'f', label: 'Find', slot: 'find' }] })).toEqual({ toggles: [], actions: ['E'] });
+    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'f', label: 'Find', slot: 'find' }] })).toEqual({ toggles: ['Q'], actions: ['~'] });
+    expect(deckKeys({ toggles: [], actions: [{ id: 'f', label: 'Find', slot: 'find' }] })).toEqual({ toggles: [], actions: ['~'] });
   });
 });
 

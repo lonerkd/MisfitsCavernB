@@ -38,7 +38,7 @@ function (`lib/island/mode.ts`, unit-tested) and is on `nav[data-island]`:
 | `context` | pointer over a page zone that registered controls (`usePillZone`) | that zone's controls |
 | `live` | something was `emit()`ted (saved, synced, someone joined) | the event, briefly |
 | `open` | pointer/focus on it, a menu open, or pinned by a press | the suite strip (apps), the page's numbers and controls |
-| `caps` | Caps Lock on | the open deck with a key on every control (1–6 apps, Q–I controls, `/` search, `\` split, `P` project, Esc) |
+| `caps` | Caps Lock on | the open deck with a key on every control (1–6 apps, Q–I controls, `~` search/find, `\` split, `P` project, Esc) |
 | `dot` | typing in a field | a dot — out of the way |
 
 A page describes itself with `usePillStage(descriptor)` (title, fields,
@@ -59,7 +59,7 @@ under 1100px and the Front page icon steps aside under 900px.
 
 ### Command palette (search)
 
-`components/shell/CommandPalette.tsx`. **Opened from the Caps Lock deck with `/`**, from the island's search button, the phone's Everything sheet or Today's search button — there is no ⌘K / Ctrl K binding (owner, 2026-10-27: Caps Lock unlocks the layer of keyboard control). Navigation and actions filtered as you type,
+`components/shell/CommandPalette.tsx`. **Opened from the Caps Lock deck with `~`** (the physical backquote key; a page's own Find action takes that key when it has one, and E remains Find's silent alias), from the island's search button, the phone's Everything sheet or Today's search button. Navigation and actions filtered as you type,
 and `search_suite` results grouped by kind (project, script incl. its text,
 scene, character, media, location, document, task, post note, job, person),
 each opening where it lives. `?` opens the shortcuts overlay

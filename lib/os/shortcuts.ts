@@ -42,14 +42,14 @@ export function shortcuts(mac: boolean): Shortcut[] {
     { group: 'Global', keys: 'Esc', desc: 'Close any dialog or palette', aliases: 'escape' },
     { group: 'The island (Caps Lock on)', keys: 'Caps Lock', desc: 'Hold the island open, with a key on every control', aliases: 'capslock' },
     { group: 'The island (Caps Lock on)', keys: '1  2  3 …', desc: 'Go to the app with that number in the island', aliases: 'number numbers app apps' },
-    { group: 'The island (Caps Lock on)', keys: '/', desc: 'Search', aliases: 'slash' },
+    { group: 'The island (Caps Lock on)', keys: '~', desc: 'Search', aliases: 'tilde backquote grave' },
     { group: 'The island (Caps Lock on)', keys: '\\', desc: 'Split screen', aliases: 'backslash' },
     { group: 'The island (Caps Lock on)', keys: 'P', desc: 'Switch project' },
     { group: 'The island (Caps Lock on)', keys: '← →  ·  Enter', desc: 'Move between the page’s controls and run one', aliases: 'arrows' },
     { group: 'The island (Caps Lock on)', keys: 'Esc', desc: 'Put the island away until Caps Lock is next turned on', aliases: 'escape' },
     // The same key means the same thing on every page that has the action.
     ...(Object.keys(SLOT_KEYS) as PillSlot[]).map((s) => ({
-      group: 'The island (Caps Lock on)', keys: `Caps Lock ${SLOT_KEYS[s].toUpperCase()}`, desc: `${SLOT_WORDS[s]} (on pages that have it)`, aliases: `${s} capslock`,
+      group: 'The island (Caps Lock on)', keys: `Caps Lock ${SLOT_KEYS[s].toUpperCase()}`, desc: `${SLOT_WORDS[s]} (on pages that have it)`, aliases: `${s} capslock${s === 'find' ? ' search tilde backquote grave' : ''}`,
     })),
     ...editor,
     { group: 'ScriptOS editor', keys: 'Tab', desc: 'Smart element insert (scene / dialogue)' },
@@ -70,7 +70,7 @@ export function shortcuts(mac: boolean): Shortcut[] {
   ];
 }
 
-const words = (s: string): string[] => s.toLowerCase().split(/[^a-z0-9⌘⇧←-↓⌫\\/?(]+/).filter(Boolean);
+const words = (s: string): string[] => s.toLowerCase().split(/[^a-z0-9⌘⇧←-↓⌫\\/?(~`]+/).filter(Boolean);
 
 /**
  * Whether a shortcut answers a typed query, by its keys or its name. Every word typed has to match a word of the shortcut:
@@ -91,5 +91,5 @@ export function matchesShortcut(query: string, s: Shortcut): boolean {
 
 /** Whether a query is written like a key press (`ctrl z`, `cmd k`, `caps q`, `alt 1`, `⌘k`): shortcuts then lead the palette's results. */
 export function looksLikeKeys(query: string): boolean {
-  return words(query).some((t) => ['ctrl', 'control', 'cmd', 'command', 'caps', 'capslock', 'alt', 'option', 'shift', 'esc', 'escape'].includes(t) || /^[\u2318\u21e7]/.test(t));
+  return words(query).some((t) => ['ctrl', 'control', 'cmd', 'command', 'caps', 'capslock', 'alt', 'option', 'shift', 'esc', 'escape', '~', '`'].includes(t) || /^[\u2318\u21e7]/.test(t));
 }

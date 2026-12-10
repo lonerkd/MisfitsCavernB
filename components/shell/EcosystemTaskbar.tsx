@@ -26,7 +26,7 @@ import { useActivities } from '@/lib/island/activities';
 import { ActivityBridges } from '@/components/island/ActivityBridges';
 import { ACTIVITY_TONE_COLOR, ActivityControls, ActivityLabel } from '@/components/island/IslandActivity';
 import { CONTROL_KEYS, islandRoute, type IslandApp } from '@/lib/island/routes';
-import { assignKeys, type PillSlot } from '@/lib/island/slots';
+import { assignKeys, deckKeyForEvent, FIND_ALIAS_KEY, SLOT_KEYS, type PillSlot } from '@/lib/island/slots';
 import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
 import { ISLAND_SCALE_EVENT, islandReserve, readIslandScale } from '@/lib/island/scale';
@@ -464,7 +464,7 @@ export default function EcosystemTaskbar() {
     // (a render) and its keys being heard (what used to be a separate effect's subscription).
     if (noDock || capsDismissed || !capsLockOn(kbActiveRef.current, e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || isEditable(e.target)) return;
-    const key = (e.key ?? '').toLowerCase();
+    const key = deckKeyForEvent(e);
     const done = () => { e.preventDefault(); };
 
     if (key === 'escape') { done(); setCapsDismissed(true); setProjectsOpen(false); return; }
@@ -480,13 +480,22 @@ export default function EcosystemTaskbar() {
       if (target) { done(); router.push(target.path); }
       return;
     }
-    if (key === '/') { done(); openSearch(); return; }
+    // Search is ~: the page's own Find action when it has one, otherwise the suite-wide palette.
+    // E, Find's old key, remains a silent alias for the same thing.
+    const findControl = controls.find((c) => c.slot === 'find');
+    if (key === SLOT_KEYS.find || (key === FIND_ALIAS_KEY && findControl)) {
+      done();
+      if (findControl) { countKeyUse(key, findControl.id); findControl.run(); }
+      else openSearch();
+      return;
+    }
     if (key === '\\') { done(); openSplit(); return; }
     if (key === 'o') { done(); window.dispatchEvent(new Event('mc-undo')); return; }
     if (key === 'p') { done(); setProjectsOpen(v => !v); return; }
 
     const byKey = controls[deckKeys.indexOf(key)];
     if (byKey) { done(); countKeyUse(key, byKey.id); byKey.run(); return; }
+    if (key === FIND_ALIAS_KEY) { done(); openSearch(); return; }
 
     if (!controls.length) return;
     if (key === 'arrowright' || key === ']') { done(); setKbFocusIndex(i => (i + 1) % controls.length); return; }
@@ -648,9 +657,9 @@ export default function EcosystemTaskbar() {
         >
           {/* The suite. Always mounted — the audio player lives here and must keep playing — and shown on the deck. */}
           <motion.div ref={navRef} layout="position" className={s.nav}>
-            <span className={s.slot} data-tip="Search · Caps Lock, then /">
-              <button type="button" className={s.btn} aria-label="Search (Caps Lock, then slash)" onClick={openSearch}>
-                <Search size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>/</Key>}
+            <span className={s.slot} data-tip="Search · Caps Lock, then ~">
+              <button type="button" className={s.btn} aria-label="Search (Caps Lock, then tilde)" onClick={openSearch}>
+                <Search size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>~</Key>}
               </button>
             </span>
             {splitShown && (
@@ -805,7 +814,7 @@ export default function EcosystemTaskbar() {
             <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.05 }} className={s.hints}>
               <span><Key>1</Key>–<Key>{visibleApps.length}</Key> apps</span>
               {controls.length > 0 && <span>{CONTROL_KEYS.filter((k) => deckKeys.includes(k)).map((k) => <Key key={k}>{k}</Key>)} or <Key>←</Key><Key>→</Key><Key>↵</Key> controls</span>}
-              <span><Key>/</Key> search</span>
+              <span><Key>~</Key> search</span>
               <span><Key>\</Key> split</span>
               <span><Key>P</Key> project</span>
               <span><Key>Esc</Key> put away</span>
