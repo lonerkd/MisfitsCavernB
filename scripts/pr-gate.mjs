@@ -103,13 +103,18 @@ const NOT_VERIFIED_RUNNABLE = /\bnot\s+verified\b[^.\n]*\b(?:browser|e2e|specs?|
 // bare words "real", "production", "windows" or "staging": "not run against a production build" and a line that merely
 // mentions staging are admissions, not exemptions. Staging exempts only as the thing that would be checked.)
 const OUT_OF_REACH = /real\s+(?:[\w-]+\s+){0,2}?(?:iphone|device|phone|android|safari|account|person|people|user|users|room|network)\b|on\s+a\s+(?:phone|device)|\b(?:on|in|against|to)\s+staging\b|staging\s+(?:apply|check|run|deploy)|\b(?:in|on|against)\s+(?:the\s+)?(?:live\s+site|production\b(?!\s+build))|on\s+windows|\bprinted\b|\ba\s+person\b|\bpractitioners?\b|\bthe\s+owner\b/i;
+// A residual-gap line naming a runnable thing is only exempt when the gap itself is out of reach (a real device, the
+// staging apply, a person): tacking "or on a device" onto an unlooked-at browser change does not exempt the look.
+const GAP_OUT_OF_REACH = /real\s+(?:[\w-]+\s+){0,2}?(?:iphone|device|phone|android|safari|account|person|people|user|users|room|network)\b|\b(?:on|in|against|to)\s+staging\b|staging\s+(?:apply|check|run|deploy)|\b(?:in|on|against)\s+(?:the\s+)?(?:live\s+site|production\b(?!\s+build))|on\s+windows|\bprinted\b|\ba\s+person\b|\bpractitioners?\b|\bthe\s+owner\b/i;
 export function unrunClaims(body) {
   const out = [];
   let fenced = false;
   for (const line of String(body ?? '').split(/\r?\n/)) {
     if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; continue; }
     if (fenced) continue;
-    if ((UNRUN.test(line) || NOT_VERIFIED_RUNNABLE.test(line)) && !OUT_OF_REACH.test(line)) out.push(line.trim().slice(0, 140));
+    const admission = (UNRUN.test(line) && !OUT_OF_REACH.test(line))
+      || (NOT_VERIFIED_RUNNABLE.test(line) && !GAP_OUT_OF_REACH.test(line));
+    if (admission) out.push(line.trim().slice(0, 140));
   }
   return out;
 }
