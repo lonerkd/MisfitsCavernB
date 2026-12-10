@@ -1,0 +1,20 @@
+# The smoke core: the journeys that must never break, run every 6 hours by
+# e2e-scheduled.yml (the full suite stays nightly). One spec per line.
+# A spec earns its place here by covering a door everyone walks through —
+# sign-in, opening a project, writing, sharing, the island — not by being
+# fast. Keep the list short: setup dominates the run, and a smoke core that
+# grows into the full suite is just the full suite with worse sharding.
+# scripts/e2e-report.test.mjs checks every line names a real spec.
+login-smoke.spec.ts
+auth-journey.spec.ts
+route-smoke.spec.ts
+home-routing.spec.ts
+studio-journey.spec.ts
+journey-idea-to-delivery.spec.ts
+editor-project-script.spec.ts
+writing-loop.spec.ts
+share-pages.spec.ts
+script-share.spec.ts
+portfolio-page.spec.ts
+island.spec.ts
+shortcut-search.spec.ts

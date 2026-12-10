@@ -32,3 +32,45 @@ describe('unrunClaims (check 10: a PR that says it is not ready is not ready)', 
     expect(unrunClaims('Example of what fails:\n```\nNot verified: a look in a browser\n```')).toEqual([]);
   });
 });
+
+import { evaluate } from './pr-gate.mjs';
+
+describe('check 11: a surface change moves its e2e spec with it', () => {
+  const lines = (n) => Array.from({ length: n }, (_, i) => `const x${i} = ${i};`);
+  const ctx = (files, body = 'Verified: unit tests and a browser pass over the changed surface.') => ({
+    title: 'feat(studio): a surface change', body, files,
+    tracked: () => null, grep: () => true, definerDoc: '', definedTokens: new Set(),
+  });
+  const check = (c) => evaluate(c).find((r) => r.id === 'e2e-with-surface');
+
+  it('fails a 60+ line surface change with no e2e spec touched', () => {
+    const c = ctx([{ path: 'components/studio/Thing.tsx', status: 'M', added: lines(80) }]);
+    expect(check(c).ok).toBe(false);
+  });
+
+  it('passes when an e2e spec moves with it', () => {
+    const c = ctx([
+      { path: 'components/studio/Thing.tsx', status: 'M', added: lines(80) },
+      { path: 'e2e/studio-journey.spec.ts', status: 'M', added: ["await expect(page.getByLabel('Thing')).toBeVisible();"] },
+    ]);
+    expect(check(c).ok).toBe(true);
+  });
+
+  it('passes with an explicit waiver, and for small surface changes', () => {
+    const waived = ctx(
+      [{ path: 'app/page.tsx', status: 'M', added: lines(80) }],
+      'Verified: unit tests.\nNo e2e update needed: copy-only change, no control or label moved.',
+    );
+    expect(check(waived).ok).toBe(true);
+    const small = ctx([{ path: 'app/page.tsx', status: 'M', added: lines(10) }]);
+    expect(check(small).ok).toBe(true);
+  });
+
+  it('does not count a spec change that only skips', () => {
+    const c = ctx([
+      { path: 'components/studio/Thing.tsx', status: 'M', added: lines(80) },
+      { path: 'e2e/studio-journey.spec.ts', status: 'M', added: ["test.skip('thing', async () => {});"] },
+    ]);
+    expect(check(c).ok).toBe(false);
+  });
+});

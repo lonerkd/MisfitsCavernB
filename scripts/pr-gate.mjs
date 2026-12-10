@@ -232,6 +232,17 @@ export function evaluate(ctx) {
   add('verified', isDeps || srcAdded + cssAdded < LIMITS.verifiedFromAddedLines || !!verified,
     `This PR adds ${srcAdded + cssAdded} lines of source and style and its description has no line "Verified: <what you ran and what you saw, 20+ characters>". Say what you ran (the checks, the specs, a build against the local stack) and, for anything a person sees, what you looked at in a browser.`);
 
+  // 11. A surface change moves its e2e spec with it (owner, 2026-12-10). The scheduled suite went red
+  //     20 of 23 runs mostly by lag: surfaces changed, specs kept asserting the old surface, and the
+  //     breakage surfaced nights later in a pile. A PR that adds 60+ lines under app/ or components/
+  //     touches an e2e spec (with a real assertion, same bar as check 4) or waives with a reason.
+  const surface = files.filter((f) => /^(app|components)\//.test(f.path) && !TEST.test(f.path) && !GENERATED.test(f.path) && f.status !== 'D');
+  const surfaceAdded = surface.reduce((n, f) => n + f.added.length, 0);
+  const touchedE2e = files.filter((f) => /^e2e\/.+\.spec\.ts$/.test(f.path) && f.status !== 'D' && f.added.some((l) => /\b(expect|assert|it|test)(\.(?!skip|todo|fixme)\w+)*\s*\(/.test(l)) && !f.added.some((l) => /\b(it|test|describe)\.(skip|todo|fixme)\b/.test(l)));
+  const noE2e = waiver(body, 'No e2e update needed');
+  add('e2e-with-surface', isDeps || surfaceAdded < LIMITS.testsFromAddedLines || touchedE2e.length > 0 || !!noE2e,
+    `This PR adds ${surfaceAdded} lines under app/ or components/ and changes no e2e spec. The scheduled suite goes red by lag when surfaces move and specs don't: update the spec that drives this surface, or put a line "No e2e update needed: <why, 20+ characters>" in the description.`);
+
   return out;
 }
 

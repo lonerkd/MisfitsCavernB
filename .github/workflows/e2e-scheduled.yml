@@ -1,23 +1,103 @@
 name: E2E (scheduled)
 
-# Full 5-shard browser journeys — runs daily on main and on demand.
-# Not required on PRs (too slow). Runs independently of CI so a flaky
-# shard here doesn't block a merge. A failure on the nightly (not a manual run) opens, or adds to, ONE issue labelled
-# `e2e-red`: RULES.md makes an open `e2e-red` issue the first task of the next session, before the backlog. Until
-# 2026-11-18 a red nightly only uploaded artifacts and nobody was told: it sat red for two nights on a real contrast
-# defect. Close the issue when the nightly is green again.
+# Browser journeys against a fresh local stack, in two tiers (owner, 2026-12-10):
+#   smoke core (e2e/smoke.txt, the doors everyone walks through) — every 6 hours, alarm-grade:
+#     a red smoke opens/comments the `smoke-red` issue immediately; it is supposed to always be green.
+#   full suite (193 specs, 5 shards) — nightly, tracking-grade: a red full run opens/comments the
+#     one `e2e-red` issue, which RULES.md makes the first task of the next session.
+# A green run of either tier comments on and closes its issue, so the board clears itself. Until
+# 2026-11-18 a red run only uploaded artifacts and nobody was told; a later streak reached 21 straight
+# failures, and 20 of the 23 scheduled runs before this split failed — at the current iteration speed
+# the full suite is red more often than green, which is why the 6-hour heartbeat is the smoke core and
+# not the full suite. Not required on PRs (too slow); runs independently of CI so a flaky shard here
+# doesn't block a merge.
+# Cost (measured Dec 2026): full run ~69 runner-minutes across 5 shards; smoke ~9 in one shard
+# (setup dominates). Chosen split ≈ 69 + 3×9 ≈ 96 min/day vs 69 for the old daily full run; a
+# 6-hourly full suite would be ~276/day. The repo is public, so standard-runner minutes are free;
+# if it ever goes private, revisit the cadence (RULES 9).
 permissions:
   contents: read
-  issues: write   # only to open or add to the `e2e-red` issue below
+  issues: write   # only to open, add to, or close the `smoke-red` / `e2e-red` issues
 
 on:
   schedule:
-    # Daily at 03:47 UTC (offset from :00 to avoid peak runner traffic).
-    - cron: '47 3 * * *'
+    - cron: '47 3 * * *'      # nightly: the full suite
+    - cron: '47 9,15,21 * * *'  # every 6 hours between nightlies: the smoke core
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Which tier to run
+        type: choice
+        options: [smoke, full]
+        default: smoke
+
+concurrency:
+  # Per tier, so a smoke run never cancels the nightly (or vice versa); within a tier a newer run
+  # supersedes a stuck one instead of queueing behind it.
+  group: e2e-${{ github.event.schedule == '47 3 * * *' && 'full' || inputs.suite || 'smoke' }}
+  cancel-in-progress: true
 
 jobs:
+  smoke:
+    if: github.event.schedule != '47 3 * * *' && (github.event_name == 'schedule' || inputs.suite == 'smoke')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Local stack + browser
+        run: |
+          npx playwright install --with-deps chromium > /tmp/pw-install.log 2>&1 &
+          PW=$!
+          npm run db:start || { npx supabase stop --no-backup; npm run db:start; }
+          wait $PW || { cat /tmp/pw-install.log; exit 1; }
+      - name: Smoke core (real browser, local stack)
+        run: |
+          STATUS=$(npx supabase status -o json)
+          export NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)
+          FILES=$(grep -v '^\s*#' e2e/smoke.txt | grep -v '^\s*$' | sed 's|^|e2e/|' | tr '\n' ' ')
+          echo "$FILES" | tr ' ' '\n'
+          E2E_LOCAL_STACK=1 E2E_LIVE_AUTH=1 npx playwright test $FILES
+      - name: Tell someone (the `smoke-red` issue, opened or added to)
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITE: smoke
+          SHARD: '1'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/e2e-report.mjs failure
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-smoke-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  resolve-smoke:
+    needs: smoke
+    if: success() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Close the `smoke-red` issue if one is open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SUITE: smoke
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/e2e-report.mjs resolve
+
   e2e-local:
+    if: github.event.schedule == '47 3 * * *' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'full')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -48,18 +128,12 @@ jobs:
         if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SUITE: full
           SHARD: ${{ matrix.shard }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           sleep $((SHARD * 8))   # the shards finish together: staggered, only the first opens the issue
-          gh label create e2e-red --color B60205 --description "the nightly e2e is red: first task of the next session" 2>/dev/null || true
-          n=$(gh issue list --label e2e-red --state open --json number --jq '.[0].number // empty')
-          line="- $(date -u +%F) part $SHARD of 5 failed: $RUN (the failing specs are in that run's log; reproduce one with the run-misfits-cavern skill)"
-          if [ -n "$n" ]; then
-            gh issue comment "$n" --body "$line"
-          else
-            gh issue create --label e2e-red --title "The nightly e2e is red" --body "$(printf '%s\n\n%s\n' 'The scheduled journeys failed on main. Fixing this comes before the backlog (RULES.md). Reproduce the failing spec alone first: most past failures were a real defect, a few were a missing wait; a spec that only fails under load is a bug in the spec, fix the wait, do not retry it away. Close this issue when the nightly is green.' "$line")"
-          fi
+          node scripts/e2e-report.mjs failure
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -68,3 +142,20 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  resolve-full:
+    needs: e2e-local
+    if: success() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Close the `e2e-red` issue if one is open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SUITE: full
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/e2e-report.mjs resolve
