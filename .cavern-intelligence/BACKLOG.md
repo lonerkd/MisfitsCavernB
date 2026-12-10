@@ -47,6 +47,9 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 3. Upgrades (scoped — in suggested order)
 
+### 3.66 Design upgrade — the waves after primitives — L (owner, 2026-12-10)
+Suite-wide design degradation audit and wave plan live outside the repo with the owner; Wave 1 is foundation (tokens, lint, census, docs), **Wave 2 primitives built 2026-12-10** (this PR: Button/Input/Textarea/Select/Chip/Card/Modal/Sheet/SegmentedControl… _(full text: `backlog-detail.md`, 3.66)_
+
 ### 3.42 Information architecture and the sound desk — L (owner, 2026-11-07)
 Plan, inventory and order of work: [plans/2026-11-07-information-architecture-and-sound.md](plans/2026-11-07-information-architecture-and-sound.md). _(full text: `backlog-detail.md`, 3.42)_
 

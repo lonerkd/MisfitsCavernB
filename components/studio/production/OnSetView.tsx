@@ -19,6 +19,10 @@ import s from '../studio.module.css';
 import o from './onset.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { ToolHeader } from '../ToolHeader';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 
 function localToday(): string {
   const d = new Date();
@@ -119,7 +123,7 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
         icon={<Clapperboard size={26} />}
         title="No shoot days yet"
         subtitle="Put scenes on dated shoot days in the schedule."
-        action={<button type="button" className={s.btnPrimary} onClick={() => onNavigate({ kind: 'studio', tab: 'production', view: 'schedule' })}>Open the schedule</button>}
+        action={<Button onClick={() => onNavigate({ kind: 'studio', tab: 'production', view: 'schedule' })}>Open the schedule</Button>}
       />
     );
   }
@@ -134,12 +138,16 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
 
   return (
     <div className={o.wrap}>
+      <ToolHeader icon={<Clapperboard size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.onset} title="On set"
+        purpose="The shoot day: call, clock, scenes and shots, live for the whole crew."
+        accent={project.accent_color}
+        summary={<>Day {sheet.shoot_day} of {days.length}{when === 'today' ? ' · today' : ''} · {progress.scenesDone} of {progress.scenes} scenes wrapped</>} />
       <SyncBanner sync={sync} fromCopy={fromCopy} />
       <div className={s.chips} role="group" aria-label="Shoot days">
         {days.map((d) => (
-          <button key={d.id} type="button" className={cx(s.chip, d.id === sheet.id && s.chipOn)} aria-pressed={d.id === sheet.id} onClick={() => setDayId(d.id)}>
+          <Chip key={d.id} selected={d.id === sheet.id} onClick={() => setDayId(d.id)}>
             Day {d.shoot_day}{d.shoot_date ? ` · ${fmtDate(d.shoot_date)}` : ''}{d.shoot_date === today ? ' · today' : ''}
-          </button>
+          </Chip>
         ))}
       </div>
 

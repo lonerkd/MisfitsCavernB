@@ -27,6 +27,12 @@ import { ErrorBar, Modal, cx } from '../ui';
 // and the report factories below): they are click-time weight, and the
 // Studio page sits at its bundle cap.
 import { PrintButton } from '@/components/ui/PrintButton';
+import { ToolHeader } from '../ToolHeader';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
+import { Input } from '@/components/ui/Input';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 type ReportsMod = typeof import('@/lib/studio/breakdown-reports');
 import s from '../studio.module.css';
 import v from './breakdownView.module.css';
@@ -240,11 +246,11 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   // state, because the By scene sheets (and their doubtful-read notes) must stay reachable before anything
   // is tagged — a doubtful scene is exactly the one whose tags may all be missing.
   const groupTabs = (
-    <div className={s.chips} role="tablist" aria-label="Group by">
-      <button type="button" role="tab" aria-selected={mode === 'category'} className={cx(s.chip, mode === 'category' && s.chipOn)} onClick={() => setMode('category')}>By category</button>
-      <button type="button" role="tab" aria-selected={mode === 'scene'} className={cx(s.chip, mode === 'scene' && s.chipOn)} onClick={() => setMode('scene')}>By scene</button>
-      <button type="button" role="tab" aria-selected={mode === 'day'} className={cx(s.chip, mode === 'day' && s.chipOn)} onClick={() => setMode('day')}>Cost by day</button>
-    </div>
+    <SegmentedControl label="Group by" layoutId="breakdown-group" value={mode} onChange={setMode} options={[
+      { value: 'category', label: 'By category' },
+      { value: 'scene', label: 'By scene' },
+      { value: 'day', label: 'Cost by day' },
+    ]} />
   );
 
   if (bd.status === 'loading' && !categories.length) {
@@ -253,6 +259,11 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
 
   return (
     <div>
+      <ToolHeader icon={<Tags size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.breakdown} title="Breakdown"
+        purpose="Everything each scene needs, by category, scene or day — sourced, priced and printed from here."
+        accent={project.accent_color}
+        summary={<>{elements.length} elements · {ready} ready · {money(total)} estimated{unpriced > 0 ? ` · ${unpriced} unpriced` : ''}</>}
+        progress={elements.length ? { value: ready, of: elements.length, label: 'ready' } : null} />
       <BreakdownFocus focus={focus} projectId={project.id} onAction={onFocusAction} readinessHref="/studio?tab=production&view=readiness" />
       {budgetNow && !budgetNow.lines && <ErrorBar message="Could not read the budget, so nothing is said about it here." onRetry={() => setBudgetAttempt((n) => n + 1)} />}
       <div className={v.top}>
@@ -263,9 +274,9 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
           {unpriced > 0 && <div className={v.total}><div className={v.totalValue}>{unpriced}</div><div className={v.totalLabel}>Unpriced</div></div>}
         </div>
         <span className={v.spacer} />
-        <button type="button" className={cx(s.btn, s.small)} onClick={() => setEditing(true)}><Settings2 size={11} aria-hidden /> Categories & rates</button>
-        <button type="button" className={cx(s.btn, s.small)} onClick={pushToBudget} disabled={pushing || !elements.length} title="Write the breakdown’s cost per category into the project budget"><DollarSign size={11} aria-hidden /> {pushing ? 'Updating…' : 'Push to budget'}</button>
-        <button type="button" className={cx(s.btn, s.small)} onClick={printSheets} disabled={!scenes.rows.length}><Printer size={11} aria-hidden /> Breakdown sheets</button>
+        <Button variant="quiet" size="sm" onClick={() => setEditing(true)} leftIcon={<Settings2 size={12} aria-hidden />}>Categories & rates</Button>
+        <Button variant="quiet" size="sm" onClick={pushToBudget} disabled={pushing || !elements.length} isLoading={pushing} title="Write the breakdown’s cost per category into the project budget" leftIcon={<DollarSign size={12} aria-hidden />}>{pushing ? 'Updating…' : 'Push to budget'}</Button>
+        <Button variant="quiet" size="sm" onClick={printSheets} disabled={!scenes.rows.length} leftIcon={<Printer size={12} aria-hidden />}>Breakdown sheets</Button>
       </div>
       <div className={v.top} role="group" aria-label="Reports">
         <span className={s.hint}>Element report</span>
@@ -294,15 +305,14 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
             {groupTabs}
             <div className={s.chips} role="group" aria-label="Status">
               {(['all', ...ELEMENT_STATUSES] as const).map((st) => (
-                <button key={st} type="button" aria-pressed={status === st} className={cx(s.chip, status === st && s.chipOn)} onClick={() => setStatus(st)}>
+                <Chip key={st} selected={status === st} onClick={() => setStatus(st)}>
                   {st !== 'all' && <span className={cx(v.status, v[`status_${st}`])} aria-hidden />}
                   {st === 'all' ? 'All' : STATUS_LABEL[st]}
                   <span className={s.count}>{st === 'all' ? elements.length : elements.filter((e) => e.status === st).length}</span>
-                </button>
+                </Chip>
               ))}
             </div>
-            <label className="sr-only" htmlFor="bd-search">Find an element</label>
-            <input id="bd-search" className={cx(s.input, v.search)} placeholder="Find an element…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input id="bd-search" size="sm" aria-label="Find an element" className={v.search} placeholder="Find an element…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
 
           <div className={cx(v.layout, open && v.layoutOpen)}>

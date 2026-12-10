@@ -1,30 +1,53 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Button } from './Button';
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(cleanup);
 
-describe('Button ripple', () => {
-  it('clears its pending ripple timer on unmount, so nothing fires after teardown', () => {
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+// The Wave 2 button: suite-regime classes, no ripple and no timers to leak
+// (the old test pinned the ripple timer's cleanup; the ripple is gone).
+describe('Button', () => {
+  it('is a primary button by default and reports clicks', () => {
     const onClick = vi.fn();
-    const { unmount } = render(<Button onClick={onClick}>Save</Button>);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    render(<Button onClick={onClick}>Save</Button>);
+    const b = screen.getByRole('button', { name: 'Save' });
+    expect(b.className).toContain('btnPrimary');
+    expect(b.className).toContain('btnMd');
+    fireEvent.click(b);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
 
-    // Unmount while the 600 ms ripple timer is still pending.
-    const pendingBefore = vi.getTimerCount();
-    expect(pendingBefore).toBeGreaterThan(0);
-    unmount();
-    expect(vi.getTimerCount()).toBeLessThan(pendingBefore);
+  it('keeps the legacy variant names working as aliases', () => {
+    render(<><Button variant="solid">A</Button><Button variant="outline">B</Button></>);
+    expect(screen.getByRole('button', { name: 'A' }).className).toContain('btnPrimary');
+    expect(screen.getByRole('button', { name: 'B' }).className).toContain('btnQuiet');
+  });
 
-    expect(() => {
-      act(() => { vi.advanceTimersByTime(1000); });
-    }).not.toThrow();
-    expect(errors).not.toHaveBeenCalled();
+  it('danger and ghost carry their own classes; sizes map to the control scale', () => {
+    render(<><Button variant="danger" size="sm">Delete</Button><Button variant="ghost" size="lg">Later</Button></>);
+    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('btnDanger');
+    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('btnSm');
+    expect(screen.getByRole('button', { name: 'Later' }).className).toContain('btnGhost');
+    expect(screen.getByRole('button', { name: 'Later' }).className).toContain('btnLg');
+  });
+
+  it('loading disables the button and says it is busy', () => {
+    const onClick = vi.fn();
+    render(<Button isLoading onClick={onClick}>Saving</Button>);
+    const b = screen.getByRole('button');
+    expect((b as HTMLButtonElement).disabled).toBe(true);
+    expect(b.getAttribute('aria-busy')).toBe('true');
+    fireEvent.click(b);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('href renders a link; external opens safely in a new tab', () => {
+    render(<><Button href="/welcome">Guided start</Button><Button href="https://example.com" external>Elsewhere</Button></>);
+    expect(screen.getByRole('link', { name: 'Guided start' }).getAttribute('href')).toBe('/welcome');
+    const ext = screen.getByRole('link', { name: 'Elsewhere' });
+    expect(ext.getAttribute('target')).toBe('_blank');
+    expect(ext.getAttribute('rel')).toContain('noopener');
   });
 });

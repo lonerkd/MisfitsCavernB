@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
-import Link from 'next/link';
 import { Calendar, PenLine } from 'lucide-react';
 import { useBreakdown } from '@/lib/breakdown';
 import { sceneCosts } from '@/lib/studio/scene-cost';
@@ -11,6 +10,9 @@ import { CallSheetsPanel } from './CallSheetsPanel';
 import { useStudio } from '../StudioContext';
 import { BriefHints } from '@/components/brief/BriefHints';
 import s from '../studio.module.css';
+import { ToolHeader } from '../ToolHeader';
+import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 /**
  * The shooting schedule for the selected script: the stripboard (days,
@@ -39,13 +41,17 @@ export function ScheduleView({ crew }: { crew: Array<{ user_id: string; role: st
         icon={<Calendar size={26} />}
         title="No scenes to schedule"
         subtitle="The schedule is built from the screenplay’s scene headings."
-        action={scriptId ? <Link href={`/editor?script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Open ScriptOS</Link> : undefined}
+        action={scriptId ? <Button href={`/editor?script=${scriptId}`} leftIcon={<PenLine size={12} aria-hidden />}>Open ScriptOS</Button> : undefined}
       />
     );
   }
 
   return (
     <div className={s.stack} style={{ gap: 28 }}>
+      <ToolHeader icon={<Calendar size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.schedule} title="Schedule"
+        purpose="The stripboard and the call sheets: which scenes shoot on which day."
+        accent={project.accent_color}
+        summary={<>{scenes.rows.length} scenes · {new Set(scenes.rows.map((r) => r.shoot_day ?? 1)).size} shoot days</>} />
       <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={[]} place="schedule" isOwner={isOwner} />
       <StripboardView elementCounts={elementCounts} costs={costs} />
       <CallSheetsPanel scenes={scenes.rows} crew={crew} />

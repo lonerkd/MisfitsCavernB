@@ -9,7 +9,10 @@ import GrainOverlay from '@/components/ui/GrainOverlay';
 import { LoungeSearch, PinnedPanel } from '@/components/lounge/LoungePanels';
 import { createChannel, canManageChannel } from '@/lib/supabase/channels';
 import { VoiceRoom } from '@/components/lounge/VoiceRoom';
-import { NewChannelModal, ManageChannelModal } from '@/components/lounge/ChannelModals';
+import dynamic from 'next/dynamic';
+// The channel dialogs are click-time weight: lazy, so the Lounge's first load does not carry them.
+const NewChannelModal = dynamic(() => import('@/components/lounge/ChannelModals').then((m) => m.NewChannelModal), { ssr: false });
+const ManageChannelModal = dynamic(() => import('@/components/lounge/ChannelModals').then((m) => m.ManageChannelModal), { ssr: false });
 import { useLounge } from '@/components/lounge/useLounge';
 import { LoungeTopBar } from '@/components/lounge/LoungeTopBar';
 import { ChannelRail } from '@/components/lounge/ChannelRail';
