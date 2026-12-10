@@ -6,33 +6,27 @@ import { Mark3D } from '@/components/brand/Mark3D';
 import { Viewfinder } from '@/components/landing/Viewfinder';
 
 /**
- * The front page's cinematic hero: the mark, the tagline and the one call
- * to action — Enter for a guest, your project for a signed-in person.
- * Signed out it fills the screen; signed in it sizes to its content so
- * Your day starts right under the mark at any screen height.
+ * The landing's cinematic hero (design upgrade Wave 3): the mark, the
+ * tagline and the one call to action, for signed-out visitors only.
+ * Signed in, `/` is Home — a product surface with its own head
+ * (components/home/HomeHead.tsx), never this poster.
  */
 export function Hero({
-  loggedIn, activeProjectTitle, heroOpacity, heroY,
+  heroOpacity, heroY,
 }: {
-  loggedIn: boolean | null;
-  activeProjectTitle: string | null;
   heroOpacity: MotionValue<number>;
   heroY: MotionValue<number>;
 }) {
   return (
     <section style={{
-      // Signed out: the cinematic full-screen hero (100svh, as the front page always was).
-      // Signed in: no viewport fraction — the hero sizes to its content with the standard
-      // section padding, so Your day starts right under the mark at any screen height.
-      // (The 46svh first cut was a guess; the design system has no compact-hero fraction.)
-      minHeight: loggedIn ? undefined : '100svh',
+      minHeight: '100svh',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'center',
       alignItems: 'center',
       position: 'relative',
       overflow: 'hidden',
-      padding: loggedIn ? '48px 24px 40px' : '0 24px',
+      padding: '0 24px',
     }}>
       <div style={{
         position: 'absolute',
@@ -52,7 +46,7 @@ export function Hero({
         maxWidth: 'var(--w-form)', maxHeight: 500,
         borderRadius: '50%',
         pointerEvents: 'none',
-        background: 'radial-gradient(circle, rgba(99,102,241,0.07) 0%, transparent 65%)',
+        background: 'radial-gradient(circle, rgba(var(--violet-rgb), 0.07) 0%, transparent 65%)',
         animation: 'orb-breathe 14s ease-in-out 3s infinite',
       }} />
 
@@ -110,17 +104,9 @@ export function Hero({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.85, duration: 0.9 }}
         >
-         <div style={{ display: 'flex', gap: 20, justifyContent: 'center', marginTop: 40 }}>
-          {loggedIn === null ? null : loggedIn ? (
-            <Button href={activeProjectTitle ? '/studio' : '/projects'} variant="solid" size="lg">
-              {activeProjectTitle ? `Open ${activeProjectTitle}` : 'Your projects'}
-            </Button>
-          ) : (
-            <>
-              <Button href="/auth" variant="solid" size="lg">Enter The Cavern</Button>
-              <Button href="/portfolio" variant="ghost" size="lg">View Work</Button>
-            </>
-          )}
+         <div style={{ display: 'flex', gap: 20, justifyContent: 'center', marginTop: 40, flexWrap: 'wrap' }}>
+            <Button href="/auth" variant="primary" size="lg">Enter The Cavern</Button>
+            <Button href="/showcase" variant="ghost" size="lg">View Work</Button>
         </div>
         </motion.div>
       </motion.div>

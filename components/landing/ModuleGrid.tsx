@@ -26,7 +26,7 @@ export function ModuleGrid({
       <h2 id="home-parts" className="sr-only">{loggedIn ? 'Jump back in' : 'The parts of the suite'}</h2>
       {loggedIn && <p aria-hidden style={{ margin: '0 0 12px', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>Jump back in</p>}
       {phone ? <ModulePicker loggedIn={loggedIn} data={{ scriptLines: live.scriptLines, assets: live.assets, messages: live.messages, works }} /> : (<>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 14, marginBottom: 14 }}>
 
         <ModuleTile
           title="ScriptOS"
@@ -53,7 +53,7 @@ export function ModuleGrid({
           }
         />
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
           <ModuleTile
             title="Studio"
             tag="Asset Hub"

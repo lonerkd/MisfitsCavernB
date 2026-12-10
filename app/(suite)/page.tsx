@@ -11,16 +11,22 @@ import { StatsTicker } from '@/components/landing/StatsTicker';
 import { Hero } from '@/components/landing/Hero';
 import { StatsSection } from '@/components/landing/StatsSection';
 import { ModuleGrid } from '@/components/landing/ModuleGrid';
+import { HomeHead } from '@/components/home/HomeHead';
 import { useHomeData } from '@/components/home/useHomeData';
 import dynamic from 'next/dynamic';
 // Your day and the rest of the signed-in home load only for a signed-in person (a guest never downloads them).
 const SignedInHome = dynamic(() => import('@/components/home/SignedInHome').then((m) => m.SignedInHome), { loading: () => null });
-// The jump-back-in offer sits above the hero for a signed-in person (owner, Nov 26 2026: it should be higher) —
+// The jump-back-in offer sits first for a signed-in person (owner, Nov 26 2026: it should be higher) —
 // resuming work is the first thing on the page, not a scroll past the pitch.
 const ContinueOffer = dynamic(() => import('@/components/mobile/Continue').then((m) => m.ContinueOffer), { ssr: false, loading: () => null });
 import { usePhoneLayout } from '@/lib/os/usePhone';
 
-/* ─── Main page ───────────────────────────────────────────────────────────── */
+/* ─── Main page ─────────────────────────────────────────────────────────────
+   One address, two surfaces (design upgrade Wave 3): signed out, `/` is the
+   landing — hero, pipeline, live totals, the parts of the suite. Signed in,
+   `/` is Home — resume first, a product head, your day, jump back in. The
+   marketing story never renders for a signed-in person, and while the
+   session is still resolving neither surface flashes. */
 
 export default function Home() {
   const { loggedIn, stats, live, ticker, works } = useHomeData();
@@ -37,62 +43,65 @@ export default function Home() {
       <GrainOverlay />
       <Navigation />
 
-      {/* The offer starts below the fixed top bar (about 60 px on a phone, 80 on a desk): at 20 px it sat under it, the logo and menu drawn over it and "Not now" untappable (the mobile audit's underBar 2 on /, /hub, /today and /auth). */}
-      {loggedIn && (
-        <div className="mc-continue-slot" style={{ maxWidth: 1100, margin: '0 auto', padding: 'clamp(64px, 12vw, 84px) 16px 0' }}>
-          <ContinueOffer inline />
+      {loggedIn === true && (<>
+        {/* Clearance for the fixed top bar lives on this wrapper, not the slot:
+            an empty slot is display:none (.mc-continue-slot:empty), which ate
+            the clearance and put HomeHead's button under the bar (mobile
+            audit underBar 1 on portrait /). */}
+        <div style={{ paddingTop: 'calc(48px + 40px)' }}>
+          <div className="mc-continue-slot" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 16px' }}>
+            <ContinueOffer inline />
+          </div>
+          <HomeHead activeProjectTitle={activeProject?.title ?? null} />
         </div>
-      )}
-
-      <Hero loggedIn={loggedIn} activeProjectTitle={activeProject?.title ?? null} heroOpacity={heroOpacity} heroY={heroY} />
-
-      {/* The marketing story is for people who have not signed in: a signed-in person already knows it. */}
-      {loggedIn === false && (<>
-      {/* ══════════════════════════════════════════════
-          WORKFLOW PIPELINE
-      ══════════════════════════════════════════════ */}
-      <section style={{ padding: '80px 40px', maxWidth: 900, margin: '0 auto' }}>
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          style={{ display: 'flex', alignItems: 'center', gap: 0 }}
-        >
-          {STAGES.map((stage, i) => (
-            <React.Fragment key={stage.id}>
-              <PipelineStage stage={stage} index={i} />
-              {i < STAGES.length - 1 && <PipelineConnector index={i} />}
-            </React.Fragment>
-          ))}
-        </motion.div>
-      </section>
-
-      {/* ══════════════════════════════════════════════
-          LIVE STATS — real platform numbers
-      ══════════════════════════════════════════════ */}
-      <StatsSection stats={stats} />
-
+        <SignedInHome />
+        <ModuleGrid loggedIn phone={phone} live={live} works={works} />
       </>)}
 
-      {/* ══════════════════════════════════════════════
-          STATS TICKER
-      ══════════════════════════════════════════════ */}
-      <StatsTicker items={ticker} />
+      {loggedIn === false && (<>
+        <Hero heroOpacity={heroOpacity} heroY={heroY} />
 
-      {loggedIn && <SignedInHome />}
+        {/* ══════════════════════════════════════════════
+            WORKFLOW PIPELINE
+        ══════════════════════════════════════════════ */}
+        <section style={{ padding: '80px clamp(16px, 5vw, 40px)', maxWidth: 900, margin: '0 auto' }}>
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 0 }}
+          >
+            {STAGES.map((stage, i) => (
+              <React.Fragment key={stage.id}>
+                <PipelineStage stage={stage} index={i} />
+                {i < STAGES.length - 1 && <PipelineConnector index={i} />}
+              </React.Fragment>
+            ))}
+          </motion.div>
+        </section>
 
-      {/* ══════════════════════════════════════════════
-          MODULE GRID — asymmetric layout
-      ══════════════════════════════════════════════ */}
-      {loggedIn !== null && (
-        <ModuleGrid loggedIn={loggedIn} phone={phone} live={live} works={works} />
+        {/* ══════════════════════════════════════════════
+            LIVE STATS — real platform numbers
+        ══════════════════════════════════════════════ */}
+        <StatsSection stats={stats} />
+
+        <StatsTicker items={ticker} />
+
+        <ModuleGrid loggedIn={false} phone={phone} live={live} works={works} />
+      </>)}
+
+      {/* Resolving: padded clear of the fixed top bar, sr-only heading included. */}
+      {loggedIn === null && (
+        <div style={{ minHeight: '100svh', padding: 'calc(48px + 48px) 16px 0' }}>
+          <h1 className="sr-only">The Cavern — the production suite for independent filmmakers</h1>
+        </div>
       )}
 
       <footer style={{
         textAlign: 'center',
         // Clear of the dock (it reports its own height; 0 where it's hidden).
-        padding: '20px 0 calc(var(--taskbar-height, 0px) + 44px)',
+        padding: '20px 16px calc(var(--taskbar-height, 0px) + 44px)',
         fontSize: 11,
         letterSpacing: 'var(--caps-track)',
         textTransform: 'var(--caps)',

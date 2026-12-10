@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { islandMode, isDeck, isEditable, isTypingKey, type IslandSignals } from './mode';
 import { islandCondition } from './condition';
-import { CONTROL_KEYS, islandRoute } from './routes';
+import { CONTROL_KEYS, islandHidden, islandRoute } from './routes';
 import { ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, clampIslandScale, islandReserve } from './scale';
 
 const idle: IslandSignals = { caps: false, capsDismissed: false, typing: false, engaged: false, zone: false, live: false, activity: false };
@@ -168,5 +168,29 @@ describe('islandMode — a running activity', () => {
 
   it('is not a deck: its buttons are on the island itself', () => {
     expect(isDeck('activity')).toBe(false);
+  });
+});
+
+describe('islandHidden — off public pages', () => {
+  it('keeps app chrome off the landing while signed out or resolving', () => {
+    expect(islandHidden('/', 'anon')).toBe(true);
+    expect(islandHidden('/', 'resolving')).toBe(true);
+  });
+
+  it('keeps the island on Home once signed in', () => {
+    expect(islandHidden('/', 'authed')).toBe(false);
+    expect(islandHidden('/projects', 'authed')).toBe(false);
+    expect(islandHidden('/studio', 'authed')).toBe(false);
+  });
+
+  it('keeps the island off the showcase whoever is looking', () => {
+    expect(islandHidden('/showcase', 'anon')).toBe(true);
+    expect(islandHidden('/showcase', 'authed')).toBe(true);
+  });
+
+  it('keeps the island off auth, legal, split and shared links', () => {
+    for (const path of ['/auth', '/login', '/privacy', '/terms', '/split', '/shared/abc', '/p/abc', '/s/abc']) {
+      expect(islandHidden(path, 'authed'), path).toBe(true);
+    }
   });
 });

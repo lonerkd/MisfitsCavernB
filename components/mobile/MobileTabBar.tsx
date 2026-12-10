@@ -50,7 +50,7 @@ const TOOLS = [
 ] as const;
 
 /** Pages that are the whole screen, or for people outside the suite. */
-const hiddenOn = (path: string) => path === '/auth' || path === '/login' || path === '/privacy' || path === '/terms' || path === '/split' || path.startsWith('/editor') || /^\/(shared|p|s|call)\//.test(path);
+const hiddenOn = (path: string) => path === '/auth' || path === '/login' || path === '/privacy' || path === '/terms' || path === '/split' || path === '/showcase' || path.startsWith('/editor') || /^\/(shared|p|s|call)\//.test(path);
 
 const PLACES: { href: string; label: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
   { href: '/', label: 'Home', icon: Sun, match: (p) => p === '/' || p.startsWith('/community') || p.startsWith('/hub') },

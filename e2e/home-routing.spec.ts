@@ -1,7 +1,9 @@
 import { test, expect, stackEnabled, stackSkipReason } from './support/stack';
 
-// One home: "/" is the front page when signed out and your day, what is new, crew and music when signed in, under the same
-// 3D mark. The old /community address lands on it. Opt-in: E2E_LOCAL_STACK=1 (see e2e/support/stack.ts).
+// One address, two surfaces (design upgrade Wave 3): "/" is the landing when signed out — hero, pipeline, totals —
+// and Home when signed in: resume first, a product head, your day, what is new, crew and music, with no marketing
+// poster and no stats ticker. The island stays off the public landing. The old /community address lands on it.
+// Opt-in: E2E_LOCAL_STACK=1 (see e2e/support/stack.ts).
 test.describe('Home routing (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
 
@@ -14,8 +16,10 @@ test.describe('Home routing (local Supabase)', () => {
       await expect(page).toHaveURL(old === '/hub' ? /\/#updates$/ : /\/$/);
     }
     await expect(page.getByRole('heading', { name: "What's new", exact: true })).toBeVisible({ timeout: 30_000 });
-    // The sales story is for people who have not signed in.
+    // The sales story is for people who have not signed in: no hero poster, no tagline.
     await expect(page.getByRole('link', { name: 'Enter The Cavern' })).toHaveCount(0);
+    await expect(page.getByText('Script to Screen — one integrated studio.')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Your projects' }).first()).toBeVisible();
   });
 
@@ -41,5 +45,7 @@ test.describe('Home routing (local Supabase)', () => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('link', { name: 'Enter The Cavern' }).first()).toBeVisible();
+    // Public page, no app chrome: the island does not render for a guest.
+    await expect(page.getByRole('navigation', { name: 'Suite' })).toHaveCount(0);
   });
 });
