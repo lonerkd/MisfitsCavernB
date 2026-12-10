@@ -246,3 +246,6 @@ A set of owner specs written 2026-11-26 outside the repo (workspace files, named
 
 ### 3.65 The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
 Wave 1a (tokens, lint holes, census ratchet, docs, display/weight sweep) is built; the census in `design-census.json` is the scoreboard every later wave burns down. _(full text: `backlog-detail.md`, 3.65)_
+
+### 3.67 Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
+Audit + spec: the owner's SPLIT-LINKED-SWITCHING (2026-12-10, grounded at `961b06e7`). _(full text: `backlog-detail.md`, 3.67)_

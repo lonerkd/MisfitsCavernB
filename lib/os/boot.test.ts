@@ -28,7 +28,7 @@ vi.mock('./sync', () => ({
 }));
 vi.mock('./queries', () => ({ fetchProjectDetails: vi.fn() }));
 
-import { osHydrateSession, osAdoptSession } from './boot';
+import { osHydrateSession, osAdoptSession, projectToAdopt } from './boot';
 import { osState } from './store';
 
 const USER = { id: 'user-1', email: 'sam@example.com' };
@@ -200,5 +200,19 @@ describe('bootOS — every page opens signed in without waiting on the network',
 
     expect(state().session.status).toBe('anon');
     expect(auth.getUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('projectToAdopt — a switch in another pane or tab lands here', () => {
+  const list = [{ id: 'p1' }, { id: 'p2' }] as never[];
+  it('adopts a known project that is not already active', () => {
+    expect(projectToAdopt(list, 'p1', 'p2')).toMatchObject({ id: 'p2' });
+    expect(projectToAdopt(list, null, 'p1')).toMatchObject({ id: 'p1' });
+  });
+  it('never adopts the already-active project, a removal, or an unknown id', () => {
+    expect(projectToAdopt(list, 'p1', 'p1')).toBeNull();
+    expect(projectToAdopt(list, 'p1', null)).toBeNull();
+    expect(projectToAdopt(list, 'p1', 'gone')).toBeNull();
+    expect(projectToAdopt([], 'p1', 'p2')).toBeNull();
   });
 });

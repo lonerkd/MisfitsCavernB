@@ -55,6 +55,8 @@ function Split({ search }: { search: string }) {
   const [dragging, setDragging] = useState(false);
   const narrow = useMediaQuery(NARROW);
   const [pulse, setPulse] = useState<Side | null>(null);
+  // The pane last worked in: Close exits to it, not always to the first pane.
+  const [focused, setFocused] = useState<Side>('a');
   const [frames] = useState(() => ({ a: createRef<HTMLIFrameElement>(), b: createRef<HTMLIFrameElement>() }));
   const wrapRef = useRef<HTMLDivElement>(null);
   const dragRatio = useRef<number | null>(null);
@@ -100,6 +102,19 @@ function Split({ search }: { search: string }) {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [frames, layout?.linked]);
+
+  // Clicks inside a frame never reach this page; the frame taking focus blurs
+  // the parent window with the frame as its active element — that is the pane
+  // being worked in.
+  useEffect(() => {
+    const onBlur = () => {
+      const el = document.activeElement;
+      if (el === frames.a.current) setFocused('a');
+      else if (el === frames.b.current) setFocused('b');
+    };
+    window.addEventListener('blur', onBlur);
+    return () => window.removeEventListener('blur', onBlur);
+  }, [frames]);
 
   useEffect(() => {
     if (!pulse) return;
@@ -163,7 +178,7 @@ function Split({ search }: { search: string }) {
             title="Linked panes follow each other: the script's scene shows in the Studio, and the Studio can send the script to a scene">
             <Lamp on={layout.linked} small /><span>Linked</span>
           </button>
-          <button type="button" className={s.tool} onClick={() => full('a')} aria-label="Close split screen"><X size={14} aria-hidden /><span>Close</span></button>
+          <button type="button" className={s.tool} onClick={() => full(focused)} aria-label="Close split screen"><X size={14} aria-hidden /><span>Close</span></button>
         </div>
       </header>
 
@@ -206,7 +221,9 @@ function Split({ search }: { search: string }) {
                 <span className={s.grip} aria-hidden />
               </div>
             )}
-            <section className={`${s.pane} ${pulse === side ? s.pulse : ''}`} aria-label={`${i === 0 ? 'First' : 'Second'} pane: ${surfaceOf(here[side].href)?.label ?? here[side].title ?? 'page'}`}>
+            <section className={`${s.pane} ${pulse === side ? s.pulse : ''}`}
+              onPointerDown={() => setFocused(side)} onFocus={() => setFocused(side)}
+              aria-label={`${i === 0 ? 'First' : 'Second'} pane: ${surfaceOf(here[side].href)?.label ?? here[side].title ?? 'page'}`}>
               <PaneBar
                 current={here[side].href}
                 title={here[side].title}
