@@ -85,8 +85,8 @@ export function ShareTab() {
     <section aria-labelledby="share-title" className={s.stack} style={{ gap: 28 }}>
       <TabHeader
         id="share-title"
-        title="Share & Pitch"
-        tool={{ icon: <Globe size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'Who can see the project, its share link and the pitch.' }}
+        title="Share"
+        tool={{ icon: <Globe size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'Who can see the project, its share link and the lookbook. The pitch lives in the Library.' }}
       />
 
       <div className={s.panel}>

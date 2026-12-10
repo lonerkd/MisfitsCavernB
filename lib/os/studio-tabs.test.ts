@@ -1,19 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { resolveStudioTab, visibleStudioTabs } from './studio-tabs';
+import { librarySections, resolveStudioAddress, resolveStudioTab, visibleStudioTabs } from './studio-tabs';
 
 describe('visibleStudioTabs', () => {
   it('keeps only the notes tabs for a format with no phases', () => {
     expect(visibleStudioTabs({ phased: false })).toEqual(['overview', 'library', 'share']);
-    expect(visibleStudioTabs({ phased: false }, { distribution: true })).toEqual(['overview', 'library', 'share']);
   });
-  it('keeps every tab for a phased project', () => {
-    expect(visibleStudioTabs({ phased: true })).toEqual(['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share']);
-  });
-  it('hides Promos without the distribution module', () => {
-    expect(visibleStudioTabs({ phased: true }, { distribution: false })).not.toContain('promos');
+  it('keeps the six tabs for a phased project', () => {
+    expect(visibleStudioTabs({ phased: true })).toEqual(['overview', 'story', 'library', 'production', 'post', 'share']);
   });
   it('shows every tab while progress has not loaded', () => {
     expect(visibleStudioTabs(null)).toContain('production');
+  });
+});
+
+describe('librarySections', () => {
+  it('is the material layer: references, boards, pitch, promos', () => {
+    expect(librarySections({ phased: true })).toEqual(['references', 'boards', 'pitch', 'promos']);
+  });
+  it('hides Promos without the distribution module', () => {
+    expect(librarySections({ phased: true }, { distribution: false })).toEqual(['references', 'boards', 'pitch']);
+  });
+  it('keeps references and boards for a notes project', () => {
+    expect(librarySections({ phased: false })).toEqual(['references', 'boards']);
   });
 });
 
@@ -26,5 +34,37 @@ describe('resolveStudioTab', () => {
   });
   it('keeps a shown tab', () => {
     expect(resolveStudioTab('library', notes)).toBe('library');
+  });
+});
+
+describe('resolveStudioAddress', () => {
+  it('lands the old Scenes tab on Story § Scenes', () => {
+    expect(resolveStudioAddress('scenes', null, null)).toEqual({ tab: 'story', view: null, section: 'scenes' });
+  });
+  it('lands the old Pitch and Promos tabs in the Library', () => {
+    expect(resolveStudioAddress('pitch', null, null)).toEqual({ tab: 'library', view: null, section: 'pitch' });
+    expect(resolveStudioAddress('promos', null, null)).toEqual({ tab: 'library', view: null, section: 'promos' });
+  });
+  it('opens the breakdown on the Story surface, whichever tab asked', () => {
+    expect(resolveStudioAddress('production', 'breakdown', null)).toEqual({ tab: 'story', view: null, section: 'breakdown' });
+    expect(resolveStudioAddress('story', 'breakdown', null)).toEqual({ tab: 'story', view: null, section: 'breakdown' });
+  });
+  it('reads the Library boards switch as a section', () => {
+    expect(resolveStudioAddress('library', 'boards', null)).toEqual({ tab: 'library', view: null, section: 'boards' });
+  });
+  it('keeps the story and world views, and lets a section beside them win', () => {
+    expect(resolveStudioAddress('story', 'world', null)).toEqual({ tab: 'story', view: 'world', section: null });
+    expect(resolveStudioAddress('production', 'world', null)).toEqual({ tab: 'story', view: 'world', section: null });
+    expect(resolveStudioAddress('story', 'world', 'scenes')).toEqual({ tab: 'story', view: null, section: 'scenes' });
+  });
+  it('keeps post tools in Post and production tools in Production', () => {
+    expect(resolveStudioAddress('production', 'vfx', null)).toEqual({ tab: 'post', view: 'vfx', section: null });
+    expect(resolveStudioAddress('production', 'schedule', null)).toEqual({ tab: 'production', view: 'schedule', section: null });
+    expect(resolveStudioAddress('post', null, 'pipeline')).toEqual({ tab: 'post', view: null, section: 'pipeline' });
+  });
+  it('drops a section that does not belong to its tab, and unknown tabs land on the Overview', () => {
+    expect(resolveStudioAddress('library', null, 'scenes')).toEqual({ tab: 'library', view: null, section: null });
+    expect(resolveStudioAddress('nonsense', null, null)).toEqual({ tab: 'overview', view: null, section: null });
+    expect(resolveStudioAddress(null, null, null)).toEqual({ tab: 'overview', view: null, section: null });
   });
 });

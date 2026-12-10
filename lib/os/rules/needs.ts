@@ -43,7 +43,7 @@ export const NEED_RULES: NeedRule[] = [
   { reader: 'scenes.cast', label: 'Cast', capability: 'casting.decide', place: view('cast'), reads: ['scenes', 'cast'] },
   { reader: 'scenes.breakdown', label: 'Breakdown', capability: null, place: view('breakdown'), reads: ['scenes', 'elementsByScene'] },
   { reader: 'scenes.elements', label: 'Breakdown', capability: null, place: view('breakdown'), reads: ['scenes', 'elementsByScene'] },
-  { reader: 'scenes.shots', label: 'Shots', capability: null, place: { kind: 'studio', tab: 'scenes' }, reads: ['scenes'] },
+  { reader: 'scenes.shots', label: 'Shots', capability: null, place: { kind: 'studio', tab: 'story', section: 'scenes' }, reads: ['scenes'] },
   { reader: 'scenes.date-days', label: 'Date', capability: null, place: view('schedule'), reads: ['scenes'] },
   { reader: 'scenes.date-unscheduled', label: 'Date', capability: null, place: view('schedule'), reads: ['scenes'] },
   { reader: 'casting.decide', label: 'Casting', capability: 'casting.decide', place: view('cast'), reads: ['candidates', 'cast', 'scenes'] },

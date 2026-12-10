@@ -1,24 +1,103 @@
-import type { ProjectProgress, StudioTab } from '@/lib/os/progress';
+import {
+  isPostView,
+  isStoryView,
+  PRODUCTION_VIEWS,
+  type ProductionView,
+  type ProjectProgress,
+  type StudioSection,
+  type StudioTab,
+} from '@/lib/os/progress';
 
-/** The Studio tabs, in order. */
-export const STUDIO_TAB_IDS: readonly StudioTab[] = ['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'];
+/** The Studio tabs, in order (owner, 2026-12-10: six tabs; the rest are sections inside Story and Library). */
+export const STUDIO_TAB_IDS: readonly StudioTab[] = ['overview', 'story', 'library', 'production', 'post', 'share'];
 
-/** What a notes-and-storage project (a format with no phases) keeps: its files, links and boards, and sharing. */
+/** What a notes-and-storage project (a format with no phases) keeps: its material, and sharing. */
 const NOTES_TABS: ReadonlySet<StudioTab> = new Set<StudioTab>(['overview', 'library', 'share']);
 
 /**
  * The Studio tabs a project shows. Keyed on whether the project's format has
  * phases, never on the format's name: a project with no phases keeps only the
  * notes tabs; every other project (and one whose progress has not loaded yet)
- * keeps all of them, Promos only when its distribution module is on.
+ * keeps all six. (Promos used to hide here with the distribution module; it is
+ * a Library section now and hides there — see librarySections.)
  */
-export function visibleStudioTabs(progress: Pick<ProjectProgress, 'phased'> | null, opts: { distribution?: boolean } = {}): StudioTab[] {
+export function visibleStudioTabs(progress: Pick<ProjectProgress, 'phased'> | null): StudioTab[] {
   if (progress && progress.phased === false) return STUDIO_TAB_IDS.filter((t) => NOTES_TABS.has(t));
+  return [...STUDIO_TAB_IDS];
+}
+
+/** The sections of the Library a project shows, in order. References is the section with no `?section=`. */
+export type LibrarySection = 'references' | 'boards' | 'sound' | 'pitch' | 'promos';
+
+/**
+ * Library is the project's material layer: references, mood boards, sound,
+ * pitch and promos. (Sound joins as a section in the next slice, folding
+ * /soundtrack in.) A notes project keeps references and boards; pitch needs phases, and
+ * promos also needs the distribution module (the old tab's rule, moved).
+ */
+export function librarySections(
+  progress: Pick<ProjectProgress, 'phased'> | null,
+  opts: { distribution?: boolean } = {},
+): LibrarySection[] {
+  if (progress && progress.phased === false) return ['references', 'boards'];
   const distribution = opts.distribution ?? true;
-  return STUDIO_TAB_IDS.filter((t) => t !== 'promos' || distribution);
+  return distribution
+    ? ['references', 'boards', 'pitch', 'promos']
+    : ['references', 'boards', 'pitch'];
 }
 
 /** The tab a link lands on: the one asked for if it is shown, else the Overview. */
 export function resolveStudioTab(asked: string | null | undefined, visible: readonly StudioTab[]): StudioTab {
   return asked && (visible as readonly string[]).includes(asked) ? (asked as StudioTab) : 'overview';
+}
+
+/** A Studio address, resolved: which tab, which Production/Post/Story view, which section. */
+export interface StudioAddress {
+  tab: StudioTab;
+  view: ProductionView | null;
+  section: StudioSection | null;
+}
+
+const SECTIONS_BY_TAB: Partial<Record<StudioTab, readonly StudioSection[]>> = {
+  story: ['scenes', 'breakdown'],
+  library: ['boards', 'sound', 'pitch', 'promos'],
+  post: ['pipeline', 'review'],
+};
+
+/**
+ * The address a Studio link means, including every address the suite used to
+ * emit. Before 2026-12-10 scenes, pitch and promos were tabs of their own and
+ * the breakdown opened in Production; those links (bookmarks, notifications,
+ * split layouts, search hits) land on the section that holds the work now,
+ * and the Studio rewrites the address to say so. Unknown tabs land on the
+ * Overview; a section that does not belong to its tab is dropped.
+ */
+export function resolveStudioAddress(
+  tab: string | null | undefined,
+  view: string | null | undefined,
+  section: string | null | undefined,
+): StudioAddress {
+  const v = view && (PRODUCTION_VIEWS as readonly string[]).includes(view) ? (view as ProductionView) : null;
+  // The old tabs, now sections.
+  if (tab === 'scenes') return { tab: 'story', view: null, section: 'scenes' };
+  if (tab === 'pitch') return { tab: 'library', view: null, section: 'pitch' };
+  if (tab === 'promos') return { tab: 'library', view: null, section: 'promos' };
+  // The breakdown lives on the Story surface now, whichever tab asked for it.
+  if (v === 'breakdown' && (tab === 'production' || tab === 'story' || !tab)) {
+    return { tab: 'story', view: null, section: 'breakdown' };
+  }
+  // The Library's boards used to be a ?view= switch.
+  if (tab === 'library' && view === 'boards') return { tab: 'library', view: null, section: 'boards' };
+
+  const t: StudioTab = tab && (STUDIO_TAB_IDS as readonly string[]).includes(tab) ? (tab as StudioTab) : 'overview';
+  // Tools open in their home tab (the post tools in Post, the story and world in Story).
+  if ((t === 'production' || t === 'post' || t === 'story') && isPostView(v)) return { tab: 'post', view: v, section: null };
+  if ((t === 'production' || t === 'post' || t === 'story') && isStoryView(v)) {
+    // A scenes/breakdown section asked for beside a story view wins: it is the more specific address.
+    if (section === 'scenes' || section === 'breakdown') return { tab: 'story', view: null, section };
+    return { tab: 'story', view: v, section: null };
+  }
+  const allowed = SECTIONS_BY_TAB[t] ?? [];
+  const s = section && (allowed as readonly string[]).includes(section) ? (section as StudioSection) : null;
+  return { tab: t, view: t === 'production' || t === 'post' || t === 'story' ? v : null, section: s };
 }

@@ -48,14 +48,14 @@ describe('surfaces', () => {
   it('names the surface a page is on', () => {
     expect(surfaceOf('/editor?script=1')?.id).toBe('script');
     expect(surfaceOf('/studio?tab=production&view=readiness')?.id).toBe('readiness');
-    expect(surfaceOf('/studio?tab=production')?.id).toBe('breakdown');
+    expect(surfaceOf('/studio?tab=production')?.id).toBe('readiness');
     expect(surfaceOf('/studio?tab=story&view=world')?.id).toBe('story');
     expect(surfaceOf('/studio?tab=scenes')?.id).toBe('scenes');
     expect(surfaceOf('/projects/abc')?.id).toBe('project');
     expect(surfaceOf('/settings')).toBeNull();
   });
   it('opens the natural companion beside a page', () => {
-    expect(companionOf('/editor')).toBe('/studio?tab=scenes');
+    expect(companionOf('/editor')).toBe('/studio?tab=story&section=scenes');
     expect(companionOf('/studio?tab=library')).toBe('/editor');
     expect(companionOf('/settings')).toBe('/editor');
   });
@@ -130,11 +130,11 @@ describe('surfaceOf — edge cases', () => {
     expect(surfaceOf('/studio?tab=%zz')).toBeNull();
     expect(surfaceOf('/editor?a?b')?.id).toBe('script');
   });
-  it('prefers the most specific surface; a bare production tab is the Breakdown, an old story link the Story tab', () => {
+  it('prefers the most specific surface; a bare production tab is Readiness, an old story link the Story tab', () => {
     expect(surfaceOf('/studio?tab=production&view=onset')?.id).toBe('onset');
     expect(surfaceOf('/studio?tab=production&view=story')?.id).toBe('story');
     expect(surfaceOf('/studio?tab=production&view=world')?.id).toBe('story');
-    expect(surfaceOf('/studio?tab=production&view=')?.id).toBe('breakdown');
+    expect(surfaceOf('/studio?tab=production&view=')?.id).toBe('readiness');
   });
   it('returns a listed surface or null', () => {
     for (const href of ['/jobs', '/jobs/9', '/lounge', '/soundtrack?x', '/projects', '/nope']) {
@@ -231,12 +231,12 @@ describe('the project in two panes', () => {
   it('pairs a project page with the script, and each production tool with its partner', () => {
     expect(companionOf('/projects/abc')).toBe('/editor');
     expect(companionOf('/studio?tab=production&view=breakdown')).toBe('/studio?tab=production&view=schedule');
-    expect(companionOf('/studio?tab=production&view=schedule')).toBe('/studio?tab=production&view=breakdown');
+    expect(companionOf('/studio?tab=production&view=schedule')).toBe('/studio?tab=story&section=breakdown');
     expect(companionOf('/soundtrack')).toBe('/editor');
   });
   it('opens the tool the phase works in beside the project', () => {
     expect(phasePartner('development')).toBe('/editor');
-    expect(phasePartner('pre-production')).toBe('/studio?tab=production&view=breakdown');
+    expect(phasePartner('pre-production')).toBe('/studio?tab=story&section=breakdown');
     expect(phasePartner('production')).toBe('/studio?tab=production&view=onset');
     const l = layoutFromSearch(projectPairSearch('p1', 'post-production'));
     expect(l.a).toBe('/projects/p1');

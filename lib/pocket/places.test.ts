@@ -10,7 +10,9 @@ describe('placeFor', () => {
     expect(placeFor('/editor', q(`script=${S}`), P)).toEqual({ path: `/editor?script=${S}`, label: 'Night Shift — script', project: P.id });
     expect(placeFor('/studio', q('tab=library'), P)).toEqual({ path: '/studio?tab=library', label: 'Night Shift — Studio › Library', project: P.id });
     expect(placeFor('/studio', q('tab=production&view=onset'), P)?.label).toBe('Night Shift — On Set');
-    expect(placeFor('/studio', q('tab=production'), P)?.path).toBe('/studio?tab=production&view=breakdown');
+    expect(placeFor('/studio', q('tab=production'), P)?.path).toBe('/studio?tab=production&view=readiness');
+    expect(placeFor('/studio', q('tab=scenes'), P)?.path).toBe('/studio?tab=story&section=scenes');
+    expect(placeFor('/studio', q('tab=library&section=promos'), P)?.label).toBe('Night Shift — Promos');
     expect(placeFor('/studio', q('tab=story'), P)?.path).toBe('/studio?tab=story&view=story');
     expect(placeFor('/studio', q('tab=production&view=world'), P)?.path).toBe('/studio?tab=story&view=world');
     expect(placeFor(`/projects/${P.id}`, q(''), P)?.label).toBe('Night Shift — project page');

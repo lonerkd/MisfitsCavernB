@@ -2,7 +2,7 @@
 
 `/studio` — the production workspace: one project at a time, from references
 to delivery. Tabs open with the project's phase (§11). URL: `?tab=` and, for
-Production, Story & World and Post's tools, `?view=`; the project is the active one (`mc_active_project`) or
+Production, Story and Post's tools, `?view=`; sections inside Story and Library, `?section=`; the project is the active one (`mc_active_project`) or
 `?project=`. Engineering detail:
 [`studio-and-preproduction.md`](../studio-and-preproduction.md).
 
@@ -33,14 +33,11 @@ Production, Story & World and Post's tools, `?view=`; the project is the active 
 | Tab | What it's for | Key data |
 |---|---|---|
 | **Overview** | the project at a glance: phase, what's next, counts | `project_progress` |
-| **Library** | (items can be **archived** — kept, hidden by default behind a "Show archived" chip, off the share link; restorable by people who shape the project; the owner is asked what to carry on or archive when moving the project forward a phase, flag `phase_gates`) every reference: uploads (images, video, audio, PDF ≤ 50 MB), links (YouTube/Vimeo embeds, Pinterest boards via `/api/links`), Openverse search with credit; boards; transcripts and the paper edit for recordings | `media`, `transcript_lines`, bucket `project-media` |
-| **Story & World** | the story and its world in a tab of their own (`STORY_VIEWS`: Story, World; `?tab=story&view=<id>`, an old `?tab=production&view=story` or `world` link lands here; opens with the beat board's phase, development), with **References in the Library** one tap away (boards, Pinterest, uploads). The views are below, under Production views | as below |
-| **Scenes** | one card per scene heading: references, note, colour, shoot day, status, shot list with the **shot designer** (size, angle, movement, lens, framing diagram, a storyboard frame), open post notes | `scenes`, `scene_media`, `shots` |
-| **Production** | Breakdown (the default) · Readiness · Schedule · On set · Cast · Crew · Locations · Money · Paperwork (below); the All tools list runs in the job's order (`PRODUCTION_GROUPS`); Story and World open in Story & World and the After the shoot group's post tools in Post | |
+| **Story** | one surface for the script's story (owner, 2026-12-10): sections **Story** (beat board + character bible, `?view=story`), **Scenes** (`?section=scenes`: one card per scene heading — references, note, colour, shoot day, status, shot list with the shot designer, open post notes), **Breakdown** (`?section=breakdown`, Production's chip opens here), **World** (`?view=world`: canon — places, rules, lore, timeline the story obeys; world *references* are material and live in the Library, one whole-card door away). Old `?tab=scenes` and `?tab=production&view=breakdown` links land here and the address is rewritten | `scenes`, `scene_media`, `shots`, world record |
+| **Library** | the project's material layer (owner, 2026-12-10): sections **References** (every reference: uploads, links, Openverse and film-stills search with credit, filters by kind, board and where an item is used — on scenes / unfiled / in lookbook; items can be **archived**, hidden by default behind a "Show archived" chip, off the share link), **Mood boards** (`?section=boards`), **Pitch** (`?section=pitch`: the deck in the room, plus a door to the pitch board editor at `/projects/[id]/pitch`, which keeps its address), **Promos** (`?section=promos`: campaigns, distribution-module gated, delivery-phase locked). Old `?tab=pitch`, `?tab=promos` and `?tab=library&view=boards` links land on their section. Sound folds in as a section next (3.66) | `media`, `transcript_lines`, `campaigns`, bucket `project-media` |
+| **Production** | Readiness (the default) · Schedule · On set · Cast · Crew · Locations · Money · Paperwork (below); the All tools list runs in the job's order (`PRODUCTION_GROUPS`); Story, World and Breakdown open in Story and the After the shoot group's post tools in Post | |
 | **Post** | Cut review (link or library video, timecoded notes by department, tied to scenes and script lines, `CutPlayer` seeks YouTube/Vimeo/`<video>`), Paper edit, **Finishing path** (the format's post stages, then its deliverables, each ticked only when its proof is real: a locked cut, its department's notes resolved, the spotting approved, the cues cleared, the VFX approved, the steps before it done, its file attached; a Go per blocker, *Your part* by craft or assignment, *Only mine*, landmark badges; `?section=pipeline` opens it), Your own items (ticked by hand); **the tools that feed post** open here (`POST_VIEWS`: Editorial handoff, Sound spotting, Music cues & licensing, VFX shots; `?tab=post&view=<id>`, an old `?tab=production&view=<id>` link lands here too; never phase-locked, as before) | `post_cuts`, `post_notes`, `post_items` (`step_key`, asset, `done_at/by`), `project_progress().finish` |
-| **Promos** | campaigns: platform (free text, suggested from history), status drafting / live / wrapped, budget and spend | `campaigns` |
-| **Pitch** | the pitch deck: logline, look, characters, scenes — presentable full-screen | project + media |
-| **Share** | visibility (Private · Team · Anyone with the link · Public), which items are published, the link | `projects.visibility`, `media.shared` |
+| **Share** | visibility (Private · Team · Anyone with the link · Public), which items are published to the lookbook, the link | `projects.visibility`, `media.shared` |
 
 The Overview's Recent activity shows project library additions/uploads, crew
 invitations and role changes, locked script revisions, and issued call sheets
@@ -51,8 +48,8 @@ does not include document titles, filenames or personal details.
 
 | View | What it does |
 |---|---|
-| **Story** (in Story & World) | beat board — **Add to script** appends a beat to the project's script as a Fountain section + synopsis (`lib/scriptos/beats.ts`, `append_to_script`; open editors get it live and keep their own typing); character bible with a look-board per character (`character_media`) |
-| **Breakdown** | elements by category or per-scene sheets; status, cost, owner; **Categories & rates** (data, not code); **Push to budget** (`Breakdown · <category>` lines); printable sheets |
+| **Story** (in Story) | beat board — **Add to script** appends a beat to the project's script as a Fountain section + synopsis (`lib/scriptos/beats.ts`, `append_to_script`; open editors get it live and keep their own typing); character bible with a look-board per character (`character_media`) |
+| **Breakdown** (in Story) | elements by category or per-scene sheets; status, cost, owner; **Categories & rates** (data, not code); **Push to budget** (`Breakdown · <category>` lines); printable sheets |
 | **Readiness** | can we shoot it? each scene checked against cast, breakdown, shots, a dated day, references; grouped by shoot day; "what unblocks the most"; every blocker links to its fix |
 | **Schedule** | stripboard (INT/EXT × DAY/NIGHT colours), drag or Alt+←/→ between days, Earlier / Later on a day to swap the whole day with its neighbour (not across a sent call sheet; Ctrl+Z puts it back), pages vs day length, company moves (with the distance when both places have coordinates), a **date on each day** and **its light** — sunrise, sunset and magic hour where it shoots, with a warning when exterior day scenes run past sunset, night exteriors wrap before dark, or the call is before sunrise (`lib/film`) — auto-schedule, Day out of days, print; **call sheets** per day: calls, wrap, address, weather, the day's light, per-person calls; **issue** (versioned, notifies) and reminders |
 | **On set** | today's sheet, your own call, the day's clock (call · rolling · lunch · back · wrap), shots Got / Drop, wrap scene, continuity notes with phone photos, day notes; works offline (`e2e/onset-offline`) |
@@ -102,4 +99,4 @@ editor margins. Brief → Crew and Cast hints, Breakdown hints, role posts.
 
 ## Character bible: what the script says (2026-11-22)
 
-Under the bible cards (Story & World › Story): who talks to whom (pairs ranked by strength, a diagram of the top twelve that scrolls in its own box), consistency warnings with a jump to the editor line and a device-local dismissal, and Print / PDF + CSV of the character bible (overview, then a page per main character). Derived from the script; nothing stored. Detail: `scriptos-engine.md`.
+Under the bible cards (Story › Story): who talks to whom (pairs ranked by strength, a diagram of the top twelve that scrolls in its own box), consistency warnings with a jump to the editor line and a device-local dismissal, and Print / PDF + CSV of the character bible (overview, then a page per main character). Derived from the script; nothing stored. Detail: `scriptos-engine.md`.

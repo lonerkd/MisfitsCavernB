@@ -17,7 +17,7 @@ const ThingsPanel = dynamic(() => import('./ThingsPanel').then((m) => m.ThingsPa
 import { TabHeader } from '../TabHeader';
 import s from '../studio.module.css';
 
-type TabId = 'library' | 'scenes' | 'production' | 'share';
+type TabId = 'library' | 'production' | 'share';
 
 /** The project at a glance — every number here is counted from live data. */
 export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => void; onNavigate: (place: Place) => boolean }) {
@@ -47,9 +47,9 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
 
   // A notes project (no phases) gets its own notes-first Overview (NotesOverview) instead of the film counts below.
   const notesOnly = progressState?.progress?.phased === false;
-  const stats: Array<{ label: string; value: string; tab?: TabId }> = [
-    { label: 'Scenes', value: String(scenes.rows.length), tab: 'scenes' },
-    { label: 'With references', value: scenes.rows.length ? `${linkedScenes}/${scenes.rows.length}` : '0', tab: 'scenes' },
+  const stats: Array<{ label: string; value: string; tab?: TabId; place?: Place }> = [
+    { label: 'Scenes', value: String(scenes.rows.length), place: { kind: 'studio', tab: 'story', section: 'scenes' } },
+    { label: 'With references', value: scenes.rows.length ? `${linkedScenes}/${scenes.rows.length}` : '0', place: { kind: 'studio', tab: 'story', section: 'scenes' } },
     { label: 'Library items', value: String(media.rows.length), tab: 'library' },
     { label: 'In share link', value: String(shared), tab: 'share' },
     { label: 'Wrapped', value: scenes.rows.length ? `${wrapped}/${scenes.rows.length}` : '0', tab: 'production' },
@@ -104,7 +104,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
 
       <div className={s.stats}>
         {stats.map((st) => (
-          <button key={st.label} type="button" className={s.stat} style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => st.tab && onOpen(st.tab)}>
+          <button key={st.label} type="button" className={s.stat} style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => { if (st.place) onNavigate(st.place); else if (st.tab) onOpen(st.tab); }}>
             <div className={s.statValue}>{st.value}</div>
             <div className={s.statLabel}>{st.label}</div>
           </button>
@@ -159,7 +159,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
       </div>
 
       {scripts.length === 0 && (
-        <p className={s.hint}>Start the screenplay in ScriptOS and its scenes appear under Scenes automatically.</p>
+        <p className={s.hint}>Start the screenplay in ScriptOS and its scenes appear under Story › Scenes automatically.</p>
       )}
     </section>
   );

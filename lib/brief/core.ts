@@ -384,7 +384,7 @@ export function nextMoves({ questions, answers, format, phase, context: c, scrip
     const without = c.scenes - c.scenes_with_refs;
     if (without / c.scenes > 0.5) {
       moves.push({
-        id: 'references', kind: 'gap', href: '/studio?tab=scenes', action: 'Open scenes',
+        id: 'references', kind: 'gap', href: '/studio?tab=story&section=scenes', action: 'Open scenes',
         title: `${without} of ${plural(c.scenes, 'scene')} have no references`,
         detail: 'A frame, a location photo, a clip — the look everyone works toward.', weight: 30,
       });

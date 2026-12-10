@@ -104,9 +104,15 @@ export type Place =
   | { kind: 'studio'; tab: StudioTab; view?: ProductionView; section?: StudioSection }
   | { kind: 'path'; path: string };
 
-/** A part of a Studio tab a link can open on (`?section=`): the Post tab's finishing path or its cut review. */
-export type StudioSection = 'pipeline' | 'review';
-export type StudioTab = 'overview' | 'library' | 'story' | 'scenes' | 'production' | 'post' | 'promos' | 'pitch' | 'share';
+/**
+ * A part of a Studio tab a link can open on (`?section=`): Story's scenes and
+ * breakdown, Library's boards, sound, pitch and promos, Post's finishing path
+ * or cut review. (Owner, 2026-12-10: six tabs — Overview, Story, Library,
+ * Production, Post, Share — with the rest as sections; the old tab ids live
+ * only at the URL boundary, lib/os/studio-tabs.ts.)
+ */
+export type StudioSection = 'scenes' | 'breakdown' | 'boards' | 'sound' | 'pitch' | 'promos' | 'pipeline' | 'review';
+export type StudioTab = 'overview' | 'story' | 'library' | 'production' | 'post' | 'share';
 /** Every Production view, in the order of the tab. The type is derived from this list, so a page that validates `?view=` can never disagree with it. */
 export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'colour', 'titles', 'world'] as const;
 export type ProductionView = (typeof PRODUCTION_VIEWS)[number];
@@ -195,17 +201,25 @@ export type StoryToolView = (typeof STORY_VIEWS)[number];
 export function isStoryView(v: string | null | undefined): v is StoryToolView {
   return !!v && (STORY_VIEWS as readonly string[]).includes(v);
 }
-/** The Studio tab a tool opens in: Story for the story and world, Post for the post tools, else the tab asked for. */
+/**
+ * The Studio tab a tool opens in: Story for the story, world and breakdown
+ * (script, scenes, characters and breakdown on one surface, owner
+ * 2026-12-10), Post for the post tools, else the tab asked for.
+ */
 export function studioTabFor(tab: StudioTab, view: ProductionView | null | undefined): StudioTab {
   if (tab !== 'production' && tab !== 'post' && tab !== 'story') return tab;
   if (isPostView(view)) return 'post';
-  if (isStoryView(view)) return 'story';
+  if (isStoryView(view) || view === 'breakdown') return 'story';
   return tab;
 }
 
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
-  if (place.kind === 'studio') return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}`;
+  if (place.kind === 'studio') {
+    // The breakdown opens as a Story section, so its address names the section, not the Production view.
+    if (place.view === 'breakdown') return '/studio?tab=story&section=breakdown';
+    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}`;
+  }
   return place.path;
 }
 
@@ -270,12 +284,12 @@ export const TOOLS: ToolDef[] = [
   { id: 'script', label: 'Script editor', blurb: 'Write, with scenes kept in step.', phase: 'development', place: { kind: 'path', path: '/editor' } },
   { id: 'library', label: 'Library & boards', blurb: 'References, mood boards, uploads.', phase: 'development', place: { kind: 'studio', tab: 'library' } },
   { id: 'story', label: 'Beat board', blurb: 'Outline the story.', phase: 'development', place: { kind: 'studio', tab: 'production', view: 'story' } },
-  { id: 'pitch', label: 'Pitch deck', blurb: 'Present the idea.', phase: 'development', place: { kind: 'studio', tab: 'pitch' } },
+  { id: 'pitch', label: 'Pitch deck', blurb: 'Present the idea.', phase: 'development', place: { kind: 'studio', tab: 'library', section: 'pitch' } },
   { id: 'soundtrack', label: 'Sound', blurb: 'Music to work to, and for the film.', phase: 'development', place: { kind: 'path', path: '/soundtrack' } },
   { id: 'share', label: 'Share page', blurb: 'A lookbook for crew and backers.', phase: 'development', place: { kind: 'studio', tab: 'share' } },
 
   { id: 'scenes', label: 'Scenes & shot lists', blurb: 'Every scene, its references and shots.', phase: 'pre-production',
-    place: { kind: 'studio', tab: 'scenes' }, early: (s) => s.scenes > 0, notEvidence: true },
+    place: { kind: 'studio', tab: 'story', section: 'scenes' }, early: (s) => s.scenes > 0, notEvidence: true },
   { id: 'breakdown', label: 'Breakdown & readiness', blurb: 'Tag what each scene needs; see what blocks it.', phase: 'pre-production',
     place: { kind: 'studio', tab: 'production', view: 'breakdown' }, early: (s) => s.breakdown_elements > 0 },
   { id: 'revisions', label: 'Revisions', blurb: 'Lock a draft; changes after it are coloured pages.', phase: 'pre-production',
@@ -295,7 +309,7 @@ export const TOOLS: ToolDef[] = [
     place: { kind: 'studio', tab: 'post' }, early: (s) => s.cuts > 0 || s.stages > 0 || s.deliverables > 0 },
 
   { id: 'promos', label: 'Promos & campaigns', blurb: 'Plan the release.', phase: 'delivery',
-    place: { kind: 'studio', tab: 'promos' }, early: (s) => s.campaigns > 0 },
+    place: { kind: 'studio', tab: 'library', section: 'promos' }, early: (s) => s.campaigns > 0 },
   { id: 'festivals', label: 'Festivals', blurb: 'Submissions and results.', phase: 'delivery',
     place: { kind: 'hub', anchor: 'production' }, early: (s) => s.festivals_submitted > 0 },
   { id: 'portfolio', label: 'Portfolio', blurb: 'Show the finished work.', phase: 'delivery',
@@ -304,7 +318,16 @@ export const TOOLS: ToolDef[] = [
 
 /** The tool that owns each Studio tab and Production view (tabs not listed are always open). */
 export const STUDIO_TAB_TOOL: Partial<Record<StudioTab, ToolId>> = {
-  story: 'story', scenes: 'scenes', post: 'post', promos: 'promos',
+  story: 'story', post: 'post',
+};
+
+/**
+ * The tool that owns a section inside a tab (its phase lock and intro): the
+ * scenes and breakdown sections of Story, the promos section of Library.
+ * Sections not listed are always open, like their tab.
+ */
+export const STUDIO_SECTION_TOOL: Partial<Record<StudioSection, ToolId>> = {
+  scenes: 'scenes', breakdown: 'breakdown', promos: 'promos',
 };
 /**
  * Every Production view opens with the phase its work belongs to (the plan "Production tools by workflow stage", 2026-12-04): the

@@ -39,7 +39,7 @@ describe('the island’s brain controls (B2)', () => {
   });
 
   it('a need with no capability gate is anyone’s who can shape the project', () => {
-    const shots = need({ id: 'scenes:shots', capability: null, unblocks: 1, place: { kind: 'studio', tab: 'scenes' } });
+    const shots = need({ id: 'scenes:shots', capability: null, unblocks: 1, place: { kind: 'studio', tab: 'story', section: 'scenes' } });
     expect(ids(brainControls([shots], viewer([])))).toEqual(['need:scenes:shots']);
   });
 
@@ -84,13 +84,13 @@ describe('the island’s brain controls (B2)', () => {
   });
 
   it('the surface’s own gate applies before the limit, so a filtered-out need never eats a slot', () => {
-    const onScenes = { kind: 'studio', tab: 'scenes' } as const;
+    const onScenes = { kind: 'studio', tab: 'story', section: 'scenes' } as const;
     const needs = [
-      need({ id: 'hidden', unblocks: 9, place: { kind: 'studio', tab: 'pitch' } }),
+      need({ id: 'hidden', unblocks: 9, place: { kind: 'studio', tab: 'library', section: 'pitch' } }),
       need({ id: 'shown-b', unblocks: 5, place: onScenes }),
       need({ id: 'shown-c', unblocks: 1, place: onScenes }),
     ];
-    const controls = brainControls(needs, viewer([]), { where: (n) => n.place.kind === 'studio' && n.place.tab !== 'pitch' });
+    const controls = brainControls(needs, viewer([]), { where: (n) => n.place.kind === 'studio' && n.place.tab !== 'library' });
     expect(ids(controls)).toEqual(['need:shown-b', 'need:shown-c']);
   });
 

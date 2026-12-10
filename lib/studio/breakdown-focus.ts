@@ -202,7 +202,9 @@ function placeLabel(place: Place): string {
     case 'story': return 'Open the beat board';
     default: break;
   }
-  if (place.tab === 'scenes') return 'Open Scenes';
+  if (place.section === 'scenes') return 'Open Scenes';
+  if (place.section === 'pitch') return 'Open the pitch';
+  if (place.section === 'promos') return 'Open Promos';
   if (place.tab === 'post') return 'Open Post';
   if (place.tab === 'library') return 'Open the Library';
   if (place.tab === 'share') return 'Open Share';

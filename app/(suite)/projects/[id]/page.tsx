@@ -359,7 +359,7 @@ export default function ProjectHubPage() {
               title="Distribution"
               tag="Launch"
               color="#ec4899"
-              href="/studio?tab=promos"
+              href="/studio?tab=library&section=promos"
               delay={0.3}
               stats={[
                 { label: 'Festivals', value: counts.festivalsSubmitted },

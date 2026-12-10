@@ -14,7 +14,7 @@ import { createProjectScript } from '@/lib/supabase/scripts';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
 
-type TabId = 'library' | 'scenes' | 'production' | 'share';
+type TabId = 'library' | 'production' | 'share';
 
 /**
  * The Overview of a project with no phases (a Notes project): write a note first, then the documents, what is in the Library,

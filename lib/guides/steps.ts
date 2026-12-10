@@ -45,7 +45,13 @@ export interface StepDef {
 }
 
 const editor: Place = { kind: 'path', path: '/editor' };
-const studio = (tab: 'library' | 'scenes' | 'post' | 'promos' | 'pitch' | 'share'): Place => ({ kind: 'studio', tab });
+// Scenes, pitch and promos are sections now (owner, 2026-12-10): the guide's
+// steps still name the work, the place resolves to its section.
+const studio = (where: 'library' | 'scenes' | 'post' | 'promos' | 'pitch' | 'share'): Place =>
+  where === 'scenes' ? { kind: 'studio', tab: 'story', section: 'scenes' }
+  : where === 'pitch' ? { kind: 'studio', tab: 'library', section: 'pitch' }
+  : where === 'promos' ? { kind: 'studio', tab: 'library', section: 'promos' }
+  : { kind: 'studio', tab: where };
 const view = (v: 'story' | 'breakdown' | 'readiness' | 'locations' | 'money' | 'paperwork' | 'schedule' | 'onset' | 'crew' | 'cast' | 'continuity'): Place =>
   ({ kind: 'studio', tab: 'production', view: v });
 /** The paperwork list has rows and none is still needed or pending. */
