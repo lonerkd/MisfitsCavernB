@@ -35,12 +35,36 @@ import { LogoEditor } from '@/components/progress/LogoEditor';
 import { DeptWindow, ScriptPreview, AssetPreview, CrewPreview, TimelinePreview, PortfolioPreview, DistributionPreview } from '@/components/projects/hub/DeptWindow';
 import { useProjectHubData } from '@/components/projects/hub/useProjectHubData';
 import { ProjectCavern } from '@/components/projects/hub/ProjectCavern';
-import { HubIslandControls } from '@/components/projects/hub/HubIslandControls';
 import { useProjectBrain } from '@/components/projects/hub/useProjectBrain';
 import { useGuideView } from '@/components/guides/useGuideView';
 import { HubTopBar } from '@/components/projects/hub/HubTopBar';
 import { VisibilityPicker } from '@/components/projects/hub/VisibilityPicker';
-import { ProductionManager } from '@/components/projects/hub/ProductionManager';
+import dynamic from 'next/dynamic';
+
+// The island controls are deck furniture, not first paint (the Studio page
+// loads its brain controls the same way).
+const HubIslandControls = dynamic(
+  () => import('@/components/projects/hub/HubIslandControls').then((m) => m.HubIslandControls),
+  { ssr: false },
+);
+// Production Management sits at the foot of the hub, below the cavern, the
+// panels and the department windows, and it is the heaviest single piece
+// the page used to ship up front (tasks, deals, festivals, mentions). It
+// loads on demand behind a frosted placeholder in its own shape, so the
+// hub's first paint carries the project, not its office.
+const ProductionManager = dynamic(
+  () => import('@/components/projects/hub/ProductionManager').then((m) => m.ProductionManager),
+  {
+    loading: () => (
+      <div aria-busy="true" style={{ marginTop: 40 }}>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 14 }}>Production Management</div>
+        <div style={{ background: 'var(--glass)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, padding: 16, minHeight: 160, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span role="status" aria-label="Loading production management" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', animation: 'pulse 1.2s ease-in-out infinite' }}>Loading…</span>
+        </div>
+      </div>
+    ),
+  },
+);
 
 // ─── Main page ───────────────────────────────────────────────────────────────
 
