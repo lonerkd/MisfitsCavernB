@@ -51,10 +51,10 @@ test.describe('Suite-wide search (local Supabase)', () => {
     await page.goto('/projects');
 
     // A word written in the script, found by its start. The island's search
-    // button opens the palette (Caps Lock, then /): reach for the island, then click it.
+    // button opens the palette (Caps Lock, then ~): reach for the island, then click it.
     const openSearch = async () => {
       await page.locator('[data-taskbar] .mc-taskbar').hover({ timeout: 30_000 });
-      await page.getByRole('button', { name: 'Search (Caps Lock, then slash)' }).click({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Search (Caps Lock, then tilde)' }).click({ timeout: 30_000 });
     };
     await openSearch();
     const palette = page.getByRole('dialog', { name: 'Search the suite' });

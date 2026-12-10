@@ -29,6 +29,9 @@ describe('shortcuts', () => {
   it('finds the Caps Lock keys, including the fixed slot of an action', () => {
     expect(find('caps q').some((s) => s.keys === 'Caps Lock Q' && /Create/.test(s.desc))).toBe(true);
     expect(find('create').some((s) => s.keys === 'Caps Lock Q')).toBe(true);
+    expect(find('caps ~').some((s) => s.keys === 'Caps Lock ~' && /Find/.test(s.desc))).toBe(true);
+    expect(find('tilde').some((s) => s.keys === '~' && s.desc === 'Search')).toBe(true);
+    expect(find('~').some((s) => s.keys === '~' && s.desc === 'Search')).toBe(true);
   });
 
   it('an empty query matches everything and nonsense matches nothing', () => {
@@ -55,7 +58,7 @@ describe('shortcuts', () => {
   });
 
   it('knows a query written like a key press', () => {
-    for (const q of ['ctrl z', 'cmd k', '⌘k', 'caps q', 'alt 1']) expect(looksLikeKeys(q)).toBe(true);
+    for (const q of ['ctrl z', 'cmd k', '⌘k', 'caps q', 'caps ~', 'alt 1']) expect(looksLikeKeys(q)).toBe(true);
     for (const q of ['undo', 'projects', 'create']) expect(looksLikeKeys(q)).toBe(false);
   });
 });

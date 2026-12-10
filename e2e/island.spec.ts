@@ -16,8 +16,8 @@ const surface = (page: Page) => page.locator('[data-taskbar] .mc-taskbar');
 const shape = (page: Page, mode: string) => expect(island(page)).toHaveAttribute('data-island', mode);
 
 /** A key press with Caps Lock on. Playwright's own key presses never carry the lock, so these are dispatched. */
-const capsKey = (page: Page, key: string, type: 'keydown' | 'keyup' = 'keydown') =>
-  page.evaluate(([k, t]) => { window.dispatchEvent(new KeyboardEvent(t, { key: k, modifierCapsLock: true, bubbles: true, cancelable: true })); }, [key, type]);
+const capsKey = (page: Page, key: string, type: 'keydown' | 'keyup' = 'keydown', code?: string) =>
+  page.evaluate(([k, t, c]) => { window.dispatchEvent(new KeyboardEvent(t, { key: k, code: c, modifierCapsLock: true, bubbles: true, cancelable: true })); }, [key, type, code] as const);
 const capsOff = (page: Page) =>
   page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'CapsLock', modifierCapsLock: false, bubbles: true })); });
 
@@ -75,7 +75,7 @@ test.describe('The island (local Supabase)', () => {
     for (const name of ['Home', 'ScriptOS', 'Studio', 'Lounge', 'Portfolio', 'Profile', 'Settings']) {
       await expect(island(page).getByRole('link', { name, exact: true })).toBeVisible();
     }
-    await expect(page.getByRole('button', { name: 'Search (Caps Lock, then slash)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Search (Caps Lock, then tilde)' })).toBeVisible();
     await page.waitForTimeout(600);
     const open = (await surface(page).boundingBox())!;
     expect(open.width).toBeGreaterThan(rest.width + 200);
@@ -87,7 +87,7 @@ test.describe('The island (local Supabase)', () => {
 
     // Its control does the real thing. (Pointing at the strip first: a press where the pill
     // was, in the moment after it opens, keeps the island open rather than pressing a control.)
-    await page.getByRole('button', { name: 'Search (Caps Lock, then slash)' }).hover();
+    await page.getByRole('button', { name: 'Search (Caps Lock, then tilde)' }).hover();
     await controls.getByRole('button', { name: '+ New Project' }).click();
     await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -141,8 +141,9 @@ test.describe('The island (local Supabase)', () => {
     await shape(page, 'caps');
     await expect(surface(page)).toContainText('put away');
     await expect(island(page).getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-    // E is Find on every page that has one (a slot, not a position) — here, the Lounge's message search.
-    await capsKey(page, 'E');
+    // ~ is Find on every page that has one (a slot, not a position) — here, the Lounge's message search.
+    // The physical backquote key is what counts, so the event carries its code as a real keyboard would.
+    await capsKey(page, '`', 'keydown', 'Backquote');
     await expect(page.getByRole('dialog', { name: 'Search the Lounge' })).toBeVisible();
     await capsKey(page, 'Escape');
     await shape(page, 'rest'); // put away with Escape…

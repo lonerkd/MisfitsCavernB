@@ -27,7 +27,7 @@ export interface PillToggle {
 export interface PillAction {
   id: string;
   label: string;
-  /** Which fixed deck key this action takes (Create is always Q, Find always E…); without one it fills a free key. */
+  /** Which fixed deck key this action takes (Create is always Q, Find always ~…); without one it fills a free key. */
   slot?: PillSlot;
   onClick: () => void;
 }
