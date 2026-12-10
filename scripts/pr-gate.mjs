@@ -90,6 +90,35 @@ export const waiver = (body, label) => {
   return null;
 };
 
+/**
+ * Lines of the description that say the change was not run, tested or looked at (check 10). The house phrasing for an
+ * honest residual gap is "Not verified: <what only a real device, a person or staging can check>" — that stays allowed.
+ * What fails is the same sentence naming something a session here could have done: a browser look, an e2e spec, a
+ * screenshot. (Dec 5–9 audit: 30 of 78 PRs carried a "Not verified:" line and risk/high UI merged unlooked-at, because
+ * the old pattern only caught a negation sitting directly against the verb, and any line mentioning staging was exempt.)
+ */
+const UNRUN = /\b(?:not|never|wasn['\u2019]?t|weren['\u2019]?t|haven['\u2019]?t|hasn['\u2019]?t)\s+(?:been\s+|yet\s+)?(?:run|ran|looked\s+at|tested)\b/i;
+const NOT_VERIFIED_RUNNABLE = /\bnot\s+verified\b[^.\n]*\b(?:browser|e2e|specs?|look(?:ed)?|screenshot|tests?|run|ran)\b|\bno\s+(?:screenshot|browser\s+(?:look|pass|run))\b/i;
+// Only what a machine here cannot reach: a real device or account, a person, the staging apply, the live site. (Not the
+// bare words "real", "production", "windows" or "staging": "not run against a production build" and a line that merely
+// mentions staging are admissions, not exemptions. Staging exempts only as the thing that would be checked.)
+const OUT_OF_REACH = /real\s+(?:[\w-]+\s+){0,2}?(?:iphone|device|phone|android|safari|account|person|people|user|users|room|network)\b|on\s+a\s+(?:phone|device)|\b(?:on|in|against|to)\s+staging\b|staging\s+(?:apply|check|run|deploy)|\b(?:in|on|against)\s+(?:the\s+)?(?:live\s+site|production\b(?!\s+build))|on\s+windows|\bprinted\b|\ba\s+person\b|\bpractitioners?\b|\bthe\s+owner\b/i;
+// A residual-gap line naming a runnable thing is only exempt when the gap itself is out of reach (a real device, the
+// staging apply, a person): tacking "or on a device" onto an unlooked-at browser change does not exempt the look.
+const GAP_OUT_OF_REACH = /real\s+(?:[\w-]+\s+){0,2}?(?:iphone|device|phone|android|safari|account|person|people|user|users|room|network)\b|\b(?:on|in|against|to)\s+staging\b|staging\s+(?:apply|check|run|deploy)|\b(?:in|on|against)\s+(?:the\s+)?(?:live\s+site|production\b(?!\s+build))|on\s+windows|\bprinted\b|\ba\s+person\b|\bpractitioners?\b|\bthe\s+owner\b/i;
+export function unrunClaims(body) {
+  const out = [];
+  let fenced = false;
+  for (const line of String(body ?? '').split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; continue; }
+    if (fenced) continue;
+    const admission = (UNRUN.test(line) && !OUT_OF_REACH.test(line))
+      || (NOT_VERIFIED_RUNNABLE.test(line) && !GAP_OUT_OF_REACH.test(line));
+    if (admission) out.push(line.trim().slice(0, 140));
+  }
+  return out;
+}
+
 /** ctx: { title, body, files: [{ path, status: 'A'|'M'|'D'|'R', added: string[] }], tracked: (path)=>string|null, grep: (word)=>boolean,
  *         definerDoc: string, definedTokens: Set<string> } */
 export function evaluate(ctx) {
@@ -191,17 +220,7 @@ export function evaluate(ctx) {
   //     not ready. Work that is not done goes in the backlog, not in a merge. (A residual gap that only a real device, a real
   //     account, a person or staging can check is fine to name: "Not verified: a real nine-person room" is the honest sentence.)
   //   - a change of 40+ added source lines names what was run and what was seen: a `Verified: <what, 20+ characters>` line.
-  const UNRUN = /\b(?:not|never|wasn['\u2019]?t|weren['\u2019]?t|haven['\u2019]?t|hasn['\u2019]?t)\s+(?:been\s+|yet\s+)?(?:run|ran|looked\s+at|tested)\b/i;
-  // Only what a machine here cannot reach: a real device or account, a person, staging, the live site. (Not the bare words
-  // "real", "production" or "windows": "not run against a production build" is an admission, not an exemption.)
-  const OUT_OF_REACH = /real\s+(?:[\w-]+\s+){0,2}?(?:iphone|device|phone|android|safari|account|person|people|user|users|room|network)\b|on\s+a\s+(?:phone|device)|\bstaging\b|\b(?:in|on|against)\s+(?:the\s+)?(?:live\s+site|production\b(?!\s+build))|on\s+windows|\bprinted\b|\ba\s+person\b|\bpractitioners?\b|\bthe\s+owner\b/i;
-  let fenced = false;
-  const unrun = [];
-  for (const line of body.split(/\r?\n/)) {
-    if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; continue; }
-    if (fenced) continue;
-    if (UNRUN.test(line) && !OUT_OF_REACH.test(line)) unrun.push(line.trim().slice(0, 140));
-  }
+  const unrun = unrunClaims(body);
   // What a person sees includes style: a stylesheet change counts as app code here, and a test or e2e spec that says it was not
   // run is as much a claim as an app change that says so.
   const css = files.filter((f) => /\.css$/.test(f.path) && /^(app|components)\//.test(f.path) && f.status !== 'D');
