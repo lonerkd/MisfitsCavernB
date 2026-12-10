@@ -112,12 +112,12 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
       }}>
         Projects
         <Link href="/projects" prefetch={false} onClick={onClose} style={{
-          color: 'rgba(232, 67, 26,0.7)', textDecoration: 'none', fontSize: 11,
+          color: 'rgba(var(--accent-rgb), 0.7)', textDecoration: 'none', fontSize: 11,
           letterSpacing: 'var(--caps-track)',
           transition: 'color 0.2s',
         }}
           onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent)')}
-          onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'rgba(232, 67, 26,0.7)')}
+          onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'rgba(var(--accent-rgb), 0.7)')}
         >
           All →
         </Link>

@@ -1,0 +1,23 @@
+{
+  "literalColoursTsx": 278,
+  "literalColoursCss": 161,
+  "literalColoursLib": 219,
+  "accentLiterals": 44,
+  "scrimLiterals": 21,
+  "offScaleSpacing": 890,
+  "rawButton": 1063,
+  "rawInput": 377,
+  "rawSelect": 134,
+  "rawTextarea": 69,
+  "shadowRecipes": 55,
+  "shadowDeclarations": 70,
+  "iconSizes": 28,
+  "iconDeclarations": 1131,
+  "offScaleIcons": 489,
+  "tintAlphas": 39,
+  "sub11FontSizes": 0,
+  "remFontSizes": 13,
+  "deadTokens": 0,
+  "designSuppressions": 41,
+  "suppressionsTotal": 788
+}

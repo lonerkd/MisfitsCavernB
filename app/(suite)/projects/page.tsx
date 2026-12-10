@@ -45,11 +45,11 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
     <AnimatePresence>
       {open && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}
-          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} onClick={e => e.stopPropagation()}
-            style={{ width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 14, padding: 28 }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)', marginBottom: 6 }}>New Production</div>
-            <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.8rem', letterSpacing: '-0.02em', marginBottom: 20 }}>Start a project</h2>
+            style={{ width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 28 }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)', marginBottom: 6 }}>New Production</div>
+            <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: 20 }}>Start a project</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <Input
                 autoFocus
@@ -70,7 +70,7 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
               <Button onClick={submit} disabled={busy || !title.trim()} isLoading={busy} fullWidth style={{ marginTop: 6 }}>
                 Create project
               </Button>
-              <p style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', margin: 0, textAlign: 'center' }}>
+              <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', margin: 0, textAlign: 'center' }}>
                 It opens where the first step is. Prefer a few questions first? <Link href="/welcome" style={{ color: 'var(--fg)', textDecoration: 'underline' }}>Guided start</Link>
               </p>
             </div>
@@ -153,7 +153,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
         style={{
           position: 'absolute', top: 12, right: 12, zIndex: 2,
           width: 26, height: 26, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'var(--glass)', border: '1px solid rgba(var(--ink-rgb), 0.1)', color: 'var(--fg-muted)', cursor: 'pointer',
+          background: 'var(--glass)', border: '1px solid var(--line)', color: 'var(--fg-muted)', cursor: 'pointer',
         }}
       >
         {project.archived ? <ArchiveRestore size={12} aria-hidden /> : <Archive size={12} aria-hidden />}
@@ -177,7 +177,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
           padding: 18,
           position: 'relative',
           overflow: 'hidden',
-          boxShadow: hovered ? `0 16px 48px rgba(0,0,0,0.7), 0 0 32px ${phase}12` : '0 2px 12px rgba(0,0,0,0.4)',
+          boxShadow: hovered ? `0 16px 48px rgba(var(--scrim-rgb), 0.7), 0 0 32px ${phase}12` : '0 2px 12px rgba(var(--scrim-rgb), 0.4)',
           transition: 'border-color 0.3s, box-shadow 0.3s',
           cursor: 'grab',
         }}
@@ -198,7 +198,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
             }}>
               <span style={{ color: readable(phase), display: 'flex' }}><FormatIcon icon={icon} size={13} /></span>
             </div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: readable(phase), textTransform: 'var(--caps)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: readable(phase), textTransform: 'var(--caps)' }}>
               {project.type}
             </div>
           </div>
@@ -225,7 +225,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
 
         <div style={{
           fontFamily: 'var(--mono)',
-          fontSize: 'max(9.5px, var(--mc-min-font, 0px))',
+          fontSize: 11,
           lineHeight: 1.6,
           color: 'var(--fg-dim)',
           marginBottom: 16,
@@ -239,12 +239,12 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
 
         {r && pct !== null && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 5 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 5 }}>
             <span>{r.phaseLabel}</span>
             <span>{r.done === r.total ? 'Ready for the next phase' : `${r.done} of ${r.total} done`}</span>
           </div>
           <div role="progressbar" aria-label={`${r.phaseLabel} progress`} aria-valuemin={0} aria-valuemax={r.total} aria-valuenow={r.done}
-            style={{ height: 3, background: 'rgba(var(--ink-rgb), 0.06)', borderRadius: 4, overflow: 'hidden' }}>
+            style={{ height: 3, background: 'var(--fill)', borderRadius: 4, overflow: 'hidden' }}>
             <motion.div
               initial={{ width: 0 }}
               whileInView={{ width: `${pct}%` }}
@@ -254,7 +254,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
             />
           </div>
           {r.next && (
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', marginTop: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', marginTop: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               Next: <span style={{ color: 'var(--fg)' }}>{r.next}</span>
             </div>
           )}
@@ -269,7 +269,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
                 background: `${phase}22`,
                 border: `1.5px solid var(--surface)`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontFamily: 'var(--mono)', fontSize: 'max(7px, var(--mc-min-font, 0px))', color: readable(phase),
+                fontFamily: 'var(--mono)', fontSize: 11, color: readable(phase),
                 marginLeft: i > 0 ? -6 : 0,
                 zIndex: project.team.length - i,
                 position: 'relative',
@@ -281,14 +281,14 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {project.progress && (
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>
               {project.progress.done}/{project.progress.total} tasks
             </div>
           )}
           {days !== null && (
           <div title={`Ends ${new Date(project.deadline!).toLocaleDateString()}`} style={{
             display: 'flex', alignItems: 'center', gap: 4,
-            fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))',
+            fontFamily: 'var(--mono)', fontSize: 11,
             color: overdue ? 'var(--danger)' : days < 30 ? 'var(--warn)' : 'var(--fg-dim)',
           }}>
             <Clock size={9} />
@@ -319,11 +319,11 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
           boxShadow: `0 0 8px ${color}`,
           flexShrink: 0,
         }} />
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: readable(color), textTransform: 'var(--caps)' }}>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: readable(color), textTransform: 'var(--caps)' }}>
           {phase.abbr}
         </div>
         <div style={{
-          fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+          fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
           color: 'var(--fg-dim)',
           paddingLeft: 4,
         }}>
@@ -331,10 +331,10 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
         </div>
         <div style={{
           marginLeft: 'auto',
-          fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+          fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
           color: 'var(--fg-dim)',
           background: 'rgba(var(--ink-rgb), 0.04)',
-          border: '1px solid rgba(var(--ink-rgb), 0.06)',
+          border: '1px solid var(--hairline)',
           borderRadius: 8,
           padding: '2px 7px',
         }}>
@@ -554,7 +554,7 @@ export default function ProjectsPage() {
           what this is, how much is in flight, and the one action (on a phone the island's sheet carries New Project). */}
       <header style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', padding: '28px 24px 4px' }}>
         <div style={{ minWidth: 0 }}>
-          <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 400, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--fg-strong)', margin: 0 }}>Projects</h1>
+          <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-2)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--fg-strong)', margin: 0 }}>Projects</h1>
           {loaded && total > 0 && (
             <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--fg-muted)' }}>
               {inFlight === 0 ? `${total} in the cavern, all delivered` : `${inFlight} in flight, ${total} in all`}
@@ -575,7 +575,7 @@ export default function ProjectsPage() {
           }}
           onMouseEnter={e => {
             (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
-            (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 20px rgba(232, 67, 26,0.35)';
+            (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 20px rgba(var(--accent-rgb), 0.35)';
           }}
           onMouseLeave={e => {
             (e.currentTarget as HTMLElement).style.transform = '';
@@ -606,7 +606,7 @@ export default function ProjectsPage() {
         ) : loaded && user && projectsList.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
             style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 20 }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>Welcome to the cavern</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>Welcome to the cavern</div>
             <h2 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2.4rem, 6vw, 4rem)', letterSpacing: '-0.02em', lineHeight: 1, margin: 0, fontWeight: 400 }}>Start your first<br />production</h2>
             <p style={{ fontFamily: 'var(--serif)', fontSize: '1.05rem', color: 'var(--fg-muted)', maxWidth: 460, lineHeight: 1.6 }}>
               One project ties your screenplay, schedule, budget, concept board, characters and pitch together. Create one to begin — everything flows from it.
@@ -623,10 +623,10 @@ export default function ProjectsPage() {
         <>
 <div role="search" aria-label="Projects" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
           <SearchField value={query} onChange={setQuery} label="Search projects" placeholder="Search projects, people…" style={{ flex: '0 1 280px', minWidth: 180 }} />
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>
             Sort
             <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}
-              style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.1)', background: 'var(--bg-3)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'none', letterSpacing: 0 }}>
+              style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--bg-3)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'none', letterSpacing: 0 }}>
               {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           </label>
@@ -634,12 +634,12 @@ export default function ProjectsPage() {
             style={{
               display: 'flex', alignItems: 'center', gap: 6, padding: '6px 11px', borderRadius: 9999, cursor: 'pointer',
               border: `1px solid ${showArchived ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.1)'}`,
-              background: showArchived ? 'rgba(232,67,26,0.12)' : 'transparent', color: showArchived ? 'var(--fg)' : 'var(--fg-muted)',
-              fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
+              background: showArchived ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', color: showArchived ? 'var(--fg)' : 'var(--fg-muted)',
+              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
             }}>
             <Archive size={11} aria-hidden /> Archived{archived.length ? ` (${archived.length})` : ''}
           </button>
-          <span aria-live="polite" style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)' }}>
+          <span aria-live="polite" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>
             {query.trim() ? `${shown.length} match${shown.length === 1 ? '' : 'es'}` : ''}
           </span>
         </div>

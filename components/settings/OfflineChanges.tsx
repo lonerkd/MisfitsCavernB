@@ -28,7 +28,7 @@ const what = (r: RefusedWrite) => ({ POST: 'Add', PATCH: 'Edit', PUT: 'Save', DE
 
 export function OfflineChanges({ userId }: { userId: string }) {
   const { waiting, refused } = useOfflineChanges(userId);
-  const line: React.CSSProperties = { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', fontSize: 13 };
+  const line: React.CSSProperties = { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 13 };
   return (
     <div>
       {waiting > 0 && (

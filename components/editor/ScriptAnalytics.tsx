@@ -57,7 +57,7 @@ export function ScriptAnalytics({
 }) {
   return (
     <div data-testid="script-analytics" style={{ width: '100%', minWidth: 0 }}>
-      {currentScriptTitle && <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentScriptTitle}</div>}
+      {currentScriptTitle && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentScriptTitle}</div>}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, marginBottom: 28 }}>
         {[
@@ -71,8 +71,8 @@ export function ScriptAnalytics({
             onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
           >
             <div style={{ fontFamily: 'var(--mono)', fontSize: 22, fontWeight: 700, color: s.color, lineHeight: 1, marginBottom: 6 }}>{s.value}</div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 3 }}>{s.label}</div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)'}}>{s.sub}</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 3 }}>{s.label}</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)'}}>{s.sub}</div>
           </div>
         ))}
       </div>
@@ -86,7 +86,7 @@ export function ScriptAnalytics({
         const { act1End, act2End } = actStructure;
         return (
           <div style={{ marginBottom: 28 }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Scene Timeline</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Scene Timeline</div>
 
             <div style={{ display: 'flex', gap: 16, marginBottom: 10 }}>
               {[
@@ -95,7 +95,7 @@ export function ScriptAnalytics({
               ].map(({ label, color }) => (
                 <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                   <div style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} />
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{label}</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{label}</span>
                 </div>
               ))}
             </div>
@@ -135,7 +135,7 @@ export function ScriptAnalytics({
                     { pct: act2Pct, label: 'ACT III' },
                   ].map(({ pct, label }) => (
                     <div key={label} style={{ position: 'absolute', left: `${pct}%`, transform: pct > 0 ? 'translateX(-50%)' : '', top: 2 }}>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(7px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', whiteSpace: 'nowrap' }}>{label}</span>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', whiteSpace: 'nowrap' }}>{label}</span>
                     </div>
                   ))}
                 </div>
@@ -149,7 +149,7 @@ export function ScriptAnalytics({
                 return (
                   <div key={scene.id} style={{ flex: `0 0 ${w}%`, minWidth: 4, display: 'flex', justifyContent: 'center' }}>
                     {w > 3 && (
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(7px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)'}}>{i + 1}</span>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)'}}>{i + 1}</span>
                     )}
                   </div>
                 );
@@ -161,14 +161,14 @@ export function ScriptAnalytics({
 
       {charStats.length > 0 && scenesList.length > 0 && (
         <div style={{ marginBottom: 28 }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Character Presence</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Character Presence</div>
           <div role="region" aria-label="Character presence by scene" tabIndex={0} style={{ overflowX: 'auto' }}>
             <div style={{ minWidth: Math.max(400, scenesList.length * 22) }}>
               {charStats.slice(0, 8).map((cs, ci) => {
                 const charColor = CARD_COLORS[ci % CARD_COLORS.length];
                 return (
                   <div key={cs.name} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
-                    <div style={{ width: 76, textAlign: 'right', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', fontWeight: 700, color: charColor, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    <div style={{ width: 76, textAlign: 'right', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 700, color: charColor, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {cs.name}
                     </div>
                     <div style={{ display: 'flex', gap: 2, flex: 1 }}>
@@ -190,7 +190,7 @@ export function ScriptAnalytics({
                         );
                       })}
                     </div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', flexShrink: 0, width: 30, textAlign: 'right' }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', flexShrink: 0, width: 30, textAlign: 'right' }}>
                       {cs.scenesIn.length}sc
                     </div>
                   </div>
@@ -200,7 +200,7 @@ export function ScriptAnalytics({
                 {scenesList.map((_, si) => (
                   <div key={si} style={{ flex: 1, minWidth: 8 }}>
                     {(si + 1) % Math.max(1, Math.floor(scenesList.length / 8)) === 0 && (
-                      <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textAlign: 'center' }}>{si + 1}</div>
+                      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textAlign: 'center' }}>{si + 1}</div>
                     )}
                   </div>
                 ))}
@@ -211,24 +211,24 @@ export function ScriptAnalytics({
       )}
 
       <div style={{ marginBottom: 28 }}>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Dialogue vs Action</div>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Dialogue vs Action</div>
         <div style={{ display: 'flex', gap: 1, borderRadius: 8, overflow: 'hidden', height: 20 }}>
           <div style={{ width: `${dialogueRatio}%`, background: 'var(--violet)', transition: 'width 0.5s', minWidth: dialogueRatio > 0 ? 2 : 0 }} />
           <div style={{ flex: 1, background: 'var(--accent)' }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5 }}>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--violet)' }}>{dialogueRatio}% Dialogue</span>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--accent)' }}>{100 - dialogueRatio}% Action</span>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--violet)' }}>{dialogueRatio}% Dialogue</span>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>{100 - dialogueRatio}% Action</span>
         </div>
       </div>
 
       {scenesList.length > 0 && (
         <div style={{ marginBottom: 28 }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Scene Breakdown</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Scene Breakdown</div>
           <div role="region" aria-label="Scene breakdown" tabIndex={0} style={{ background: 'var(--bg-3)', border: '1px solid var(--border)', borderRadius: 14, overflowX: 'auto' }}><div style={{ minWidth: 300 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '28px 1fr 52px 52px 60px 52px', gap: 0, padding: '8px 14px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
               {['#', 'Scene', 'Type', 'Cast', 'Words', 'Time'].map(h => (
-                <div key={h} style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>{h}</div>
+                <div key={h} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>{h}</div>
               ))}
             </div>
             {scenesList.map((scene, i) => {
@@ -255,18 +255,18 @@ export function ScriptAnalytics({
                   onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'; }}
                   onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
                 >
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{i + 1}</div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 8, textTransform: 'var(--caps)' }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{i + 1}</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 8, textTransform: 'var(--caps)' }}>
                     {scene.text.replace(/^(INT\.|EXT\.|INT\/EXT\.)\s*/i, '')}
                   </div>
                   <div>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color, background: `${color}18`, padding: '1px 5px', borderRadius: 4 }}>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color, background: `${color}18`, padding: '1px 5px', borderRadius: 4 }}>
                       {isInt?'INT':isExt?'EXT':'?'}/{isDay?'D':isNight?'N':'?'}
                     </span>
                   </div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{sceneCast.length}</div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)' }}>{wc.toLocaleString()}</div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{timeStr}</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{sceneCast.length}</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>{wc.toLocaleString()}</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{timeStr}</div>
                 </div>
               );
             })}
@@ -275,7 +275,7 @@ export function ScriptAnalytics({
       )}
 
       <div style={{ background: 'var(--bg-3)', border: '1px solid var(--border)', borderRadius: 14, padding: '14px' }}>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 12 }}>Script Health</div>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 12 }}>Script Health</div>
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           {[
             { count: lintIssues.filter(i => i.type === 'error').length,   label: 'Errors',   color: 'var(--danger)' },
@@ -284,7 +284,7 @@ export function ScriptAnalytics({
           ].map(({ count, label, color }) => (
             <div key={label} style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
               <span style={{ fontFamily: 'var(--mono)', fontSize: 22, fontWeight: 700, color: count === 0 && label === 'Errors' ? 'var(--ok)' : color, lineHeight: 1 }}>{count}</span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>{label}</span>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>{label}</span>
             </div>
           ))}
         </div>

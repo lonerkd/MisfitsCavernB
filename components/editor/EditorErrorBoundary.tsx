@@ -31,10 +31,10 @@ export class EditorErrorBoundary extends React.Component<Props, State> {
       return createPortal(
         <div style={{
           position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', padding: 16,
-          justifyContent: 'center', background: 'rgba(0,0,0,0.85)',
+          justifyContent: 'center', background: 'var(--scrim-flat-strong)',
         }}>
           <div style={{
-            background: 'var(--surface)', border: '1px solid rgba(239,68,68,0.3)',
+            background: 'var(--surface)', border: '1px solid rgba(var(--danger-rgb), 0.3)',
             borderRadius: 14, padding: 28, maxWidth: 380, textAlign: 'center',
           }}>
             <p style={{ color: 'var(--fg-strong)', fontSize: 14, marginBottom: 8 }}>This panel hit an error and had to close.</p>

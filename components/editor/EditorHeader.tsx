@@ -80,7 +80,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                 title="Open this project's hub"
                 style={{
                   display: 'flex', alignItems: 'center', gap: 6,
-                  fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                   color: activeProject.accent_color || 'var(--accent)',
                   background: `${activeProject.accent_color || '#e8431a'}14`,
                   border: `1px solid ${activeProject.accent_color || '#e8431a'}30`,
@@ -93,7 +93,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
               </Link>
             )}
 
-            <div style={{ width: 1, height: 24, background: 'rgba(var(--ink-rgb), 0.1)' }} />
+            <div style={{ width: 1, height: 24, background: 'var(--fill-strong)' }} />
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 6px', background: 'rgba(var(--ink-rgb), 0.03)', borderRadius: 'var(--radius-sm)' }}>
@@ -135,13 +135,13 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                 />
               </div>
 
-              {tools.revisions && <button type="button" aria-pressed={revisionMode} title="Toggle revision mode" style={{ fontSize: 11, fontFamily: 'var(--mono)', background: revisionMode ? 'rgba(0,153,255,0.1)' : 'rgba(var(--ink-rgb), 0.05)', color: revisionMode ? '#4db8ff' : 'var(--fg-dim)', padding: '4px 8px', borderRadius: 4, border: 'none', cursor: 'pointer' }} onClick={() => setRevisionMode(!revisionMode)}>
+              {tools.revisions && <button type="button" aria-pressed={revisionMode} title="Toggle revision mode" style={{ fontSize: 11, fontFamily: 'var(--mono)', background: revisionMode ? 'rgba(var(--info-rgb), 0.1)' : 'rgba(var(--ink-rgb), 0.05)', color: revisionMode ? '#4db8ff' : 'var(--fg-dim)', padding: '4px 8px', borderRadius: 4, border: 'none', cursor: 'pointer' }} onClick={() => setRevisionMode(!revisionMode)}>
                 {revisionMode ? 'Blue Revision' : 'Draft Mode'}
               </button>}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 9999, padding: '3px 4px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--hairline)', borderRadius: 9999, padding: '3px 4px' }}>
             {([
               { id: 'write',   icon: Type,            label: 'Write'   },
               { id: 'board',   icon: LayoutDashboard, label: 'Board'   },
@@ -169,7 +169,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
 
             {sessionWordsWritten > 0 && (
-              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ok)', padding: '4px 8px', background: 'rgba(0,204,102,0.1)', borderRadius: 4 }}>
+              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ok)', padding: '4px 8px', background: 'rgba(var(--ok-rgb), 0.1)', borderRadius: 4 }}>
                 +{sessionWordsWritten}w
               </span>
             )}
@@ -224,7 +224,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                   border: 'none', cursor: 'pointer',
                   transition: 'box-shadow 0.25s, transform 0.2s',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 20px rgba(232, 67, 26,0.3)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 20px rgba(var(--accent-rgb), 0.3)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
                 onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.transform = ''; }}
               >
                 <Download size={12} /> Export <ChevronDown size={11} />
@@ -236,7 +236,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                   background: 'var(--surface)', backdropFilter: 'blur(20px)',
                   border: '1px solid rgba(var(--ink-rgb), 0.09)',
                   borderRadius: 14, padding: 6, minWidth: 164, zIndex: 1000,
-                  boxShadow: '0 16px 48px rgba(0,0,0,0.6)'
+                  boxShadow: '0 16px 48px rgba(var(--scrim-rgb), 0.6)'
                 }}>
                   {exportChoicesFor(currentScript?.format).map(fmt => (
                     <button key={fmt} onClick={() => handleExport(fmt)} style={{
@@ -259,7 +259,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                     color: 'var(--fg-muted)', fontSize: 11, cursor: 'pointer', borderRadius: 8,
                     textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', fontFamily: 'var(--mono)', fontWeight: 500,
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(232,67,26,0.08)'; e.currentTarget.style.color = 'var(--fg)'; }}
+                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(var(--accent-rgb), 0.08)'; e.currentTarget.style.color = 'var(--fg)'; }}
                   onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--fg-muted)'; }}>
                     Normalize formatting
                   </button>

@@ -67,15 +67,15 @@ function VideoCard({ video, onClick, span }: { video: Video; onClick: (v: Video)
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.7s var(--ease-expo)', transform: hover ? 'scale(1.05)' : 'scale(1)' }}
         />
       ) : (
-        <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 30% 30%, rgba(245,158,11,0.18), transparent 60%), var(--media-bg)' }} />
+        <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 30% 30%, rgba(var(--warn-rgb), 0.18), transparent 60%), var(--media-bg)' }} />
       )}
 
       <div style={{
         position: 'absolute',
         inset: 0,
         background: hover
-          ? 'linear-gradient(transparent 10%, rgba(0,0,0,0.85))'
-          : 'linear-gradient(transparent 30%, rgba(0,0,0,0.92))',
+          ? 'linear-gradient(transparent 10%, rgba(var(--scrim-rgb), 0.85))'
+          : 'linear-gradient(transparent 30%, rgba(var(--scrim-rgb), 0.92))',
         transition: 'background 0.5s',
       }} />
 
@@ -83,13 +83,13 @@ function VideoCard({ video, onClick, span }: { video: Video; onClick: (v: Video)
         position: 'absolute',
         top: 14,
         right: 14,
-        fontSize: 'max(8px, var(--mc-min-font, 0px))',
+        fontSize: 11,
         letterSpacing: 'var(--caps-track)',
         textTransform: 'var(--caps)',
-        color: 'light-dark(#ffb199, var(--accent))',
+        color: 'light-dark(color-mix(in srgb, var(--accent) 55%, white), var(--accent))',
         fontFamily: 'var(--mono)',
         padding: '4px 8px',
-        background: 'rgba(0,0,0,0.6)',
+        background: 'rgba(var(--scrim-rgb), 0.6)',
         backdropFilter: 'blur(6px)',
       }}>
         {video.category}
@@ -111,7 +111,7 @@ function VideoCard({ video, onClick, span }: { video: Video; onClick: (v: Video)
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: hover ? 'rgba(232, 67, 26,0.12)' : 'rgba(0,0,0,0.3)',
+          background: hover ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(var(--scrim-rgb), 0.3)',
           backdropFilter: 'blur(6px)',
           transition: 'border-color 0.4s, background 0.4s',
         }}
@@ -142,7 +142,7 @@ function VideoCard({ video, onClick, span }: { video: Video; onClick: (v: Video)
         }}>
           {video.title}
         </h2>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--media-fg-dim)', textTransform: 'var(--caps)' }}>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--media-fg-dim)', textTransform: 'var(--caps)' }}>
           {[video.role, video.year].filter(Boolean).join(' · ')}
         </div>
         {hover && (
@@ -194,18 +194,18 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
             <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(3rem, 10vw, 7rem)', letterSpacing: '-0.02em', lineHeight: 1, marginBottom: 20 }}>{project.title}</h1>
             <div style={{ display: 'flex', gap: 24, marginBottom: 60 }}>
                <div>
-                 <div style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', fontFamily: 'var(--mono)', color: 'var(--accent)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Role</div>
+                 <div style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Role</div>
                  <div style={{ fontSize: 14, color: 'var(--fg-strong)' }}>{project.role}</div>
                </div>
                <div>
-                 <div style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', fontFamily: 'var(--mono)', color: 'var(--accent)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Category</div>
+                 <div style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Category</div>
                  <div style={{ fontSize: 14, color: 'var(--fg-strong)' }}>{project.category}</div>
                </div>
             </div>
           </motion.div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 24, marginBottom: 80 }}>
-            <div style={{ aspectRatio: '16/9', background: '#000', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 8, overflow: 'hidden' }}>
+            <div style={{ aspectRatio: '16/9', background: 'var(--media-bg)', border: '1px solid var(--hairline)', borderRadius: 8, overflow: 'hidden' }}>
               {project.embedSrc ? (
                 <iframe
                   src={project.embedSrc}
@@ -377,7 +377,7 @@ export default function PortfolioPage() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '0 20px', display: 'flex', gap: 4, borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+      <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '0 20px', display: 'flex', gap: 4, borderBottom: '1px solid var(--hairline)' }}>
         {([['showcase', 'Showcase'], ['distribution', 'Distribution']] as const).map(([key, label]) => {
           const active = view === key;
           return (
@@ -409,10 +409,10 @@ export default function PortfolioPage() {
               {festivals.map(f => {
                 const col = FEST_COLOR[f.status] || '#6b7280';
                 return (
-                  <div key={f.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderLeft: `3px solid ${col}`, borderRadius: 8, padding: 16 }}>
+                  <div key={f.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderLeft: `3px solid ${col}`, borderRadius: 8, padding: 16 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
                       <span style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em' }}>{f.name}</span>
-                      <span style={{ flexShrink: 0, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: col, background: `color-mix(in srgb, ${col} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${col} 27%, transparent)`, borderRadius: 9999, padding: '3px 9px' }}>{f.status}</span>
+                      <span style={{ flexShrink: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: col, background: `color-mix(in srgb, ${col} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${col} 27%, transparent)`, borderRadius: 9999, padding: '3px 9px' }}>{f.status}</span>
                     </div>
                     <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{f.projectTitle}{f.deadline ? ` · ${f.deadline}` : ''}</div>
                   </div>
@@ -429,10 +429,10 @@ export default function PortfolioPage() {
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14 }}>
               {campaigns.map(c => (
-                <div key={c.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 8, padding: 16 }}>
+                <div key={c.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderRadius: 8, padding: 16 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
                     <span style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em' }}>{c.title}</span>
-                    {c.platform && <span style={{ flexShrink: 0, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--jobs-text)', background: 'rgba(139,92,246,0.14)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 9999, padding: '3px 9px' }}>{c.platform}</span>}
+                    {c.platform && <span style={{ flexShrink: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--jobs-text)', background: 'rgba(var(--violet-rgb), 0.14)', border: '1px solid rgba(var(--violet-rgb), 0.3)', borderRadius: 9999, padding: '3px 9px' }}>{c.platform}</span>}
                   </div>
                   <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{c.projectTitle}{c.budget ? ` · $${Number(c.budget).toLocaleString()}` : ''}</div>
                 </div>
@@ -449,7 +449,7 @@ export default function PortfolioPage() {
         </AnimatedSection>
 
         {videosList.length === 0 ? (
-          <div style={{ padding: '80px 0', textAlign: 'center', border: '1px dashed rgba(var(--ink-rgb), 0.1)', borderRadius: 14 }}>
+          <div style={{ padding: '80px 0', textAlign: 'center', border: '1px dashed var(--line)', borderRadius: 14 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 10 }}>
               {loading ? 'LOADING…' : loadError ? `⚠ ${loadError}` : 'NO PUBLISHED WORK YET'}
             </div>

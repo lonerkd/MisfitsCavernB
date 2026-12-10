@@ -99,7 +99,7 @@ export default function Navigation() {
             alignItems: 'center',
             gap: 2,
             background: 'rgba(var(--ink-rgb), 0.03)',
-            border: '1px solid rgba(var(--ink-rgb), 0.06)',
+            border: '1px solid var(--hairline)',
             borderRadius: 9999,
             padding: '4px 6px',
           }}>
@@ -144,7 +144,7 @@ export default function Navigation() {
                         inset: 0,
                         borderRadius: 9999,
                         background: 'rgba(var(--ink-rgb), 0.07)',
-                        border: '1px solid rgba(var(--ink-rgb), 0.10)',
+                        border: '1px solid var(--line)',
                         zIndex: -1,
                       }}
                       transition={{ type: 'spring', stiffness: 500, damping: 36 }}
@@ -187,7 +187,7 @@ export default function Navigation() {
                 style={{
                   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                   textTransform: 'var(--caps)', padding: '8px 14px',
-                  background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.10)',
+                  background: 'transparent', border: '1px solid var(--line)',
                   color: 'var(--fg-dim)', borderRadius: 9999, cursor: 'pointer',
                 }}
               >
@@ -214,7 +214,7 @@ export default function Navigation() {
               }}
               onMouseEnter={e => {
                 e.currentTarget.style.transform = 'translateY(-1px)';
-                e.currentTarget.style.boxShadow = '0 6px 20px rgba(232, 67, 26,0.3)';
+                e.currentTarget.style.boxShadow = '0 6px 20px rgba(var(--accent-rgb), 0.3)';
               }}
               onMouseLeave={e => {
                 e.currentTarget.style.transform = '';
@@ -252,7 +252,7 @@ export default function Navigation() {
               height: '100dvh',
               background: 'var(--surface)',
               backdropFilter: 'blur(24px)',
-              borderLeft: '1px solid rgba(var(--ink-rgb), 0.06)',
+              borderLeft: '1px solid var(--hairline)',
               zIndex: 'calc(var(--z-modal) + 1)',
               padding: '72px 28px 36px',
               display: 'flex',
@@ -273,7 +273,7 @@ export default function Navigation() {
                   style={{
                     display: 'block',
                     fontFamily: 'var(--display)',
-                    fontSize: '1.8rem',
+                    fontSize: 'var(--display-4)', fontWeight: 800,
                     letterSpacing: '-0.02em',
                     color: pathname.startsWith(link.href) ? 'var(--accent)' : 'var(--fg)',
                     textDecoration: 'none',
@@ -299,8 +299,8 @@ export default function Navigation() {
               href="/profile"
                     style={{
                       display: 'block', textAlign: 'center', padding: '14px',
-                      background: 'rgba(var(--ink-rgb), 0.06)',
-                      border: '1px solid rgba(var(--ink-rgb), 0.10)',
+                      background: 'var(--fill)',
+                      border: '1px solid var(--line)',
                       color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11,
                       letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
                       textDecoration: 'none', fontWeight: 600, borderRadius: 9999,
@@ -312,7 +312,7 @@ export default function Navigation() {
                     onClick={() => { handleSignOut(); setOpen(false); }}
                     style={{
                       padding: '14px', background: 'transparent',
-                      border: '1px solid rgba(var(--ink-rgb), 0.10)', color: 'var(--fg-dim)',
+                      border: '1px solid var(--line)', color: 'var(--fg-dim)',
                       fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                       textTransform: 'var(--caps)', fontWeight: 600, borderRadius: 9999,
                       cursor: 'pointer',
@@ -355,7 +355,7 @@ export default function Navigation() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setOpen(false)}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 'var(--z-modal)', backdropFilter: 'blur(4px)' }}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', zIndex: 'var(--z-modal)', backdropFilter: 'blur(4px)' }}
           />
         )}
       </AnimatePresence>

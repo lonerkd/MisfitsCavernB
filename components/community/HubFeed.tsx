@@ -19,7 +19,7 @@ import { isOpen, sortIncidents, SEVERITY_LABEL } from '@/lib/hub/status';
 const pill = (on: boolean): React.CSSProperties => ({
   padding: '6px 12px', borderRadius: 9999, fontSize: 13, cursor: 'pointer',
   border: `1px solid ${on ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.14)'}`,
-  background: on ? 'rgba(232, 67, 26, 0.12)' : 'transparent', color: on ? 'var(--fg-strong)' : 'var(--fg-muted)',
+  background: on ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', color: on ? 'var(--fg-strong)' : 'var(--fg-muted)',
 });
 
 function when(p: HubPost) {

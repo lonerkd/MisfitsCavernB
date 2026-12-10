@@ -205,7 +205,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                     <div key={i} style={{
                       position: 'relative',
                       color, fontWeight: bold ? 700 : 400,
-                      background: isReadingLine ? 'rgba(232, 67, 26,0.14)' : isCurrentLine ? 'rgba(var(--ink-rgb), 0.035)' : undefined,
+                      background: isReadingLine ? 'rgba(var(--accent-rgb), 0.14)' : isCurrentLine ? 'rgba(var(--ink-rgb), 0.035)' : undefined,
                       boxShadow: isReadingLine ? 'inset 3px 0 0 var(--accent)' : isCurrentLine ? 'inset 2px 0 0 rgba(var(--ink-rgb), 0.25)' : undefined,
                     }}>
                       <LineText text={lineText} marks={showMarks ? bd.view.marks.get(i) : undefined} />
@@ -230,7 +230,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                           style={{
                             position: 'absolute', left: -22, top: 2, width: 11, height: 11, borderRadius: '50%',
                             border: '1px dashed rgba(var(--ink-rgb), 0.35)', color: 'var(--fg-dim)',
-                            fontSize: 'max(9px, var(--mc-min-font, 0px))', lineHeight: '10px', textAlign: 'center', cursor: 'pointer', pointerEvents: 'auto',
+                            fontSize: 11, lineHeight: '10px', textAlign: 'center', cursor: 'pointer', pointerEvents: 'auto',
                           }}
                         >+</span>
                       )}
@@ -239,7 +239,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                           style={{
                             position: 'absolute', left: -22, top: 18, zIndex: 30, width: 220,
                             background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8,
-                            padding: 10, pointerEvents: 'auto', boxShadow: '0 12px 30px rgba(0,0,0,0.5)',
+                            padding: 10, pointerEvents: 'auto', boxShadow: '0 12px 30px rgba(var(--scrim-rgb), 0.5)',
                           }}
                           onClick={e => e.stopPropagation()}
                         >
@@ -249,7 +249,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                                 key={t}
                                 onClick={() => setAnnotationDraft((d: any) => d ? { ...d, type: t } : d)}
                                 style={{
-                                  fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
+                                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
                                   padding: '3px 7px', borderRadius: 9999, cursor: 'pointer',
                                   background: annotationDraft.type === t ? `${ANNOTATION_META[t].color}2e` : 'rgba(var(--ink-rgb), 0.04)',
                                   border: `1px solid ${annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)'}`,
@@ -264,11 +264,11 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                             onChange={e => setAnnotationDraft((d: any) => d ? { ...d, text: e.target.value } : d)}
                             onKeyDown={e => { if (e.key === 'Enter') submitAnnotation(); if (e.key === 'Escape') setAnnotationDraft(null); }}
                             placeholder={`Routes to ${ANNOTATION_META[annotationDraft.type as keyof typeof ANNOTATION_META].routesTo}...`}
-                            style={{ width: '100%', padding: '6px 8px', background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, color: 'var(--fg-strong)', fontSize: 11, marginBottom: 8 }}
+                            style={{ width: '100%', padding: '6px 8px', background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-strong)', fontSize: 11, marginBottom: 8 }}
                           />
                           <div style={{ display: 'flex', gap: 6 }}>
-                            <button onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(16,185,129,0.18)', border: '1px solid rgba(16,185,129,0.4)', color: 'var(--ok)', borderRadius: 8, padding: '5px', cursor: 'pointer', fontSize: 11 }}>Add</button>
-                            <button onClick={() => setAnnotationDraft(null)} style={{ background: 'none', border: '1px solid rgba(var(--ink-rgb), 0.1)', color: 'var(--fg-dim)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontSize: 11 }}>Cancel</button>
+                            <button onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(var(--ok-rgb), 0.18)', border: '1px solid rgba(var(--ok-rgb), 0.4)', color: 'var(--ok)', borderRadius: 8, padding: '5px', cursor: 'pointer', fontSize: 11 }}>Add</button>
+                            <button onClick={() => setAnnotationDraft(null)} style={{ background: 'none', border: '1px solid var(--line)', color: 'var(--fg-dim)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontSize: 11 }}>Cancel</button>
                           </div>
                         </div>
                       )}
@@ -335,13 +335,13 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                 <div id="tag-mode-help" style={{
                   position: 'absolute', top: 16, left: 16, zIndex: 5,
                   display: 'flex', alignItems: 'center', gap: 8,
-                  background: 'var(--surface)', border: '1px solid rgba(232,67,26,0.35)',
+                  background: 'var(--surface)', border: '1px solid rgba(var(--accent-rgb), 0.35)',
                   borderRadius: 20, padding: '6px 12px', backdropFilter: 'blur(12px)',
-                  fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)',
+                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)',
                 }}>
                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} aria-hidden />
                   Tag mode — select words to tag them · underlined words are suggestions
-                  <button type="button" onClick={() => bd.setMode(false)} style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', textDecoration: 'underline' }}>Exit</button>
+                  <button type="button" onClick={() => bd.setMode(false)} style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, textDecoration: 'underline' }}>Exit</button>
                 </div>
               )}
 
@@ -368,7 +368,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                       <X size={14} />
                     </button>
                   )}
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>
                     Table Read
                   </span>
                 </div>
@@ -382,7 +382,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   <div style={{
                     position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 4,
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '6px 16px', background: 'var(--bg-2)', borderTop: '1px solid rgba(var(--ink-rgb), 0.06)',
+                    padding: '6px 16px', background: 'var(--bg-2)', borderTop: '1px solid var(--hairline)',
                     fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                   }}>
                     <span style={{ color, textTransform: 'var(--caps)', fontWeight: 700 }}>{status.label}</span>

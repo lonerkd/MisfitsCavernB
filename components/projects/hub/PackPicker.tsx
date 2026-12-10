@@ -18,7 +18,7 @@ export function PackPicker({ projectId, packs, onChange, accent }: { projectId: 
   if (loading || !options.length) return null;
   return (
     <div role="group" aria-label="Also is">
-      <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Also is (companion formats)</div>
+      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Also is (companion formats)</div>
       <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginBottom: 6 }}>
         A feature with a companion podcast, a series with a making-of. A phase stays unless every format skips it.
       </div>

@@ -257,16 +257,16 @@ export default function CommandPalette() {
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onMouseDown={() => setOpen(false)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', zIndex: 100000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: '14vh' }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', backdropFilter: 'blur(4px)', zIndex: 100000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: '14vh' }}
         >
           <motion.div
             initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             onMouseDown={e => e.stopPropagation()}
             role="dialog" aria-modal="true" aria-label="Search the suite"
-            style={{ width: 'min(92vw, 560px)', background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 14, boxShadow: '0 32px 90px rgba(0,0,0,0.7)', overflow: 'hidden' }}
+            style={{ width: 'min(92vw, 560px)', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, boxShadow: '0 32px 90px rgba(var(--scrim-rgb), 0.7)', overflow: 'hidden' }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderBottom: '1px solid var(--hairline)' }}>
               <Search size={16} color="rgba(var(--ink-rgb), 0.4)" />
               <input
                 ref={inputRef}
@@ -298,7 +298,7 @@ export default function CommandPalette() {
                         onClick={() => run(c)}
                         style={{
                           width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 10px', borderRadius: 8,
-                          background: active ? 'rgba(232, 67, 26,0.12)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left',
+                          background: active ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left',
                           color: active ? 'var(--fg)' : 'rgba(var(--ink-rgb), 0.75)', transition: 'background 0.12s',
                         }}
                       >

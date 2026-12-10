@@ -111,7 +111,7 @@ export default function CrewMemberPage() {
         </header>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100vh - 60px)', gap: 16 }}>
           <User size={40} style={{ opacity: 0.2 }} />
-          <div style={{ fontFamily: 'var(--display)', fontSize: '2rem', letterSpacing: '-0.02em', color: 'var(--fg-dim)' }}>PROFILE NOT FOUND</div>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--fg-dim)' }}>PROFILE NOT FOUND</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, marginTop: 4, color: 'var(--fg-dim)' }}>This crew member doesn&apos;t exist or has been removed.</div>
           <Link href="/crew" style={{ marginTop: 24, padding: '10px 24px', border: '1px solid rgba(var(--ink-rgb), 0.15)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textDecoration: 'none', transition: 'border-color 0.2s' }}>
             BACK TO CREW
@@ -134,8 +134,8 @@ export default function CrewMemberPage() {
       <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
         {hasPage && <Link href={pagePath(profile.username)} style={{ color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>PUBLIC PAGE →</Link>}
         <span style={{
-          fontSize: 'max(9px, var(--mc-min-font, 0px))', padding: '4px 10px',
-          border: `1px solid ${profile.status === 'OPEN' ? 'rgba(0,200,80,0.6)' : 'rgba(var(--ink-rgb), 0.15)'}`,
+          fontSize: 11, padding: '4px 10px',
+          border: `1px solid ${profile.status === 'OPEN' ? 'rgba(var(--ok-rgb), 0.6)' : 'rgba(var(--ink-rgb), 0.15)'}`,
           color: profile.status === 'OPEN' ? '#00c850' : 'var(--fg-dim)',
           fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)'
         }}>
@@ -157,7 +157,7 @@ export default function CrewMemberPage() {
                 width: 80, height: 80, borderRadius: '50%',
                 background: 'var(--accent)', display: 'flex', alignItems: 'center',
                 justifyContent: 'center', fontFamily: 'var(--display)',
-                fontSize: '2.2rem', color: 'var(--on-accent)', userSelect: 'none'
+                fontSize: 'var(--display-3)', fontWeight: 800, color: 'var(--on-accent)', userSelect: 'none'
               }}>
                 {initial}
               </div>
@@ -184,16 +184,16 @@ export default function CrewMemberPage() {
                 </span>
               )}
               <span style={{
-                fontSize: 'max(9px, var(--mc-min-font, 0px))', padding: '3px 9px',
-                border: `1px solid ${profile.status === 'OPEN' ? 'rgba(0,200,80,0.5)' : 'rgba(var(--ink-rgb), 0.12)'}`,
+                fontSize: 11, padding: '3px 9px',
+                border: `1px solid ${profile.status === 'OPEN' ? 'rgba(var(--ok-rgb), 0.5)' : 'rgba(var(--ink-rgb), 0.12)'}`,
                 color: profile.status === 'OPEN' ? '#00c850' : 'var(--fg-dim)',
                 fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)'
               }}>
                 {profile.status}
               </span>
               {isOnline && (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 'max(9px, var(--mc-min-font, 0px))', fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', color: 'var(--ok)' }}>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', boxShadow: '0 0 8px rgba(16,185,129,0.8)' }} />
+                <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', color: 'var(--ok)' }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', boxShadow: '0 0 8px rgba(var(--ok-rgb), 0.8)' }} />
                   Online now
                 </span>
               )}
@@ -227,7 +227,7 @@ export default function CrewMemberPage() {
         {/* ── Bio ──────────────────────────────────────────────────────────────── */}
         {profile.bio && (
           <div style={{ marginBottom: 56 }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', marginBottom: 16, textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', marginBottom: 16, textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
               About
             </div>
             <p style={{
@@ -242,12 +242,12 @@ export default function CrewMemberPage() {
         {/* ── Credits: from the work itself (crew, cast, films made) ─────────────── */}
         {credits.length > 0 && (
           <section aria-labelledby="credits-title" style={{ marginBottom: 48, padding: 0 }}>
-            <h2 id="credits-title" style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', margin: '0 0 16px', textTransform: 'var(--caps)', color: 'var(--fg-dim)', fontWeight: 400 }}>
+            <h2 id="credits-title" style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', margin: '0 0 16px', textTransform: 'var(--caps)', color: 'var(--fg-dim)', fontWeight: 400 }}>
               Credits · {credits.length}
             </h2>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {credits.map((c) => (
-                <li key={c.project_id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderLeft: `3px solid ${c.accent_color || '#e8431a'}` }}>
+                <li key={c.project_id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderLeft: `3px solid ${c.accent_color || '#e8431a'}` }}>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--fg)' }}>
                       {c.title}{c.year ? <span style={{ color: 'var(--fg-dim)', fontSize: 13 }}> ({c.year})</span> : null}
@@ -270,7 +270,7 @@ export default function CrewMemberPage() {
                         } catch (e) { toast(e instanceof Error ? e.message : 'Could not add it', 'error'); }
                         finally { setAdding(null); }
                       }}
-                      style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', padding: '8px 12px', minHeight: 32, borderRadius: 8, border: '1px solid rgba(232, 67, 26,0.4)', background: 'rgba(232, 67, 26,0.1)', color: 'var(--fg)', cursor: 'pointer' }}>
+                      style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', padding: '8px 12px', minHeight: 32, borderRadius: 8, border: '1px solid rgba(var(--accent-rgb), 0.4)', background: 'rgba(var(--accent-rgb), 0.1)', color: 'var(--fg)', cursor: 'pointer' }}>
                       {adding === c.project_id ? 'Adding…' : 'Add to portfolio'}
                     </button>
                   ))}
@@ -283,11 +283,11 @@ export default function CrewMemberPage() {
         {/* ── Portfolio Section ─────────────────────────────────────────────────── */}
         <div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 24 }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
               Portfolio
             </div>
             {projects.length > 0 && (
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
                 {projects.length} {projects.length === 1 ? 'project' : 'projects'} · {totalClips} {totalClips === 1 ? 'clip' : 'clips'}
               </div>
             )}
@@ -307,8 +307,8 @@ export default function CrewMemberPage() {
                     style={{
                       padding: '20px 22px',
                       background: 'var(--bg-2)',
-                      border: `1px solid ${hoveredCard === project.id ? 'rgba(232, 67, 26,0.3)' : 'rgba(var(--ink-rgb), 0.06)'}`,
-                      boxShadow: hoveredCard === project.id ? '0 8px 24px rgba(0,0,0,0.5)' : 'none',
+                      border: `1px solid ${hoveredCard === project.id ? 'rgba(var(--accent-rgb), 0.3)' : 'rgba(var(--ink-rgb), 0.06)'}`,
+                      boxShadow: hoveredCard === project.id ? '0 8px 24px rgba(var(--scrim-rgb), 0.5)' : 'none',
                       transition: 'border-color 0.2s, box-shadow 0.2s',
                       cursor: 'pointer'
                     }}
@@ -330,8 +330,8 @@ export default function CrewMemberPage() {
                         {project.portfolio_media.length > 1 && (
                           <div style={{
                             position: 'absolute', bottom: 6, right: 8,
-                            fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))',
-                            background: 'rgba(0,0,0,0.75)', padding: '2px 6px',
+                            fontFamily: 'var(--mono)', fontSize: 11,
+                            background: 'rgba(var(--scrim-rgb), 0.75)', padding: '2px 6px',
                             color: 'rgba(var(--ink-rgb), 0.6)', letterSpacing: 'var(--caps-track)'
                           }}>
                             +{project.portfolio_media.length - 1}
@@ -353,7 +353,7 @@ export default function CrewMemberPage() {
                     <div style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 600, marginBottom: 6, lineHeight: 1.3 }}>
                       {project.title}
                     </div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
                       {project.portfolio_media.length} {project.portfolio_media.length === 1 ? 'CLIP' : 'CLIPS'}
                     </div>
                   </div>

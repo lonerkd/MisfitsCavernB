@@ -40,7 +40,7 @@ export default function AdminPathPage() {
     <ProtectedPage require="admin">
       <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 24px 96px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
         <Link href="/admin" aria-label="Back to admin" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fg-muted)', textDecoration: 'none', fontSize: 13 }}><ArrowLeft size={14} aria-hidden /> Admin</Link>
-        <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.8rem', margin: '12px 0 4px' }}>The Path’s rules</h1>
+        <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '12px 0 4px' }}>The Path’s rules</h1>
         <p style={{ color: 'var(--fg-muted)', margin: '0 0 16px', maxWidth: '64ch' }}>
           The rules that decide what a project does next. A change applies to every project on its next page load. A rule you have not edited follows the shipped one, and “Put the shipped rule back” undoes an edit.
         </p>

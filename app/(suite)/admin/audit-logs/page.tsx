@@ -137,8 +137,8 @@ export default function AuditLogsPage() {
                   alignItems: 'center',
                   gap: 8,
                   padding: '8px 16px',
-                  background: 'rgba(0,153,255,0.1)',
-                  border: '1px solid rgba(0,153,255,0.3)',
+                  background: 'rgba(var(--info-rgb), 0.1)',
+                  border: '1px solid rgba(var(--info-rgb), 0.3)',
                   color: 'var(--info)',
                   borderRadius: 4,
                   fontFamily: 'var(--mono)',
@@ -159,7 +159,7 @@ export default function AuditLogsPage() {
               display: 'flex',
               gap: 24,
               marginBottom: 40,
-              borderBottom: '1px solid rgba(var(--ink-rgb), 0.1)',
+              borderBottom: '1px solid var(--line)',
               paddingBottom: 16,
             }}
           >
@@ -223,16 +223,16 @@ export default function AuditLogsPage() {
                 key={stat.label}
                 style={{
                   padding: 16,
-                  background: 'rgba(232, 67, 26,0.05)',
-                  border: '1px solid rgba(232, 67, 26,0.2)',
+                  background: 'rgba(var(--accent-rgb), 0.05)',
+                  border: '1px solid rgba(var(--accent-rgb), 0.2)',
                   borderRadius: 8,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <stat.icon size={14} style={{ color: 'var(--accent)' }} />
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{stat.label}</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{stat.label}</span>
                 </div>
-                <div style={{ fontSize: '1.5rem', fontFamily: 'var(--display)', fontWeight: 700, color: 'var(--accent)' }}>
+                <div style={{ fontSize: 'var(--display-4)', fontFamily: 'var(--display)', fontWeight: 800, color: 'var(--accent)' }}>
                   {stat.value}
                 </div>
               </div>
@@ -262,7 +262,7 @@ export default function AuditLogsPage() {
               style={{
                 padding: '10px 12px',
                 background: 'rgba(var(--ink-rgb), 0.05)',
-                border: '1px solid rgba(var(--ink-rgb), 0.1)',
+                border: '1px solid var(--line)',
                 borderRadius: 4,
                 fontFamily: 'var(--mono)',
                 fontSize: 11,
@@ -289,7 +289,7 @@ export default function AuditLogsPage() {
               }}
             >
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.1)' }}>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
                   <th style={{ padding: 12, textAlign: 'left', color: 'var(--fg-muted)', fontWeight: 600 }}>TIMESTAMP</th>
                   <th style={{ padding: 12, textAlign: 'left', color: 'var(--fg-muted)', fontWeight: 600 }}>USER</th>
                   <th style={{ padding: 12, textAlign: 'left', color: 'var(--fg-muted)', fontWeight: 600 }}>ACTION</th>
@@ -319,7 +319,7 @@ export default function AuditLogsPage() {
                       <td style={{ padding: 12 }}>
                         <span
                           style={{
-                            background: 'rgba(0,153,255,0.1)',
+                            background: 'rgba(var(--info-rgb), 0.1)',
                             padding: '2px 8px',
                             borderRadius: 4,
                             color: 'var(--info)',
@@ -346,7 +346,7 @@ export default function AuditLogsPage() {
                           ? <> · <Link href={resourceHref(log.resource_type, log.resource_id)!} style={{ color: 'var(--accent)' }}>Look at it</Link></>
                           : ` (${log.resource_id})`)}
                       </td>
-                      <td style={{ padding: 12, fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>
+                      <td style={{ padding: 12, fontSize: 11, color: 'var(--fg-dim)' }}>
                         {describeDetails(log.details)}
                       </td>
                     </tr>
@@ -363,8 +363,8 @@ export default function AuditLogsPage() {
                 disabled={page === 0}
                 style={{
                   padding: '8px 12px',
-                  background: page === 0 ? 'rgba(var(--ink-rgb), 0.02)' : 'rgba(232, 67, 26,0.1)',
-                  border: '1px solid rgba(232, 67, 26,0.2)',
+                  background: page === 0 ? 'rgba(var(--ink-rgb), 0.02)' : 'rgba(var(--accent-rgb), 0.1)',
+                  border: '1px solid rgba(var(--accent-rgb), 0.2)',
                   color: page === 0 ? 'rgba(var(--ink-rgb), 0.3)' : 'var(--accent)',
                   borderRadius: 4,
                   fontFamily: 'var(--mono)',
@@ -384,8 +384,8 @@ export default function AuditLogsPage() {
                 disabled={page >= totalPages - 1}
                 style={{
                   padding: '8px 12px',
-                  background: page >= totalPages - 1 ? 'rgba(var(--ink-rgb), 0.02)' : 'rgba(232, 67, 26,0.1)',
-                  border: '1px solid rgba(232, 67, 26,0.2)',
+                  background: page >= totalPages - 1 ? 'rgba(var(--ink-rgb), 0.02)' : 'rgba(var(--accent-rgb), 0.1)',
+                  border: '1px solid rgba(var(--accent-rgb), 0.2)',
                   color: page >= totalPages - 1 ? 'rgba(var(--ink-rgb), 0.3)' : 'var(--accent)',
                   borderRadius: 4,
                   fontFamily: 'var(--mono)',
@@ -413,14 +413,14 @@ export default function AuditLogsPage() {
               </h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
                 {activeUsers.map(user => (
-                  <div key={user.userId} style={{ padding: 12, background: 'rgba(0,153,255,0.05)', borderRadius: 4 }}>
+                  <div key={user.userId} style={{ padding: 12, background: 'rgba(var(--info-rgb), 0.05)', borderRadius: 4 }}>
                     <div style={{ fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 4 }}>
                       {user.username}
                     </div>
                     <div style={{ fontFamily: 'var(--display)', fontSize: '1.2rem', fontWeight: 700, color: 'var(--accent)' }}>
                       {user.actionCount}
                     </div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>actions</div>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>actions</div>
                   </div>
                 ))}
               </div>

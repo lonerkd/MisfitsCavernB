@@ -67,14 +67,14 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
         initial={{ opacity: 0, y: stacked ? 40 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
         onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: stacked ? '14px 14px 0 0' : 14, width: '100%', maxWidth: 980, height: stacked ? '94dvh' : 'min(88vh, 860px)', display: 'flex', flexDirection: 'column', outline: 'none', boxShadow: '0 40px 100px color-mix(in srgb, var(--bg) 90%, transparent)' }}
+        style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: stacked ? '14px 14px 0 0' : 14, width: '100%', maxWidth: 980, height: stacked ? '94dvh' : 'min(88vh, 860px)', display: 'flex', flexDirection: 'column', outline: 'none', boxShadow: '0 40px 100px color-mix(in srgb, var(--bg) 90%, transparent)' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.08)', flexShrink: 0 }}>
           <h3 style={{ margin: 0, fontSize: 15, fontFamily: 'var(--display)', letterSpacing: '-0.02em', color: 'var(--fg)' }}>{heading}</h3>
           <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 }}><X size={18} aria-hidden /></button>
         </div>
 
-        <div role="status" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', fontSize: 12, color: 'var(--fg-muted)', flexShrink: 0 }}>
+        <div role="status" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 12, color: 'var(--fg-muted)', flexShrink: 0 }}>
           {offered.length === 0
             ? <span>Nothing to take: the draft already reads the same as “{otherTitle}”.</span>
             : <span><strong style={{ color: 'var(--fg-strong)' }}>{taken}</strong> of {offered.length} change{offered.length === 1 ? '' : 's'} chosen</span>}

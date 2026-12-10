@@ -34,7 +34,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             border: `1px solid ${hovered ? color + '30' : 'rgba(var(--ink-rgb), 0.05)'}`,
             borderRadius: 14,
             transition: 'border-color 0.45s var(--ease-expo)',
-            boxShadow: hovered ? `0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px ${color}18` : 'none',
+            boxShadow: hovered ? `0 24px 60px rgba(var(--scrim-rgb), 0.6), 0 0 0 1px ${color}18` : 'none',
             display: 'flex',
             flexDirection: 'column',
             ...style,
@@ -64,7 +64,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             <div>
               <div style={{
                 fontFamily: 'var(--mono)',
-                fontSize: 'max(7.5px, var(--mc-min-font, 0px))',
+                fontSize: 11,
                 letterSpacing: 'var(--caps-track)',
                 textTransform: 'var(--caps)',
                 color: readable(color),
@@ -75,7 +75,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
               </div>
               <div style={{
                 fontFamily: 'var(--display)',
-                fontSize: '1.5rem',
+                fontSize: 'var(--display-4)', fontWeight: 800,
                 letterSpacing: '-0.02em',
                 color: 'var(--fg)',
                 lineHeight: 1,

@@ -13,7 +13,7 @@ export default function ProfileLoading() {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="skeleton" style={{ height: 70, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.06)' }} />
+            <div key={i} className="skeleton" style={{ height: 70, borderRadius: 8, border: '1px solid var(--hairline)' }} />
           ))}
         </div>
       </div>

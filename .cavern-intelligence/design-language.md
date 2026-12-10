@@ -30,7 +30,8 @@ quiet.
 4. **Cream is paper, not text.** Text is a cool neutral (`--fg` #e9ebef). The
    cream (`--paper`, #ece8d5, with `--on-paper` ink) is a *surface* for the
    forms people work in: call sheets, breakdown sheets, anything printed or
-   sent. `--cream` (#e0ddae) survives as a title colour on dark, sparingly.
+   sent. (The old `--cream` title colour had no uses and was deleted in the
+   design upgrade's Wave 1a; paper is the only cream.)
 5. **Red means "past a limit", and nothing else.** `--limit` (the sinopia
    accent): wrap after sunset, over budget, over the day's pages. Buttons
    that are merely primary use the ink or paper, not red.
@@ -39,8 +40,12 @@ quiet.
    Terminal turns them on). The screenplay's own capitals (slug lines, cues,
    transitions) are format, and are left alone.
 7. **Type has a floor.** 11px, on a desk as well as a phone
-   (`--mc-min-font`). Scale: 11 · 12 · 13 · 14 · 16 · 20 · 24 · 32, plus
-   display sizes for titles. Contrast and the axe gate are unchanged.
+   (`--mc-min-font`), for labels only — there is no fine-print exception, and
+   lint rejects sub-11px type in every form. Scale: 11 · 12 · 13 · 14 · 16 ·
+   20, plus the display steps (`--display-4`…`--display-1`, 28/36/48/64
+   clamped) for titles at weight 800. The density rule — base size, control
+   heights 32/40/44, gap scale — is stated in design-tokens.md. Contrast and
+   the axe gate are unchanged.
 8. **Structure is information.** A rule, a border or a number means
    something: a ruled box is a field on a form; a coloured strip is a kind of
    scene; a black strip is a company move; the stamp is the state of the
@@ -72,9 +77,12 @@ offer guides; moving that into the interface itself is the next work.
 ## How it is built
 
 - Tokens in `app/globals.css`: `--ui`, `--code`, `--read`, `--display`
-  (= `--ui`), `--wordmark`, `--paper`, `--on-paper`, `--paper-faint`,
+  (= `--ui`), `--paper`, `--on-paper`, `--paper-faint`,
   `--paper-rule`, `--limit`, `--strip-ext-day` / `-int-day` / `-int-night` /
-  `-ext-night`, `--cream`, `--caps`, `--caps-track`. `--mono` stays as the
+  `-ext-night`, `--caps`, `--caps-track`. The full token reference — colour
+  and `-rgb` tints, the border/tint alpha scale, spacing, elevation, motion,
+  icons, density — is design-tokens.md, kept honest by the design census
+  (`design-census.json`; a count may only shrink). `--mono` stays as the
   name of the interface-text role the suite already used 858 times; it now
   resolves to `--ui` (and to `--code` in Terminal), so the whole suite
   changed from one token.

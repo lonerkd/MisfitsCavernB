@@ -57,7 +57,7 @@ const ProductionManager = dynamic(
   {
     loading: () => (
       <div aria-busy="true" style={{ marginTop: 40 }}>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 14 }}>Production Management</div>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 12 }}>Production Management</div>
         <div style={{ background: 'var(--glass)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, padding: 16, minHeight: 160, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <span role="status" aria-label="Loading production management" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', animation: 'pulse 1.2s ease-in-out infinite' }}>Loading…</span>
         </div>
@@ -381,7 +381,7 @@ export default function ProjectHubPage() {
         )}
         {ownerView && (
           <section aria-label="Project office" style={{ marginBottom: 24, background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 20, padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <h2 style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: 0 }}>Project office</h2>
+            <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: 0 }}>Project office</h2>
             <VisibilityPicker
               visibility={project.visibility}
               onVisibilityChange={changeVisibility}

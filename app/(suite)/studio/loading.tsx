@@ -19,7 +19,7 @@ export default function StudioLoading() {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 20 }}>
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="skeleton" style={{ height: 160, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.06)' }} />
+            <div key={i} className="skeleton" style={{ height: 160, borderRadius: 14, border: '1px solid var(--hairline)' }} />
           ))}
         </div>
       </div>

@@ -52,14 +52,14 @@ export function ReportButton({ kind, targetId, label = 'Report', style }: { kind
 
   return (
     <>
-      <button ref={openerRef} type="button" onClick={() => setOpen(true)} aria-label={`${label} this ${KIND_NOUN[kind]}`} title={label} style={style ?? { display: 'inline-flex', background: 'none', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}>
+      <button ref={openerRef} type="button" onClick={() => setOpen(true)} aria-label={`${label} this ${KIND_NOUN[kind]}`} title={label} style={style ?? { display: 'inline-flex', background: 'none', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}>
         <Flag size={12} aria-hidden />
       </button>
       {open && (
         <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Report this ${KIND_NOUN[kind]}`}
-          style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,0.55)' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(var(--scrim-rgb), 0.55)' }}
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div style={{ width: 'min(420px, 100%)', background: 'var(--surface-solid, var(--bg))', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ width: 'min(420px, 100%)', background: 'var(--surface-solid)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <h2 style={{ margin: 0, fontSize: 16 }}>Report this {KIND_NOUN[kind]}</h2>
             <label htmlFor="report-reason" style={{ fontSize: 13, color: 'var(--fg-muted)' }}>What is wrong? One line is enough.</label>
             <textarea id="report-reason" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} rows={3}

@@ -265,13 +265,13 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
             background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
             borderRadius: 14, width: '100%', maxWidth: 960, maxHeight: '90vh',
             display: 'flex', flexDirection: 'column',
-            boxShadow: '0 40px 100px rgba(0,0,0,0.9)',
+            boxShadow: '0 40px 100px rgba(var(--scrim-rgb), 0.9)',
           }}
           onClick={e => e.stopPropagation()}
         >
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '14px 20px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)',
+            padding: '14px 20px', borderBottom: '1px solid var(--hairline)',
             gap: 12, flexShrink: 0,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -356,7 +356,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
               )}
               <button aria-label="Close"
                 onClick={onClose}
-                style={{ background: 'rgba(var(--ink-rgb), 0.06)', border: 'none', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}
+                style={{ background: 'var(--fill)', border: 'none', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}
               >
                 <X size={16} />
               </button>
@@ -376,9 +376,9 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                     key={i}
                     style={{
                       background: part.added
-                        ? 'rgba(16,185,129,0.25)'
+                        ? 'rgba(var(--ok-rgb), 0.25)'
                         : part.removed
-                          ? 'rgba(239,68,68,0.25)'
+                          ? 'rgba(var(--danger-rgb), 0.25)'
                           : 'transparent',
                       color: part.added ? 'var(--ok)' : part.removed ? 'var(--danger)' : 'rgba(var(--ink-rgb), 0.65)',
                       textDecoration: part.removed ? 'line-through' : 'none',
@@ -402,7 +402,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                     {(['left', 'right'] as const).map((side) => {
                       const text = row[side];
                       const changed = row.type !== 'same';
-                      const bg = text == null ? 'transparent' : changed ? (side === 'left' ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)') : 'transparent';
+                      const bg = text == null ? 'transparent' : changed ? (side === 'left' ? 'rgba(var(--danger-rgb), 0.1)' : 'rgba(var(--ok-rgb), 0.1)') : 'transparent';
                       const fg = text == null ? 'transparent' : changed ? (side === 'left' ? '#f87171' : '#34d399') : 'rgba(var(--ink-rgb), 0.55)';
                       return (
                         <div key={side} style={{ background: bg, borderLeft: changed ? `3px solid ${side === 'left' ? '#f87171' : '#34d399'}` : '3px solid transparent', padding: '2px 8px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: fg, lineHeight: 1.6 }}>
@@ -478,8 +478,8 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                       )}
                       {!collapsed && visible.map((part, pi) => {
                         const bg =
-                          part.type === 'added' ? 'rgba(16,185,129,0.1)' :
-                          part.type === 'removed' ? 'rgba(239,68,68,0.1)' :
+                          part.type === 'added' ? 'rgba(var(--ok-rgb), 0.1)' :
+                          part.type === 'removed' ? 'rgba(var(--danger-rgb), 0.1)' :
                           'transparent';
                         const fg =
                           part.type === 'added' ? '#34d399' :
@@ -516,14 +516,14 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                               {part.removedParts ? (
                                 part.removedParts.map((w, wi) => (
                                   <span key={wi} style={{
-                                    background: w.highlight ? 'rgba(239,68,68,0.35)' : 'transparent',
+                                    background: w.highlight ? 'rgba(var(--danger-rgb), 0.35)' : 'transparent',
                                     borderRadius: 4, padding: w.highlight ? '0 1px' : 0,
                                   }}>{w.text}</span>
                                 ))
                               ) : part.addedParts ? (
                                 part.addedParts.map((w, wi) => (
                                   <span key={wi} style={{
-                                    background: w.highlight ? 'rgba(16,185,129,0.35)' : 'transparent',
+                                    background: w.highlight ? 'rgba(var(--ok-rgb), 0.35)' : 'transparent',
                                     borderRadius: 4, padding: w.highlight ? '0 1px' : 0,
                                   }}>{w.text}</span>
                                 ))
@@ -542,7 +542,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
           </div>
 
           <div style={{
-            padding: '10px 20px', borderTop: '1px solid rgba(var(--ink-rgb), 0.06)',
+            padding: '10px 20px', borderTop: '1px solid var(--hairline)',
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
             flexShrink: 0,
           }}>

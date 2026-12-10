@@ -6,7 +6,7 @@
   },
   "app/(public)/p/[token]/PortfolioView.tsx": {
     "no-restricted-syntax": {
-      "count": 5
+      "count": 4
     }
   },
   "app/(public)/s/[token]/page.tsx": {
@@ -16,7 +16,7 @@
   },
   "app/(suite)/admin/analytics/page.tsx": {
     "no-restricted-syntax": {
-      "count": 4
+      "count": 1
     }
   },
   "app/(suite)/admin/audit-logs/page.tsx": {
@@ -25,9 +25,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 4
     }
   },
   "app/(suite)/admin/crafts/page.tsx": {
@@ -38,9 +35,6 @@
   "app/(suite)/admin/page.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
-    },
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "app/(suite)/admin/users/page.tsx": {
@@ -48,7 +42,7 @@
       "count": 2
     },
     "no-restricted-syntax": {
-      "count": 4
+      "count": 3
     }
   },
   "app/(suite)/auth/page.tsx": {
@@ -62,14 +56,9 @@
       "count": 2
     }
   },
-  "app/(suite)/auth/reset/page.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "app/(suite)/crew/[id]/page.tsx": {
     "no-restricted-syntax": {
-      "count": 3
+      "count": 1
     }
   },
   "app/(suite)/editor/page.tsx": {
@@ -88,7 +77,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 7
+      "count": 4
     }
   },
   "app/(suite)/opengraph-image.tsx": {
@@ -102,9 +91,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "app/(suite)/portfolio/page.tsx": {
@@ -113,9 +99,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 4
-    },
-    "no-restricted-syntax": {
-      "count": 3
     }
   },
   "app/(suite)/profile/page.tsx": {
@@ -134,9 +117,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "app/(suite)/projects/page.tsx": {
@@ -144,9 +124,6 @@
       "count": 5
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -179,9 +156,6 @@
   "app/error.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "app/global-error.tsx": {
@@ -209,17 +183,9 @@
       "count": 3
     }
   },
-  "components/editor/EditorErrorBoundary.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "components/editor/EditorHeader.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 103
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "components/editor/EditorLeftNav.tsx": {
@@ -232,30 +198,17 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 3
+      "count": 1
     }
   },
   "components/editor/PreviewView.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 114
-    },
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "components/editor/SceneReferencesPanel.tsx": {
     "no-restricted-syntax": {
       "count": 2
-    }
-  },
-  "components/editor/SyncStatusChip.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "components/editor/TimingPanel.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "components/editor/WriteFooter.tsx": {
@@ -264,9 +217,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 121
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "components/editor/WriteView.tsx": {
@@ -275,9 +225,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 110
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "components/editor/editorCtx.ts": {
@@ -289,9 +236,6 @@
     }
   },
   "components/editor/editorPageParts.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "prefer-const": {
       "count": 1
     }
@@ -309,32 +253,9 @@
   "components/lounge/ChannelModals.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 3
     }
   },
   "components/lounge/ChatHeader.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "components/lounge/CrewList.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "components/lounge/LoungePanels.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "components/lounge/LoungeTopBar.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "components/lounge/MessageParts.tsx": {
     "no-restricted-syntax": {
       "count": 1
     }
@@ -359,34 +280,13 @@
       "count": 1
     }
   },
-  "components/projects/hub/ProductionManager.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "components/shell/CommandPalette.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "components/shell/EcosystemTaskbar.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "components/shell/Navigation.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "components/shell/ShortcutsOverlay.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -400,7 +300,7 @@
   },
   "components/studio/PitchDeck.tsx": {
     "no-restricted-syntax": {
-      "count": 4
+      "count": 3
     }
   },
   "components/studio/ScenePassport.tsx": {
@@ -438,11 +338,6 @@
       "count": 1
     }
   },
-  "components/studio/shots/ShotDesigner.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "components/studio/tabs/PromosTab.tsx": {
     "no-restricted-syntax": {
       "count": 1
@@ -458,21 +353,11 @@
       "count": 8
     }
   },
-  "components/ui/Confirm.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "components/ui/ParticleBackground.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 4
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/ui/ReportButton.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },

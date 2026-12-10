@@ -81,7 +81,7 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16, marginBottom: 40 }}>
         <div>
           <SectionLabel text="Investor Relations" />
-          <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.5rem', letterSpacing: '-0.02em' }}>Pitch Deck</h2>
+          <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-2)', fontWeight: 800, letterSpacing: '-0.02em' }}>Pitch Deck</h2>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="link-btn" onClick={printDeck}>⎙ Export PDF</button>
@@ -102,7 +102,7 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
         ))}
       </div>
 
-      <div style={{ marginTop: 40, padding: 24, background: 'rgba(232, 67, 26,0.05)', border: '1px solid rgba(232, 67, 26,0.1)', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 16 }}>
+      <div style={{ marginTop: 40, padding: 24, background: 'rgba(var(--accent-rgb), 0.05)', border: '1px solid rgba(var(--accent-rgb), 0.1)', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 16 }}>
         <Info size={20} color="var(--accent)" />
         <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}><span style={{ fontWeight: 700, color: 'var(--accent)' }}>Live deck:</span> built from your logline, the Library, the Character Bible and story beats — update them and this updates.</div>
       </div>
@@ -113,9 +113,9 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
         {present && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <button onClick={() => setPresent(false)} aria-label="exit" style={{ position: 'fixed', top: 24, right: 28, background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>✕ EXIT</button>
-            <div style={{ width: '80vw', maxWidth: 'var(--w-content)', aspectRatio: '16/9', background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center', padding: 48 }}>
+            <div style={{ width: '80vw', maxWidth: 'var(--w-content)', aspectRatio: '16/9', background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center', padding: 48 }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage URL or a linked image on any host */}
-              {slides[idx].bg && (<><img src={slides[idx].bg} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.35 }} /><div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }} /></>)}
+              {slides[idx].bg && (<><img src={slides[idx].bg} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.35 }} /><div style={{ position: 'absolute', inset: 0, background: 'rgba(var(--scrim-rgb), 0.45)' }} /></>)}
               <div style={{ position: 'relative', zIndex: 1 }}>{slides[idx].render(true)}</div>
             </div>
             <button onClick={() => setIdx(i => Math.max(0, i - 1))} disabled={idx === 0} aria-label="prev" style={{ position: 'fixed', left: 28, top: '50%', background: 'none', border: 'none', color: idx === 0 ? '#333' : '#fff', cursor: 'pointer', fontSize: 32 }}>‹</button>

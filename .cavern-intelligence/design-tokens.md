@@ -1,166 +1,158 @@
-# Design Tokens — The Cavern
+# Design tokens — the Cavern
 
-Source of truth: `tailwind.config.js` (Tailwind classes) + `app/globals.css` (CSS custom properties + component classes).
+The language is in [design-language.md](design-language.md); this is the token
+reference, and it describes the system as it is. Source of truth:
+`app/globals.css` (`:root` plus one `[data-theme]` block per theme). Tailwind
+carries no colours or scales of its own; a utility that needs a colour names a
+token (`text-[var(--fg-dim)]`), never a palette class.
 
-## Color Palette
+**Enforcement.** Lint (`eslint.config.mjs`) rejects literal colours in style
+props — including `border*`, `boxShadow`, `outline` and template literals —
+sub-11px type in numeric and string form, and off-scale radii. The design
+census (`scripts/design-census.mjs`, committed counts in
+[design-census.json](design-census.json)) counts what lint cannot see —
+literal colours in CSS modules and `lib/`, off-scale spacing, raw
+`<button>`/`<input>`/`<select>` outside `components/ui`, shadow recipes, icon
+sizes, tint alphas, design suppressions — and its test fails when a count
+grows. Refresh it with `npm run design:census` after a shrink; the ceiling
+only moves down.
 
-### Surface Hierarchy (deep ink-blue base)
-| Token | HEX | Usage |
-|---|---|---|
-| `--bg` | `#040710` | Page background |
-| `--bg-2` | `#050a14` | Card / elevated surface |
-| `--bg-3` | `#070d18` | Hovered surface |
-| `--bg-4` | `#0a131e` | Active surface |
-| `--glass` | `rgba(4,7,13,0.78)` | Glass morphism panels |
+## Density (the rule the suite already lives by, stated)
 
-### Foreground (cool white)
-| Token | Color | Opacity |
-|---|---|---|
-| `--fg` | `#e9ebef` | 1.0 |
-| `--fg-muted` | `#e9ebef` | 0.74 |
-| `--fg-dim` | `#e9ebef` | 0.58 (≥4.5:1 on every surface in every theme — tested; never go lower for text) |
-| `--fg-ghost` | `#e9ebef` | 0.12 |
+- **Base text is 13–14px** (`--text-sm`/`--text-base`); dense tool surfaces
+  (Studio, editor chrome, tables) run 12–13px. **11px is the floor and is for
+  labels only** — field labels, meta, timestamps, counts — never body copy,
+  never a sentence a person must read to act. There is no fine-print
+  exception: sub-11px type is a lint error in every form, on a desk as well
+  as a phone (design-language.md rule 7). `--mc-min-font` is the floor as a
+  token (11px, unconditional).
+- **Control heights: 32 / 40 / 44.** 32 is a compact desk control (toolbars,
+  table rows), 40 is the standard control, 44 is the phone touch target
+  (enforced on coarse pointers in `globals.css`). A control is one of these,
+  not a height invented per surface.
+- **Gaps** come from the spacing scale below: 6–8px inside a control group,
+  12–16px between groups, 24px+ between sections. Phone bars stay slim;
+  clearance comes from the safe-area inset, never from growing a bar.
+- **Weights:** titles 800 (900 for the sky/hero), labels and buttons 600,
+  body 400–500. A 700 title is the old semibold-everything habit; new titles
+  are 800, tight (`letter-spacing: -0.02em`), sentence case.
 
-Vanilla `#e0ddae` is `--cream`: the title colour and the paper, not body text.
+## Colour
 
-### Accent (Sinopia)
-| Token | Color | Opacity |
-|---|---|---|
-| `--accent` | `#e8431a` | 1.0 |
-| `--accent-dim` | `#e8431a` | 0.18 |
-| `--accent-glow` | `#e8431a` | 0.10 |
+Colours come from tokens, never literals: a literal reads on one theme only.
+Tints are `rgba(var(--<name>-rgb), α)` — every colour that gets tinted
+publishes an `-rgb` triple per theme, so a tint follows the theme.
 
-### Secondary (Caribbean)
-| Token | Color | Opacity |
-|---|---|---|
-| `--secondary` | `#336467` | 1.0 |
-| `--secondary-dim` | `#336467` | 0.25 |
+Default-theme (Cavern) values, quoted so drift is a test failure
+(`lib/themes/tokensDoc.test.ts`):
 
-### Borders
-| Token | Color | Opacity |
-|---|---|---|
-| `--border` | `#e9ebef` | 0.08 |
-| `--border-2` | `#e9ebef` | 0.14 |
-| `--border-accent` | `#e8431a` | 0.32 |
-
-### Module Accent Colors
-| Module | Color |
-|---|---|
-| ScriptOS | `#e8431a` |
-| Studio | `#6366f1` |
-| Lounge | `#10b981` |
-| Portfolio | `#f59e0b` |
-| Jobs | `#8b5cf6` |
-
-### Tailwind colours
-None. The old `cavern-*` colours were removed (nothing used them); use the CSS variables above.
-
-## Typography
-
-The language is in [design-language.md](design-language.md); this is the token reference.
-
-| Role | Font | CSS var | Usage |
-|---|---|---|---|
-| Interface | Hanken Grotesk (variable, 100–900) | `--ui` (also `--mono`, `--sans`, `--display`, `--serif`) | Everything: titles at 800–900, body 400–500, tabular numbers |
-| Screenplay | Courier Prime | `--script` | The script surfaces only |
-| Code | DM Mono | `--code` | Code; the Terminal theme maps the interface to it |
-| Reading | Cormorant Garamond | `--read` | Long reading (the legal pages) |
-| Logotype | Bebas Neue | `--wordmark` | Reserved; not used by the interface |
-
-Capitals: interface labels are sentence case; `--caps` / `--caps-track` switch tracked capitals on (Terminal does). Screenplay capitals are format and are not affected.
-
-### Font Sizes
-```css
-h1 { font-size: clamp(3.5rem, 14vw, 11rem); }
-h2 { font-size: clamp(2rem, 6vw, 3.5rem); }
-h3 { font-size: clamp(1.2rem, 3vw, 2rem); }
-```
-
-## Scales (enforced by lint)
-
-Defined in `app/globals.css`. See `archive/DESIGN_DIRECTION_2026-09.md`.
-
-- **Type:** `--text-2xs` 11 (floor, everywhere — `--mc-min-font`) · `xs` 12 · `sm` 13 · `base` 14 · `md` 16 · `lg` 20 · `xl` 24 · `2xl` 32. Literal `fontSize` under 11 fails lint.
-- **Script face:** `--script` (Courier Prime) for screenplay surfaces only.
-- **Radii:** 4 · 8 · 14 · 20 · 28 · 9999. Others fail lint.
-- **Containers:** `--w-form` 480 · `--w-reading` 720 · `--w-content` 1160.
-- **Space:** `--s-1`..`--s-8` (4px base). **Imagery:** `--ar-scope` 2.39:1, `--ar-film` 16:9, `--ar-still` 3:2, `--ar-poster` 2:3; text over stills goes on `--scrim`; an empty video/still tile is `--media-bg` (dark in every theme).
-- `--secondary` (#336467) is 3.0:1 on `--bg`: fills and borders only, never text.
-
-## Component Classes
-
-### Buttons
-| Class | Style | Radius | Hover |
-|---|---|---|---|
-| `.btn-primary` | Accent bg, mono, uppercase, 10px, letter-spacing 3px | `--r-full` (9999px) | TranslateY(-2px) scale(1.02), accent box-shadow |
-| `.btn-ghost` | Transparent bg, border 0.12, mono, uppercase, 10px | `--r-full` (9999px) | Border brightens, bg lightens |
-| `.cta-btn` | Transparent bg, border, mono, uppercase, 10px, letter-spacing 4px | `--r-xs` (4px) | Accent bg, white text |
-| `.link-btn` | Transparent bg, border, mono, 9px, uppercase | `--r-xs` (4px) | Accent border, accent text |
-
-### Cards
-| Class | Style | Radius | Hover |
-|---|---|---|---|
-| `.card` | bg-2, border, padding 28px 24px | `--r-sm` (8px) | Accent border, elevated shadow, translateY(-4px) |
-| `.module-tile` | bg-2, border, overflow hidden | `--r-md` (14px) | Border brightens, translateY(-3px) |
-
-### Form Inputs
-| Class | Style | Radius | Focus |
-|---|---|---|---|
-| `.input-field` | Transparent bg, border, mono, 12px, padding 14px 16px | `--r-sm` (8px) | Accent border, focus ring 3px |
-
-### Glass Surfaces
-| Class | Background | Blur | Border |
-|---|---|---|---|
-| `.glass` | `--glass` | blur(20px) saturate(1.4) | `--border-2` |
-| `.glass-sm` | `rgba(7,13,20,0.8)` | blur(12px) | `--border` |
-| `.glass-heavy` | `rgba(4,7,13,0.92)` | blur(32px) saturate(1.6) | `rgba(224,221,174,0.06)` |
-
-### Badges
-`.badge` — mono, uppercase, 9px, letter-spacing 2px, border currentColor, `--r-xs`
-
-## Border Radii
 | Token | Value |
 |---|---|
-| `--r-xs` | 4px |
-| `--r-sm` | 8px |
-| `--r-md` | 14px |
-| `--r-lg` | 20px |
-| `--r-xl` | 28px |
-| `--r-full` | 9999px |
+| `--bg` | `#040710` |
+| `--bg-2` | `#050a14` |
+| `--bg-3` | `#070d18` |
+| `--bg-4` | `#0a131e` |
+| `--fg` | `#e9ebef` |
+| `--fg-muted` | `#e9ebef` | 0.74 |
+| `--fg-dim` | `#e9ebef` | 0.58 |
+| `--fg-ghost` | `#e9ebef` | 0.12 |
+| `--accent` | `#e8431a` |
+| `--secondary` | `#336467` |
+| `--border` | `#e9ebef` | 0.08 |
+| `--border-2` | `#e9ebef` | 0.14 |
 
-## Motion
+| Token | Role |
+|---|---|
+| `--bg` … `--bg-4` | Page background through active surface (deep ink-blue in Cavern) |
+| `--surface`, `--surface-2` | Translucent panels; `--surface-solid` is the opaque dialog surface over a scrim |
+| `--glass` | Frosted panel fill (pair with `backdrop-filter: var(--frost, none)`) |
+| `--fg`, `--fg-muted`, `--fg-dim`, `--fg-ghost`, `--fg-strong` | Text, cool neutral. `--fg-dim` is ≥4.5:1 on every surface in every theme (tested); never go lower for text. Cream is paper, not text (`--paper`/`--on-paper`) |
+| `--accent`, `--accent-rgb`, `--accent-dim`, `--accent-glow`, `--accent-hover`, `--on-accent` | The accent (sinopia in Cavern). Red means "past a limit" (`--limit`); a merely-primary button is ink or paper, not red. Violet is semantic only, never a primary action colour |
+| `--secondary`, `--secondary-rgb` | Caribbean; 3.0:1 on `--bg` in Cavern — fills and borders only, never text |
+| `--ok` / `--warn` / `--info` / `--danger` / `--violet` (+ `-rgb` each, `--err` = `--danger`) | Status. Bright on dark themes, deepened on light ones |
+| `--studio-color`, `--lounge-color`, `--jobs-color`, `--jobs-text` | Module accents, used sparingly as glows |
+| `--paper`, `--on-paper`, `--paper-faint`, `--paper-rule`, `--strip-*` | Production paper: forms, call sheets, stripboard strips |
+| `--media-bg`, `--media-fg`, `--media-fg-dim` | Words and tiles over video/stills: dark/light in every theme |
+| `--scrim-flat`, `--scrim-flat-strong`, `--scrim-rgb` | Modal veils: flat black at 0.8 / 0.85, theme-independent. A veil is one of these, never `rgba(0,0,0,α)` written out |
+| `--sunken` | Recessed wells |
 
-### Easing Curves
-```css
---ease-expo:   cubic-bezier(0.16, 1, 0.3, 1);    /* dramatic entrances */
---ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* playful bounces */
---ease-out:    cubic-bezier(0.0, 0, 0.2, 1);      /* standard exits */
-```
+### Borders and tints: four alphas
 
-### Animations
-| Name | Duration | Timing | Purpose |
-|---|---|---|---|
-| `slide-up` | 1s | ease-out | Element enters from below |
-| `fade-in` | 0.5s | ease-out | Element fades in |
-| `grain` | 0.5s | steps(6) infinite | Film grain noise overlay |
-| `marquee` | 30–40s | linear infinite | Horizontal scrolling ticker |
-| `pulse` | 2.5s | ease-in-out infinite | Online indicator dot |
-| `shimmer` | 1.4s | ease infinite | Loading skeleton |
-| `travel` | 3.5s | ease-in-out infinite | Pipeline connector track |
-| `orb-breathe` | — | — | Ambient gradient orbs |
-| `float-y` | — | — | Subtle vertical float |
+The alpha scale replaces hand-mixed alphas (39 distinct values at the Dec 10
+2026 census). All four derive from `--ink-rgb`, so they follow the theme:
 
-## Layout Constants
+| Token | Alpha | Use |
+|---|---|---|
+| `--hairline` | 0.06 | Separates rows |
+| `--line` | 0.10 | Frames a card |
+| `--line-strong` | 0.16 | Frames a control, or the selected thing |
+| `--fill` / `--fill-strong` | 0.06 / 0.10 | A wash behind content |
 
-- Container max-width: 1160px, padding: 0 18px
-- Section padding: 90px 18px
-- `.mc-page`: min-height 100vh, bg `--bg`, fg `--fg`
-- `.grain-overlay`: fixed inset, z-index 9998, pointer-events none, opacity 0.022
-- Layers: island 9999 / phone tab bar 10000 < `--z-modal` 99990 (every full-screen dialog) < toast 99997 < confirm 99998 < cursor 99999 < command palette / diff 100000. A full-screen dialog uses `zIndex: 'var(--z-modal)'`, never its own number: anything lower hides under the island.
-- `.film-chrome`: 18px corner brackets, 1.5px fg border, opacity 0.35 → 0.7 on hover
-- `.pipeline-track`: 1px height, flex-1, accent gradient traveling line
-- `.marquee-wrap`: overflow hidden, masked gradient edges
-- Responsive breakpoints: 1100px (3-col masonry), 860px (collapse), 760px (lounge), 640px (studio tabs), 560px (taskbar), 460px (1-col masonry)
+`--border` (0.08) and `--border-2` (0.14) remain as the theme-tuned frame
+colours (Neon/Rainbow tint theirs with the accent on purpose);
+`--border-accent` frames an accent thing. New work picks from the scale.
+
+## Type
+
+One interface face: Hanken Grotesk (`--ui`; `--mono`, `--sans`, `--display`,
+`--serif` are the role names the suite already uses and resolve to it —
+Terminal maps them to `--code`). Courier Prime (`--script`) is for screenplay
+surfaces only; DM Mono (`--code`) for code; Cormorant (`--read`) for long
+reading. Labels are sentence case; `--caps`/`--caps-track` switch tracked
+capitals on (Terminal does).
+
+| Scale | Steps |
+|---|---|
+| Text | `--text-2xs` 11 (floor) · `xs` 12 · `sm` 13 · `base` 14 · `md` 16 · `lg` 20 |
+| Display | `--display-4` clamp(24, 3vw, 28) · `--display-3` clamp(28, 4vw, 36) · `--display-2` clamp(36, 5.5vw, 48) · `--display-1` clamp(44, 7vw, 64) |
+
+A title is a display step at weight 800. Rem font sizes are the old soup;
+the census counts the distinct ones left.
+
+## Scales
+
+- **Space:** the 2px grid the suite actually uses, admitted as the scale:
+  `--s-1`…`--s-12` = 2·4·6·8·10·12·16·20·24·32·40·48. New spacing is one of
+  these; the census counts off-scale declarations and they only shrink.
+- **Radii:** `--r-xs` 4 · `--r-sm` 8 · `--r-md` 14 · `--r-lg` 20 ·
+  `--r-full` 9999. Others fail lint.
+- **Containers:** `--w-form` 480 · `--w-reading` 720 · `--w-content` 1160.
+- **Elevation:** `--shadow-1` rests on the page · `--shadow-2` popover/menu ·
+  `--shadow-3` modal · `--shadow-4` full-screen takeover · `--shadow-glow`
+  the accent glow. A shadow is one of these, not a fresh recipe.
+- **Motion:** durations `--dur-fast` 120ms · `--dur` 200ms · `--dur-slow`
+  300ms · `--dur-slower` 500ms; easings `--ease-expo`
+  cubic-bezier(0.16, 1, 0.3, 1) and `--ease-spring`
+  cubic-bezier(0.34, 1.56, 0.64, 1). A transition names a duration token and
+  an easing token; a bare `0.2s` on the browser's default ease is how three
+  motion feels happened. Framer entrances use the expo curve.
+- **Icons** (lucide, the only library): `--icon-xs` 12 (in 11–12px labels) ·
+  `--icon-sm` 14 (13–14px text and buttons) · `--icon-md` 16 (standalone
+  control glyph) · `--icon-lg` 20 (header/empty-state glyph) ·
+  `--icon-display` 28. One stroke: `--icon-stroke` 2 (the island's 1.5 is
+  its local voice). `size={n}` in code is one of 12/14/16/20/28; the census
+  counts the rest.
+- **Layers:** island 9999 / phone tab bar 10000 < `--z-modal` 99990 (every
+  full-screen dialog) < toast 99997 < confirm 99998 < cursor 99999 < command
+  palette / diff 100000. A dialog uses `zIndex: 'var(--z-modal)'`, never its
+  own number: anything lower hides under the island.
+- **Frost:** frosted transparency is a keeper. A frosted surface is
+  `background: var(--glass)` (or `--surface`) with
+  `backdrop-filter: var(--frost, none)`; ambient washes are oversized past
+  the page edges so scrolling never hits a seam.
+
+## Components
+
+There are no global component classes to build from — the old `.btn-primary`
+/ `.card` / `.input-field` / `.glass*` table described a system with zero
+uses and contradicted the language (uppercase 10px accent buttons), so the
+classes and this table were deleted in Wave 1a. The one global class still
+in use is `.link-btn`. Primitives live in `components/ui/`; whole-card
+buttons (the card is the button, "Open" is only the cue), disc switches for
+every on/off, tool-header-first, and the island caps deck are the standing
+doctrine — see design-language.md and the wave plan. Until Wave 2 rebuilds
+the primitives in the suite's own regime, a hand-rolled control still uses
+the tokens and scales above, and the census counts it.
 
 ## Themes
 
@@ -189,7 +181,7 @@ What a person sees until they choose **follows their device** (owner, 2026-11-18
 **Custom** (a background + an accent; `customTokens()` derives readable text,
 lines and status colours from the background's luminance).
 
-- **Frosted mode** (owner, 2026-11-09; BACKLOG 3.48): a switch above the presets in Settings › Appearance, over *any* theme. `data-frosted` on `<html>` (set before first paint by the early script, saved as `theme.frosted` in `ui_prefs`). The CSS layer at the end of `app/globals.css` makes `--surface`, `--surface-2` and `--glass` translucent mixes of the theme's own `--bg-2` / `--bg-3`, lit a little by its text colour (`color-mix`; glass, not a darker box), brightens the hairlines (`--border`, `--border-2`), sets `--frost` (`blur(18px) saturate(1.45)`), and paints washes of the theme's accent and secondary colours behind the page so the blur has something to show. Most pages are a full-height wrapper painted with `--bg` inline, which would hide the wash, so under the mode a wrapper with both `min-height: 100vh` and `background: var(--bg)` in its inline style is made transparent (an attribute selector; a page that paints its full-height wrapper from a CSS class instead needs its own rule). A surface opts in with `backdrop-filter: var(--frost, none)` (built: `.glass*`, the Studio's `.panel`, the phase panel, `ToolHeader`, the island and every module rule that paints with `--glass` / `--surface`; the Studio scope's `--panel` is set under `:global([data-frosted])`), or, for a surface painted inline, is reached by an attribute rule in `globals.css` (`style*="background: var(--glass)"` and `var(--surface)`, and a rounded box filled with the solid `--bg-2` / `--bg-3`; the last only where the blur can carry it). `prefers-reduced-transparency` and a browser without backdrop-filter fall back to the opaque surfaces. A test measures text (fg 7:1, dim 4.5:1) on every translucent surface over the page in every theme.
+- **Frosted mode** (owner, 2026-11-09; BACKLOG 3.48): a switch above the presets in Settings › Appearance, over *any* theme. `data-frosted` on `<html>` (set before first paint by the early script, saved as `theme.frosted` in `ui_prefs`). The CSS layer at the end of `app/globals.css` makes `--surface`, `--surface-2` and `--glass` translucent mixes of the theme's own `--bg-2` / `--bg-3`, lit a little by its text colour (`color-mix`; glass, not a darker box), brightens the hairlines (`--border`, `--border-2`), sets `--frost` (`blur(18px) saturate(1.45)`), and paints washes of the theme's accent and secondary colours behind the page so the blur has something to show. Most pages are a full-height wrapper painted with `--bg` inline, which would hide the wash, so under the mode a wrapper with both `min-height: 100vh` and `background: var(--bg)` in its inline style is made transparent (an attribute selector; a page that paints its full-height wrapper from a CSS class instead needs its own rule). A surface opts in with `backdrop-filter: var(--frost, none)` (built: the Studio's `.panel`, the phase panel, `ToolHeader`, the island and every module rule that paints with `--glass` / `--surface`; the Studio scope's `--panel` is set under `:global([data-frosted])`), or, for a surface painted inline, is reached by an attribute rule in `globals.css` (`style*="background: var(--glass)"` and `var(--surface)`, and a rounded box filled with the solid `--bg-2` / `--bg-3`; the last only where the blur can carry it). `prefers-reduced-transparency` and a browser without backdrop-filter fall back to the opaque surfaces. A test measures text (fg 7:1, dim 4.5:1) on every translucent surface over the page in every theme.
 - If the account's preferences cannot be read, Settings › Appearance changes the
   device only and says so; it never saves a device's guess over the account.
 - The choice is saved to the account (`profiles.ui_prefs.theme`, validated by
@@ -227,7 +219,7 @@ route — signed out, signed in, admin, mobile — against a local stack in the 
   Accents used as text go through `readable()` (`lib/util/color.ts`, theme-aware);
   labels on a filled accent use `var(--on-accent)` or `textOn(hex)`.
 - **Accent** is `#e8431a` (5:1 as text and behind dark text). Studio indigo:
-  `--studio` `#4f46e5` for fills, `--studio-text` `#818cf8` for text.
+  `--studio-color` for fills/glows; module colours used as text go through `readable()`.
 - **Names**: every icon-only button/link gets `aria-label`; every input/select
   a label (`Input` wires `<label htmlFor>`, errors via `aria-describedby`).
 - **Structure**: the root layout owns the single `<main id="main-content">`

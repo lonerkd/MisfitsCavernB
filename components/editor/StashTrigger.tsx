@@ -51,7 +51,7 @@ export function StashTrigger({ item, onSaved, toast }: { item: StashItem; onSave
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); } }}
         onBlur={() => { if (!saving && draft.trim().replace(/^;\s*/, '') === (item.trigger ?? '')) setEditing(false); }}
         aria-label="Trigger word for this snippet" placeholder="word"
-        style={{ width: 90, fontSize: 11, fontFamily: 'var(--mono)', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.16)', borderRadius: 4, padding: '2px 6px', color: 'var(--fg-strong)' }}
+        style={{ width: 90, fontSize: 11, fontFamily: 'var(--mono)', background: 'transparent', border: '1px solid var(--line-strong)', borderRadius: 4, padding: '2px 6px', color: 'var(--fg-strong)' }}
       />
       <button type="submit" disabled={saving} aria-label="Save trigger" style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>{saving ? 'Saving…' : 'Save'}</button>
     </form>

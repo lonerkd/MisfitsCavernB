@@ -44,7 +44,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
         display: 'flex',
         flexDirection: 'column',
         transition: 'border-color 0.4s',
-        boxShadow: hovered ? `0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px ${tint(color, 9)}` : 'none',
+        boxShadow: hovered ? `0 20px 60px rgba(var(--scrim-rgb), 0.5), 0 0 0 1px ${tint(color, 9)}` : 'none',
         position: 'relative',
       }}
     >
@@ -71,7 +71,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
             <div key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: c }} />
           ))}
         </div>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: ink, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginLeft: 6 }}>{tag}</span>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: ink, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginLeft: 6 }}>{tag}</span>
       </div>
 
       <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
@@ -88,7 +88,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
           {stats.map(s => (
             <div key={s.label}>
               <div style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 700, color: 'var(--fg)', lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginTop: 3 }}>{s.label}</div>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginTop: 3 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -96,7 +96,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
           aria-hidden
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 5,
-            fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
             textTransform: 'var(--caps)', color: ink,
             padding: '6px 12px', borderRadius: 9999,
             background: tint(color, 7), border: `1px solid ${tint(color, 16)}`,
@@ -117,7 +117,7 @@ export function ScriptPreview({ pages, scripts, scenes }: { pages: number; scrip
     <div style={{ padding: '14px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 28, fontWeight: 700, color: 'var(--fg)', lineHeight: 1 }}>{pages}</span>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>pages · {scripts} script{scripts === 1 ? '' : 's'} · {scenes} scene{scenes === 1 ? '' : 's'}</span>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>pages · {scripts} script{scripts === 1 ? '' : 's'} · {scenes} scene{scenes === 1 ? '' : 's'}</span>
       </div>
       {bars > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -126,7 +126,7 @@ export function ScriptPreview({ pages, scripts, scenes }: { pages: number; scrip
           ))}
         </div>
       ) : (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>No script yet — open ScriptOS to start.</div>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>No script yet — open ScriptOS to start.</div>
       )}
     </div>
   );
@@ -140,7 +140,7 @@ export function AssetPreview({ concepts, scenes }: { concepts: number; scenes: n
   const palette = ['#6366f1', '#e8431a', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
   return (
     <div style={{ padding: '10px 12px' }}>
-      <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 8 }}>{concepts} reference{concepts === 1 ? '' : 's'} · {scenes} scene{scenes === 1 ? '' : 's'}</div>
+      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 8 }}>{concepts} reference{concepts === 1 ? '' : 's'} · {scenes} scene{scenes === 1 ? '' : 's'}</div>
       {total > 0 ? (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
           {Array.from({ length: 6 }).map((_, i) => (
@@ -148,7 +148,7 @@ export function AssetPreview({ concepts, scenes }: { concepts: number; scenes: n
           ))}
         </div>
       ) : (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>No assets yet — add them in Studio.</div>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>No assets yet — add them in Studio.</div>
       )}
     </div>
   );
@@ -164,18 +164,18 @@ export function CrewPreview({ team }: { team: ProjectHubViewModel['team'] }) {
           <div style={{
             width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
             background: `hsl(${(i * 97) % 360}, 40%, 30%)`,
-            border: '1px solid rgba(var(--ink-rgb), 0.1)',
+            border: '1px solid var(--line)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg)',
+            fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg)',
           }}>
             {member.name.charAt(0)}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{member.name}</div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{member.role}</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{member.role}</div>
           </div>
           {member.online && (
-            <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', flexShrink: 0, boxShadow: '0 0 6px #10b981' }} />
+            <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', flexShrink: 0, boxShadow: '0 0 6px var(--lounge-color)' }} />
           )}
         </div>
       ))}
@@ -201,26 +201,26 @@ export function TimelinePreview({ deadline, milestones }: { deadline: string; mi
     <div style={{ padding: '14px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
         {!hasTimeline ? (
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>No schedule dates yet</span>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>No schedule dates yet</span>
         ) : daysLeft === null ? (
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>No end date set</span>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>No end date set</span>
         ) : (
           <>
             <span style={{ fontFamily: 'var(--mono)', fontSize: 28, fontWeight: 700, color: daysLeft < 30 ? 'var(--accent)' : 'var(--fg)', lineHeight: 1 }}>{Math.abs(daysLeft)}</span>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>{daysLeft < 0 ? 'days past the end date' : 'days to the end date'}</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>{daysLeft < 0 ? 'days past the end date' : 'days to the end date'}</span>
           </>
         )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {upcoming.length === 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>No timeline items yet — add them below.</span>}
+        {upcoming.length === 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No timeline items yet — add them below.</span>}
         {upcoming.map((m) => {
           const done = m.status === 'done' || m.status === 'completed';
           return (
             <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div style={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0, background: done ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.1)' }} />
-              <span style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: done ? 'var(--fg-muted)' : 'var(--fg-dim)', textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.5 : 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.title}</span>
-              {m.end_date && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{new Date(m.end_date).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>}
+              <span style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: 11, color: done ? 'var(--fg-muted)' : 'var(--fg-dim)', textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.5 : 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.title}</span>
+              {m.end_date && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{new Date(m.end_date).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>}
             </div>
           );
         })}
@@ -234,11 +234,11 @@ export function TimelinePreview({ deadline, milestones }: { deadline: string; mi
 export function PortfolioPreview({ pieces }: { pieces: { id: string; title: string }[] }) {
   return (
     <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {pieces.length === 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>Not in your portfolio yet.</span>}
+      {pieces.length === 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Not in your portfolio yet.</span>}
       {pieces.slice(0, 4).map((p) => (
         <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', flexShrink: 0 }} />
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</span>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</span>
         </div>
       ))}
     </div>
@@ -254,8 +254,8 @@ export function DistributionPreview({ submitted, accepted, campaigns }: { submit
         { label: 'Campaigns planned', value: String(campaigns) },
       ].map(({ label, value }) => (
         <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{label}</span>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)' }}>{value}</span>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{label}</span>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>{value}</span>
         </div>
       ))}
     </div>

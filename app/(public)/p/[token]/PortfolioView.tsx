@@ -181,7 +181,7 @@ export function PortfolioView({ token }: { token: string }) {
         position: 'relative',
         width: '100%',
         minHeight: 'clamp(260px, 38vw, 480px)',
-        background: 'linear-gradient(160deg, #111 0%, #080808 60%, rgba(232, 67, 26,0.06) 100%)',
+        background: 'linear-gradient(160deg, #111 0%, #080808 60%, rgba(var(--accent-rgb), 0.06) 100%)',
         borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)',
         display: 'flex',
         flexDirection: 'column',
@@ -240,8 +240,8 @@ export function PortfolioView({ token }: { token: string }) {
               width: 34,
               height: 34,
               borderRadius: '50%',
-              background: profiles.avatar_url ? 'transparent' : 'rgba(232, 67, 26,0.25)',
-              border: '1px solid rgba(232, 67, 26,0.3)',
+              background: profiles.avatar_url ? 'transparent' : 'rgba(var(--accent-rgb), 0.25)',
+              border: '1px solid rgba(var(--accent-rgb), 0.3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -274,7 +274,7 @@ export function PortfolioView({ token }: { token: string }) {
               {profiles.role && (
                 <div style={{
                   fontFamily: 'var(--mono)',
-                  fontSize: 'max(9px, var(--mc-min-font, 0px))',
+                  fontSize: 11,
                   letterSpacing: 'var(--caps-track)',
                   marginTop: 2, color: 'var(--fg-dim)' }}>
                   {profiles.role.toUpperCase()}
@@ -301,14 +301,14 @@ export function PortfolioView({ token }: { token: string }) {
               <div>
                 <div style={{
                   fontFamily: 'var(--mono)',
-                  fontSize: 'max(8px, var(--mc-min-font, 0px))',
+                  fontSize: 11,
                   letterSpacing: 'var(--caps-track)',
                   marginBottom: 6, color: 'var(--fg-dim)' }}>
                   YEAR
                 </div>
                 <div style={{
                   fontFamily: 'var(--display)',
-                  fontSize: '1.6rem',
+                  fontSize: 'var(--display-4)', fontWeight: 800,
                   letterSpacing: '-0.02em',
                   color: 'var(--fg)',
                 }}>
@@ -320,7 +320,7 @@ export function PortfolioView({ token }: { token: string }) {
               <div>
                 <div style={{
                   fontFamily: 'var(--mono)',
-                  fontSize: 'max(8px, var(--mc-min-font, 0px))',
+                  fontSize: 11,
                   letterSpacing: 'var(--caps-track)',
                   marginBottom: 6, color: 'var(--fg-dim)' }}>
                   ROLE
@@ -373,7 +373,7 @@ export function PortfolioView({ token }: { token: string }) {
         }}>
           <div style={{
             fontFamily: 'var(--mono)',
-            fontSize: 'max(8px, var(--mc-min-font, 0px))',
+            fontSize: 11,
             letterSpacing: 'var(--caps-track)',
             marginBottom: 20, color: 'var(--fg-dim)' }}>
             {portfolio_media.length === 1 ? '1 CLIP' : `${portfolio_media.length} CLIPS`}
@@ -425,7 +425,7 @@ export function PortfolioView({ token }: { token: string }) {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.96)',
+            background: 'rgba(var(--scrim-rgb), 0.96)',
             backdropFilter: 'blur(24px)',
             display: 'flex',
             alignItems: 'center',
@@ -450,8 +450,8 @@ export function PortfolioView({ token }: { token: string }) {
                 position: 'fixed',
                 top: 20,
                 right: 24,
-                background: 'rgba(var(--ink-rgb), 0.06)',
-                border: '1px solid rgba(var(--ink-rgb), 0.1)',
+                background: 'var(--fill)',
+                border: '1px solid var(--line)',
                 color: 'var(--fg)',
                 cursor: 'pointer',
                 width: 40,
@@ -463,7 +463,7 @@ export function PortfolioView({ token }: { token: string }) {
                 transition: 'background 0.2s',
                 zIndex: 9001,
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(232, 67, 26,0.18)')}
+              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--accent-rgb), 0.18)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.06)')}
             >
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -514,11 +514,11 @@ export function PortfolioView({ token }: { token: string }) {
 
 function DeckBlock({ block }: { block: PortfolioBlock }) {
   const label: React.CSSProperties = {
-    fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 8, textTransform: 'var(--caps)',
+    fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 8, textTransform: 'var(--caps)',
   };
   const wrap: React.CSSProperties = {
     padding: 'clamp(16px, 3vw, 24px)', borderRadius: 14,
-    background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.06)',
+    background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)',
   };
   const heading: React.CSSProperties = { fontFamily: 'var(--display)', fontSize: '1.1rem', letterSpacing: '-0.02em', margin: 0 };
   const body: React.CSSProperties = { fontFamily: 'var(--serif)', fontSize: 13, lineHeight: 1.7, color: 'var(--fg-muted)', marginTop: 8 };
@@ -553,7 +553,7 @@ function DeckBlock({ block }: { block: PortfolioBlock }) {
       return (
         <div style={wrap}>
           <div style={label}>Budget</div>
-          <div style={{ fontFamily: 'var(--display)', fontSize: '1.6rem', letterSpacing: '-0.02em' }}>${Number(total).toLocaleString()}</div>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em' }}>${Number(total).toLocaleString()}</div>
           {lines.length > 0 && (
             <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {lines.map((l, i) => (
@@ -575,7 +575,7 @@ function DeckBlock({ block }: { block: PortfolioBlock }) {
             // eslint-disable-next-line @next/next/no-img-element -- avatars from any host
             <img src={block.image_url} alt={block.title || ''} width={48} height={48} loading="lazy" referrerPolicy="no-referrer" style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
           ) : (
-            <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(232,67,26,0.15)', flexShrink: 0 }} />
+            <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(var(--accent-rgb), 0.15)', flexShrink: 0 }} />
           )}
           <div>
             <div style={label}>Crew</div>
@@ -652,7 +652,7 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
         aspectRatio: '16/9',
         background: '#111',
         border: `1px solid ${hovered ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.07)'}`,
-        boxShadow: hovered ? '0 12px 28px rgba(0,0,0,0.5), 0 0 16px rgba(232, 67, 26,0.25)' : 'none',
+        boxShadow: hovered ? '0 12px 28px rgba(var(--scrim-rgb), 0.5), 0 0 16px rgba(var(--accent-rgb), 0.25)' : 'none',
         cursor: 'pointer',
         overflow: 'hidden',
         position: 'relative',
@@ -685,8 +685,8 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
         position: 'absolute',
         inset: 0,
         background: hovered
-          ? 'rgba(0,0,0,0.55)'
-          : 'rgba(0,0,0,0.38)',
+          ? 'rgba(var(--scrim-rgb), 0.55)'
+          : 'rgba(var(--scrim-rgb), 0.38)',
         transition: 'background 0.2s',
         display: 'flex',
         alignItems: 'center',
@@ -719,7 +719,7 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
           bottom: 0,
           left: 0,
           right: 0,
-          background: 'linear-gradient(transparent, rgba(0,0,0,0.85))',
+          background: 'linear-gradient(transparent, rgba(var(--scrim-rgb), 0.85))',
           padding: '24px 12px 10px',
         }}>
           <div style={{
@@ -744,7 +744,7 @@ function FooterLink() {
   return (
     <span style={{
       fontFamily: 'var(--mono)',
-      fontSize: 'max(9px, var(--mc-min-font, 0px))',
+      fontSize: 11,
       letterSpacing: 'var(--caps-track)',
       color: 'var(--fg-dim)',
     }}>

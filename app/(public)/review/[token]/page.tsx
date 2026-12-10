@@ -30,7 +30,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
   if (!review) {
     return (
       <div style={{ maxWidth: 560, margin: '0 auto', padding: '64px 16px', color: 'var(--fg)' }}>
-        <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.6rem' }}>This link isn’t available</h1>
+        <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800 }}>This link isn’t available</h1>
         <p style={{ color: 'var(--fg-muted)' }}>It may have been replaced or closed. Ask the person who sent it for a new one.</p>
       </div>
     );

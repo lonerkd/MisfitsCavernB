@@ -29,7 +29,7 @@ export function TrackTagger({ track, sceneId, scenes, onSave, onClose }: {
   const [busy, setBusy] = useState(false);
   const scene = scenes ? picked || null : forThis ? sceneId ?? null : null;
   return (
-    <div style={{ display: 'grid', gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.1)' }}>
+    <div style={{ display: 'grid', gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: '1px solid var(--line)' }}>
       <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>Role in the scene
         <select value={role} onChange={(e) => setRole(e.target.value as AudioRole | '')} style={field}>
           <option value="">No role</option>

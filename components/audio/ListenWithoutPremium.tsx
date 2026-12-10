@@ -71,8 +71,8 @@ export function ListenWithoutPremium() {
                   onClick={() => setActiveKey(src.key)}
                   style={{
                     padding: '6px 11px', borderRadius: 9999,
-                    background: on ? 'rgba(16,185,129,0.14)' : 'rgba(var(--ink-rgb), 0.03)',
-                    border: `1px solid ${on ? 'rgba(16,185,129,0.4)' : 'rgba(var(--ink-rgb), 0.06)'}`,
+                    background: on ? 'rgba(var(--ok-rgb), 0.14)' : 'rgba(var(--ink-rgb), 0.03)',
+                    border: `1px solid ${on ? 'rgba(var(--ok-rgb), 0.4)' : 'rgba(var(--ink-rgb), 0.06)'}`,
                     color: on ? 'var(--ok)' : 'var(--fg-dim)',
                     fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                     textTransform: 'var(--caps)', cursor: 'pointer',

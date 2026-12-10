@@ -4,9 +4,9 @@ import React from 'react';
 import { Play } from 'lucide-react';
 import { formatEighths, formatRuntime, type CharacterTiming, type ScriptTiming } from '@/lib/scriptos/timing';
 
-const head: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', margin: '0 0 12px', fontWeight: 400 };
+const head: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', margin: '0 0 12px', fontWeight: 400 };
 const cell: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(var(--fg-rgb), 0.06)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg)', textAlign: 'right', whiteSpace: 'nowrap' };
-const th: React.CSSProperties = { ...cell, fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', fontWeight: 400 };
+const th: React.CSSProperties = { ...cell, fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', fontWeight: 400 };
 
 /**
  * Runtime from the script's printed length (lib/scriptos/timing), per scene,
@@ -71,7 +71,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
         <div style={{ maxHeight: 360, overflowY: 'auto', borderRadius: 8, border: '1px solid rgba(var(--fg-rgb), 0.08)' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <caption className="sr-only">Runtime by scene</caption>
-            <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-3, #0d1019)' }}>
+            <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-3)' }}>
               <tr>
                 <th scope="col" style={{ ...th, textAlign: 'left' }}>Scene</th>
                 <th scope="col" style={th}>Length</th>
@@ -84,7 +84,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
             <tbody>
               {timing.scenes.map((s) => (
                 <tr key={s.index} aria-current={s.index === currentSceneIdx ? 'location' : undefined}
-                  style={{ background: s.index === currentSceneIdx ? 'rgba(232,67,26,0.08)' : undefined }}>
+                  style={{ background: s.index === currentSceneIdx ? 'rgba(var(--accent-rgb), 0.08)' : undefined }}>
                   <td style={{ ...cell, textAlign: 'left', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     <button type="button" onClick={() => onJump(s.index)}
                       style={{ background: 'none', border: 'none', padding: '4px 0', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', textAlign: 'left', minHeight: 24 }}>

@@ -16,7 +16,7 @@ import { useToast } from '@/components/ui/Toast';
 const pill = (on: boolean): React.CSSProperties => ({
   padding: '6px 12px', borderRadius: 9999, fontSize: 13, cursor: 'pointer',
   border: `1px solid ${on ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.14)'}`,
-  background: on ? 'rgba(232, 67, 26, 0.12)' : 'transparent', color: on ? 'var(--fg-strong)' : 'var(--fg-muted)',
+  background: on ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', color: on ? 'var(--fg-strong)' : 'var(--fg-muted)',
 });
 
 export default function AdminSupportPage() {
@@ -44,7 +44,7 @@ export default function AdminSupportPage() {
     <ProtectedPage require="admin">
       <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 16px 96px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
         <Link href="/admin" aria-label="Back to admin" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fg-muted)', textDecoration: 'none', fontSize: 13 }}><ArrowLeft size={14} aria-hidden /> Admin</Link>
-        <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.8rem', margin: '12px 0 4px' }}>Support</h1>
+        <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '12px 0 4px' }}>Support</h1>
         <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>Cases people open from Help. Your answer notifies them (and pushes to their phone).</p>
 
         <div role="group" aria-label="Status" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>

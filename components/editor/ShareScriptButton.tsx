@@ -111,7 +111,7 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
         title="Share a read-only link"
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px',
-          background: current?.shared ? 'rgba(232, 67, 26, 0.12)' : 'rgba(var(--ink-rgb), 0.05)',
+          background: current?.shared ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.05)',
           color: current?.shared ? 'var(--accent)' : 'var(--fg-muted)',
           border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 9999, cursor: 'pointer', ...label,
         }}
@@ -129,7 +129,7 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
             width: 'min(340px, calc(100vw - 24px))', padding: 16,
             background: 'var(--surface)', backdropFilter: 'blur(20px)',
             border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14,
-            boxShadow: '0 16px 48px rgba(0,0,0,0.6)', display: 'flex', flexDirection: 'column', gap: 12,
+            boxShadow: '0 16px 48px rgba(var(--scrim-rgb), 0.6)', display: 'flex', flexDirection: 'column', gap: 12,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <span style={{ ...label, color: 'var(--fg)' }}>Read-only link</span>

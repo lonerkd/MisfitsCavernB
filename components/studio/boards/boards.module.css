@@ -1,6 +1,6 @@
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
 .tab { padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--border); background: transparent; color: var(--fg-muted); cursor: pointer; font-size: 13px; }
-.tab[aria-selected='true'] { color: var(--fg-strong); border-color: var(--accent); background: rgba(var(--ink-rgb), 0.06); }
+.tab[aria-selected='true'] { color: var(--fg-strong); border-color: var(--accent); background: var(--fill); }
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .grow { flex: 1; min-width: 180px; }
@@ -28,7 +28,7 @@
 .searchInput { flex: 1; min-width: 120px; background: transparent; border: 0; outline: none; color: var(--fg); font-size: 13px; padding: 6px 0; }
 .count { font-size: 12px; white-space: nowrap; color: var(--fg-muted); }
 .searchBtn { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; border: 0; border-radius: 9999px; background: transparent; color: var(--fg-muted); cursor: pointer; }
-.searchBtn:hover:not(:disabled) { color: var(--fg-strong); background: rgba(var(--ink-rgb), 0.06); }
+.searchBtn:hover:not(:disabled) { color: var(--fg-strong); background: var(--fill); }
 .searchBtn:disabled { opacity: 0.35; cursor: default; }
 .searchBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .filtered { display: none; }

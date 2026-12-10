@@ -15,7 +15,7 @@ export function AutocompleteMenu({ open, items, activeIdx, pos, onPick, onHover 
     <div style={{
       position: 'fixed', top: pos.top, left: pos.left,
       background: 'var(--bg-3)', border: '1px solid rgba(var(--ink-rgb), 0.12)',
-      borderRadius: 8, padding: 4, zIndex: 1000, boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
+      borderRadius: 8, padding: 4, zIndex: 1000, boxShadow: '0 10px 30px rgba(var(--scrim-rgb), 0.5)',
       maxHeight: 200, overflowY: 'auto', minWidth: 160
     }}>
       {items.map((item, idx) => (
@@ -28,7 +28,7 @@ export function AutocompleteMenu({ open, items, activeIdx, pos, onPick, onHover 
           {item}
         </div>
       ))}
-      <div style={{ padding: '4px 12px 2px', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>↑↓ navigate · ⏎/⇥ accept · esc</div>
+      <div style={{ padding: '4px 12px 2px', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>↑↓ navigate · ⏎/⇥ accept · esc</div>
     </div>
   );
 }

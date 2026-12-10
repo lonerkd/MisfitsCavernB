@@ -94,7 +94,7 @@ export default function AdminHubPage() {
     <ProtectedPage require="admin">
       <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 16px 96px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
         <Link href="/admin" aria-label="Back to admin" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fg-muted)', textDecoration: 'none', fontSize: 13 }}><ArrowLeft size={14} aria-hidden /> Admin</Link>
-        <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.8rem', margin: '12px 0 4px' }}>Hub posts</h1>
+        <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '12px 0 4px' }}>Hub posts</h1>
         <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>What’s new and Learn, for everyone or one audience. Drafts are only visible to admins. Publishing a post marked important notifies every account.</p>
         <Button onClick={() => open(null)}><Plus size={14} aria-hidden /> New post</Button>
 
@@ -162,7 +162,7 @@ export default function AdminHubPage() {
         {state === 'ready' && posts.length > 0 && (
           <ul style={{ listStyle: 'none', margin: '20px 0 0', padding: 0, display: 'grid', gap: 8 }}>
             {posts.map((p) => (
-              <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.1)' }}>
+              <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, border: '1px solid var(--line)' }}>
                 <button type="button" onClick={() => open(p)} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 15 }}>
                   {p.title}
                   <span style={{ display: 'block', fontSize: 12, color: 'var(--fg-muted)' }}>

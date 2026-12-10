@@ -253,9 +253,9 @@ export default function CustomCursor() {
     switch (mode) {
       case 'action': return { width: px(48), height: px(48), border: `1px solid ${accentVar}`, radius: '50%', bg: clicking ? `color-mix(in srgb, ${accentVar} 28%, transparent)` : 'rgba(var(--ink-rgb), 0.08)', backdrop: 'blur(2px)', spin: false };
       case 'grab': return { width: px(36), height: px(36), border: `2px solid ${accentVar}`, radius: '8px', bg: 'rgba(var(--ink-rgb), 0.15)', backdrop: 'blur(4px)', spin: false };
-      case 'view': return { width: px(60), height: px(60), border: '1px solid rgba(255,255,255,0.4)', radius: '50%', bg: 'rgba(0,0,0,0.2)', backdrop: 'blur(4px)', spin: false };
+      case 'view': return { width: px(60), height: px(60), border: '1px solid rgba(var(--ink-rgb), 0.4)', radius: '50%', bg: 'rgba(var(--scrim-rgb), 0.2)', backdrop: 'blur(4px)', spin: false };
       case 'help': return { width: px(42), height: px(42), border: `1.5px dotted ${accentVar}`, radius: '50%', bg: 'rgba(var(--ink-rgb), 0.05)', backdrop: 'none', spin: false };
-      case 'disabled': return { width: px(30), height: px(30), border: '1.5px solid #ff5c5c', radius: '50%', bg: 'rgba(255, 92, 92, 0.1)', backdrop: 'none', spin: false };
+      case 'disabled': return { width: px(30), height: px(30), border: '1.5px solid var(--danger)', radius: '50%', bg: 'rgba(var(--danger-rgb), 0.1)', backdrop: 'none', spin: false };
       case 'busy': return { width: px(34), height: px(34), border: '1.5px solid rgba(var(--ink-rgb), 0.15)', radius: '50%', bg: 'transparent', backdrop: 'none', spin: true };
       case 'resize': return { width: px(48), height: px(22), border: '1.5px solid rgba(var(--ink-rgb), 0.35)', radius: '999px', bg: 'rgba(var(--ink-rgb), 0.05)', backdrop: 'none', spin: false };
       case 'text': return { width: 0, height: 0, border: '1px solid transparent', radius: '50%', bg: 'transparent', backdrop: 'none', spin: false };

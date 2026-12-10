@@ -88,7 +88,7 @@ export function FramingDiagram({ size, angle, className, title }: {
       {(a === 'high' || a === 'low') && (
         // The camera's side of the frame: an arrow pointing the way it looks.
         <path d={a === 'high' ? `M${x + w - w * 0.08} ${y + h * 0.1} l${-w * 0.04} ${h * 0.08} l${w * 0.08} 0 z` : `M${x + w - w * 0.08} ${y + h * 0.9} l${-w * 0.04} ${-h * 0.08} l${w * 0.08} 0 z`}
-          fill="rgba(232,67,26,0.8)" />
+          fill="rgba(var(--accent-rgb), 0.8)" />
       )}
     </svg>
   );

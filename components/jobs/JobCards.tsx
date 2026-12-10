@@ -88,7 +88,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
         border: `1px solid ${hovered ? color + '33' : 'rgba(var(--ink-rgb), 0.06)'}`,
         borderRadius: 14, padding: '22px 24px',
         position: 'relative', overflow: 'hidden', cursor: 'pointer',
-        boxShadow: hovered ? `0 16px 48px rgba(0,0,0,0.6), 0 0 28px ${color}10` : '0 2px 8px rgba(0,0,0,0.3)',
+        boxShadow: hovered ? `0 16px 48px rgba(var(--scrim-rgb), 0.6), 0 0 28px ${color}10` : '0 2px 8px rgba(var(--scrim-rgb), 0.3)',
         transition: 'border-color 0.3s, box-shadow 0.3s',
       }}
     >
@@ -105,7 +105,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
       {/* One quiet meta line — role · project · poster · age — with the overflow at its end. */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10,
-        fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)',
+        fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)',
       }}>
         <span style={{ color: readable(color), textTransform: 'var(--caps)' }}>{job.role}</span>
         {job.projects?.title && (
@@ -139,7 +139,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
       </div>
 
       {job.character_name && (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 8 }}>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 8 }}>
           Casting call · the role of {job.character_name}
         </div>
       )}
@@ -166,7 +166,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
           {applied ? (
             <div role="status" style={{
               padding: '10px 16px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.12)',
-              fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)',
+              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)',
             }}>
               Applied · {applicationStatusLabel(applied)}
             </div>
@@ -182,7 +182,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
                 background: `${color}18`,
                 border: `1px solid ${color}44`,
                 color: readable(color), cursor: 'pointer',
-                fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+                fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                 textTransform: 'var(--caps)',
               }}
             >
@@ -201,7 +201,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
             position: 'fixed', top: menuAt.top, right: menuAt.right,
             background: 'var(--surface)', backdropFilter: 'blur(20px)',
             border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14, padding: 6, minWidth: 164, zIndex: 1000,
-            boxShadow: '0 16px 48px rgba(0,0,0,0.6)',
+            boxShadow: '0 16px 48px rgba(var(--scrim-rgb), 0.6)',
           }}
         >
           <button
@@ -234,9 +234,9 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <button type="button" onClick={() => void send()} disabled={sending} style={{
               padding: '9px 18px', borderRadius: 9999, border: 'none', cursor: 'pointer', background: 'var(--jobs-color)', color: '#fff',
-              fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontWeight: 600,
+              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontWeight: 600,
             }}>{sending ? 'Sending…' : 'Send application'}</button>
-            <button type="button" onClick={() => setComposing(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>Cancel</button>
+            <button type="button" onClick={() => setComposing(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>Cancel</button>
           </div>
         </div>
       )}
@@ -256,7 +256,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
       transition={{ delay: index * 0.05, duration: 0.4 }}
       style={{
         background: 'var(--glass)',
-        border: '1px solid rgba(var(--ink-rgb), 0.06)',
+        border: '1px solid var(--hairline)',
         borderRadius: 14, padding: '22px 24px',
       }}
     >
@@ -266,7 +266,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
           <div style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em', lineHeight: 1.2, marginBottom: 6 }}>{job.title}</div>
           <div style={{
             display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8,
-            fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)',
+            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)',
           }}>
             <span style={{ color: readable(color), textTransform: 'var(--caps)' }}>{job.role}</span>
             <span aria-hidden>·</span>
@@ -293,7 +293,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
               background: 'transparent',
               border: '1px solid rgba(var(--ink-rgb), 0.08)',
               color: 'var(--fg-dim)',
-              fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
               textTransform: 'var(--caps)', cursor: 'pointer',
             }}
           >

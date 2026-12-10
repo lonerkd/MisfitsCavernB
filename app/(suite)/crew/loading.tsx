@@ -7,7 +7,7 @@ export default function CrewLoading() {
         <div className="skeleton" style={{ width: 160, height: 26, borderRadius: 8, marginBottom: 28 }} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="skeleton" style={{ height: 140, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.06)' }} />
+            <div key={i} className="skeleton" style={{ height: 140, borderRadius: 8, border: '1px solid var(--hairline)' }} />
           ))}
         </div>
       </div>

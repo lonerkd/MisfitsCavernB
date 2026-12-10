@@ -64,7 +64,7 @@ export function EditorLeftNav({
                   width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                   background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
                   padding: '8px 12px', borderRadius: 8, color: 'var(--fg-muted)',
-                  fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
+                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
                   cursor: 'pointer', transition: 'background 0.2s, color 0.2s',
                 }}
                 onMouseEnter={e => { e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.08)'; e.currentTarget.style.color = 'var(--fg)'; }}
@@ -80,9 +80,9 @@ export function EditorLeftNav({
                   ].map(({ icon: Icon, label }) => (
                     <button key={label} onClick={label === 'Import' ? openImport : toggleTitleEditor} style={{
                       flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                      background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.06)',
+                      background: 'transparent', border: '1px solid var(--hairline)',
                       padding: '6px', borderRadius: 8,
-                      color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))',
+                      color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11,
                       letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', cursor: 'pointer',
                       transition: 'border-color 0.2s, color 0.2s',
                     }}
@@ -96,7 +96,7 @@ export function EditorLeftNav({
 
                 <input ref={fileInputRef} type="file" accept=".fountain,.txt,.fdx,.pdf,.highland" onChange={handleImportFile} style={{ display: 'none' }} />
 
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginTop: 14, marginBottom: 7 }}>Templates</div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginTop: 14, marginBottom: 7 }}>Templates</div>
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                   {Object.keys(TEMPLATES).filter(k => k !== 'blank').map(key => (
                     <button key={key} onClick={async () => {
@@ -109,7 +109,7 @@ export function EditorLeftNav({
                         toast('Could not create script', 'error');
                       }
                     }} style={{
-                      fontSize: 'max(8px, var(--mc-min-font, 0px))', padding: '4px 9px',
+                      fontSize: 11, padding: '4px 9px',
                       background: 'transparent',
                       border: '1px solid rgba(var(--ink-rgb), 0.07)',
                       borderRadius: 8, color: 'var(--fg-dim)',
@@ -117,7 +117,7 @@ export function EditorLeftNav({
                       fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)',
                       transition: 'border-color 0.2s, color 0.2s',
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(232, 67, 26,0.3)'; e.currentTarget.style.color = 'var(--accent)'; }}
+                    onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.3)'; e.currentTarget.style.color = 'var(--accent)'; }}
                     onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.07)'; e.currentTarget.style.color = 'var(--fg-dim)'; }}
                     >{key}</button>
                   ))}
@@ -126,7 +126,7 @@ export function EditorLeftNav({
 
               {scriptChoices.length > 1 && (
                 <nav aria-label="Screenplays" style={{ padding: '10px 10px 4px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)', maxHeight: 200, overflowY: 'auto' }}>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 6, paddingLeft: 4, display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 6, paddingLeft: 4, display: 'flex', justifyContent: 'space-between' }}>
                     <span>Screenplays</span><span>{scriptChoices.length}</span>
                   </div>
                   {scriptChoices.map((c) => {
@@ -144,7 +144,7 @@ export function EditorLeftNav({
 
               <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px 20px' }}>
                 <div style={{
-                  fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)',
+                  fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)',
                   textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 10, paddingLeft: 4,
                   display: 'flex', justifyContent: 'space-between',
                 }}>
@@ -180,7 +180,7 @@ export function EditorLeftNav({
                             margin: '6px 0 4px', paddingLeft: 4,
                           }}>
                             <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.08)' }} />
-                            <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(7px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', flexShrink: 0 }}>
+                            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', flexShrink: 0 }}>
                               Act {isAct2Start ? 'II' : 'III'}
                             </span>
                             <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.08)' }} />
@@ -205,7 +205,7 @@ export function EditorLeftNav({
                             borderColor: isActive ? 'rgba(var(--ink-rgb), 0.1)' : 'transparent',
                             borderRadius: 8, cursor: 'grab',
                             borderLeft: `3px solid ${isActive ? color : dropSceneIdx === i && dragSceneIdx !== i ? color : 'transparent'}`,
-                            boxShadow: isActive ? '0 4px 12px rgba(0,0,0,0.2)' : 'none',
+                            boxShadow: isActive ? '0 4px 12px rgba(var(--scrim-rgb), 0.2)' : 'none',
                             opacity: dragSceneIdx === i ? 0.4 : 1,
                             transition: 'border-color 0.25s, background 0.18s, opacity 0.2s, box-shadow 0.2s',
                           }}
@@ -214,7 +214,7 @@ export function EditorLeftNav({
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                             <span style={{
-                              fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: readable(color),
+                              fontFamily: 'var(--mono)', fontSize: 11, color: readable(color),
                               flexShrink: 0, fontWeight: 600
                             }}>{typeLabel}</span>
                             <span style={{
@@ -225,12 +225,12 @@ export function EditorLeftNav({
                             }}>
                               {scene.text.replace(/^(INT\.|EXT\.|INT\/EXT\.)\s*/i, '')}
                             </span>
-                            <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', flexShrink: 0}}>
+                            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', flexShrink: 0}}>
                               {wc > 0 ? `${wc}w` : ''}
                             </span>
                           </div>
 
-                          <div style={{ height: 3, background: 'rgba(var(--ink-rgb), 0.06)', borderRadius: 4, marginBottom: 8, overflow: 'hidden' }}>
+                          <div style={{ height: 3, background: 'var(--fill)', borderRadius: 4, marginBottom: 8, overflow: 'hidden' }}>
                             <div style={{
                               height: '100%', width: `${barPct}%`,
                               background: isActive ? color : `${color}88`,
@@ -243,7 +243,7 @@ export function EditorLeftNav({
                             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                               {chars.slice(0, 4).map(c => (
                                 <span key={c} style={{
-                                  fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))',
+                                  fontFamily: 'var(--mono)', fontSize: 11,
                                   color: isActive ? 'var(--fg)' : 'var(--fg-dim)', background: 'rgba(var(--ink-rgb), 0.05)',
                                   padding: '2px 6px', borderRadius: 4,
                                   overflow: 'hidden', maxWidth: 65,
@@ -254,7 +254,7 @@ export function EditorLeftNav({
                                 </span>
                               ))}
                               {chars.length > 4 && (
-                                <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>+{chars.length - 4}</span>
+                                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>+{chars.length - 4}</span>
                               )}
                             </div>
                           )}

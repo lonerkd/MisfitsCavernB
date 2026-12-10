@@ -67,7 +67,7 @@ export function CalendarFeed() {
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <p style={hint}>Add this link to Apple Calendar, Google Calendar or Outlook as a subscription. It updates itself. Anyone with the link can read it.</p>
-      <input readOnly aria-label="Calendar link" value={url} onFocus={(e) => e.currentTarget.select()} style={{ ...mono, padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)', color: 'var(--fg)', borderRadius: 8, width: '100%', boxSizing: 'border-box' }} />
+      <input readOnly aria-label="Calendar link" value={url} onFocus={(e) => e.currentTarget.select()} style={{ ...mono, padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', color: 'var(--fg)', borderRadius: 8, width: '100%', boxSizing: 'border-box' }} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" style={btn} onClick={() => void copy()}><Copy size={12} /> COPY</button>
         <a style={btn} href={webcal}><CalendarPlus size={12} /> OPEN IN CALENDAR</a>

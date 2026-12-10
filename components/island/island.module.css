@@ -104,7 +104,7 @@
 }
 .toggle { padding: 2px 8px 2px 4px; background: none; border: 1px solid transparent; color: var(--fg-muted); }
 .toggle[aria-pressed='true'] { color: var(--fg); }
-.toggle:hover { background: rgba(var(--ink-rgb), 0.06); }
+.toggle:hover { background: var(--fill); }
 .check {
   width: calc(15px * var(--island-scale)); height: calc(15px * var(--island-scale)); border-radius: 4px; flex-shrink: 0; display: grid; place-items: center;
   border: 1px solid rgba(var(--ink-rgb), 0.22); color: var(--on-accent); transition: background 0.2s, border-color 0.2s;

@@ -34,7 +34,8 @@
     "theme:scan": "node scripts/theme-scan.mjs",
     "island:coverage": "node scripts/island-coverage.mjs",
     "parser:reference": "node scripts/parser-reference.mjs",
-    "bible:shots": "node scripts/bible-shots.mjs"
+    "bible:shots": "node scripts/bible-shots.mjs",
+    "design:census": "node scripts/design-census.mjs --write"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

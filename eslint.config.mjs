@@ -12,6 +12,15 @@ const DESIGN_SCALES = [
     message: 'Text below 11px is illegible. Use the type scale in app/globals.css (--text-2xs is the floor).',
   },
   {
+    // The string form of the same bypass: fontSize: '9px', and the old
+    // max(9px, var(--mc-min-font)) fine-print form. --mc-min-font is 11px
+    // unconditionally, so that form already rendered 11px; write 11.
+    // The floor is law on a desk as well as a phone (design-language.md
+    // rule 7); there is no fine-print exception.
+    selector: "Property[key.name='fontSize'][value.type='Literal'][value.value=/^(max\\()?(\\d|10)(\\.\\d+)?px/]",
+    message: 'Text below 11px is illegible, in string form too. The 11px floor has no fine-print exception (design-language.md rule 7); write 11 or a --text-* token.',
+  },
+  {
     selector: "Property[key.name='borderRadius'][value.type='Literal'][value.value>0]:not([value.value=4]):not([value.value=8]):not([value.value=14]):not([value.value=20]):not([value.value=28]):not([value.value=9999])",
     message: 'Off-scale radius. Use 4, 8, 14, 20, 28 or 9999 (--r-xs .. --r-full).',
   },
@@ -28,10 +37,23 @@ const DATA_THROUGH_LIB = {
 // One colour system (design-tokens.md): colours come from theme tokens (var(--accent), readable(...)), never a literal that
 // reads on one theme and not another, and never a token name that is not defined (`var(--warning, #b45309)` used a token
 // that did not exist, so the colour followed no theme). Brand marks, media frames and the theme files themselves are exempt.
+const COLOUR_PROPS = 'color|background|backgroundColor|border|borderTop|borderBottom|borderLeft|borderRight|borderColor|borderTopColor|borderBottomColor|borderLeftColor|borderRightColor|boxShadow|outline|outlineColor|fill|stroke|textDecorationColor|caretColor';
 const COLOUR_RULES = [
   {
-    selector: "Property[key.name=/^(color|background|backgroundColor|borderColor|borderTopColor|borderBottomColor|fill|stroke|outlineColor)$/][value.type='Literal'][value.value=/^(#[0-9a-fA-F]{3,8}|rgba?\\(\\s*[#0-9])/]",
-    message: 'A literal colour reads on one theme only. Use a token (var(--fg), var(--accent), var(--warn) ...) from app/globals.css; see design-tokens.md.',
+    // Anywhere in the value, not only at the start: '1px solid #fff' and
+    // '0 24px 60px rgba(0,0,0,0.4)' are literal colours too. (Wave 1a of
+    // the design upgrade closed the border/boxShadow/outline hole, which
+    // let 105 of 194 literal-colour style props escape.)
+    selector: `Property[key.name=/^(${COLOUR_PROPS})$/][value.type='Literal'][value.value=/(#[0-9a-fA-F]{3,8}\\b|rgba?\\(\\s*\\d)/]`,
+    message: 'A literal colour reads on one theme only. Use a token (var(--fg), var(--accent), rgba(var(--accent-rgb), …), var(--scrim-flat) ...) from app/globals.css; see design-tokens.md.',
+  },
+  {
+    // The template-literal form of the same thing: border: `1px solid
+    // rgba(0,0,0,0.4)` or a hex in any quasi. A data colour interpolated
+    // into the template (a project's accent_color) is not a literal and
+    // does not match.
+    selector: `Property[key.name=/^(${COLOUR_PROPS})$/] > TemplateLiteral > TemplateElement[value.raw=/(#[0-9a-fA-F]{3,8}\\b|rgba?\\(\\s*\\d)/]`,
+    message: 'A literal colour in a template reads on one theme only. Use a token (var(--fg), var(--accent), rgba(var(--accent-rgb), …)) from app/globals.css; see design-tokens.md.',
   },
   {
     selector: "Literal[value=/var\\(--[a-z0-9-]+,\\s*(#|rgb)/]",

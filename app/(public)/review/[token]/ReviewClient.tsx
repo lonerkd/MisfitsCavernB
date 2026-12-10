@@ -85,7 +85,7 @@ function VersionCard({ token, v, name, canComment, canDecide }: { token: string;
       {comments.length > 0 && (
         <ol style={{ listStyle: 'none', margin: '0 0 12px', padding: 0, display: 'grid', gap: 8 }}>
           {comments.map((c, i) => (
-            <li key={i} style={{ padding: 10, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.1)', background: c.from_team ? 'rgba(232, 67, 26, 0.06)' : 'transparent' }}>
+            <li key={i} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--line)', background: c.from_team ? 'rgba(var(--accent-rgb), 0.06)' : 'transparent' }}>
               <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{c.from_team ? `${c.name} (the team)` : c.name} · {stamp(c.at)}</div>
               <div style={{ whiteSpace: 'pre-wrap' }}>{c.body}</div>
             </li>
@@ -115,7 +115,7 @@ export function ReviewClient({ token, review }: { token: string; review: GuestRe
   const audience = audienceOf(review.layer);
   return (
     <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 16px 96px', color: 'var(--fg)' }}>
-      <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.8rem', margin: '0 0 4px' }}>{review.label || 'For your review'}</h1>
+      <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '0 0 4px' }}>{review.label || 'For your review'}</h1>
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>
         {audience.canDecide
           ? 'Read each version, then approve it, ask for changes, or leave a comment. You don’t need an account — we only ask for your name, which the team sees next to what you write. Anyone with this link can do the same.'

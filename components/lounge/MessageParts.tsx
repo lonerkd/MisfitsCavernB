@@ -30,7 +30,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
     if (await onEdit(msg, text)) setEditing(false);
   };
   const actionClass = 'mc-lounge-action';
-  const actionStyle: React.CSSProperties = { opacity: hovered ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid rgba(var(--ink-rgb), 0.1)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+  const actionStyle: React.CSSProperties = { opacity: hovered ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
   const reactions = Object.entries(msg.reactions || {}).filter(([, u]) => u.length > 0);
 
   return (
@@ -48,13 +48,13 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
         flexDirection: 'column',
         alignItems: isMe ? 'flex-end' : 'flex-start',
         borderRadius: 14,
-        outline: highlight ? '1px solid rgba(16,185,129,0.6)' : 'none',
+        outline: highlight ? '1px solid rgba(var(--ok-rgb), 0.6)' : 'none',
         outlineOffset: 6,
         transition: 'outline-color 0.4s',
       }}
     >
       {msg.pinned && (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--warn)', marginBottom: 4 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--warn)', marginBottom: 4 }}>
           <Pin size={9} aria-hidden /> PINNED
         </span>
       )}
@@ -64,7 +64,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
           <span style={{ fontFamily: 'var(--display)', fontSize: 13, letterSpacing: '-0.02em', color: 'var(--accent)' }}>
             {msg.user}
           </span>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-subtle)' }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-subtle)' }}>
             {msg.timestamp.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
@@ -72,8 +72,8 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, flexDirection: isMe ? 'row-reverse' : 'row', maxWidth: '80%' }}>
         <div style={{
           padding: '12px 16px',
-          background: isMe ? 'rgba(232, 67, 26,0.12)' : 'rgba(var(--ink-rgb), 0.04)',
-          border: `1px solid ${isMe ? 'rgba(232, 67, 26,0.2)' : 'rgba(var(--ink-rgb), 0.06)'}`,
+          background: isMe ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.04)',
+          border: `1px solid ${isMe ? 'rgba(var(--accent-rgb), 0.2)' : 'rgba(var(--ink-rgb), 0.06)'}`,
           borderRadius: isMe ? '12px 4px 12px 12px' : '4px 12px 12px 12px',
         }}>
           {editing ? (
@@ -85,7 +85,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
                   if (e.key === 'Escape') { e.preventDefault(); setDraft(msg.text); setEditing(false); }
                 }}
                 style={{ width: '100%', background: 'var(--sunken)', border: '1px solid rgba(var(--ink-rgb), 0.15)', borderRadius: 8, color: 'var(--fg)', fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.55, padding: '6px 8px', resize: 'vertical' }} />
-              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))' }}>
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', fontFamily: 'var(--mono)', fontSize: 11 }}>
                 <span style={{ color: 'var(--fg-dim)', marginRight: 'auto', alignSelf: 'center' }}>Enter saves · Esc cancels</span>
                 <button type="button" onClick={() => { setDraft(msg.text); setEditing(false); }} style={{ background: 'none', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 4, color: 'var(--fg-muted)', padding: '3px 8px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>Cancel</button>
                 <button type="button" onClick={() => void saveEdit()} disabled={!draft.trim()} style={{ background: 'var(--accent)', border: 'none', borderRadius: 4, color: 'var(--on-accent)', padding: '3px 10px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600 }}>Save</button>
@@ -94,7 +94,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
           ) : (
             <p style={{ fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.65, color: msg.hidden ? 'var(--fg-muted)' : 'rgba(var(--fg-rgb), 0.85)', fontStyle: msg.hidden ? 'italic' : undefined, margin: 0, whiteSpace: 'pre-wrap' }}>
               {msg.text}
-              {msg.edited && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', marginLeft: 6 }}>(edited)</span>}
+              {msg.edited && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginLeft: 6 }}>(edited)</span>}
             </p>
           )}
         </div>
@@ -103,11 +103,11 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
           <button
             onClick={() => setPickerOpen(o => !o)}
             aria-label="Add reaction" className={actionClass}
-            style={{ opacity: hovered || pickerOpen ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid rgba(var(--ink-rgb), 0.1)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', fontSize: 12, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            style={{ opacity: hovered || pickerOpen ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', fontSize: 12, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Smile size={13} />
           </button>
           {pickerOpen && (
-            <div className="mc-lounge-reactpicker" style={{ position: 'absolute', bottom: '100%', [isMe ? 'right' : 'left']: 0, marginBottom: 6, display: 'flex', gap: 2, padding: 5, background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, boxShadow: '0 10px 30px rgba(0,0,0,0.6)', zIndex: 20 } as React.CSSProperties}>
+            <div className="mc-lounge-reactpicker" style={{ position: 'absolute', bottom: '100%', [isMe ? 'right' : 'left']: 0, marginBottom: 6, display: 'flex', gap: 2, padding: 5, background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, boxShadow: '0 10px 30px rgba(var(--scrim-rgb), 0.6)', zIndex: 20 } as React.CSSProperties}>
               {REACTION_CHOICES.map(e => (
                 <button key={e} onClick={() => { onReact(msg.id, e); setPickerOpen(false); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, padding: '2px 4px', borderRadius: 8 }}>{e}</button>
               ))}
@@ -117,7 +117,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
 
         {onOpenThread && (
           <button onClick={() => onOpenThread(msg)} aria-label="Reply in thread" className={actionClass}
-            style={{ opacity: hovered ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid rgba(var(--ink-rgb), 0.1)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            style={{ opacity: hovered ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <MessageSquare size={12} />
           </button>
         )}
@@ -135,7 +135,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
       </div>
 
       {replyCount > 0 && onOpenThread && (
-        <button onClick={() => onOpenThread(msg)} style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 9999, padding: '3px 10px', cursor: 'pointer', color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
+        <button onClick={() => onOpenThread(msg)} style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(var(--ok-rgb), 0.08)', border: '1px solid rgba(var(--ok-rgb), 0.25)', borderRadius: 9999, padding: '3px 10px', cursor: 'pointer', color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
           <MessageSquare size={10} /> {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
         </button>
       )}
@@ -146,7 +146,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
             const reacted = !!currentUserId && users.includes(currentUserId);
             return (
               <button key={emoji} onClick={() => onReact(msg.id, emoji)}
-                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 9999, cursor: 'pointer', fontSize: 11, fontFamily: 'var(--mono)', background: reacted ? 'rgba(232, 67, 26,0.16)' : 'rgba(var(--ink-rgb), 0.05)', border: `1px solid ${reacted ? 'rgba(232, 67, 26,0.4)' : 'rgba(var(--ink-rgb), 0.08)'}`, color: reacted ? '#ff7a4d' : 'var(--fg-muted)' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 9999, cursor: 'pointer', fontSize: 11, fontFamily: 'var(--mono)', background: reacted ? 'rgba(var(--accent-rgb), 0.16)' : 'rgba(var(--ink-rgb), 0.05)', border: `1px solid ${reacted ? 'rgba(var(--accent-rgb), 0.4)' : 'rgba(var(--ink-rgb), 0.08)'}`, color: reacted ? '#ff7a4d' : 'var(--fg-muted)' }}>
                 <span>{emoji}</span><span>{users.length}</span>
               </button>
             );
@@ -155,7 +155,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
       )}
 
       {isMe && (
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-subtle)', marginTop: 4 }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-subtle)', marginTop: 4 }}>
           {msg.timestamp.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
         </span>
       )}

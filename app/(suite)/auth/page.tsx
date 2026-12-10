@@ -235,7 +235,7 @@ export default function AuthPage() {
         position: 'absolute',
         inset: 0,
         pointerEvents: 'none',
-        background: 'radial-gradient(ellipse at 50% 40%, rgba(232, 67, 26,0.05) 0%, transparent 60%)',
+        background: 'radial-gradient(ellipse at 50% 40%, rgba(var(--accent-rgb), 0.05) 0%, transparent 60%)',
       }} />
 
       <motion.div
@@ -249,7 +249,7 @@ export default function AuthPage() {
           alignItems: 'center',
           gap: 8,
           fontFamily: 'var(--mono)',
-          fontSize: 'max(9px, var(--mc-min-font, 0px))',
+          fontSize: 11,
           letterSpacing: 'var(--caps-track)',
           textTransform: 'var(--caps)',
           color: 'var(--fg-muted)',
@@ -292,7 +292,7 @@ export default function AuthPage() {
           transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           style={{
             background: 'var(--glass)',
-            border: '1px solid rgba(var(--ink-rgb), 0.06)',
+            border: '1px solid var(--hairline)',
             backdropFilter: 'blur(20px)',
             padding: '40px 36px',
             borderRadius: 'var(--radius-sm)',
@@ -317,7 +317,7 @@ export default function AuthPage() {
                   border: 'none',
                   color: mode === m ? 'var(--fg)' : 'var(--fg-muted)',
                   fontFamily: 'var(--mono)',
-                  fontSize: 'max(9px, var(--mc-min-font, 0px))',
+                  fontSize: 11,
                   letterSpacing: 'var(--caps-track)',
                   textTransform: 'var(--caps)',
                   borderRadius: 'calc(var(--radius-sm) - 2px)',
@@ -411,8 +411,8 @@ export default function AuthPage() {
                   exit={{ opacity: 0, y: -8 }}
                   style={{
                     padding: '10px 14px',
-                    background: 'rgba(232, 67, 26,0.08)',
-                    border: '1px solid rgba(232, 67, 26,0.2)',
+                    background: 'rgba(var(--accent-rgb), 0.08)',
+                    border: '1px solid rgba(var(--accent-rgb), 0.2)',
                     borderRadius: 'var(--radius-sm)',
                     fontFamily: 'var(--mono)',
                     fontSize: 11,
@@ -447,7 +447,7 @@ export default function AuthPage() {
           <Flag name="discord_signin_preview">
           <div style={{ marginTop: 28, display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.05)' }} />
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-subtle)' }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-subtle)' }}>
               or
             </span>
             <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.05)' }} />

@@ -73,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 borderRadius: 'var(--r-sm)',
                 backdropFilter: 'blur(20px) saturate(1.4)',
                 WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
-                boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
+                boxShadow: '0 12px 32px rgba(var(--scrim-rgb), 0.5)',
                 fontFamily: 'var(--mono)',
                 fontSize: 11,
                 letterSpacing: 'var(--caps-track)',

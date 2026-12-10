@@ -15,7 +15,7 @@ import { useHubUnread } from '@/components/hub/useHubUnread';
 import { useVoiceCall } from '@/lib/webrtc/VoiceCall';
 import type { Lounge } from '@/components/lounge/useLounge';
 
-const MONO = 'max(9px, var(--mc-min-font, 0px))';
+const MONO = 11; // the type floor (design-language.md rule 7)
 const AUD_ICON: Record<string, typeof Hash> = { public: Globe, admins: Shield, owners: Crown, above: ArrowUp, below: ArrowDown, guests: UserCheck };
 
 /** The count on a row or a section: a pill in the Lounge's colour. Its words are on the row's own label. */
@@ -48,7 +48,7 @@ function Section({ area, unread, action, children }: { area: RailArea; unread: n
   );
 }
 
-const noteStyle: CSSProperties = { fontSize: 'max(10.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', fontFamily: 'var(--mono)', lineHeight: 1.6, padding: '2px 8px' };
+const noteStyle: CSSProperties = { fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', lineHeight: 1.6, padding: '2px 8px' };
 
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -160,7 +160,7 @@ export function ChannelRail({ l }: { l: Lounge }) {
           {!activeProject ? (
             <div style={{ ...noteStyle, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span>Productions are your projects. Each has its own channels and a voice room for the people on it. Start or join one and its channels appear here.</span>
-              <Link href="/projects" className="mc-lounge-row" style={{ display: 'flex', alignItems: 'center', padding: '6px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(var(--ink-rgb), 0.1)', color: 'var(--fg-strong)', textDecoration: 'none', width: 'fit-content' }}>Go to Projects</Link>
+              <Link href="/projects" className="mc-lounge-row" style={{ display: 'flex', alignItems: 'center', padding: '6px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--line)', color: 'var(--fg-strong)', textDecoration: 'none', width: 'fit-content' }}>Go to Projects</Link>
             </div>
           ) : (
             <>
@@ -169,14 +169,14 @@ export function ChannelRail({ l }: { l: Lounge }) {
               {project.map(open)}
               {suggested.length > 0 && (
                 <div style={{ marginTop: 8 }} aria-label="Suggested channels" role="group">
-                  <div style={{ fontSize: 'max(8.5px, var(--mc-min-font, 0px))', fontFamily: 'var(--mono)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', padding: '0 8px', marginBottom: 6 }}>Suggested for this phase</div>
+                  <div style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', padding: '0 8px', marginBottom: 6 }}>Suggested for this phase</div>
                   {suggested.map((p) => (
                     <button key={p.key} type="button" className="mc-lounge-row" onClick={() => void addPreset(p)} title={`${p.why} ${p.topic}`.trim()}
                       aria-label={`${p.type === 'voice' ? 'Voice room ' : ''}#${p.name} ${audienceLabel(p.audience)}, add this channel`}
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '5px 8px', borderRadius: 4, background: 'transparent', border: '1px dashed rgba(var(--ink-rgb), 0.1)', color: 'var(--fg-muted)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, textAlign: 'left', marginBottom: 4 }}>
+                      style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '5px 8px', borderRadius: 4, background: 'transparent', border: '1px dashed var(--line)', color: 'var(--fg-muted)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, textAlign: 'left', marginBottom: 4 }}>
                       <span aria-hidden style={{ color: 'var(--accent)' }}>+</span>
                       <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.type === 'voice' ? '🔊 ' : '#'}{p.name}</span>{' '}
-                      <span style={{ fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{audienceLabel(p.audience)}</span>
+                      <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{audienceLabel(p.audience)}</span>
                     </button>
                   ))}
                 </div>

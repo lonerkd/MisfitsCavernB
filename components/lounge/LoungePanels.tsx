@@ -13,9 +13,9 @@ import { FadeClamp } from '@/components/ui/fades';
 const panelStyle: React.CSSProperties = {
   position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 400px)', background: 'var(--surface)',
   paddingTop: 'var(--mc-safe-top)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'blur(24px)', zIndex: 200, display: 'flex',
-  flexDirection: 'column', boxShadow: '-20px 0 60px rgba(0,0,0,0.6)',
+  flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)',
 };
-const headStyle: React.CSSProperties = { padding: '14px 18px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
+const headStyle: React.CSSProperties = { padding: '14px 18px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
 const titleStyle: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)', display: 'inline-flex', alignItems: 'center', gap: 6 };
 const closeStyle: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' };
 /** The panel shell: a tap-out scrim (phones — .mc-lounge-backdrop in globals.css; the panel used to start at
@@ -35,8 +35,8 @@ function SidePanel({ label, onClose, children }: { label: string; onClose: () =>
   );
 }
 
-const rowStyle: React.CSSProperties = { display: 'block', width: '100%', textAlign: 'left', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 8, padding: '10px 12px', cursor: 'pointer', color: 'var(--fg)' };
-const metaStyle: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', display: 'flex', gap: 6, marginBottom: 4 };
+const rowStyle: React.CSSProperties = { display: 'block', width: '100%', textAlign: 'left', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderRadius: 8, padding: '10px 12px', cursor: 'pointer', color: 'var(--fg)' };
+const metaStyle: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', display: 'flex', gap: 6, marginBottom: 4 };
 
 const when = (iso: string) => {
   const d = new Date(iso);
@@ -50,7 +50,7 @@ function Marked({ text, query }: { text: string; query: string }) {
   const words = query.toLowerCase().split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]+/gu, '')).filter(Boolean);
   if (!words.length) return <>{text}</>;
   const re = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-  return <>{text.split(re).map((part, i) => (i % 2 ? <mark key={i} style={{ background: 'rgba(16,185,129,0.25)', color: 'var(--fg-strong)', borderRadius: 4 }}>{part}</mark> : part))}</>;
+  return <>{text.split(re).map((part, i) => (i % 2 ? <mark key={i} style={{ background: 'rgba(var(--ok-rgb), 0.25)', color: 'var(--fg-strong)', borderRadius: 4 }}>{part}</mark> : part))}</>;
 }
 
 const NO_HITS: LoungeHit[] = [];
@@ -89,14 +89,14 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
         <span style={titleStyle}><Search size={12} aria-hidden /> Search</span>
         <button type="button" onClick={onClose} aria-label="Close search" style={closeStyle}><X size={16} /></button>
       </div>
-      <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+      <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid var(--hairline)' }}>
         <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Words from a message…" aria-label="Search messages"
-          style={{ padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, color: 'var(--fg)', fontFamily: 'var(--serif)', fontSize: 14, outline: 'none' }} />
+          style={{ padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg)', fontFamily: 'var(--serif)', fontSize: 14, outline: 'none' }} />
         {channel && (
           <div role="radiogroup" aria-label="Where to search" style={{ display: 'flex', gap: 6 }}>
             {[{ v: true, l: `#${channel.name}` }, { v: false, l: 'Everywhere' }].map((o) => (
               <button key={o.l} type="button" role="radio" aria-checked={here === o.v} onClick={() => setHere(o.v)}
-                style={{ padding: '4px 10px', borderRadius: 9999, fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', cursor: 'pointer', border: `1px solid ${here === o.v ? 'rgba(16,185,129,0.5)' : 'rgba(var(--ink-rgb), 0.1)'}`, background: here === o.v ? 'rgba(16,185,129,0.12)' : 'transparent', color: here === o.v ? 'var(--ok)' : 'var(--fg-muted)' }}>
+                style={{ padding: '4px 10px', borderRadius: 9999, fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', border: `1px solid ${here === o.v ? 'rgba(var(--ok-rgb), 0.5)' : 'rgba(var(--ink-rgb), 0.1)'}`, background: here === o.v ? 'rgba(var(--ok-rgb), 0.12)' : 'transparent', color: here === o.v ? 'var(--ok)' : 'var(--fg-muted)' }}>
                 {o.l}
               </button>
             ))}
@@ -108,7 +108,7 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
         {state === 'searching' && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}>Searching…</p>}
         {state === 'error' && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--danger)', margin: 0 }}>Search failed — try again.</p>}
         {state === 'done' && hits.length === 0 && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}>Nothing matches{here && channel ? ` in #${channel.name}` : ''}.</p>}
-        {state === 'done' && hits.length > 0 && <p style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', margin: 0 }}>{hits.length === 40 ? 'The 40 newest matches' : `${hits.length} match${hits.length === 1 ? '' : 'es'}`}</p>}
+        {state === 'done' && hits.length > 0 && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}>{hits.length === 40 ? 'The 40 newest matches' : `${hits.length} match${hits.length === 1 ? '' : 'es'}`}</p>}
         {hits.map((h) => (
           <button key={h.id} type="button" onClick={() => onJump(h)} style={rowStyle}>
             <span style={metaStyle}>
@@ -166,7 +166,7 @@ export function PinnedPanel({ channel, refreshKey, canUnpin, onUnpin, onClose, o
             </button>
             {canUnpin && (
               <button type="button" onClick={() => { onUnpin(r.id); setRows((prev) => prev?.filter((x) => x.id !== r.id) ?? null); }} aria-label="Unpin" title="Unpin"
-                style={{ background: 'none', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: 4, display: 'inline-flex' }}>
+                style={{ background: 'none', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: 4, display: 'inline-flex' }}>
                 <PinOff size={11} />
               </button>
             )}
