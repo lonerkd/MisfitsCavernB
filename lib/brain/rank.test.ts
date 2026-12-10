@@ -110,7 +110,7 @@ describe('the decision rules — the moment', () => {
   it('a need placed on a whole tab matches any view in it, and no other tab', () => {
     const r = recommend([cast, money], both, { at: { kind: 'studio', tab: 'production' } });
     expect(ids(r.items)).toEqual(['casting:ZED', 'budget:unestimated']);
-    const elsewhere = recommend([cast, money], both, { at: { kind: 'studio', tab: 'scenes' } });
+    const elsewhere = recommend([cast, money], both, { at: { kind: 'studio', tab: 'story', section: 'scenes' } });
     expect(elsewhere.items).toEqual([]);
     expect(elsewhere.quiet).toBe(true);
   });

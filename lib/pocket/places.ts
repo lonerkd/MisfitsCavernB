@@ -7,7 +7,8 @@
 //
 // Pure: what counts as a place, what it's called, and when to offer it.
 
-import { studioTabFor, type ProductionView, type StudioTab } from '@/lib/os/progress';
+import type { ProductionView } from '@/lib/os/progress';
+import { resolveStudioAddress } from '@/lib/os/studio-tabs';
 
 export type Device = 'phone' | 'desktop';
 
@@ -26,8 +27,10 @@ const PATH = /^\/([A-Za-z0-9_?=&%.,:+~-][A-Za-z0-9/_?=&%.,:+~-]{0,299})?$/;
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
 
 const STUDIO_TABS: Record<string, string> = {
-  overview: 'Overview', library: 'Library', story: 'Story & World', scenes: 'Scenes', production: 'Production',
-  post: 'Post', promos: 'Promos', pitch: 'Pitch', share: 'Share',
+  overview: 'Overview', story: 'Story', library: 'Library', production: 'Production', post: 'Post', share: 'Share',
+};
+const SECTION_LABELS: Record<string, string> = {
+  scenes: 'Scenes', breakdown: 'Breakdown', boards: 'Mood boards', sound: 'Sound', pitch: 'Pitch', promos: 'Promos',
 };
 // Typed by the one list of views (lib/os/progress): a view added there without a label here is a compile error.
 const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
@@ -56,12 +59,15 @@ export function placeFor(pathname: string, search: URLSearchParams, project: { i
   }
   if (pathname === '/studio') {
     if (!project) return null;
-    const tab = search.get('tab') ?? 'overview';
-    if (!STUDIO_TABS[tab]) return null;
-    const view = tab === 'production' ? search.get('view') ?? 'breakdown' : tab === 'story' ? search.get('view') ?? 'story' : null;
-    if (view && !(view in PRODUCTION_VIEW_LABELS)) return null;
-    const path = `/studio?tab=${studioTabFor(tab as StudioTab, view as ProductionView | null)}${view ? `&view=${view}` : ''}`;
-    return keep(path, withProject(project.title, view ? PRODUCTION_VIEW_LABELS[view as ProductionView] : `Studio › ${STUDIO_TABS[tab]}`), project.id);
+    const asked = search.get('tab') ?? 'overview';
+    // An old address (the Scenes/Pitch/Promos tabs) resumes where the work lives now.
+    const { tab, view, section } = resolveStudioAddress(asked, search.get('view'), search.get('section'));
+    if (!STUDIO_TABS[asked] && !SECTION_LABELS[asked]) return null;
+    if (search.get('view') && !view && !section) return null;
+    const openView = view ?? (tab === 'production' ? 'readiness' : tab === 'story' && !section ? 'story' : null);
+    const path = `/studio?tab=${tab}${openView ? `&view=${openView}` : ''}${section ? `&section=${section}` : ''}`;
+    const label = section ? SECTION_LABELS[section] : openView ? PRODUCTION_VIEW_LABELS[openView as ProductionView] : `Studio › ${STUDIO_TABS[tab]}`;
+    return keep(path, withProject(project.title, label), project.id);
   }
   const proj = pathname.match(/^\/projects\/([0-9a-f-]{36})(\/pitch)?$/);
   if (proj && UUID.test(proj[1])) {

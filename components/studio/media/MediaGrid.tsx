@@ -9,6 +9,21 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 
 export type KindFilter = 'all' | Media['kind'];
+
+/** Where an item is used: on scenes, filed nowhere yet, or in the lookbook. */
+export type LinkageFilter = 'all' | 'scenes' | 'unfiled' | 'lookbook';
+export const LINKAGE_FILTERS: Array<{ id: LinkageFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'scenes', label: 'On scenes' },
+  { id: 'unfiled', label: 'Unfiled' },
+  { id: 'lookbook', label: 'In lookbook' },
+];
+export function matchesLinkage(m: Pick<Media, 'shared' | 'board'>, linkage: LinkageFilter, sceneCount: number): boolean {
+  if (linkage === 'scenes') return sceneCount > 0;
+  if (linkage === 'lookbook') return m.shared;
+  if (linkage === 'unfiled') return sceneCount === 0 && !m.board && !m.shared;
+  return true;
+}
 const KINDS: Array<{ id: KindFilter; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'image', label: 'Images' },
@@ -20,11 +35,12 @@ const KINDS: Array<{ id: KindFilter; label: string }> = [
 ];
 
 /** Kind + board filters and search over a media list. */
-export function useMediaFilters(items: Media[]) {
+export function useMediaFilters(items: Media[], sceneCounts?: Map<string, string[]>) {
   const [kind, setKind] = useState<KindFilter>('all');
   const [board, setBoard] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  const [linkage, setLinkage] = useState<LinkageFilter>('all');
   const boards = useMemo(() => {
     const counts = new Map<string, number>();
     for (const m of items) if (m.board) counts.set(m.board, (counts.get(m.board) ?? 0) + 1);
@@ -39,13 +55,19 @@ export function useMediaFilters(items: Media[]) {
   const activeBoard = board && boards.some(([b]) => b === board) ? board : null;
   const q = query.trim().toLowerCase();
   const archivedCount = items.filter((m) => m.lifecycle === 'archived').length;
+  const linkageCounts = useMemo(() => {
+    const c: Record<LinkageFilter, number> = { all: items.length, scenes: 0, unfiled: 0, lookbook: 0 };
+    for (const m of items) for (const l of LINKAGE_FILTERS) if (l.id !== 'all' && matchesLinkage(m, l.id, sceneCounts?.get(m.id)?.length ?? 0)) c[l.id]++;
+    return c;
+  }, [items, sceneCounts]);
   const filtered = items.filter((m) =>
+    matchesLinkage(m, linkage, sceneCounts?.get(m.id)?.length ?? 0) &&
     (showArchived || m.lifecycle !== 'archived') &&
     (kind === 'all' || m.kind === kind) &&
     (!activeBoard || m.board === activeBoard) &&
     (!q || m.title.toLowerCase().includes(q) || (m.board ?? '').toLowerCase().includes(q) || (m.notes ?? '').toLowerCase().includes(q)),
   );
-  return { kind, setKind, board: activeBoard, setBoard, query, setQuery, boards, kindCounts, filtered, showArchived, setShowArchived, archivedCount };
+  return { kind, setKind, board: activeBoard, setBoard, query, setQuery, boards, kindCounts, filtered, showArchived, setShowArchived, archivedCount, linkage, setLinkage, linkageCounts, hasLinkage: !!sceneCounts };
 }
 
 export function MediaFilters({ f }: { f: ReturnType<typeof useMediaFilters> }) {
@@ -65,6 +87,15 @@ export function MediaFilters({ f }: { f: ReturnType<typeof useMediaFilters> }) {
           <input className={s.input} type="search" placeholder="Search library" aria-label="Search titles, boards and notes" value={f.query} onChange={(e) => f.setQuery(e.target.value)} />
         </label>
       </div>
+      {f.hasLinkage && (
+        <div className={s.chips} role="group" aria-label="Filter by where it is used">
+          {LINKAGE_FILTERS.map((l) => (
+            <button key={l.id} type="button" aria-pressed={f.linkage === l.id} className={cx(s.chip, f.linkage === l.id && s.chipOn)} onClick={() => f.setLinkage(l.id)}>
+              {l.label} <span className={s.count}>{f.linkageCounts[l.id]}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {f.archivedCount > 0 && (
         <div className={s.chips} role="group" aria-label="Archived items">
           <button type="button" aria-pressed={f.showArchived} className={cx(s.chip, f.showArchived && s.chipOn)} onClick={() => f.setShowArchived(!f.showArchived)}>

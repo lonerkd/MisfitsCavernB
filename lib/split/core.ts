@@ -56,7 +56,7 @@ export interface SplitLayout {
   linked: boolean;
 }
 
-export const DEFAULT_LAYOUT: SplitLayout = { a: '/editor', b: '/studio?tab=scenes', orientation: 'row', ratio: 0.5, linked: true };
+export const DEFAULT_LAYOUT: SplitLayout = { a: '/editor', b: '/studio?tab=story&section=scenes', orientation: 'row', ratio: 0.5, linked: true };
 
 export const clampRatio = (r: number) => (Number.isFinite(r) ? Math.min(0.8, Math.max(0.2, r)) : 0.5);
 
@@ -81,12 +81,12 @@ export interface Surface { id: string; label: string; group: 'Write' | 'Studio' 
 
 export const SURFACES: Surface[] = [
   { id: 'script', label: 'Script', group: 'Write', href: '/editor' },
-  { id: 'scenes', label: 'Scenes', group: 'Studio', href: '/studio?tab=scenes' },
+  { id: 'scenes', label: 'Scenes', group: 'Studio', href: '/studio?tab=story&section=scenes' },
   { id: 'readiness', label: 'Readiness', group: 'Studio', href: '/studio?tab=production&view=readiness' },
   { id: 'onset', label: 'On set', group: 'Studio', href: '/studio?tab=production&view=onset' },
-  { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=production&view=breakdown' },
+  { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=story&section=breakdown' },
   { id: 'schedule', label: 'Schedule', group: 'Studio', href: '/studio?tab=production&view=schedule' },
-  { id: 'story', label: 'Story & World', group: 'Studio', href: '/studio?tab=story' },
+  { id: 'story', label: 'Story', group: 'Studio', href: '/studio?tab=story' },
   { id: 'library', label: 'Library', group: 'Studio', href: '/studio?tab=library' },
   { id: 'post', label: 'Post', group: 'Studio', href: '/studio?tab=post' },
   { id: 'projects', label: 'Projects', group: 'Project', href: '/projects' },
@@ -123,9 +123,12 @@ export function surfaceOf(href: string): Surface | null {
     let ok = true;
     let score = path === sp ? 1 : 0;
     want.forEach((v, k) => { if (q.get(k) === v) score += 2; else ok = false; });
-    // An old link to the story or world in Production is the Story tab; /studio?tab=production (no view) opens on the Breakdown.
+    // Old links: the Scenes tab is Story § Scenes now; story/world in Production is the Story tab.
     if (!ok && s.id === 'story' && q.get('tab') === 'production' && (q.get('view') === 'story' || q.get('view') === 'world')) { ok = true; score += 3; }
-    if (!ok && s.id === 'breakdown' && q.get('tab') === 'production' && !q.get('view')) { ok = true; score += 3; }
+    if (!ok && s.id === 'scenes' && q.get('tab') === 'scenes') { ok = true; score += 3; }
+    if (!ok && s.id === 'breakdown' && q.get('view') === 'breakdown') { ok = true; score += 3; }
+    // A bare Production tab opens on Readiness (Breakdown lives in Story now).
+    if (!ok && s.id === 'readiness' && q.get('tab') === 'production' && !q.get('view')) { ok = true; score += 3; }
     if (ok && score > bestScore) { best = s; bestScore = score; }
   }
   return best;
@@ -139,9 +142,9 @@ export function companionOf(href: string): string {
   const s = surfaceOf(href);
   if (!s) return '/editor';
   switch (s.id) {
-    case 'script': return '/studio?tab=scenes';
+    case 'script': return '/studio?tab=story&section=scenes';
     case 'breakdown': return '/studio?tab=production&view=schedule';
-    case 'schedule': return '/studio?tab=production&view=breakdown';
+    case 'schedule': return '/studio?tab=story&section=breakdown';
     case 'readiness': return '/studio?tab=production&view=schedule';
     case 'onset': return '/studio?tab=production&view=schedule';
     case 'soundtrack': return '/editor';
@@ -152,7 +155,7 @@ export function companionOf(href: string): string {
 /** The tool a project's phase works in most, to open beside the project page ("Two panes"). */
 export function phasePartner(phase: string): string {
   switch (phase) {
-    case 'pre-production': return '/studio?tab=production&view=breakdown';
+    case 'pre-production': return '/studio?tab=story&section=breakdown';
     case 'production': return '/studio?tab=production&view=onset';
     case 'post-production': return '/studio?tab=post';
     case 'delivery': return '/studio?tab=post';

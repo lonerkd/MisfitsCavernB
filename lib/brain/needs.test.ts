@@ -401,7 +401,7 @@ describe('every need carries its place', () => {
   it('guide needs take their place from the step itself', () => {
     const gstep = (id: string, phaseIndex: number, done: boolean) => ({
       id, title: `Step ${id}`, phase: PHASES_FOR_TEST[phaseIndex], phaseIndex,
-      place: { kind: 'studio', tab: 'scenes' } as const, hours: 2, done, auto: false, learn: false,
+      place: { kind: 'studio', tab: 'story', section: 'scenes' } as const, hours: 2, done, auto: false, learn: false,
       progress: null, reads: [], text: { do: 'Do it' },
     });
     const guide: GuideView = {

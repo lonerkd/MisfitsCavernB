@@ -47,7 +47,8 @@ test.describe('Scene readiness (local Supabase)', () => {
   test('names each blocker, links to the fix, and turns green as the work is done', async ({ page }) => {
     await signInAs(page, { email: email, password: PASSWORD });
 
-    await page.goto('/studio?tab=scenes');
+    await page.goto('/studio?tab=story&section=scenes');
+    await expect(page.getByRole('tab', { name: /Scenes/ })).toHaveAttribute('aria-selected', 'true');
     const picker = page.getByLabel('Active project');
     await picker.waitFor();
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);

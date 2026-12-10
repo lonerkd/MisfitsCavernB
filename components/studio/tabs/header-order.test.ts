@@ -12,14 +12,14 @@ const production = read('components/studio/tabs/ProductionTab.tsx');
 const post = read('components/studio/tabs/PostTab.tsx');
 
 describe('the tool header leads its page', () => {
-  it('Library: the view switch renders under the References & Media header', () => {
-    expect(library.indexOf('{viewChips}', library.indexOf('title="References & Media"')))
+  it('Library: the section switch renders under the References & Media header', () => {
+    expect(library.indexOf('{sectionChips}', library.indexOf('title="References & Media"')))
       .toBeGreaterThan(library.indexOf('title="References & Media"'));
   });
 
   it('Library: Mood boards gets the same anatomy — header, switch, then the boards', () => {
     expect(library.indexOf('title="Mood boards"')).toBeLessThan(library.indexOf('<BoardsPanel />'));
-    expect(library.indexOf('title="Mood boards"')).toBeLessThan(library.indexOf('{viewChips}'));
+    expect(library.indexOf('title="Mood boards"')).toBeLessThan(library.indexOf('{sectionChips}'));
   });
 
   it('Production: the open tool’s intro renders above the tool browser', () => {

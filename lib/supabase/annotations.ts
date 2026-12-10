@@ -6,7 +6,7 @@ export type AnnotationType = 'shot' | 'beat' | 'note' | 'revision' | 'reference'
 // routesTo says where the note ends up. Shot, beat and to-do create that
 // item (add_script_annotation); the others stay on the script.
 export const ANNOTATION_META: Record<AnnotationType, { label: string; color: string; routesTo: string; href?: string }> = {
-  shot: { label: 'Shot', color: '#0099ff', routesTo: 'the scene’s shot list (Studio › Scenes)', href: '/studio?tab=scenes' },
+  shot: { label: 'Shot', color: '#0099ff', routesTo: 'the scene’s shot list (Studio › Story › Scenes)', href: '/studio?tab=story&section=scenes' },
   beat: { label: 'Beat', color: '#6366f1', routesTo: 'the beat board (Studio › Production)', href: '/studio?tab=production' },
   note: { label: 'Note', color: '#eab308', routesTo: 'this line of the script' },
   revision: { label: 'Revision', color: '#e8431a', routesTo: 'this line of the script' },

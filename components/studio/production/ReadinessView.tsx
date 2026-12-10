@@ -34,10 +34,10 @@ const FIX: Record<CheckId, { label: string; place: Place }> = {
   cast: { label: 'Cast it', place: { kind: 'studio', tab: 'production', view: 'cast' } },
   location: { label: 'Open locations', place: { kind: 'studio', tab: 'production', view: 'locations' } },
   elements: { label: 'Open the breakdown', place: { kind: 'studio', tab: 'production', view: 'breakdown' } },
-  shots: { label: 'Plan shots', place: { kind: 'studio', tab: 'scenes' } },
+  shots: { label: 'Plan shots', place: { kind: 'studio', tab: 'story', section: 'scenes' } },
   date: { label: 'Schedule it', place: { kind: 'studio', tab: 'production', view: 'schedule' } },
-  refs: { label: 'Add references', place: { kind: 'studio', tab: 'scenes' } },
-  script: { label: 'Review the script', place: { kind: 'studio', tab: 'scenes' } },
+  refs: { label: 'Add references', place: { kind: 'studio', tab: 'story', section: 'scenes' } },
+  script: { label: 'Review the script', place: { kind: 'studio', tab: 'story', section: 'scenes' } },
 };
 
 function localToday(): string {

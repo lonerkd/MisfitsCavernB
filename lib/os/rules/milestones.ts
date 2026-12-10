@@ -80,7 +80,7 @@ export const MILESTONE_RULES: MilestoneRule[] = [
     progress: { value: 'cast_roles_cast', of: 'cast_roles' },
     crafts: ['Casting director', 'Director', 'Producer'] },
   { id: 'shots', stage: 'pre-production', label: 'Plan your shots', hint: 'A shot list for each scene.',
-    place: { kind: 'studio', tab: 'scenes' }, done: { op: 'gt', fact: 'shots', value: 0 },
+    place: { kind: 'studio', tab: 'story', section: 'scenes' }, done: { op: 'gt', fact: 'shots', value: 0 },
     crafts: ['Director', 'Director of photography', 'First assistant director'] },
   { id: 'budget', stage: 'pre-production', label: 'Set a budget', hint: 'Estimate one from the script, then adjust.',
     place: production('money'), done: { op: 'gt', fact: 'budget_lines', value: 0 },

@@ -126,7 +126,7 @@ export function SceneReferencesPanel({
         </div>
       </div>
 
-      <Link href="/studio?tab=scenes" style={{ ...hint, color: 'var(--violet)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      <Link href="/studio?tab=story&section=scenes" style={{ ...hint, color: 'var(--violet)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         <ExternalLink size={11} /> All scenes in the Studio
       </Link>
 

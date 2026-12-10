@@ -92,7 +92,7 @@ vi.mock('@/lib/supabase/brain-decisions', () => ({
 import { BrainIslandControls } from './BrainIslandControls';
 import type { BriefQuestion } from '@/lib/brief/core';
 
-const ALL_TABS = new Set<StudioTab>(['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share']);
+const ALL_TABS = new Set<StudioTab>(['overview', 'story', 'library', 'production', 'post', 'share']);
 
 /** One unanswered brief question in the given phase — an open brief need, whose fix place is the hub. */
 const question = (phase: BriefQuestion['phase'], key: string, label: string): BriefQuestion => ({
@@ -201,7 +201,7 @@ describe('the island’s brain controls, wired through the shared assembly', () 
     t.scenes = [scene];
     t.caps = new Set(['casting.decide']);
     const onControls = vi.fn();
-    render(<BrainIslandControls shownTabs={new Set<StudioTab>(['overview', 'scenes'])} onControls={onControls} />);
+    render(<BrainIslandControls shownTabs={new Set<StudioTab>(['overview', 'story'])} onControls={onControls} />);
     const controls = await reported(onControls);
     expect(controls.map((c) => c.id)).not.toContain('need:scenes:cast');
   });

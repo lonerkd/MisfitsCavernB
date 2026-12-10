@@ -46,7 +46,7 @@ function useUsedPlatforms(current: string[]) {
 }
 
 /** Release and promotion campaigns — where, for whom, what stage, planned budget and spend. */
-export function PromosTab() {
+export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
   const { project, userId } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
@@ -118,10 +118,11 @@ export function PromosTab() {
       <TabHeader
         id="promos-title"
         title="Promos"
-        tool={{ icon: <Megaphone size={16} />, eyebrow: 'Studio', accent: project.accent_color }}
+        tool={{ icon: <Megaphone size={16} />, eyebrow: 'Library', accent: project.accent_color }}
         subtitle={campaigns.length ? `${campaigns.length} campaign${campaigns.length === 1 ? '' : 's'}${totalBudget ? ` · $${totalSpend.toLocaleString()} of $${totalBudget.toLocaleString()} spent` : ''}` : undefined}
         actions={<button type="button" className={s.btn} aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus size={12} /> New campaign</button>}
       />
+      {subNav}
       {adding && (
         <form onSubmit={add} className={s.panel} style={{ marginBottom: 18 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
