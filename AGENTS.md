@@ -30,7 +30,7 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    `gh issue list --label nightly-review`), its unchecked boxes are the first
    task of the day: fix them, tick them off, then pick from the backlog.
    **If an `e2e-red` issue is open** (`gh issue list --label e2e-red`), the
-   nightly browser journeys failed on `main`: fixing that comes before the
+   scheduled browser journeys failed on `main`: fixing that comes before the
    backlog and before any new feature (reproduce the spec alone first). Red
    that nobody owns is how a contrast defect sat on `main` for two nights.
 2. [`STATE.md`](.cavern-intelligence/STATE.md) — the handoff: open work, known issues (start at its
@@ -134,7 +134,7 @@ The owner wants this run semi-automated and affordable: **do not end a turn with
    done. Edit `STATE.md` only when the handoff itself changes (a decision,
    work finished or opened, something the owner must do).
 7. **Commit** — clear message, PR from the template, green CI before merge
-   (`conventional`, `checks`, `database`, `gate`; the Vercel preview is not required; `e2e-local` runs nightly via `e2e-scheduled.yml`).
+   (`conventional`, `checks`, `database`, `gate`; the Vercel preview is not required; `e2e-local` runs daily via `e2e-scheduled.yml`).
 
 Prioritise: broken > lying UI > missing-but-promised > polish. Reproduce a
 bug before fixing it; prove the fix with the same reproduction.
