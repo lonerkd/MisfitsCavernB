@@ -1,30 +1,33 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
-import dynamic from 'next/dynamic';
-import GrainOverlay from '@/components/ui/GrainOverlay';
-import AnimatedSection from '@/components/ui/AnimatedSection';
-import PhotoGallery from '@/components/ui/PhotoGallery';
-import { supabase } from '@/lib/supabase/client';
-import { videoEmbed } from '@/lib/studio/media-kind';
+// The public showcase (design upgrade Wave 3, rebuilt): work first. Stills
+// and frames from productions their makers chose to share, each card leading
+// to that project's lookbook. No poster, no particle system praising itself
+// above an empty gallery — the gallery is the page, and its loading, error
+// and empty states each say what they are.
 
-const ParticleBackground = dynamic(() => import('@/components/ui/ParticleBackground'), { ssr: false });
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Film } from 'lucide-react';
+import Link from 'next/link';
+import GrainOverlay from '@/components/ui/GrainOverlay';
+import PhotoGallery from '@/components/ui/PhotoGallery';
+import EmptyState from '@/components/ui/EmptyState';
+import { Button } from '@/components/ui/Button';
+import { supabase } from '@/lib/supabase/client';
+import { showcasePhotos, type ShowcasePhoto } from '@/lib/showcase/feed';
+
+type Feed = { state: 'loading' } | { state: 'error' } | { state: 'ready'; photos: ShowcasePhoto[] };
 
 export default function ShowcasePage() {
+  const [feed, setFeed] = useState<Feed>({ state: 'loading' });
 
-  // Published media from projects their owners made Public (get_public_showcase).
-  const [photos, setPhotos] = useState<{ id: string; imageUrl: string; title: string; href?: string; caption?: string }[]>([]);
   useEffect(() => {
-    supabase.rpc('get_public_showcase', { p_limit: 24 }).then(({ data }) => {
-      setPhotos((data || []).flatMap((m) => {
-        const imageUrl = m.kind === 'image'
-          ? (m.storage_path ? `/m/${m.media_id}` : m.external_url)
-          : videoEmbed(m.external_url)?.thumbnail ?? null;
-        return imageUrl ? [{ id: m.media_id, imageUrl, title: m.title || m.project_title, caption: m.project_title, href: `/shared/${m.share_token}` }] : [];
-      }));
+    let live = true;
+    supabase.rpc('get_public_showcase', { p_limit: 24 }).then(({ data, error }) => {
+      if (!live) return;
+      setFeed(error ? { state: 'error' } : { state: 'ready', photos: showcasePhotos(data) });
     });
+    return () => { live = false; };
   }, []);
 
   return (
@@ -33,141 +36,72 @@ export default function ShowcasePage() {
 
       <nav
         style={{
-          position: 'fixed',
+          position: 'sticky',
           top: 0,
-          left: 0,
-          width: '100%',
-          padding: '18px 32px',
+          padding: '14px clamp(16px, 4vw, 32px)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          gap: 16,
           zIndex: 100,
           background: 'var(--surface)',
           backdropFilter: 'blur(10px)',
-          borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)'
+          borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)',
         }}
       >
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
-          <ArrowLeft size={18} color="var(--fg)" />
-          <div style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em', color: 'var(--fg)' }}>
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', minWidth: 0 }}>
+          <ArrowLeft color="var(--fg)" aria-hidden />
+          <span style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em', color: 'var(--fg)' }}>
             THE CAVERN
-          </div>
+          </span>
         </Link>
+        <Button href="/auth" variant="primary" size="sm">Enter The Cavern</Button>
       </nav>
 
-      <section
-        style={{
-          height: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          position: 'relative',
-          overflow: 'hidden'
-        }}
-      >
-        <ParticleBackground />
-
-        <div style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}>
-          <h1
-            style={{
-              fontFamily: 'var(--display)',
-              fontSize: 'clamp(3rem, 10vw, 7rem)',
-              letterSpacing: -2,
-              lineHeight: 0.9,
-              marginBottom: 20,
-              animation: 'slideUp 1s ease-out'
-            }}
-          >
-            <span style={{ color: 'var(--accent)' }}>IMMERSIVE</span>
-            <br />
-            <span className="text-stroke">DESIGN</span>
-          </h1>
-
-          <p
-            style={{
-              fontFamily: 'var(--serif)',
-              fontSize: 'clamp(1rem, 2vw, 1.3rem)',
-              fontStyle: 'italic',
-              animation: 'slideUp 1s ease-out 0.2s both', color: 'var(--fg-dim)' }}
-          >
-            Where technology meets artistry
+      <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '48px clamp(16px, 4vw, 24px) 96px' }}>
+        <header style={{ marginBottom: 40 }}>
+          <p style={{ margin: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)' }}>
+            Public showcase
           </p>
-        </div>
-      </section>
+          <h1 style={{ margin: '10px 0 0', fontFamily: 'var(--display)', fontSize: 'var(--display-1)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 0.95 }}>
+            Work from the Cavern
+          </h1>
+          <p style={{ margin: '16px 0 0', maxWidth: '52ch', fontFamily: 'var(--serif)', fontSize: '1.1rem', fontStyle: 'italic', lineHeight: 1.5, color: 'var(--fg-dim)' }}>
+            Stills and frames from productions their makers chose to share. Open one to see its lookbook.
+          </p>
+        </header>
 
-      <section style={{ padding: '90px 18px', position: 'relative' }}>
-        <AnimatedSection>
-          <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 36 }}>
-              <div style={{ width: 32, height: 1, background: 'var(--accent)' }} />
-              <span style={{ fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)' }}>
-                Concept Gallery
-              </span>
-            </div>
-
-            <PhotoGallery photos={photos} />
-
-            <p
-              style={{
-                fontFamily: 'var(--serif)',
-                fontSize: '1rem',
-                textAlign: 'center',
-                marginTop: 30,
-                fontStyle: 'italic', color: 'var(--fg-dim)' }}
-            >
-              Concept art from productions in the Cavern.
-            </p>
+        {feed.state === 'loading' && (
+          <div role="status" aria-label="Loading the showcase" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))', gap: 16 }}>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} aria-hidden style={{ aspectRatio: '3 / 2', borderRadius: 14, border: '1px solid var(--hairline)', background: 'rgba(var(--ink-rgb), 0.03)' }} />
+            ))}
           </div>
-        </AnimatedSection>
-      </section>
+        )}
 
-      <section style={{ padding: '90px 18px', background: 'var(--bg-2)' }}>
-        <AnimatedSection delay={0.2}>
-          <div style={{ maxWidth: 700, margin: '0 auto', textAlign: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 36 }}>
-              <div style={{ width: 32, height: 1, background: 'var(--accent)' }} />
-              <span style={{ fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)' }}>
-                Technical Excellence
-              </span>
-              <div style={{ width: 32, height: 1, background: 'var(--accent)' }} />
-            </div>
+        {feed.state === 'error' && (
+          <EmptyState
+            icon={<Film aria-hidden />}
+            title="The showcase could not load"
+            subtitle="Something went wrong reaching the published work. Refresh the page to try again."
+          />
+        )}
 
-            <h2
-              style={{
-                fontFamily: 'var(--display)',
-                fontSize: 'clamp(2rem, 6vw, 3.5rem)',
-                letterSpacing: '-0.02em',
-                marginBottom: 20
-              }}
-            >
-              NO COMPROMISES
-            </h2>
+        {feed.state === 'ready' && feed.photos.length === 0 && (
+          <EmptyState
+            icon={<Film aria-hidden />}
+            title="Nothing featured yet"
+            subtitle="When a maker makes a project public and publishes its references, the work appears here."
+            action={<Button href="/auth" variant="primary">Start your production</Button>}
+          />
+        )}
 
-            <div
-              style={{
-                fontFamily: 'var(--serif)',
-                fontSize: '1.1rem',
-                lineHeight: 2,
-                color: 'var(--fg-dim)'
-              }}
-            >
-              <p style={{ marginBottom: 20 }}>
-                Every element of The Cavern is crafted with precision. From the grain texture overlay that adds cinematic depth,
-                to the particle systems that respond to your interactions.
-              </p>
+        {feed.state === 'ready' && feed.photos.length > 0 && <PhotoGallery photos={feed.photos} />}
+      </div>
 
-              <p style={{ marginBottom: 20 }}>
-                Particle effects are powered by tsParticles for optimal performance.
-              </p>
-
-              <p style={{ color: 'var(--fg)', fontWeight: 400 }}>
-                This is what happens when creative vision meets technical excellence. Zero compromise.
-              </p>
-            </div>
-          </div>
-        </AnimatedSection>
-      </section>
+      <footer style={{ textAlign: 'center', padding: '20px 16px 44px', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>
+        The Cavern · by Misfits Cavern · © 2026 Peter Olowude
+      </footer>
     </div>
   );
 }
