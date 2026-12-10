@@ -42,7 +42,7 @@ export function Hero({
         maxHeight: 800,
         borderRadius: '50%',
         pointerEvents: 'none',
-        background: 'radial-gradient(circle, rgba(232, 67, 26,0.10) 0%, transparent 65%)',
+        background: 'radial-gradient(circle, rgba(var(--accent-rgb), 0.10) 0%, transparent 65%)',
         animation: 'orb-breathe 10s ease-in-out infinite',
       }} />
       <div style={{
@@ -66,7 +66,7 @@ export function Hero({
           style={{ position: 'relative', display: 'inline-block', padding: 8 }}
         >
           <Mark3D />
-          <Viewfinder size={22} color="rgba(232, 67, 26,0.45)" />
+          <Viewfinder size={22} color="rgba(var(--accent-rgb), 0.45)" />
         </motion.div>
 
         <motion.div
@@ -77,7 +77,7 @@ export function Hero({
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
             marginTop: 18,
             fontFamily: 'var(--mono)',
-            fontSize: 'max(8.5px, var(--mc-min-font, 0px))',
+            fontSize: 11,
             letterSpacing: 'var(--caps-track)',
             textTransform: 'var(--caps)',
             color: 'var(--fg-dim)',

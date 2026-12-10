@@ -37,7 +37,7 @@ const FESTIVAL_STATUS_COLOR: Record<FestivalRow['status'], string> = {
   planned: '#6b7280', submitted: 'var(--warn)', accepted: 'var(--ok)', rejected: 'var(--danger)',
 };
 
-const MINI_INPUT: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 4, padding: '2px 4px', fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', colorScheme: 'dark' };
+const MINI_INPUT: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 4, padding: '2px 4px', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', colorScheme: 'dark' };
 
 /** Everything the production manager shows. */
 async function fetchProjectPage(projectId: string) {
@@ -276,7 +276,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
 
   return (
     <div style={{ marginTop: 40 }}>
-      <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 14 }}>Production Management</div>
+      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 14 }}>Production Management</div>
       {err && <div style={{ color: 'var(--danger)', fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 12 }}>⚠ {err}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
 
@@ -295,8 +295,8 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               ) : (
                 <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: t.completed ? 'var(--fg-dim)' : 'var(--fg)', textDecoration: t.completed ? 'line-through' : 'none' }}><MentionText text={t.title} projectId={projectId} entities={entities.rows} people={mentionable} /></span>
               )}
-              <button type="button" onClick={() => setEditingTask(editingTask === t.id ? null : t.id)} aria-label={editingTask === t.id ? `Cancel editing ${plain(t.title)}` : `Edit ${plain(t.title)}`} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', textDecoration: 'underline' }}>{editingTask === t.id ? 'Cancel' : 'Edit'}</button>
-              <Link href={`/studio?project=${projectId}&card=${t.id}`} aria-label={`Open the card for ${plain(t.title)}`} style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--violet)', textDecoration: 'underline', flexShrink: 0 }}>Card</Link>
+              <button type="button" onClick={() => setEditingTask(editingTask === t.id ? null : t.id)} aria-label={editingTask === t.id ? `Cancel editing ${plain(t.title)}` : `Edit ${plain(t.title)}`} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textDecoration: 'underline' }}>{editingTask === t.id ? 'Cancel' : 'Edit'}</button>
+              <Link href={`/studio?project=${projectId}&card=${t.id}`} aria-label={`Open the card for ${plain(t.title)}`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--violet)', textDecoration: 'underline', flexShrink: 0 }}>Card</Link>
               <DelBtn onClick={() => delTask(t.id)} />
             </Row>
             <div style={{ display: 'flex', gap: 6, paddingLeft: 23 }}>
@@ -340,7 +340,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           {timeline.map(tl => (
             <Row key={tl.id}>
               <span style={{ flex: 1, fontSize: 11 }}>{tl.title}</span>
-              {tl.start_date && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{new Date(tl.start_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
+              {tl.start_date && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{new Date(tl.start_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
               <DelBtn onClick={() => delTimeline(tl.id)} />
             </Row>
           ))}
@@ -354,7 +354,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               <span style={{ flex: 1, fontSize: 11 }}>{c.profiles?.username || 'Unknown'}</span>
               {isOwner
                 ? <div style={{ width: 170 }}><CraftPicker label={`${c.profiles?.username || 'Their'} craft`} value={c.craft} onChange={(craft) => void changeCrewCraft(c, craft)} placeholder={c.role === 'lead' ? 'Lead' : 'Set craft'} noneLabel="No craft" /></div>
-                : <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{c.craft || (c.role === 'lead' ? 'Lead' : 'Crew')}</span>}
+                : <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{c.craft || (c.role === 'lead' ? 'Lead' : 'Crew')}</span>}
               {isOwner && <DelBtn onClick={() => delCrew(c.id)} />}
             </Row>
           ))}
@@ -365,7 +365,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           {portfolio.length === 0 ? (
             <>
               <Empty>No pitch board yet</Empty>
-              <Link href={`/projects/${projectId}/pitch`} style={{ marginTop: 4, width: '100%', boxSizing: 'border-box', display: 'block', textAlign: 'center', textDecoration: 'none', background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.3)', color: 'var(--violet)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)' }}>
+              <Link href={`/projects/${projectId}/pitch`} style={{ marginTop: 4, width: '100%', boxSizing: 'border-box', display: 'block', textAlign: 'center', textDecoration: 'none', background: 'rgba(var(--violet-rgb), 0.12)', border: '1px solid rgba(var(--violet-rgb), 0.3)', color: 'var(--violet)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
                 ✦ BUILD PITCH BOARD
               </Link>
             </>
@@ -373,7 +373,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
             portfolio.map(p => (
               <Row key={p.id}>
                 <span style={{ flex: 1, fontSize: 11 }}>{p.title}</span>
-                <Link href={`/projects/${projectId}/pitch`} style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: accent, textDecoration: 'none' }}>EDIT BOARD</Link>
+                <Link href={`/projects/${projectId}/pitch`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: accent, textDecoration: 'none' }}>EDIT BOARD</Link>
                 <Link href={`/p/${p.share_token}`} aria-label="view" style={{ color: 'var(--fg-dim)', display: 'flex' }}><ExternalLink size={12} /></Link>
               </Row>
             ))
@@ -387,15 +387,15 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
             <Row>
               <span style={{ flex: 1, fontSize: 11 }}>{f.name}</span>
               {f.url && <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label={`Open the ${f.name} submission page`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, minHeight: 24, color: 'var(--fg-dim)' }}><ExternalLink size={12} aria-hidden /></a>}
-              {f.deadline && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{new Date(f.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
-              {(() => { const n = festivalDeadline(f); return n && <span data-testid="festival-deadline" style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: n.tone === 'late' ? 'var(--danger)' : n.tone === 'soon' ? 'var(--warn)' : 'var(--fg-dim)' }}>{n.text}</span>; })()}
-              {f.fee !== undefined && <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' }}>{f.fee === 0 ? 'free' : `$${f.fee}`}</span>}
+              {f.deadline && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{new Date(f.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
+              {(() => { const n = festivalDeadline(f); return n && <span data-testid="festival-deadline" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: n.tone === 'late' ? 'var(--danger)' : n.tone === 'soon' ? 'var(--warn)' : 'var(--fg-dim)' }}>{n.text}</span>; })()}
+              {f.fee !== undefined && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{f.fee === 0 ? 'free' : `$${f.fee}`}</span>}
               <select
                 value={f.status}
                 disabled={!isOwner}
                 onChange={e => setFestivalStatus(f.id, e.target.value as FestivalRow['status'])}
                 aria-label={`${f.name} submission status`}
-                style={{ background: `color-mix(in srgb, ${FESTIVAL_STATUS_COLOR[f.status]} 9%, transparent)`, border: `1px solid color-mix(in srgb, ${FESTIVAL_STATUS_COLOR[f.status]} 25%, transparent)`, color: FESTIVAL_STATUS_COLOR[f.status], borderRadius: 4, padding: '2px 4px', fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', textTransform: 'var(--caps)' }}
+                style={{ background: `color-mix(in srgb, ${FESTIVAL_STATUS_COLOR[f.status]} 9%, transparent)`, border: `1px solid color-mix(in srgb, ${FESTIVAL_STATUS_COLOR[f.status]} 25%, transparent)`, color: FESTIVAL_STATUS_COLOR[f.status], borderRadius: 4, padding: '2px 4px', fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'var(--caps)' }}
               >
                 {FESTIVAL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -424,7 +424,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
         ))}
 
         {isOwner && <Panel title="Settings" accent={accent}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Default script format</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Default script format</div>
           <select
             value={settings.defaultScriptFormat || ''}
             onChange={e => setDefaultFormat(e.target.value as ScriptFormat | '')}
@@ -435,7 +435,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
             {SCRIPT_FORMATS.map(f => <option key={f} value={f}>{SCRIPT_FORMAT_LABELS[f]}</option>)}
           </select>
 
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Phases for this project</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Phases for this project</div>
           {PHASES.map(ph => (
             <Row key={ph.id}>
               <input
@@ -455,7 +455,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
             </Row>
           ))}
           <PackPicker projectId={projectId} packs={settings.packs ?? []} onChange={(next) => void savePacks(next)} accent={accent} />
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Ecosystem modules</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Ecosystem modules</div>
           {([
             ['scriptos', 'ScriptOS'], ['studio', 'Studio'], ['lounge', 'Lounge'],
             ['portfolio', 'Portfolio'], ['distribution', 'Distribution'],
@@ -482,7 +482,7 @@ function BudgetGate({ projectId, isOwner, budgetCount, onRetry }: { projectId: s
   const caps = useMyCapabilities(projectId);
   if (caps.error) {
     return (
-      <p style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <span>Couldn’t check who can see the budget just now.</span>
         <button type="button" onClick={onRetry} style={{ fontSize: 12, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: 'transparent', color: 'inherit', cursor: 'pointer' }}>Retry</button>
       </p>
@@ -492,7 +492,7 @@ function BudgetGate({ projectId, isOwner, budgetCount, onRetry }: { projectId: s
     return <NeedsCapability projectId={projectId} capability="budget.read" lead="The budget is held by the people who run the money." canAsk={!isOwner} />;
   }
   return (
-    <p style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6 }}>
+    <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6 }}>
       {budgetCount === 0 ? 'No budget lines yet. ' : `${budgetCount} budget line${budgetCount === 1 ? '' : 's'}. `}
       The budget lives in Studio › Money: lines, spend, vendors and what is left.
       {' '}<Link href="/studio?tab=production&view=money" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--fg)', textDecoration: 'underline' }}>Open the budget</Link>
@@ -502,9 +502,9 @@ function BudgetGate({ projectId, isOwner, budgetCount, onRetry }: { projectId: s
 
 function Panel({ title, accent, headerRight, children }: { title: string; accent: string; headerRight?: string; children: React.ReactNode }) {
   return (
-    <div style={{ background: 'var(--glass)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, padding: 16 }}>
+    <div style={{ background: 'var(--glass)', border: '1px solid var(--hairline)', borderRadius: 14, padding: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: accent }}>{title}</span>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: accent }}>{title}</span>
         {headerRight && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 700, color: 'var(--fg)' }}>{headerRight}</span>}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>{children}</div>
@@ -516,7 +516,7 @@ function Row({ children }: { children: React.ReactNode }) {
   return <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{children}</div>;
 }
 function Empty({ children }: { children: React.ReactNode }) {
-  return <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', padding: '2px 0' }}>{children}</div>;
+  return <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '2px 0' }}>{children}</div>;
 }
 function DelBtn({ onClick }: { onClick: () => void }) {
   return <button type="button" onClick={onClick} aria-label="Delete" style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 13, lineHeight: 1, flexShrink: 0, minWidth: 24, minHeight: 24 }} onMouseEnter={e => (e.currentTarget.style.opacity = '1')} onMouseLeave={e => (e.currentTarget.style.opacity = '0.7')}>×</button>;
@@ -528,7 +528,7 @@ function AddForm({ placeholder, placeholders, second, fields, dateLabels, onSubm
   const set = (i: number, v: string) => setVals(p => p.map((x, idx) => idx === i ? v : x));
   const submit = () => { onSubmit(vals); setVals(fields.map(() => '')); };
   const inputStyle: React.CSSProperties = { flex: 1, minWidth: 0, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, outline: 'none' };
-  const dateLabelStyle: React.CSSProperties = { display: 'block', fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 3 };
+  const dateLabelStyle: React.CSSProperties = { display: 'block', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 3 };
   // A date input never shows its placeholder, so a date field squeezed onto the text field's row was
   // an unlabelled blank box — and the fixed-width dates crushed the text field beside them ("Milest…").
   // Now the text field gets a row of its own and each date gets a row with a real, visible label.
@@ -590,7 +590,7 @@ function AddCrewForm({ accent, rawAccent, onAdd }: { accent: string; rawAccent?:
       <label className="sr-only" htmlFor="add-crew-username">Username</label>
       <input id="add-crew-username" value={username} onChange={e => setUsername(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void submit(); }} placeholder="Username" style={{ ...MINI_INPUT, padding: '6px 8px', fontSize: 11 }} />
       <CraftPicker label="Their craft" value={craft} onChange={setCraft} placeholder="Their craft (optional)" noneLabel="No craft" />
-      <button type="button" onClick={() => void submit()} disabled={!username.trim()} style={{ background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '5px 10px', cursor: username.trim() ? 'pointer' : 'default', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)' }}>ADD TO CREW</button>
+      <button type="button" onClick={() => void submit()} disabled={!username.trim()} style={{ background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '5px 10px', cursor: username.trim() ? 'pointer' : 'default', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>ADD TO CREW</button>
     </div>
   );
 }
@@ -600,7 +600,7 @@ function AddCrewForm({ accent, rawAccent, onAdd }: { accent: string; rawAccent?:
 function DealPanel({ kind, list, onChange, confirmRemove, accent, rawAccent }: { kind: DealKind; list: Deal[]; onChange: (next: Deal[]) => void; confirmRemove: () => Promise<boolean>; accent: string; rawAccent?: string | null }) {
   const copy = DEAL_COPY[kind];
   const total = kind === 'financing' ? financingTotal(list) : null;
-  const small: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)' };
+  const small: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' };
   return (
     <Panel title={copy.title} accent={accent} headerRight={total && total.secured > 0 ? `${total.secured.toLocaleString('en-US')} secured` : undefined}>
       {list.length === 0 && <Empty>{copy.empty}</Empty>}

@@ -29,7 +29,7 @@ export function Composer({ l }: { l: Lounge }) {
     }}>
       <div style={{ maxWidth: 'var(--w-reading)', margin: '0 auto', height: compact && typingUsers.length === 0 ? 0 : 14, marginBottom: compact ? 2 : 4 }}>
         {typingUsers.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--ok)', letterSpacing: 'var(--caps-track)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)', letterSpacing: 'var(--caps-track)' }}>
             <span style={{ display: 'inline-flex', gap: 2 }}>
               {[0, 1, 2].map(i => (
                 <motion.span key={i} animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }} style={{ width: 3, height: 3, borderRadius: '50%', background: 'var(--lounge-color)', display: 'inline-block' }} />
@@ -46,7 +46,7 @@ export function Composer({ l }: { l: Lounge }) {
             <Smile size={16} />
           </button>
           {showEmoji && (
-            <div style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 8, background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, padding: 8, display: 'flex', gap: 4, flexWrap: 'wrap', width: 180, boxShadow: '0 12px 30px rgba(0,0,0,0.6)' }}>
+            <div style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 8, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, padding: 8, display: 'flex', gap: 4, flexWrap: 'wrap', width: 180, boxShadow: '0 12px 30px rgba(var(--scrim-rgb), 0.6)' }}>
               {['😀','😂','🔥','❤️','👍','🎬','🎥','✨','💡','🎉','😮','🙏'].map(e => (
                 <button key={e} onClick={() => { setInput(prev => prev + e); setShowEmoji(false); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, padding: 2 }}>{e}</button>
               ))}
@@ -75,7 +75,7 @@ export function Composer({ l }: { l: Lounge }) {
             transition: 'border-color 0.3s',
             lineHeight: 1.5,
           }}
-          onFocus={e => (e.currentTarget.style.borderColor = 'rgba(232, 67, 26,0.35)')}
+          onFocus={e => (e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.35)')}
           onBlur={e => (e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.08)')}
         />
 
@@ -90,7 +90,7 @@ export function Composer({ l }: { l: Lounge }) {
             color: input.trim() ? 'var(--bg)' : 'var(--fg-muted)',
             borderRadius: 'var(--radius-sm)',
             display: 'flex', alignItems: 'center', gap: 6,
-            fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
             textTransform: 'var(--caps)',
             transition: 'background 0.3s, color 0.3s',
             alignSelf: 'flex-end',

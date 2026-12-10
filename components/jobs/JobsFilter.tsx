@@ -11,8 +11,8 @@ import type { JobRateType } from '@/lib/supabase/jobs';
  * the list on a desk; on a phone (`.mc-jobs-filter` in globals.css) one slim, scrolling row of chips over the list.
  * Its buttons are direct children of the rail, which is what that CSS relies on.
  */
-const MONO: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' };
-const HEADING: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' };
+const MONO: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' };
+const HEADING: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' };
 
 function Chip({ active, tint, textTint, count, onClick, children, spaced }: {
   active: boolean; tint?: string; textTint?: string; count?: number | string; onClick: () => void; children: ReactNode; spaced?: boolean;
@@ -30,7 +30,7 @@ function Chip({ active, tint, textTint, count, onClick, children, spaced }: {
       onMouseEnter={hover(true)} onMouseLeave={hover(false)}
     >
       {children}
-      {count !== undefined && count !== '' && <span style={{ fontSize: 'max(8px, var(--mc-min-font, 0px))', color: active ? (textTint ?? 'var(--fg-dim)') : 'var(--fg-dim)' }}>{count}</span>}
+      {count !== undefined && count !== '' && <span style={{ fontSize: 11, color: active ? (textTint ?? 'var(--fg-dim)') : 'var(--fg-dim)' }}>{count}</span>}
     </button>
   );
 }
@@ -69,7 +69,7 @@ export function JobsFilter({ loading, total, roles, roleCounts, craftByName, rol
           {rateTypes.map((o) => {
             const active = rateFilter === o.value;
             return (
-              <Chip key={o.value} active={active} tint="rgba(139,92,246,0.08)" textTint="var(--jobs-text)" count={rateCounts[o.value]} onClick={() => onRate(active ? '' : o.value)}>
+              <Chip key={o.value} active={active} tint="rgba(var(--violet-rgb), 0.08)" textTint="var(--jobs-text)" count={rateCounts[o.value]} onClick={() => onRate(active ? '' : o.value)}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Dot on={active} color="var(--jobs-color)" />{o.label}</span>
               </Chip>
             );

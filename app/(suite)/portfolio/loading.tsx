@@ -7,7 +7,7 @@ export default function PortfolioLoading() {
         <div className="skeleton" style={{ width: 200, height: 30, borderRadius: 8, margin: '0 auto 32px' }} />
         <div style={{ columns: '280px 3', columnGap: 20 }}>
           {[...Array(9)].map((_, i) => (
-            <div key={i} className="skeleton" style={{ breakInside: 'avoid', marginBottom: 20, height: 120 + (i % 3) * 60, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.06)' }} />
+            <div key={i} className="skeleton" style={{ breakInside: 'avoid', marginBottom: 20, height: 120 + (i % 3) * 60, borderRadius: 14, border: '1px solid var(--hairline)' }} />
           ))}
         </div>
       </div>

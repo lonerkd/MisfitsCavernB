@@ -18,7 +18,7 @@ const ghostBtn: React.CSSProperties = {
   border: '1px solid rgba(var(--ink-rgb), 0.12)', display: 'inline-flex', alignItems: 'center', gap: 6,
 };
 const field: React.CSSProperties = {
-  padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)',
+  padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)',
   color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, borderRadius: 8, outline: 'none',
   boxSizing: 'border-box', minWidth: 0, maxWidth: '100%',
 };

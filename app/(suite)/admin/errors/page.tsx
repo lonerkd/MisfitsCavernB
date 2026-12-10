@@ -62,7 +62,7 @@ export default function AdminErrorsPage() {
   return (
     <ProtectedPage require="admin">
       <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', paddingBottom: 'calc(var(--taskbar-height, 94px) + 24px)' }}>
-        <header style={{ height: 60, borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
+        <header style={{ height: 60, borderBottom: '1px solid var(--hairline)', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
           <Link href="/admin" aria-label="Back to admin" style={{ color: 'var(--fg)', display: 'flex' }}><ArrowLeft size={20} /></Link>
           <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.2rem', letterSpacing: '-0.02em', margin: 0 }}>ERRORS</h1>
         </header>
@@ -98,7 +98,7 @@ export default function AdminErrorsPage() {
             {groups.map((g) => (
               <li key={g.key} style={{ border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 14, padding: '14px 16px', background: 'var(--sunken)' }}>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                  <span style={{ ...mono, minWidth: 44, textAlign: 'center', padding: '4px 8px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.06)', color: 'var(--fg-strong)' }} aria-label={`${g.count} reports`}>×{g.count}</span>
+                  <span style={{ ...mono, minWidth: 44, textAlign: 'center', padding: '4px 8px', borderRadius: 8, background: 'var(--fill)', color: 'var(--fg-strong)' }} aria-label={`${g.count} reports`}>×{g.count}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--fg-strong)', overflowWrap: 'anywhere' }}>{g.message}</div>
                     <div style={{ ...mono, color: 'var(--fg-dim)', marginTop: 6, display: 'flex', gap: 12, flexWrap: 'wrap' }}>

@@ -44,7 +44,7 @@ export function ScriptOSPreview({ lines, caption }: { lines?: string[]; caption:
 }
 
 function PreviewCaption({ children }: { children: React.ReactNode }) {
-  return <p style={{ margin: '10px 0 0', fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>{children}</p>;
+  return <p style={{ margin: '10px 0 0', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>{children}</p>;
 }
 
 export function StudioPreview({ items, caption }: { items: { label: string; color: string }[]; caption: string }) {
@@ -55,7 +55,7 @@ export function StudioPreview({ items, caption }: { items: { label: string; colo
           {['#818cf8', '#10b981', '#e8431a', '#f59e0b'].map((c) => (
             <div key={c} style={{ height: 34, borderRadius: 8, border: '1px dashed rgba(var(--ink-rgb), 0.08)', display: 'flex', alignItems: 'center', padding: '0 12px', gap: 8 }}>
               <div style={{ width: 6, height: 6, borderRadius: '50%', background: c, opacity: 0.5 }} />
-              <div style={{ height: 4, flex: 1, borderRadius: 4, background: 'rgba(var(--ink-rgb), 0.06)' }} />
+              <div style={{ height: 4, flex: 1, borderRadius: 4, background: 'var(--fill)' }} />
             </div>
           ))}
         </div>
@@ -68,7 +68,7 @@ export function StudioPreview({ items, caption }: { items: { label: string; colo
       {items.map((item, i) => (
         <div key={i} style={{
           background: 'rgba(var(--ink-rgb), 0.03)',
-          border: '1px solid rgba(var(--ink-rgb), 0.06)',
+          border: '1px solid var(--hairline)',
           borderRadius: 8,
           padding: '10px 12px',
           display: 'flex',
@@ -85,7 +85,7 @@ export function StudioPreview({ items, caption }: { items: { label: string; colo
           }} />
           <span style={{
             fontFamily: 'var(--mono)',
-            fontSize: 'max(8.5px, var(--mc-min-font, 0px))',
+            fontSize: 11,
             color: 'var(--fg-dim)',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -102,7 +102,7 @@ export function LoungePreview({ messages, caption }: { messages: { from: string;
     return (
       <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 10 }} aria-hidden>
         {[['58%', false], ['44%', true], ['66%', false]].map(([w, mine], i) => (
-          <div key={i} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', width: w as string, height: 24, borderRadius: mine ? '12px 12px 3px 12px' : '12px 12px 12px 3px', border: `1px dashed ${mine ? 'rgba(232, 67, 26,0.25)' : 'rgba(var(--ink-rgb), 0.08)'}` }} />
+          <div key={i} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', width: w as string, height: 24, borderRadius: mine ? '12px 12px 3px 12px' : '12px 12px 12px 3px', border: `1px dashed ${mine ? 'rgba(var(--accent-rgb), 0.25)' : 'rgba(var(--ink-rgb), 0.08)'}` }} />
         ))}
         <PreviewCaption>{caption}</PreviewCaption>
       </div>
@@ -117,16 +117,16 @@ export function LoungePreview({ messages, caption }: { messages: { from: string;
           alignItems: m.mine ? 'flex-end' : 'flex-start',
         }}>
           {!m.mine && (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', color: 'var(--ok)', letterSpacing: 'var(--caps-track)', marginBottom: 3 }}>{m.from}</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)', letterSpacing: 'var(--caps-track)', marginBottom: 3 }}>{m.from}</span>
           )}
           <div style={{
-            background: m.mine ? 'rgba(232, 67, 26,0.15)' : 'rgba(var(--ink-rgb), 0.05)',
-            border: `1px solid ${m.mine ? 'rgba(232, 67, 26,0.2)' : 'rgba(var(--ink-rgb), 0.07)'}`,
+            background: m.mine ? 'rgba(var(--accent-rgb), 0.15)' : 'rgba(var(--ink-rgb), 0.05)',
+            border: `1px solid ${m.mine ? 'rgba(var(--accent-rgb), 0.2)' : 'rgba(var(--ink-rgb), 0.07)'}`,
             borderRadius: m.mine ? '12px 12px 3px 12px' : '12px 12px 12px 3px',
             padding: '7px 12px',
             maxWidth: '80%',
           }}>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'rgba(var(--fg-rgb), 0.75)' }}>{m.text}</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'rgba(var(--fg-rgb), 0.75)' }}>{m.text}</span>
           </div>
         </div>
       ))}
@@ -139,10 +139,10 @@ export function PortfolioPreview({ works }: { works: Array<{ title: string; year
     return (
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${works.length}, minmax(0, 1fr))`, gap: 10, padding: 14, minHeight: 140 }}>
         {works.map((w, i) => (
-          <div key={i} style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', minHeight: 120, background: `linear-gradient(160deg, #0d0d0f 0%, ${w.accent || '#1a1008'} 160%)`, border: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+          <div key={i} style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', minHeight: 120, background: `linear-gradient(160deg, #0d0d0f 0%, ${w.accent || '#1a1008'} 160%)`, border: '1px solid var(--hairline)' }}>
             <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12 }}>
               <div style={{ fontFamily: 'var(--display)', fontSize: 18, letterSpacing: '-0.02em', lineHeight: 1.1, color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.title}</div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginTop: 4 }}>{[w.category, w.year].filter(Boolean).join(' · ') || 'New work'}</div>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginTop: 4 }}>{[w.category, w.year].filter(Boolean).join(' · ') || 'New work'}</div>
             </div>
           </div>
         ))}
@@ -171,14 +171,14 @@ export function PortfolioPreview({ works }: { works: Array<{ title: string; year
         position: 'absolute',
         top: '20%', left: '35%',
         width: '40%', height: '60%',
-        background: 'radial-gradient(ellipse, rgba(245,158,11,0.12) 0%, transparent 70%)',
+        background: 'radial-gradient(ellipse, rgba(var(--warn-rgb), 0.12) 0%, transparent 70%)',
         borderRadius: '50%',
       }} />
       <div style={{
         position: 'absolute',
         bottom: '18%', right: 16,
         fontFamily: 'var(--mono)',
-        fontSize: 'max(7px, var(--mc-min-font, 0px))',
+        fontSize: 11,
         letterSpacing: 'var(--caps-track)',
         textTransform: 'var(--caps)',
         color: 'var(--fg-dim)',

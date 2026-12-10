@@ -64,7 +64,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
       </Link>
       <span style={{
         fontFamily: 'var(--mono)',
-        fontSize: 'max(8px, var(--mc-min-font, 0px))',
+        fontSize: 11,
         letterSpacing: 'var(--caps-track)',
         textTransform: 'var(--caps)',
         color: hovered ? stage.color : 'var(--fg-dim)',
@@ -90,7 +90,7 @@ export function PipelineConnector({ index }: { index: number }) {
         top: 0, left: '-60%',
         width: '60%',
         height: '100%',
-        background: 'linear-gradient(90deg, transparent, rgba(232, 67, 26,0.6), transparent)',
+        background: 'linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.6), transparent)',
         animation: `travel ${3 + index * 0.4}s ease-in-out ${index * 0.6}s infinite`,
       }} />
     </motion.div>

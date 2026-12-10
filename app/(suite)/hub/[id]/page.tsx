@@ -45,7 +45,7 @@ export default function HubPostPage({ params }: { params: Promise<{ id: string }
               {KIND_LABEL[post.kind]}{post.audience !== 'everyone' ? ` · ${AUDIENCE_LABEL[post.audience]}` : ''}
               {' · '}{post.published_at ? new Date(post.published_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Draft'}
             </div>
-            <h1 style={{ fontFamily: 'var(--display)', fontSize: '2rem', margin: '6px 0 16px', color: 'var(--fg-strong)' }}>{post.title}</h1>
+            <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 800, margin: '6px 0 16px', color: 'var(--fg-strong)' }}>{post.title}</h1>
             {post.cover_url && (
               // eslint-disable-next-line @next/next/no-img-element -- admin-supplied https image, any host
               <img src={post.cover_url} alt="" style={{ width: '100%', maxHeight: 360, objectFit: 'cover', borderRadius: 14, marginBottom: 20 }} />

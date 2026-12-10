@@ -132,13 +132,13 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
         aria-expanded={open}
         style={{
           width: 46, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: open ? 'rgba(232, 67, 26,0.10)' : hovered ? 'rgba(var(--ink-rgb), 0.06)' : 'transparent', border: 'none', cursor: 'pointer',
+          background: open ? 'rgba(var(--accent-rgb), 0.10)' : hovered ? 'rgba(var(--ink-rgb), 0.06)' : 'transparent', border: 'none', cursor: 'pointer',
           color: open ? 'var(--accent)' : hovered ? 'rgba(var(--fg-rgb), 0.7)' : 'rgba(var(--fg-rgb), 0.3)', transition: 'background 0.25s, color 0.25s', position: 'relative',
         }}
       >
         <Bell size={19} strokeWidth={1.5} />
         {unread > 0 && (
-          <span style={{ position: 'absolute', top: 8, right: 8, minWidth: 15, height: 15, padding: '0 4px', borderRadius: 9999, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', boxShadow: '0 0 8px rgba(232, 67, 26,0.6)' }}>
+          <span style={{ position: 'absolute', top: 8, right: 8, minWidth: 15, height: 15, padding: '0 4px', borderRadius: 9999, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', boxShadow: '0 0 8px rgba(var(--accent-rgb), 0.6)' }}>
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -153,7 +153,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
             data-island-popover="notifications"
             style={{ ...panelFit, maxHeight: 'min(380px, var(--island-room, 70vh))', borderRadius: 14, overflow: 'hidden', zIndex: 20 }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '1px solid var(--hairline)' }}>
               <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
                 Notifications{unread > 0 ? ` · ${unread} new` : ''}
               </span>
@@ -179,7 +179,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                 <div
                   key={n.id}
                   onClick={() => openItem(n)}
-                  style={{ display: 'flex', gap: 10, padding: '11px 14px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', cursor: n.link ? 'pointer' : 'default', background: n.read ? 'transparent' : 'rgba(232, 67, 26,0.05)', position: 'relative' }}
+                  style={{ display: 'flex', gap: 10, padding: '11px 14px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', cursor: n.link ? 'pointer' : 'default', background: n.read ? 'transparent' : 'rgba(var(--accent-rgb), 0.05)', position: 'relative' }}
                 >
                   {!n.read && <span style={{ position: 'absolute', left: 5, top: 17, width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)' }} />}
                   <div style={{ flex: 1, minWidth: 0, paddingLeft: 6 }}>

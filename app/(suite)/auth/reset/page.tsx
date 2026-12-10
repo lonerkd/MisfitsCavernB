@@ -99,7 +99,7 @@ export default function ResetPasswordPage() {
     <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, position: 'relative' }}>
       <GrainOverlay />
       <div style={{ position: 'absolute', top: 28, left: 32 }}>
-        <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', textDecoration: 'none' }}>
+        <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', textDecoration: 'none' }}>
           <ArrowLeft size={13} /> Sign in
         </Link>
       </div>
@@ -114,7 +114,7 @@ export default function ResetPasswordPage() {
           </p>
         </div>
 
-        <div style={{ background: 'var(--glass)', border: '1px solid rgba(var(--ink-rgb), 0.06)', backdropFilter: 'blur(20px)', padding: '40px 36px', borderRadius: 'var(--radius-sm)' }}>
+        <div style={{ background: 'var(--glass)', border: '1px solid var(--hairline)', backdropFilter: 'blur(20px)', padding: '40px 36px', borderRadius: 'var(--radius-sm)' }}>
           {phase === 'checking' && (
             <p role="status" style={{ margin: 0, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
               CHECKING YOUR LINK…
@@ -137,7 +137,7 @@ export default function ResetPasswordPage() {
               <Input name="password" label="New password" type="password" autoComplete="new-password" />
               <Input name="confirm" label="Confirm new password" type="password" autoComplete="new-password" />
               {error && (
-                <div role="alert" style={{ padding: '10px 14px', background: 'rgba(232, 67, 26,0.08)', border: '1px solid rgba(232, 67, 26,0.2)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', marginBottom: 20, letterSpacing: 'var(--caps-track)' }}>
+                <div role="alert" style={{ padding: '10px 14px', background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.2)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', marginBottom: 20, letterSpacing: 'var(--caps-track)' }}>
                   {error}
                 </div>
               )}

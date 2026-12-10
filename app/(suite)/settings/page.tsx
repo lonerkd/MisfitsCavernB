@@ -52,7 +52,7 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
         {icon}
         <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)' }}>{title}</h2>
       </div>
-      <div style={{ background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, overflow: 'hidden' }}>
+      <div style={{ background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, overflow: 'hidden' }}>
         {children}
       </div>
     </section>
@@ -72,7 +72,7 @@ function Row({ label, hint, control }: { label: string; hint?: string; control: 
 }
 
 const inputStyle: React.CSSProperties = {
-  padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)',
+  padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)',
   color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, borderRadius: 8, outline: 'none', width: 200,
 };
 const btnStyle: React.CSSProperties = {
@@ -473,7 +473,7 @@ export default function SettingsPage() {
           <DeleteAccount userId={user.id} />
         </Section>
 
-        <div style={{ textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 40 }}>
+        <div style={{ textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 40 }}>
           THE CAVERN · {user.email}
           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18 }}>
             <Link href="/privacy" style={{ color: 'inherit' }}>PRIVACY</Link>

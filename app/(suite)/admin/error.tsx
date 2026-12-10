@@ -35,7 +35,7 @@ export default function AdminError({
         <h1
           style={{
             fontFamily: 'var(--display)',
-            fontSize: '1.5rem',
+            fontSize: 'var(--display-4)', fontWeight: 800,
             letterSpacing: '-0.02em',
             marginBottom: 12,
           }}

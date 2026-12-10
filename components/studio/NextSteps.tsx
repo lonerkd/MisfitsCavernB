@@ -29,7 +29,7 @@ export function NextSteps({ steps }: NextStepsProps) {
       padding: '16px 20px',
       borderRadius: 8,
       background: 'rgba(var(--ink-rgb), 0.02)',
-      border: '1px solid rgba(var(--ink-rgb), 0.06)',
+      border: '1px solid var(--hairline)',
     }}>
       <span style={{
         fontFamily: 'var(--mono)',

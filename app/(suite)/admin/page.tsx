@@ -52,7 +52,7 @@ export default function AdminDashboard() {
         </header>
 
         <div style={{ marginTop: 60, padding: '40px 24px', maxWidth: 'var(--w-content)', margin: '60px auto 0' }}>
-          <div style={{ display: 'flex', gap: 24, marginBottom: 40, borderBottom: '1px solid rgba(var(--ink-rgb), 0.1)', paddingBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 24, marginBottom: 40, borderBottom: '1px solid var(--line)', paddingBottom: 16 }}>
             <Link
               href="/admin"
               style={{
@@ -230,7 +230,7 @@ export default function AdminDashboard() {
                 style={{
                   padding: 20,
                   background: 'rgba(var(--ink-rgb), 0.02)',
-                  border: '1px solid rgba(var(--ink-rgb), 0.1)',
+                  border: '1px solid var(--line)',
                   borderRadius: 8,
                   textDecoration: 'none',
                   color: 'var(--fg)',
@@ -239,7 +239,7 @@ export default function AdminDashboard() {
               >
                 <div
                   aria-busy={queues.loading}
-                  style={{ fontSize: '1.8rem', fontFamily: 'var(--display)', fontWeight: 700, color: card.value ? 'var(--accent)' : 'var(--fg)', minHeight: '2.2rem' }}
+                  style={{ fontSize: 'var(--display-4)', fontFamily: 'var(--display)', fontWeight: 800, color: card.value ? 'var(--accent)' : 'var(--fg)', minHeight: '2.2rem' }}
                 >
                   {queues.loading
                     ? <div className="skeleton" aria-hidden="true" style={{ height: '1.8rem', width: 56, borderRadius: 4 }} />
@@ -269,8 +269,8 @@ export default function AdminDashboard() {
                 key={stat.label}
                 style={{
                   padding: 24,
-                  background: 'rgba(232, 67, 26,0.05)',
-                  border: '1px solid rgba(232, 67, 26,0.2)',
+                  background: 'rgba(var(--accent-rgb), 0.05)',
+                  border: '1px solid rgba(var(--accent-rgb), 0.2)',
                   borderRadius: 8,
                 }}
               >
@@ -282,7 +282,7 @@ export default function AdminDashboard() {
                 </div>
                 <div
                   aria-busy={loading}
-                  style={{ fontSize: '2rem', fontFamily: 'var(--display)', fontWeight: 700, color: 'var(--accent)', minHeight: '2.4rem' }}
+                  style={{ fontSize: 'var(--display-3)', fontFamily: 'var(--display)', fontWeight: 800, color: 'var(--accent)', minHeight: '2.4rem' }}
                 >
                   {loading
                     ? <div className="skeleton" aria-hidden="true" style={{ height: '2rem', width: 72, borderRadius: 4 }} />
@@ -336,7 +336,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div style={{ marginTop: 40, padding: 24, background: 'rgba(0,153,255,0.05)', border: '1px solid rgba(0,153,255,0.2)', borderRadius: 8 }}>
+          <div style={{ marginTop: 40, padding: 24, background: 'rgba(var(--info-rgb), 0.05)', border: '1px solid rgba(var(--info-rgb), 0.2)', borderRadius: 8 }}>
             <h3 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', marginBottom: 12 }}>
               ADMIN FEATURES
             </h3>

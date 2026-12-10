@@ -286,7 +286,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, s
 
   // The picture's edges fall away, and a little grain keeps the dark from looking like a flat fill.
   const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.58);
-  vig.addColorStop(0, 'rgba(0, 0, 0, 0)'); vig.addColorStop(1, 'rgba(0, 0, 4, 0.62)');
+  vig.addColorStop(0, 'rgba(var(--scrim-rgb), 0)'); vig.addColorStop(1, 'rgba(0, 0, 4, 0.62)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
   const g = grain(ctx);
   if (g) {
@@ -336,7 +336,7 @@ function drawTraveller(ctx: CanvasRenderingContext2D, p: Pose, r: Runner, t: num
   ctx.save();
   ctx.translate(p.feet[0], p.feet[1] + u * 0.012); ctx.scale(1, 0.18);
   const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, u * 0.32);
-  sh.addColorStop(0, 'rgba(0, 0, 0, 0.55)'); sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  sh.addColorStop(0, 'rgba(var(--scrim-rgb), 0.55)'); sh.addColorStop(1, 'rgba(var(--scrim-rgb), 0)');
   ctx.fillStyle = sh; ctx.fillRect(-u * 0.34, -u * 0.34, u * 0.68, u * 0.68);
   ctx.restore();
 

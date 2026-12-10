@@ -93,7 +93,7 @@ export default function Home() {
         textAlign: 'center',
         // Clear of the dock (it reports its own height; 0 where it's hidden).
         padding: '20px 0 calc(var(--taskbar-height, 0px) + 44px)',
-        fontSize: 'max(7.5px, var(--mc-min-font, 0px))',
+        fontSize: 11,
         letterSpacing: 'var(--caps-track)',
         textTransform: 'var(--caps)',
         fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>

@@ -7,7 +7,7 @@ export default function JobsLoading() {
         <div className="skeleton" style={{ width: 160, height: 26, borderRadius: 8, marginBottom: 28 }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {[...Array(5)].map((_, i) => (
-            <div key={i} className="skeleton" style={{ height: 84, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.06)' }} />
+            <div key={i} className="skeleton" style={{ height: 84, borderRadius: 8, border: '1px solid var(--hairline)' }} />
           ))}
         </div>
       </div>

@@ -26,7 +26,7 @@ export default function EditorLoading() {
             <PixelLoader variant="orbit" size={56} label="Loading ScriptOS" />
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)' }}>Loading ScriptOS...</div>
           </div>
-          <div style={{ width: '100%', maxWidth: 560, background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, padding: '26px 28px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ width: '100%', maxWidth: 560, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 14, padding: '26px 28px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="skeleton" style={{ height: 20, width: '46%', borderRadius: 4, margin: '0 auto 6px' }} />
             {[...Array(8)].map((_, i) => (
               <div key={i} className="skeleton" style={{ height: 12, width: `${68 + ((i * 13) % 30)}%`, borderRadius: 4 }} />
@@ -36,7 +36,7 @@ export default function EditorLoading() {
         <div className="p1-editor-side" style={{ width: 272, flexShrink: 0, borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="skeleton" style={{ height: 16, width: '55%', borderRadius: 4 }} />
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="skeleton" style={{ height: 44, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.06)' }} />
+            <div key={i} className="skeleton" style={{ height: 44, borderRadius: 8, border: '1px solid var(--hairline)' }} />
           ))}
         </div>
       </div>

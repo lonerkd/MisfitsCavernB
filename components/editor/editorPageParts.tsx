@@ -140,7 +140,7 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
 
   if (displayContent.includes('[[') && displayContent.includes(']]')) {
     style.color = TYPE_COLORS.note;
-    style.background = 'rgba(234, 179, 8, 0.1)';
+    style.background = 'rgba(var(--warn-rgb), 0.1)';
     style.padding = '4px 8px';
     style.borderRadius = '4px';
     style.borderLeft = '2px solid #eab308';
@@ -176,7 +176,7 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
   }
   if (line.type === 'note') {
     const clean = displayContent.replace(/^\[\[\s*/, '').replace(/\s*\]\]$/, '');
-    return <div style={{ ...style, color: 'var(--fg-muted)', background: 'rgba(234,179,8,0.08)', borderLeft: '2px solid #eab308', padding: '4px 8px', borderRadius: 4, fontStyle: 'italic', opacity: 0.75 }}>{clean}</div>;
+    return <div style={{ ...style, color: 'var(--fg-muted)', background: 'rgba(var(--warn-rgb), 0.08)', borderLeft: '2px solid var(--warn)', padding: '4px 8px', borderRadius: 4, fontStyle: 'italic', opacity: 0.75 }}>{clean}</div>;
   }
   if (line.type === 'boneyard') {
     return <div style={{ ...style, color: 'var(--fg-dim)', opacity: 0.35, textDecoration: 'line-through' }}>{displayContent}</div>;

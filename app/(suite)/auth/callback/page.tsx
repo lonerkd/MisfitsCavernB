@@ -64,7 +64,7 @@ export default function AuthCallback() {
           MISFITS<br /><span style={{ color: 'var(--accent)' }}>CAVERN</span>
         </div>
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>AUTHENTICATING...</div>
-        <div style={{ marginTop: 24, width: 120, height: 2, background: 'rgba(var(--ink-rgb), 0.1)', borderRadius: 4, margin: '24px auto 0', overflow: 'hidden' }}>
+        <div style={{ marginTop: 24, width: 120, height: 2, background: 'var(--fill-strong)', borderRadius: 4, margin: '24px auto 0', overflow: 'hidden' }}>
           <div style={{ width: '40%', height: '100%', background: 'var(--accent)', borderRadius: 4, animation: 'authSlide 1.2s ease-in-out infinite' }} />
         </div>
         <style>{`

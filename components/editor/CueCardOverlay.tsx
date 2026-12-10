@@ -51,8 +51,8 @@ export function CueCardOverlay({ card, line, highlightRef, textareaRef, content 
       <div role="note" aria-label={cueCardLabel(card)}
         style={{
           position: 'absolute', right: 10, top: y - 4, width: 190, padding: '8px 10px', borderRadius: 8,
-          background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
-          fontFamily: 'var(--ui, inherit)', fontSize: 'max(11px, var(--mc-min-font, 0px))', lineHeight: 1.4, color: 'var(--fg-muted)',
+          background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', boxShadow: '0 8px 24px rgba(var(--scrim-rgb), 0.35)',
+          fontFamily: 'var(--ui, inherit)', fontSize: 11, lineHeight: 1.4, color: 'var(--fg-muted)',
         }}>
         <div style={{ color: 'var(--fg)', fontWeight: 600 }}>{card.name}</div>
         <div>{card.actor ? `Played by ${card.actor}` : 'Not cast yet'}</div>

@@ -90,7 +90,7 @@ export default function AdminUsersPage() {
         </header>
 
         <div style={{ marginTop: 60, padding: '40px 24px', maxWidth: 'var(--w-content)', margin: '60px auto 0' }}>
-          <div style={{ display: 'flex', gap: 24, marginBottom: 40, borderBottom: '1px solid rgba(var(--ink-rgb), 0.1)', paddingBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 24, marginBottom: 40, borderBottom: '1px solid var(--line)', paddingBottom: 16 }}>
             <Link
               href="/admin"
               style={{
@@ -141,7 +141,7 @@ export default function AdminUsersPage() {
 
           <div style={{
             overflowX: 'auto',
-            border: '1px solid rgba(var(--ink-rgb), 0.1)',
+            border: '1px solid var(--line)',
             borderRadius: 8,
           }}>
             <table style={{
@@ -151,7 +151,7 @@ export default function AdminUsersPage() {
               fontSize: 11,
             }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.1)' }}>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
                   <th style={{ padding: 16, textAlign: 'left', color: 'var(--fg-muted)', fontWeight: 600 }}>
                     USERNAME
                   </th>
@@ -188,7 +188,7 @@ export default function AdminUsersPage() {
                       key={user.id}
                       style={{
                         borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)',
-                        background: selectedUser === user.id ? 'rgba(232, 67, 26,0.05)' : undefined,
+                        background: selectedUser === user.id ? 'rgba(var(--accent-rgb), 0.05)' : undefined,
                       }}
                       onClick={() => setSelectedUser(selectedUser === user.id ? null : user.id)}
                     >
@@ -203,8 +203,8 @@ export default function AdminUsersPage() {
                       <td style={{ padding: 16 }}>
                         <span style={{
                           padding: '4px 8px',
-                          background: user.is_admin ? 'rgba(232, 67, 26,0.1)' : 'rgba(0,153,255,0.1)',
-                          border: `1px solid ${user.is_admin ? 'var(--accent)' : 'rgba(0,153,255,0.3)'}`,
+                          background: user.is_admin ? 'rgba(var(--accent-rgb), 0.1)' : 'rgba(var(--info-rgb), 0.1)',
+                          border: `1px solid ${user.is_admin ? 'var(--accent)' : 'rgba(var(--info-rgb), 0.3)'}`,
                           borderRadius: 4,
                           color: user.is_admin ? 'var(--accent)' : 'var(--info)',
                         }}>
@@ -235,7 +235,7 @@ export default function AdminUsersPage() {
                               alignItems: 'center',
                               padding: '6px 12px',
                               background: 'transparent',
-                              border: '1px solid rgba(232, 67, 26,0.3)',
+                              border: '1px solid rgba(var(--accent-rgb), 0.3)',
                               color: 'var(--accent)',
                               borderRadius: 4,
                               fontSize: 11,
@@ -267,7 +267,7 @@ export default function AdminUsersPage() {
             </table>
           </div>
 
-          <div style={{ marginTop: 24, padding: 16, background: 'rgba(0,153,255,0.05)', border: '1px solid rgba(0,153,255,0.2)', borderRadius: 4, fontSize: 11 }}>
+          <div style={{ marginTop: 24, padding: 16, background: 'rgba(var(--info-rgb), 0.05)', border: '1px solid rgba(var(--info-rgb), 0.2)', borderRadius: 4, fontSize: 11 }}>
             <p style={{ margin: 0, color: 'var(--fg-muted)' }}>
               <strong>Total Users:</strong> {users.length}
               {' | '}

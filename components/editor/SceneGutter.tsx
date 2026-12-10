@@ -63,7 +63,7 @@ export function SceneGutter({ items, highlightRef, textareaRef, content }: {
           <div key={it.line} role="note" aria-label={gutterLabel(it)}
             style={{
               position: 'absolute', left: 4, top: top + 2, width: 48, textAlign: 'right',
-              fontFamily: 'var(--ui, inherit)', fontSize: 'max(11px, var(--mc-min-font, 0px))', lineHeight: 1.3, color: 'var(--fg-muted)',
+              fontFamily: 'var(--ui, inherit)', fontSize: 11, lineHeight: 1.3, color: 'var(--fg-muted)',
               fontStyle: it.guessed ? 'italic' : 'normal', fontVariantNumeric: 'tabular-nums',
             }}>
             {it.day != null && <div>Day {it.day}</div>}

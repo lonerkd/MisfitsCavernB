@@ -32,7 +32,7 @@ export function describeSync(s: SyncStatus, now: number): SyncChipView | null {
   return { text: `${what} waiting to sync${retry}`, tone: 'warn', canRetry: true };
 }
 
-const TONE_COLOR = { warn: 'var(--warn)', error: 'var(--err, #ef4444)', busy: 'var(--violet)' } as const;
+const TONE_COLOR = { warn: 'var(--warn)', error: 'var(--err)', busy: 'var(--violet)' } as const;
 
 /** The queue's state as the chip words it (null when there is nothing to say); ticks each second only while a retry countdown shows. */
 function useSyncView(): SyncChipView | null {

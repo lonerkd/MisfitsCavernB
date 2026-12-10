@@ -116,7 +116,7 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
           </thead>
           <tbody>
             {plan.rows.map((row) => (
-              <tr key={row.userId} style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+              <tr key={row.userId} style={{ borderTop: '1px solid var(--hairline)' }}>
                 <td style={{ padding: 6 }}>
                   {row.name}
                   {row.craft && <span className={s.hint} style={{ margin: '0 0 0 6px' }}>{row.craft}</span>}

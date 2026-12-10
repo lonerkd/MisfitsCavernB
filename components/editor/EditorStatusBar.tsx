@@ -27,7 +27,7 @@ export function EditorStatusBar({ title, revisionMode, sprint, pageEst, sceneCou
       display: hidden ? 'none' : 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '0 clamp(12px, 4vw, 20px)',
       paddingBottom: 'env(safe-area-inset-bottom)', boxSizing: 'content-box',
-      fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+      fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
       color: 'var(--fg-dim)',
       zIndex: 50, flexShrink: 0,
     }}>
@@ -58,7 +58,7 @@ export function EditorStatusBar({ title, revisionMode, sprint, pageEst, sceneCou
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }} title={collaborators.map(c => `${c.username}${c.line ? ` · line ${c.line}` : ''}`).join('\n')}>
             <span style={{ display: 'flex' }}>
               {collaborators.slice(0, 4).map((c, i) => (
-                <span key={c.userId} style={{ width: 16, height: 16, borderRadius: '50%', background: c.color, color: 'var(--on-accent)', fontSize: 'max(8px, var(--mc-min-font, 0px))', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #0a0a0a', marginLeft: i === 0 ? 0 : -5, textTransform: 'var(--caps)' }}>
+                <span key={c.userId} style={{ width: 16, height: 16, borderRadius: '50%', background: c.color, color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid var(--bg)', marginLeft: i === 0 ? 0 : -5, textTransform: 'var(--caps)' }}>
                   {c.username.charAt(0)}
                 </span>
               ))}

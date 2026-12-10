@@ -84,7 +84,7 @@ export default function JobsPage() {
           )}
 
           {user && (
-            <Button size="sm" style={{ fontSize: 'max(11px, var(--mc-min-font, 0px))' }} onClick={() => setShowPost(true)} leftIcon={<Plus size={11} strokeWidth={2.5} />}>
+            <Button size="sm" style={{ fontSize: 11 }} onClick={() => setShowPost(true)} leftIcon={<Plus size={11} strokeWidth={2.5} />}>
               Post<span className="mc-hide-phone">&nbsp;Job</span>
             </Button>
           )}
@@ -109,7 +109,7 @@ export default function JobsPage() {
                 <div role="status" aria-busy="true" aria-label="Loading job listings" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {slow && <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Still loading. The connection may be slow.</p>}
                   {[0, 1, 2].map(i => (
-                    <div key={i} style={{ padding: 24, background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, height: 120 }}>
+                    <div key={i} style={{ padding: 24, background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, height: 120 }}>
                       <div className="skeleton" style={{ width: 120, height: 14, borderRadius: 4, marginBottom: 16 }} />
                       <div className="skeleton" style={{ width: '40%', height: 10, borderRadius: 4, marginBottom: 8 }} />
                       <div className="skeleton" style={{ width: '30%', height: 10, borderRadius: 4 }} />
@@ -154,7 +154,7 @@ export default function JobsPage() {
               <Briefcase size={40} style={{ color: 'var(--fg-dim)', marginBottom: 20 }} />
               <div style={{ fontFamily: 'var(--display)', fontSize: '1.3rem', letterSpacing: '-0.02em', marginBottom: 8 }}>MY JOBS</div>
               <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', letterSpacing: 'var(--caps-track)', marginBottom: 24 }}>Sign in to view your saved jobs and applications</div>
-              <Link href="/auth" style={{ padding: '10px 24px', background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontWeight: 600, borderRadius: 20 }}>Sign In</Link>
+              <Link href="/auth" style={{ padding: '10px 24px', background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontWeight: 600, borderRadius: 20 }}>Sign In</Link>
             </div>
           )}
 
@@ -175,7 +175,7 @@ export default function JobsPage() {
                   ))}
                 </div>
               )}
-              <h2 style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', fontWeight: 400, margin: '32px 0 12px' }}>
+              <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', fontWeight: 400, margin: '32px 0 12px' }}>
                 Applied to · {myApps.length}
               </h2>
               {myApps.length === 0 ? (
@@ -185,15 +185,15 @@ export default function JobsPage() {
               ) : (
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {myApps.filter((a) => a.jobs).map((a) => (
-                    <li key={a.jobs!.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.06)', background: 'var(--glass)' }}>
+                    <li key={a.jobs!.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 14, border: '1px solid var(--hairline)', background: 'var(--glass)' }}>
                       <Link href={`/jobs/${a.jobs!.id}`} style={{ flex: 1, minWidth: 0, color: 'var(--fg)', textDecoration: 'none', fontFamily: 'var(--mono)', fontSize: 11 }}>
                         {a.jobs!.title}
                         <span style={{ color: 'var(--fg-muted)' }}> · {a.jobs!.role}{a.jobs!.projects?.title ? ` · ${a.jobs!.projects.title}` : ''}{a.jobs!.status === 'closed' ? ' · closed' : ''}</span>
                       </Link>
                       <span style={{
-                        fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', padding: '4px 10px', borderRadius: 9999,
+                        fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', padding: '4px 10px', borderRadius: 9999,
                         color: applicationStatusColor(a.status),
-                        border: '1px solid rgba(var(--ink-rgb), 0.1)',
+                        border: '1px solid var(--line)',
                       }}>{applicationStatusLabel(a.status)}</span>
                     </li>
                   ))}

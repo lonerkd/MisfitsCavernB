@@ -80,12 +80,12 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
           border: '1px solid rgba(var(--ink-rgb), 0.08)',
           borderRadius: 20,
           padding: 32,
-          boxShadow: '0 32px 80px rgba(0,0,0,0.7)',
+          boxShadow: '0 32px 80px rgba(var(--scrim-rgb), 0.7)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
           <div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--jobs-text)', textTransform: 'var(--caps)', marginBottom: 6 }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--jobs-text)', textTransform: 'var(--caps)', marginBottom: 6 }}>
               Crew Marketplace
             </div>
             <div style={{ fontFamily: 'var(--display)', fontSize: '1.4rem', letterSpacing: '-0.02em' }}>
@@ -100,11 +100,11 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
         <div style={{
           display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20,
           padding: '8px 12px', borderRadius: 8,
-          background: projectId ? 'rgba(16,185,129,0.06)' : 'rgba(245,158,11,0.06)',
-          border: `1px solid ${projectId ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'}`,
+          background: projectId ? 'rgba(var(--ok-rgb), 0.06)' : 'rgba(var(--warn-rgb), 0.06)',
+          border: `1px solid ${projectId ? 'rgba(var(--ok-rgb), 0.2)' : 'rgba(var(--warn-rgb), 0.2)'}`,
         }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: projectId ? 'var(--ok)' : 'var(--warn)', flexShrink: 0 }} />
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)' }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>
             {projectId ? <>Posting for <strong style={{ color: 'var(--fg)' }}>{projectTitle}</strong></> : 'No active project selected — this posting won’t be linked to a project'}
             {character && <> · casting call for <strong style={{ color: 'var(--fg)' }}>{character}</strong> — accepting someone casts them in the role</>}
           </span>
@@ -112,7 +112,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 8 }}>Craft</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 8 }}>Craft</div>
             <CraftPicker label="Craft" value={form.role || null} onChange={(craft) => setForm(f => ({ ...f, role: craft ?? '' }))} placeholder="Which craft is this for?" />
           </div>
 
@@ -132,7 +132,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
           />
 
           <div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 8 }}>Rate (optional)</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 8 }}>Rate (optional)</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <div style={{ position: 'relative', flex: '1 1 140px' }}>
                 <DollarSign size={12} color="rgba(var(--fg-rgb), 0.25)" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
@@ -171,7 +171,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
                         padding: '8px 12px', borderRadius: 4, border: 'none', cursor: 'pointer',
                         background: active ? 'var(--jobs-color)' : 'transparent',
                         color: active ? '#fff' : 'var(--fg-dim)',
-                        fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+                        fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                         textTransform: 'var(--caps)', fontWeight: active ? 600 : 400,
                         transition: 'background 0.2s, color 0.2s',
                       }}
@@ -192,11 +192,11 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
               background: form.title ? 'var(--violet)' : 'rgba(var(--ink-rgb), 0.05)',
               color: form.title ? 'var(--on-violet)' : 'var(--fg-dim)',
               border: 'none', borderRadius: 14,
-              fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
               textTransform: 'var(--caps)', fontWeight: 600,
               cursor: form.title ? 'pointer' : 'default',
               transition: 'background 0.3s, box-shadow 0.3s',
-              boxShadow: form.title ? '0 6px 20px rgba(139,92,246,0.3)' : 'none',
+              boxShadow: form.title ? '0 6px 20px rgba(var(--violet-rgb), 0.3)' : 'none',
             }}
           >
             {submitting ? 'Posting…' : 'Post Position'}

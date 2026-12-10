@@ -9,9 +9,9 @@ import { X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { describeRange, localToday, rangeProblem, useMyUnavailability } from '@/lib/availability';
 
-const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 6, color: 'var(--fg-dim)' };
+const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 6, color: 'var(--fg-dim)' };
 const field: React.CSSProperties = {
-  width: '100%', padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.1)',
+  width: '100%', padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid var(--line)',
   color: 'var(--fg)', fontSize: 13, borderRadius: 8, colorScheme: 'dark',
 };
 const btn: React.CSSProperties = {
@@ -53,7 +53,7 @@ export function AwayEditor({ userId }: { userId: string | null }) {
 
   return (
     <section aria-labelledby="away-title">
-      <h2 id="away-title" style={{ ...label, fontSize: 'max(9px, var(--mc-min-font, 0px))', margin: '0 0 4px' }}>DATES YOU’RE AWAY</h2>
+      <h2 id="away-title" style={{ ...label, fontSize: 11, margin: '0 0 4px' }}>DATES YOU’RE AWAY</h2>
       <p style={{ fontSize: 12, color: 'var(--fg-muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
         Productions you’re on see these dates when they plan shoot days — never your note.
       </p>

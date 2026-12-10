@@ -36,7 +36,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--accent)', textTransform: 'var(--caps)' }}>
         Something broke
       </span>
-      <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.6rem', letterSpacing: 'var(--caps-track)', margin: 0, maxWidth: 'var(--w-form)' }}>
+      <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: 'var(--caps-track)', margin: 0, maxWidth: 'var(--w-form)' }}>
         This page hit an unexpected error.
       </h1>
       <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-muted)', maxWidth: 440 }}>
@@ -45,7 +45,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           : 'Nothing else on the site is affected. Try again, or head back home.'}
       </p>
       {chunk === false && (
-      <div style={{ background: 'rgba(255,0,0,0.1)', border: '1px solid rgba(255,0,0,0.2)', padding: '12px', borderRadius: '8px', color: 'var(--danger)', fontFamily: 'var(--mono)', fontSize: 11, maxWidth: 600, wordBreak: 'break-all', textAlign: 'left' }}>
+      <div style={{ background: 'rgba(var(--danger-rgb), 0.1)', border: '1px solid rgba(var(--danger-rgb), 0.2)', padding: '12px', borderRadius: '8px', color: 'var(--danger)', fontFamily: 'var(--mono)', fontSize: 11, maxWidth: 600, wordBreak: 'break-all', textAlign: 'left' }}>
         <strong>Error Details:</strong> {error?.message || 'Unknown Error'} <br/>
         {error?.digest && <span style={{opacity: 0.7}}>Digest: {error.digest}</span>}
       </div>

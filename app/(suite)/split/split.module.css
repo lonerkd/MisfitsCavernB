@@ -31,7 +31,7 @@
 
 .divider { position: relative; display: flex; align-items: center; justify-content: center; background: rgba(var(--fg-rgb), 0.04); cursor: col-resize; touch-action: none; }
 .column .divider { cursor: row-resize; }
-.divider:hover, .divider:focus-visible, .dragging .divider { background: rgba(232, 67, 26, 0.25); outline: none; }
+.divider:hover, .divider:focus-visible, .dragging .divider { background: rgba(var(--accent-rgb), 0.25); outline: none; }
 .grip { width: 3px; height: 36px; border-radius: 4px; background: rgba(var(--fg-rgb), 0.3); }
 .column .grip { width: 36px; height: 3px; }
 
@@ -41,7 +41,7 @@
 }
 .pickWrap { position: relative; }
 .pick { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 8px; cursor: pointer; border: 1px solid rgba(var(--fg-rgb), 0.14); background: rgba(var(--fg-rgb), 0.03); color: var(--fg); font-family: var(--mono); font-size: 11px; }
-.where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-muted); }
+.where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
 .icon { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: none; color: var(--fg-muted); cursor: pointer; }
 .icon:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.06); }
 
@@ -50,8 +50,8 @@
   -webkit-backdrop-filter: var(--frost, none);
 }
 .menuGroup { display: flex; flex-direction: column; gap: 5px; }
-.menuHead { font-family: var(--mono); font-size: max(9px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
+.menuHead { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
 .menuItems { display: flex; flex-wrap: wrap; gap: 5px; }
 .menuItem { min-height: 28px; padding: 0 10px; border-radius: 99px; cursor: pointer; border: 1px solid rgba(var(--fg-rgb), 0.14); background: rgba(var(--fg-rgb), 0.03); color: var(--fg); font-family: var(--mono); font-size: 11px; }
 .menuItem:hover { border-color: rgba(var(--fg-rgb), 0.3); }
-.menuItemOn { border-color: rgba(232, 67, 26, 0.6); background: rgba(232, 67, 26, 0.14); }
+.menuItemOn { border-color: rgba(var(--accent-rgb), 0.6); background: rgba(var(--accent-rgb), 0.14); }

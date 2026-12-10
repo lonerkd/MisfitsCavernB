@@ -58,7 +58,7 @@ export function SignClient({ token, view }: { token: string; view: SigningView }
   return (
     <main style={{ maxWidth: 680, margin: '0 auto', padding: '40px 16px 72px', color: 'var(--fg)' }}>
       <p style={{ margin: 0, fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' as React.CSSProperties['textTransform'], color: 'var(--fg-muted)' }}>{view.project_title}</p>
-      <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.8rem', margin: '4px 0 6px' }}>{view.title}</h1>
+      <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '4px 0 6px' }}>{view.title}</h1>
       {view.signer_label && <p style={{ margin: '0 0 16px', color: 'var(--fg-muted)' }}>For {view.signer_label}</p>}
 
       <article aria-label="The document" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 15, padding: 20, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'rgba(var(--ink-rgb), 0.03)' }}>

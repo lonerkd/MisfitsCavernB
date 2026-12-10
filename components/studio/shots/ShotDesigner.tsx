@@ -68,7 +68,7 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
   return (
     <div className={d.wrap} aria-label={`Shots for scene ${sceneLabel(scene)}`}>
       {doubtful && (
-        <div style={{ padding: '6px 10px', marginBottom: 8, borderRadius: 4, background: 'rgba(232, 160, 32, 0.08)', border: '1px solid rgba(232, 160, 32, 0.2)', fontSize: 11, color: 'var(--fg-muted)' }}>
+        <div style={{ padding: '6px 10px', marginBottom: 8, borderRadius: 4, background: 'rgba(var(--warn-rgb), 0.08)', border: '1px solid rgba(var(--warn-rgb), 0.2)', fontSize: 11, color: 'var(--fg-muted)' }}>
                   The reader wasn&apos;t sure about this scene. Review the script before designing shots.
                 </div>
       )}

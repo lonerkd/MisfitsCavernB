@@ -82,7 +82,7 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
               padding: '2px 7px',
               borderRadius: 4,
               background: 'rgba(var(--ink-rgb), 0.04)',
-              border: '1px solid rgba(var(--ink-rgb), 0.06)',
+              border: '1px solid var(--hairline)',
               fontFamily: 'var(--mono)',
               fontSize: 11,
               color: 'var(--fg-muted)',
@@ -110,7 +110,7 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
             padding: '8px 4px',
             borderRadius: 4,
             background: 'rgba(var(--ink-rgb), 0.03)',
-            border: '1px solid rgba(var(--ink-rgb), 0.06)',
+            border: '1px solid var(--hairline)',
           }}
         >
           <span style={{ color: 'var(--fg-muted)' }}>{c.icon}</span>

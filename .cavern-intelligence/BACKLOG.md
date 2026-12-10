@@ -240,3 +240,6 @@ The repository is already public (license: proprietary `LICENSE`, all rights res
 
 ### 3.58 The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 A set of owner specs written 2026-11-26 outside the repo (workspace files, named per bullet) was never recorded here, so sessions that only read this list could not see it; this section is that set, one bullet per open slice. _(full text: `backlog-detail.md`, 3.58)_
+
+### 3.65 The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
+Wave 1a (tokens, lint holes, census ratchet, docs, display/weight sweep) is built; the census in `design-census.json` is the scoreboard every later wave burns down. _(full text: `backlog-detail.md`, 3.65)_

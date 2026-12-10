@@ -48,7 +48,7 @@ export default function HelpPage() {
     <ProtectedPage require="signed-in">
       <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 16px 96px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
         <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fg-muted)', textDecoration: 'none', fontSize: 13 }}><ArrowLeft size={14} aria-hidden /> Community</Link>
-        <h1 style={{ fontFamily: 'var(--display)', fontSize: '2rem', margin: '12px 0 4px' }}>Help</h1>
+        <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 800, margin: '12px 0 4px' }}>Help</h1>
         <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>Ask the Misfits Cavern team anything — a bug, a question, a missing feature. Only you and our admins can read your cases.</p>
 
         <form onSubmit={(e) => { e.preventDefault(); void submit(); }} aria-label="Open a case" style={{ display: 'grid', gap: 12, marginBottom: 32, padding: 16, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.12)' }}>
@@ -70,7 +70,7 @@ export default function HelpPage() {
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
             {(cases.data ?? []).map((c) => (
               <li key={c.id}>
-                <Link href={`/hub/help/${c.id}`} style={{ display: 'flex', gap: 12, alignItems: 'baseline', padding: '12px 14px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.1)', textDecoration: 'none', color: 'inherit' }}>
+                <Link href={`/hub/help/${c.id}`} style={{ display: 'flex', gap: 12, alignItems: 'baseline', padding: '12px 14px', borderRadius: 8, border: '1px solid var(--line)', textDecoration: 'none', color: 'inherit' }}>
                   <span style={{ flex: 1, color: 'var(--fg-strong)' }}>{c.subject}</span>
                   <span style={{ fontSize: 12, color: c.status === 'waiting' ? 'var(--accent)' : 'var(--fg-muted)', fontWeight: c.status === 'waiting' ? 600 : 400 }}>{STATUS_LABEL[c.status]}</span>
                   <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{new Date(c.updated_at).toLocaleDateString()}</span>

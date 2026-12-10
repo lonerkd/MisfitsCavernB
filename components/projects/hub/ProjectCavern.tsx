@@ -52,7 +52,7 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
         }} />
         <span style={{ fontFamily: 'var(--display)', fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em' }}>{room.label}</span>
         <span style={{
-          marginLeft: 'auto', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))',
+          marginLeft: 'auto', fontFamily: 'var(--mono)', fontSize: 11,
           letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: blocked ? 'var(--warn)' : 'var(--fg-dim)',
         }}>
           {blocked ? `${room.needs.length} need${room.needs.length === 1 ? '' : 's'}` : STATE_WORD[room.state]}
@@ -125,7 +125,7 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
           <h2 style={{
-            fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))',
+            fontFamily: 'var(--mono)', fontSize: 11,
             letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: '0 0 8px',
           }}>
             The project&rsquo;s cavern

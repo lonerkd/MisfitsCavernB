@@ -139,6 +139,11 @@ describe('choosing', () => {
     expect(dark['--ink-rgb']).toBe('255, 255, 255');
     expect(contrast('#f0f0f0', '#141210')).toBeGreaterThan(7);
     expect(customTokens('#000000', '#ffff00')['--on-accent']).toBe('#000000');
+    // Tints follow the custom accent/status colours, not the default theme's.
+    expect(dark['--accent-rgb']).toBe('232, 67, 26');
+    expect(light['--accent-rgb']).toBe('11, 122, 120');
+    expect(light['--ok-rgb']).toBe('11, 107, 64');
+    expect(dark['--danger-rgb']).toBe('255, 107, 107');
   });
 });
 
@@ -191,11 +196,11 @@ describe('frosted mode (the glass mode over any theme)', () => {
     expect(custom['--frost-tint']).toBe('#ffffff');
     expect(customTokens('#101010', '#e8431a')['--frost-lift']).toBe('8%');
   });
-  it('reaches the surfaces painted inline and by global classes, and lets a heavy view opt out', () => {
+  it('reaches the surfaces painted inline, and lets a heavy view opt out', () => {
     expect(css).toContain('[data-frosted] [style*="background: var(--glass)"]');
     expect(css).toContain('[data-frosted] [style*="background: var(--bg-2)"][style*="border-radius"]');
     expect(css).toContain('[style*="min-height: 100vh"][style*="background: var(--bg)"]');
-    expect(css).toContain('[data-frosted] .module-tile');
+    expect(css).toContain('[data-frosted] [style*="background: var(--bg-3)"][style*="border-radius"]');
     expect(css).toContain('[data-frosted] [data-frost="off"]');
   });
   it('has its CSS layer, with the fallbacks for no blur and for less transparency', () => {

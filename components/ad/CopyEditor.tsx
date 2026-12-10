@@ -127,7 +127,7 @@ export function CopyEditor({ projectId, scriptId, content, onChange }: {
       </div>
 
       {(breaches.length > 0 || checkedRules.some((rule) => rule.kind === 'tone_note')) && (
-        <section aria-label="Brand checks" style={{ display: 'grid', gap: 6, padding: 12, border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8 }}>
+        <section aria-label="Brand checks" style={{ display: 'grid', gap: 6, padding: 12, border: '1px solid var(--line)', borderRadius: 8 }}>
           <strong style={{ color: 'var(--fg-strong)', fontSize: 13 }}>Brand checks</strong>
           {breaches.map((breach) => <span key={breach.ruleId} style={{ color: breach.severity === 'blocker' ? 'var(--danger)' : 'var(--fg-muted)', fontSize: 13 }}>{breach.message}</span>)}
           {checkedRules.filter((rule) => rule.kind === 'tone_note').map((rule) => (
@@ -137,7 +137,7 @@ export function CopyEditor({ projectId, scriptId, content, onChange }: {
         </section>
       )}
 
-      <section aria-label="Approved references" style={{ display: 'grid', gap: 8, padding: 12, border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8 }}>
+      <section aria-label="Approved references" style={{ display: 'grid', gap: 8, padding: 12, border: '1px solid var(--line)', borderRadius: 8 }}>
         <strong style={{ color: 'var(--fg-strong)', fontSize: 13 }}>Approved brief and brand references</strong>
         {references.length === 0
           ? <span style={{ color: 'var(--fg-muted)', fontSize: 13 }}>No approved references yet. Add them in Studio › Share.</span>

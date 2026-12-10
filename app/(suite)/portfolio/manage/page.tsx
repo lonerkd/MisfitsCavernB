@@ -42,7 +42,7 @@ interface PortfolioProject {
 
 const fieldStyle: React.CSSProperties = {
   width: '100%', padding: 10, background: 'rgba(var(--ink-rgb), 0.05)',
-  border: '1px solid rgba(var(--ink-rgb), 0.1)', color: 'var(--fg)',
+  border: '1px solid var(--line)', color: 'var(--fg)',
   fontFamily: 'var(--mono)', fontSize: 11, boxSizing: 'border-box', outline: 'none',
 };
 
@@ -217,7 +217,7 @@ export default function ManagePortfolioPage() {
         {loading ? (
           <div style={{ display: 'grid', gap: 20 }}>
             {[0, 1].map(i => (
-              <div key={i} style={{ padding: 20, background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14 }}>
+              <div key={i} style={{ padding: 20, background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
                   <div className="skeleton" style={{ width: 150, height: 14, borderRadius: 4 }} />
                   <div className="skeleton" style={{ width: 60, height: 14, borderRadius: 4 }} />
@@ -235,13 +235,13 @@ export default function ManagePortfolioPage() {
           {arrange(projects).map((project, index, shownList) => {
             const form = mediaForm[project.id] || { title: '', url: '', media_type: 'youtube' };
             return (
-              <div key={project.id} style={{ padding: 20, background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.06)', transition: 'border-color 0.2s, box-shadow 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(232, 67, 26,0.3)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(232, 67, 26,0.15)'; }}
+              <div key={project.id} style={{ padding: 20, background: 'var(--bg-2)', border: '1px solid var(--hairline)', transition: 'border-color 0.2s, box-shadow 0.2s' }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.3)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(var(--accent-rgb), 0.15)'; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.06)'; e.currentTarget.style.boxShadow = 'none'; }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                   <div>
                     <div style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 'bold' }}>{project.title}</div>
-                    <div style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', fontFamily: 'var(--mono)', marginTop: 4, color: 'var(--fg-dim)' }}>
+                    <div style={{ fontSize: 11, fontFamily: 'var(--mono)', marginTop: 4, color: 'var(--fg-dim)' }}>
                       {[project.category, project.year, project.role].filter(Boolean).join(' · ')}
                     </div>
                     {project.hidden_at && <div role="status" style={{ marginTop: 6, fontSize: 12, color: 'var(--danger)' }}>{removedNote('portfolio', project.hidden_reason)}</div>}
@@ -269,7 +269,7 @@ export default function ManagePortfolioPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap', fontSize: 'max(9px, var(--mc-min-font, 0px))', fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap', fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>
                   <select aria-label={`Who can see ${project.title}`} value={visibilityOf(project.visibility)} onChange={e => void changeVisibility(project.id, e.target.value as PortfolioVisibility)} style={{ ...fieldStyle, width: 'auto', cursor: 'pointer' }}>
                     {VISIBILITIES.map(v => <option key={v} value={v}>{VISIBILITY_LABEL[v]}</option>)}
                   </select>
@@ -293,8 +293,8 @@ export default function ManagePortfolioPage() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
                   {project.portfolio_media.map(media => (
-                    <div key={media.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
-                      <span style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', fontFamily: 'var(--mono)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>{media.media_type}</span>
+                    <div key={media.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid var(--hairline)' }}>
+                      <span style={{ fontSize: 11, fontFamily: 'var(--mono)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>{media.media_type}</span>
                       <span style={{ flex: 1, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{media.title || media.url}</span>
                       <button onClick={() => removeMedia(project.id, media.id)} aria-label={`Remove ${media.title || 'media'}`} title="Remove" style={{ background: 'none', border: 'none', color: 'var(--fg)', cursor: 'pointer', opacity: 0.3 }}><Trash2 size={12} /></button>
                     </div>
@@ -310,7 +310,7 @@ export default function ManagePortfolioPage() {
                   </select>
                   <input type="text" placeholder="Title (optional)" value={form.title} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, title: e.target.value } }))} style={{ ...fieldStyle, flex: 1 }} />
                   <input type="url" placeholder="Media URL" value={form.url} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, url: e.target.value } }))} style={{ ...fieldStyle, flex: 2 }} />
-                  <button onClick={() => addMedia(project.id)} style={{ padding: '0 16px', background: 'rgba(232, 67, 26,0.1)', border: '1px solid var(--accent)', color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', cursor: 'pointer', whiteSpace: 'nowrap' }}>+ ADD</button>
+                  <button onClick={() => addMedia(project.id)} style={{ padding: '0 16px', background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid var(--accent)', color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', whiteSpace: 'nowrap' }}>+ ADD</button>
                 </div>
               </div>
             );

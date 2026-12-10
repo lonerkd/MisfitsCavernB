@@ -121,7 +121,7 @@ export function BrandKitPanel() {
         </div>
       )}
 
-      <div style={{ height: 1, background: 'rgba(var(--ink-rgb), 0.1)', margin: '18px 0' }} />
+      <div style={{ height: 1, background: 'var(--fill-strong)', margin: '18px 0' }} />
       <strong className={s.hint}>Rules checked on each piece</strong>
       {canManage && (
         <form onSubmit={(event) => void addRule(event)} className={s.stack} style={{ gap: 8, marginTop: 8 }}>

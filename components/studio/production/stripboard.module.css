@@ -28,24 +28,24 @@
 .dayNew { border-style: dashed; background: transparent; min-height: 160px; justify-content: center; align-items: center; text-align: center; }
 .dayHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .dayName { font-family: var(--display); font-size: 1.35rem; letter-spacing: -0.02em; color: var(--fg); line-height: 1; margin: 0; font-weight: 400; }
-.dayDate { font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-dim); }
+.dayDate { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
 .dayDateInput { font: 600 var(--text-xs)/1 var(--ui); color: var(--fg); background: var(--sunken, rgba(var(--ink-rgb), 0.06)); border: 1px solid var(--border-2); border-radius: 4px; padding: 3px 4px; max-width: 118px; }
 .dayMove { display: flex; gap: 4px; }
 .dayMoveBtn { display: inline-flex; align-items: center; gap: 2px; font: 600 var(--text-xs)/1 var(--ui); color: var(--fg-muted); background: none; border: 1px solid var(--border-2); border-radius: 4px; padding: 3px 6px; cursor: pointer; }
 .dayMoveBtn:hover:not(:disabled), .dayMoveBtn:focus-visible { color: var(--fg); border-color: var(--fg-muted); }
 .dayMoveBtn:disabled { opacity: 0.45; cursor: default; }
 .dayDateInput:hover, .dayDateInput:focus-visible { border-color: var(--fg-muted); }
-.light { font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-.lightLink { font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-dim); text-decoration: underline; text-underline-offset: 2px; }
+.light { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.lightLink { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); text-decoration: underline; text-underline-offset: 2px; }
 .lightLink:hover { color: var(--fg); }
 .meter { height: 5px; border-radius: 4px; background: rgba(var(--fg-rgb), 0.08); overflow: hidden; }
 .meterFill { height: 100%; border-radius: 4px; background: #818cf8; transition: width 0.3s; }
 .meterOver { background: #f87171; }
-.dayStats { display: flex; justify-content: space-between; font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-dim); }
+.dayStats { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
 .over { color: var(--danger); }
-.move { font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--warn); display: flex; align-items: center; gap: 5px; }
+.move { font-family: var(--mono); font-size: 11px; color: var(--warn); display: flex; align-items: center; gap: 5px; }
 .castRow { display: flex; flex-wrap: wrap; gap: 3px; }
-.castChip { font-family: var(--mono); font-size: max(8.5px, var(--mc-min-font, 0px)); color: var(--fg-muted); border: 1px solid var(--border-2); border-radius: 4px; padding: 1px 5px; }
+.castChip { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); border: 1px solid var(--border-2); border-radius: 4px; padding: 1px 5px; }
 
 .strips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; min-height: 40px; }
 .strip {
@@ -77,14 +77,14 @@
 .moveStrip { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #000; color: #fff; border-radius: 4px; font: 700 var(--text-xs)/1.2 var(--ui); }
 .moveStrip em { font-style: normal; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
 
-.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-family: var(--mono); font-size: max(9.5px, var(--mc-min-font, 0px)); color: var(--fg-dim); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
 .legendItem { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 10px; height: 10px; border-radius: 4px; }
 .hint { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); line-height: 1.5; }
 
 .dood { overflow-x: auto; }
 .doodTable { border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
-.doodTable th { font-weight: 400; color: var(--fg-dim); font-size: max(9px, var(--mc-min-font, 0px)); letter-spacing: var(--caps-track); padding: 4px 6px; text-align: center; border-bottom: 1px solid var(--border-2); }
+.doodTable th { font-weight: 400; color: var(--fg-dim); font-size: 11px; letter-spacing: var(--caps-track); padding: 4px 6px; text-align: center; border-bottom: 1px solid var(--border-2); }
 .doodTable th:first-child, .doodTable td:first-child { text-align: left; padding-right: 14px; color: var(--fg); white-space: nowrap; }
 .doodTable td { padding: 5px 6px; text-align: center; border-bottom: 1px dashed var(--border); color: var(--fg-muted); }
 .code_S, .code_SF { color: var(--ok); font-weight: 700; }

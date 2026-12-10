@@ -293,7 +293,7 @@ export default function PitchBoardPage() {
           in or not, can read them) — say so where blocks are added. */}
       <div role="note" style={{
         display: 'flex', alignItems: 'center', gap: 8, padding: '8px 24px',
-        background: 'rgba(232, 67, 26, 0.08)', borderBottom: '1px solid rgba(232, 67, 26, 0.18)',
+        background: 'rgba(var(--accent-rgb), 0.08)', borderBottom: '1px solid rgba(var(--accent-rgb), 0.18)',
         fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)',
       }}>
         <Globe size={12} aria-hidden style={{ color: 'var(--accent)', flexShrink: 0 }} />
@@ -302,12 +302,12 @@ export default function PitchBoardPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 340px) 1fr', gap: 0, alignItems: 'stretch', minHeight: 'calc(100vh - 60px)' }}>
         <aside style={{ borderRight: '1px solid rgba(var(--ink-rgb), 0.05)', padding: 16, overflowY: 'auto' }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 12 }}>ASSET LIBRARY</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 12 }}>ASSET LIBRARY</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 16 }}>
             {TAB_META.map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} style={{
                 display: 'flex', alignItems: 'center', gap: 5, padding: '6px 9px', borderRadius: 8, cursor: 'pointer',
-                fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', whiteSpace: 'nowrap',
+                fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', whiteSpace: 'nowrap',
                 background: tab === t.id ? accent : 'rgba(var(--ink-rgb), 0.04)',
                 color: tab === t.id ? textOn(accent) : 'var(--fg-muted)',
                 border: `1px solid ${tab === t.id ? accent : 'rgba(var(--ink-rgb), 0.06)'}`,
@@ -376,7 +376,7 @@ export default function PitchBoardPage() {
           {tab === 'custom' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 6 }}>TEXT BLOCK</div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 6 }}>TEXT BLOCK</div>
                 <input value={customTitle} onChange={e => setCustomTitle(e.target.value)} placeholder="Heading (optional)" style={inputStyle} />
                 <textarea value={customBody} onChange={e => setCustomBody(e.target.value)} placeholder="Write anything — a logline, a director's note, a pitch…" style={{ ...inputStyle, minHeight: 70, marginTop: 6, resize: 'vertical' }} />
                 <button
@@ -388,7 +388,7 @@ export default function PitchBoardPage() {
                 </button>
               </div>
               <div>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 6 }}>MEDIA (YOUTUBE / IMAGE URL)</div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 6 }}>MEDIA (YOUTUBE / IMAGE URL)</div>
                 <input value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} placeholder="https://youtube.com/… or image URL" style={inputStyle} />
                 <button
                   disabled={!mediaUrl.trim()}
@@ -417,7 +417,7 @@ export default function PitchBoardPage() {
             transition: 'background 0.2s',
           }}
         >
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 16 }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 16 }}>
             THE DECK · {blocks.length} BLOCK{blocks.length === 1 ? '' : 'S'} · drag to reorder, drag from the library to add
           </div>
 
@@ -489,7 +489,7 @@ function BlockCard({ block, accent, isDragging, isDropTarget, onDragStart, onDra
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
           <span style={{ color: accent, display: 'flex' }}>{BLOCK_ICON[block.block_type]}</span>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(7.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>{block.block_type}</span>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>{block.block_type}</span>
         </div>
 
         {editing ? (
@@ -586,7 +586,7 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>{children}</div>;
 }
 function LibList({ children, empty }: { children?: React.ReactNode; empty?: string }) {
-  if (empty) return <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', padding: '8px 0' }}>{empty}</div>;
+  if (empty) return <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '8px 0' }}>{empty}</div>;
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{children}</div>;
 }
 function Chip({ children, accent, onAdd, onDragStart, onDragEnd }: { children: React.ReactNode; accent: string; onAdd: () => void; onDragStart: () => void; onDragEnd: () => void }) {
@@ -599,7 +599,7 @@ function Chip({ children, accent, onAdd, onDragStart, onDragEnd }: { children: R
       title="Drag onto the board, or click to add"
       style={{
         display: 'flex', alignItems: 'center', gap: 8, padding: '7px 9px', borderRadius: 8, cursor: 'grab',
-        background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.06)',
+        background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid var(--hairline)',
         transition: 'border-color 0.15s, background 0.15s',
       }}
       onMouseEnter={e => { e.currentTarget.style.borderColor = `${accent}66`; e.currentTarget.style.background = `${accent}0f`; }}
@@ -611,21 +611,21 @@ function Chip({ children, accent, onAdd, onDragStart, onDragEnd }: { children: R
   );
 }
 
-const chipLabel: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 };
+const chipLabel: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 };
 const previewTitle: React.CSSProperties = { fontFamily: 'var(--sans, var(--serif))', fontSize: 13, color: 'var(--fg)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 const previewBody: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', marginTop: 3 };
-const inputStyle: React.CSSProperties = { width: '100%', padding: '7px 9px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, boxSizing: 'border-box', outline: 'none', borderRadius: 8 };
+const inputStyle: React.CSSProperties = { width: '100%', padding: '7px 9px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, boxSizing: 'border-box', outline: 'none', borderRadius: 8 };
 const iconBtn: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 13, lineHeight: 1, display: 'flex', alignItems: 'center', padding: 3, opacity: 0.8, minWidth: 24, minHeight: 24, justifyContent: 'center' };
 
 function btnStyle(accent: string, filled: boolean): React.CSSProperties {
   return {
     display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 8, cursor: 'pointer',
-    fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+    fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
     background: filled ? accent : 'rgba(var(--ink-rgb), 0.05)',
     color: filled ? textOn(accent) : 'var(--fg)',
     border: `1px solid ${filled ? accent : 'rgba(var(--ink-rgb), 0.1)'}`,
   };
 }
 function addAllStyle(accent: string): React.CSSProperties {
-  return { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', padding: '8px 10px', borderRadius: 8, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 'max(9.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', background: `${accent}22`, color: accent, border: `1px solid ${accent}55` };
+  return { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', padding: '8px 10px', borderRadius: 8, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', background: `${accent}22`, color: accent, border: `1px solid ${accent}55` };
 }

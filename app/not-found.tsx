@@ -9,7 +9,7 @@ export default function NotFound() {
       <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--accent)', textTransform: 'var(--caps)' }}>
         404
       </span>
-      <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.6rem', letterSpacing: 'var(--caps-track)', margin: 0, maxWidth: 'var(--w-form)' }}>
+      <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: 'var(--caps-track)', margin: 0, maxWidth: 'var(--w-form)' }}>
         This page doesn&apos;t exist.
       </h1>
       <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-muted)', maxWidth: 440 }}>

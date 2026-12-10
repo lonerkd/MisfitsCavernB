@@ -15,7 +15,7 @@ export function StatsTicker({ items }: { items: string[] }) {
           // The second copy only fills the loop; screen readers get the list once.
           <span key={i} aria-hidden={i >= items.length ? true : undefined} style={{
             fontFamily: 'var(--mono)',
-            fontSize: 'max(9px, var(--mc-min-font, 0px))',
+            fontSize: 11,
             letterSpacing: 'var(--caps-track)',
             textTransform: 'var(--caps)',
             color: 'var(--fg-dim)',

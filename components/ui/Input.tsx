@@ -83,8 +83,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             outline-none transition-all duration-300
             hover:border-[rgba(var(--ink-rgb),0.2)]
             ${props.type === 'password' ? 'pr-12' : ''}
-            ${isFocused && !error ? 'shadow-[0_0_0_3px_rgba(232,67,26,0.05)]' : ''}
-            ${error ? 'shadow-[0_0_0_3px_rgba(239,68,68,0.05)]' : ''}
+            ${isFocused && !error ? 'shadow-[0_0_0_3px_rgba(var(--accent-rgb),0.05)]' : ''}
+            ${error ? 'shadow-[0_0_0_3px_rgba(var(--danger-rgb),0.05)]' : ''}
           `}
           {...props}
 

@@ -183,7 +183,7 @@ function Stat({ label, value, mark }: { label: string; value: React.ReactNode; m
 function Stats({ c }: { c: Comparison }) {
   const { scenes, lines, words, pages } = c.stats;
   return (
-    <div style={{ padding: '10px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: '8px 14px' }}>
         <Stat label="Scenes added" value={scenes.added} mark="+" />
         <Stat label="Scenes cut" value={scenes.removed} mark="−" />
@@ -364,7 +364,7 @@ export function CompareVersions({
         ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Compare script versions" onKeyDown={onKeyDown}
         initial={{ opacity: 0, y: stacked ? 40 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
         onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: stacked ? '14px 14px 0 0' : 14, width: '100%', maxWidth: 1180, height: stacked ? '94dvh' : 'min(90vh, 900px)', display: 'flex', flexDirection: 'column', outline: 'none', boxShadow: '0 40px 100px color-mix(in srgb, var(--bg) 90%, transparent)' }}
+        style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: stacked ? '14px 14px 0 0' : 14, width: '100%', maxWidth: 1180, height: stacked ? '94dvh' : 'min(90vh, 900px)', display: 'flex', flexDirection: 'column', outline: 'none', boxShadow: '0 40px 100px color-mix(in srgb, var(--bg) 90%, transparent)' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.08)', flexShrink: 0 }}>
           <h3 style={{ margin: 0, fontSize: 15, fontFamily: 'var(--display)', letterSpacing: '-0.02em', color: 'var(--fg)' }}>Compare versions</h3>
@@ -376,7 +376,7 @@ export function CompareVersions({
           : nothingToCompare ? message('Only one version so far — lock a revision or save a draft to compare.')
           : (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', flexWrap: 'wrap', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--hairline)', flexWrap: 'wrap', flexShrink: 0 }}>
                 {select(fromId, setFromId, 'Version A')}
                 <button aria-label="Swap A and B" title="Swap A and B" onClick={() => { chosen.current = true; setFromId(toId); setToId(fromId); resetView(); }} style={{ ...BTN, padding: '6px 8px' }}><ArrowLeftRight size={14} aria-hidden /></button>
                 <ArrowRight size={14} aria-hidden style={{ color: 'var(--fg-dim)', display: stacked ? 'none' : undefined }} />
@@ -385,7 +385,7 @@ export function CompareVersions({
 
               {comparison && <Stats c={comparison} />}
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', flexWrap: 'wrap', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderBottom: '1px solid var(--hairline)', flexWrap: 'wrap', flexShrink: 0 }}>
                 <div role="group" aria-label="Show" style={{ display: 'flex', background: 'color-mix(in srgb, var(--fg) 6%, transparent)', borderRadius: 8, padding: 2, flexWrap: 'wrap' }}>
                   {FILTERS.map((f) => (
                     <button key={f.id} onClick={() => { setFilter(f.id); resetView(); }} aria-pressed={filter === f.id}

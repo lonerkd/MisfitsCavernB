@@ -16,14 +16,14 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   return (
     <div role="group" aria-label={label} style={{
       display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(var(--ink-rgb), 0.03)',
-      border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 9999, padding: '3px 4px',
+      border: '1px solid var(--hairline)', borderRadius: 9999, padding: '3px 4px',
     }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <motion.button key={o.value} type="button" aria-pressed={on} onClick={() => onChange(o.value)} style={{
             position: 'relative', padding: '6px 14px', minHeight: 32, borderRadius: 9999, background: 'transparent', border: 'none', cursor: 'pointer',
-            fontFamily: 'var(--mono)', fontSize: 'max(8.5px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
+            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
             color: on ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color 0.2s',
           }}>
             {on && (

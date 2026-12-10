@@ -30,7 +30,7 @@ export default function HelpCasePage({ params }: { params: Promise<{ id: string 
         {!loaded.loading && !loaded.error && !kase && <p style={{ color: 'var(--fg-muted)', marginTop: 24 }}>This case isn’t here.</p>}
         {kase && (
           <>
-            <h1 style={{ fontFamily: 'var(--display)', fontSize: '1.6rem', margin: '12px 0 4px' }}>{kase.subject}</h1>
+            <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '12px 0 4px' }}>{kase.subject}</h1>
             <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', fontSize: 13 }}>
               {STATUS_LABEL[kase.status]} · opened {new Date(kase.created_at).toLocaleDateString()}{kase.page ? <> · from <code>{kase.page}</code></> : null}
             </p>

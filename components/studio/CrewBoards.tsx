@@ -36,7 +36,7 @@ export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any
         position: 'relative',
         transition: 'box-shadow 0.3s',
       }}
-      onMouseEnter={e => (e.currentTarget.style.boxShadow = `0 12px 36px rgba(0,0,0,0.6), 0 0 24px ${beat.color || 'rgba(232, 67, 26,0.08)'}`)}
+      onMouseEnter={e => (e.currentTarget.style.boxShadow = `0 12px 36px rgba(var(--scrim-rgb), 0.6), 0 0 24px ${beat.color || 'rgba(var(--accent-rgb), 0.08)'}`)}
       onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
     >
       <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 8 }}>
@@ -59,7 +59,7 @@ export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any
         <div style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--fg-muted)' }}>{beat.content}</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12 }}>
-        <div style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', color: 'var(--fg-subtle)', fontFamily: 'var(--mono)' }}>SEQ: {index + 1}</div>
+        <div style={{ fontSize: 11, color: 'var(--fg-subtle)', fontFamily: 'var(--mono)' }}>SEQ: {index + 1}</div>
         {beat.script_id ? (
           <Link href={`/editor?script=${beat.script_id}`} style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ok)', textDecoration: 'none' }}>In the script ↗</Link>
         ) : onPush ? (
@@ -111,14 +111,14 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
         borderRadius: 14,
         transition: 'border-color 0.3s, box-shadow 0.3s',
       }}
-      onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(232, 67, 26,0.25)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.5)'; zoneHandlers.onMouseEnter(); }}
+      onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.25)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(var(--scrim-rgb), 0.5)'; zoneHandlers.onMouseEnter(); }}
       onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.05)'; e.currentTarget.style.boxShadow = 'none'; zoneHandlers.onMouseLeave(); }}
       onClick={zoneHandlers.onClick}
     >
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <Avatar src={member.avatar} name={member.name} size={44} />
         {isOnline && (
-          <span title="Online now" style={{ position: 'absolute', bottom: 0, right: 0, width: 11, height: 11, borderRadius: '50%', background: 'var(--success)', border: '2px solid #0a0a0a', boxShadow: '0 0 6px rgba(16,185,129,0.8)' }} />
+          <span title="Online now" style={{ position: 'absolute', bottom: 0, right: 0, width: 11, height: 11, borderRadius: '50%', background: 'var(--success)', border: '2px solid #0a0a0a', boxShadow: '0 0 6px rgba(var(--ok-rgb), 0.8)' }} />
         )}
       </div>
       <div style={{ flex: 1 }}>
@@ -133,7 +133,7 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
         )}
         {rights}
       </div>
-      <div style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', padding: '4px 8px', background: member.status === 'confirmed' ? 'rgba(0,255,100,0.1)' : 'rgba(var(--ink-rgb), 0.05)', color: member.status === 'confirmed' ? 'var(--ok)' : 'var(--fg-dim)', borderRadius: 4, textTransform: 'var(--caps)' }}>
+      <div style={{ fontSize: 11, padding: '4px 8px', background: member.status === 'confirmed' ? 'rgba(0,255,100,0.1)' : 'rgba(var(--ink-rgb), 0.05)', color: member.status === 'confirmed' ? 'var(--ok)' : 'var(--fg-dim)', borderRadius: 4, textTransform: 'var(--caps)' }}>
         {member.status || 'pending'}
       </div>
     </motion.div>
@@ -183,13 +183,13 @@ export function RecruitModal({ isOpen, onClose, projectId, onSuccess }: { isOpen
       {isOpen && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'rgba(0,0,0,0.95)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'rgba(var(--scrim-rgb), 0.95)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
           onClick={onClose}
         >
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
             onClick={e => e.stopPropagation()}
-            style={{ width: 500, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 14, padding: 32 }}
+            style={{ width: 500, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 32 }}
           >
             <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Recruit Talent</h2>
             <p style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 24 }}>Search The Cavern for crew members and cast.</p>
@@ -239,12 +239,12 @@ export function RecruitModal({ isOpen, onClose, projectId, onSuccess }: { isOpen
                  </div>
 
                  <div>
-                   <label style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 6, display: 'block' }}>What they do</label>
+                   <label style={{ fontSize: 11, textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 6, display: 'block' }}>What they do</label>
                    <CraftPicker label="Their craft" value={craft} onChange={setCraft} placeholder="Choose their craft (optional)" noneLabel="No craft yet" />
                  </div>
 
                  <div>
-                   <label htmlFor="recruit-access" style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 6, display: 'block' }}>What they can do here</label>
+                   <label htmlFor="recruit-access" style={{ fontSize: 11, textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 6, display: 'block' }}>What they can do here</label>
                    <select
                      id="recruit-access"
                      value={access}

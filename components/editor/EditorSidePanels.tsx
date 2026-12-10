@@ -185,7 +185,7 @@ export function EditorRightPanels({
                   >
                     <Icon size={15} />
                     {/* Four tabs share a narrow panel: each label stays inside its own tab. */}
-                    <span style={{ fontSize: 'max(9.5px, var(--mc-min-font, 0px))', fontWeight: 600, letterSpacing: 0.2, whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 2px' }}>{label}</span>
+                    <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: 0.2, whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 2px' }}>{label}</span>
                   </button>
                 ))}
               </div>
@@ -346,7 +346,7 @@ export function EditorRightPanels({
                                 <button type="button" aria-label={`Rename ${cs.name}`} onClick={() => setRenaming({ name: cs.name, value: cs.name, error: null, busy: false })}
                                   style={{ marginBottom: 8, padding: 0, border: 'none', background: 'transparent', color: 'var(--violet)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Rename…</button>
                               ))}
-                              <div style={{ height: 3, background: 'rgba(var(--ink-rgb), 0.1)', borderRadius: 4, marginBottom: 8 }}>
+                              <div style={{ height: 3, background: 'var(--fill-strong)', borderRadius: 4, marginBottom: 8 }}>
                                 <div style={{ height: '100%', width: `${cs.dialoguePercentage}%`, background: 'var(--violet)', borderRadius: 4 }} />
                               </div>
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 11, color: 'var(--fg-muted)' }}>
@@ -387,8 +387,8 @@ export function EditorRightPanels({
                             </label>
                           </div>
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(239,68,68,0.1)', color: 'var(--danger)' }}>{errorCount} errors</span>
-                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(234,179,8,0.1)', color: 'var(--warn)' }}>{warnCount} warnings</span>
+                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(var(--danger-rgb), 0.1)', color: 'var(--danger)' }}>{errorCount} errors</span>
+                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(var(--warn-rgb), 0.1)', color: 'var(--warn)' }}>{warnCount} warnings</span>
                             <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(59,130,246,0.1)', color: 'var(--info)' }}>{lintIssues.filter(i => i.type === 'info').length} info</span>
                           </div>
                           {lintIssues.length === 0 ? (
@@ -425,9 +425,9 @@ export function EditorRightPanels({
                         right={(
                           <div style={{ display: 'flex', gap: 4 }}>
                             {onCompare && (
-                              <button onClick={(e) => { e.stopPropagation(); onCompare(); }} title="Compare two versions" style={{ fontSize: 11, background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer' }}>Compare</button>
+                              <button onClick={(e) => { e.stopPropagation(); onCompare(); }} title="Compare two versions" style={{ fontSize: 11, background: 'transparent', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer' }}>Compare</button>
                             )}
-                            <button onClick={(e) => { e.stopPropagation(); handleLockRevision(); }} style={{ fontSize: 11, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-strong)', cursor: 'pointer' }}>Lock Current</button>
+                            <button onClick={(e) => { e.stopPropagation(); handleLockRevision(); }} style={{ fontSize: 11, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-strong)', cursor: 'pointer' }}>Lock Current</button>
                           </div>
                         )}
                       />

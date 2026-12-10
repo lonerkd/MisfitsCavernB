@@ -132,13 +132,13 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
         <div>
           <div style={{ fontFamily: 'var(--display)', fontSize: '1.1rem', letterSpacing: '-0.02em', color: 'var(--fg-strong)' }}>{script.title}</div>
           {script.author_username && (
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 2 }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 2 }}>
               by {script.author_username}{script.author_role ? ` · ${script.author_role}` : ''}
             </div>
           )}
         </div>
         <Link href="/auth" style={{
-          fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--accent)', textDecoration: 'none',
+          fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--accent)', textDecoration: 'none',
         }}>
           CREATE YOUR OWN →
         </Link>
@@ -148,7 +148,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
         <div style={{
           background: '#fdfcf8', color: '#000',
           padding: 'clamp(32px, 6vw, 72px) clamp(24px, 6vw, 64px)',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.4)',
+          boxShadow: '0 24px 60px rgba(var(--scrim-rgb), 0.4)',
           borderRadius: 4,
         }}>
           {lines.every((l) => l.type === 'empty') ? (
@@ -162,7 +162,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
       </div>
 
       <footer style={{ textAlign: 'center', paddingBottom: 28 }}>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
           POWERED BY{' '}
           <Link href="/auth" style={{ color: 'rgba(var(--ink-rgb), 0.6)', textDecoration: 'none', borderBottom: '1px solid rgba(var(--ink-rgb), 0.2)' }}>
             THE CAVERN

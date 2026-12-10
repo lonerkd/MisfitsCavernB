@@ -54,7 +54,7 @@ export function ModulePicker({ data, loggedIn }: { data: ModuleData; loggedIn: b
           {part === 'lounge' && <LoungePreview messages={data.messages} caption={loggedIn ? 'Your crew channels appear here' : 'Channels and calls with your crew'} />}
           {part === 'portfolio' && <PortfolioPreview works={data.works} />}
         </FadeClamp>
-        <Link href={cur.href} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', borderTop: '1px solid rgba(var(--ink-rgb), 0.06)', color: 'var(--fg)', textDecoration: 'none', fontSize: 14 }}>
+        <Link href={cur.href} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', borderTop: '1px solid var(--hairline)', color: 'var(--fg)', textDecoration: 'none', fontSize: 14 }}>
           <span>{cur.name} <span style={{ color: 'var(--fg-dim)' }}>· {cur.tag}</span></span>
           <span aria-hidden>Open →</span>
         </Link>

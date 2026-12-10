@@ -133,7 +133,7 @@ function SceneBoardCard({
     >
       <motion.div
         initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }}
-        whileHover={{ y: -4, boxShadow: `0 20px 48px rgba(0,0,0,0.5), 0 0 0 1px ${cardColor}25` }}
+        whileHover={{ y: -4, boxShadow: `0 20px 48px rgba(var(--scrim-rgb), 0.5), 0 0 0 1px ${cardColor}25` }}
 
       title="Drag, or Alt + arrow keys, to reorder · click to open in the script"
       draggable
@@ -160,14 +160,14 @@ function SceneBoardCard({
                   width: 16, height: 16, borderRadius: '50%', background: u.color, color: 'var(--on-accent)',
                   border: '2px solid var(--bg-3)', marginLeft: ui > 0 ? -6 : 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 'max(8px, var(--mc-min-font, 0px))', fontWeight: 700, zIndex: 3 - ui,
+                  fontSize: 11, fontWeight: 700, zIndex: 3 - ui,
                 }}>
                   {u.email[0].toUpperCase()}
                 </div>
               ))}
             </div>
           )}
-          <span style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', color: cardColor, fontFamily: 'var(--mono)' }}>{wordCount}w · {formatRuntime(runtime)}</span>
+          <span style={{ fontSize: 11, color: cardColor, fontFamily: 'var(--mono)' }}>{wordCount}w · {formatRuntime(runtime)}</span>
         </div>
       </div>
       <div style={{ fontSize: 13, fontWeight: 700, color: cardColor, marginBottom: 10, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{scene.text}</div>
@@ -177,7 +177,7 @@ function SceneBoardCard({
         onBlur={e => onSetNote(e.target.value)}
         placeholder="Beat / summary — what has to happen here?"
         {...SCRIPT_TEXT_HINTS}
-        style={{ width: '100%', minHeight: 44, resize: 'none', background: 'var(--sunken)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontSize: 11, lineHeight: 1.5, fontFamily: 'inherit', outline: 'none', marginBottom: 8 }}
+        style={{ width: '100%', minHeight: 44, resize: 'none', background: 'var(--sunken)', border: '1px solid var(--hairline)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontSize: 11, lineHeight: 1.5, fontFamily: 'inherit', outline: 'none', marginBottom: 8 }}
       />
       <div style={{ flex: 1, fontSize: 11, color: 'var(--fg-dim)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
         {lines.slice(startIdx + 1, startIdx + 5).filter(l => l.type === 'action').map(l => l.text).join(' ')}
@@ -305,7 +305,7 @@ export function OutlineView({
                 {sceneNotes[globalIdx] && <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 4, fontStyle: 'italic' }}>“{sceneNotes[globalIdx]}”</div>}
                 {actionPreview && <div style={{ fontSize: 12, color: 'var(--fg-dim)', marginBottom: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{actionPreview}</div>}
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {sceneChars.map(c => (<span key={c} style={{ fontSize: 'max(9px, var(--mc-min-font, 0px))', background: 'color-mix(in srgb, var(--warn) 10%, transparent)', color: TYPE_COLORS.character, padding: '2px 6px', borderRadius: 4, fontWeight: 600 }}>{c}</span>))}
+                  {sceneChars.map(c => (<span key={c} style={{ fontSize: 11, background: 'color-mix(in srgb, var(--warn) 10%, transparent)', color: TYPE_COLORS.character, padding: '2px 6px', borderRadius: 4, fontWeight: 600 }}>{c}</span>))}
                 </div>
               </div>
               <div style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', flexShrink: 0, textAlign: 'right', paddingTop: 2 }}>{wc}w</div>

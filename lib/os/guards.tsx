@@ -40,7 +40,7 @@ export function ProtectedPage({ require, children, fallback }: ProtectedPageProp
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           minHeight: '100vh', fontFamily: 'var(--mono)', color: 'var(--fg)',
         }}>
-          <h1 style={{ fontSize: '2rem', letterSpacing: 2, marginBottom: 16 }}>ACCESS DENIED</h1>
+          <h1 style={{ fontSize: 'var(--display-3)', letterSpacing: 2, marginBottom: 16 }}>ACCESS DENIED</h1>
           <p style={{ fontSize: 11, opacity: 0.6 }}>
             {require === 'admin' ? 'This page is for admins.' : 'Sign in to see this page.'}
           </p>

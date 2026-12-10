@@ -7,7 +7,7 @@
 import React from 'react';
 import type { MergeChoice, MergeChunk } from '@/lib/scriptos/merge';
 
-export const CHUNK_BTN: React.CSSProperties = { fontSize: 11, background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer', minHeight: 28 };
+export const CHUNK_BTN: React.CSSProperties = { fontSize: 11, background: 'transparent', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer', minHeight: 28 };
 const BTN = CHUNK_BTN;
 const tint = (tone: string, pct: number) => `color-mix(in srgb, ${tone} ${pct}%, transparent)`;
 
@@ -36,7 +36,7 @@ export function ChunkCard({ chunk, idx, choice, onPick, stacked, otherTitle, num
   if (chunk.kind === 'theirs') {
     const take = choice !== 'ours';
     return (
-      <li style={{ border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 8, padding: 12, opacity: take ? 1 : 0.65 }}>
+      <li style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 12, opacity: take ? 1 : 0.65 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-strong)', flex: 1 }}>{number ? `${number} · ` : ''}{scene}</span>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--fg)', cursor: 'pointer' }}>

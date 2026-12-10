@@ -23,7 +23,7 @@ export function SearchField({ value, onChange, label, placeholder, style }: {
         onKeyDown={(e) => { if (e.key === 'Escape' && value) { e.preventDefault(); onChange(''); } }}
         style={{
           width: '100%', minHeight: 40, padding: `9px ${value ? 36 : 12}px 9px 34px`, borderRadius: 8, boxSizing: 'border-box',
-          border: '1px solid rgba(var(--ink-rgb), 0.1)', background: 'rgba(var(--ink-rgb), 0.03)', color: 'var(--fg)',
+          border: '1px solid var(--line)', background: 'rgba(var(--ink-rgb), 0.03)', color: 'var(--fg)',
           fontFamily: 'var(--mono)', fontSize: 12, appearance: 'none', WebkitAppearance: 'none',
         }}
       />

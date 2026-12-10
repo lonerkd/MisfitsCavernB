@@ -100,6 +100,7 @@ export function customTokens(bg: string, accent: string): Record<string, string>
   const light = luminance(bg) > 0.4;
   const [r, g, b] = light ? [20, 18, 14] : [238, 236, 222];
   const fg = `rgb(${r}, ${g}, ${b})`;
+  const [ar, ag, ab] = channels(accent);
   return {
     '--bg': bg, '--bg-2': bg, '--bg-3': bg, '--bg-4': bg,
     '--fg': fg, '--fg-strong': light ? '#000000' : '#ffffff',
@@ -111,10 +112,13 @@ export function customTokens(bg: string, accent: string): Record<string, string>
     '--glass': light ? 'rgba(255, 255, 255, 0.82)' : 'rgba(0, 0, 0, 0.6)',
     '--sunken': light ? 'rgba(0, 0, 0, 0.045)' : 'rgba(0, 0, 0, 0.25)',
     '--border': `rgba(${r}, ${g}, ${b}, 0.1)`, '--border-2': `rgba(${r}, ${g}, ${b}, 0.18)`,
-    '--accent': accent, '--accent-dim': `${accent}2e`, '--accent-glow': `${accent}1a`, '--border-accent': `${accent}66`,
+    '--accent': accent, '--accent-rgb': `${ar}, ${ag}, ${ab}`, '--accent-dim': `${accent}2e`, '--accent-glow': `${accent}1a`, '--border-accent': `${accent}66`,
     '--on-accent': luminance(accent) > 0.45 ? '#000000' : '#ffffff',
     '--ok': light ? '#0b6b40' : '#34d399', '--warn': light ? '#804c00' : '#f5a524', '--info': light ? '#1d5fa8' : '#7cc4ff',
     '--danger': light ? '#b42318' : '#ff6b6b', '--violet': light ? '#4338ca' : '#a5b4fc', '--on-violet': light ? '#ffffff' : '#0b0e1a',
+    '--ok-rgb': light ? '11, 107, 64' : '52, 211, 153', '--warn-rgb': light ? '128, 76, 0' : '245, 165, 36',
+    '--info-rgb': light ? '29, 95, 168' : '124, 196, 255', '--danger-rgb': light ? '180, 35, 24' : '255, 107, 107',
+    '--violet-rgb': light ? '67, 56, 202' : '165, 180, 252',
     '--frost-tint': light ? '#ffffff' : fg, '--frost-lift': light ? '44%' : '8%',
     'color-scheme': light ? 'light' : 'dark',
   };

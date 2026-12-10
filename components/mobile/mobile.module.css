@@ -25,13 +25,13 @@
   border: 0; border-radius: 999px; background: none; cursor: pointer; text-align: left; color: var(--fg);
   font-family: var(--ui); -webkit-tap-highlight-color: transparent;
 }
-.pillMain:active { background: rgba(var(--ink-rgb), 0.06); }
+.pillMain:active { background: var(--fill); }
 .pillMain:focus-visible, .pillCapture:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .pillBack {
   flex: none; width: 44px; min-height: 48px; display: grid; place-items: center; border-radius: 999px;
   color: var(--fg-dim); -webkit-tap-highlight-color: transparent;
 }
-.pillBack:active { background: rgba(var(--ink-rgb), 0.06); }
+.pillBack:active { background: var(--fill); }
 .pillBack:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .pillDot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .pillText { min-width: 0; display: flex; align-items: baseline; gap: 8px; font-size: var(--text-base); }
@@ -47,7 +47,7 @@
 .tileBadge { position: absolute; top: 8px; right: 8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--limit); color: var(--on-accent); font: 800 var(--text-xs)/20px var(--ui); text-align: center; }
 
 /* ── The More sheet ───────────────────────────── */
-.scrim { position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.45); }
+.scrim { position: fixed; inset: 0; z-index: 9999; background: rgba(var(--scrim-rgb), 0.45); }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10000;
   max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain;
@@ -62,7 +62,7 @@
 .grip { width: 40px; height: 5px; border-radius: 4px; background: rgba(var(--ink-rgb), 0.2); margin: 4px auto 12px; }
 .sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .sheetTitle { font-family: var(--display); font-size: 22px; letter-spacing: -0.02em; margin: 0; color: var(--fg-strong); font-weight: 400; }
-.close { width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(var(--ink-rgb), 0.06); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
+.close { width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--fill); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
 
 .section { margin: 14px 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 .places { margin-bottom: 10px; }
@@ -121,7 +121,7 @@
 .continueFrom { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); color: var(--fg-muted); }
 .continueLabel { font-size: 14.5px; font-weight: 600; color: var(--fg-strong); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .continueX { flex: none; width: 40px; height: 40px; border-radius: 8px; border: 0; background: none; color: var(--fg-muted); display: grid; place-items: center; cursor: pointer; }
-.continueX:hover, .continueX:focus-visible { background: rgba(var(--ink-rgb), 0.06); color: var(--fg); }
+.continueX:hover, .continueX:focus-visible { background: var(--fill); color: var(--fg); }
 
 /* ── Capture ─────────────────────────────────── */
 .captureGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
@@ -167,5 +167,5 @@ textarea.captureInput { resize: vertical; line-height: 1.45; }
 .pillCondition[data-kind='offline'] { color: var(--limit, #b3261e); font-weight: 600; }
 .pillOnset { flex: 0 1 auto; min-width: 0; max-width: 58vw; display: inline-flex; align-items: center; border-radius: 999px; background: var(--accent); font-size: 11px; }
 .pillOnsetLink { padding: 6px 4px 6px 10px; color: var(--on-accent, #fff); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.pillActivityBtn { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.18); color: var(--on-accent, #fff); font-size: 11px; font-weight: 700; flex: none; }
+.pillActivityBtn { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(var(--scrim-rgb), 0.18); color: var(--on-accent, #fff); font-size: 11px; font-weight: 700; flex: none; }
 .pillOnsetAway { min-width: 28px; min-height: 28px; border: 0; background: none; color: var(--on-accent, #fff); font-size: 14px; }

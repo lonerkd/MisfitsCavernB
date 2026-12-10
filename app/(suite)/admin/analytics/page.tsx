@@ -106,7 +106,7 @@ export default function AdminAnalyticsPage() {
 
         <div style={{ marginTop: 60, padding: '40px 24px', maxWidth: 'var(--w-content)', margin: '60px auto 0' }}>
           {loadError && <div role="alert" style={{ color: 'var(--danger)', fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 16 }}>⚠ {loadError}</div>}
-          <div style={{ display: 'flex', gap: 24, marginBottom: 40, borderBottom: '1px solid rgba(var(--ink-rgb), 0.1)', paddingBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 24, marginBottom: 40, borderBottom: '1px solid var(--line)', paddingBottom: 16 }}>
             <Link
               href="/admin"
               style={{
@@ -189,8 +189,8 @@ export default function AdminAnalyticsPage() {
                 key={stat.label}
                 style={{
                   padding: 24,
-                  background: 'rgba(232, 67, 26,0.05)',
-                  border: '1px solid rgba(232, 67, 26,0.2)',
+                  background: 'rgba(var(--accent-rgb), 0.05)',
+                  border: '1px solid rgba(var(--accent-rgb), 0.2)',
                   borderRadius: 8,
                 }}
               >
@@ -200,7 +200,7 @@ export default function AdminAnalyticsPage() {
                     {stat.label}
                   </span>
                 </div>
-                <div style={{ fontSize: '2rem', fontFamily: 'var(--display)', fontWeight: 700, color: 'var(--accent)' }}>
+                <div style={{ fontSize: 'var(--display-3)', fontFamily: 'var(--display)', fontWeight: 800, color: 'var(--accent)' }}>
                   <Figure loading={loading} width={72} height="1.6rem">{stat.value}</Figure>
                 </div>
               </div>
@@ -218,11 +218,11 @@ export default function AdminAnalyticsPage() {
                 { label: 'Avg Project Duration', value: analytics.avgProjectDuration !== null ? `${analytics.avgProjectDuration} days` : '— (no completed project has both dates set)' },
                 { label: 'Completion Rate', value: analytics.totalProjects > 0 ? `${Math.round((analytics.completedProjects / analytics.totalProjects) * 100)}%` : '—' },
               ].map(metric => (
-                <div key={metric.label} style={{ padding: 16, background: 'rgba(0,153,255,0.05)', borderRadius: 4 }}>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', marginBottom: 8, color: 'var(--fg-dim)' }}>
+                <div key={metric.label} style={{ padding: 16, background: 'rgba(var(--info-rgb), 0.05)', borderRadius: 4 }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 8, color: 'var(--fg-dim)' }}>
                     {metric.label}
                   </div>
-                  <div style={{ fontFamily: 'var(--display)', fontSize: '1.5rem', fontWeight: 700 }}>
+                  <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800 }}>
                     <Figure loading={loading} width={96} height="1.2rem">{metric.value}</Figure>
                   </div>
                 </div>
@@ -230,7 +230,7 @@ export default function AdminAnalyticsPage() {
             </div>
           </div>
 
-          <div style={{ marginTop: 24, padding: 16, background: 'rgba(0,153,255,0.05)', border: '1px solid rgba(0,153,255,0.2)', borderRadius: 4, fontSize: 11 }}>
+          <div style={{ marginTop: 24, padding: 16, background: 'rgba(var(--info-rgb), 0.05)', border: '1px solid rgba(var(--info-rgb), 0.2)', borderRadius: 4, fontSize: 11 }}>
             <p style={{ margin: 0, color: 'var(--fg-muted)' }}>
               Fetched on page load and whenever the time range above changes, and reused for up to 5 minutes when you switch back — not a live/streaming feed.
             </p>

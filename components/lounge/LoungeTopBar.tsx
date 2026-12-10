@@ -29,11 +29,11 @@ export function LoungeTopBar({ l }: { l: Lounge }) {
         display: 'flex', alignItems: 'center', gap: 8,
         padding: '7px 14px',
         background: 'rgba(var(--ink-rgb), 0.03)',
-        border: '1px solid rgba(var(--ink-rgb), 0.06)',
+        border: '1px solid var(--hairline)',
         borderRadius: 'var(--radius-full)',
       }}>
-        <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#00cc66', boxShadow: '0 0 8px rgba(0,204,102,0.8)' }} />
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>
+        <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--ok)', boxShadow: '0 0 8px rgba(var(--ok-rgb), 0.8)' }} />
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>
           {onlineCrew} of {crewList.length} online
         </span>
       </div>

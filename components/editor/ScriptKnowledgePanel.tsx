@@ -9,7 +9,7 @@ import { readingFormat } from '@/lib/scriptos/reading-format';
 import { useToast } from '@/components/ui/Toast';
 import { studio, type ReadingCorrection } from '@/lib/studio';
 
-const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 'max(8px, var(--mc-min-font, 0px))', color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' as never, margin: '0 0 6px' };
+const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' as never, margin: '0 0 6px' };
 const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, color: 'var(--fg)', padding: '3px 0', overflowWrap: 'anywhere' };
 const dim: React.CSSProperties = { color: 'var(--fg-muted)', fontSize: 11 };
 

@@ -15,7 +15,7 @@ import { removedNote } from '@/lib/moderation/moderation';
 const statusBadgeStyle = (status: string): React.CSSProperties => {
   const base: React.CSSProperties = {
     fontFamily: 'var(--mono)',
-    fontSize: 'max(9px, var(--mc-min-font, 0px))',
+    fontSize: 11,
     letterSpacing: 'var(--caps-track)',
     padding: '3px 8px',
     textTransform: 'var(--caps)' as const,
@@ -23,9 +23,9 @@ const statusBadgeStyle = (status: string): React.CSSProperties => {
   };
   switch (status) {
     case 'open':
-      return { ...base, color: 'var(--ok)', borderColor: '#22c55e', background: 'rgba(34,197,94,0.08)' };
+      return { ...base, color: 'var(--ok)', borderColor: 'var(--ok)', background: 'rgba(34,197,94,0.08)' };
     case 'in-progress':
-      return { ...base, color: 'var(--warn)', borderColor: '#facc15', background: 'rgba(250,204,21,0.08)' };
+      return { ...base, color: 'var(--warn)', borderColor: 'var(--warn)', background: 'rgba(250,204,21,0.08)' };
     case 'closed':
       return { ...base, color: 'var(--fg-dim)', borderColor: 'rgba(var(--fg-rgb), 0.2)', background: 'transparent' };
     default:
@@ -36,11 +36,11 @@ const statusBadgeStyle = (status: string): React.CSSProperties => {
 const appStatusStyle = (status: 'pending' | 'accepted' | 'rejected'): React.CSSProperties => {
   switch (status) {
     case 'accepted':
-      return { border: '1px solid #22c55e' };
+      return { border: '1px solid var(--ok)' };
     case 'rejected':
-      return { border: '1px solid rgba(var(--ink-rgb), 0.06)', opacity: 0.45 };
+      return { border: '1px solid var(--hairline)', opacity: 0.45 };
     default:
-      return { border: '1px solid rgba(var(--ink-rgb), 0.06)' };
+      return { border: '1px solid var(--hairline)' };
   }
 };
 
@@ -192,7 +192,7 @@ export default function JobDetailPage() {
   if (!job) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <span style={{ fontFamily: 'var(--display)', fontSize: '2rem', letterSpacing: '-0.02em' }}>JOB NOT FOUND</span>
+        <span style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 800, letterSpacing: '-0.02em' }}>JOB NOT FOUND</span>
         <Link href="/jobs" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', textDecoration: 'none', letterSpacing: 'var(--caps-track)' }}>← BACK TO JOBS</Link>
       </div>
     );
@@ -216,14 +216,14 @@ export default function JobDetailPage() {
         <div style={{ marginBottom: 40 }}>
           <div style={{ marginBottom: 14 }}>
             <span style={{
-              fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)',
+              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
               color: 'var(--accent)', textTransform: 'var(--caps)',
               borderBottom: '1px solid var(--accent)', paddingBottom: 2,
             }}>
               {job.role}
             </span>
             {job.projects?.title && (
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', marginLeft: 12, color: 'var(--fg-dim)' }}>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', marginLeft: 12, color: 'var(--fg-dim)' }}>
                 · {job.projects.title}
               </span>
             )}
@@ -248,7 +248,7 @@ export default function JobDetailPage() {
                 <span>${rateLabel(job.rate, job.rate_type)}</span>
               </div>
             )}
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
               Posted by{' '}
               <span style={{ opacity: 1, color: 'var(--fg)' }}>
                 {job.profiles?.username || 'unknown'}
@@ -262,7 +262,7 @@ export default function JobDetailPage() {
           </div>
         </div>
 
-        <div style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.06)', marginBottom: 40 }} />
+        <div style={{ borderTop: '1px solid var(--hairline)', marginBottom: 40 }} />
 
         {job.description && (
           <div style={{ marginBottom: 48 }}>
@@ -275,13 +275,13 @@ export default function JobDetailPage() {
           </div>
         )}
 
-        <div style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.06)', marginBottom: 40 }} />
+        <div style={{ borderTop: '1px solid var(--hairline)', marginBottom: 40 }} />
 
         {/* ─── CREATOR VIEW: Applications Panel ─── */}
         {isCreator && (
           <section>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-              <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.6rem', letterSpacing: '-0.02em', margin: 0 }}>
+              <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em', margin: 0 }}>
                 APPLICATIONS
               </h2>
               <span style={{
@@ -327,8 +327,8 @@ export default function JobDetailPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <div style={{
                           width: 32, height: 32,
-                          background: 'rgba(232, 67, 26,0.15)',
-                          border: '1px solid rgba(232, 67, 26,0.3)',
+                          background: 'rgba(var(--accent-rgb), 0.15)',
+                          border: '1px solid rgba(var(--accent-rgb), 0.3)',
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
                           flexShrink: 0,
                         }}>
@@ -347,7 +347,7 @@ export default function JobDetailPage() {
                             {app.profiles?.username || 'unknown'}
                           </div>
                           {app.profiles?.role && (
-                            <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', marginTop: 2, color: 'var(--fg-dim)' }}>
+                            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', marginTop: 2, color: 'var(--fg-dim)' }}>
                               {app.profiles.role}
                             </div>
                           )}
@@ -356,24 +356,24 @@ export default function JobDetailPage() {
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         {app.status === 'pending' && (
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
                             <Clock size={10} /> PENDING
                           </span>
                         )}
                         {app.status === 'accepted' && (
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--ok)' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--ok)' }}>
                             <CheckCircle size={10} /> ACCEPTED
                           </span>
                         )}
                         {app.status === 'rejected' && (
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
                             <XCircle size={10} /> REJECTED
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', marginBottom: app.cover_note ? 16 : 0, color: 'var(--fg-dim)' }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', marginBottom: app.cover_note ? 16 : 0, color: 'var(--fg-dim)' }}>
                       Applied {new Date(app.applied_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </div>
 
@@ -381,7 +381,7 @@ export default function JobDetailPage() {
                       <div style={{
                         marginTop: 12, padding: '12px 16px',
                         background: 'rgba(var(--ink-rgb), 0.03)',
-                        borderLeft: '2px solid rgba(232, 67, 26,0.3)',
+                        borderLeft: '2px solid rgba(var(--accent-rgb), 0.3)',
                       }}>
                         <p style={{
                           fontFamily: 'var(--serif)', fontSize: '1rem', lineHeight: 1.65,
@@ -400,8 +400,8 @@ export default function JobDetailPage() {
                           disabled={responding !== null}
                           style={{
                             padding: '7px 18px',
-                            background: 'rgba(34,197,94,0.1)', border: '1px solid #22c55e',
-                            color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))',
+                            background: 'rgba(34,197,94,0.1)', border: '1px solid var(--ok)',
+                            color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 11,
                             letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'background 0.15s',
                             opacity: responding && responding !== app.id ? 0.5 : 1,
                           }}
@@ -416,13 +416,13 @@ export default function JobDetailPage() {
                           style={{
                             padding: '7px 18px',
                             background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.15)',
-                            color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))',
+                            color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11,
                             letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'all 0.15s',
                             opacity: responding && responding !== app.id ? 0.5 : 1,
                           }}
                           onMouseEnter={e => {
-                            e.currentTarget.style.borderColor = 'rgba(232, 67, 26,0.5)';
-                            e.currentTarget.style.color = 'rgba(232, 67, 26,0.8)';
+                            e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.5)';
+                            e.currentTarget.style.color = 'rgba(var(--accent-rgb), 0.8)';
                           }}
                           onMouseLeave={e => {
                             e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.15)';
@@ -436,7 +436,7 @@ export default function JobDetailPage() {
 
                     {/* A hire is final here — they're on the crew (and cast); undo it from the crew. */}
                     {app.status === 'accepted' && job.project_id && (
-                      <div style={{ marginTop: 16, fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
+                      <div style={{ marginTop: 16, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
                         To undo this hire, remove them from{' '}
                         <Link href={`/projects/${job.project_id}`} style={{ color: 'var(--accent)' }}>the project’s crew</Link>.
                       </div>
@@ -449,8 +449,8 @@ export default function JobDetailPage() {
                         style={{
                           marginTop: 16,
                           padding: '6px 14px',
-                          background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.1)',
-                          color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))',
+                          background: 'transparent', border: '1px solid var(--line)',
+                          color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11,
                           letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'all 0.15s',
                         }}
                         onMouseEnter={e => {
@@ -475,7 +475,7 @@ export default function JobDetailPage() {
         {/* ─── NON-CREATOR VIEW: Apply Section ─── */}
         {!isCreator && (
           <section>
-            <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.6rem', letterSpacing: '-0.02em', margin: '0 0 24px' }}>
+            <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em', margin: '0 0 24px' }}>
               APPLY
             </h2>
 
@@ -499,7 +499,7 @@ export default function JobDetailPage() {
 
             {user && alreadyApplied && (
               <div style={{
-                padding: 32, border: '1px solid #22c55e',
+                padding: 32, border: '1px solid var(--ok)',
                 background: 'rgba(34,197,94,0.05)',
                 display: 'flex', alignItems: 'center', gap: 14,
               }}>
@@ -508,7 +508,7 @@ export default function JobDetailPage() {
                   <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--ok)', marginBottom: 4 }}>
                     APPLICATION SUBMITTED
                   </div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
                     The creator will review your application and get back to you.
                   </div>
                 </div>

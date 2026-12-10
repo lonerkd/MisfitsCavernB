@@ -118,7 +118,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
               ] as Array<[string, number, string | undefined]>).map(([label, v, hint]) => (
                 <div key={label} className={s.panel} style={{ padding: 12 }} title={hint}>
                   <div className={s.hint}>{label}</div>
-                  <div style={{ fontFamily: 'var(--display)', fontSize: '1.5rem', letterSpacing: '-0.02em', color: label === 'Left' && v < 0 ? 'var(--danger)' : undefined }}>{money(v)}</div>
+                  <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em', color: label === 'Left' && v < 0 ? 'var(--danger)' : undefined }}>{money(v)}</div>
                 </div>
               ))}
             </div>
@@ -141,11 +141,11 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
                 </thead>
                 {groups.map((g) => (
                   <tbody key={g.key} aria-label={g.label}>
-                    <tr style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+                    <tr style={{ borderTop: '1px solid var(--hairline)' }}>
                       <th scope="colgroup" colSpan={5} style={{ padding: '10px 6px 4px', textAlign: 'left', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--fg-muted)' }}>{g.label}</th>
                     </tr>
                     {g.lines.map((l) => (
-                      <tr key={l.id} style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+                      <tr key={l.id} style={{ borderTop: '1px solid var(--hairline)' }}>
                         <td style={{ padding: 6 }}>{l.label}{l.currency && l.currency !== projectCurrency ? <div className={s.hint} style={{ margin: 0, fontSize: 11 }}>in {l.currency} × {l.fx}</div> : null}</td>
                         <td style={{ padding: 6, textAlign: 'right' }} title={l.fringe ? `${money(l.base)} + ${money(l.fringe)} fringe` : undefined}>{money(l.planned)}{l.fringe ? <div className={s.hint} style={{ margin: 0, fontSize: 11 }}>{money(l.base)} + {money(l.fringe)} fringe</div> : null}</td>
                         <td style={{ padding: 6, textAlign: 'right' }}>{l.committed ? money(l.committed) : '—'}</td>
@@ -239,7 +239,7 @@ function SceneCostSection() {
                   {scenes.rows.filter((r) => (r.shoot_day ?? null) === d.day).map((r) => {
                     const c = costs.byScene.get(r.id)!;
                     return (
-                      <tr key={r.id} style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
+                      <tr key={r.id} style={{ borderTop: '1px solid var(--hairline)' }}>
                         <td style={{ padding: '6px 6px 6px 18px' }}>{r.scene_number != null ? `${r.scene_number}. ` : ''}{r.heading ?? 'Scene'}</td>
                         <td style={{ padding: 6, textAlign: 'right' }} title={c.shared > 0 ? `${money(c.own)} its own, ${money(c.shared)} its share of things used in other scenes too` : undefined}>{c.elements > 0 ? money(c.total) : '—'}</td>
                         <td style={{ padding: 6 }} className={s.hint}>{c.elements === 0 ? 'nothing tagged' : [c.shared > 0 ? `incl. ${money(c.shared)} shared` : '', costNote(c.estimated, c.unpriced)].filter(Boolean).join(' · ')}</td>

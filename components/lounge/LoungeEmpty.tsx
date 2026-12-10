@@ -17,7 +17,7 @@ export function LoungeWelcome() {
   if (seen) return null;
   return (
     <aside className="mc-lounge-welcome" aria-label="Welcome to the Lounge"
-      style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px clamp(12px, 3vw, 24px)', background: 'var(--accent-dim)', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', flexShrink: 0 }}>
+      style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px clamp(12px, 3vw, 24px)', background: 'var(--accent-dim)', borderBottom: '1px solid var(--hairline)', flexShrink: 0 }}>
       <BookOpen size={16} aria-hidden color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} />
       <p style={{ ...mono, fontSize: 12, color: 'var(--fg)', margin: 0, flex: 1, minWidth: 0 }}>
         <strong>New here?</strong> The Lounge is where your crew talks and drops into voice. <Link href="/#updates" style={{ color: 'var(--fg-strong)', textDecoration: 'underline' }}>What’s new</Link> has the latest from The Cavern, and <Link href="/#updates" style={{ color: 'var(--fg-strong)', textDecoration: 'underline' }}>Learn</Link> has guides for each craft.

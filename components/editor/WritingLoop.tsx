@@ -52,7 +52,7 @@ export type Sprint = ReturnType<typeof useSprint>;
 
 const card: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.05)', padding: 12, borderRadius: 8 };
 const title: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)', display: 'flex', alignItems: 'center', gap: 6 };
-const iconBtn: React.CSSProperties = { width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.1)', background: 'none', color: 'var(--fg)', cursor: 'pointer' };
+const iconBtn: React.CSSProperties = { width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, border: '1px solid var(--line)', background: 'none', color: 'var(--fg)', cursor: 'pointer' };
 
 /**
  * Today's words against the goal, the streak and the last four weeks, the
@@ -99,7 +99,7 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
           </p>
         )}
         <div role="progressbar" aria-label="Progress toward today’s goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-          style={{ height: 4, background: 'rgba(var(--ink-rgb), 0.1)', borderRadius: 4, overflow: 'hidden', marginTop: 8 }}>
+          style={{ height: 4, background: 'var(--fill-strong)', borderRadius: 4, overflow: 'hidden', marginTop: 8 }}>
           <div style={{ height: '100%', width: `${pct}%`, background: pct >= 100 ? 'var(--ok)' : 'var(--accent)', transition: 'width 0.5s' }} />
         </div>
       </div>

@@ -92,10 +92,10 @@ export function CutNoteMarkers({ byLine, highlightRef, textareaRef, content, ope
                 style={{
                   position: 'absolute', right: 10, top: top + 28, width: 300, maxWidth: 'calc(100% - 20px)', pointerEvents: 'auto',
                   background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 10,
-                  boxShadow: '0 16px 40px rgba(0,0,0,0.55)', fontFamily: 'var(--sans, inherit)', zIndex: 2,
+                  boxShadow: '0 16px 40px rgba(var(--scrim-rgb), 0.55)', fontFamily: 'var(--sans, inherit)', zIndex: 2,
                 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 'max(9px, var(--mc-min-font, 0px))', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>From the cut</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>From the cut</span>
                   <button type="button" onClick={() => setOpenLine(null)} aria-label="Close"
                     style={{ width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>
                     <X size={12} />

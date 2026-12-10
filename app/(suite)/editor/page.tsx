@@ -1164,7 +1164,7 @@ export default function EditorPage() {
                 background: 'var(--surface)',
                 borderRight: '1px solid rgba(var(--ink-rgb), 0.05)',
                 display: 'flex', flexDirection: 'column', flexShrink: 0,
-                ...(isMobile ? { position: 'absolute', top: 0, bottom: 0, left: 0, zIndex: 60, boxShadow: '20px 0 60px rgba(0,0,0,0.6)' } : {}),
+                ...(isMobile ? { position: 'absolute', top: 0, bottom: 0, left: 0, zIndex: 60, boxShadow: '20px 0 60px rgba(var(--scrim-rgb), 0.6)' } : {}),
               }}
             >
               {leftNavEl}
@@ -1228,7 +1228,7 @@ export default function EditorPage() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 272, opacity: 0 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              style={{ width: 272, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', ...(isMobile ? { position: 'absolute', top: 0, bottom: 0, right: 0, zIndex: 60, boxShadow: '-20px 0 60px rgba(0,0,0,0.6)' } : {}) }}
+              style={{ width: 272, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', ...(isMobile ? { position: 'absolute', top: 0, bottom: 0, right: 0, zIndex: 60, boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)' } : {}) }}
             >
               {rightPanelsEl}
             </motion.div>

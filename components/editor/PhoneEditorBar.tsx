@@ -20,7 +20,7 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
       position: 'sticky', top: 0, zIndex: 100, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2,
       height: slim ? 40 : 52, boxSizing: 'content-box', /* the page already sits below the status bar (body padding) */
       paddingLeft: 'max(4px, env(safe-area-inset-left))', paddingRight: 'max(4px, env(safe-area-inset-right))',
-      background: 'var(--surface)', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)',
+      background: 'var(--surface)', borderBottom: '1px solid var(--hairline)',
     }}>
       <Link href="/projects" aria-label="Back to projects" style={{ ...tap, color: 'var(--fg-muted)' }}><ArrowLeft size={20} /></Link>
       <button type="button" onClick={onScripts} aria-label={`Scripts and scenes: ${currentScript?.title || 'Untitled'}`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', fontWeight: 600, fontSize: 16 }}>

@@ -40,7 +40,7 @@ export function SupportThread({ kase, viewer, onChange }: { kase: SupportCase; v
       {messages.loading && !messages.data && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 }}>
         {(messages.data ?? []).map((m) => (
-          <li key={m.id} style={{ padding: 12, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.1)', background: m.from_admin ? 'rgba(232, 67, 26, 0.06)' : 'var(--glass)' }}>
+          <li key={m.id} style={{ padding: 12, borderRadius: 14, border: '1px solid var(--line)', background: m.from_admin ? 'rgba(var(--accent-rgb), 0.06)' : 'var(--glass)' }}>
             <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 4 }}>{who(m.from_admin)} · {stamp(m.created_at)}</div>
             <div style={{ whiteSpace: 'pre-wrap', color: 'var(--fg-strong)' }}>{m.body}</div>
           </li>
