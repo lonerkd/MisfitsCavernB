@@ -36,6 +36,14 @@ describe('StatsSection', () => {
     expect(screen.getByText('Screenplays')).toBeTruthy();
   });
 
+  it('gives a zero total no tile — no 0/0/0 stat boxes', () => {
+    render(<StatsSection stats={{ creators: 0, scripts: 42, projects: 0, concepts: 0 }} />);
+    expect(screen.getByText('Screenplays')).toBeTruthy();
+    expect(screen.queryByText('Productions')).toBeNull();
+    expect(screen.queryByText('References & Media')).toBeNull();
+    expect(screen.queryByText('0')).toBeNull();
+  });
+
   it('renders nothing when every total is zero', () => {
     const { container } = render(<StatsSection stats={{ creators: 0, scripts: 0, projects: 0, concepts: 0 }} />);
     expect(container.firstChild).toBeNull();

@@ -98,5 +98,19 @@ function describe(pathname: string, hasProject = false): Omit<IslandRoute, 'back
   }
 }
 
+/**
+ * Where the island does not belong (design upgrade Wave 3): public pages are
+ * for people outside the suite, so app chrome stays off them. The landing is
+ * public only while signed out — signed in, `/` is Home and keeps its island.
+ * The showcase is a public page whoever is looking. Auth, legal and the
+ * split screen carry no dock, and neither do shared links.
+ */
+export function islandHidden(pathname: string, status: string): boolean {
+  if (pathname === '/showcase') return true;
+  if (pathname === '/' && status !== 'authed') return true;
+  if (['/login', '/auth', '/privacy', '/terms', '/split'].includes(pathname)) return true;
+  return /^\/(shared|p|s)\//.test(pathname);
+}
+
 /** Keys the Caps Lock layer gives the controls on show, left to right. */
 export const CONTROL_KEYS = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i'] as const;

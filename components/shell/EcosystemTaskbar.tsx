@@ -25,7 +25,7 @@ import { useIslandCondition } from '@/lib/island/useIslandCondition';
 import { useActivities } from '@/lib/island/activities';
 import { ActivityBridges } from '@/components/island/ActivityBridges';
 import { ACTIVITY_TONE_COLOR, ActivityControls, ActivityLabel } from '@/components/island/IslandActivity';
-import { CONTROL_KEYS, islandRoute, type IslandApp } from '@/lib/island/routes';
+import { CONTROL_KEYS, islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
 import { assignKeys, deckKeyForEvent, FIND_ALIAS_KEY, SLOT_KEYS, type PillSlot } from '@/lib/island/slots';
 import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
@@ -186,12 +186,10 @@ export default function EcosystemTaskbar() {
   const { activeProject } = useProject();
   const { activeDescriptor, zoneActive, zoneChain, transient, kbActive, kbActiveRef, clearPin, emit } = usePill();
 
-  const noDock = pathname === '/login' || pathname === '/auth' || pathname === '/privacy' || pathname === '/terms'
-    // The split screen has its own bar; each pane is a full page without chrome.
-    || pathname === '/split'
-    // Public share surfaces (lookbooks, public portfolios, shared scripts) are
-    // for people outside the app — no app chrome over them.
-    || /^\/(shared|p|s)\//.test(pathname);
+  const { status } = useSession();
+  // Public pages carry no app chrome (lib/island/routes.ts islandHidden):
+  // the landing while signed out, the showcase, auth, legal, shared links.
+  const noDock = islandHidden(pathname, status);
 
   // Publish the room the island takes at rest as --taskbar-height. Pages no
   // longer end above a full-width band: scrolling pages pad their end by it,
@@ -206,7 +204,6 @@ export default function EcosystemTaskbar() {
   // on set, a single tap away (it lived on the tab bar's pill before the
   // island took over the phone). The share sheet and the home-screen shortcut
   // land here too: what another app shared opens Capture with it, once.
-  const { status } = useSession();
   const [capturing, setCapturing] = useState(false);
   const [captureStart, setCaptureStart] = useState<CaptureStart | null>(null);
   const waiting = useOutbox().length;

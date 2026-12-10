@@ -6,8 +6,10 @@ import type { PlatformStats } from '@/components/home/useHomeData';
 
 /**
  * The live platform numbers: a pulsing skeleton while they load, then the
- * real totals (the Creators tile hides itself until the people total is
- * worth showing). Renders nothing once loaded if every total is zero.
+ * real totals. A total of zero gets no tile — a row of 0/0/0 boxes is
+ * filler, not a stat (design upgrade Wave 3) — and the Creators tile hides
+ * itself until the people total is worth showing. Renders nothing once
+ * loaded if every total is zero.
  */
 export function StatsSection({ stats }: { stats: PlatformStats | null }) {
   if (!stats) {
@@ -45,7 +47,7 @@ export function StatsSection({ stats }: { stats: PlatformStats | null }) {
           { n: stats.scripts, label: 'Screenplays', color: 'var(--accent)' },
           { n: stats.projects, label: 'Productions', color: 'var(--violet)' },
           { n: stats.concepts, label: 'References & Media', color: 'var(--warn)' },
-        ].filter((s) => s.label !== 'Creators' || showPeopleTotal(s.n)).map((s, i) => (
+        ].filter((s) => s.n > 0 && (s.label !== 'Creators' || showPeopleTotal(s.n))).map((s, i) => (
           <motion.div key={s.label}
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
