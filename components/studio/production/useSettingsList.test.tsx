@@ -9,6 +9,7 @@ const del = vi.fn();
 let rows: Array<Record<string, unknown>> = [];
 let onChange: () => void = () => {};
 let kinds = new Set<string>(['permits']);
+let kindsGate: Promise<Set<string>> | null = null;
 
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', settings: null } }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
@@ -17,7 +18,7 @@ vi.mock('@/lib/supabase/productionRecords', () => ({
   listRecords: async () => rows,
   upsertRecords: (...a: unknown[]) => upsert(...a),
   deleteRecords: (...a: unknown[]) => del(...a),
-  myRecordKinds: async () => kinds,
+  myRecordKinds: async () => kindsGate ?? kinds,
   subscribeToRecords: (_p: string, _k: string, cb: () => void) => { onChange = cb; return () => {}; },
 }));
 import { MONEY_ONLY, NOT_YOURS, READ_ONLY, readOnlyReason, saveFailureMessage, useSettingsList } from './useSettingsList';
@@ -30,7 +31,7 @@ const load = async () => {
   return hook;
 };
 
-beforeEach(() => { kinds = new Set(['permits']); rows = [permit('a'), permit('b')]; upsert.mockResolvedValue(undefined); del.mockResolvedValue(undefined); confirm.mockResolvedValue(true); });
+beforeEach(() => { kinds = new Set(['permits']); kindsGate = null; rows = [permit('a'), permit('b')]; upsert.mockResolvedValue(undefined); del.mockResolvedValue(undefined); confirm.mockResolvedValue(true); });
 afterEach(() => { cleanup(); clearUndo(); localStorage.clear(); vi.clearAllMocks(); });
 
 describe('useSettingsList', () => {
@@ -164,6 +165,16 @@ describe('useSettingsList', () => {
     expect(ok).toBe(false);
     expect(upsert).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/department/), 'error');
+  });
+  it('while the permission is still being asked, no form is offered and no reason is guessed', async () => {
+    let answer!: (k: Set<string>) => void;
+    kindsGate = new Promise<Set<string>>((r) => { answer = r; });
+    const { result } = renderHook(() => useSettingsList('permits'));
+    // Unknown is not yes: the Add form must not show and then detach when the answer lands.
+    expect(result.current.canWrite).toBe(false);
+    expect(result.current.readOnlyReason).toBeNull();
+    await act(async () => { answer(new Set(['permits'])); });
+    await waitFor(() => expect(result.current.canWrite).toBe(true));
   });
   it('the reason fits the reader: a viewer is not told to ask for a craft, a money tool names the budget', () => {
     expect(readOnlyReason('cameraReports', new Set())).toBe(READ_ONLY);

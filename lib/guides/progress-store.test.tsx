@@ -1,0 +1,49 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+
+// The Next card, the Guide panel and the brain each mount useGuideProgress side by side.
+// They must read one shared state: a tick in one is seen by the others at once.
+vi.mock('@/lib/supabase/client', () => ({
+  supabase: {
+    from: (table: string) => {
+      const b: Record<string, unknown> = {
+        select: () => b,
+        eq: () => b,
+        maybeSingle: async () => ({ data: { workflow: null, hidden: false }, error: null }),
+        upsert: async () => ({ error: null }),
+        delete: () => b,
+        in: async () => ({ error: null }),
+        then: (resolve: (v: unknown) => void) => resolve({ data: table === 'project_guide_ticks' ? [{ step_key: 'a' }] : [], error: null }),
+      };
+      return b;
+    },
+  },
+}));
+
+import { useGuideProgress } from './index';
+
+afterEach(cleanup);
+
+describe('useGuideProgress (shared)', () => {
+  it('two surfaces on the same project and person share one state', async () => {
+    const next = renderHook(() => useGuideProgress('p-shared', 'u1'));
+    const panel = renderHook(() => useGuideProgress('p-shared', 'u1'));
+    await waitFor(() => expect(next.result.current.loaded).toBe(true));
+    expect(panel.result.current.progress.done).toEqual(['a']);
+
+    await act(async () => { await next.result.current.update({ done: ['a', 'b'] }); });
+    expect(panel.result.current.progress.done).toEqual(['a', 'b']);
+
+    await act(async () => { await panel.result.current.update({ hidden: true }); });
+    expect(next.result.current.progress.hidden).toBe(true);
+  });
+
+  it('another project is its own state', async () => {
+    const a = renderHook(() => useGuideProgress('p-one', 'u1'));
+    const b = renderHook(() => useGuideProgress('p-two', 'u1'));
+    await waitFor(() => expect(a.result.current.loaded && b.result.current.loaded).toBe(true));
+    await act(async () => { await a.result.current.update({ done: ['x'] }); });
+    expect(b.result.current.progress.done).toEqual(['a']);
+  });
+});

@@ -440,6 +440,7 @@ export function useOmittedScenes(scriptId: string | null) {
   return useLiveRows<SceneRow>({
     scope: scriptId,
     table: 'scenes',
+    copy: 'scenes-omitted',
     filter: `script_id=eq.${scriptId}`,
     load: async () => (await studio.listScenes(scriptId!, { includeOmitted: true })).filter((s) => s.omitted),
     keyOf: (s) => String(s.id),

@@ -47,6 +47,8 @@ export async function osSignOut() {
   // Dynamic import: push code stays out of every page's first-load JS (bundle budget).
   const { forgetThisDevicePush } = await import('@/lib/push/client');
   await forgetThisDevicePush();
+  // The saved offline copies are this account's: they do not outlive the sign-out on a shared device.
+  if (loggedOutUserId) { const { forgetCopies } = await import('@/lib/studio/live-cache'); forgetCopies(loggedOutUserId); }
   const { error } = await supabase.auth.signOut();
   if (error) {
     osState().setSession({ error: error.message || 'Sign out failed' });

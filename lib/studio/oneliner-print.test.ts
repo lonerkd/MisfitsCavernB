@@ -5,11 +5,11 @@ import { printHtml } from '@/lib/print/kit';
 
 const days: OneLinerDay[] = [
   { day: 1, date: '2026-12-01', eighths: 11, scenes: [
-    { number: 1, heading: 'INT. KITCHEN - NIGHT', kind: 'int-night', cast: ['MARA', 'JONAH'], eighths: 8 },
-    { number: 4, heading: 'EXT. QUAY - DAY', kind: 'ext-day', cast: [], eighths: 3 },
+    { number: '1', heading: 'INT. KITCHEN - NIGHT', kind: 'int-night', cast: ['MARA', 'JONAH'], eighths: 8 },
+    { number: '12A', heading: 'EXT. QUAY - DAY', kind: 'ext-day', cast: [], eighths: 3 },
   ] },
   { day: 2, date: null, eighths: 0, scenes: [] },
-  { day: 3, date: null, eighths: 4, scenes: [{ number: 2, heading: '=HYPERLINK("x")', kind: 'int-day', cast: ['MARA'], eighths: 4 }] },
+  { day: 3, date: null, eighths: 4, scenes: [{ number: '2', heading: '=HYPERLINK("x")', kind: 'int-day', cast: ['MARA'], eighths: 4 }] },
 ];
 
 describe('oneLinerDoc', () => {
@@ -19,6 +19,8 @@ describe('oneLinerDoc', () => {
     expect(doc.blocks).toHaveLength(2);
     expect(doc.meta).toEqual([['Scenes', 3], ['Days', 2], ['Pages', '1 7/8']]);
     expect(printHtml(doc)).toContain('End of day 1: 2 scenes');
+    // A locked script's held number (12A), not the scene's position.
+    expect(printHtml(doc)).toContain('12A');
   });
 
   it('keeps day and date in each CSV row, and never lets a typed heading run as a formula', () => {

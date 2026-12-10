@@ -76,10 +76,11 @@ const VIEWS: Array<[string, React.ComponentType]> = [
 
 describe('the settings-backed production views', () => {
   // The audit's first finding: on a new project 17 of these showed "nothing here" INSTEAD of the form, so the first record could never be added.
-  it.each(VIEWS)('%s offers its Add form on a project with no records', (_name, View) => {
+  it.each(VIEWS)('%s offers its Add form on a project with no records', async (_name, View) => {
     render(<View />);
-    // The views name their button for the job: Add, Log, Log wrap, Schedule.
-    expect(screen.getAllByRole('button', { name: /^(add|log|schedule)/i }).length).toBeGreaterThan(0);
+    // The views name their button for the job: Add, Log, Log wrap, Schedule. The form arrives with the
+    // permission answer (unknown is not yes), so wait for it.
+    expect((await screen.findAllByRole('button', { name: /^(add|log|schedule)/i })).length).toBeGreaterThan(0);
   });
 
   // The shared tool header (slice 3 of the project-in-two-panes plan): every view opens with its group, its name and what it is for.
@@ -112,7 +113,7 @@ describe('another department’s tool', () => {
 describe('adding a record', () => {
   it('saves it under the view\'s key, then clears the form', async () => {
     render(<MakeupView />);
-    const field = screen.getByLabelText('Character') as HTMLInputElement;
+    const field = await screen.findByLabelText('Character') as HTMLInputElement;
     fireEvent.change(field, { target: { value: 'MAYA' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
     await waitFor(() => expect(upsert).toHaveBeenCalledTimes(1));
@@ -126,7 +127,7 @@ describe('adding a record', () => {
   it('a refused save says so, and keeps what the person typed', async () => {
     upsert.mockRejectedValue(new Error('new row violates row-level security policy'));
     render(<MakeupView />);
-    const field = screen.getByLabelText('Character') as HTMLInputElement;
+    const field = await screen.findByLabelText('Character') as HTMLInputElement;
     fireEvent.change(field, { target: { value: 'MAYA' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/this tool’s department/), 'error'));

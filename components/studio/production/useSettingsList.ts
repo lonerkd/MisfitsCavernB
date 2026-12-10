@@ -69,10 +69,12 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
   const [items, setItems] = useState<Item[]>([]);
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
-  // Whether this person may save in this tool. Unknown (still asking, or the question failed) counts as yes: the database
-  // still refuses, and the controls do not flicker away for those who can.
+  // Whether this person may save in this tool: undefined while still asking, null when they may, the reason when they may not.
+  // Unknown is NOT yes: showing the Add form and then taking it away when the answer lands (the records-links nightly,
+  // 2026-12-06) detaches the very control a person — or a spec — is using. The form arrives with the answer instead;
+  // a failed question still counts as yes (the database refuses, and says so).
   // Asked again when the tab comes back into focus (the owner may have named their craft meanwhile).
-  const [why, setWhy] = useState<string | null>(null);
+  const [why, setWhy] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
     const ask = () => myRecordKinds(project.id).then((k) => { if (live) setWhy(k.has(key) ? null : readOnlyReason(key, k)); }, () => { if (live) setWhy(null); });
@@ -160,5 +162,5 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
 
   // The records that match what the person typed in the tool's search box (all of them when it is empty); views draw this.
   const { shown } = useRecordFind(items as unknown as Array<Record<string, unknown>>, opts.find !== false);
-  return { items, shown: shown as unknown as Item[], save, remove, saving, canWrite, readOnlyReason: why };
+  return { items, shown: shown as unknown as Item[], save, remove, saving, canWrite, readOnlyReason: why ?? null };
 }

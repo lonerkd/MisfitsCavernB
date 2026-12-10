@@ -117,6 +117,16 @@ describe('useLiveRows without signal', () => {
     expect(result.current.rows).toEqual([]);
   });
 
+  it('a named copy variant does not overwrite the table copy at the same scope', async () => {
+    const { loadCopy, saveCopy } = await import('./live-cache');
+    saveCopy('u1', 'things', 'p4', [{ id: '1', scope: 'p4', title: 'All' }]);
+    const variant = { ...opts('p4', async () => [{ id: '2', scope: 'p4', title: 'Subset' }]), copy: 'things-subset' };
+    const { result } = renderHook(() => useLiveRows(variant));
+    await waitFor(() => expect(result.current.rows.length).toBe(1));
+    await waitFor(() => expect(loadCopy<Row>('u1', 'things-subset', 'p4')?.rows[0].title).toBe('Subset'));
+    expect(loadCopy<Row>('u1', 'things', 'p4')?.rows[0].title).toBe('All');
+  });
+
   it('keeps a copy after a good load and drops the stale mark', async () => {
     const { loadCopy } = await import('./live-cache');
     const { result } = renderHook(() => useLiveRows(opts('p3', async () => [{ id: '9', scope: 'p3', title: 'Fresh' }])));

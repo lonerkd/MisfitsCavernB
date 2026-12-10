@@ -86,7 +86,7 @@ describe('a view saves its links', () => {
   it('Costumes saves the linked character and scenes as real links, and the labels with them', async () => {
     upsert.mockResolvedValue(undefined);
     render(<CostumeView />);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Character' }), { target: { value: 'c1' } });
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Character' }), { target: { value: 'c1' } });
     fireEvent.change(screen.getByLabelText('Scene: add a scene'), { target: { value: 's12' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
     await waitFor(() => expect(upsert).toHaveBeenCalledTimes(1));

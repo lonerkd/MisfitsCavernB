@@ -9,7 +9,7 @@ export interface OneLinerDay {
   /** yyyy-mm-dd, or null when the day has none. */
   date: string | null;
   eighths: number;
-  scenes: Array<{ number: number; heading: string; kind: StripKind; cast: string[]; eighths: number }>;
+  scenes: Array<{ number: string; heading: string; kind: StripKind; cast: string[]; eighths: number }>;
 }
 
 export interface OneLinerInput {

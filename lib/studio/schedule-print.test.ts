@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { scheduleDoc } from './schedule-print';
 import { printHtml } from '@/lib/print/kit';
 
-const day = (n: number, over: object = {}) => ({ day: n, date: null, pages: '2.0', locations: 1, scenes: [{ number: n, heading: `EXT. PIER ${n}`, kind: 'EXT · DAY', cast: ['MAYA'], pages: '1.0', status: 'planned' }], ...over });
+const day = (n: number, over: object = {}) => ({ day: n, date: null, pages: '2.0', locations: 1, scenes: [{ number: String(n), heading: `EXT. PIER ${n}`, kind: 'EXT · DAY', cast: ['MAYA'], pages: '1.0', status: 'planned' }], ...over });
 
 describe('the printed shooting schedule', () => {
   it('prints one table per day that has scenes, in landscape, with the day totals', () => {
@@ -21,7 +21,7 @@ describe('the printed shooting schedule', () => {
     expect(html).toContain('<th class="left">Scene</th>');
   });
   it('shows a dash for a scene with no cast, and says so when nothing is scheduled', () => {
-    expect(printHtml(scheduleDoc({ project: 'P', days: [day(1, { scenes: [{ number: 1, heading: 'INT. X', kind: 'INT · NIGHT', cast: [], pages: '0.5', status: 'planned' }] })], totalScenes: 1, totalPages: '0.5', generated: 'd' }))).toContain('<td class="left">—</td>');
+    expect(printHtml(scheduleDoc({ project: 'P', days: [day(1, { scenes: [{ number: '1', heading: 'INT. X', kind: 'INT · NIGHT', cast: [], pages: '0.5', status: 'planned' }] })], totalScenes: 1, totalPages: '0.5', generated: 'd' }))).toContain('<td class="left">—</td>');
     expect(printHtml(scheduleDoc({ project: 'P', days: [], totalScenes: 0, totalPages: '0.0', generated: 'd' }))).toContain('Nothing is scheduled yet.');
   });
 });

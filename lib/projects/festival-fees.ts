@@ -27,3 +27,21 @@ export function submissionUrl(raw: string): string | undefined {
     return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.toString() : undefined;
   } catch { return undefined; }
 }
+
+/** How to bring the budget's festival-fee line(s) to the tracker's total: the first line takes the total,
+ *  any duplicate lines (a double push, a hand-made copy) go to zero so the budget never counts the fees
+ *  twice, and no line at all means make one. A total of zero is a real answer: the line is zeroed, not
+ *  left saying last month's fees. Pure. */
+export function festivalFeeLinePlan(
+  lines: Array<{ id: string; category: string; amount: number | string }>,
+  total: number,
+): { create: boolean; update: Array<{ id: string; amount: number }> } {
+  const mine = lines.filter((b) => b.category === FESTIVAL_FEES_CATEGORY);
+  if (mine.length === 0) return { create: true, update: [] };
+  return {
+    create: false,
+    update: mine
+      .map((b, i) => ({ id: b.id, amount: i === 0 ? total : 0 }))
+      .filter((u, i) => Number(mine[i].amount) !== u.amount),
+  };
+}

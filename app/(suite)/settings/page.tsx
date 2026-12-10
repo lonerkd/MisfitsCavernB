@@ -211,6 +211,7 @@ export default function SettingsPage() {
   const signOutEverywhere = async () => {
     setBusy('global');
     await forgetPush();
+    await forgetMyCopies();
     await supabase.auth.signOut({ scope: 'global' });
     router.replace('/auth');
   };
