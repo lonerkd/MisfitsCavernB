@@ -1,0 +1,46 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import p from './primitives.module.css';
+
+/**
+ * The suite's chip/pill (design upgrade Wave 2): a filter, a tag, a toggle
+ * with words. With `onClick` it is a toggle button that says whether it is
+ * pressed; with `href` a link that can say it is current; with neither, a
+ * plain tag. Selected is accent-tinted, never a second primary colour.
+ */
+interface ChipProps {
+  children: React.ReactNode;
+  selected?: boolean;
+  size?: 'sm' | 'md';
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  title?: string;
+  className?: string;
+  'aria-label'?: string;
+}
+
+export function Chip({ children, selected, size = 'md', href, onClick, disabled, title, className = '', ...rest }: ChipProps) {
+  const classes = [p.chip, size === 'sm' ? p.chipSm : '', selected ? p.chipSelected : '', className].filter(Boolean).join(' ');
+  if (href) {
+    return (
+      <Link href={href} className={classes} title={title} aria-current={selected ? 'true' : undefined} {...rest}>
+        {children}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" className={classes} title={title} disabled={disabled} aria-pressed={!!selected} onClick={onClick} {...rest}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <span className={classes} title={title} {...rest}>
+      {children}
+    </span>
+  );
+}

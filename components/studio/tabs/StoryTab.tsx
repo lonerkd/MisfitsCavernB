@@ -9,6 +9,7 @@ import { useStudio } from '../StudioContext';
 import { TabHeader } from '../TabHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { cx } from '../ui';
+import { Chip } from '@/components/ui/Chip';
 import s from '../studio.module.css';
 
 // The Story surface (owner, 2026-12-10): the script's story, scenes,
@@ -59,9 +60,9 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
           ))}
         </div>
         {onNavigate && (
-          <button type="button" className={s.chip} onClick={() => onNavigate({ kind: 'studio', tab: 'library' })}>
+          <Chip onClick={() => onNavigate({ kind: 'studio', tab: 'library' })}>
             <Archive size={12} aria-hidden /> References in the Library
-          </button>
+          </Chip>
         )}
       </div>
       <ToolFindProvider key={open}>

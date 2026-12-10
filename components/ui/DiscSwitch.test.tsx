@@ -24,17 +24,32 @@ describe('DiscSwitch', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'x' }));
     expect(onChange).not.toHaveBeenCalled();
   });
+  it('says the state in words beside the disc, unless told not to', () => {
+    const { rerender } = render(<DiscSwitch on={false} onChange={() => {}} label="x" />);
+    expect(screen.getByText('Off')).toBeTruthy();
+    rerender(<DiscSwitch on onChange={() => {}} label="x" />);
+    expect(screen.getByText('On')).toBeTruthy();
+    rerender(<DiscSwitch on onChange={() => {}} label="x" hideState />);
+    expect(screen.queryByText('On')).toBeNull();
+  });
 });
 
 describe('Lamp (the disc without a button, for chips that carry their own words)', () => {
-  it('is hidden from assistive tech and lights up when on', () => {
+  it('is hidden from assistive tech and the lamp travels from seven o’clock to twelve', () => {
     const { container, rerender } = render(<Lamp on={false} small />);
     const lamp = container.firstElementChild as HTMLElement;
     expect(lamp.getAttribute('aria-hidden')).toBe('true');
     expect(lamp.style.width).toBe('18px');
-    const off = (lamp.firstElementChild as HTMLElement).style.width;
+    expect(lamp.dataset.state).toBe('off');
+    const dotOff = lamp.querySelectorAll('circle')[1];
+    const off = { cx: Number(dotOff.getAttribute('cx')), cy: Number(dotOff.getAttribute('cy')), r: Number(dotOff.getAttribute('r')) };
+    expect(off.cx).toBeLessThan(9); // resting bottom-left, not centred like an eyeball
+    expect(off.cy).toBeGreaterThan(9);
     rerender(<Lamp on small />);
-    const on = ((container.firstElementChild as HTMLElement).firstElementChild as HTMLElement).style.width;
-    expect(parseInt(on)).toBeGreaterThan(parseInt(off));
+    expect(lamp.dataset.state).toBe('on');
+    const dotOn = lamp.querySelectorAll('circle')[1];
+    expect(Number(dotOn.getAttribute('cx'))).toBe(9); // twelve o'clock
+    expect(Number(dotOn.getAttribute('cy'))).toBeLessThan(9);
+    expect(Number(dotOn.getAttribute('r'))).toBeGreaterThan(off.r);
   });
 });

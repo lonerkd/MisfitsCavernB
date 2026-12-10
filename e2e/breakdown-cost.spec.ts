@@ -52,7 +52,7 @@ test.describe('Cost by scene and by day (local Supabase)', () => {
     expect(theirs.error).toBeNull();
     expect((await asOwner.from('timesheets').update({ status: 'approved' }).eq('id', mine.data!.id)).error).toBeNull();
     await page.reload();
-    await page.getByRole('tab', { name: 'Cost by day' }).click();
+    await page.getByRole('button', { name: 'Cost by day' }).click();
     const day1 = page.getByRole('region', { name: 'Day 1 cost' });
     // Lantern once ($100) plus the rope ($40): the day needs $140, though the two scenes add up to $240.
     await expect(day1.getByText('$100', { exact: true })).toBeVisible({ timeout: 30_000 });
@@ -61,7 +61,9 @@ test.describe('Cost by scene and by day (local Supabase)', () => {
 
     await expect(day1.getByText(/Labour logged: \$250 approved \(10 h\) · 4 h waiting for approval/)).toBeVisible();
 
-    await page.getByRole('tab', { name: 'By scene' }).click();
+    await page.getByRole('button', { name: 'By scene' }).click();
+    // The group-by is the suite SegmentedControl: the chosen segment says it is pressed.
+    await expect(page.getByRole('button', { name: 'By scene' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('region', { name: 'Scene 2' }).getByText(/\$140/)).toBeVisible();
   });
 });
