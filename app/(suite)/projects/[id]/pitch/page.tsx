@@ -9,7 +9,6 @@ import { getProjectRow } from '@/lib/supabase/project-hub';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
-import { parseScript } from '@/lib/scriptos/parser';
 import { logActivity } from '@/lib/supabase/activity';
 import { awaitOSUser } from '@/lib/os';
 import { textOn } from '@/lib/util/color';
@@ -151,6 +150,12 @@ export default function PitchBoardPage() {
         const content = material.scriptContent;
         if (content && content.trim()) {
           try {
+            // The ScriptOS parser is the heaviest thing this page used to
+            // ship up front, and it only feeds the Script tab's scene
+            // excerpts — load it on demand, once there is a script to read,
+            // so the board's first paint does not carry it.
+            const { parseScript } = await import('@/lib/scriptos/parser');
+            if (!alive) return;
             const parsed = parseScript(content);
             const lines = parsed.lines || [];
             setScriptScenes((parsed.scenes || []).map((sc: any) => ({
