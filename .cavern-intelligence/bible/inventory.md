@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**58 pages · 9 API routes · 131 tables · 94 database functions · 193 e2e specs**
+**58 pages · 9 API routes · 131 tables · 95 database functions · 193 e2e specs**
 
 ## Routes
 
@@ -330,7 +330,7 @@
 ### `/`
 
 - **Tables:** `activity_feed`, `audit_logs`, `brain_decisions`, `breakdown_categories`, `breakdown_dismissals`, `breakdown_elements`, `brief_questions`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `capabilities`, `casting_audition_days`, `casting_audition_slots`, `casting_auditions`, `casting_candidate_photos`, `casting_candidate_tapes`, `casting_candidates`, `casting_history`, `casting_notes`, `casting_tape_requests`, `casting_tape_submissions`, `channel_presets`, `channels`, `character_castings`, `character_media`, `characters`, `craft_capabilities`, `crafts`, `crew_capability_overrides`, `expenses`, `guide_progress`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `job_applications`, `jobs`, `media`, `messages`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `production_records`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_crew_crafts`, `project_documents`, `project_formats`, `project_guide_ticks`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `scene_characters`, `scene_elements`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `accept_casting_tape`, `ack_call_sheet`, `advance_phase`, `breakdown_memory`, `decline_signing`, `edit_message`, `get_casting_tape_request`, `get_my_account`, `get_my_portfolio_page`, `get_my_ui_prefs`, `get_platform_stats`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `my_record_kinds`, `patch_project_settings`, `pin_message`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `search_lounge`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `submit_casting_tape`, `sync_script_scenes`, `tag_scene_element`, `toggle_message_reaction`, `void_signing`
+- **Functions:** `accept_casting_tape`, `ack_call_sheet`, `advance_phase`, `breakdown_memory`, `decline_signing`, `edit_message`, `get_casting_tape_request`, `get_my_account`, `get_my_portfolio_page`, `get_my_ui_prefs`, `get_platform_stats`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_lookbook`, `get_shared_portfolio`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `my_record_kinds`, `patch_project_settings`, `pin_message`, `project_context`, `project_progress`, `project_state`, `projects_over_budget`, `projects_progress`, `reading_memory_for_user`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `search_lounge`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `submit_casting_tape`, `sync_script_scenes`, `tag_scene_element`, `toggle_message_reaction`, `void_signing`
 - **Realtime:** `chan`, `live`, `notif`, `prod-records`, `project`, `projects:list`
 
 ### `/portfolio/manage`
@@ -653,6 +653,7 @@
 | `project_context` | called from a route |
 | `project_progress` | called from a route |
 | `project_state` | called from a route |
+| `projects_over_budget` | called from a route |
 | `projects_progress` | called from a route |
 | `reading_memory_for_user` | called from a route |
 | `report_client_error` | called from a route |

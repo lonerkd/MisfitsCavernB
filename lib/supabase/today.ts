@@ -3,7 +3,7 @@
 // projects. RLS limits every read to what they can see.
 import { supabase } from './client';
 import type { LoungeUnread } from './messages';
-import { isOverBudget, unackedSheets, withScheduledDays, type DaySheet, type IssuedSheet, type ScheduledDay, type UnackedSheet } from '@/lib/today/owner';
+import { unackedSheets, withScheduledDays, type DaySheet, type IssuedSheet, type ScheduledDay, type UnackedSheet } from '@/lib/today/owner';
 
 export interface TodaySheet { id: string; project_id: string; shoot_date: string | null; shoot_day: number; general_call: string | null; location_address: string | null; weather: string | null; issued_at: string | null }
 export interface TodayTask { id: string; project_id: string; title: string; completed: boolean | null; due_date: string | null }
@@ -122,16 +122,12 @@ async function getUnackedSheets(projectIds: string[], today: string): Promise<Un
   return perProject.flat();
 }
 
-/** Which of these projects have spent past the plan. Only ever asked about projects the person runs, whose budget they can read. */
+/** Which of these projects have spent past the plan, added up by the database (`projects_over_budget`, invoker: the caller's RLS decides what counts). Only ever asked about projects the person runs. */
 async function getOverBudget(projectIds: string[]): Promise<string[]> {
-  const over = await Promise.all(projectIds.map(async (id) => {
-    const [lines, spent] = await Promise.all([
-      allRows<{ amount: number | null; fringe_amount: number | null }>((a, b) => supabase.from('budget_items').select('amount, fringe_amount').eq('project_id', id).order('id').range(a, b)),
-      allRows<{ amount: number | null }>((a, b) => supabase.from('expenses').select('amount').eq('project_id', id).order('id').range(a, b)),
-    ]);
-    return isOverBudget(lines, spent) ? id : null;
-  }));
-  return over.filter((id): id is string => !!id);
+  if (!projectIds.length) return [];
+  const { data, error } = await supabase.rpc('projects_over_budget', { p_projects: projectIds });
+  if (error) throw error;
+  return (data ?? []) as string[];
 }
 
 /**
