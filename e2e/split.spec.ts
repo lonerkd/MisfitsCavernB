@@ -153,8 +153,12 @@ test.describe('Split screen (local Supabase)', () => {
     await expect.poll(() => new URL(page.url()).searchParams.get('b'), { timeout: 20_000 }).toContain('/editor');
     expect(new URL(page.url()).searchParams.get('a')).toBe(`/projects/${projectId}`);
 
-    // The picker offers this project's own page.
+    // The picker offers this project's own page, and every Studio tab.
     await page.getByRole('region', { name: /^Second pane/ }).getByRole('button', { name: /Script|Editor/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Show in this pane' }).getByRole('button', { name: 'This project' })).toBeVisible();
+    const picker = page.getByRole('dialog', { name: 'Show in this pane' });
+    await expect(picker.getByRole('button', { name: 'This project' })).toBeVisible();
+    for (const tab of ['Overview', 'Story', 'Library', 'Production', 'Post', 'Share']) {
+      await expect(picker.getByRole('button', { name: tab, exact: true })).toBeVisible();
+    }
   });
 });

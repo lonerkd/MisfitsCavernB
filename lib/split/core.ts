@@ -79,16 +79,22 @@ export function layoutToSearch(l: SplitLayout): string {
 /** Surfaces a pane can switch to. */
 export interface Surface { id: string; label: string; group: 'Write' | 'Studio' | 'Project' | 'Suite'; href: string }
 
+// The Studio entries follow the six tabs in order (Overview · Story · Library ·
+// Production · Post · Share), with the scene tools people pair beside the script
+// named inside their tab — every tab is reachable from a pane's own bar.
 export const SURFACES: Surface[] = [
   { id: 'script', label: 'Script', group: 'Write', href: '/editor' },
-  { id: 'scenes', label: 'Scenes', group: 'Studio', href: '/studio?tab=story&section=scenes' },
-  { id: 'readiness', label: 'Readiness', group: 'Studio', href: '/studio?tab=production&view=readiness' },
-  { id: 'onset', label: 'On set', group: 'Studio', href: '/studio?tab=production&view=onset' },
-  { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=story&section=breakdown' },
-  { id: 'schedule', label: 'Schedule', group: 'Studio', href: '/studio?tab=production&view=schedule' },
+  { id: 'overview', label: 'Overview', group: 'Studio', href: '/studio?tab=overview' },
   { id: 'story', label: 'Story', group: 'Studio', href: '/studio?tab=story' },
+  { id: 'scenes', label: 'Scenes', group: 'Studio', href: '/studio?tab=story&section=scenes' },
+  { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=story&section=breakdown' },
   { id: 'library', label: 'Library', group: 'Studio', href: '/studio?tab=library' },
+  { id: 'production', label: 'Production', group: 'Studio', href: '/studio?tab=production' },
+  { id: 'readiness', label: 'Readiness', group: 'Studio', href: '/studio?tab=production&view=readiness' },
+  { id: 'schedule', label: 'Schedule', group: 'Studio', href: '/studio?tab=production&view=schedule' },
+  { id: 'onset', label: 'On set', group: 'Studio', href: '/studio?tab=production&view=onset' },
   { id: 'post', label: 'Post', group: 'Studio', href: '/studio?tab=post' },
+  { id: 'share', label: 'Share', group: 'Studio', href: '/studio?tab=share' },
   { id: 'projects', label: 'Projects', group: 'Project', href: '/projects' },
   { id: 'lounge', label: 'Lounge', group: 'Suite', href: '/lounge' },
   { id: 'soundtrack', label: 'Sound', group: 'Suite', href: '/soundtrack' },
@@ -127,8 +133,8 @@ export function surfaceOf(href: string): Surface | null {
     if (!ok && s.id === 'story' && q.get('tab') === 'production' && (q.get('view') === 'story' || q.get('view') === 'world')) { ok = true; score += 3; }
     if (!ok && s.id === 'scenes' && q.get('tab') === 'scenes') { ok = true; score += 3; }
     if (!ok && s.id === 'breakdown' && q.get('view') === 'breakdown') { ok = true; score += 3; }
-    // A bare Production tab opens on Readiness (Breakdown lives in Story now).
-    if (!ok && s.id === 'readiness' && q.get('tab') === 'production' && !q.get('view')) { ok = true; score += 3; }
+    // A bare Production tab is the Production surface (it opens on Readiness,
+    // but the tab — and the pane bar — name it Production).
     if (ok && score > bestScore) { best = s; bestScore = score; }
   }
   return best;

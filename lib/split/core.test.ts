@@ -48,7 +48,7 @@ describe('surfaces', () => {
   it('names the surface a page is on', () => {
     expect(surfaceOf('/editor?script=1')?.id).toBe('script');
     expect(surfaceOf('/studio?tab=production&view=readiness')?.id).toBe('readiness');
-    expect(surfaceOf('/studio?tab=production')?.id).toBe('readiness');
+    expect(surfaceOf('/studio?tab=production')?.id).toBe('production');
     expect(surfaceOf('/studio?tab=story&view=world')?.id).toBe('story');
     expect(surfaceOf('/studio?tab=scenes')?.id).toBe('scenes');
     expect(surfaceOf('/projects/abc')?.id).toBe('project');
@@ -58,6 +58,17 @@ describe('surfaces', () => {
     expect(companionOf('/editor')).toBe('/studio?tab=story&section=scenes');
     expect(companionOf('/studio?tab=library')).toBe('/editor');
     expect(companionOf('/settings')).toBe('/editor');
+  });
+  it('every Studio tab is a pane surface, in six-tab order', () => {
+    const studio = SURFACES.filter((s) => s.group === 'Studio').map((s) => s.id);
+    expect(studio).toEqual(['overview', 'story', 'scenes', 'breakdown', 'library', 'production', 'readiness', 'schedule', 'onset', 'post', 'share']);
+    for (const tab of ['overview', 'story', 'library', 'production', 'post', 'share']) {
+      expect(surfaceOf(`/studio?tab=${tab}`)?.id).toBe(tab);
+      expect(surfacesFor(null).map((s) => s.id)).toContain(tab);
+    }
+    // The scene tools inside Story still name themselves, not the tab.
+    expect(surfaceOf('/studio?tab=story&section=scenes')?.id).toBe('scenes');
+    expect(surfaceOf('/studio?tab=story&section=breakdown')?.id).toBe('breakdown');
   });
   it('crew is a surface of the suite, wherever jobs is offered', () => {
     expect(SURFACES.find((s) => s.id === 'crew')).toMatchObject({ label: 'Crew', group: 'Suite', href: '/crew' });
@@ -119,7 +130,7 @@ describe('isSplitMessage — edge cases', () => {
 
 describe('surfaceOf — edge cases', () => {
   it('returns null (not a throw) for empty, relative, wrong-case and near-miss paths', () => {
-    for (const href of ['', '?', '?tab=scenes', 'editor', '/editorial', '/Editor', '/studio', '/studio?tab', '/studio?tab=nope', '/studio?tab=production&view=nope', '/']) {
+    for (const href of ['', '?', '?tab=scenes', 'editor', '/editorial', '/Editor', '/studio', '/studio?tab', '/studio?tab=nope', '/']) {
       expect(surfaceOf(href), href).toBeNull();
     }
   });
@@ -130,11 +141,12 @@ describe('surfaceOf — edge cases', () => {
     expect(surfaceOf('/studio?tab=%zz')).toBeNull();
     expect(surfaceOf('/editor?a?b')?.id).toBe('script');
   });
-  it('prefers the most specific surface; a bare production tab is Readiness, an old story link the Story tab', () => {
+  it('prefers the most specific surface; a bare production tab is Production, an old story link the Story tab', () => {
     expect(surfaceOf('/studio?tab=production&view=onset')?.id).toBe('onset');
     expect(surfaceOf('/studio?tab=production&view=story')?.id).toBe('story');
     expect(surfaceOf('/studio?tab=production&view=world')?.id).toBe('story');
-    expect(surfaceOf('/studio?tab=production&view=')?.id).toBe('readiness');
+    expect(surfaceOf('/studio?tab=production&view=')?.id).toBe('production');
+    expect(surfaceOf('/studio?tab=production&view=nope')?.id).toBe('production');
   });
   it('returns a listed surface or null', () => {
     for (const href of ['/jobs', '/jobs/9', '/lounge', '/soundtrack?x', '/projects', '/nope']) {

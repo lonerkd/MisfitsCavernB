@@ -229,9 +229,46 @@ export function resetOS() {
   osState().resetToAnon();
 }
 
+/**
+ * The project another frame (a split-screen pane, another tab) switched to, if
+ * this frame should follow: a known project that is not already active. A
+ * removal (sign-out elsewhere) and an unknown id are never adopted — the auth
+ * listener owns sign-out, and a stale id must not strand this frame.
+ */
+export function projectToAdopt(list: Project[], activeId: string | null, storedId: string | null): Project | null {
+  if (!storedId || storedId === activeId) return null;
+  return list.find((p) => p.id === storedId) ?? null;
+}
+
+/**
+ * The active project is device context, shared by every pane and tab: a switch
+ * in one split-screen pane (or another tab) lands in the others. The switch
+ * writes `mc_active_project` (lib/os/actions); the `storage` event fires in
+ * every other frame, never the writer, so following it cannot loop.
+ */
+function followProjectSwitches() {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('storage', (e) => {
+    if (e.key !== ACTIVE_PROJECT_KEY) return;
+    const { project, setProject } = osState();
+    const next = projectToAdopt(project.list, project.active?.id ?? null, e.newValue);
+    if (!next) return;
+    setProject({ active: next });
+    syncActiveProject(next.id);
+    // The list row is shallow; bring the details in behind it, as a local switch does.
+    void fetchProjectDetails(next.id).then((full) => {
+      if (full && osState().project.active?.id === next.id) {
+        const cur = osState().project;
+        osState().setProject({ active: full, list: cur.list.map((p) => (p.id === full.id ? full : p)) });
+      }
+    }).catch(() => { /* the shallow row still names the project; details retry on next switch */ });
+  });
+}
+
 export async function bootOS() {
   if (booted) return;
   booted = true;
+  followProjectSwitches();
 
   const { setSession, setProject } = osState();
 
