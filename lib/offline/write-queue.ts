@@ -40,10 +40,11 @@ const KEEP_HEADERS = new Set(['content-type', 'prefer', 'accept', 'accept-profil
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 
 /**
- * RPC saves that may wait offline: ones whose callers read nothing from the answer, so "it went through" can be said now.
- * Add a name here only after checking its callers ignore the data it returns.
+ * RPC saves that may wait offline: ones whose callers read nothing from the answer, so "it went through" can be said now,
+ * and whose meaning does not depend on when they land. Add a name here only after checking both.
+ * (`mark_lounge_read` is not one: replayed later it would mark messages read that arrived while offline and were never seen.)
  */
-export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit', 'mark_lounge_read']);
+export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit']);
 
 /** The table a REST write is for (`rpc/<name>` for an allowed RPC), or null when this request is not one that can be queued. */
 export function queueableTable(method: string, url: string, restBase: string): string | null {
@@ -71,9 +72,23 @@ const wantsObject = (headers: Record<string, string>) => /vnd\.pgrst\.object/.te
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
+/** The columns a write asked back (`select=`), or null when it asked for all of them. */
+const selectedColumns = (url: string): string | null => {
+  const q = url.split('?')[1];
+  if (!q) return null;
+  for (const pair of q.split('&')) {
+    const [k, v] = pair.split('=');
+    if (k === 'select') return decodeURIComponent(v ?? '');
+  }
+  return null;
+};
+
 /**
  * Make the entry for a write. An insert whose caller asked for the new row back gets a client-made `id` when it has none,
  * so the answer given now carries the id the row will have, and a resend after a lost reply cannot write it twice.
+ * Only when the row plainly has an `id` to give: a caller selecting named columns without `id` (a composite-key upsert,
+ * say `crew_capability_overrides` selecting `capability`) is writing to a table that may have no `id` column at all, and
+ * inventing one makes the send fail with an unknown column after the screen already showed success.
  */
 export function makeEntry(
   req: { method: string; url: string; headers: HeadersInit | undefined; body: string | null },
@@ -81,7 +96,10 @@ export function makeEntry(
 ): QueuedWrite {
   const headers = keptHeaders(req.headers);
   let body = req.body;
-  if (req.method.toUpperCase() === 'POST' && body && wantsRows(headers)) {
+  const select = selectedColumns(req.url);
+  const rowHasId = select === null || /(^|,)\s*(\*|id)\s*(,|$)/.test(select);
+  const upsert = /resolution=merge-duplicates/.test(headers.prefer ?? '');
+  if (req.method.toUpperCase() === 'POST' && body && wantsRows(headers) && rowHasId && !(upsert && select === null)) {
     try {
       const parsed = JSON.parse(body) as unknown;
       const give = (row: unknown) => (row && typeof row === 'object' && !Array.isArray(row) && !('id' in row) ? { id: id(), ...(row as object) } : row);
@@ -91,16 +109,41 @@ export function makeEntry(
   return { id: id(), userId, at: now.toISOString(), method: req.method.toUpperCase() as QueuedWrite['method'], url: req.url, headers, body, table };
 }
 
-/** The answer given to the screen for a write that waits: what the server would have said, as far as it can be known now. */
+/** The `id=eq.…` a write was aimed at, when its address names one row. */
+const aimedId = (url: string): string | null => {
+  const m = /[?&]id=eq\.([^&]+)/.exec(url);
+  return m ? decodeURIComponent(m[1]) : null;
+};
+
+/**
+ * The answer given to the screen for a write that waits: what the server would have said, as far as it can be known now.
+ * Callers read this row back and file it by `id` and sort by `created_at`, so both are filled from what is known here
+ * (the row the write was aimed at; when the change was made) rather than left undefined to break the list it lands in.
+ * A delete that asked for its rows gets the row it removed, not an empty list: empty reads as "nothing changed" and the
+ * screen would report a failure for a delete that is queued and will happen.
+ */
 export function queuedResponse(e: QueuedWrite): Response {
   const rows = wantsRows(e.headers) && !e.table.startsWith('rpc/');
   const mark = { 'content-type': 'application/json', 'x-mc-queued': '1' };
   if (!rows) return new Response(null, { status: e.method === 'POST' && !e.table.startsWith('rpc/') ? 201 : 204, headers: { 'x-mc-queued': '1' } });
+  if (e.method === 'DELETE') {
+    const id = aimedId(e.url);
+    const list = [id ? { id } : {}];
+    return new Response(JSON.stringify(wantsObject(e.headers) ? list[0] : list), { status: 200, headers: mark });
+  }
   let payload: unknown = [];
-  if (e.body && e.method !== 'DELETE') {
+  if (e.body) {
     try { payload = JSON.parse(e.body); } catch { payload = []; }
   }
-  const list = Array.isArray(payload) ? payload : [payload];
+  const fill = (row: unknown): unknown => {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return row;
+    const out = { ...(row as Record<string, unknown>) };
+    const id = aimedId(e.url);
+    if (!('id' in out) && id) out.id = id;
+    if (e.method === 'POST' && !('created_at' in out)) out.created_at = e.at;
+    return out;
+  };
+  const list = (Array.isArray(payload) ? payload : [payload]).map(fill);
   const out = wantsObject(e.headers) ? (list[0] ?? null) : list;
   return new Response(JSON.stringify(out), { status: e.method === 'POST' ? 201 : 200, headers: mark });
 }
@@ -157,6 +200,9 @@ export async function judge(res: Response, method: string = 'POST'): Promise<Sen
     return { kind: 'sent' };
   }
   if (res.status === 401) return { kind: 'auth' };
+  // A timeout, a rate limit or a server error is the server not answering, not it saying no: the write stays queued
+  // and the flush stops, as it does when the connection drops. Dropping it here would lose the change for good.
+  if (res.status === 408 || res.status === 429 || res.status >= 500) return { kind: 'network' };
   let message = `The server said no (${res.status})`;
   let code = '';
   try { const j = await res.json() as { message?: string; code?: string }; if (j.message) message = j.message; code = j.code ?? ''; } catch { /* no body */ }

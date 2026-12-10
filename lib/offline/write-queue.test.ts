@@ -18,6 +18,8 @@ describe('what is queued', () => {
     expect(queueableTable('GET', `${BASE}/notes`, BASE)).toBeNull();
     expect(queueableTable('POST', `${BASE}/rpc/do_thing`, BASE)).toBeNull();
     expect(queueableTable('POST', `${BASE}/rpc/set_arc_positions`, BASE)).toBe('rpc/set_arc_positions');
+    // Replayed later it would mark messages read that arrived while offline and were never seen.
+    expect(queueableTable('POST', `${BASE}/rpc/mark_lounge_read`, BASE)).toBeNull();
     expect(queueableTable('POST', 'https://p.supabase.co/auth/v1/token', BASE)).toBeNull();
     expect(queueableTable('POST', `${BASE}/a/b`, BASE)).toBeNull();
   });
@@ -37,6 +39,19 @@ describe('what is queued', () => {
     const c = makeEntry({ method: 'POST', url: `${BASE}/notes`, headers: { Prefer: 'return=minimal' }, body: '{"t":1}' }, 'notes', 'u1');
     expect(JSON.parse(c.body!)).toEqual({ t: 1 });
   });
+
+  it('invents no id for a write selecting named columns without one (a composite-key table may have no id column)', () => {
+    const a = makeEntry(
+      { method: 'POST', url: `${BASE}/crew_capability_overrides?select=capability`, headers: { Prefer: 'return=representation,resolution=merge-duplicates' }, body: '{"project_id":"p","user_id":"u","capability":"casting.decide"}' },
+      'crew_capability_overrides', 'u1', new Date(0), () => 'gen',
+    );
+    expect(JSON.parse(a.body!)).toEqual({ project_id: 'p', user_id: 'u', capability: 'casting.decide' });
+    const b = makeEntry(
+      { method: 'POST', url: `${BASE}/notes?select=id,title`, headers: { Prefer: 'return=representation' }, body: '{"title":"x"}' },
+      'notes', 'u1', new Date(0), () => 'gen',
+    );
+    expect(JSON.parse(b.body!)).toEqual({ id: 'gen', title: 'x' });
+  });
 });
 
 describe('the answer given while it waits', () => {
@@ -48,9 +63,23 @@ describe('the answer given while it waits', () => {
   });
   it('returns the row (or rows) when the caller asked for it', async () => {
     const rows = queuedResponse(mk({ headers: { prefer: 'return=representation' }, body: '{"id":"r","a":1}' }));
-    expect(await rows.json()).toEqual([{ id: 'r', a: 1 }]);
+    expect(await rows.json()).toEqual([{ id: 'r', a: 1, created_at: 't' }]);
     const one = queuedResponse(mk({ headers: { prefer: 'return=representation', accept: 'application/vnd.pgrst.object+json' }, body: '{"id":"r"}' }));
-    expect(await one.json()).toEqual({ id: 'r' });
+    expect(await one.json()).toEqual({ id: 'r', created_at: 't' });
+  });
+  it('answers an update with the row it was aimed at, so the caller can file it by id', async () => {
+    const res = queuedResponse(mk({
+      method: 'PATCH', url: `${BASE}/cuts?id=eq.cut-1`,
+      headers: { prefer: 'return=representation', accept: 'application/vnd.pgrst.object+json' }, body: '{"locked_at":"now"}',
+    }));
+    expect(await res.json()).toEqual({ id: 'cut-1', locked_at: 'now' });
+  });
+  it('answers a delete with the row it removed, not an empty list that reads as nothing changed', async () => {
+    const res = queuedResponse(mk({
+      method: 'DELETE', url: `${BASE}/casting_tape_submissions?id=eq.tape-1`,
+      headers: { prefer: 'return=representation' }, body: null,
+    }));
+    expect(await res.json()).toEqual([{ id: 'tape-1' }]);
   });
 });
 
@@ -126,7 +155,13 @@ describe('judging an answer', () => {
     expect(await judge(res(409, { code: '23505', message: 'dup' }))).toEqual({ kind: 'sent' });
     expect(await judge(res(401))).toEqual({ kind: 'auth' });
     expect(await judge(res(403, { message: 'new row violates row-level security policy' }))).toEqual({ kind: 'refused', message: 'new row violates row-level security policy' });
-    expect(await judge(res(500))).toEqual({ kind: 'refused', message: 'The server said no (500)' });
+    expect(await judge(res(400, { message: 'bad column' }))).toEqual({ kind: 'refused', message: 'bad column' });
+  });
+  it('keeps the write queued when the server did not really answer (timeout, rate limit, server error)', async () => {
+    expect(await judge(res(500))).toEqual({ kind: 'network' });
+    expect(await judge(res(503))).toEqual({ kind: 'network' });
+    expect(await judge(res(429))).toEqual({ kind: 'network' });
+    expect(await judge(res(408))).toEqual({ kind: 'network' });
   });
 });
 
