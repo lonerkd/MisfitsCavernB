@@ -105,6 +105,11 @@ test.describe('Route Smoke — pages render without crashing (no user-flow cover
 
     await expect(page.getByText(/something broke/i)).not.toBeVisible();
     await expect(page.locator('body')).not.toBeEmpty();
+    // Wave 3 rebuild: the work is the page — a plain head, no particle poster,
+    // and no app chrome over a public page.
+    await expect(page.getByRole('heading', { name: 'Work from the Cavern' })).toBeVisible();
+    await expect(page.getByText(/tsParticles/i)).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Suite' })).toHaveCount(0);
   });
 
   test('not-found page renders custom 404', async ({ page }) => {

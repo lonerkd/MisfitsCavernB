@@ -173,6 +173,12 @@ export default async function SharedProjectPage({ params }: { params: Promise<{ 
         </section>
       )}
 
+      {lookbook.media.length === 0 && (
+        <section className={s.section} aria-label="References">
+          <p className={s.logline}>No references published yet — the cast and crew are below.</p>
+        </section>
+      )}
+
       <section className={s.section} aria-labelledby="credits-title">
         <h2 id="credits-title" className={s.sectionTitle}>Cast &amp; crew</h2>
         <AskToBeCredited token={token} />
