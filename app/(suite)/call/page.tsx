@@ -11,6 +11,7 @@ import { withTimeout } from '@/lib/supabase/withTimeout';
 import { hhmm, studio, type MyCall } from '@/lib/studio';
 import { localDay } from '@/lib/today/core';
 import c from './[id]/call.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const shortDate = (d: string | null) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Date to be set');
 
@@ -64,7 +65,7 @@ export default function MyCallsPage() {
         <p className={c.lead}>Where you need to be, and when. Open a day to confirm it and read your pages.</p>
 
         {failed && <p className={c.banner} role="alert">Couldn’t load your calls. Check your connection and reload the page.</p>}
-        {!failed && calls === null && <div className="skeleton" style={{ height: 120, borderRadius: 14 }} aria-busy="true" />}
+        {!failed && calls === null && <Skeleton height={120} radius="md" />}
         {calls && calls.length === 0 && (
           <p className={c.banner} role="status">No call sheets yet. When a production you’re on issues one, your call appears here, and you’ll be told.</p>
         )}

@@ -10,6 +10,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { Users, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const sectionTitle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: 'var(--fg-muted)', margin: '0 0 16px' };
 
@@ -43,7 +44,7 @@ export default function AdminDashboard() {
               style={{ fontSize: 'var(--display-4)', fontFamily: 'var(--display)', fontWeight: 800, color: card.value ? 'var(--accent)' : 'var(--fg)', minHeight: '2.2rem' }}
             >
               {queues.loading
-                ? <div className="skeleton" aria-hidden="true" style={{ height: '1.8rem', width: 56, borderRadius: 4 }} />
+                ? <Skeleton height="1.8rem" width={56} radius="xs" />
                 : card.value ?? '—'}
             </div>
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)', marginTop: 8 }}>
@@ -76,7 +77,7 @@ export default function AdminDashboard() {
               style={{ fontSize: 'var(--display-3)', fontFamily: 'var(--display)', fontWeight: 800, color: 'var(--accent)', minHeight: '2.4rem' }}
             >
               {loading
-                ? <div className="skeleton" aria-hidden="true" style={{ height: '2rem', width: 72, borderRadius: 4 }} />
+                ? <Skeleton height="2rem" width={72} radius="xs" />
                 : stat.value}
             </div>
           </Card>

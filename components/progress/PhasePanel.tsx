@@ -25,6 +25,8 @@ import { finishSteps, pathBadges } from '@/lib/os/finish';
 import { UnlockReveal } from './UnlockReveal';
 import p from './progress.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 const SEEN_KEY = (projectId: string) => `mc_seen_phase:${projectId}`;
 
@@ -92,7 +94,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
     }
   }, [projectId, currentIndex]);
 
-  if (loading && !progress) return <div className={`skeleton ${p.skeleton}`} role="status" aria-busy="true" aria-label="Loading project progress" />;
+  if (loading && !progress) return <Skeleton label="Loading project progress" height={180} radius="lg" />;
   if (!progress || !signals) {
     return error ? <div className={p.panel} style={style}><p className={p.error} role="alert">{error}</p></div> : null;
   }
@@ -391,9 +393,7 @@ export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
             {!m.done && m.detail && <div className={p.mDetail}>{m.detail}</div>}
             {m.id === next && MILESTONE_ROLES[m.id]?.length > 0 && <div className={p.mWho}>Usually: {MILESTONE_ROLES[m.id].join(', ')}</div>}
             {!m.done && m.progress && (
-              <div className={p.bar} role="progressbar" aria-label={`${m.label} progress`} aria-valuemin={0} aria-valuemax={m.progress.of} aria-valuenow={m.progress.value}>
-                <div className={p.barFill} style={{ width: `${Math.round((m.progress.value / m.progress.of) * 100)}%` }} />
-              </div>
+              <ProgressBar value={m.progress.value} max={m.progress.of} label={`${m.label} progress`} tone="phase" size="sm" style={{ marginTop: 7 }} />
             )}
           </div>
           {!m.done && (

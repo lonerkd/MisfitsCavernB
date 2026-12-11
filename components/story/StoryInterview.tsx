@@ -6,6 +6,7 @@ import { StructurePicker } from '@/components/story/StructurePicker';
 import { getInterview, saveInterview } from '@/lib/supabase/story';
 import type { StoryChoice } from '@/lib/story/useStoryChoice';
 import { useToast } from '@/components/ui/Toast';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 const field: React.CSSProperties = { background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 10, width: '100%', font: 'inherit' };
 const primary: React.CSSProperties = { padding: '8px 14px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontWeight: 600 };
@@ -97,9 +98,7 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
           {readOnly ? 'Read only' : saved === 'saving' ? 'Saving…' : saved === 'saved' ? 'Saved' : ''}
         </span>
       </div>
-      <div role="progressbar" aria-label="Interview progress" aria-valuemin={0} aria-valuemax={last} aria-valuenow={done} style={{ height: 4, borderRadius: 4, background: 'var(--bg-3)' }}>
-        <div style={{ width: `${(done / last) * 100}%`, height: '100%', borderRadius: 4, background: 'var(--accent)' }} />
-      </div>
+      <ProgressBar value={done} max={last} label="Interview progress" />
       <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>
         {step < last ? `Question ${step + 1} of ${last}` : 'Review'} · {done} of {last} answered{readOnly ? ' · you can read this, only the owner can change it' : ''}
       </div>

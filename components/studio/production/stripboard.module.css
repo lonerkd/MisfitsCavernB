@@ -38,9 +38,6 @@
 .light { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .lightLink { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); text-decoration: underline; text-underline-offset: 2px; }
 .lightLink:hover { color: var(--fg); }
-.meter { height: 5px; border-radius: 4px; background: rgba(var(--fg-rgb), 0.08); overflow: hidden; }
-.meterFill { height: 100%; border-radius: 4px; background: #818cf8; transition: width 0.3s; }
-.meterOver { background: #f87171; }
 .dayStats { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
 .over { color: var(--danger); }
 .move { font-family: var(--mono); font-size: 11px; color: var(--warn); display: flex; align-items: center; gap: 5px; }

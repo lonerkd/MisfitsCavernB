@@ -1,4 +1,5 @@
 import { PixelLoader } from '@/components/brand/PixelLoader';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 // The Lounge's frame while it loads, in the page's own shapes: on a desk the
 // top bar, the channel rail beside the conversation, and the composer inside
@@ -20,26 +21,19 @@ export default function LoungeLoading() {
 
       {/* Desk: top bar, rail, conversation with its composer. */}
       <div className="p1-lounge-split" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, width: '100%', padding: '0 24px 24px', boxSizing: 'border-box' }}>
-        <div className="skeleton" style={{ height: 44, borderRadius: 8, marginBottom: 16 }} />
+        <Skeleton height={44} radius="sm" style={{ marginBottom: 16 }} />
         <div style={{ flex: 1, display: 'flex', gap: 16, minHeight: 0 }}>
           <div style={{ width: 200, flexShrink: 0, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.04)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="skeleton" style={{ height: 18, width: `${58 + ((i * 23) % 34)}%`, borderRadius: 4 }} />
+              <Skeleton key={i} height={18} width={`${58 + ((i * 23) % 34)}%`} radius="xs" />
             ))}
           </div>
           <div style={{ flex: 1, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.04)', display: 'flex', flexDirection: 'column', gap: 8, padding: 16 }}>
             {[...Array(5)].map((_, i) => (
-              <div
-                key={i}
-                className="skeleton"
-                style={{
-                  height: 40,
-                  width: `${40 + ((i * 37) % 50)}%`, // varied but the same on server and browser
-                  borderRadius: 8,
-                }}
-              />
+              <Skeleton key={i} height={40} width={`${40 + ((i * 37) % 50)}%`} radius="xs" style={{ // varied but the same on server and browser
+                  borderRadius: 8 }} />
             ))}
-            <div className="skeleton" style={{ height: 48, borderRadius: 8, marginTop: 'auto' }} />
+            <Skeleton height={48} radius="sm" style={{ marginTop: 'auto' }} />
           </div>
         </div>
       </div>
@@ -48,8 +42,8 @@ export default function LoungeLoading() {
       <div className="p1-lounge-phone" style={{ flex: 1, display: 'none', flexDirection: 'column', gap: 12, width: '100%', padding: '0 16px 24px', boxSizing: 'border-box' }}>
         {[...Array(7)].map((_, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="skeleton" style={{ width: 36, height: 36, borderRadius: 14, flexShrink: 0 }} />
-            <div className="skeleton" style={{ height: 16, width: `${44 + ((i * 29) % 40)}%`, borderRadius: 4 }} />
+            <Skeleton height={36} width={36} radius="md" style={{ flexShrink: 0 }} />
+            <Skeleton height={16} width={`${44 + ((i * 29) % 40)}%`} radius="xs" />
           </div>
         ))}
       </div>

@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { awaitOSUser } from '@/lib/os';
 import { useFormats } from '@/lib/formats/formats';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 
 interface MediaItem { id: string; title: string; media_type: string; url: string; }
@@ -219,10 +220,10 @@ export default function ManagePortfolioPage() {
             {[0, 1].map(i => (
               <div key={i} style={{ padding: 20, background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <div className="skeleton" style={{ width: 150, height: 14, borderRadius: 4 }} />
-                  <div className="skeleton" style={{ width: 60, height: 14, borderRadius: 4 }} />
+                  <Skeleton height={14} width={150} radius="xs" />
+                  <Skeleton height={14} width={60} radius="xs" />
                 </div>
-                <div className="skeleton" style={{ width: '100%', height: 80, borderRadius: 8 }} />
+                <Skeleton height={80} width="100%" radius="sm" />
               </div>
             ))}
           </div>

@@ -8,6 +8,7 @@ import {
   addCrewCraft, capabilitySource, groupByArea, loadCapabilityCatalog, removeCrewCraft, setCapabilityOverride,
   type CapabilityCatalog, type CrewTier,
 } from '@/lib/roles/capabilities';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const SOURCE_NOTE: Record<string, string> = {
   craft: 'from their craft',
@@ -72,7 +73,7 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
             {status === 'declined' ? 'They declined the invitation, so they can do none of this.' : 'They have not accepted the invitation yet, so they can do none of this until they do.'}
           </p>
         )}
-        {!catalog ? <p style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Loading…</p> : (
+        {!catalog ? <SkeletonList label="Loading what they can do" rows={3} height={32} style={{ marginTop: 8 }} /> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
             {groupByArea(catalog.defs).map((g) => (
               <fieldset key={g.area} style={{ border: 'none', margin: 0, padding: 0 }}>

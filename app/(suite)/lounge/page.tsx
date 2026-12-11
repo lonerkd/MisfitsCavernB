@@ -21,6 +21,7 @@ import { MessagePane } from '@/components/lounge/MessagePane';
 import { Composer } from '@/components/lounge/Composer';
 import { CrewList } from '@/components/lounge/CrewList';
 import { ThreadPanel } from '@/components/lounge/ThreadPanel';
+import LoungeLoading from './loading';
 
 export default function LoungePage() {
   const l = useLounge();
@@ -44,7 +45,9 @@ export default function LoungePage() {
   }, [mounted]);
   const split = phone && loungeSplit(phone, landscape, usable);
   const { isLoading, toast, activeProject, activeChannel, setActiveChannel, setPerms, showNewChannel, setShowNewChannel, showManage, setShowManage, dmTarget, threadParent, messages, currentUser, myProfile, showSearch, setShowSearch, showPinned, setShowPinned, setFocusId, pane, reloadChannels, canManageActive, unpinById, jumpTo } = l;
-  if (isLoading) return null;
+  // Never a blank void: hold the route loader's own frame until the Lounge is
+  // ready, so the shaped wait the router showed carries straight on (3.68).
+  if (isLoading) return <LoungeLoading />;
 
   // Exactly one screen tall: each pane scrolls on its own, so a long channel
   // list never pushes the composer down under the island.

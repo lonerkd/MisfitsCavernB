@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { listOwnCoverImages, signedThumbUrls, type CoverImage } from '@/lib/supabase/media';
 import { coverUrlFor } from '@/lib/portfolio/cover';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
  * A portfolio cover is picked from the Library, never pasted as a raw link
@@ -85,7 +86,7 @@ export function CoverPicker({
         </div>
       ) : images === null ? (
         <div aria-label="Loading your Library" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>
-          {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ aspectRatio: '16 / 9', borderRadius: 'var(--r-sm)' }} />)}
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} height="auto" radius="sm" style={{ aspectRatio: '16 / 9' }} />)}
         </div>
       ) : images.length === 0 ? (
         <EmptyState

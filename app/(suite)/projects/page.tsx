@@ -32,6 +32,7 @@ import { requestedNewFormat } from '@/lib/formats/requested';
 import { logActivity } from '@/lib/supabase/activity';
 import { readable } from '@/lib/util/color';
 import { awaitOSUser, osUserId } from '@/lib/os';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boolean; initialType: string; onClose: () => void; onCreate: (title: string, type: string, logline: string) => Promise<void> }) {
   useEscapeKey(onClose, open);
@@ -595,8 +596,8 @@ export default function ProjectsPage() {
           <div style={{ display: 'flex', gap: 18, padding: '4px 2px' }}>
             {[0, 1, 2, 3].map(c => (
               <div key={c} style={{ width: 260, flexShrink: 0 }}>
-                <div className="skeleton" style={{ height: 14, width: '50%', borderRadius: 4, marginBottom: 16 }} />
-                {[0, 1].map(r => <div key={r} className="skeleton" style={{ height: 96, borderRadius: 14, marginBottom: 12 }} />)}
+                <Skeleton height={14} width="50%" radius="xs" style={{ marginBottom: 16 }} />
+                {[0, 1].map(r => <Skeleton key={r} height={96} radius="md" style={{ marginBottom: 12 }} />)}
               </div>
             ))}
           </div>

@@ -84,5 +84,4 @@
 .jumpBtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; border-radius: 14px; border: 1px solid var(--border); color: var(--fg-muted); text-decoration: none; font-size: 12px; }
 .jumpBtn:active { background: var(--fill); }
 
-.skeleton { height: 76px; border-radius: 14px; background: linear-gradient(90deg, var(--sunken), rgba(var(--ink-rgb), 0.06), var(--sunken)); background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }

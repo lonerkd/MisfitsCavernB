@@ -13,7 +13,8 @@ import p from './primitives.module.css';
  * 3. Panel wait   — PanelLoading below: tool/tab chunk, shape unknown.
  * 4. Inline/micro — InlineSpinner / Button isLoading, beside the action.
  * 5. Determinate  — progress bar with real values, never a faked pct.
- * Text-only loading text is the floor inside dense surfaces, never sole content.
+ * Text-only loading text is the floor inside dense surfaces (LoadingText),
+ * never the sole content of a page or panel (SkeletonList / PanelLoading).
  * A blank void while loading is banned. Stepped motion = brand, smooth =
  * machinery; that contrast is the intentional read.
  */
@@ -35,22 +36,12 @@ export function PanelLoading({ label = 'Loading', minHeight = 240 }: {
   );
 }
 
-/** Role 2: one content-shaped shimmer block. Compose into the arriving
- *  content's real shape; the container carries the named wait. */
-export function Skeleton({ height, width, radius, style }: {
-  height: number | string;
-  width?: number | string;
-  radius?: number | string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <div
-      className="skeleton"
-      aria-hidden
-      style={{ height, width: width ?? '100%', borderRadius: radius ?? 'var(--r-md)', ...style }}
-    />
-  );
-}
+/** Role 2 and the text floor live in ./Skeleton (no hooks, no client
+ *  boundary, no CSS module) so route loaders and light pages compose them
+ *  without pulling the brand mark; role 5 is ./ProgressBar. Import from those
+ *  files directly in a page: this barrel brings PixelLoader with it. */
+export { Skeleton, SkeletonList, LoadingText } from './Skeleton';
+export { ProgressBar, type ProgressTone } from './ProgressBar';
 
 /** Role 4: the micro ring, sized to its line, beside the thing working.
  *  Never alone in a panel — that's PanelLoading. Decorative by default;

@@ -32,6 +32,7 @@ import { clock, dayLabel, daysUntil, dueLabel, greeting, localDay, mapsHref, nex
 import { readable } from '@/lib/util/color';
 import { InstallHint } from '@/components/mobile/InstallHint';
 import t from './yourDay.module.css';
+import { Skeleton, SkeletonList } from '@/components/ui/Skeleton';
 
 type Sheet = TodaySheet;
 type Task = TodayTask;
@@ -211,7 +212,7 @@ export function YourDay() {
     if (n.link) router.push(n.link);
   };
 
-  if (isLoading || !user) return <div className={t.page} aria-busy="true"><div className={t.skeleton} /><div className={t.skeleton} /></div>;
+  if (isLoading || !user) return <div className={t.page}><SkeletonList label="Loading your day" rows={2} height={76} gap={16} /></div>;
 
   // Crew see the days that have been issued to them; the owner sees drafts too (marked).
   const days = nextShootDays(sheets.filter((d) => d.issued_at || projectById.get(d.project_id)?.creator_id === user.id), today, 3);
@@ -343,7 +344,7 @@ export function YourDay() {
 
       <section className={`${t.card} ${t.wide}`} aria-labelledby="today-set">
         <div className={t.cardHead}><h2 id="today-set" className={t.cardTitle}><Clapperboard size={14} aria-hidden /> On set</h2><Link className={t.btn} href="/call">All my calls</Link></div>
-        {!loaded ? <div className={t.skeleton} /> : days.length === 0 ? (
+        {!loaded ? <Skeleton height={76} /> : days.length === 0 ? (
           <p className={t.empty}>No shoot days coming up. When a call sheet has a date, it shows here — with your call and the way there.</p>
         ) : days.map((d) => {
           const p = projectById.get(d.project_id);
@@ -382,7 +383,7 @@ export function YourDay() {
 
       <section className={t.card} aria-labelledby="today-tasks">
         <div className={t.cardHead}><h2 id="today-tasks" className={t.cardTitle}><CheckSquare size={14} aria-hidden /> Yours to do</h2></div>
-        {!loaded ? <div className={t.skeleton} /> : todo.length === 0 ? (
+        {!loaded ? <Skeleton height={76} /> : todo.length === 0 ? (
           <p className={t.empty}>Nothing assigned to you. Tasks given to you on a project page land here.</p>
         ) : (
           <ul className={t.tasks}>
@@ -410,7 +411,7 @@ export function YourDay() {
           <h2 id="today-lounge" className={t.cardTitle}><MessageSquare size={14} aria-hidden /> Lounge</h2>
           <Link href="/lounge" className={t.more}>Open</Link>
         </div>
-        {!loaded ? <div className={t.skeleton} /> : unread.length === 0 ? (
+        {!loaded ? <Skeleton height={76} /> : unread.length === 0 ? (
           <p className={t.empty}>You’re caught up.</p>
         ) : (
           <ul className={t.rows}>
@@ -423,7 +424,7 @@ export function YourDay() {
 
       <section id="updates" className={t.card} aria-labelledby="today-updates">
         <div className={t.cardHead}><h2 id="today-updates" className={t.cardTitle}><Bell size={14} aria-hidden /> Updates</h2></div>
-        {!loaded ? <div className={t.skeleton} /> : updates.length === 0 ? (
+        {!loaded ? <Skeleton height={76} /> : updates.length === 0 ? (
           <p className={t.empty}>No updates yet — call sheets, applications, replies and mentions arrive here.</p>
         ) : (
           <ul className={t.rows}>

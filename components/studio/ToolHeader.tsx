@@ -8,6 +8,7 @@ import { useCurrentUser } from '@/lib/os';
 import { hereLine, othersInTool } from '@/lib/studio/tool-presence';
 import { ToolHereContext, useToolFind } from './toolFind';
 import h from './toolHeader.module.css';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 /** Actions a parent supplies to the header of whatever tool it is showing (the Production tab's Print / CSV for a record tool), so the tool need not know. */
 export const ToolActionsContext = createContext<React.ReactNode>(null);
@@ -89,9 +90,7 @@ export function ToolHeader({ icon, id, as: Heading = 'h3', eyebrow, title, purpo
         </div>
       )}
       {pct !== null && progress && (
-        <div className={h.bar} role="progressbar" aria-label={`${title} progress`} aria-valuemin={0} aria-valuemax={progress.of} aria-valuenow={progress.value}>
-          <div className={h.barFill} style={{ width: `${pct}%` }} />
-        </div>
+        <ProgressBar value={progress.value} max={progress.of} label={`${title} progress`} tone="phase" />
       )}
       {next && (
         <div className={h.next}>

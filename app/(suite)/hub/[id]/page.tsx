@@ -12,6 +12,7 @@ import { HubMarkdown } from '@/components/hub/HubMarkdown';
 import { emitHubRead } from '@/components/hub/useHubUnread';
 import { IncidentDetail } from '@/components/hub/IncidentDetail';
 import { getCaseStudyProject } from '@/lib/hub/caseStudies';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export default function HubPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -32,7 +33,7 @@ export default function HubPostPage({ params }: { params: Promise<{ id: string }
     <ProtectedPage require="signed-in">
       <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 16px 96px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
         <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fg-muted)', textDecoration: 'none', fontSize: 13 }}><ArrowLeft size={14} aria-hidden /> Community</Link>
-        {loaded.loading && !loaded.data && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
+        {loaded.loading && !loaded.data && <Skeleton label="Loading this post" height={220} style={{ marginTop: 16 }} />}
         {loaded.error != null && (
           <p role="alert" style={{ color: 'var(--danger)' }}>
             Could not load this post. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>

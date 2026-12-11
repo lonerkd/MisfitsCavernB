@@ -17,6 +17,7 @@ import { useCurrentUser } from '@/lib/os';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const TABS: { id: ReportStatus; label: string }[] = [{ id: 'open', label: 'Open' }, { id: 'resolved', label: 'Resolved' }, { id: 'dismissed', label: 'Dismissed' }];
 const MUTED = { margin: 0, color: 'var(--fg-muted)', fontSize: 13 } as const;
@@ -175,7 +176,7 @@ export default function AdminReportsPage() {
       {reports.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the reports. <button type="button" onClick={reports.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>
       ) : reports.loading && !reports.data ? (
-        <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>
+        <SkeletonList label="Loading reports" rows={3} height={72} />
       ) : rows.length === 0 ? (
         <p style={{ color: 'var(--fg-muted)' }}>{tab === 'open' ? 'Nothing waiting. When someone flags a message, a job, a profile, a portfolio piece or a media item it shows here.' : `Nothing ${tab} yet.`}</p>
       ) : (

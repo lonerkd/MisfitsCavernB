@@ -7,6 +7,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { cached } from '@/lib/hooks/ttlCache';
 import { TrendingUp, Users, Zap, Clock } from 'lucide-react';
 import { Chip } from '@/components/ui/Chip';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 interface Analytics {
   totalUsers: number;
@@ -44,7 +45,7 @@ function rangeStart(range: Range): Date {
 /** A figure, or a block of its size while it loads. */
 function Figure({ loading, children, width, height }: { loading: boolean; children: React.ReactNode; width: number; height: string }) {
   if (!loading) return <>{children}</>;
-  return <span className="skeleton" role="presentation" style={{ display: 'inline-block', width, height, verticalAlign: 'middle' }} />;
+  return <Skeleton as="span" height={height} width={width} radius="xs" style={{ verticalAlign: 'middle' }} />;
 }
 
 export default function AdminAnalyticsPage() {

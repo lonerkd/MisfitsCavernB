@@ -139,6 +139,9 @@ export function census(files, suppressions) {
     // primitives (components/ui + brand) and text-only waits. Shrink-only.
     adHocLoaders: count(tsx.filter((x) => !x.startsWith('components/ui/') && !x.startsWith('components/brand/')).map((x) => files.get(x)).join('\n'), /s\.spinner|animate-pulse|animate-spin/g),
     textOnlyLoading: count(tsxText, /Loading…/g),
+    // Hand-rolled skeleton blocks outside the primitive (3.68 slice 3): every
+    // ghost composes <Skeleton> so radius, a11y and the shimmer stay one dialect.
+    adHocSkeletons: count(tsx.filter((x) => !x.startsWith('components/ui/')).map((x) => files.get(x)).join('\n'), /className=(?:"skeleton"|\{`skeleton|\{cx\('skeleton'|\{t\.skeleton\})/g),
     designSuppressions,
     suppressionsTotal,
   };

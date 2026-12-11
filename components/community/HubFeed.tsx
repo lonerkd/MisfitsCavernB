@@ -15,6 +15,7 @@ import {
 } from '@/lib/hub/posts';
 import { plainText } from '@/lib/hub/markdown';
 import { isOpen, sortIncidents, SEVERITY_LABEL } from '@/lib/hub/status';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const pill = (on: boolean): React.CSSProperties => ({
   padding: '6px 12px', borderRadius: 9999, fontSize: 13, cursor: 'pointer',
@@ -75,7 +76,7 @@ export function HubFeed() {
         </div>}
         {kind === 'incident' && <div style={{ marginBottom: 24 }} />}
 
-        {state === 'loading' && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
+        {state === 'loading' && <SkeletonList label="Loading the hub" rows={3} height={96} />}
         {state === 'error' && (
           <p role="alert" style={{ color: 'var(--danger)' }}>
             Could not load the hub. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>

@@ -8,6 +8,7 @@ import Link from 'next/link';
 import Avatar from '@/components/ui/Avatar';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { listDirectory } from '@/lib/supabase/profiles';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const SHOWN = 8;
 
@@ -22,7 +23,7 @@ export function CrewStrip() {
       </p>
     );
   }
-  if (loaded.loading && !loaded.data) return <p style={{ color: 'var(--fg-muted)', margin: 0 }}>Loading…</p>;
+  if (loaded.loading && !loaded.data) return <SkeletonList label="Loading the crew" rows={2} height={56} />;
 
   return (
     <div>

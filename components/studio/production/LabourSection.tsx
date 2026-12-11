@@ -18,6 +18,7 @@ import type { ProjectSettings } from '@/lib/types/settings';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
  * Labour, priced (money slice 2): each cast and crew member's day rate — their own, or their craft's default — against
@@ -101,7 +102,7 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
         purpose="What the cast and crew cost: a day rate for each person, against the days they work."
         summary={plan ? <>{money(plan.total)} planned{plan.unratedDays ? ` · ${plan.unratedDays} days with no rate` : ''}</> : undefined} />
       {failed && <p className={s.hint} role="alert">Could not read the crew rates, so no labour is priced here. Reload to try again.</p>}
-      {!failed && !plan && <div className="skeleton" style={{ height: 120, borderRadius: 14 }} role="status" aria-busy="true" aria-label="Loading labour" />}
+      {!failed && !plan && <Skeleton label="Loading labour" height={120} radius="md" />}
       {plan && plan.rows.length === 0 && <p className={s.hint}>No confirmed cast or crew yet, so there is no labour to price.</p>}
       {plan && plan.rows.length > 0 && (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>

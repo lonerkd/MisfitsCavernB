@@ -48,6 +48,7 @@ import v from './breakdownView.module.css';
 import { BriefHints } from '@/components/brief/BriefHints';
 import dynamic from 'next/dynamic';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 // The "From your script" offers load on demand: their engine and UI
 // stay out of the Studio page's first-load graph (the page sits at its
@@ -266,7 +267,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   );
 
   if (bd.status === 'loading' && !categories.length) {
-    return <div className="skeleton" style={{ height: 240, borderRadius: 14 }} role="status" aria-busy="true" aria-label="Loading the breakdown" />;
+    return <Skeleton label="Loading the breakdown" height={240} radius="md" />;
   }
 
   return (

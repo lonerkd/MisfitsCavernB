@@ -23,6 +23,7 @@ import { ScenePassport } from '../ScenePassport';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { postToSplit } from '@/lib/split/pane';
 import s from '../studio.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
  * The screenplay's scenes, each with its visual references, note and colour.
@@ -128,7 +129,7 @@ export function ScenesTab() {
 
       {scenes.status === 'loading' || (scenes.rows.length === 0 && sceneSync.state === 'syncing') ? (
         <div className={s.sceneList} aria-busy="true">
-          {[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 120, borderRadius: 14 }} />)}
+          {[0, 1, 2].map((i) => <Skeleton key={i} height={120} radius="md" />)}
         </div>
       ) : scenes.rows.length === 0 ? (
         <EmptyState

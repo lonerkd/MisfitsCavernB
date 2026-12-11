@@ -154,6 +154,26 @@ doctrine — see design-language.md and the wave plan. Until Wave 2 rebuilds
 the primitives in the suite's own regime, a hand-rolled control still uses
 the tokens and scales above, and the census counts it.
 
+### Loading (3.68; `components/ui/Loading.tsx`, `components/ui/Skeleton.tsx`)
+
+One language, five roles; pick by what is known about the wait, never one
+loader everywhere:
+
+| Role | Use | Primitive |
+|---|---|---|
+| Brand wait | a route or a whole surface | `PixelLoader` orbit in `app/**/loading.tsx`; a page that waits after hydration returns its own route loader (Profile, Lounge), never a blank void |
+| Skeleton | the content's shape is known | `<Skeleton height width radius>` (radius tokens xs · sm · md · lg · full); `<SkeletonList label rows height>` for a list; a lone skeleton for a whole surface takes `label` |
+| Panel wait | a tool or tab chunk, shape unknown | `<PanelLoading label>` |
+| Inline | beside the action | `<InlineSpinner>`, `Button isLoading` |
+| Determinate | a real count | `<ProgressBar value max label tone>` (tones accent · phase · ok · violet · danger; `meter` for capacity; `decorative` when the count is already in words) |
+
+`<LoadingText>` is the floor in a dense line (a count, a small modal
+section), never a page's or panel's sole content. Anti-flash: every
+placeholder fades in after 150 ms (`.skeleton-wait`, `.panelLoading`,
+`.loadingText`), so a fast answer never flashes one. The census counts
+`Loading…` literals, ad-hoc spinners and hand-rolled `.skeleton` blocks;
+all three are zero and can only stay there.
+
 ## Themes
 
 Settings › Appearance (`components/ui/ThemePicker.tsx`) picks the look of the

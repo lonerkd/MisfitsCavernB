@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { InlineSpinner, PanelLoading, Skeleton } from './Loading';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+afterEach(cleanup);
+import { InlineSpinner, LoadingText, PanelLoading, ProgressBar, Skeleton, SkeletonList } from './Loading';
 
 // The loading roles (owner, Dec 11, 2026): panel wait is a named brand
 // wait, skeleton is decorative shape, inline ring is silent beside its action.
@@ -26,5 +28,39 @@ describe('loading primitives', () => {
     expect(container.querySelector('[role="status"]')).toBeNull();
     rerender(<InlineSpinner label="Loading" />);
     expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+  });
+
+  it('a lone Skeleton that stands for a surface names the wait', () => {
+    render(<Skeleton height={220} label="Loading this post" radius="lg" />);
+    const el = screen.getByRole('status', { name: 'Loading this post' });
+    expect(el.getAttribute('aria-hidden')).toBeNull();
+    expect(el.style.borderRadius).toBe('var(--r-lg)');
+  });
+
+  it('SkeletonList is one named wait over decorative rows, late to appear', () => {
+    const { container } = render(<SkeletonList label="Loading reports" rows={3} height={72} />);
+    const wait = screen.getByRole('status', { name: 'Loading reports' });
+    expect(wait.className).toContain('skeleton-wait');
+    expect(container.querySelectorAll('.skeleton[aria-hidden="true"]')).toHaveLength(3);
+  });
+
+  it('LoadingText is the dense floor: words, announced politely', () => {
+    render(<LoadingText label="Loading pins" />);
+    expect(screen.getByRole('status').textContent).toBe('Loading pins\u2026');
+  });
+
+  it('ProgressBar carries real values and clamps the fill', () => {
+    const { container, rerender } = render(<ProgressBar value={3} max={4} label="Finishing path progress" />);
+    const bar = screen.getByRole('progressbar', { name: 'Finishing path progress' });
+    expect(bar.getAttribute('aria-valuenow')).toBe('3');
+    expect(bar.getAttribute('aria-valuemax')).toBe('4');
+    expect((bar.firstElementChild as HTMLElement).style.width).toBe('75%');
+    rerender(<ProgressBar meter value={12} max={8} label="Day 1 pages" tone="danger" />);
+    const meter = screen.getByRole('meter', { name: 'Day 1 pages' });
+    expect(meter.getAttribute('aria-valuenow')).toBe('8');
+    expect((meter.firstElementChild as HTMLElement).style.width).toBe('100%');
+    rerender(<ProgressBar value={0} max={0} label="Empty" decorative />);
+    expect(container.querySelector('[role]')).toBeNull();
+    expect((container.firstElementChild as HTMLElement).getAttribute('aria-hidden')).toBe('true');
   });
 });

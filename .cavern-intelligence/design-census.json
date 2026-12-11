@@ -1,6 +1,6 @@
 {
   "literalColoursTsx": 269,
-  "literalColoursCss": 162,
+  "literalColoursCss": 159,
   "literalColoursLib": 219,
   "accentLiterals": 39,
   "scrimLiterals": 22,
@@ -19,7 +19,8 @@
   "remFontSizes": 13,
   "deadTokens": 0,
   "adHocLoaders": 0,
-  "textOnlyLoading": 33,
+  "textOnlyLoading": 0,
+  "adHocSkeletons": 0,
   "designSuppressions": 41,
   "suppressionsTotal": 762
 }

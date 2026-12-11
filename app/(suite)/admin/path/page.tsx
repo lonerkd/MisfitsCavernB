@@ -15,6 +15,7 @@ import { PHASES } from '@/lib/os/phases';
 import { TOOLKITS } from '@/lib/roles/toolkit';
 import { loadCapabilityCatalog } from '@/lib/roles/capabilities';
 import { PathRuleRow } from '@/components/admin/PathRuleRow';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 type Tab = 'milestone' | 'step' | 'need';
 const TABS: { id: Tab; label: string; blurb: string }[] = [
@@ -51,7 +52,7 @@ export default function AdminPathPage() {
       {loaded.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the rules. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>
       ) : loaded.loading && !loaded.data ? (
-        <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>
+        <SkeletonList label="Loading the path rules" rows={5} height={44} />
       ) : tab === 'milestone' ? (
         PHASES.map((p) => (
           <section key={p.id} aria-label={p.label} style={{ marginBottom: 20 }}>

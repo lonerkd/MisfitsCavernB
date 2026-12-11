@@ -12,6 +12,7 @@ import { useOSGate } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { getTapeRequest, getMyUsername, submitTape, type TapeRequestView } from '@/lib/supabase/casting';
 import c from './cast.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const STATUS_NOTE: Record<string, string> = {
   new: 'Sent. The casting team has not looked at it yet; you can replace the link until they do.',
@@ -67,7 +68,7 @@ export default function CastTapePage() {
     <div className={c.page}>
       <div className={c.frame}>
         <p className={c.eyebrow}>Self-tape</p>
-        {(isLoading || (view === undefined && !failed)) && <div className="skeleton" style={{ height: 160, borderRadius: 14 }} aria-busy="true" />}
+        {(isLoading || (view === undefined && !failed)) && <Skeleton height={160} radius="md" />}
         {failed && <p className={c.banner} role="alert">Couldn’t open this link. Check your connection and reload the page.</p>}
         {view === null && (
           <>

@@ -14,6 +14,7 @@ import { listDirectory, type Profile } from '@/lib/supabase/profiles';
 import { awaitOSUser } from '@/lib/os';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { useLoad } from '@/lib/hooks/useLoad';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const NEXT_BTN: React.CSSProperties = { display: 'inline-block', padding: '8px 18px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', fontWeight: 600, textDecoration: 'none' };
 
@@ -175,14 +176,14 @@ export default function CrewPage() {
             {[0, 1, 2, 3, 4, 5].map(i => (
               <div key={i} style={{ padding: 24, background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, height: 160 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-                  <div className="skeleton" style={{ width: 44, height: 44, borderRadius: '50%' }} />
+                  <Skeleton height={44} width={44} radius="full" />
                   <div style={{ flex: 1 }}>
-                    <div className="skeleton" style={{ width: '60%', height: 12, borderRadius: 4, marginBottom: 6 }} />
-                    <div className="skeleton" style={{ width: '40%', height: 8, borderRadius: 4 }} />
+                    <Skeleton height={12} width="60%" radius="xs" style={{ marginBottom: 6 }} />
+                    <Skeleton height={8} width="40%" radius="xs" />
                   </div>
                 </div>
-                <div className="skeleton" style={{ width: '100%', height: 10, borderRadius: 4, marginBottom: 8 }} />
-                <div className="skeleton" style={{ width: '80%', height: 10, borderRadius: 4 }} />
+                <Skeleton height={10} width="100%" radius="xs" style={{ marginBottom: 8 }} />
+                <Skeleton height={10} width="80%" radius="xs" />
               </div>
             ))}
           </div>

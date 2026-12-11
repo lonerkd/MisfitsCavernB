@@ -9,6 +9,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { listMessages, sendMessage, type SupportCase } from '@/lib/hub/support';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const stamp = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -37,7 +38,7 @@ export function SupportThread({ kase, viewer, onChange }: { kase: SupportCase; v
           Could not load the conversation. <button type="button" onClick={messages.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
         </p>
       )}
-      {messages.loading && !messages.data && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
+      {messages.loading && !messages.data && <SkeletonList label="Loading the conversation" rows={2} height={64} />}
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 }}>
         {(messages.data ?? []).map((m) => (
           <li key={m.id} style={{ padding: 12, borderRadius: 14, border: '1px solid var(--line)', background: m.from_admin ? 'rgba(var(--accent-rgb), 0.06)' : 'var(--glass)' }}>

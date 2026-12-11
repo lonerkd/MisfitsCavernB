@@ -12,6 +12,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { useConfirm } from '@/components/ui/Confirm';
 import type { Tables } from '@/lib/supabase/database.types';
 import { redactStack } from '@/lib/errors/redactStack';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 type Row = Tables<'client_errors'>;
 type Range = 1 | 7 | 30;
@@ -78,7 +79,7 @@ export default function AdminErrorsPage() {
       </div>
 
       {error && <div role="alert" style={{ ...mono, color: 'var(--danger)', marginBottom: 16 }}>{error}</div>}
-      {rows === null && !error && <div style={{ ...mono, color: 'var(--fg-dim)' }} aria-busy="true">Loading…</div>}
+      {rows === null && !error && <SkeletonList label="Loading error reports" rows={4} height={56} />}
       {rows && groups.length === 0 && (
         <div style={{ padding: 32, border: '1px dashed rgba(var(--ink-rgb), 0.12)', borderRadius: 14, textAlign: 'center', ...mono, color: 'var(--fg-muted)' }}>
           Nothing reported in this period.

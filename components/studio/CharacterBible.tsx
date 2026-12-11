@@ -19,6 +19,7 @@ import { useCanShape } from '@/lib/brief';
 import { CharacterCompare } from '@/components/characters/CharacterCompare';
 import { checkCharacters, warningsFor } from '@/lib/scriptos/character-checks';
 import s from './studio.module.css';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const CharacterInsights = dynamic(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { ssr: false, loading: () => <p className={s.hint}>Loading what the script says…</p> });
 
@@ -92,7 +93,7 @@ export function CharacterBible() {
   return (
     <div className={s.panel}>
       <div className={s.panelTitle}><Users size={14} /> Character bible · {chars.length} <span className={s.dim} style={{ letterSpacing: 'var(--caps-track)', textTransform: 'none' }}>from the screenplay</span></div>
-      {status === 'loading' && <p className={s.hint}>Loading…</p>}
+      {status === 'loading' && <SkeletonList label="Loading characters" rows={3} height={56} />}
       {status === 'error' && <p className={s.hint}>Couldn’t read the script’s characters.</p>}
       {status === 'ready' && chars.length === 0 && <p className={s.hint}>Characters appear here once they speak in the screenplay.</p>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 12 }}>

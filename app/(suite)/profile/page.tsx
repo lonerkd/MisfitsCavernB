@@ -11,6 +11,7 @@ import Avatar from '@/components/ui/Avatar';
 import { useConfirm } from '@/components/ui/Confirm';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { AwayEditor } from '@/components/availability/AwayEditor';
+import ProfileLoading from './loading';
 
 
 const fieldStyle: React.CSSProperties = {
@@ -87,13 +88,9 @@ export default function ProfilePage() {
     router.replace('/auth');
   };
 
-  if (loading) {
-    return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Loading…</p>
-      </div>
-    );
-  }
+  // The route's own frame, so the wait reads as one continuous load instead of
+  // the shaped loader snapping to a bare line of text (loading system, 3.68).
+  if (loading) return <ProfileLoading />;
 
   if (!user) {
     return (

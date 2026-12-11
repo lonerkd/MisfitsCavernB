@@ -1,0 +1,10 @@
+/* Role 5, determinate: one track, one fill, one easing; tone = whose progress. */
+.track { height: 4px; border-radius: var(--r-xs); background: rgba(var(--fg-rgb), 0.08); overflow: hidden; }
+.track[data-size="sm"] { height: 3px; }
+.track[data-size="lg"] { height: 6px; }
+.fill { height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.5s var(--ease-expo, ease); }
+.track[data-tone="phase"] .fill { background: var(--pa, var(--accent)); }
+.track[data-tone="ok"] .fill { background: var(--ok); }
+.track[data-tone="violet"] .fill { background: var(--violet); }
+.track[data-tone="danger"] .fill { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
