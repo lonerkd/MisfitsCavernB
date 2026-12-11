@@ -35,6 +35,9 @@ describe('messages', () => {
     expect(isSplitMessage({ type: 'scene', scriptId: 's', sceneId: null })).toBe(false);
     expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'chord', id: 'palette' })).toBe(true);
     expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'chord', id: 'help' })).toBe(true);
+    // The island's switching verbs relay from a pane to the split island.
+    expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'chord', id: 'map' })).toBe(true);
+    expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'chord', id: 'project' })).toBe(true);
     expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'chord', id: 'save' })).toBe(false);
     expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'open-scene', scriptId: 's' })).toBe(false);
     expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'open-scene', scriptId: 's', sceneId: 'x', noteId: 'n' })).toBe(true);

@@ -31,6 +31,18 @@ describe('the Map', () => {
     expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('section=breakdown'));
   });
 
+  it('on split, Enter goes to the focused pane and Shift+Enter to the other (onGoBeside, no new split)', () => {
+    window.localStorage.setItem('mc_place_mru', JSON.stringify(['schedule']));
+    const onGo = vi.fn();
+    const onGoBeside = vi.fn();
+    render(<ToolMap current="schedule" projectId="p1" compact={false} onGo={onGo} onGoBeside={onGoBeside} onClose={() => {}} />);
+    const filter = screen.getByLabelText('Filter places');
+    fireEvent.mouseEnter(screen.getByRole('option', { name: /Breakdown/ }));
+    fireEvent.keyDown(filter, { key: 'Enter', shiftKey: true });
+    expect(onGoBeside).toHaveBeenCalledWith('/studio?tab=story&section=breakdown');
+    expect(onGo).not.toHaveBeenCalled();
+  });
+
   it('arrows move spatially across columns', () => {
     window.localStorage.removeItem('mc_place_mru');
     render(<ToolMap current="overview" projectId="p1" compact={false} onGo={() => {}} onClose={() => {}} />);
