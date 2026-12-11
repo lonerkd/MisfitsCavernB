@@ -68,7 +68,7 @@ export default function CastTapePage() {
     <div className={c.page}>
       <div className={c.frame}>
         <p className={c.eyebrow}>Self-tape</p>
-        {(isLoading || (view === undefined && !failed)) && <Skeleton height={160} radius="md" />}
+        {(isLoading || (view === undefined && !failed)) && <Skeleton height={160} radius="md" label="Loading the self-tape" />}
         {failed && <p className={c.banner} role="alert">Couldn’t open this link. Check your connection and reload the page.</p>}
         {view === null && (
           <>

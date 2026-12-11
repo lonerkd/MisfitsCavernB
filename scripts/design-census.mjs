@@ -141,7 +141,7 @@ export function census(files, suppressions) {
     textOnlyLoading: count(tsxText, /Loading…/g),
     // Hand-rolled skeleton blocks outside the primitive (3.68 slice 3): every
     // ghost composes <Skeleton> so radius, a11y and the shimmer stay one dialect.
-    adHocSkeletons: count(tsx.filter((x) => !x.startsWith('components/ui/')).map((x) => files.get(x)).join('\n'), /className=(?:"skeleton"|\{`skeleton|\{cx\('skeleton'|\{t\.skeleton\})/g),
+    adHocSkeletons: count(tsx.filter((x) => !x.startsWith('components/ui/')).map((x) => files.get(x)).join('\n'), /className=(?:"[^"]*\bskeleton\b|\{['`][^'`]*\bskeleton\b|\{cx\('skeleton'|\{t\.skeleton\})/g),
     designSuppressions,
     suppressionsTotal,
   };

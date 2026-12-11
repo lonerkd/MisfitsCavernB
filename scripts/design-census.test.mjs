@@ -22,6 +22,9 @@ describe('census counting', () => {
           <input /><select /><textarea />
           <Icon size={13} /><Icon size={14} />
           <div className="skeleton" />
+          <div className="skeleton mb-2" />
+          <div className={'tile skeleton'} />
+          <div className="skeletonCard" />
         </div>;`],
       ['components/ui/Button.tsx', 'export const B = () => <button />;'],
       ['components/x.module.css', '.a { color: #123456; margin: 7px; font-size: 1.8rem; }'],
@@ -46,7 +49,7 @@ describe('census counting', () => {
     expect(c.deadTokens).toBe(1);
     expect(c.adHocLoaders).toBe(0);
     expect(c.textOnlyLoading).toBe(0);
-    expect(c.adHocSkeletons).toBe(1);
+    expect(c.adHocSkeletons).toBe(3);
     expect(c.designSuppressions).toBe(2);
     expect(c.suppressionsTotal).toBe(5);
   });

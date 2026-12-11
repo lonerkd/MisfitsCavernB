@@ -29,9 +29,9 @@ export default function LoungeLoading() {
             ))}
           </div>
           <div style={{ flex: 1, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.04)', display: 'flex', flexDirection: 'column', gap: 8, padding: 16 }}>
+            {/* varied but the same on server and browser */}
             {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} height={40} width={`${40 + ((i * 37) % 50)}%`} radius="xs" style={{ // varied but the same on server and browser
-                  borderRadius: 8 }} />
+              <Skeleton key={i} height={40} width={`${40 + ((i * 37) % 50)}%`} radius="sm" />
             ))}
             <Skeleton height={48} radius="sm" style={{ marginTop: 'auto' }} />
           </div>

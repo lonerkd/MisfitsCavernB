@@ -28,6 +28,16 @@ Built:
   props readiness, on-set meters, stripboard day meter) are `ProgressBar`;
   their private CSS is gone (three literal colours with it).
 
+- **Review (RULES 11, a large change).** The code review found five small
+  things, all fixed: the lone skeletons on My calls, the call sheet, Your
+  tapes and the self-tape page now name their wait; a named lone `Skeleton`
+  takes the same 150 ms delay as `SkeletonList`; the Lounge loader's message
+  rows use the radius token, not a raw 8 px; the census matches `skeleton` as
+  a word in any className; a test import moved above its hook.
+- **Budget.** CI measured `/projects/[id]/pitch` 537.4 and `/projects/[id]`
+  523.3 kB, 1.4 and 0.3 over: both raised by 2 kB with a note (the shared
+  primitives, and the project page's named panel wait).
+
 Verified: see the PR's Verified line. Not verified: the owner's eye on a
 real screen, which this container cannot give (no browser can be installed
 here and the local Supabase images cannot be pulled).

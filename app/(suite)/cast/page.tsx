@@ -47,7 +47,7 @@ export default function MyTapesPage() {
         <p className={c.eyebrow}>Self-tapes</p>
         <h1 className={c.title}>Your tapes</h1>
         <p className={c.lead}>Every tape you sent through a casting link. Open the link again to replace a tape the team has not looked at.</p>
-        {(isLoading || (rows === null && !failed)) && <Skeleton height={120} radius="md" />}
+        {(isLoading || (rows === null && !failed)) && <Skeleton height={120} radius="md" label="Loading your tapes" />}
         {failed && <p className={c.banner} role="alert">Couldn’t load your tapes. Check your connection and reload the page.</p>}
         {rows && rows.length === 0 && <p className={c.banner} role="status">You have not sent a tape yet. When a casting team gives you a link, it opens the form to send one.</p>}
         {rows && rows.length > 0 && (

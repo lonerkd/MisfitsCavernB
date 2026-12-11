@@ -32,12 +32,15 @@ export function Skeleton({ height, width, radius = 'md', label, as = 'div', clas
   style?: React.CSSProperties;
 }) {
   const Tag = as;
+  // A named lone skeleton is a placeholder on its own: it waits 150 ms
+  // before it shows, like SkeletonList, so a fast answer never flashes it.
+  const base = label ? 'skeleton skeleton-wait' : 'skeleton';
   const a11y = label
     ? { role: 'status', 'aria-busy': true, 'aria-label': label }
     : { 'aria-hidden': true };
   return (
     <Tag
-      className={className ? `skeleton ${className}` : 'skeleton'}
+      className={className ? `${base} ${className}` : base}
       {...a11y}
       style={{
         display: as === 'span' ? 'inline-block' : undefined,

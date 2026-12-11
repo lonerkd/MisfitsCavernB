@@ -65,7 +65,7 @@ export default function MyCallsPage() {
         <p className={c.lead}>Where you need to be, and when. Open a day to confirm it and read your pages.</p>
 
         {failed && <p className={c.banner} role="alert">Couldn’t load your calls. Check your connection and reload the page.</p>}
-        {!failed && calls === null && <Skeleton height={120} radius="md" />}
+        {!failed && calls === null && <Skeleton height={120} radius="md" label="Loading your calls" />}
         {calls && calls.length === 0 && (
           <p className={c.banner} role="status">No call sheets yet. When a production you’re on issues one, your call appears here, and you’ll be told.</p>
         )}

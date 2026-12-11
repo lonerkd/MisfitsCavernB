@@ -141,7 +141,7 @@ export default function CallSheetPage() {
   };
 
   if (state === 'loading') {
-    return <div className={c.page}><div className={c.frame}><Skeleton height={180} radius="md" /></div></div>;
+    return <div className={c.page}><div className={c.frame}><Skeleton height={180} radius="md" label="Loading the call sheet" /></div></div>;
   }
   if (state === 'error') {
     return (

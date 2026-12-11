@@ -2,8 +2,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-afterEach(cleanup);
 import { InlineSpinner, LoadingText, PanelLoading, ProgressBar, Skeleton, SkeletonList } from './Loading';
+
+afterEach(cleanup);
 
 // The loading roles (owner, Dec 11, 2026): panel wait is a named brand
 // wait, skeleton is decorative shape, inline ring is silent beside its action.
@@ -35,6 +36,8 @@ describe('loading primitives', () => {
     const el = screen.getByRole('status', { name: 'Loading this post' });
     expect(el.getAttribute('aria-hidden')).toBeNull();
     expect(el.style.borderRadius).toBe('var(--r-lg)');
+    // A named lone skeleton waits 150 ms before it shows, like the list.
+    expect(el.className).toContain('skeleton-wait');
   });
 
   it('SkeletonList is one named wait over decorative rows, late to appear', () => {
