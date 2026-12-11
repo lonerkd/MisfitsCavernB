@@ -10,8 +10,6 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { ProtectedPage } from '@/lib/os';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { closeReportedJob, getReportTarget, KIND_NOUN, listReports, moderateReport, readReportedItem, readReportedMessage, reinstateUser, restoreContent, settleReport, targetHref, type ReportRow, type ReportStatus } from '@/lib/supabase/reports';
 import { cleanReason, outcomeLabel, REASON_MAX } from '@/lib/moderation/moderation';
@@ -164,31 +162,27 @@ export default function AdminReportsPage() {
   const rows = reports.data ?? [];
 
   return (
-    <ProtectedPage require="admin">
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 24px 96px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
-        <Link href="/admin" aria-label="Back to admin" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fg-muted)', textDecoration: 'none', fontSize: 13 }}><ArrowLeft size={14} aria-hidden /> Admin</Link>
-        <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '12px 0 4px' }}>Reports</h1>
-        <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>What people have flagged. Look, act, then close it here.</p>
+    <>
+      <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>What people have flagged. Look, act, then close it here.</p>
 
-        <div role="tablist" aria-label="Report status" style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-          {TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} type="button" onClick={() => setTab(t.id)}
-              style={{ padding: '6px 14px', borderRadius: 9999, cursor: 'pointer', fontSize: 13, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: tab === t.id ? 'rgba(var(--ink-rgb), 0.14)' : 'transparent', color: 'var(--fg)' }}>{t.label}</button>
-          ))}
-        </div>
-
-        {reports.error ? (
-          <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the reports. <button type="button" onClick={reports.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>
-        ) : reports.loading && !reports.data ? (
-          <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>
-        ) : rows.length === 0 ? (
-          <p style={{ color: 'var(--fg-muted)' }}>{tab === 'open' ? 'Nothing waiting. When someone flags a message, a job, a profile, a portfolio piece or a media item it shows here.' : `Nothing ${tab} yet.`}</p>
-        ) : (
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {rows.map((r) => <ReportCard key={r.id} report={r} adminId={user?.id} onChanged={reports.reload} />)}
-          </ul>
-        )}
+      <div role="tablist" aria-label="Report status" style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} type="button" onClick={() => setTab(t.id)}
+            style={{ padding: '6px 14px', borderRadius: 9999, cursor: 'pointer', fontSize: 13, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: tab === t.id ? 'rgba(var(--ink-rgb), 0.14)' : 'transparent', color: 'var(--fg)' }}>{t.label}</button>
+        ))}
       </div>
-    </ProtectedPage>
+
+      {reports.error ? (
+        <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the reports. <button type="button" onClick={reports.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>
+      ) : reports.loading && !reports.data ? (
+        <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>
+      ) : rows.length === 0 ? (
+        <p style={{ color: 'var(--fg-muted)' }}>{tab === 'open' ? 'Nothing waiting. When someone flags a message, a job, a profile, a portfolio piece or a media item it shows here.' : `Nothing ${tab} yet.`}</p>
+      ) : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {rows.map((r) => <ReportCard key={r.id} report={r} adminId={user?.id} onChanged={reports.reload} />)}
+        </ul>
+      )}
+    </>
   );
 }

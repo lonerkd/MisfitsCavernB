@@ -1,10 +1,13 @@
 'use client';
 
+// The admin error boundary: it renders inside the admin shell (the layout
+// stays), so it is a plain message with the way back, not a second screen.
+
 import { useEffect } from 'react';
 import { useChunkReload } from '@/lib/errors/useChunkReload';
 import { reportError } from '@/lib/errors/report';
-import Link from 'next/link';
 import { ShieldAlert } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 export default function AdminError({
   error,
@@ -20,74 +23,17 @@ export default function AdminError({
   }, [error]);
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--bg)',
-        color: 'var(--fg)',
-      }}
-    >
-      <div style={{ textAlign: 'center', maxWidth: 'var(--w-form)', padding: 40 }}>
-        <ShieldAlert size={48} style={{ color: 'var(--accent)', marginBottom: 24 }} />
-        <h1
-          style={{
-            fontFamily: 'var(--display)',
-            fontSize: 'var(--display-4)', fontWeight: 800,
-            letterSpacing: '-0.02em',
-            marginBottom: 12,
-          }}
-        >
-          ADMIN ERROR
-        </h1>
-        <p
-          style={{
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            lineHeight: 1.8,
-            marginBottom: 32, color: 'var(--fg-dim)' }}
-        >
-          {error.message || 'An unexpected error occurred in the admin panel.'}
-        </p>
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <button
-            onClick={reset}
-            style={{
-              padding: '10px 24px',
-              background: 'var(--accent)',
-              color: 'var(--on-accent)',
-              border: 'none',
-              borderRadius: 8,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: 'var(--caps-track)',
-              cursor: 'pointer',
-              textTransform: 'var(--caps)',
-            }}
-          >
-            Try Again
-          </button>
-          <Link
-            href="/"
-            style={{
-              padding: '10px 24px',
-              background: 'transparent',
-              color: 'var(--fg-muted)',
-              border: '1px solid rgba(var(--ink-rgb), 0.15)',
-              borderRadius: 8,
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: 'var(--caps-track)',
-              cursor: 'pointer',
-              textTransform: 'var(--caps)',
-              textDecoration: 'none',
-            }}
-          >
-            Return Home
-          </Link>
-        </div>
+    <div style={{ maxWidth: 'var(--w-form)', padding: '24px 0' }}>
+      <ShieldAlert size={32} style={{ color: 'var(--accent)', marginBottom: 16 }} aria-hidden />
+      <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '0 0 12px' }}>
+        Admin error
+      </h2>
+      <p style={{ fontSize: 13, lineHeight: 1.6, margin: '0 0 24px', color: 'var(--fg-muted)' }}>
+        {error.message || 'An unexpected error occurred in the admin panel.'}
+      </p>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <Button type="button" onClick={reset}>Try again</Button>
+        <Button href="/" variant="quiet">Return home</Button>
       </div>
     </div>
   );
