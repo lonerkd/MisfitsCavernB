@@ -10,8 +10,8 @@ import { setUndoContext } from '@/lib/os/undo';
 import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Project } from '@/lib/os';
-import { postToSplit, useSplitMessages } from '@/lib/split/pane';
+import { studioScriptPrefKey, type Project } from '@/lib/os';
+import { isEcho, postToSplit, useSplitMessages, type SceneAttention } from '@/lib/split/pane';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { parseScript } from '@/lib/scriptos/parser';
 import { numbersLocked, sceneNumbers } from '@/lib/scriptos/scene-numbers';
@@ -85,6 +85,14 @@ export interface StudioData {
   followScene: { sceneId: string; at: number } | null;
   /** Take the script to a scene (to a cut note's line, given the note): the other pane in a split screen, else the editor. */
   openInScript: (scene: Pick<SceneRow, 'id' | 'script_id'>, noteId?: string) => void;
+  /**
+   * A scene was selected here (a sheet head, a strip, an expanded readiness
+   * row): in a linked split the script's caret follows, without focus ever
+   * leaving this pane. Post-only — outside a split it never navigates, it
+   * just marks the scene as the one being attended to (`followScene`).
+   * Call it from gestures only, never from an effect.
+   */
+  attendScene: (scene: Pick<SceneRow, 'id' | 'script_id'>) => void;
   /** The open script's lines per scene id (index 0 is the heading), from its saved text. */
   sceneLines: Map<string, ScriptLineLite[]>;
   /** Ordinals (0-based) of scenes whose read was doubtful. */
@@ -113,7 +121,7 @@ export function useStudio(): StudioData {
   return v;
 }
 
-const scriptPrefKey = (projectId: string) => `mc_studio_script_${projectId}`;
+const scriptPrefKey = studioScriptPrefKey;
 
 const noNav = () => {};
 
@@ -223,12 +231,23 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
   }, [links.rows]);
   const mediaById = useMemo(() => new Map(media.rows.map((m) => [m.id, m])), [media.rows]);
 
-  // Split screen: follow the script's caret; a scene from another script switches to it.
+  // Split screen, two-way attention: follow the script's caret, and a scene
+  // selected here sends the caret to it. The script switch comes first: an
+  // editor that switched script with its caret before the first heading
+  // still switches this pane's script, and the follow clears.
   const [followScene, setFollowScene] = useState<StudioData['followScene']>(null);
+  // Our own last ask, so the editor's answering `scene` is consumed as an
+  // echo instead of bouncing the surfaces that follow it.
+  const echoRef = useRef<SceneAttention | null>(null);
   useSplitMessages((msg) => {
-    if (msg.type !== 'scene' || !msg.sceneId) return;
+    if (msg.type !== 'scene') return;
     if (msg.scriptId !== scriptId && scripts.some((sc) => sc.id === msg.scriptId)) setScriptId(msg.scriptId);
-    setFollowScene({ sceneId: msg.sceneId, at: Date.now() });
+    if (!msg.sceneId) { setFollowScene((prev) => (prev === null ? prev : null)); return; }
+    if (isEcho(echoRef.current, msg, Date.now())) echoRef.current = null;
+    const sceneId = msg.sceneId;
+    // The same scene again is not a new move: keep the object, so the
+    // surfaces following it do not scroll and re-open for nothing.
+    setFollowScene((prev) => (prev?.sceneId === sceneId ? prev : { sceneId, at: Date.now() }));
   });
   const router = useRouter();
   const openInScript = useCallback((scene: Pick<SceneRow, 'id' | 'script_id'>, noteId?: string) => {
@@ -236,6 +255,24 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
     if (postToSplit({ type: 'open-scene', scriptId: scene.script_id, sceneId: scene.id, ...(noteId ? { noteId } : {}) })) return;
     router.push(`/editor?script=${scene.script_id}&scene=${scene.id}${noteId ? `&note=${noteId}` : ''}`);
   }, [router]);
+  const attendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (attendTimer.current) clearTimeout(attendTimer.current); }, []);
+  const attendScene = useCallback((scene: Pick<SceneRow, 'id' | 'script_id'>) => {
+    if (!scene.script_id) return;
+    const scriptId = scene.script_id;
+    const sceneId = scene.id;
+    // Optimistic: this pane's surfaces mark the scene at once, split or not.
+    setFollowScene((prev) => (prev?.sceneId === sceneId ? prev : { sceneId, at: Date.now() }));
+    // Debounced, post-only: a run of selections sends only the last one,
+    // and outside a split (or unlinked, where the relay drops it) nothing
+    // navigates — selecting a scene is not leaving the Studio.
+    if (attendTimer.current) clearTimeout(attendTimer.current);
+    attendTimer.current = setTimeout(() => {
+      attendTimer.current = null;
+      echoRef.current = { scriptId, sceneId, at: Date.now() };
+      postToSplit({ type: 'open-scene', scriptId, sceneId, focus: false });
+    }, 250);
+  }, []);
 
   // The sync keeps rows in the parsed order, so a row's ordinal is its parsed scene.
   const sceneLines = useMemo(() => {
@@ -302,6 +339,7 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
     mediaById,
     followScene,
     openInScript,
+    attendScene,
     sceneLines,
     doubtfulSceneOrdinals,
     goTo: onNavigate,

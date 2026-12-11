@@ -129,6 +129,69 @@ test.describe('Split screen (local Supabase)', () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
+  test('two-way attention: Breakdown and Schedule follow the caret; selecting there moves it without stealing focus', async ({ page }) => {
+    await signInAs(page, { email: email, password: PASSWORD });
+
+    await page.goto('/studio?tab=scenes');
+    const picker = page.getByLabel('Active project');
+    await picker.waitFor();
+    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', projectId).is('removed_at', null)).data?.length, { timeout: 20_000 }).toBe(2);
+    const scenes = (await admin.from('scenes').select('id, scene_number').eq('project_id', projectId).order('scene_number')).data!;
+
+    const a = encodeURIComponent(`/editor?script=${scriptId}`);
+    const b = encodeURIComponent('/studio?tab=story&section=breakdown');
+    await page.goto(`/split?a=${a}&b=${b}&link=1`);
+    const first = page.frameLocator('iframe[title^="First pane"]');
+    const second = page.frameLocator('iframe[title^="Second pane"]');
+    const scriptBox = first.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(scriptBox).toHaveCount(1, { timeout: 20_000 });
+    await expect(second.getByRole('group', { name: 'Group by' })).toBeVisible({ timeout: 20_000 });
+
+    const caretTo = async (needle: string) => {
+      await scriptBox.evaluate((el, text) => {
+        const ta = el as HTMLTextAreaElement;
+        const at = ta.value.indexOf(text);
+        ta.focus();
+        ta.setSelectionRange(at, at);
+        ta.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      }, needle);
+    };
+    const caretAt = () => scriptBox.evaluate((el) => (el as HTMLTextAreaElement).selectionStart);
+
+    // Caret into scene 2 → the Breakdown switches to its sheets and rings scene 2.
+    await caretTo('Wind over');
+    await expect(second.locator(`#bd-scene-${scenes[1].id}`)).toHaveAttribute('aria-current', 'location', { timeout: 10_000 });
+    await expect(second.getByRole('group', { name: 'Group by' }).getByRole('button', { name: 'By scene' })).toHaveAttribute('aria-pressed', 'true');
+
+    // Selecting scene 1's sheet head moves the script's caret there, and
+    // focus stays in the Studio pane (the editor never takes the keyboard).
+    await second.locator(`#bd-scene-${scenes[0].id}`).getByText('INT. CAVE - NIGHT').click();
+    await expect.poll(caretAt, { timeout: 10_000 }).toBe(0);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('title') ?? '')).toContain('Second pane');
+    expect(await scriptBox.evaluate((el) => document.activeElement === el)).toBe(false);
+
+    // The Schedule's strips follow the caret too.
+    await page.getByRole('region', { name: /^Second pane/ }).getByRole('button', { name: 'Breakdown' }).click();
+    await page.getByRole('dialog', { name: 'Show in this pane' }).getByRole('button', { name: 'Schedule' }).click();
+    const strip2 = second.getByRole('listitem', { name: /^Scene 2,/ });
+    await expect(strip2).toBeVisible({ timeout: 20_000 });
+    await caretTo('Wind over');
+    await expect(strip2).toHaveAttribute('aria-current', 'location', { timeout: 10_000 });
+
+    // Selecting a strip moves the caret, focus still in the Studio pane.
+    await second.getByRole('listitem', { name: /^Scene 1,/ }).getByText('INT. CAVE - NIGHT').click();
+    await expect.poll(caretAt, { timeout: 10_000 }).toBe(0);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('title') ?? '')).toContain('Second pane');
+    expect(await scriptBox.evaluate((el) => document.activeElement === el)).toBe(false);
+
+    // Unlinked, a Studio selection does not move the script.
+    await page.getByRole('switch', { name: 'Linked' }).click();
+    await strip2.getByText('EXT. RIDGE - DAWN').click();
+    await page.waitForTimeout(900);
+    expect(await caretAt()).toBe(0);
+  });
+
   test('the project in two panes: the button, a tile opening beside it, and the picker naming this project', async ({ page }) => {
     await signInAs(page, { email: email, password: PASSWORD });
     // A wide window, so the one-time offer is made too; declining it must not come back.

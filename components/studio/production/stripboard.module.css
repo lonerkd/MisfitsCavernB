@@ -56,6 +56,8 @@
   transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
 }
 .strip:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); transform: translateY(-1px); }
+/* The scene the script's caret is in (linked split): the follow ring. */
+.strip.stripFollow { outline: 2px solid color-mix(in srgb, var(--ok) 70%, transparent); outline-offset: 1px; }
 .strip:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .strip:active { cursor: grabbing; }
 .dragging { opacity: 0.35; }

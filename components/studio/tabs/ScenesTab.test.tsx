@@ -45,6 +45,7 @@ vi.mock('@/components/studio/StudioContext', () => ({
     links: { upsertLocal: () => {}, removeLocal: () => {} },
     followScene: null,
     openInScript: () => {},
+    attendScene: () => {},
     postNotes: { rows: [] },
     castOf: () => [],
     doubtfulSceneOrdinals: new Set(),

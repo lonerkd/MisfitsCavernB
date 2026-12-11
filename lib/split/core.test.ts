@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_LAYOUT, SPLIT_KEY, companionOf, projectOf, surfacesFor, phasePartner, projectPairSearch, isSplitMessage, layoutFromSearch, layoutToSearch, safePanePath, SURFACES, surfaceOf } from './core';
+import { DEFAULT_LAYOUT, SPLIT_KEY, companionOf, projectOf, surfacesFor, phasePartner, projectPairSearch, isEcho, isSplitMessage, layoutFromSearch, layoutToSearch, safePanePath, SURFACES, surfaceOf } from './core';
 
 describe('safePanePath', () => {
   it('keeps this site’s pages', () => {
@@ -41,6 +41,39 @@ describe('messages', () => {
     expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'open-scene', scriptId: 's', sceneId: 'x', noteId: 5 })).toBe(false);
     expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'eval', code: '1' })).toBe(false);
     expect(isSplitMessage('scene')).toBe(false);
+  });
+  it('open-scene focus is optional but, if present, a boolean', () => {
+    const open = (extra: Record<string, unknown>) => isSplitMessage({ [SPLIT_KEY]: true, type: 'open-scene', scriptId: 's', sceneId: 'x', ...extra });
+    expect(open({ focus: false })).toBe(true);
+    expect(open({ focus: true })).toBe(true);
+    for (const focus of ['false', 0, 1, null, {}]) expect(open({ focus })).toBe(false);
+  });
+  it('open-script needs a script id', () => {
+    expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'open-script', scriptId: 's' })).toBe(true);
+    for (const scriptId of ['', undefined, null, 5, 's'.repeat(2000)]) {
+      expect(isSplitMessage({ [SPLIT_KEY]: true, type: 'open-script', scriptId })).toBe(false);
+    }
+  });
+});
+
+describe('isEcho — the editor answering our own open-scene', () => {
+  const pending = { scriptId: 'sc1', sceneId: 's2', at: 1000 };
+  it('matches the scene we asked for, in the script we asked in', () => {
+    expect(isEcho(pending, { scriptId: 'sc1', sceneId: 's2' }, 1200)).toBe(true);
+    expect(isEcho(pending, { scriptId: 'sc1', sceneId: 's2' }, 6000)).toBe(true);
+  });
+  it('is not an echo when the caret is somewhere else', () => {
+    expect(isEcho(pending, { scriptId: 'sc1', sceneId: 's3' }, 1200)).toBe(false);
+    expect(isEcho(pending, { scriptId: 'sc2', sceneId: 's2' }, 1200)).toBe(false);
+    expect(isEcho(pending, { scriptId: 'sc1', sceneId: null }, 1200)).toBe(false);
+  });
+  it('expires, so a genuine later return to the scene is not swallowed', () => {
+    expect(isEcho(pending, { scriptId: 'sc1', sceneId: 's2' }, 6001)).toBe(false);
+    expect(isEcho(pending, { scriptId: 'sc1', sceneId: 's2' }, 2000, 500)).toBe(false);
+  });
+  it('no pending ask, no echo', () => {
+    expect(isEcho(null, { scriptId: 'sc1', sceneId: 's2' }, 1200)).toBe(false);
+    expect(isEcho(undefined, { scriptId: 'sc1', sceneId: 's2' }, 1200)).toBe(false);
   });
 });
 

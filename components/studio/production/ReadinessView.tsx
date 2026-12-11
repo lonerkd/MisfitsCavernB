@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, ChevronDown, FileText, Minus, PenLine } from 'lucide-react';
 import { useBreakdown } from '@/lib/breakdown';
@@ -54,7 +54,7 @@ const fmtDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(
  * here is ticked by hand: it all follows the project's data, live.
  */
 export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => boolean }) {
-  const { project, scenes, shots, mediaByScene, scriptId, followScene, openInScript, castOf, doubtfulSceneOrdinals } = useStudio();
+  const { project, scenes, shots, mediaByScene, scriptId, followScene, openInScript, attendScene, castOf, doubtfulSceneOrdinals } = useStudio();
   const bd = useBreakdown(project.id);
   const castings = useCastings(project.id);
   const sheets = useCallSheets(project.id);
@@ -63,8 +63,16 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(() => followScene?.sceneId ?? null);
 
-  // Linked split screen: open the scene the script's caret is in.
-  useOnChange(followScene, (f) => { if (f) { setFilter('all'); setOpen(f.sceneId); } });
+  // Linked split screen: open the scene the script's caret is in. A scene
+  // expanded here attends optimistically, so its own follow change is not
+  // a caret move: it must not reset the filter the person is working in.
+  const attendedRef = useRef<string | null>(null);
+  useOnChange(followScene, (f) => {
+    if (!f) return;
+    if (attendedRef.current === f.sceneId) { attendedRef.current = null; return; }
+    attendedRef.current = null;
+    setFilter('all'); setOpen(f.sceneId);
+  });
   useEffect(() => {
     if (!followScene) return;
     requestAnimationFrame(() => document.getElementById(`rd-row-${followScene.sceneId}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
@@ -186,7 +194,12 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
               const expanded = open === x.sceneId;
               return (
                 <li key={x.sceneId} id={`rd-row-${x.sceneId}`} className={cx(r.row, r[`row_${x.state}`], followScene?.sceneId === x.sceneId && r.rowFollow)}>
-                  <button type="button" className={r.rowBtn} aria-expanded={expanded} aria-controls={`rd-${x.sceneId}`} onClick={() => setOpen(expanded ? null : x.sceneId)}>
+                  <button type="button" className={r.rowBtn} aria-expanded={expanded} aria-controls={`rd-${x.sceneId}`} onClick={() => {
+                    if (expanded) { setOpen(null); return; }
+                    setOpen(x.sceneId);
+                    // Expanding attends to the scene (the linked script follows); closing attends to nothing.
+                    if (sc) { attendedRef.current = sc.id; attendScene(sc); }
+                  }}>
                     <span className={r.num}>{sc?.scene_number}</span>
                     <span className={r.heading}>
                       {sc?.heading ?? sc?.title}

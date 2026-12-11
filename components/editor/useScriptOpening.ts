@@ -3,7 +3,8 @@ import { getAllScripts, getScript, createNewScript, setCurrentScriptId, remember
 import { createProjectScript, latestScriptId } from '@/lib/supabase/scripts';
 import { loadTitlePage, withScriptTitle, type TitlePage } from '@/lib/scriptos/titlepage';
 import { loadCharacterProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
-import { awaitOSUser, osState } from '@/lib/os';
+import { awaitOSUser, osState, studioScriptPrefKey } from '@/lib/os';
+import { readDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { defaultScriptFormat, findFormat, loadFormats } from '@/lib/formats/formats';
 import { logAuditAction } from '@/lib/supabase/audit';
 
@@ -33,6 +34,10 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
   const handleLoadScript = useCallback((script: StoredScript) => {
     setCurrentScript(script);
     setCurrentScriptId(script.id);
+    // The Studio's chosen script for this project is this one now, so a
+    // Studio pane (or the next visit) opens the same script — one script
+    // identity across panes, written whichever side switched.
+    if (script.project_id) writeDeviceValue(studioScriptPrefKey(script.project_id), script.id);
     // The address says which screenplay is open, so a reload or a shared link comes back to it.
     try { const u = new URL(window.location.href); u.searchParams.set('script', script.id); window.history.replaceState(window.history.state, '', u); } catch { /* not in a browser */ }
     setContent(script.content || '');
@@ -55,14 +60,17 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     // would give the project a second, empty screenplay.
     let id: string | null;
     try {
-      // The screenplay the person last chose here wins over "newest", which an autosave elsewhere can change.
-      const chosen = rememberedScriptId(project.id);
+      // The screenplay the person last chose wins over "newest", which an autosave elsewhere can change: the
+      // Studio's pick for this project first (so a project switch opens the script the Studio was showing),
+      // then the editor's own remembered one.
+      const picks = [readDeviceValue(studioScriptPrefKey(project.id)), rememberedScriptId(project.id)];
       // Online: only a screenplay the server lists for this project now (a cached copy of one the person has lost access to
-      // is not reopened). Offline: the copies this person keeps on this device, newest first (a project kept offline).
+      // is not reopened, and a stale pref naming another project's script never opens). Offline: the copies this
+      // person keeps on this device, newest first (a project kept offline).
       const offline = typeof navigator !== 'undefined' && !navigator.onLine;
-      const choices = chosen || offline ? await listScriptChoices(project.id) : [];
-      const allowed = chosen ? choices.some((c) => c.id === chosen) : false;
-      if (allowed && chosen) id = chosen;
+      const choices = picks.some(Boolean) || offline ? await listScriptChoices(project.id) : [];
+      const chosen = picks.find((p) => p && choices.some((c) => c.id === p)) ?? null;
+      if (chosen) id = chosen;
       else if (offline) {
         id = choices[0]?.id ?? null;
         if (!id) { toastRef.current('This project has no script on this device. Keep it offline from the project page while connected.', 'error'); return false; }
@@ -141,7 +149,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     }
     // The open script is already this project's: leave it, unless the person had chosen a different one here (the editor can open
     // the newest before the project is known).
-    const remembered = rememberedScriptId(activeProject.id);
+    const remembered = readDeviceValue(studioScriptPrefKey(activeProject.id)) ?? rememberedScriptId(activeProject.id);
     if (currentScriptRef.current?.project_id === activeProject.id && (!remembered || remembered === currentScriptRef.current.id)) return;
     let cancelled = false;
     openProjectScript(activeProject, () => cancelled)
@@ -161,5 +169,22 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     if (!script) { toastRef.current('That screenplay couldn’t be opened — it may have been deleted, or it isn’t shared with you.', 'error'); return; }
     handleLoadScript(script);
   }, [handleLoadScript, toastRef]);
-  return { openScriptById, openScript: handleLoadScript };
+
+  /** Open the script the other split pane chose (identity sync: linked or not, the panes share one script). */
+  const openScriptFromSplit = useCallback(async (id: string) => {
+    if (currentScriptRef.current?.id === id) return;
+    latestPick.current += 1;
+    const mine = latestPick.current;
+    let script: StoredScript | null = null;
+    try { script = await getScript(id); } catch { script = null; }
+    if (mine !== latestPick.current) return; // a newer pick (or a project change) came in while this one loaded
+    if (!script) { toastRef.current('That screenplay couldn’t be opened — it may have been deleted, or it isn’t shared with you.', 'error'); return; }
+    // It is the linked script now: the project effect must not reopen the
+    // remembered/latest one over it, and a later project switch still
+    // opens that project's script.
+    linkedScriptId.current = script.id;
+    projectAtLink.current = script.project_id ?? null;
+    handleLoadScript(script);
+  }, [handleLoadScript, toastRef]);
+  return { openScriptById, openScript: handleLoadScript, openScriptFromSplit };
 }

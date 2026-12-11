@@ -308,7 +308,7 @@ export default function EditorPage() {
 
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
-  const { openScriptById, openScript } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
+  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
   const choicesProjectId = activeProject?.id;
   const openScriptId = currentScript?.id;
   const openScriptTitle = currentScript?.title;
@@ -655,14 +655,16 @@ export default function EditorPage() {
   /** Where the caret was before a jump, for Alt + ← / →. */
   const rememberPlace = () => setNavHistory((h) => rememberJump(h, cursorLine));
 
-  const jumpToScene = (sceneIndex: number, remember = true) => {
+  const jumpToScene = (sceneIndex: number, remember = true, focus = true) => {
     if (remember) rememberPlace();
     setActiveView('write');
     setTimeout(() => {
       const textarea = textareaRef.current;
       const idx = scenePositions[sceneIndex];
       if (!textarea || idx == null || idx < 0) return;
-      textarea.focus();
+      // A linked pane's scene selection moves the caret and scrolls, but
+      // never steals the keyboard from the pane the person is working in.
+      if (focus) textarea.focus();
       textarea.setSelectionRange(idx, idx);
       const linesBefore = content.substring(0, idx).split('\n').length;
       setCursorLine(linesBefore);
@@ -833,9 +835,18 @@ export default function EditorPage() {
   // A cut note to open once its line is placed (?note=, or from the Studio pane).
   const [pendingNote, setPendingNote] = useState<string | null>(() => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('note') : null));
   useSplitMessages((msg) => {
+    // The Studio pane picked another script: open it here too.
+    if (msg.type === 'open-script') {
+      if (msg.scriptId !== currentScript?.id) void openScriptFromSplit(msg.scriptId);
+      return;
+    }
     if (msg.type !== 'open-scene' || msg.scriptId !== currentScript?.id) return;
     const idx = sceneIds.indexOf(msg.sceneId);
-    if (idx >= 0) jumpRef.current(idx);
+    // A selection (focus: false) whose scene the caret is already in moves
+    // nothing; an explicit "Open in script" still jumps and focuses.
+    if (idx >= 0 && !(msg.focus === false && idx === currentSceneIdx)) {
+      jumpRef.current(idx, true, msg.focus !== false);
+    }
     if (msg.noteId) setPendingNote(msg.noteId);
   });
   // `?panel=script` (a milestone's "Build a character" points at the Script section's Character Report) opens that section of the rail

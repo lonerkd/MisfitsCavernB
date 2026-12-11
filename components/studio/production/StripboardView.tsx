@@ -2,7 +2,8 @@
 
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useOnChange } from '@/lib/hooks/useOnChange';
 import Link from 'next/link';
 import { AlertTriangle, Calendar, ChevronLeft, ChevronRight, Minus, PanelRightOpen, Plus, Printer, Sun, Wand2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -51,7 +52,7 @@ type Status = (typeof STATUS_ORDER)[number];
  * company moves and who's called; cycle a scene planned → shot → wrapped.
  */
 export function StripboardView({ elementCounts, costs }: { elementCounts: Map<string, number>; costs: SceneCosts | null }) {
-  const { project, scenes, isOwner, castOf: castOfScene, openCard, doubtfulSceneOrdinals } = useStudio();
+  const { project, scenes, isOwner, castOf: castOfScene, openCard, doubtfulSceneOrdinals, followScene, attendScene } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
   // Matches the schedule_versions write policies (internal.can_shape_project): the owner, or a confirmed lead or contributor on a project that is not private.
@@ -71,6 +72,20 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState('');
   const stripRefs = useRef(new Map<string, HTMLLIElement>());
+  const dragIdRef = useRef<string | null>(null);
+  const draggedAtRef = useRef(Number.NEGATIVE_INFINITY);
+  // Linked split screen: the script's scene is a strip, so following it
+  // leaves the day-out-of-days table for the board and brings the strip
+  // into view — never mid-drag, when the board is in the person's hand.
+  useOnChange(followScene, (f) => { if (f) setView('board'); });
+  useEffect(() => {
+    if (!followScene || dragIdRef.current) return;
+    const raf = requestAnimationFrame(() => {
+      if (dragIdRef.current) return;
+      stripRefs.current.get(followScene.sceneId)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [followScene]);
 
   const list = scenes.rows.map((sc) => ({ ...sc, doubtful: sc.ordinal != null && doubtfulSceneOrdinals.has(sc.ordinal) }));
   const placeOf = useMemo(() => placeResolver(places.rows), [places.rows]);
@@ -311,6 +326,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     e.preventDefault();
     const day = dayOf(e);
     const sc = list.find((x) => x.id === (e.dataTransfer.getData('text/plain') || dragId));
+    dragIdRef.current = null; draggedAtRef.current = e.timeStamp;
     setDragId(null); setDropDay(null);
     if (sc) void moveTo(sc, day);
   };
@@ -447,15 +463,23 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                         {moved && <li className={b.moveStrip}><span>Company move</span>{km != null && <em>{km} km</em>}</li>}
                         <li
                           ref={(el) => { if (el) stripRefs.current.set(sc.id, el); else stripRefs.current.delete(sc.id); }}
-                          className={cx(b.strip, dragId === sc.id && b.dragging, status === 'wrapped' && b.wrapped)}
+                          className={cx(b.strip, dragId === sc.id && b.dragging, status === 'wrapped' && b.wrapped, followScene?.sceneId === sc.id && b.stripFollow)}
                           style={{ ['--k' as string]: KIND_COLOR[kind], ['--kt' as string]: readable(KIND_COLOR[kind]), minHeight: 44 + Math.min(e, 16) * 2 }}
                           data-cursor="grab"
                           draggable
                           tabIndex={0}
+                          aria-current={followScene?.sceneId === sc.id ? 'location' : undefined}
                           aria-label={`Scene ${sceneLabel(sc)}, ${sc.heading ?? sc.title}, ${pages(e)} pages${costed ? `, costs ${money(costed.total)}` : ''}, ${status}${sc.doubtful ? ', script read doubtful' : ''}`}
                           aria-describedby="strip-help"
-                          onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', sc.id); ev.dataTransfer.effectAllowed = 'move'; setDragId(sc.id); }}
-                          onDragEnd={() => { setDragId(null); setDropDay(null); }}
+                          onClick={(ev) => {
+                            // Selecting a strip attends to its scene (the linked script follows);
+                            // its buttons keep their own clicks, and a drag is not a selection.
+                            if ((ev.target as HTMLElement).closest('button, a, input, select, textarea, [role="button"]')) return;
+                            if (dragIdRef.current || ev.timeStamp - draggedAtRef.current < 300) return;
+                            attendScene(row);
+                          }}
+                          onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', sc.id); ev.dataTransfer.effectAllowed = 'move'; dragIdRef.current = sc.id; setDragId(sc.id); }}
+                          onDragEnd={(ev) => { dragIdRef.current = null; draggedAtRef.current = ev.timeStamp; setDragId(null); setDropDay(null); }}
                           onKeyDown={(ev) => {
                             if (!ev.altKey) return;
                             if (ev.key === 'ArrowRight') { ev.preventDefault(); void moveTo(row, d.day + 1, true); }
