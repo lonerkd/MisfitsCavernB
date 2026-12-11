@@ -19,6 +19,7 @@ import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { PanelLoading } from '@/components/ui/Loading';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 import { locationsDoc } from '@/lib/studio/locations-print';
 import { worldLocations, type Appearance, type WorldLocation } from '@/lib/studio/world';
 import { ToolHeader } from '../ToolHeader';
@@ -45,6 +46,7 @@ export function LocationsView() {
   const { toast } = useToast();
 
   const rows = useMemo(() => locationRows(scenes.rows, records.rows), [scenes.rows, records.rows]);
+  const waiting = useLoadingHold(scenes.status === 'loading' && rows.length === 0);
   const world = useMemo(() => new Map(worldLocations(scenes.rows, records.rows, days.rows).map((w) => [w.name, w])), [scenes.rows, records.rows, days.rows]);
   const [busyAdd, setBusyAdd] = useState<string | null>(null);
   // Places scenes name that have no record yet: offered as an add, so the list a person fills in is complete.
@@ -81,7 +83,7 @@ export function LocationsView() {
     }
   };
 
-  if (scenes.status === 'loading' && rows.length === 0) {
+  if (waiting) {
     return <PanelLoading label="Loading locations" minHeight={160} />;
   }
 

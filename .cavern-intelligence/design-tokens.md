@@ -170,7 +170,11 @@ loader everywhere:
 `<LoadingText>` is the floor in a dense line (a count, a small modal
 section), never a page's or panel's sole content. Anti-flash: every
 placeholder fades in after 150 ms (`.skeleton-wait`, `.panelLoading`,
-`.loadingText`), so a fast answer never flashes one. The census counts
+`.loadingText`), so a fast answer never flashes one; and where the
+surface itself picks placeholder or content, `useLoadingHold(loading)`
+(`components/ui/useLoadingHold.ts`) keeps a placeholder that did show on
+screen for at least 400 ms, so a wait that ends just after it appeared
+doesn't flicker (a `next/dynamic` loader can't hold). The census counts
 `Loading…` literals, ad-hoc spinners and hand-rolled `.skeleton` blocks;
 all three are zero and can only stay there.
 

@@ -12,6 +12,7 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 /**
  * The script's locked revisions, as the editor made them (Lock revision → `script_revisions`, the coloured pages and the
@@ -19,6 +20,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
  */
 export function RevisionsView() {
   const { project, scripts, scriptId, scriptsStatus } = useStudio();
+  const waiting = useLoadingHold(scriptsStatus === 'loading');
   const script = scripts.find((sc) => sc.id === scriptId) ?? null;
   const [got, setGot] = useState<{ scriptId: string; rows: Revision[] | null; error: string | null } | null>(null);
 
@@ -31,7 +33,7 @@ export function RevisionsView() {
     return () => { live = false; };
   }, [scriptId]);
 
-  if (scriptsStatus === 'loading') return <div className={s.stack}><SkeletonList label="Loading revisions" rows={3} height={56} /></div>;
+  if (waiting) return <div className={s.stack}><SkeletonList label="Loading revisions" rows={3} height={56} /></div>;
   if (!script || !scriptId) {
     return <EmptyState icon={<FileText size={26} />} title="No script yet" subtitle="Revisions are locked from a script in the editor." />;
   }

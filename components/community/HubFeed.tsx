@@ -16,6 +16,7 @@ import {
 import { plainText } from '@/lib/hub/markdown';
 import { isOpen, sortIncidents, SEVERITY_LABEL } from '@/lib/hub/status';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const pill = (on: boolean): React.CSSProperties => ({
   padding: '6px 12px', borderRadius: 9999, fontSize: 13, cursor: 'pointer',
@@ -56,6 +57,7 @@ export function HubFeed() {
   }, [loaded.data, kind, audience]);
 
   const state = loaded.error ? 'error' : loaded.loading && !loaded.data ? 'loading' : 'ready';
+  const waiting = useLoadingHold(state === 'loading');
 
   return (
     <div>
@@ -76,16 +78,16 @@ export function HubFeed() {
         </div>}
         {kind === 'incident' && <div style={{ marginBottom: 24 }} />}
 
-        {state === 'loading' && <SkeletonList label="Loading the hub" rows={3} height={96} />}
-        {state === 'error' && (
+        {waiting && <SkeletonList label="Loading the hub" rows={3} height={96} />}
+        {state === 'error' && !waiting && (
           <p role="alert" style={{ color: 'var(--danger)' }}>
             Could not load the hub. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
           </p>
         )}
-        {state === 'ready' && shown.length === 0 && (
+        {state === 'ready' && !waiting && shown.length === 0 && (
           <p style={{ color: 'var(--fg-muted)' }}>{kind === 'incident' ? 'All systems normal — no incidents.' : <>Nothing here yet{audience !== 'everyone' ? ` for ${AUDIENCE_LABEL[audience].toLowerCase()}` : ''}.</>}</p>
         )}
-        {state === 'ready' && shown.length > 0 && (
+        {state === 'ready' && !waiting && shown.length > 0 && (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 12 }}>
             {shown.map((p) => {
               const unread = isPublished(p) && !loaded.data!.read.has(p.id);
