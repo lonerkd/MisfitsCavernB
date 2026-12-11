@@ -11,8 +11,11 @@ describe('the projects page head', () => {
     expect(page).toMatch(/<h1 style=\{\{ fontFamily: 'var\(--display\)'[^}]*\}\}>Projects<\/h1>/);
   });
 
-  it('says how much is in flight once the list has loaded, and keeps the one action on a desk', () => {
+  it('says how much is in flight once the list has loaded, and keeps the one action on desk and phone alike', () => {
     expect(page).toContain('in flight,');
-    expect(page).toMatch(/className="mc-desk-only"\s+onClick=\{handleNewProject\}/);
+    // New Project is the header's verb on every size (owner, Dec 11 2026:
+    // the island no longer carries it, so the phone must not lose it).
+    expect(page).toMatch(/onClick=\{handleNewProject\}/);
+    expect(page).not.toMatch(/className="mc-desk-only"\s+onClick=\{handleNewProject\}/);
   });
 });

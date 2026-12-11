@@ -26,7 +26,7 @@ import { useActivities } from '@/lib/island/activities';
 import { ActivityBridges } from '@/components/island/ActivityBridges';
 import { ACTIVITY_TONE_COLOR, ActivityControls, ActivityLabel } from '@/components/island/IslandActivity';
 import { CONTROL_KEYS, islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
-import { assignKeys, deckKeyForEvent, FIND_ALIAS_KEY, SLOT_KEYS, type PillSlot } from '@/lib/island/slots';
+import { assignKeys, deckKeyForEvent, FIND_ALIAS_KEY, type PillSlot } from '@/lib/island/slots';
 import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
 import { ISLAND_SCALE_EVENT, islandReserve, readIslandScale } from '@/lib/island/scale';
@@ -69,7 +69,9 @@ const TYPING_MS = 2500;
 
 interface Control {
   id: string;
-  kind: 'toggle' | 'action' | 'link';
+  kind: 'toggle' | 'action' | 'link' | 'jump';
+  /** A jump (go fix this) takes no deck letter key: those belong to contextual zone controls. */
+  keyless?: boolean;
   label: string;
   slot?: PillSlot;
   active?: boolean;
@@ -437,16 +439,22 @@ export default function EcosystemTaskbar() {
   const lead = fields[0];
 
   // The island switches places; it does not carry a remote control for the
-  // page (owner, 2026-12-11). Route "next places" chips are gone — the Map
-  // (Caps+W) is the door. What remains here is what a surface publishes
-  // contextually, until slice 2 moves each control into its workflow.
+  // page (owner, 2026-12-11). A stage publishes ambient fields and jumps
+  // (the brain's go-fix-this) only — direct controls live in their workflow.
+  // The one exception is a zone: the hovered thing's own controls, in
+  // context, which take the deck's letter keys. Jumps take none.
   const controls = useMemo<Control[]>(() => [
+    ...(activeDescriptor?.jumps ?? []).map((j): Control => ({ id: j.id, kind: 'jump', keyless: true, label: j.label, run: j.onClick })),
     ...(activeDescriptor?.toggles ?? []).map((t): Control => ({ id: t.id, kind: 'toggle', label: t.label, active: t.active, run: t.onToggle })),
     ...(activeDescriptor?.actions ?? []).map((a): Control => ({ id: a.id, kind: 'action', label: a.label, slot: a.slot, run: a.onClick })),
-  ].slice(0, CONTROL_KEYS.length), [activeDescriptor]);
+  ].slice(0, CONTROL_KEYS.length + 2), [activeDescriptor]);
 
-  // Each control's deck key: an action with a slot has the same key on every page; the rest fill what is free.
-  const deckKeys = useMemo(() => assignKeys(controls), [controls]);
+  // Each contextual control's deck key: an action with a slot has the same key wherever its zone is; the rest fill what is free.
+  const deckKeys = useMemo(() => {
+    const keyed = controls.filter((c) => !c.keyless);
+    const assigned = assignKeys(keyed);
+    return controls.map((c) => (c.keyless ? undefined : assigned[keyed.indexOf(c)]));
+  }, [controls]);
 
   useOnChange(keys, (k) => { if (!k) setKbFocusIndex(-1); });
   useOnChange(controls.length, () => setKbFocusIndex(-1));
@@ -495,24 +503,17 @@ export default function EcosystemTaskbar() {
       if (target) { done(); router.push(target.path); }
       return;
     }
-    // Search is ~: the page's own Find action when it has one, otherwise the suite-wide palette.
-    // E, Find's old key, remains a silent alias for the same thing.
-    const findControl = controls.find((c) => c.slot === 'find');
-    if (key === SLOT_KEYS.find || (key === FIND_ALIAS_KEY && findControl)) {
-      done();
-      if (findControl) { countKeyUse(key, findControl.id); findControl.run(); }
-      else openSearch();
-      return;
-    }
+    // Search is ~ (E its silent alias): the suite-wide palette. A page's own
+    // find lives in its workflow now, not on the island.
+    if (key === '~' || key === FIND_ALIAS_KEY) { done(); openSearch(); return; }
     if (key === '\\') { done(); openSplit(); return; }
     if (key === 'o') { done(); window.dispatchEvent(new Event('mc-undo')); return; }
     if (key === 'p') { done(); setProjectsOpen(v => !v); return; }
     // W is jump: the Map, tool switching modelled on project switching.
     if (key === 'w') { done(); setProjectsOpen(false); setMapOpen(v => !v); return; }
 
-    const byKey = controls[deckKeys.indexOf(key)];
+    const byKey = key.length === 1 ? controls[deckKeys.indexOf(key)] : undefined;
     if (byKey) { done(); countKeyUse(key, byKey.id); byKey.run(); return; }
-    if (key === FIND_ALIAS_KEY) { done(); openSearch(); return; }
 
     if (!controls.length) return;
     if (key === 'arrowright' || key === ']') { done(); setKbFocusIndex(i => (i + 1) % controls.length); return; }
@@ -847,7 +848,7 @@ export default function EcosystemTaskbar() {
           {mode === 'caps' && (
             <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.05 }} className={s.hints}>
               <span><Key>1</Key>–<Key>{visibleApps.length}</Key> apps</span>
-              {controls.length > 0 && <span>{CONTROL_KEYS.filter((k) => deckKeys.includes(k)).map((k) => <Key key={k}>{k}</Key>)} or <Key>←</Key><Key>→</Key><Key>↵</Key> controls</span>}
+              {controls.length > 0 && <span>{CONTROL_KEYS.filter((k) => deckKeys.includes(k)).map((k) => <Key key={k}>{k}</Key>)}{deckKeys.some(Boolean) ? ' or ' : ''}<Key>←</Key><Key>→</Key><Key>↵</Key> {controls.some((c) => c.kind === 'jump') && !controls.some((c) => !c.keyless) ? 'next up' : 'controls'}</span>}
               <span><Key>~</Key> search</span>
               <span><Key>\</Key> split</span>
               <span><Key>P</Key> project</span>

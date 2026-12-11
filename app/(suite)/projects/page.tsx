@@ -405,9 +405,7 @@ export default function ProjectsPage() {
       fields: [
         { label: 'Total', value: `${projectsList.filter((p) => !p.archived).length}`, color: 'var(--accent)' },
       ],
-      actions: user ? [
-        { id: 'new-project', slot: 'create', label: '+ New Project', onClick: () => setShowNew(true) },
-      ] : [],
+      // New Project lives in the page header, phone included (owner, 2026-12-11: the island switches, workflows control).
     }
   );
 
@@ -551,7 +549,7 @@ export default function ProjectsPage() {
       <NewProjectModal open={showNew} initialType={newType} onClose={() => { setShowNew(false); setNewType('Feature'); }} onCreate={createFromModal} />
 
       {/* The top bar is the island's now: back, place and project live there. The page has its own head, like Home's:
-          what this is, how much is in flight, and the one action (on a phone the island's sheet carries New Project). */}
+          what this is, how much is in flight, and the one action — New Project, on the phone too (the island no longer carries it). */}
       <header style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', padding: '28px 24px 4px' }}>
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-2)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--fg-strong)', margin: 0 }}>Projects</h1>
@@ -562,7 +560,6 @@ export default function ProjectsPage() {
           )}
         </div>
         <button
-          className="mc-desk-only"
           onClick={handleNewProject}
           style={{
             display: 'flex', alignItems: 'center', gap: 6,

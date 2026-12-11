@@ -67,11 +67,13 @@ test.describe('The island (local Supabase)', () => {
     expect(rest.width).toBeLessThan(420);
     expect(Math.abs(rest.x + rest.width / 2 - DESK.viewport.width / 2), 'centred').toBeLessThan(3);
 
-    // Reached for: the suite, the page's own control, and the places the strip doesn't reach.
+    // Reached for: the suite and the places the strip doesn't reach. The page's own
+    // control is NOT here (owner, 2026-12-11: the island switches, workflows control) —
+    // New Project lives in the page header.
     await surface(page).hover();
     await shape(page, 'open');
-    const controls = page.getByRole('group', { name: 'Projects controls' });
-    await expect(controls.getByRole('button', { name: '+ New Project' })).toBeVisible();
+    await expect(island(page).getByRole('button', { name: '+ New Project' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'New Project', exact: true })).toBeVisible();
     for (const name of ['Home', 'ScriptOS', 'Studio', 'Lounge', 'Portfolio', 'Profile', 'Settings']) {
       await expect(island(page).getByRole('link', { name, exact: true })).toBeVisible();
     }
@@ -85,10 +87,8 @@ test.describe('The island (local Supabase)', () => {
     // The room it asks pages for doesn't change when it opens.
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--taskbar-height').trim())).toBe('70px');
 
-    // Its control does the real thing. (Pointing at the strip first: a press where the pill
-    // was, in the moment after it opens, keeps the island open rather than pressing a control.)
-    await page.getByRole('button', { name: 'Search (Caps Lock, then tilde)' }).hover();
-    await controls.getByRole('button', { name: '+ New Project' }).click();
+    // The header's New Project does the real thing.
+    await page.getByRole('button', { name: 'New Project', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.mouse.click(10, 300);

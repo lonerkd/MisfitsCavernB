@@ -3,7 +3,7 @@
   "routes": {
     "/editor": 598,
     "/projects/[id]/pitch": 536,
-    "/projects/[id]": 520,
+    "/projects/[id]": 523,
     "/studio": 454,
     "/lounge": 435,
     "/welcome": 408,

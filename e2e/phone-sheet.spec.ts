@@ -3,8 +3,9 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-// The phone's island and the editor's tool strip: the page's own "New Project" band is a desk thing (the opened island carries
-// it, and it opens the same form), the opened island fits the screen, and the strip's More button stays on screen with the keyboard up. Opt-in: E2E_LOCAL_STACK=1.
+// The phone's island and the editor's tool strip: New Project lives in the page header on the phone too (owner,
+// 2026-12-11: the island switches, workflows control — it no longer carries the verb), the opened island fits the
+// screen, and the strip's More button stays on screen with the keyboard up. Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
@@ -35,7 +36,7 @@ test.describe('The island and the editor strip on a phone (local Supabase)', () 
     await admin.from('projects').delete().eq('id', projectId);
   });
 
-  test('the opened island carries New Project; the page has no duplicate of it', async ({ browser }) => {
+  test('New Project is in the page header on the phone; the island does not carry it', async ({ browser }) => {
     test.setTimeout(120_000);
     const ctx = await browser.newContext(PHONE);
     const page = await ctx.newPage();
@@ -44,12 +45,11 @@ test.describe('The island and the editor strip on a phone (local Supabase)', () 
     const dock = page.locator('[data-taskbar] .mc-taskbar');
     await expect(dock).toBeVisible({ timeout: 30_000 });
 
-    // The page's own top "New Project" button is a desk thing.
-    await expect(page.getByRole('button', { name: /^New Project$/ })).toBeHidden();
-
-    await dock.getByRole('button', { name: /^Open the island/ }).tap();
-    const action = dock.getByRole('button', { name: '+ New Project' });
+    // The page header carries New Project on the phone; the island does not duplicate it.
+    const action = page.getByRole('button', { name: /^New Project$/ });
     await expect(action).toBeVisible();
+    await dock.getByRole('button', { name: /^Open the island/ }).tap();
+    await expect(dock.getByRole('button', { name: '+ New Project' })).toHaveCount(0);
     await expect.poll(async () => { const b = (await dock.boundingBox())!; return b.x >= 0 && b.y >= 0 && b.x + b.width <= 390 && b.y + b.height <= 844; }).toBe(true);
     await action.tap();
     await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();

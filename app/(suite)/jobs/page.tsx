@@ -58,9 +58,7 @@ export default function JobsPage() {
         ...(roleFilter || rateFilter ? [{ label: 'Shown', value: `${filtered.length}` }] : []),
         ...(user ? [{ label: 'Mine', value: `${myJobs.length}` }] : []),
       ],
-      actions: user ? [
-        { id: 'post-job', slot: 'create', label: '+ Post Position', onClick: () => setShowPost(true) },
-      ] : [],
+      // Post Position lives in the page header (owner, 2026-12-11: the island switches, workflows control).
     }
   );
 

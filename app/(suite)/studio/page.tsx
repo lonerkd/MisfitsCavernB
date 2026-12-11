@@ -1,6 +1,5 @@
 'use client';
 
-import { requestNoteFocus } from '@/lib/notes/focus';
 // The Studio — the production workspace of the suite. One project at a time,
 // in six tabs (owner, 2026-12-10): Overview, Story (script, scenes,
 // characters, breakdown, world canon), Library (the material layer:
@@ -212,19 +211,12 @@ export default function StudioPage() {
           title: 'Studio',
           accent: activeProject.accent_color || '#6366f1',
           fields: [{ label: 'Tab', value: tabs.find((t) => t.id === tab)?.label ?? '', color: 'var(--violet)' }],
-          actions: [
-            // Brain next-ups are switching verbs and stay; waving a need off
-            // lives on the brain strip where the need is read, not as island
-            // chips, and tab-cycling is gone — the Map (Caps+W) jumps by name
-            // (owner, 2026-12-11: the island switches, workflows control).
-            ...brain.map((c) => ({ id: c.id, label: c.label, onClick: () => { navigate(c.place); } })),
-            { id: 'note', slot: 'note' as const, label: 'Add a note', onClick: () => { setTab('overview'); requestNoteFocus(); } },
-            // No standing Share action (owner, Dec 3 2026: "idk why share tab is in the island so
-            // prominently"). The deck is a contextual expansion, not a preset few: the share key
-            // belongs to whatever context holds something shareable and claims it — a permanent
-            // Share pill on every tab was furniture, not context. The Share tab itself is one
-            // click away in the tab bar above.
-          ],
+          // Brain next-ups are switching verbs and stay as jumps; waving a need
+          // off lives on the brain strip where the need is read, tab-cycling is
+          // gone (the Map, Caps+W, jumps by name), and Add a note lives on the
+          // Overview's notes panel (owner, 2026-12-11: the island switches,
+          // workflows control).
+          jumps: brain.map((c) => ({ id: c.id, label: c.label, onClick: () => { navigate(c.place); } })),
         }
       : null,
   );

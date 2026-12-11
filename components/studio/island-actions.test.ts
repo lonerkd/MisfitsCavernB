@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
-// The island is a contextual expansion, not a preset few (owner, Dec 3 2026:
-// "needs to be more like a contextual expansion much like the caps lock where
-// its dependant on context, not a preset few"). What each surface publishes
-// is what that surface's context can act on — these pins hold the three
-// moves that made it true, so a future tidy-up cannot quietly re-preset
-// the deck. The behaviour itself is pinned in BrainIslandControls.test.tsx
-// and HubIslandControls.test.tsx; this file pins the wiring.
+// The island switches, workflows control (owner, Dec 11 2026, superseding
+// the Dec 3 contextual-expansion deck): a stage publishes ambient fields and
+// brain next-up jumps only; direct controls live in their workflow, and only
+// a hovered zone may carry contextual controls. These pins hold that wiring
+// so a future tidy-up cannot quietly re-preset the deck. The behaviour itself
+// is pinned in BrainIslandControls.test.tsx, HubIslandControls.test.tsx and
+// the coverage ratchet; this file pins the wiring.
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 const studio = read('app/(suite)/studio/page.tsx');
 const brain = read('components/studio/BrainIslandControls.tsx');
@@ -20,10 +20,12 @@ describe('the island offers what the context can act on', () => {
     expect(studio).not.toContain("label: 'Share tab'");
   });
 
-  it('Studio keeps the actions that belong to standing in Studio', () => {
-    expect(studio).toContain("id: 'note'");
-    // Tab-cycling and brain Dismiss chips left the island (owner, Dec 11
-    // 2026: the island switches places — the Map, Caps+W — workflows control).
+  it('Studio publishes brain jumps and no direct controls', () => {
+    expect(studio).toContain('jumps: brain.map');
+    // Add-a-note, tab-cycling and brain Dismiss chips left the island
+    // (owner, Dec 11 2026: the island switches places — the Map, Caps+W —
+    // workflows control; the note lives on the Overview notes panel).
+    expect(studio).not.toContain("id: 'note'");
     expect(studio).not.toContain("id: 'next-tab'");
     expect(studio).not.toContain('Dismiss:');
   });

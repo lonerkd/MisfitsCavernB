@@ -27,28 +27,65 @@ export interface PillToggle {
 export interface PillAction {
   id: string;
   label: string;
-  /** Which fixed deck key this action takes (Create is always Q, Find always ~…); without one it fills a free key. */
+  /** Which fixed deck key this contextual action takes (People is always Y…); without one it fills a free key. */
   slot?: PillSlot;
   onClick: () => void;
 }
 
-export interface PillDescriptor {
+/**
+ * A switching verb a stage may publish: go to a place (the brain's next-up
+ * jump). It is not a control over the page, so it carries no slot key —
+ * the deck's letter keys belong to contextual zone controls, and a jump is
+ * pressed, or reached with the arrows and Enter.
+ */
+export interface PillJump {
+  id: string;
+  label: string;
+  onClick: () => void;
+}
 
+interface PillAmbient {
   module: string;
-
   title?: string;
   fields?: PillField[];
+  accent?: string;
+}
+
+/**
+ * What a whole page (a stage) may tell the island: ambient state and
+ * switching jumps, never direct controls (owner, 2026-12-11: the island
+ * switches, workflows control). `toggles`/`actions` are `never` here so a
+ * stage carrying a remote control is a type error, not a review catch.
+ */
+export interface PillStageDescriptor extends PillAmbient {
+  jumps?: PillJump[];
+  toggles?: never;
+  actions?: never;
+}
+
+/**
+ * What a hovered/focused thing (a zone) may tell the island: ambient state
+ * plus the controls that act on that thing, in context. This is the only
+ * descriptor that may carry toggles/actions.
+ */
+export interface PillZoneDescriptor extends PillAmbient {
   toggles?: PillToggle[];
   actions?: PillAction[];
+  jumps?: never;
+}
 
-  accent?: string;
+/** The render shape the island reads: whichever descriptor is active. */
+export interface PillDescriptor extends PillAmbient {
+  jumps?: PillJump[];
+  toggles?: PillToggle[];
+  actions?: PillAction[];
 }
 
 interface PillZone {
   id: string;
 
   depth: number;
-  descriptor: PillDescriptor;
+  descriptor: PillZoneDescriptor;
 }
 
 export interface PillTransient {
@@ -65,8 +102,8 @@ interface PillContextValue {
    *  re-rendered with the state. kbActive stays the render-time truth; this is the event-time truth. */
   kbActiveRef: React.RefObject<boolean>;
 
-  descriptor: PillDescriptor | null;
-  setDescriptor: (d: PillDescriptor | null) => void;
+  descriptor: PillStageDescriptor | null;
+  setDescriptor: (d: PillStageDescriptor | null) => void;
 
   activeDescriptor: PillDescriptor | null;
 
@@ -74,7 +111,7 @@ interface PillContextValue {
 
   zoneActive: boolean;
   pushZone: (z: PillZone) => void;
-  updateZone: (id: string, descriptor: PillDescriptor) => void;
+  updateZone: (id: string, descriptor: PillZoneDescriptor) => void;
   popZone: (id: string) => void;
 
   pinZone: (z: PillZone) => void;
@@ -87,7 +124,7 @@ interface PillContextValue {
 const Ctx = createContext<PillContextValue | null>(null);
 
 export function PillProvider({ children }: { children: React.ReactNode }) {
-  const [descriptor, setDescriptor] = useState<PillDescriptor | null>(null);
+  const [descriptor, setDescriptor] = useState<PillStageDescriptor | null>(null);
   const [zones, setZones] = useState<PillZone[]>([]);
   const [pinnedZone, setPinnedZone] = useState<PillZone | null>(null);
   const [transient, setTransient] = useState<PillTransient | null>(null);
@@ -124,7 +161,7 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
   const pushZone = useCallback((z: PillZone) => {
     setZones(prev => [...prev.filter(p => p.id !== z.id), z]);
   }, []);
-  const updateZone = useCallback((id: string, d: PillDescriptor) => {
+  const updateZone = useCallback((id: string, d: PillZoneDescriptor) => {
     setZones(prev => prev.map(p => (p.id === id ? { ...p, descriptor: d } : p)));
   }, []);
   const popZone = useCallback((id: string) => {
@@ -183,7 +220,7 @@ export function capsLockOn(tracked: boolean, e: KeyboardEvent): boolean {
  * fields, toggle states, action labels); its callbacks are the ones from that
  * render.
  */
-export function usePillStage(descriptor: PillDescriptor | null) {
+export function usePillStage(descriptor: PillStageDescriptor | null) {
   const { setDescriptor } = usePill();
   const shown = JSON.stringify(descriptor);
   const latest = useEffectEvent(() => descriptor);
@@ -196,18 +233,19 @@ export function usePillStage(descriptor: PillDescriptor | null) {
 }
 
 /** The descriptor with each action's and toggle's handler replaced by one that calls the newest descriptor's handler of the same id. */
-export function withLiveHandlers(d: PillDescriptor | null, current: () => PillDescriptor | null): PillDescriptor | null {
+export function withLiveHandlers<T extends PillDescriptor>(d: T | null, current: () => T | null): T | null {
   if (!d) return d;
   return {
     ...d,
+    ...(d.jumps ? { jumps: d.jumps.map((j) => ({ ...j, onClick: () => (current()?.jumps?.find((x) => x.id === j.id) ?? j).onClick() })) } : {}),
     ...(d.toggles ? { toggles: d.toggles.map((t) => ({ ...t, onToggle: () => (current()?.toggles?.find((x) => x.id === t.id) ?? t).onToggle() })) } : {}),
     ...(d.actions ? { actions: d.actions.map((a) => ({ ...a, onClick: () => (current()?.actions?.find((x) => x.id === a.id) ?? a).onClick() })) } : {}),
-  };
+  } as T;
 }
 
 let zoneSeq = 0;
 
-export function usePillZone(descriptor: PillDescriptor | null, depth = 1) {
+export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
   const { pushZone, updateZone, popZone, pinZone } = usePill();
   const idRef = useRef<string>(`zone-${++zoneSeq}`);
   const hovered = useRef(false);

@@ -80,8 +80,14 @@ describe('islandRoute', () => {
     expect(islandRoute('/community', true).links.map((l) => l.href)).toEqual(['/projects', '/editor', '/studio', '/lounge']);
   });
 
-  it('never offers more controls than the Caps layer has keys', () => {
-    for (const path of ['/', '/community', '/projects/abc', '/admin']) expect(islandRoute(path, true).links.length).toBeLessThanOrEqual(CONTROL_KEYS.length);
+  it('next places stay a short list of places, not controls (the island switches; the Map is the door)', () => {
+    for (const path of ['/', '/community', '/projects/abc', '/admin']) {
+      const links = islandRoute(path, true).links;
+      expect(links.length).toBeLessThanOrEqual(8);
+      for (const l of links) expect(l.href.startsWith('/')).toBe(true);
+    }
+    // The contextual deck keys never include an island verb.
+    for (const verb of ['w', 'p', 'o']) expect(CONTROL_KEYS).not.toContain(verb);
   });
 
   it('falls back to the route’s own name', () => {

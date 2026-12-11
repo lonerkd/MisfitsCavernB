@@ -110,5 +110,5 @@ export function islandHidden(pathname: string, status: string): boolean {
   return /^\/(shared|p|s)\//.test(pathname);
 }
 
-/** Keys the Caps Lock layer gives the controls on show, left to right. */
-export const CONTROL_KEYS = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i'] as const;
+/** Keys the Caps Lock layer gives contextual (zone) controls, left to right. W/~/P/\\/O/1-5 are the island's own switching verbs and are never handed out. */
+export const CONTROL_KEYS = ['q', 'r', 't', 'y', 'u', 'i'] as const;

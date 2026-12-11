@@ -1,7 +1,7 @@
 // What each part of the suite tells the island, read from the source (not remembered): which pages register a stage
-// (`usePillStage`), which areas register a hover/focus zone (`usePillZone`), and the fields, toggles and actions each
-// descriptor offers. The island is only as deep as this. Pure: file contents in, a reference out; the test and
-// `npm run island:coverage` read the files. See `plans/2026-11-02-island-at-every-size.md` (step 0).
+// (`usePillStage` — ambient fields and switching jumps only, never direct controls; owner, 2026-12-11), which areas
+// register a hover/focus zone (`usePillZone` — the only descriptors that may carry toggles/actions), and what each
+// descriptor offers. Pure: file contents in, a reference out; the test and `npm run island:coverage` read the files.
 
 export interface Registration {
   /** Path as given (app/(suite)/jobs/page.tsx). */
@@ -10,6 +10,7 @@ export interface Registration {
   module: string;
   title: string;
   fields: string[];
+  jumps: Array<{ id: string; label: string }>;
   toggles: string[];
   actions: Array<{ id: string; label: string; slot?: PillSlot }>;
 }
@@ -17,6 +18,27 @@ export interface Registration {
 import { assignKeys, SLOT_KEYS, type PillSlot } from './slots';
 
 const CALL = /\b(usePillStage|usePillZone)\(/g;
+
+/** Source with comments blanked (strings respected): a comment inside a descriptor must not read as code — an apostrophe in one used to open a phantom string and swallow the rest of the object. */
+function stripComments(src: string): string {
+  let out = '';
+  let quote: string | null = null;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    const n = src[i + 1];
+    if (quote) {
+      out += c;
+      if (c === '\\') { out += n ?? ''; i++; }
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === '`') { quote = c; out += c; continue; }
+    if (c === '/' && n === '/') { while (i < src.length && src[i] !== '\n') i++; out += '\n'; continue; }
+    if (c === '/' && n === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++; i++; continue; }
+    out += c;
+  }
+  return out;
+}
 
 /** The `{ ... }` that starts at or after `from`, balanced, ignoring braces inside strings and template literals. */
 function objectAfter(src: string, from: number): string | null {
@@ -112,6 +134,14 @@ function entries(obj: Record<string, string>, key: string): Array<{ id: string; 
     else if (c === ')' || c === '}') depth--;
   }
   const out: Array<{ id: string; label: string; slot?: PillSlot }> = [];
+  // A mapped list (`jumps: brain.map((c) => ({ ... }))`): the object the map builds is the entry.
+  if (arrays.length === 0 && /\.map\s*\(/.test(raw)) {
+    for (const o of objectsIn(raw)) {
+      const p = props(o);
+      if (p.label !== undefined) out.push({ id: p.id ? text(p.id) : '', label: text(p.label) });
+    }
+    return out;
+  }
   const add = (el: string, conditional: boolean) => {
     const p = props(el);
     if (p.label === undefined) return;
@@ -146,7 +176,8 @@ export function deckKeys(r: Pick<Registration, 'toggles' | 'actions'>): { toggle
   return { toggles: r.toggles.map((_, i) => keyAt(i)), actions: r.actions.map((_, i) => keyAt(r.toggles.length + i)) };
 }
 
-export function registrationsIn(file: string, src: string): Registration[] {
+export function registrationsIn(file: string, rawSrc: string): Registration[] {
+  const src = stripComments(rawSrc);
   const out: Registration[] = [];
   CALL.lastIndex = 0;
   for (let m = CALL.exec(src); m; m = CALL.exec(src)) {
@@ -162,6 +193,7 @@ export function registrationsIn(file: string, src: string): Registration[] {
       module: text(p.module),
       title: text(p.title),
       fields: entries(p, 'fields').map((e) => e.label),
+      jumps: entries(p, 'jumps').map((e) => ({ id: e.id, label: e.label })),
       toggles: entries(p, 'toggles').map((e) => e.label),
       actions: entries(p, 'actions'),
     });
@@ -212,14 +244,14 @@ export function buildCoverage(input: { files: Record<string, string>; pageFiles:
   out.push('');
   out.push('## Registrations');
   out.push('');
-  out.push('| Where | Kind | Title | Fields | Toggles | Actions |');
-  out.push('| --- | --- | --- | --- | --- | --- |');
+  out.push('| Where | Kind | Title | Fields | Jumps | Toggles | Actions |');
+  out.push('| --- | --- | --- | --- | --- | --- | --- |');
   for (const r of regs) {
     const k = deckKeys(r);
-    out.push(`| \`${r.file}\` | ${r.kind} | ${r.title} | ${list(r.fields)} | ${r.toggles.length ? r.toggles.map((t, i) => `**${k.toggles[i]}** \`${t}\``).join(' · ') : '—'} | ${r.actions.length ? r.actions.map((a, i) => `**${k.actions[i]}** \`${a.id || '?'}\` ${a.label}`).join(' · ') : '—'} |`);
+    out.push(`| \`${r.file}\` | ${r.kind} | ${r.title} | ${list(r.fields)} | ${r.jumps.length ? r.jumps.map((j) => `\`${j.id || '?'}\` ${j.label}`).join(' · ') : '—'} | ${r.toggles.length ? r.toggles.map((t, i) => `**${k.toggles[i]}** \`${t}\``).join(' · ') : '—'} | ${r.actions.length ? r.actions.map((a, i) => `**${k.actions[i]}** \`${a.id || '?'}\` ${a.label}`).join(' · ') : '—'} |`);
   }
   out.push('');
-  out.push('**Deck keys** (bold) are the Caps Lock keys the island gives each control. An action with a slot (`lib/island/slots.ts`) has the same key on every page; the other controls fill the free keys, toggles first, then actions, then the route\'s links from `lib/island/routes.ts`, which this table does not list. A `≈` means a conditional control comes before an unslotted one, so its key can move. Actions still without a slot are the ones whose key moves from page to page.');
+  out.push('**Stages carry no controls** (owner, 2026-12-11: the island switches, workflows control): a stage publishes fields and **jumps** (go-fix-this switching verbs, no deck letter key — pressed, or arrows + Enter). Only a **zone** (the hovered thing) may publish toggles/actions, and those take the **deck keys** (bold): an action with a slot (`lib/island/slots.ts`) has the same key wherever its zone is; the rest fill the free keys Q/R/T/Y/U/I. W (the Map), ~ (search), P (project), \\ (split), O (undo) and 1–5 (apps) are the island\'s own verbs and are never handed out. A `≈` means a conditional control comes before an unslotted one, so its key can move.');
   out.push('');
   out.push('Titles and labels shown as `…` or `(computed)` are built at run time (a count, a name); the table lists what the source says.');
   out.push('');

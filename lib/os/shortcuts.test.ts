@@ -26,10 +26,10 @@ describe('shortcuts', () => {
     expect(find('z').every((s) => /\bz\b/i.test(`${s.keys} ${s.aliases ?? ''}`) || /\bz\b/i.test(s.desc))).toBe(true);
   });
 
-  it('finds the Caps Lock keys, including the fixed slot of an action', () => {
+  it('finds the Caps Lock keys, including the contextual slot keys and the Map', () => {
     expect(find('caps q').some((s) => s.keys === 'Caps Lock Q' && /Create/.test(s.desc))).toBe(true);
     expect(find('create').some((s) => s.keys === 'Caps Lock Q')).toBe(true);
-    expect(find('caps ~').some((s) => s.keys === 'Caps Lock ~' && /Find/.test(s.desc))).toBe(true);
+    expect(find('map').some((s) => s.keys === 'W' && /Map/.test(s.desc))).toBe(true);
     expect(find('tilde').some((s) => s.keys === '~' && s.desc === 'Search')).toBe(true);
     expect(find('~').some((s) => s.keys === '~' && s.desc === 'Search')).toBe(true);
   });
