@@ -158,9 +158,6 @@
     "input": 9,
     "select": 2
   },
-  "app/(suite)/soundtrack/page.tsx": {
-    "button": 3
-  },
   "app/(suite)/split/page.tsx": {
     "button": 8
   },

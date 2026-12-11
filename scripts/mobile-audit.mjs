@@ -32,7 +32,7 @@ const ROUTES = [
   '/', '/call', '/projects', `/projects/${project.id}`, `/studio?project=${project.id}`,
   `/studio?project=${project.id}&tab=scenes`, `/studio?project=${project.id}&tab=production`, `/studio?project=${project.id}&tab=library`,
   `/studio?project=${project.id}&tab=post`, `/studio?project=${project.id}&tab=share`,
-  `/editor?script=${script.id}`, '/lounge', '/crew', '/jobs', '/profile', '/settings', '/soundtrack', '/portfolio', '/welcome',
+  `/editor?script=${script.id}`, '/lounge', '/crew', '/jobs', '/profile', '/settings', `/studio?project=${project.id}&tab=library&section=sound`, '/portfolio', '/welcome',
   // Added 2026-11-21: the phone-critical surfaces the audit skipped.
   '/hub', '/today', '/cavern', '/split', '/showcase', '/portfolios', '/auth', `/shared/${shareToken}`,
   `/studio?project=${project.id}&tab=production&view=onset`, `/studio?project=${project.id}&tab=production&view=callsheets`,

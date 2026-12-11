@@ -1,4 +1,4 @@
-/** Links between the editor and the Sound page. The editor already opens a scene from `?script=<id>&scene=<id>`. */
+/** Links between the editor and the Sound room (Library § Sound). The editor already opens a scene from `?script=<id>&scene=<id>`. */
 
 export const SOUND_TABS = ['scenes', 'search', 'library'] as const;
 export type SoundTab = (typeof SOUND_TABS)[number];
@@ -9,10 +9,10 @@ export function editorSceneHref(scriptId: string | null | undefined, sceneId: st
   return `/editor?script=${encodeURIComponent(scriptId)}${sceneId ? `&scene=${encodeURIComponent(sceneId)}` : ''}`;
 }
 
-/** A tab of the Sound page. */
-export const soundHref = (tab: SoundTab): string => `/soundtrack?tab=${tab}`;
+/** The Sound room in the Library, on one of its inner tabs (`&sound=`; the old `/soundtrack?tab=` address redirects here). */
+export const soundHref = (tab: SoundTab): string => `/studio?tab=library&section=sound&sound=${tab}`;
 
-/** The tab a `?tab=` value names, or the fallback when it names none. */
+/** The tab a `&sound=` value names, or the fallback when it names none. */
 export function parseSoundTab(value: string | null | undefined, fallback: SoundTab = 'scenes'): SoundTab {
   return (SOUND_TABS as readonly string[]).includes(value ?? '') ? (value as SoundTab) : fallback;
 }

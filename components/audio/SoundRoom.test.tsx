@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+
+// The Sound room inside Library § Sound: its inner tab comes from `&sound=`,
+// choosing a room writes it back, and the room works on the Studio's open
+// project (handed in as a prop) — no page header of its own, the Library's
+// leads. Contexts are mocked; the scenes/library rooms are dynamic imports.
+const state = vi.hoisted(() => ({ sound: null as string | null, authed: false }));
+vi.mock('@/lib/hooks/useSearchParam', () => ({ useSearchParam: () => state.sound }));
+vi.mock('@/lib/os/SpotifyContext', () => ({ useSpotify: () => ({ isAuthenticated: state.authed, playUri: vi.fn() }) }));
+vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/lib/os/usePhone', () => ({ usePhoneLayout: () => ({ phone: false, landscape: false, keyboard: 0, typing: false, height: 800, offset: 0 }) }));
+vi.mock('@/lib/brief', () => ({ useCanShape: () => true }));
+vi.mock('@/lib/os', () => ({ awaitOSUser: async () => ({ id: 'u1' }) }));
+vi.mock('@/lib/supabase/audio', () => ({
+  addAudioRef: vi.fn(async () => {}),
+  getLatestScript: vi.fn(async () => null),
+  listSceneChoices: vi.fn(async () => []),
+}));
+vi.mock('@/lib/spotify/auth', () => ({ redirectToSpotifyAuth: vi.fn(async () => null) }));
+vi.mock('@/lib/spotify/search', () => ({ searchSpotify: vi.fn(async () => []), generateContextualSearchQuery: vi.fn(async () => '') }));
+vi.mock('./SoundDeck', () => ({ SoundDeck: () => <div>the deck</div> }));
+vi.mock('./ProjectMatches', () => ({ ProjectMatches: () => null }));
+vi.mock('./TagToScene', () => ({ TagToScene: () => null }));
+vi.mock('./SpotifyPreview', () => ({ SpotifyPreview: ({ children }: { children: (b: null, f: null) => React.ReactNode }) => <>{children(null, null)}</> }));
+vi.mock('next/dynamic', () => ({ default: () => () => <div>a loaded room</div> }));
+
+import { SoundRoom } from './SoundRoom';
+
+const project = { id: 'p1', title: 'Night Shift', creator_id: 'u1' };
+
+beforeEach(() => {
+  state.sound = null;
+  state.authed = false;
+  window.history.replaceState(null, '', '/studio?tab=library&section=sound');
+});
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe('SoundRoom', () => {
+  it('opens on scenes, with the three rooms and no page header of its own', () => {
+    render(<SoundRoom project={project} userId="u1" />);
+    expect(screen.getByRole('tab', { name: 'scenes' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'search' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'library' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Sound' })).toBeNull();
+    expect(screen.getByText('a loaded room')).toBeTruthy(); // the scenes timeline, dynamically loaded
+  });
+
+  it('opens the room &sound= names', () => {
+    state.sound = 'search';
+    render(<SoundRoom project={project} userId="u1" />);
+    expect(screen.getByRole('tab', { name: 'search' }).getAttribute('aria-selected')).toBe('true');
+    // Signed out of Spotify, the Find room asks to connect; scenes and library work without it.
+    expect(screen.getByRole('button', { name: /Connect Spotify/ })).toBeTruthy();
+  });
+
+  it('an unknown &sound= falls back to scenes', () => {
+    state.sound = 'nonsense';
+    render(<SoundRoom project={project} userId="u1" />);
+    expect(screen.getByRole('tab', { name: 'scenes' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('choosing a room writes &sound= into the Studio address, keeping tab and section', () => {
+    render(<SoundRoom project={project} userId="u1" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'library' }));
+    expect(screen.getByRole('tab', { name: 'library' }).getAttribute('aria-selected')).toBe('true');
+    const q = new URLSearchParams(window.location.search);
+    expect(q.get('tab')).toBe('library');
+    expect(q.get('section')).toBe('sound');
+    expect(q.get('sound')).toBe('library');
+  });
+
+  it('following another &sound= link while here switches the room', () => {
+    const { rerender } = render(<SoundRoom project={project} userId="u1" />);
+    state.sound = 'search';
+    rerender(<SoundRoom project={project} userId="u1" />);
+    expect(screen.getByRole('tab', { name: 'search' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('with no project open the rooms say so instead of loading another project’s', () => {
+    state.sound = 'library';
+    render(<SoundRoom project={null} userId="u1" />);
+    expect(screen.getByText('No active project')).toBeTruthy();
+    expect(screen.queryByText('a loaded room')).toBeNull();
+  });
+});

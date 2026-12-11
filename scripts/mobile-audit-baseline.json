@@ -159,7 +159,7 @@
   "keyboardHidesAction": 0,
   "error": 0
  },
- "portrait /soundtrack": {
+ "portrait /studio?project=<id>&tab=library&section=sound": {
   "wide": 0,
   "small": 0,
   "tiny": 0,
@@ -449,7 +449,7 @@
   "keyboardHidesAction": 0,
   "error": 0
  },
- "landscape /soundtrack": {
+ "landscape /studio?project=<id>&tab=library&section=sound": {
   "wide": 0,
   "small": 0,
   "tiny": 0,

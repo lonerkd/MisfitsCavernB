@@ -82,7 +82,7 @@ test.describe('auth journey (live backend)', () => {
     await page.waitForURL((u) => !u.pathname.startsWith('/auth'), { timeout: 25_000 }).catch(() => {});
     await page.waitForTimeout(3_000);
 
-    const surfaces = ['/projects', '/studio', '/editor', '/lounge', '/soundtrack', '/portfolio', '/crew', '/jobs', '/settings', '/profile'];
+    const surfaces = ['/projects', '/studio', '/editor', '/lounge', '/studio?tab=library&section=sound', '/portfolio', '/crew', '/jobs', '/settings', '/profile'];
     const results: Record<string, string> = {};
 
     for (const path of surfaces) {
@@ -90,7 +90,7 @@ test.describe('auth journey (live backend)', () => {
       await page.waitForTimeout(2_500);
       const landed = new URL(page.url()).pathname;
       const body = (await page.locator('body').innerText()).slice(0, 200).replace(/\s+/g, ' ');
-      results[path] = landed === path ? `OK (${body.slice(0, 60)})` : `BOUNCED -> ${landed}`;
+      results[path] = landed === new URL(path, page.url()).pathname ? `OK (${body.slice(0, 60)})` : `BOUNCED -> ${landed}`;
     }
 
     console.log('SURFACE RESULTS:', JSON.stringify(results, null, 1));

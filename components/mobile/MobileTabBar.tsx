@@ -43,7 +43,7 @@ const TOOLS = [
   { href: '/jobs', label: 'Jobs', icon: Briefcase },
   { href: '/crew', label: 'Crew', icon: Users },
   { href: '/portfolio', label: 'Portfolio', icon: Film },
-  { href: '/soundtrack', label: 'Sound', icon: Music },
+  { href: '/studio?tab=library&section=sound', label: 'Sound', icon: Music },
   { href: '/#updates', label: 'Updates', icon: Bell },
   { href: '/profile', label: 'Profile', icon: User },
   { href: '/settings', label: 'Settings', icon: Settings },
@@ -58,8 +58,32 @@ const PLACES: { href: string; label: string; icon: LucideIcon; match: (p: string
   { href: '/lounge', label: 'Lounge', icon: MessageSquare, match: (p) => p.startsWith('/lounge') },
 ];
 
+/**
+ * Which Tools tile is where you are. A tile can name a place inside a page
+ * (Sound is Library § Sound, a query address): it is on only when the address
+ * carries its params, and it outranks the plain page tile (Studio) beside it.
+ * A hash tile (Updates) is never where you are.
+ */
+export function activeToolHref(tools: readonly { href: string }[], pathname: string, search: string): string | null {
+  const here = new URLSearchParams(search);
+  let best: string | null = null;
+  let bestScore = -1;
+  for (const { href } of tools) {
+    if (href.includes('#')) continue;
+    const [path, query = ''] = href.split('?');
+    if (pathname !== path && !pathname.startsWith(`${path}/`)) continue;
+    const want = new URLSearchParams(query);
+    let score = 0;
+    let ok = true;
+    want.forEach((v, k) => { if (here.get(k) === v) score += 1; else ok = false; });
+    if (ok && score > bestScore) { best = href; bestScore = score; }
+  }
+  return best;
+}
+
 function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number }) {
   const pathname = usePathname();
+  const search = useLocationSearch();
   const { projects, activeProject, setActiveProject } = useProject();
   const { activeDescriptor } = usePill();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -146,8 +170,7 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
         <p className={m.section}>Tools</p>
         <nav className={m.grid} aria-label="Tools">
           {TOOLS.map(({ href, label, icon: Icon }) => {
-            // A link to a place on a page (Updates → Today) isn't "where you are" when you're on the page.
-            const on = !href.includes('#') && pathname.startsWith(href);
+            const on = href === activeToolHref(TOOLS, pathname, search);
             return (
               <Link key={href} href={href} prefetch={false} className={`${m.tile} ${on ? m.tileOn : ''}`} aria-current={on ? 'page' : undefined} onClick={onClose}>
                 <Icon size={20} className={m.tileIcon} aria-hidden />

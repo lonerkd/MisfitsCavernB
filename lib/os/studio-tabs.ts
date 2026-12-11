@@ -31,19 +31,20 @@ export type LibrarySection = 'references' | 'boards' | 'sound' | 'pitch' | 'prom
 
 /**
  * Library is the project's material layer: references, mood boards, sound,
- * pitch and promos. (Sound joins as a section in the next slice, folding
- * /soundtrack in.) A notes project keeps references and boards; pitch needs phases, and
+ * pitch and promos. A notes project keeps references, boards and sound (the
+ * notes project is storage + Spotify by design); pitch needs phases, and
  * promos also needs the distribution module (the old tab's rule, moved).
+ * Sound carries no phase lock, like the page it folded in from.
  */
 export function librarySections(
   progress: Pick<ProjectProgress, 'phased'> | null,
   opts: { distribution?: boolean } = {},
 ): LibrarySection[] {
-  if (progress && progress.phased === false) return ['references', 'boards'];
+  if (progress && progress.phased === false) return ['references', 'boards', 'sound'];
   const distribution = opts.distribution ?? true;
   return distribution
-    ? ['references', 'boards', 'pitch', 'promos']
-    : ['references', 'boards', 'pitch'];
+    ? ['references', 'boards', 'sound', 'pitch', 'promos']
+    : ['references', 'boards', 'sound', 'pitch'];
 }
 
 /** The tab a link lands on: the one asked for if it is shown, else the Overview. */
@@ -100,4 +101,23 @@ export function resolveStudioAddress(
   const allowed = SECTIONS_BY_TAB[t] ?? [];
   const s = section && (allowed as readonly string[]).includes(section) ? (section as StudioSection) : null;
   return { tab: t, view: t === 'production' || t === 'post' || t === 'story' ? v : null, section: s };
+}
+
+/**
+ * What a Studio link's `?project=` asks for, once the project list is known:
+ * open that project, or nothing (an unknown id is a no-op). Either way the
+ * param is stripped after it is read, so a later picker choice is never
+ * reverted by a reload of the same address. While the list is still loading
+ * the answer is to wait — the project may simply not have arrived yet.
+ */
+export function resolveProjectParam(
+  param: string | null | undefined,
+  projectIds: readonly string[],
+  activeId: string | null | undefined,
+  loading: boolean,
+): { apply: string | null; strip: boolean } {
+  if (!param) return { apply: null, strip: false };
+  if (param === activeId) return { apply: null, strip: true };
+  if (projectIds.includes(param)) return { apply: param, strip: true };
+  return loading ? { apply: null, strip: false } : { apply: null, strip: true };
 }

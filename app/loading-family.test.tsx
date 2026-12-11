@@ -13,7 +13,6 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 const LOADERS = {
   root: 'app/loading.tsx',
   studio: 'app/(suite)/studio/loading.tsx',
-  soundtrack: 'app/(suite)/soundtrack/loading.tsx',
   settings: 'app/(suite)/settings/loading.tsx',
   projects: 'app/(suite)/projects/loading.tsx',
   portfolio: 'app/(suite)/portfolio/loading.tsx',
@@ -43,7 +42,7 @@ describe('route loaders belong to the family', () => {
 
   it('every skeleton loader uses the shared .skeleton class', () => {
     const skeletonLoaders: LoaderName[] = [
-      'studio', 'soundtrack', 'settings', 'projects', 'portfolio',
+      'studio', 'settings', 'projects', 'portfolio',
       'lounge', 'jobs', 'editor', 'crew', 'profile',
     ];
     for (const name of skeletonLoaders) {

@@ -22,6 +22,11 @@ describe('the tool header leads its page', () => {
     expect(library.indexOf('title="Mood boards"')).toBeLessThan(library.indexOf('{sectionChips}'));
   });
 
+  it('Library: Sound gets the same anatomy — the Library header leads, the room sits under the switch', () => {
+    expect(library.indexOf('title="Sound"')).toBeLessThan(library.indexOf('<SoundSection'));
+    expect(library.indexOf('title="Sound"')).toBeLessThan(library.indexOf('{sectionChips}', library.indexOf('title="Sound"')));
+  });
+
   it('Production: the open tool’s intro renders above the tool browser', () => {
     expect(production.indexOf('<ToolIntro')).toBeGreaterThan(-1);
     expect(production.indexOf('<ToolIntro')).toBeLessThan(production.indexOf('Find a production tool'));

@@ -8,7 +8,7 @@ describe('Sound links', () => {
     expect(editorSceneHref(null, 'sc2')).toBeNull();
   });
   it('links to a tab and reads it back', () => {
-    expect(soundHref('scenes')).toBe('/soundtrack?tab=scenes');
+    expect(soundHref('scenes')).toBe('/studio?tab=library&section=sound&sound=scenes');
     expect(parseSoundTab('library')).toBe('library');
     expect(parseSoundTab('nonsense')).toBe('scenes');
     expect(parseSoundTab(null, 'scenes')).toBe('scenes');

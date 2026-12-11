@@ -89,6 +89,7 @@ export const SURFACES: Surface[] = [
   { id: 'scenes', label: 'Scenes', group: 'Studio', href: '/studio?tab=story&section=scenes' },
   { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=story&section=breakdown' },
   { id: 'library', label: 'Library', group: 'Studio', href: '/studio?tab=library' },
+  { id: 'soundtrack', label: 'Sound', group: 'Studio', href: '/studio?tab=library&section=sound' },
   { id: 'production', label: 'Production', group: 'Studio', href: '/studio?tab=production' },
   { id: 'readiness', label: 'Readiness', group: 'Studio', href: '/studio?tab=production&view=readiness' },
   { id: 'schedule', label: 'Schedule', group: 'Studio', href: '/studio?tab=production&view=schedule' },
@@ -97,7 +98,6 @@ export const SURFACES: Surface[] = [
   { id: 'share', label: 'Share', group: 'Studio', href: '/studio?tab=share' },
   { id: 'projects', label: 'Projects', group: 'Project', href: '/projects' },
   { id: 'lounge', label: 'Lounge', group: 'Suite', href: '/lounge' },
-  { id: 'soundtrack', label: 'Sound', group: 'Suite', href: '/soundtrack' },
   { id: 'jobs', label: 'Jobs', group: 'Suite', href: '/jobs' },
   { id: 'crew', label: 'Crew', group: 'Suite', href: '/crew' },
 ];

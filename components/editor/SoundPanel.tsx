@@ -158,7 +158,7 @@ export function SoundPanel(p: SoundPanelProps) {
           </div>
         )}
         {!isAuthenticated ? (
-          <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Connect Spotify to get music for each scene. <Link href="/soundtrack" style={{ color: 'var(--accent)' }}>Connect in Sound</Link></p>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Connect Spotify to get music for each scene. <Link href={soundHref('search')} style={{ color: 'var(--accent)' }}>Connect in Sound</Link></p>
         ) : tracks === null ? <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Looking for {mood.mood.toLowerCase()} music…</p>
           : error ? <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--danger)' }}>{error}</p>
           : tracks.length === 0 ? <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Nothing found for this mood.</p>

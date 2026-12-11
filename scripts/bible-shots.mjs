@@ -103,7 +103,7 @@ const SIGNED_IN = [
   job.id && ['job', `/jobs/${job.id}`],
   ['portfolio', '/portfolio'],
   ['portfolio-manage', '/portfolio/manage'],
-  ['soundtrack', '/soundtrack'],
+  ['soundtrack', `/studio?project=${project.id}&tab=library&section=sound`],
   ['profile', '/profile'],
   ['settings', '/settings'],
   ['admin', '/admin'],

@@ -38,7 +38,7 @@ test.describe('No page errors (local Supabase)', () => {
         `/editor?script=${scriptId}`, `/studio?project=${projectId}`, `/studio?project=${projectId}&tab=scenes`,
         `/studio?project=${projectId}&tab=library`, `/studio?project=${projectId}&tab=production`,
         `/studio?project=${projectId}&tab=production&view=money`, `/studio?project=${projectId}&tab=share`,
-        `/lounge?channel=${channelId}`, '/crew', '/jobs', '/profile', '/settings', '/soundtrack', '/portfolio',
+        `/lounge?channel=${channelId}`, '/crew', '/jobs', '/profile', '/settings', `/studio?project=${projectId}&tab=library&section=sound`, '/portfolio',
         `/split?project=${projectId}`,
       ];
       const browser = await chromium.launch({ executablePath: process.env.MC_LOCAL_CHROMIUM });

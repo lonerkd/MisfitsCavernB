@@ -113,7 +113,7 @@ test.describe('Keyboard-only audit (local Supabase)', () => {
       '/welcome', '/projects', `/projects/${p!.id}`,
       ...['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'].map((t) => `/studio?tab=${t}`),
       '/studio?tab=production&view=schedule', '/studio?tab=production&view=breakdown', '/studio?tab=production&view=onset',
-      '/editor', '/lounge', '/soundtrack', '/jobs', `/jobs/${job!.id}`, '/crew', '/portfolio', '/profile', '/settings', '/admin',
+      '/editor', '/lounge', '/studio?tab=library&section=sound', '/jobs', `/jobs/${job!.id}`, '/crew', '/portfolio', '/profile', '/settings', '/admin',
     ];
     for (const r of routes) findings.push(...await audit(page, r));
 
