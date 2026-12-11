@@ -22,7 +22,10 @@ describe('the island offers what the context can act on', () => {
 
   it('Studio keeps the actions that belong to standing in Studio', () => {
     expect(studio).toContain("id: 'note'");
-    expect(studio).toContain("id: 'next-tab'");
+    // Tab-cycling and brain Dismiss chips left the island (owner, Dec 11
+    // 2026: the island switches places — the Map, Caps+W — workflows control).
+    expect(studio).not.toContain("id: 'next-tab'");
+    expect(studio).not.toContain('Dismiss:');
   });
 
   it('Studio’s brain gate offers only what Studio can open', () => {

@@ -111,7 +111,7 @@ export type Place =
  * Production, Post, Share — with the rest as sections; the old tab ids live
  * only at the URL boundary, lib/os/studio-tabs.ts.)
  */
-export type StudioSection = 'scenes' | 'breakdown' | 'boards' | 'sound' | 'pitch' | 'promos' | 'pipeline' | 'review';
+export type StudioSection = 'scenes' | 'breakdown' | 'boards' | 'sound' | 'pitch' | 'promos' | 'pipeline' | 'review' | 'paper';
 export type StudioTab = 'overview' | 'story' | 'library' | 'production' | 'post' | 'share';
 /** Every Production view, in the order of the tab. The type is derived from this list, so a page that validates `?view=` can never disagree with it. */
 export const PRODUCTION_VIEWS = ['story', 'breakdown', 'readiness', 'locations', 'money', 'paperwork', 'schedule', 'onset', 'crew', 'continuity', 'shots', 'reports', 'weather', 'transport', 'catering', 'safety', 'props', 'cast', 'comms', 'dood', 'gear', 'wrap', 'rehearsal', 'scout', 'revisions', 'director', 'risk', 'camera', 'sound', 'vfx', 'costume', 'permit', 'scriptsup', 'po', 'mediaoffload', 'makeup', 'stills', 'extras', 'editorial', 'claims', 'cues', 'spotting', 'colour', 'titles', 'world'] as const;

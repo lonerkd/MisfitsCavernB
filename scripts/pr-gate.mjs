@@ -252,7 +252,10 @@ export function evaluate(ctx) {
   //     touches an e2e spec (with a real assertion, same bar as check 4) or waives with a reason.
   const surface = files.filter((f) => /^(app|components)\//.test(f.path) && !TEST.test(f.path) && !GENERATED.test(f.path) && f.status !== 'D');
   const surfaceAdded = surface.reduce((n, f) => n + f.added.length, 0);
-  const touchedE2e = files.filter((f) => /^e2e\/.+\.spec\.ts$/.test(f.path) && f.status !== 'D' && f.added.some((l) => /\b(expect|assert|it|test)(\.(?!skip|todo|fixme)\w+)*\s*\(/.test(l)) && !f.added.some((l) => /\b(it|test|describe)\.(skip|todo|fixme)\b/.test(l)));
+  // The local-stack opt-in (`test.skip(!stackEnabled, …)`) is how every spec
+  // here is written; it is not a skipped test. Only an unconditional skip
+  // disqualifies a spec from counting as touched.
+  const touchedE2e = files.filter((f) => /^e2e\/.+\.spec\.ts$/.test(f.path) && f.status !== 'D' && f.added.some((l) => /\b(expect|assert|it|test)(\.(?!skip|todo|fixme)\w+)*\s*\(/.test(l)) && !f.added.some((l) => /\b(it|test|describe)\.(skip|todo|fixme)\b/.test(l) && !l.includes('stackEnabled')));
   const noE2e = waiver(body, 'No e2e update needed');
   add('e2e-with-surface', isDeps || surfaceAdded < LIMITS.testsFromAddedLines || touchedE2e.length > 0 || !!noE2e,
     `This PR adds ${surfaceAdded} lines under app/ or components/ and changes no e2e spec. The scheduled suite goes red by lag when surfaces move and specs don't: update the spec that drives this surface, or put a line "No e2e update needed: <why, 20+ characters>" in the description.`);

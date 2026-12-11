@@ -20,11 +20,7 @@
     "input": 2,
     "textarea": 1
   },
-  "app/(suite)/admin/analytics/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/audit-logs/page.tsx": {
-    "button": 3,
     "select": 1
   },
   "app/(suite)/admin/brief-questions/page.tsx": {
@@ -34,28 +30,25 @@
     "textarea": 1
   },
   "app/(suite)/admin/channel-presets/page.tsx": {
-    "button": 2,
+    "button": 1,
     "input": 3,
     "select": 1
   },
   "app/(suite)/admin/crafts/page.tsx": {
-    "button": 2,
+    "button": 1,
     "input": 4
-  },
-  "app/(suite)/admin/error.tsx": {
-    "button": 1
   },
   "app/(suite)/admin/errors/page.tsx": {
     "button": 3
   },
   "app/(suite)/admin/formats/page.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 7,
     "select": 2,
     "textarea": 1
   },
   "app/(suite)/admin/hub/page.tsx": {
-    "button": 5,
+    "button": 4,
     "input": 4,
     "select": 4,
     "textarea": 1
@@ -70,9 +63,6 @@
   "app/(suite)/admin/support/page.tsx": {
     "button": 3,
     "select": 1
-  },
-  "app/(suite)/admin/users/page.tsx": {
-    "button": 2
   },
   "app/(suite)/auth/error.tsx": {
     "button": 1
@@ -165,8 +155,7 @@
     "button": 1
   },
   "app/(suite)/studio/page.tsx": {
-    "button": 1,
-    "select": 1
+    "button": 1
   },
   "app/(suite)/welcome/page.tsx": {
     "button": 6
@@ -193,7 +182,7 @@
     "select": 2
   },
   "components/admin/BriefQuestionRow.tsx": {
-    "button": 5,
+    "button": 4,
     "input": 13,
     "select": 1,
     "textarea": 1
@@ -780,8 +769,7 @@
   },
   "components/studio/production/ColourView.tsx": {
     "button": 3,
-    "input": 4,
-    "select": 1
+    "input": 4
   },
   "components/studio/production/CommsView.tsx": {
     "button": 3,

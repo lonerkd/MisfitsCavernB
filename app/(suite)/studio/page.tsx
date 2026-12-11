@@ -15,8 +15,9 @@ import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } 
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Archive, BookOpen, Film, Globe, LayoutGrid, Lock, Video } from 'lucide-react';
+import { Archive, BookOpen, ChevronDown, Film, Globe, LayoutGrid, Lock, Video } from 'lucide-react';
 import GrainOverlay from '@/components/ui/GrainOverlay';
+import { Button } from '@/components/ui/Button';
 import { PanelLoading } from '@/components/ui/Loading';
 import { useOSGate, useProject } from '@/lib/os';
 import { getProjectModules } from '@/lib/types/settings';
@@ -212,13 +213,12 @@ export default function StudioPage() {
           accent: activeProject.accent_color || '#6366f1',
           fields: [{ label: 'Tab', value: tabs.find((t) => t.id === tab)?.label ?? '', color: 'var(--violet)' }],
           actions: [
-            ...brain.flatMap((c, i) => [
-              { id: c.id, label: c.label, ...(i === 0 ? { slot: 'jump' as const } : {}), onClick: () => { navigate(c.place); } },
-              // The way to wave a need off (the viewer's own memory, layer 2): the brain never offers it to them again.
-              ...(c.dismiss ? [{ id: `${c.id}:dismiss`, label: `Dismiss: ${c.need?.label ?? c.label}`, onClick: c.dismiss }] : []),
-            ]),
+            // Brain next-ups are switching verbs and stay; waving a need off
+            // lives on the brain strip where the need is read, not as island
+            // chips, and tab-cycling is gone — the Map (Caps+W) jumps by name
+            // (owner, 2026-12-11: the island switches, workflows control).
+            ...brain.map((c) => ({ id: c.id, label: c.label, onClick: () => { navigate(c.place); } })),
             { id: 'note', slot: 'note' as const, label: 'Add a note', onClick: () => { setTab('overview'); requestNoteFocus(); } },
-            { id: 'next-tab', slot: 'view', label: 'Next tab →', onClick: () => setTab(tabs[(tabs.findIndex((t) => t.id === tab) + 1) % tabs.length].id) },
             // No standing Share action (owner, Dec 3 2026: "idk why share tab is in the island so
             // prominently"). The deck is a contextual expansion, not a preset few: the share key
             // belongs to whatever context holds something shareable and claims it — a permanent
@@ -237,16 +237,22 @@ export default function StudioPage() {
       <header className={page.bar}>
         <div className={page.barLeft}>
           {projects.length > 0 && (
-            <label className={page.projectPicker}>
-              <select
-                aria-label="Active project"
-                value={activeProject?.id ?? ''}
-                onChange={(e) => { const p = projects.find((x) => x.id === e.target.value); if (p) setActiveProject(p); }}
-              >
-                {!activeProject && <option value="">Choose a project</option>}
-                {projects.filter((p) => !p.archived_at || p.id === activeProject?.id).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-              </select>
-            </label>
+            // One project verb (owner, 2026-12-11): the native select dies.
+            // The header names the project; pressing it opens the island's
+            // project switcher — the same switcher as Caps+P, everywhere.
+            <Button
+              variant="quiet"
+              size="sm"
+              type="button"
+              className={page.projectPicker}
+              aria-label={activeProject ? `Active project: ${activeProject.title}. Switch project` : 'Choose a project'}
+              aria-haspopup="true"
+              onClick={() => window.dispatchEvent(new Event('mc-open-projects'))}
+            >
+              <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: activeProject?.accent_color || 'var(--accent)' }} aria-hidden />
+              <span>{activeProject?.title ?? 'Choose a project'}</span>
+              <ChevronDown size={13} aria-hidden />
+            </Button>
           )}
         </div>
       </header>

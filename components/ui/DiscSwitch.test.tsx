@@ -4,7 +4,7 @@ import React from 'react';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { afterEach } from 'vitest';
 afterEach(cleanup);
-import { DiscSwitch, Lamp } from './DiscSwitch';
+import { DiscSwitch, Lamp, SteppedDisc } from './DiscSwitch';
 
 describe('DiscSwitch', () => {
   it('is a switch with the given name, and reports its state', () => {
@@ -51,5 +51,34 @@ describe('Lamp (the disc without a button, for chips that carry their own words)
     expect(Number(dotOn.getAttribute('cx'))).toBe(9); // twelve o'clock
     expect(Number(dotOn.getAttribute('cy'))).toBeLessThan(9);
     expect(Number(dotOn.getAttribute('r'))).toBeGreaterThan(off.r);
+  });
+});
+
+describe('SteppedDisc (the dial with more than two stops)', () => {
+  const options = [
+    { value: 'off', label: 'Off' },
+    { value: 'draft', label: 'Draft' },
+    { value: 'final', label: 'Final' },
+  ] as const;
+  it('says its stop in words and steps forward on click, wrapping', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<SteppedDisc value="draft" options={options} onChange={onChange} label="Cut state" />);
+    expect(screen.getByText('Draft')).toBeTruthy();
+    const dial = screen.getByRole('slider', { name: 'Cut state' });
+    expect(dial.getAttribute('aria-valuetext')).toBe('Draft');
+    fireEvent.click(dial);
+    expect(onChange).toHaveBeenCalledWith('final');
+    rerender(<SteppedDisc value="final" options={options} onChange={onChange} label="Cut state" />);
+    fireEvent.click(screen.getByRole('slider', { name: 'Cut state' }));
+    expect(onChange).toHaveBeenLastCalledWith('off');
+  });
+  it('arrow keys step without wrapping', () => {
+    const onChange = vi.fn();
+    render(<SteppedDisc value="final" options={options} onChange={onChange} label="Cut state" />);
+    const dial = screen.getByRole('slider', { name: 'Cut state' });
+    fireEvent.keyDown(dial, { key: 'ArrowRight' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(dial, { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenCalledWith('draft');
   });
 });
