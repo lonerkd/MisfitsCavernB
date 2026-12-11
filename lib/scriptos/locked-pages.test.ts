@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lockedPageLabels } from './locked-pages';
+import { changedLineMarks, lockedPageLabels } from './locked-pages';
 import type { PageLine } from './paginate';
 
 const wrap = (t: string, w: number): string[] => {
@@ -55,5 +55,21 @@ describe('referenceSnapshot', () => {
     expect(referenceSnapshot([{ snapshot: 'a' }, { snapshot: 'b' }], [{ snapshot: 'c' }])).toBe('b');
     expect(referenceSnapshot([], [{ snapshot: 'c' }])).toBe('c');
     expect(referenceSnapshot([], [])).toBe('');
+  });
+});
+
+describe('changedLineMarks', () => {
+  it('marks nothing when the script is the locked draft', () => {
+    const s = script(40);
+    expect(changedLineMarks(s, s).size).toBe(0);
+  });
+
+  it('marks a changed line and a new line, not the lines around them, and never a blank one', () => {
+    const locked = script(10);
+    const current = [...locked];
+    current[3] = { type: 'action', text: 'rewritten' };
+    current.splice(7, 0, { type: 'action', text: 'brand new' }, { type: 'action', text: '' });
+    const marks = changedLineMarks(current, locked);
+    expect([...marks].sort((a, b) => a - b)).toEqual([3, 7]);
   });
 });

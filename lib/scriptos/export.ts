@@ -5,7 +5,7 @@ import { stripPrivate } from './private-text';
 import { serializeFountain } from './fountain-export';
 import { readingFormat } from './reading-format';
 import { paginate, PAGE } from './paginate';
-import { lockedPageLabels, pageSlots, referenceSnapshot } from './locked-pages';
+import { changedLineMarks, lockedPageLabels, pageSlots, referenceSnapshot } from './locked-pages';
 
 /** The export choices a script's format offers: Final Draft (.fdx) has no elements for podcast, copy, video, prose, game or outline scripts.
  *  A video script also offers its publish package; an article offers the publish-ready Markdown and HTML files;
@@ -112,6 +112,8 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
     strip: withoutNumber,
   });
   // A locked script keeps its page numbers: the latest locked draft's pages are the reference.
+  // Lines changed since the locked draft get an asterisk in the right margin, as a revised page does on paper.
+  let changed = new Set<number>();
   let slots = pages.map((_, n) => ({ label: String(n + 1), page: n as number | null }));
   if (numbers && script.id) {
     try {
@@ -128,6 +130,7 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
           { wrap: (text, width) => doc.splitTextToSize(text, width) as string[], numbers, strip: withoutNumber },
         );
         slots = pageSlots(labels, omitted);
+        changed = changedLineMarks(result.lines.map((l) => ({ type: l.type, text: l.text })), toLines(snap));
       }
     } catch { /* no locked draft to follow: plain numbering */ }
   }
@@ -154,6 +157,7 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
     }
     for (const op of pages[slot.page].ops) {
       doc.text(op.text, op.x, op.y);
+      if (op.line !== null && changed.has(op.line)) doc.text('*', 8.0, op.y);
       if (op.sceneNumber) {
         doc.text(op.sceneNumber, PAGE.left - 0.25, op.y, { align: 'right' });
         doc.text(op.sceneNumber, 7.6, op.y);
