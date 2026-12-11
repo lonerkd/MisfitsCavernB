@@ -43,6 +43,8 @@ describe('census counting', () => {
     expect(c.sub11FontSizes).toBe(1);
     expect(c.remFontSizes).toBe(1);
     expect(c.deadTokens).toBe(1);
+    expect(c.adHocLoaders).toBe(0);
+    expect(c.textOnlyLoading).toBe(0);
     expect(c.designSuppressions).toBe(2);
     expect(c.suppressionsTotal).toBe(5);
   });

@@ -10,7 +10,9 @@ import { ASSINIBOINE, RUNDLE, MOON, LIGHT_DIR, mountainPositions, crescentOutlin
 // of it (sinopia) — the flat mark's two tones, made live. Colours are the
 // theme's own tokens. three.js loads only here, after the page, so it costs
 // the landing page nothing up front; until it's drawn — and wherever WebGL
-// isn't available — the flat mark stands in. Reduce motion stops the idle
+// isn't available — the flat mark stands in. The reveal crossfades both
+// layers over 0.6s (loading system anti-flash rule, Dec 11, 2026): the
+// canvas never hard-appears over the flat mark. Reduce motion stops the idle
 // sway; the pointer still turns it.
 
 const VERT = /* glsl */ `
@@ -77,7 +79,7 @@ export function Mark3D({ label = 'The Cavern' }: { label?: string }) {
       renderer.setClearColor(0x000000, 0);
       const canvas = renderer.domElement;
       canvas.setAttribute('aria-hidden', 'true');
-      Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block' });
+      Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', opacity: '0', transition: 'opacity 0.6s' });
       el.appendChild(canvas);
 
       const colour = (name: string, fallback: string) => new THREE.Color().setStyle(token(el, name, fallback));
@@ -203,7 +205,7 @@ export function Mark3D({ label = 'The Cavern' }: { label?: string }) {
         range.rotation.set(pitch, yaw, 0);
         if (!reduce) moon.position.y = MOON.centre[1] + Math.sin(t * 0.6) * 0.04;
         renderer.render(scene, camera);
-        if (first) { first = false; setDrawn(true); }
+        if (first) { first = false; canvas.style.opacity = '1'; setDrawn(true); }
         if (visible && !document.hidden) raf = requestAnimationFrame(frame);
       };
       const kick = () => { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame); };

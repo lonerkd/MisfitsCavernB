@@ -25,6 +25,7 @@ import { ToolFindProvider, ToolHereContext, useRecordFind } from '../toolFind';
 import { ToolActionsContext } from '../ToolHeader';
 import { recordKindOfView } from '@/lib/studio/records-print';
 import s from '../studio.module.css';
+import { PanelLoading } from '@/components/ui/Loading';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { PRODUCTION_VIEW_LABELS, type Place, type PostToolView } from '@/lib/os/progress';
@@ -34,7 +35,7 @@ type View = 'review' | 'paper' | 'pipeline';
 
 // The tools that feed post (lib/os/progress.ts, POST_VIEWS): built as Production views, opened here beside the cut and the
 // finishing path that reads them. Each loads when it is opened.
-const toolLoading = () => <div style={{ minHeight: 240, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
+const toolLoading = () => <PanelLoading />;
 const EditorialView = dynamic(() => import('../production/EditorialView').then((m) => m.EditorialView), { loading: toolLoading });
 const SpottingView = dynamic(() => import('../production/SpottingView').then((m) => m.SpottingView), { loading: toolLoading });
 const CuesView = dynamic(() => import('../production/CuesView').then((m) => m.CuesView), { loading: toolLoading });

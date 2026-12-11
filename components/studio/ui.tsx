@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { InlineSpinner } from '@/components/ui/Loading';
 import s from './studio.module.css';
 import { lockScroll } from '@/lib/ui/scrollLock';
 
@@ -26,7 +27,7 @@ export function StatusPill({ tone, children, title }: { tone: 'ok' | 'busy' | 'e
   const toneClass = tone === 'ok' ? s.statusOk : tone === 'busy' ? s.statusBusy : tone === 'error' ? s.statusError : undefined;
   return (
     <span className={cx(s.status, toneClass)} title={title} role="status">
-      {tone === 'busy' ? <span className={s.spinner} aria-hidden /> : <span className={s.dot} aria-hidden />}
+      {tone === 'busy' ? <InlineSpinner /> : <span className={s.dot} aria-hidden />}
       {children}
     </span>
   );

@@ -42,6 +42,28 @@
 .spin { animation: prim-spin 0.8s linear infinite; }
 @keyframes prim-spin { to { transform: rotate(360deg); } }
 
+/* ── Loading roles 3+4 (owner, Dec 11 2026; LOADING-SYSTEM.md) ── */
+/* Panel wait: fades in after 150ms so a fast chunk shows no flash. */
+.panelLoading {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  opacity: 0; animation: prim-loading-in 200ms ease 150ms forwards;
+}
+@keyframes prim-loading-in { to { opacity: 1; } }
+.loadingLabel {
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track);
+  text-transform: var(--caps); color: var(--fg-muted);
+}
+/* Inline/micro ring: beside the action, sized to its line. */
+.ringSpinner {
+  width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; display: inline-block;
+  border: 2px solid var(--border-2); border-top-color: var(--studio, var(--accent));
+  animation: prim-spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panelLoading { animation: none; opacity: 1; }
+  .ringSpinner, .spin { animation: none; }
+}
+
 /* ── Fields (Input / Textarea / Select) ─────────────────── */
 .field { position: relative; }
 .fieldLabelled { margin-bottom: 24px; }

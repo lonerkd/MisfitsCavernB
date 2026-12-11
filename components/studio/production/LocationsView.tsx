@@ -18,6 +18,7 @@ import { PlacePicker } from './PlacePicker';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
+import { PanelLoading } from '@/components/ui/Loading';
 import { locationsDoc } from '@/lib/studio/locations-print';
 import { worldLocations, type Appearance, type WorldLocation } from '@/lib/studio/world';
 import { ToolHeader } from '../ToolHeader';
@@ -81,7 +82,7 @@ export function LocationsView() {
   };
 
   if (scenes.status === 'loading' && rows.length === 0) {
-    return <div style={{ minHeight: 160, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading the locations" /></div>;
+    return <PanelLoading label="Loading locations" minHeight={160} />;
   }
 
   if (scenes.status !== 'loading' && rows.length === 0) {

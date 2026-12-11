@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { FileText, Film, Image as ImageIcon, Link2, Music, Play, StickyNote } from 'lucide-react';
 import { videoEmbed, type Media } from '@/lib/studio';
 import s from '../studio.module.css';
+import { InlineSpinner } from '@/components/ui/Loading';
 
 const KIND_LABEL: Record<Media['kind'], string> = { image: 'Image', video: 'Video', audio: 'Audio', document: 'PDF', link: 'Link', note: 'Note' };
 
@@ -52,7 +53,7 @@ export function MediaThumbVisual({ media, src }: { media: Pick<Media, 'kind' | '
       </>
     );
   }
-  if (media.storage_path && !src && !broken) return <span className={s.spinner} role="status" aria-label="Loading" />;
+  if (media.storage_path && !src && !broken) return <InlineSpinner label="Loading" />;
   return (
     <span className={s.thumbIcon}>
       <KindIcon kind={media.kind} size={22} />

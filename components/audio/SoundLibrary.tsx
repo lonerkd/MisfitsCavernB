@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { editorSceneHref } from '@/lib/audio/links';
 import { Disc, Folder, Music, Play, Tag, Trash, UploadCloud, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/ui/Loading';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { useToast } from '@/components/ui/Toast';
 import { useSpotify } from '@/lib/os/SpotifyContext';
@@ -135,7 +136,7 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
       )}
 
       {!ready ? (
-        <div className="animate-pulse h-16 w-full rounded-xl" style={{ background: 'var(--surface)' }} />
+        <Skeleton height={64} radius="var(--r-lg, 12px)" style={{ background: 'var(--surface)' }} />
       ) : items.length === 0 ? (
         <div className="p-6 md:p-12 rounded-2xl border border-dashed border-[rgba(var(--ink-rgb),0.1)] text-center">
           <Music size={32} className="opacity-20 mb-4 mx-auto" />

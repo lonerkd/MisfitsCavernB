@@ -22,10 +22,11 @@ import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { usePresence } from '@/lib/os/PresenceContext';
 import type { CrewRow } from '../production/CrewView';
 import s from '../studio.module.css';
+import { PanelLoading } from '@/components/ui/Loading';
 
 // Each view's code loads when it's opened (the stripboard, money and On Set are
 // heavy; a phone on set shouldn't download the budget to see the call sheet).
-const viewLoading = () => <div style={{ minHeight: 240, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
+const viewLoading = () => <PanelLoading />;
 const ScheduleView = dynamic(() => import('../production/ScheduleView').then((m) => m.ScheduleView), { loading: viewLoading });
 const BreakdownView = dynamic(() => import('../production/BreakdownView').then((m) => m.BreakdownView), { loading: viewLoading });
 const ReadinessView = dynamic(() => import('../production/ReadinessView').then((m) => m.ReadinessView), { loading: viewLoading });

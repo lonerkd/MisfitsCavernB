@@ -19,10 +19,11 @@ import { useUploader } from '../media/useUploader';
 import { FindReferences } from '../media/FindReferences';
 import { BoardsPanel } from '../boards/BoardsPanel';
 import s from '../studio.module.css';
+import { PanelLoading } from '@/components/ui/Loading';
 
 // Sound, pitch and promos are sections of the material layer now (owner,
 // 2026-12-10); each loads only when its section opens.
-const sectionLoading = () => <div style={{ minHeight: 240, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
+const sectionLoading = () => <PanelLoading />;
 const PitchSection = dynamic(() => import('./PitchTab').then((m) => m.PitchTab), { loading: sectionLoading });
 const PromosSection = dynamic(() => import('./PromosTab').then((m) => m.PromosTab), { loading: sectionLoading });
 const SoundSection = dynamic(() => import('@/components/audio/SoundRoom').then((m) => m.SoundRoom), { loading: sectionLoading });

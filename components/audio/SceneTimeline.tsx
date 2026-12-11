@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PenLine, Play, Search, Trash } from 'lucide-react';
 import { editorSceneHref } from '@/lib/audio/links';
 import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/ui/Loading';
 import { useToast } from '@/components/ui/Toast';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { usePillStage } from '@/lib/os/PillContext';
@@ -229,7 +230,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
       </div>
 
       {!ready || !timeline ? (
-        <div className="animate-pulse h-24 w-full rounded-xl" style={{ background: 'var(--surface)' }} />
+        <Skeleton height={96} radius="var(--r-lg, 12px)" style={{ background: 'var(--surface)' }} />
       ) : timeline.scenes.length === 0 ? (
         <p className="mc-text text-[var(--fg-dim)]">This script has no scenes yet. Write a scene heading (INT. / EXT.) in the editor and it appears here.</p>
       ) : (

@@ -5,6 +5,7 @@ import { ExternalLink } from 'lucide-react';
 import { videoEmbed, type Media } from '@/lib/studio';
 import { KindIcon } from './MediaThumb';
 import s from '../studio.module.css';
+import { PanelLoading } from '@/components/ui/Loading';
 
 /**
  * Full-size, playable view of a media item. `src` is signed for files.
@@ -29,7 +30,7 @@ export function MediaViewer({ media, src, playerRef }: { media: Pick<Media, 'kin
     );
   }
   if (media.storage_path && !src) {
-    return <div className={s.viewer}><span className={s.spinner} role="status" aria-label="Loading" /></div>;
+    return <div className={s.viewer}><PanelLoading label="Loading media" minHeight={160} /></div>;
   }
   if (media.kind === 'image' && src) {
     // eslint-disable-next-line @next/next/no-img-element -- signed storage URL (short-lived token; the optimizer would cache one copy per signature)
