@@ -32,7 +32,7 @@ const BrainIslandControls = dynamic(
 );
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
-import { librarySections, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
+import { librarySections, resolveProjectParam, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
 import { STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
@@ -146,21 +146,32 @@ export default function StudioPage() {
   const viewMode = useViewAs(activeProject?.id);
   // Tabs looked at before their phase, this visit ("Open it now").
   const [peeked, setPeeked] = useState<Set<TabId>>(new Set());
-  // A link to a cut (?project=&tab=post&cut=, from a note in the script's
-  // margin) opens that project's Post tab even before its phase.
-  const [linked] = useState(() => {
+  // A link can name the project to open (?project=<id> — the world redirect,
+  // a cut note in the script's margin): it opens that project, then leaves
+  // the address, so the picker is never reverted by a reload. Read from the
+  // address each render, so a link followed while already in the Studio
+  // works too; an unknown id is a no-op. A cut link also opens its Post tab
+  // even before its phase.
+  const projectParam = new URLSearchParams(useLocationSearch()).get('project');
+  useEffect(() => {
+    const { apply, strip } = resolveProjectParam(projectParam, projects.map((x) => x.id), activeProject?.id, loading);
+    if (!strip) return; // no param, or the project list has not arrived yet
+    if (apply) {
+      const p = projects.find((x) => x.id === apply);
+      if (p) setActiveProject(p);
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete('project');
+    window.history.replaceState(null, '', url);
+  }, [projectParam, projects, activeProject?.id, loading, setActiveProject]);
+  const [linkedTab] = useState(() => {
     if (typeof window === 'undefined') return null;
     const q = new URLSearchParams(window.location.search);
-    return q.get('cut') ? { project: q.get('project'), tab: q.get('tab') as TabId | null } : null;
+    return q.get('cut') ? (q.get('tab') as TabId | null) : null;
   });
-  useEffect(() => {
-    if (!linked?.project || activeProject?.id === linked.project) return;
-    const p = projects.find((x) => x.id === linked.project);
-    if (p) setActiveProject(p);
-  }, [linked, projects, activeProject?.id, setActiveProject]);
-  const resetPeeked = () => setPeeked(new Set(linked?.tab ? [linked.tab] : []));
+  const resetPeeked = () => setPeeked(new Set(linkedTab ? [linkedTab] : []));
   useOnChange(activeProject?.id, resetPeeked);
-  useOnChange(linked, resetPeeked);
+  useOnChange(linkedTab, resetPeeked);
   const setTab = useCallback((t: TabId, v?: ProductionView, section?: StudioSection) => {
     setTabRaw(t, v, section);
     void reloadProgress();

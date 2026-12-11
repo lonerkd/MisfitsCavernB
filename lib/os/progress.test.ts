@@ -123,6 +123,9 @@ describe('placeHref', () => {
     expect(placeHref({ kind: 'hub', anchor: 'logline' }, 'p1')).toBe('/projects/p1#logline');
     expect(placeHref({ kind: 'studio', tab: 'production', view: 'schedule' }, 'p1')).toBe('/studio?tab=production&view=schedule');
     expect(placeHref({ kind: 'path', path: '/editor' }, 'p1')).toBe('/editor');
+    // Sound is a Library section now, and its tool place names the section.
+    const sound = TOOLS.find((t) => t.id === 'soundtrack')!;
+    expect(placeHref(sound.place, 'p1')).toBe('/studio?tab=library&section=sound');
   });
 });
 

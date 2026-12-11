@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { librarySections, resolveStudioAddress, resolveStudioTab, visibleStudioTabs } from './studio-tabs';
+import { librarySections, resolveProjectParam, resolveStudioAddress, resolveStudioTab, visibleStudioTabs } from './studio-tabs';
 
 describe('visibleStudioTabs', () => {
   it('keeps only the notes tabs for a format with no phases', () => {
@@ -14,14 +14,14 @@ describe('visibleStudioTabs', () => {
 });
 
 describe('librarySections', () => {
-  it('is the material layer: references, boards, pitch, promos', () => {
-    expect(librarySections({ phased: true })).toEqual(['references', 'boards', 'pitch', 'promos']);
+  it('is the material layer: references, boards, sound, pitch, promos', () => {
+    expect(librarySections({ phased: true })).toEqual(['references', 'boards', 'sound', 'pitch', 'promos']);
   });
   it('hides Promos without the distribution module', () => {
-    expect(librarySections({ phased: true }, { distribution: false })).toEqual(['references', 'boards', 'pitch']);
+    expect(librarySections({ phased: true }, { distribution: false })).toEqual(['references', 'boards', 'sound', 'pitch']);
   });
-  it('keeps references and boards for a notes project', () => {
-    expect(librarySections({ phased: false })).toEqual(['references', 'boards']);
+  it('keeps references, boards and sound for a notes project; pitch and promos hide with the phases', () => {
+    expect(librarySections({ phased: false })).toEqual(['references', 'boards', 'sound']);
   });
 });
 
@@ -49,6 +49,9 @@ describe('resolveStudioAddress', () => {
     expect(resolveStudioAddress('production', 'breakdown', null)).toEqual({ tab: 'story', view: null, section: 'breakdown' });
     expect(resolveStudioAddress('story', 'breakdown', null)).toEqual({ tab: 'story', view: null, section: 'breakdown' });
   });
+  it('keeps Sound as a Library section', () => {
+    expect(resolveStudioAddress('library', null, 'sound')).toEqual({ tab: 'library', view: null, section: 'sound' });
+  });
   it('reads the Library boards switch as a section', () => {
     expect(resolveStudioAddress('library', 'boards', null)).toEqual({ tab: 'library', view: null, section: 'boards' });
   });
@@ -66,5 +69,23 @@ describe('resolveStudioAddress', () => {
     expect(resolveStudioAddress('library', null, 'scenes')).toEqual({ tab: 'library', view: null, section: null });
     expect(resolveStudioAddress('nonsense', null, null)).toEqual({ tab: 'overview', view: null, section: null });
     expect(resolveStudioAddress(null, null, null)).toEqual({ tab: 'overview', view: null, section: null });
+  });
+});
+
+describe('resolveProjectParam', () => {
+  it('applies a known project and strips the param', () => {
+    expect(resolveProjectParam('p2', ['p1', 'p2'], 'p1', false)).toEqual({ apply: 'p2', strip: true });
+  });
+  it('strips without applying when that project is already open', () => {
+    expect(resolveProjectParam('p1', ['p1'], 'p1', false)).toEqual({ apply: null, strip: true });
+  });
+  it('an unknown id is a no-op, and the param still leaves the address', () => {
+    expect(resolveProjectParam('nope', ['p1'], 'p1', false)).toEqual({ apply: null, strip: true });
+  });
+  it('waits while the project list is still loading', () => {
+    expect(resolveProjectParam('p2', [], null, true)).toEqual({ apply: null, strip: false });
+  });
+  it('no param, nothing to do', () => {
+    expect(resolveProjectParam(null, ['p1'], 'p1', false)).toEqual({ apply: null, strip: false });
   });
 });

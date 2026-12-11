@@ -54,7 +54,7 @@ milestones — never the first or last.
 
 | Phase | Milestones (read from the data) | Tools that open |
 |---|---|---|
-| Development | logline · start the script · build a character · three beats · five references | script editor, library & boards, beat board, pitch deck, soundtrack, share page |
+| Development | logline · start the script · build a character · three beats · five references | script editor, library & boards, beat board, pitch deck, sound, share page |
 | Pre-production | crew · cast a role · plan shots · set a budget · date the first shoot day | scenes & shot lists, breakdown & readiness, revisions, schedule & call sheets, cast & crew, budget, jobs |
 | Production | wrap the first scene · wrap every scene · clear the task list | on set |
 | Post-production | first cut · review with notes · resolve every note · finish the pipeline | cut review & delivery |

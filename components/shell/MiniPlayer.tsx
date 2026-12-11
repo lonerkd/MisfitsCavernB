@@ -4,11 +4,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Disc, Maximize2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
+import { soundHref } from '@/lib/audio/links';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 
 /**
  * The corner player's panel: what is playing, the transport, a thin progress line, the full-screen cavern and a way to the Sound
- * page, where everything else (find music, the source picker for listening without Premium, mode, disconnect) lives. Small on
+ * room (Library § Sound), where everything else (find music, the source picker for listening without Premium, mode, disconnect) lives. Small on
  * purpose: the page is the place to work; this is the remote that follows you.
  */
 export function MiniPlayer({ onFull, onNavigate }: { onFull: () => void; onNavigate: () => void }) {
@@ -26,7 +27,7 @@ export function MiniPlayer({ onFull, onNavigate }: { onFull: () => void; onNavig
         <div style={{ minWidth: 0, flex: 1 }}>
           <ScrollingTitle text={track?.name ?? 'Nothing playing'} style={{ fontSize: 14, color: 'var(--fg)' }} />
           <div style={{ fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {track ? (s.elsewhere ? `on ${s.elsewhere.name}` : track.artists?.map((a) => a.name).join(', ')) : 'Find something on the Sound page'}
+            {track ? (s.elsewhere ? `on ${s.elsewhere.name}` : track.artists?.map((a) => a.name).join(', ')) : 'Find something in Sound'}
           </div>
         </div>
         <button type="button" aria-label="Full screen cavern" title="Full screen" onClick={onFull} style={ctl}><Maximize2 size={15} /></button>
@@ -45,7 +46,7 @@ export function MiniPlayer({ onFull, onNavigate }: { onFull: () => void; onNavig
           </div>
         </>
       )}
-      <Link href="/soundtrack" onClick={onNavigate} style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', fontSize: 13, textDecoration: 'none' }}>
+      <Link href={soundHref('scenes')} onClick={onNavigate} style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', fontSize: 13, textDecoration: 'none' }}>
         Open Sound
       </Link>
     </div>

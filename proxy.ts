@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { flagEnv, routeGate } from '@/lib/flags';
+import { legacyRouteTarget } from '@/lib/os/legacy-routes';
 
 // A flagged route that is off here doesn't exist: the app's 404, never a redirect.
 function flagOff(request: NextRequest, path: string) {
@@ -51,7 +52,7 @@ export async function proxy(request: NextRequest) {
     '/portfolio',
     '/profile',
     '/settings',
-    '/soundtrack',
+    '/soundtrack', // no page of its own any more: signed in, it redirects to Library § Sound below; signed out, sign-in first
     '/cavern',
     '/split',
     '/welcome',
@@ -123,6 +124,12 @@ export async function proxy(request: NextRequest) {
       return keepCookies(response, NextResponse.redirect(new URL('/', request.url)));
     }
   }
+
+  // Routes that folded into the Studio (Sound into the Library, the bare world
+  // page into Story) answer with a real redirect here too, for the same reason:
+  // bookmarks, notifications and old split layouts land in one step.
+  const legacy = legacyRouteTarget(path, request.nextUrl.searchParams);
+  if (legacy) return keepCookies(response, NextResponse.redirect(new URL(legacy, request.url)));
 
   // The old addresses of the home page answer with a real redirect, here. Their pages also redirect, but the app streams
   // (app/loading.tsx), so a redirect() there reaches the browser as a second full page load that interrupts whatever

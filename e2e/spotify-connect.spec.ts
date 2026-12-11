@@ -12,21 +12,39 @@ test.describe('Spotify connect (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
 
   const me = { id: '', email: `sp.${TAG}@journey.test` };
+  let projectId = '';
 
   test.beforeAll(async ({ stack }) => {
     me.id = (await stack.createUser({ email: me.email, password: PASSWORD, username: `sp${TAG}` })).id;
+    // Sound is a Library section now: it opens inside a project's Studio.
+    projectId = (await stack.admin.from('projects').insert({ title: `Sound ${TAG}`, creator_id: me.id, status: 'development' }).select('id').single()).data!.id;
+  });
+
+  test.afterAll(async ({ stack }) => {
+    if (projectId) await stack.admin.from('projects').delete().eq('id', projectId);
   });
 
   test('says why it can’t connect, and stays on the site', async ({ page }) => {
     test.setTimeout(90_000);
     await signInAs(page, { email: me.email, password: PASSWORD });
 
-    await page.goto('/soundtrack?tab=search');
+    await page.goto(`/studio?project=${projectId}&tab=library&section=sound&sound=search`);
     await page.getByRole('button', { name: /Connect Spotify/ }).first().click();
 
     // Either Spotify isn't configured in this build, or this address isn't one Spotify accepts:
     // both say so in a message here.
     await expect(page.getByText(/isn’t set up for this site|Spotify no longer accepts|Spotify can only send you back/)).toBeVisible({ timeout: 10_000 });
     expect(new URL(page.url()).hostname).not.toContain('spotify.com');
+  });
+
+  test('the old world page lands on Story § World, project open, param stripped', async ({ page }) => {
+    test.setTimeout(90_000);
+    await signInAs(page, { email: me.email, password: PASSWORD });
+
+    await page.goto(`/projects/${projectId}/world`);
+    // The proxy redirects with ?project=, the Studio opens that project and
+    // takes the param back out of the address.
+    await expect(page).toHaveURL(/\/studio\?tab=story&view=world$/);
+    await expect(page.getByRole('tab', { name: 'World' })).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
   });
 });

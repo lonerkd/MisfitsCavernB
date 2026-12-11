@@ -36,7 +36,7 @@ function backTarget(pathname: string): IslandRoute['back'] {
     case 'projects':
       if (!second) return null;
       return third ? project : { label: 'Projects', href: '/projects' };
-    case 'studio': case 'editor': case 'lounge': case 'soundtrack':
+    case 'studio': case 'editor': case 'lounge':
       return project ?? { label: 'Projects', href: '/projects' };
     case 'hub': return second ? { label: 'Home', href: '/' } : null;
     case 'crew': return second ? { label: 'Crew', href: '/crew' } : null;
@@ -66,8 +66,6 @@ function describe(pathname: string, hasProject = false): Omit<IslandRoute, 'back
       return { title: 'ScriptOS', app: 'editor', links: [STUDIO, LOUNGE] };
     case 'studio':
       return { title: 'Studio', app: 'studio', links: [SCRIPT, LOUNGE] };
-    case 'soundtrack':
-      return { title: 'Sound', app: 'studio', links: [STUDIO] };
     case 'lounge':
       return { title: 'Lounge', app: 'lounge', links: [SCRIPT, STUDIO] };
     case 'call':

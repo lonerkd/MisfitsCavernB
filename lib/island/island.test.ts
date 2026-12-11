@@ -65,7 +65,7 @@ describe('typing', () => {
 
 describe('islandRoute', () => {
   it('names every part of the suite', () => {
-    for (const path of ['/', '/community', '/projects', '/projects/abc', '/projects/abc/pitch', '/editor', '/studio', '/soundtrack', '/lounge', '/call/abc',
+    for (const path of ['/', '/community', '/projects', '/projects/abc', '/projects/abc/pitch', '/editor', '/studio', '/lounge', '/call/abc',
       '/portfolio', '/portfolio/manage', '/showcase', '/jobs', '/jobs/abc', '/crew', '/crew/abc', '/profile', '/settings', '/welcome', '/admin', '/admin/errors']) {
       const r = islandRoute(path, true);
       expect(r.title, path).not.toBe('');

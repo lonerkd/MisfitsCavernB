@@ -1,16 +1,15 @@
 {
-  "note": "First-load JS per page, kB gzipped. Raise a number only on purpose. 2026-11-24 (owner): pre-launch headroom added across the board - suite surfaces under active build +15%, everything else +10% (min +25 kB) - so ordinary slice work stops tripping the gate; re-baseline to measured sizes at the Reveal Gate, when growth stops. 2026-12-10: pitch and hub ratcheted DOWN after lazy-loading (pitch 545->536, measured 530.2; hub 530->520, measured 514.7) instead of raising again.",
+  "note": "First-load JS per page, kB gzipped. Raise a number only on purpose. 2026-11-24 (owner): pre-launch headroom added across the board - suite surfaces under active build +15%, everything else +10% (min +25 kB) - so ordinary slice work stops tripping the gate; re-baseline to measured sizes at the Reveal Gate, when growth stops. 2026-12-10: pitch and hub ratcheted DOWN after lazy-loading (pitch 545->536, measured 530.2; hub 530->520, measured 514.7) instead of raising again. 2026-12-11: /welcome 406->407 (measured 406.6 after Sound folded into the Library; the shell's Sound tile matching rides in the shared chunk), /soundtrack line removed with its route.",
   "routes": {
     "/editor": 598,
     "/projects/[id]/pitch": 536,
     "/projects/[id]": 520,
     "/studio": 454,
     "/lounge": 435,
-    "/welcome": 406,
+    "/welcome": 407,
     "/projects": 395,
     "/call/[id]": 427,
     "/jobs/[id]": 383,
-    "/soundtrack": 420,
     "/settings": 381,
     "/portfolio/manage": 378,
     "/today": 392,

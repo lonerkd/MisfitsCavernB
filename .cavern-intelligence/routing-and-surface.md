@@ -44,12 +44,12 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | `/auth` | public | Auth | `app/(suite)/auth/page.tsx`, `lib/account/password-strength.ts` |
 | `/auth/reset` | public | Auth | `app/(suite)/auth/reset` — the password-reset landing (the link in the reset email) |
 | `/auth/callback` | public | Auth | OAuth code exchange |
-| `/auth/spotify-callback` | protected* | Soundtrack | `lib/spotify/*`, `SpotifyContext` |
+| `/auth/spotify-callback` | protected* | Sound | `lib/spotify/*`, `SpotifyContext`; lands on Library § Sound, Find room (`&sound=search`) |
 | `/community` | protected | (redirect) | old home address: a real redirect to `/` in `proxy.ts`, query kept |
 | `/today` | protected | Today | `app/(suite)/today`, `lib/today/core.ts` — the working home on a phone (first tab), fine on a desk (dock): the coming days on set with your call and the way there (maps), your tasks by urgency (tick off here), Lounge unread by channel/person (deep links), updates, your projects with Script/Studio/Schedule jumps. Crew see issued days; the owner sees drafts too. |
 | `/projects` | protected | Projects hub | `lib/supabase/projects.ts` |
 | `/projects/[id]` | protected | Project hub | project dashboard; links to editor/studio/pitch |
-| `/projects/[id]/world` | protected | World building | `app/(suite)/projects/[id]/world` — places, appearances, the world bible |
+| `/projects/[id]/world` | protected | (redirect) | old bare world page: a real redirect in `proxy.ts` to `/studio?project=<id>&tab=story&view=world` (`lib/os/legacy-routes.ts`); the Studio opens that project and strips `?project=` |
 | `/projects/[id]/pitch` | protected | Pitch board | portfolio publish flow |
 | `/editor` | protected | **ScriptOS** | `lib/scriptos/*`, `components/editor/*` — see `scriptos-engine.md` |
 | `/studio` | protected | The Studio | `lib/supabase/studio.ts`, `breakdown.ts`, `casting.ts`, `components/canvas/*` — see `studio-and-preproduction.md` |
@@ -58,7 +58,7 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | `/call` | protected | My calls | `app/(suite)/call/page.tsx` — a performer's (or anyone's) list of every issued call sheet on their productions with their own call on each, upcoming first, and whether they have confirmed the version (`studio.listMyCalls`); each row opens the call sheet. Draft sheets are not listed. |
 | `/call/[id]` | protected | Crew call sheet | `app/(suite)/call/[id]` — where call sheet notifications land: the viewer's own call, "Got it" (confirms the issued version), the day, scenes, everyone's calls, and for a performer **Your pages**: their scenes of the day with their own speeches marked, printable (`lib/film/my-sides.ts`, read on demand from the script); RLS-scoped to the production. |
 | `/cast/[token]` | protected | Send a self-tape | `app/(suite)/cast/[token]` — a performer opens the link the casting team made for a role, signs in (the proxy returns them here), reads the role and the production's title, and pastes a link to their tape (no upload); they can replace it until the team has looked at it. Through `get_casting_tape_request` / `submit_casting_tape` only. |
-| `/soundtrack` | protected | Sound | `lib/spotify/*`, `GlobalAudioWidget`, the sound Library |
+| `/soundtrack` | protected | (redirect) | Sound folded into the Library (2026-12-10): a real redirect in `proxy.ts` to `/studio?tab=library&section=sound`, `?tab=X` becoming `&sound=X` (`lib/os/legacy-routes.ts`). The room itself is `components/audio/SoundRoom.tsx` under the Library header; signed out, sign-in comes first and the redirect waits |
 | `/cavern` | protected | The cavern as its own page | `CavernVisualizer`, `lib/cavern/*` |
 | `/hub`, `/hub/[id]` | protected | **Hub** | `lib/hub/posts.ts`, `components/hub/` — Misfits Cavern's newsletter: What's new and Learn, filtered by audience (everyone, developers, filmmakers, buyers, investors), pinned first, a "New" mark until opened (`hub_reads`); the taskbar's Hub icon carries an unread pip. **Where sign-in lands** (`/auth` default and the OAuth callback). Admins write at `/admin/hub`. **Status** tab (flag `hub_status`): incidents — severity, running updates (`hub_incident_updates`), resolve; `components/hub/IncidentBanner.tsx` in the `(suite)` layout shows the most severe open one (dismissible per session, refreshed every 60 s). **Help** at `/hub/help`, `/hub/help/[id]` (flag `hub_help`, `lib/hub/support.ts`): support cases; admins answer at `/admin/support`. |
 | `/lounge` | protected | **The Lounge** | `lib/supabase/channels.ts`, `messages.ts`, `lib/webrtc/voice.ts` — see `lounge-and-audio.md`. `?channel=<id>` / `?dm=<user>` open a conversation (notifications link there). |
@@ -130,7 +130,7 @@ Mounted for the whole app, in order (`app/layout.tsx`):
   realtime channel. `AuthContext` / `ProjectContext` were deleted, not shimmed.
 - **PresenceProvider** — realtime presence (avatars, typing, voice rings).
 - **PillProvider** — ScriptOS stage/pill UI state.
-- **SpotifyProvider** — soundtrack widget state.
+- **SpotifyProvider** — Sound widget state.
 
 Chrome lives in two places, and nothing else mounts itself globally:
 - `components/shell/ClientShell.tsx` (root layout) renders `CustomCursor`,

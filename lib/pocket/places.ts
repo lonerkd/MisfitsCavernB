@@ -9,6 +9,7 @@
 
 import type { ProductionView } from '@/lib/os/progress';
 import { resolveStudioAddress } from '@/lib/os/studio-tabs';
+import { SOUND_TABS } from '@/lib/audio/links';
 
 export type Device = 'phone' | 'desktop';
 
@@ -65,7 +66,8 @@ export function placeFor(pathname: string, search: URLSearchParams, project: { i
     if (!STUDIO_TABS[asked] && !SECTION_LABELS[asked]) return null;
     if (search.get('view') && !view && !section) return null;
     const openView = view ?? (tab === 'production' ? 'readiness' : tab === 'story' && !section ? 'story' : null);
-    const path = `/studio?tab=${tab}${openView ? `&view=${openView}` : ''}${section ? `&section=${section}` : ''}`;
+    const sound = section === 'sound' && (SOUND_TABS as readonly string[]).includes(search.get('sound') ?? '') ? `&sound=${search.get('sound')}` : '';
+    const path = `/studio?tab=${tab}${openView ? `&view=${openView}` : ''}${section ? `&section=${section}` : ''}${sound}`;
     const label = section ? SECTION_LABELS[section] : openView ? PRODUCTION_VIEW_LABELS[openView as ProductionView] : `Studio › ${STUDIO_TABS[tab]}`;
     return keep(path, withProject(project.title, label), project.id);
   }

@@ -32,7 +32,7 @@ export default function SpotifyCallback() {
     withTimeout(getAccessToken(code, state), 15000, 'Spotify token exchange timed out.')
       .then(() => {
         window.dispatchEvent(new Event('spotify-auth-changed'));
-        router.push('/soundtrack');
+        router.push('/studio?tab=library&section=sound&sound=search');
       })
       .catch((err) => {
         console.error('Spotify Auth Error:', err);

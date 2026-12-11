@@ -3,7 +3,7 @@
 import React, { useCallback, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Archive, LayoutGrid, Link2, Maximize2, Megaphone, Search, StickyNote } from 'lucide-react';
+import { Archive, LayoutGrid, Link2, Maximize2, Megaphone, Music, Search, StickyNote } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import type { Media } from '@/lib/studio';
@@ -20,23 +20,24 @@ import { FindReferences } from '../media/FindReferences';
 import { BoardsPanel } from '../boards/BoardsPanel';
 import s from '../studio.module.css';
 
-// Pitch and promos are sections of the material layer now (owner, 2026-12-10);
-// each loads only when its section opens.
+// Sound, pitch and promos are sections of the material layer now (owner,
+// 2026-12-10); each loads only when its section opens.
 const sectionLoading = () => <div style={{ minHeight: 240, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
 const PitchSection = dynamic(() => import('./PitchTab').then((m) => m.PitchTab), { loading: sectionLoading });
 const PromosSection = dynamic(() => import('./PromosTab').then((m) => m.PromosTab), { loading: sectionLoading });
+const SoundSection = dynamic(() => import('@/components/audio/SoundRoom').then((m) => m.SoundRoom), { loading: sectionLoading });
 
 export const LIBRARY_SECTION_LABELS: Record<LibrarySection, { label: string; icon: React.ReactNode }> = {
   references: { label: 'References', icon: <Archive size={12} /> },
   boards: { label: 'Mood boards', icon: <LayoutGrid size={12} /> },
-  sound: { label: 'Sound', icon: <Archive size={12} /> },
+  sound: { label: 'Sound', icon: <Music size={12} /> },
   pitch: { label: 'Pitch', icon: <Maximize2 size={12} /> },
   promos: { label: 'Promos', icon: <Megaphone size={12} /> },
 };
 
 /**
  * The Library — the project's material layer: references and media, mood
- * boards, the pitch and the promos, gathered at the desk or captured on a
+ * boards, sound, the pitch and the promos, gathered at the desk or captured on a
  * phone and shared with all crew, live. Finding is first-class: Find
  * references (film stills, openly-licensed images), search, and filters by
  * kind, board and where an item is used.
@@ -76,6 +77,15 @@ export function LibraryTab({ section, sections, onSection }: {
         <TabHeader id="library-title" title="Mood boards" tool={{ icon: <LayoutGrid size={16} />, eyebrow: 'Library', accent: project.accent_color, purpose: 'Boards for a character, a place, a tone or a palette — pulled from the library.' }} />
         {sectionChips}
         <BoardsPanel />
+      </section>
+    );
+  }
+  if (open === 'sound') {
+    return (
+      <section aria-labelledby="library-title">
+        <TabHeader id="library-title" title="Sound" tool={{ icon: <Music size={16} />, eyebrow: 'Library', accent: project.accent_color, purpose: 'Find music, place it in scenes, and keep the project’s sound.' }} />
+        {sectionChips}
+        <SoundSection project={project} userId={userId} />
       </section>
     );
   }

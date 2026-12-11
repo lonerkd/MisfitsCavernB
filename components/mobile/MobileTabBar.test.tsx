@@ -22,7 +22,7 @@ vi.mock('@/lib/hooks/useSearchParam', () => ({ useLocationSearch: () => phone.se
 vi.mock('@/lib/os/usePhone', async (orig) => ({ ...(await orig<typeof import('@/lib/os/usePhone')>()), usePhoneLayout: () => ({ phone: true, landscape: false, keyboard: phone.typing ? 300 : 0, typing: phone.typing, height: 500, offset: 0 }) }));
 vi.mock('./Capture', () => ({ CaptureSheet: () => null, fromShare: (q: URLSearchParams) => (q.get('text') ? { kind: 'note' } : null), useOutbox: () => [] }));
 
-import MobileTabBar from './MobileTabBar';
+import MobileTabBar, { activeToolHref } from './MobileTabBar';
 
 const bar = (c: HTMLElement) => c.querySelector('[data-mobile-tabbar]') as HTMLElement;
 
@@ -110,5 +110,18 @@ describe('MobileTabBar holds work that must not be lost', () => {
     expect(stop).toHaveBeenCalled();
     act(() => { activityStore.clear('recording'); activityStore.clear('music'); });
     expect(container.querySelector('[data-activity]')).toBeNull();
+  });
+});
+
+describe('activeToolHref — the Tools tiles', () => {
+  const tools = [{ href: '/studio' }, { href: '/studio?tab=library&section=sound' }, { href: '/#updates' }, { href: '/jobs' }];
+  it('Sound lights on its section address, outranking the Studio tile', () => {
+    expect(activeToolHref(tools, '/studio', '?tab=library&section=sound')).toBe('/studio?tab=library&section=sound');
+    expect(activeToolHref(tools, '/studio', '?tab=library&section=sound&sound=search')).toBe('/studio?tab=library&section=sound');
+  });
+  it('Studio lights elsewhere in the Studio, and a hash tile never does', () => {
+    expect(activeToolHref(tools, '/studio', '?tab=library')).toBe('/studio');
+    expect(activeToolHref(tools, '/', '')).toBeNull();
+    expect(activeToolHref(tools, '/jobs/abc', '')).toBe('/jobs');
   });
 });

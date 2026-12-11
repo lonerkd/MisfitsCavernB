@@ -3,7 +3,7 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-// The Sound page on a phone, in both orientations, against a local stack: no
+// The Sound room (Library § Sound) on a phone, in both orientations, against a local stack: no
 // sideways scroll, the room tabs and the scene blocks are thumb-sized in
 // portrait, and the scenes timeline shows the project's scenes and a tap on a
 // scene presses it. Opt-in: E2E_LOCAL_STACK=1.
@@ -25,7 +25,7 @@ const ORIENTATIONS = [
 ] as const;
 const ROOM_TABS = ['search', 'scenes', 'library'] as const;
 
-test.describe('The Sound page on a phone (local Supabase)', () => {
+test.describe('The Sound room on a phone (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
 
   for (const { name, viewport } of ORIENTATIONS) {
@@ -50,13 +50,13 @@ test.describe('The Sound page on a phone (local Supabase)', () => {
         await admin.from('projects').delete().eq('id', projectId);
       });
 
-      // The editor indexes the script's scenes into the scenes table; the Sound page reads them from there.
+      // The editor indexes the script's scenes into the scenes table; the Sound room reads them from there.
       async function openScenes(page: Page) {
         await signInAs(page, { email: owner.email, password: PASSWORD });
         await page.goto(`/editor?script=${scriptId}`);
         await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
         await expect.poll(async () => (await admin.from('scenes').select('id').eq('script_id', scriptId).is('removed_at', null)).data?.length, { timeout: 20_000 }).toBe(3);
-        await page.goto('/soundtrack?tab=scenes');
+        await page.goto(`/studio?project=${projectId}&tab=library&section=sound&sound=scenes`);
         await expect(page.getByRole('group', { name: 'Scenes timeline' })).toBeVisible({ timeout: 30_000 });
       }
 
@@ -75,6 +75,14 @@ test.describe('The Sound page on a phone (local Supabase)', () => {
         await expect(first).toHaveAttribute('aria-pressed', 'false');
         await first.tap();
         await expect(first).toHaveAttribute('aria-pressed', 'true');
+      });
+
+      test('the old /soundtrack address lands in Library § Sound', async ({ page }) => {
+        test.setTimeout(120_000);
+        await openScenes(page);
+        await page.goto('/soundtrack?tab=scenes');
+        await expect(page).toHaveURL(/\/studio\?tab=library&section=sound&sound=scenes$/);
+        await expect(page.getByRole('group', { name: 'Scenes timeline' })).toBeVisible({ timeout: 30_000 });
       });
 
       test('the room tabs and scene blocks are at least 44 px tall', async ({ page }) => {
@@ -106,7 +114,7 @@ test.describe('The Sound page on a phone (local Supabase)', () => {
           await page.goto(`/editor?script=${longId}`);
           await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
           await expect.poll(async () => (await admin.from('scenes').select('id').eq('script_id', longId).is('removed_at', null)).data?.length, { timeout: 30_000 }).toBe(MANY);
-          await page.goto('/soundtrack?tab=scenes');
+          await page.goto(`/studio?project=${projectId}&tab=library&section=sound&sound=scenes`);
           await expect(page.getByRole('group', { name: 'Scenes timeline' })).toBeVisible({ timeout: 30_000 });
           // The page opens the project's first script; pick the long one when there is a chooser.
           const chooser = page.getByRole('combobox', { name: 'Script' });

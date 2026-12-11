@@ -71,7 +71,7 @@ test.describe('Accessibility (WCAG 2.2 AA, local Supabase)', () => {
       '/', '/welcome', '/projects', `/projects/${p!.id}`, `/projects/${p!.id}/pitch`,
       ...['overview', 'library', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'].map((t) => `/studio?tab=${t}`),
       '/studio?tab=production&view=readiness',
-      '/editor', '/lounge', '/soundtrack', '/jobs', `/jobs/${job!.id}`, '/crew', `/crew/${uid}`,
+      '/editor', '/lounge', '/studio?tab=library&section=sound', '/jobs', `/jobs/${job!.id}`, '/crew', `/crew/${uid}`,
       '/portfolio', '/portfolio/manage', '/profile', '/settings', '/admin', '/admin/users', '/admin/analytics', '/admin/audit-logs', '/admin/reports', '/admin/crafts', '/admin/channel-presets', '/admin/formats',
     ];
     for (const r of routes) await check(page, r);

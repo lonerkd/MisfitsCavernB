@@ -18,7 +18,7 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const deck = read('components/audio/SoundDeck.tsx');
 const library = read('components/audio/SoundLibrary.tsx');
 const timeline = read('components/audio/SceneTimeline.tsx');
-const page = read('app/(suite)/soundtrack/page.tsx');
+const page = read('components/audio/SoundRoom.tsx');
 const widget = read('components/shell/GlobalAudioWidget.tsx');
 
 describe('sound surfaces frost (S-D1 / F-D6)', () => {
@@ -40,7 +40,7 @@ describe('sound surfaces frost (S-D1 / F-D6)', () => {
     expect(timeline.match(/background: 'var\(--surface\)'/g)).toHaveLength(2);
   });
 
-  it('the search cards and the page’s loading skeletons paint with inline --surface', () => {
+  it('the search cards and the room’s loading skeletons paint with inline --surface', () => {
     expect(page.match(/background: 'var\(--surface\)'/g)).toHaveLength(3);
   });
 });

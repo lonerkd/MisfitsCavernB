@@ -17,7 +17,7 @@ deep doc that owns it.
   CI fails if stale.
 - **Reality check**: 30 files in `app/` and `components/` still call
   `supabase.from(…)` directly (editor, Lounge, jobs, projects, today,
-  soundtrack, settings, welcome, crew, portfolio, profile, pitch, Studio's
+  sound, settings, welcome, crew, portfolio, profile, pitch, Studio's
   Post / Promos / PitchDeck, the palette…). BACKLOG 3.2 (L). `conventions.md` §1 states the rule; the code is partway there.
 
 ## OS core (`lib/os`)

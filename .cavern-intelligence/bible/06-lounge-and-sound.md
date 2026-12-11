@@ -1,7 +1,7 @@
 # 6 · The Lounge, voice and sound
 
 Talking and listening. The Lounge is the crew's chat and voice — project
-channels, community channels, DMs, guides. The Soundtrack is music to work to
+channels, community channels, DMs, guides. Sound (Library § Sound in the Studio) is music to work to
 and for the film. Engineering detail:
 [`lounge-and-audio.md`](../lounge-and-audio.md).
 
@@ -10,7 +10,7 @@ and for the film. Engineering detail:
 | | Desktop | Phone |
 |---|---|---|
 | `/lounge` | <img src="screens/lounge--desktop.webp" width="420"> | <img src="screens/lounge--phone.webp" width="140"> |
-| `/soundtrack` | <img src="screens/soundtrack--desktop.webp" width="420"> | <img src="screens/soundtrack--phone.webp" width="140"> |
+| Library § Sound | <img src="screens/soundtrack--desktop.webp" width="420"> | <img src="screens/soundtrack--phone.webp" width="140"> |
 
 ## `/lounge`
 
@@ -127,11 +127,11 @@ fetch.
   and no email (in-app and push only until 3.15); a case study shows the
   title and logline only, not the production's media or a link to it.
 
-## `/soundtrack`
+## Sound — Library § Sound (`/studio?tab=library&section=sound`)
 
 **The full-screen cavern** (the button on the deck and the corner player; `components/shell/CavernVisualizer.tsx`, `cavernScene.ts`, `lib/cavern/`): a hooded traveller, a dark silhouette lit by its own lantern, runs through an endless seeded cave painted in light (four depths of ink-blue rock with fog between them, stalactites and stalagmites the song's seed places, a beam that breathes, a wet floor that catches the glow, framing rock, a vignette and grain; rebuilt 2026-11-18, the earlier stick figure on outlines was scrapped). Arrow keys / WASD or a held pointer steer (right faster, left slower, up leaps, down crouches); idle for 6 s and it explores on its own; no way to lose. It follows the player (the cave is seeded by the song, the light takes the cover's colour, it strolls when paused) but is not beat-synced by default: Spotify gives a page no audio signal. **Opt-in listening** ("Listen to the music", desktop Chrome / Edge): the person shares a tab or the screen with audio and the lantern flares on the beat and swells with the loudness; nothing is recorded or sent. **`/cavern`** is the cave as its own page, for a second screen. **One cavern for the suite (2026-11-10):** `CavernProvider` (`lib/cavern/CavernContext.tsx`) and `CavernHost` in the `(suite)` layout hold it (closed, full screen, or **a small window in the corner** above the island: Minimise or Esc shrinks it and it keeps going across pages; the corner window takes no keys). (The first-person Dive and its Sound toggle were removed 2026-11-18; the corner window is always silent.) **Pointer:** a mouse steers by hovering, with no click and no capture; a finger by holding. **Fullscreen** is a button (F), never automatic, and leaving it does not close the cave.
 
-`app/(suite)/soundtrack/page.tsx`, `lib/spotify/*`, `GlobalAudioWidget`:
+`components/audio/SoundRoom.tsx` (the room that was `/soundtrack` until 2026-12-10; the old address redirects, `?tab=` → `&sound=`), `lib/spotify/*`, `GlobalAudioWidget`:
 - **Scenes timeline** (a tab; `components/audio/SceneTimeline.tsx`,
   `lib/audio/timeline.ts`): the script's scenes left to right (width by
   length: table read, else page eighths at a page a minute), each coloured by
@@ -142,7 +142,7 @@ fetch.
   undo). **Deep links (2026-11-15; `lib/audio/links.ts`):** a selected scene's
   "Open in the script" and a Library track's scene go to
   `/editor?script=<id>&scene=<id>` (the editor's own scene link, also used by
-  the Studio); `/soundtrack?tab=search|scenes|library` opens that tab, and the
+  the Studio); `&sound=search|scenes|library` opens that room, and the
   editor's Sound panel links back with "Open in Sound".
 - **Tag to a scene from Find** (`components/audio/TagToScene.tsx`,
   `placeTrackInScene` in `lib/supabase/audio.ts`): owners and writers get a
@@ -166,7 +166,7 @@ fetch.
   `http://localhost…` entry. The address sent at sign-in is kept and reused for
   the token exchange, so the two can't drift.
 - **Save to the project** (`project_audio_references`) — the project's sound
-  **Library** (a tab on the page; `components/audio/SoundLibrary.tsx`,
+  **Library** (a room in § Sound; `components/audio/SoundLibrary.tsx`,
   `lib/audio/library.ts`): saved songs, uploaded sound files and the project's
   sound effects in one list, filtered by kind, role, scene and tag, tagged in
   place (owners and writers only), played, removed and uploaded.

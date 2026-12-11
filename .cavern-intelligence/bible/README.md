@@ -90,7 +90,7 @@ writes the same rows, live.
 | 3 | [Home, Today and projects](03-home-today-projects.md) | `/`, `/today`, `/projects`, `/projects/[id]`, `/projects/[id]/pitch` |
 | 4 | [ScriptOS — the script editor](04-scriptos.md) | `/editor` |
 | 5 | [The Studio](05-studio.md) | `/studio` (every tab and production view), `/call/[id]` |
-| 6 | [The Lounge, voice and sound](06-lounge-and-sound.md) | `/lounge`, `/soundtrack` |
+| 6 | [The Lounge, voice and sound](06-lounge-and-sound.md) | `/lounge`, Library § Sound |
 | 7 | [The network: crew, jobs, portfolio](07-network.md) | `/crew`, `/crew/[id]`, `/jobs`, `/jobs/[id]`, `/portfolio`, `/portfolio/manage`, `/showcase` |
 | 8 | [Public pages and sharing](08-public.md) | landing, `/shared/[token]`, `/p/[token]`, `/s/[token]`, `/m/[id]`, `/privacy`, `/terms` |
 | 9 | [Admin](09-admin.md) | `/admin/*` |

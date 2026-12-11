@@ -61,7 +61,7 @@ describe('surfaces', () => {
   });
   it('every Studio tab is a pane surface, in six-tab order', () => {
     const studio = SURFACES.filter((s) => s.group === 'Studio').map((s) => s.id);
-    expect(studio).toEqual(['overview', 'story', 'scenes', 'breakdown', 'library', 'production', 'readiness', 'schedule', 'onset', 'post', 'share']);
+    expect(studio).toEqual(['overview', 'story', 'scenes', 'breakdown', 'library', 'soundtrack', 'production', 'readiness', 'schedule', 'onset', 'post', 'share']);
     for (const tab of ['overview', 'story', 'library', 'production', 'post', 'share']) {
       expect(surfaceOf(`/studio?tab=${tab}`)?.id).toBe(tab);
       expect(surfacesFor(null).map((s) => s.id)).toContain(tab);
@@ -140,6 +140,12 @@ describe('surfaceOf — edge cases', () => {
     expect(surfaceOf('/studio?tab=scenes&x=1')?.id).toBe('scenes');
     expect(surfaceOf('/studio?tab=%zz')).toBeNull();
     expect(surfaceOf('/editor?a?b')?.id).toBe('script');
+  });
+  it('names Sound, not the Library around it, on the Sound section address', () => {
+    expect(surfaceOf('/studio?tab=library&section=sound')?.id).toBe('soundtrack');
+    expect(surfaceOf('/studio?tab=library&section=sound&sound=search')?.id).toBe('soundtrack');
+    expect(surfaceOf('/studio?tab=library')?.id).toBe('library');
+    expect(surfaceOf('/soundtrack?tab=scenes')).toBeNull(); // the old route redirects; it is no surface
   });
   it('prefers the most specific surface; a bare production tab is Production, an old story link the Story tab', () => {
     expect(surfaceOf('/studio?tab=production&view=onset')?.id).toBe('onset');
@@ -244,7 +250,7 @@ describe('the project in two panes', () => {
     expect(companionOf('/projects/abc')).toBe('/editor');
     expect(companionOf('/studio?tab=production&view=breakdown')).toBe('/studio?tab=production&view=schedule');
     expect(companionOf('/studio?tab=production&view=schedule')).toBe('/studio?tab=story&section=breakdown');
-    expect(companionOf('/soundtrack')).toBe('/editor');
+    expect(companionOf('/studio?tab=library&section=sound')).toBe('/editor');
   });
   it('opens the tool the phase works in beside the project', () => {
     expect(phasePartner('development')).toBe('/editor');

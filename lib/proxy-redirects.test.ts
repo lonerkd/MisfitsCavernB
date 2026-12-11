@@ -43,10 +43,18 @@ describe('proxy redirects', () => {
     expect(target(await go('/hub/abc'))).toBeNull();
   });
 
+  it('sends Sound and the bare world page into the Studio in one step', async () => {
+    expect(target(await go('/soundtrack'))).toBe('/studio?tab=library&section=sound');
+    expect(target(await go('/soundtrack?tab=scenes'))).toBe('/studio?tab=library&section=sound&sound=scenes');
+    expect(target(await go('/soundtrack?tab=nonsense&project=p1'))).toBe('/studio?tab=library&section=sound&project=p1');
+    expect(target(await go('/projects/abc/world'))).toBe('/studio?project=abc&tab=story&view=world');
+  });
+
   it('still asks a signed-out visitor to sign in first', async () => {
     state.user = null;
     expect(target(await go('/community'))).toBe('/auth?redirect=%2Fcommunity');
     expect(target(await go('/studio'))).toBe('/auth?redirect=%2Fstudio');
+    expect(target(await go('/soundtrack?tab=search'))).toBe('/auth?redirect=%2Fsoundtrack%3Ftab%3Dsearch');
   });
 
   it('keeps the deep link’s query in the sign-in redirect, like the in-app gate does', async () => {

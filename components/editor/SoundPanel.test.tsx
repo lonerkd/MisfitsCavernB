@@ -72,7 +72,7 @@ describe('SoundPanel: music for the scene', () => {
   });
   it('links back to the Sound page’s scenes tab', () => {
     render(<SoundPanel {...base()} />);
-    expect(screen.getByRole('link', { name: 'Open in Sound' }).getAttribute('href')).toBe('/soundtrack?tab=scenes');
+    expect(screen.getByRole('link', { name: 'Open in Sound' }).getAttribute('href')).toBe('/studio?tab=library&section=sound&sound=scenes');
   });
   it('a failed search says why', async () => {
     search.mockRejectedValue(new Error('Spotify search failed'));

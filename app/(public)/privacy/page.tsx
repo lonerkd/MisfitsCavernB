@@ -65,7 +65,7 @@ export default function PrivacyPage() {
         <li><strong>Vercel</strong> — hosts the app, and provides the analytics described above.</li>
         <li><strong>Discord</strong> — only if you sign in with Discord, or connect a project channel to a
           Discord webhook (messages you post there are then sent to that Discord channel).</li>
-        <li><strong>Spotify</strong> — only if you connect your Spotify account for the soundtrack tools; we
+        <li><strong>Spotify</strong> — only if you connect your Spotify account for the Sound tools; we
           store the access it grants so we can search and play music for you, and you can disconnect it.</li>
         <li><strong>Have I Been Pwned</strong> — when you choose a password, only the first five characters of
           its fingerprint (a hash, never the password) are sent to check whether it has appeared in a data
