@@ -171,6 +171,8 @@
 }
 .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumbIcon { display: flex; flex-direction: column; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); }
+/* Thumbnail wait (loading-system role 2): skeleton fills the thumb frame. */
+.thumbWait { align-self: stretch; width: 100%; height: 100%; display: block; }
 /* A note in the library reads as a card of its own words. */
 .noteThumb {
   align-self: stretch; width: 100%; padding: 12px 14px; overflow: hidden;
