@@ -44,6 +44,15 @@ function matchLines(current: PageLine[], locked: PageLine[]): (number | null)[] 
   return out;
 }
 
+/** The lines of the current script that are new or changed since the locked draft: the ones a revised page marks with an
+ *  asterisk in its right margin. Blank lines are never marked. Same line matching the page labels use. */
+export function changedLineMarks(current: PageLine[], locked: PageLine[]): Set<number> {
+  const match = matchLines(current, locked);
+  const out = new Set<number>();
+  match.forEach((m, i) => { if (m === null && current[i].text.trim() !== '') out.add(i); });
+  return out;
+}
+
 export function lockedPageLabels(current: PageLine[], locked: PageLine[], opts: PaginateOptions): LockedPageLabels {
   const curPages = paginate(current, opts);
   const lockedPages = paginate(locked, opts);
