@@ -94,6 +94,15 @@ function Split({ search }: { search: string }) {
         setPulse(other);
         return;
       }
+      // Identity sync is not attention sync: which script is open lands in
+      // the other pane whether or not the panes are linked, like
+      // open-beside. Linked governs only scene attention below.
+      if (msg.type === 'open-script') {
+        const to: Side = from === 'a' ? 'b' : 'a';
+        frames[to].current?.contentWindow?.postMessage(msg, window.location.origin);
+        setPulse(to);
+        return;
+      }
       if (!layout?.linked) return;
       const to: Side = from === 'a' ? 'b' : 'a';
       frames[to].current?.contentWindow?.postMessage(msg, window.location.origin);

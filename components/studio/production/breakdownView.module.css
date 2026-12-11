@@ -45,7 +45,9 @@
 
 .sheets { display: flex; flex-direction: column; gap: 12px; }
 .sheet { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--panel); }
-.sheetHead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+/* The scene the script's caret is in (linked split): the same ring the Scenes and Readiness rows wear. */
+.follow { border-radius: 6px; outline: 2px solid color-mix(in srgb, var(--ok) 55%, transparent); outline-offset: 1px; }
+.sheetHead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; cursor: pointer; }
 .sheetNum { font-family: var(--display); font-size: var(--display-4); letter-spacing: -0.02em; color: var(--fg); line-height: 1; font-weight: 800; }
 .sheetHeading { font-family: var(--mono); font-size: 11px; color: var(--fg); text-transform: var(--caps); }
 .sheetMeta { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }

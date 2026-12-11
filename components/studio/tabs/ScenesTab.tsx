@@ -21,6 +21,7 @@ import { MediaPicker } from '../media/MediaPicker';
 import { ShotDesigner } from '../shots/ShotDesigner';
 import { ScenePassport } from '../ScenePassport';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { postToSplit } from '@/lib/split/pane';
 import s from '../studio.module.css';
 
 /**
@@ -102,7 +103,8 @@ export function ScenesTab() {
             {scripts.length > 1 && (
               <label className={s.row} style={{ gap: 6 }}>
                 <span className={s.srOnly}>Script</span>
-                <select className={s.select} style={{ height: 34, paddingTop: 0, paddingBottom: 0 }} value={scriptId ?? ''} onChange={(e) => setScriptId(e.target.value)}>
+                {/* Picking a script here opens it in the editor pane too (identity sync, linked or not). Only the picker posts: following the editor's script switch must never echo back. */}
+                <select className={s.select} style={{ height: 34, paddingTop: 0, paddingBottom: 0 }} value={scriptId ?? ''} onChange={(e) => { setScriptId(e.target.value); postToSplit({ type: 'open-script', scriptId: e.target.value }); }}>
                   {scripts.map((sc) => <option key={sc.id} value={sc.id}>{sc.title}</option>)}
                 </select>
               </label>

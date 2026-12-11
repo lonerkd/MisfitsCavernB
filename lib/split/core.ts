@@ -8,8 +8,10 @@ export type SplitMessage =
   | { type: 'navigated'; href: string; title: string }
   /** The script's caret is in this scene (null: before the first heading). */
   | { type: 'scene'; scriptId: string; sceneId: string | null }
-  /** Take the script to this scene (and to a cut note's line in it). */
-  | { type: 'open-scene'; scriptId: string; sceneId: string; noteId?: string }
+  /** Take the script to this scene (and to a cut note's line in it). `focus: false` moves the caret and scrolls without taking keyboard focus from the pane that asked (a scene selection, not an explicit "Open in script"). */
+  | { type: 'open-scene'; scriptId: string; sceneId: string; noteId?: string; focus?: boolean }
+  /** Open this script in the editor pane. Identity sync, like the project: relayed whether or not the panes are linked. */
+  | { type: 'open-script'; scriptId: string }
   /** A global chord pressed inside a pane, where there is no search or shortcuts panel of its own: the split page opens it. */
   | { type: 'chord'; id: 'palette' | 'help' }
   /** Open this page in the OTHER pane (a tile or link in one pane brings its tool up beside it, whether or not the panes are linked). */
@@ -22,11 +24,35 @@ export function isSplitMessage(data: unknown): data is SplitMessage {
   switch (d.type) {
     case 'navigated': return str(d.href) && typeof d.title === 'string';
     case 'scene': return str(d.scriptId) && (d.sceneId === null || str(d.sceneId));
-    case 'open-scene': return str(d.scriptId) && str(d.sceneId) && (d.noteId === undefined || str(d.noteId));
+    case 'open-scene': return str(d.scriptId) && str(d.sceneId) && (d.noteId === undefined || str(d.noteId)) && (d.focus === undefined || typeof d.focus === 'boolean');
+    case 'open-script': return str(d.scriptId);
     case 'chord': return d.id === 'palette' || d.id === 'help';
     case 'open-beside': return str(d.href) && safePanePath(d.href as string, '') !== '';
     default: return false;
   }
+}
+
+/** A scene one pane asked the other to attend to, and when it asked. */
+export interface SceneAttention { scriptId: string; sceneId: string; at: number }
+
+/**
+ * Is this `scene` message just the editor answering our own `open-scene`?
+ * Two-way attention must not bounce: the Studio selects a scene, the editor
+ * moves its caret there and reports that scene back, and the Studio must
+ * recognise its own echo (and consume the token) rather than treat it as a
+ * fresh move. The token expires, so a genuine later return to the same
+ * scene — after the editor never answered, say because the panes were
+ * unlinked — is not swallowed.
+ */
+export function isEcho(
+  pending: SceneAttention | null | undefined,
+  msg: { scriptId: string; sceneId: string | null },
+  now: number,
+  ttlMs = 5000,
+): boolean {
+  if (!pending || msg.sceneId === null) return false;
+  if (pending.scriptId !== msg.scriptId || pending.sceneId !== msg.sceneId) return false;
+  return now - pending.at <= ttlMs;
 }
 
 /** Only this site's pages, never the split itself (no frames within frames). */

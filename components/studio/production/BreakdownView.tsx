@@ -22,6 +22,7 @@ import { eighthsOf } from '@/lib/studio/shoot-days';
 import { pages, stripKind, STRIP_LABEL } from '@/lib/studio/stripboard';
 import type { SceneRow } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
+import { useOnChange } from '@/lib/hooks/useOnChange';
 import { ErrorBar, Modal, cx } from '../ui';
 // The print-sheet and report builders load on demand (see printSheets
 // and the report factories below): they are click-time weight, and the
@@ -58,11 +59,22 @@ const ScriptSuggestions = dynamic(
 
 
 export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: string; username: string }>; onNavigate?: (view: string) => void }) {
-  const { project, scenes, scriptId, isOwner, castOf: castOfScene, doubtfulSceneOrdinals, sceneLines } = useStudio();
+  const { project, scenes, scriptId, isOwner, castOf: castOfScene, doubtfulSceneOrdinals, sceneLines, followScene, attendScene } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
   const bd = useBreakdown(project.id);
-  const [mode, setMode] = useState<'category' | 'scene' | 'day'>('category');
+  const [mode, setMode] = useState<'category' | 'scene' | 'day'>(() => (followScene ? 'scene' : 'category'));
+  // Linked split screen: the script's scene is a sheet, so following it
+  // shows the sheets (the Readiness precedent: the followed scene opens).
+  useOnChange(followScene, (f) => { if (f) setMode('scene'); });
+  useEffect(() => {
+    if (!followScene) return;
+    const raf = requestAnimationFrame(() => {
+      (document.getElementById(`bd-scene-${followScene.sceneId}`) ?? document.getElementById(`bd-day-scene-${followScene.sceneId}`))
+        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [followScene]);
   const [status, setStatus] = useState<ElementStatus | 'all'>('all');
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -375,7 +387,8 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                       {sceneIds.map((id) => {
                         const sc = sceneById.get(id)!;
                         const c = sceneCost.get(id);
-                        return <li key={id} className={v.rowSub} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>{sceneLabel(sc)}. {sc.heading ?? sc.title}</span><span>{money(c?.amount ?? 0)}</span></li>;
+                        const following = followScene?.sceneId === id;
+                        return <li key={id} id={`bd-day-scene-${id}`} className={cx(v.rowSub, following && v.follow)} aria-current={following ? 'location' : undefined} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>{sceneLabel(sc)}. {sc.heading ?? sc.title}</span><span>{money(c?.amount ?? 0)}</span></li>;
                       })}
                     </ul>
                   </section>
@@ -390,9 +403,14 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                   const boxes = [...categories].sort((a, b) => a.position - b.position)
                     .map((c) => ({ c, items: elements.filter((e) => ids.has(e.id) && e.category_id === c.id && visible(e)) }))
                     .filter((x) => x.items.length || (x.c.id === castCat?.id && cast.length));
+                  const following = followScene?.sceneId === sc.id;
                   return (
-                    <section key={sc.id} className={v.sheet} aria-label={`Scene ${sceneLabel(sc)}`}>
-                      <div className={v.sheetHead}>
+                    <section key={sc.id} id={`bd-scene-${sc.id}`} className={cx(v.sheet, following && v.follow)} aria-label={`Scene ${sceneLabel(sc)}`} aria-current={following ? 'location' : undefined}>
+                      {/* Selecting the sheet's head attends to the scene: in a linked split the script's caret follows. Inner controls keep their own clicks. */}
+                      <div className={v.sheetHead} onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('button, a, input, select, textarea, [role="button"]')) return;
+                        attendScene(sc);
+                      }}>
                         <span className={v.sheetNum}>{sceneLabel(sc)}</span>
                         <span className={v.sheetHeading}>{sc.heading ?? sc.title}</span>
                         <span className={v.sheetMeta}>{STRIP_LABEL[stripKind(sc)]} · {pages(eighthsOf(sc.est_duration))} pp · Day {sc.shoot_day ?? 1} · {money(sceneCost.get(sc.id)?.amount ?? 0)}</span>

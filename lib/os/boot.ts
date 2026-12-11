@@ -9,6 +9,8 @@ import type { Project, UserProfile } from './types';
 
 export const ACTIVE_PROJECT_KEY = 'mc_active_project';
 export const SCRIPT_POINTER_PREFIX = 'mc_active_script:';
+/** The script the Studio last chose for a project on this device: the editor opens it too, so both panes share one script. */
+export const studioScriptPrefKey = (projectId: string) => `mc_studio_script_${projectId}`;
 const LEGACY_SCRIPT_KEY = 'misfits_cavern_current_script';
 
 let booted = false;
