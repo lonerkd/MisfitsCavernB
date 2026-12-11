@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Link as LinkIcon, Copy, Film, Pin, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Trash2, Copy, Film, Pin, ArrowUp, ArrowDown } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
 import { getPortfolioProjects, createPortfolioProject, addPortfolioMedia, deletePortfolioProject, deletePortfolioMedia, setPortfolioCover, setPortfolioVisibility, savePortfolioOrder } from '@/lib/supabase/portfolio';
@@ -10,6 +10,7 @@ import { removedNote } from '@/lib/moderation/moderation';
 import { hasLiveLink, VISIBILITIES, VISIBILITY_LABEL, VISIBILITY_NOTE, visibilityOf, type PortfolioVisibility } from '@/lib/portfolio/visibility';
 import { isCoverUrl } from '@/lib/portfolio/header';
 import { LaurelsEditor } from '@/components/portfolio/LaurelsEditor';
+import { CoverField } from '@/components/portfolio/CoverPicker';
 import { PagePublishSetting } from '@/components/portfolio/PagePublishSetting';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -30,6 +31,7 @@ interface PortfolioProject {
   year?: number;
   role?: string;
   cover_url?: string | null;
+  source_project_id?: string | null;
   visibility?: string;
   hidden_at?: string | null;
   hidden_reason?: string | null;
@@ -55,7 +57,6 @@ export default function ManagePortfolioPage() {
   const [showNew, setShowNew] = useState(false);
   const { formats } = useFormats();
   const [newProject, setNewProject] = useState({ title: '', category: '', year: '', role: '', description: '', cover: '', visibility: 'private' as PortfolioVisibility });
-  const [coverForm, setCoverForm] = useState<Record<string, string>>({});
   const [mediaForm, setMediaForm] = useState<Record<string, { title: string; url: string; media_type: string }>>({});
 
   const load = async (userId: string) => {
@@ -73,7 +74,8 @@ export default function ManagePortfolioPage() {
 
   const createProject = async () => {
     if (!user || !newProject.title.trim()) return;
-    if (newProject.cover.trim() && !isCoverUrl(newProject.cover)) { toast('A cover is a link to an image that starts with https://', 'error'); return; }
+    // The cover comes from the Library picker, which only offers addresses that keep working; this is the belt to its braces.
+    if (newProject.cover.trim() && !isCoverUrl(newProject.cover)) { toast('That cover cannot be shown on a public page. Pick another from your Library.', 'error'); return; }
     try {
       const created = await createPortfolioProject({
         user_id: user.id,
@@ -98,7 +100,6 @@ export default function ManagePortfolioPage() {
     try {
       await setPortfolioCover(id, url);
       setProjects(prev => prev.map(p => p.id === id ? { ...p, cover_url: url === null ? null : url.trim() } : p));
-      setCoverForm(prev => ({ ...prev, [id]: '' }));
       toast(url === null ? 'Cover removed' : 'Cover set', 'success');
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Could not save the cover', 'error');
@@ -184,10 +185,7 @@ export default function ManagePortfolioPage() {
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)' }}>
       <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
         <h1 className="sr-only">Manage portfolio</h1>
-        <button onClick={() => setShowNew(v => !v)}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer' }}>
-          <Plus size={12} /> NEW PROJECT
-        </button>
+        <Button onClick={() => setShowNew(v => !v)} leftIcon={<Plus size={12} />}>New project</Button>
       </header>
 
       <div style={{ maxWidth: 'var(--w-reading)', margin: '8px auto 0', padding: '40px 24px 80px' }}>
@@ -203,14 +201,16 @@ export default function ManagePortfolioPage() {
               <Input type="number" label="Year" value={newProject.year} onChange={e => setNewProject({ ...newProject, year: e.target.value })} />
               <Input label="Your role" value={newProject.role} onChange={e => setNewProject({ ...newProject, role: e.target.value })} />
             </div>
-            <Input label="Cover image (a link to an image, https://…)" value={newProject.cover} onChange={e => setNewProject({ ...newProject, cover: e.target.value })} />
+            {user && <CoverField userId={user.id} title="the new piece" coverUrl={newProject.cover || null}
+              onPick={url => setNewProject(prev => ({ ...prev, cover: url }))}
+              onRemove={() => setNewProject(prev => ({ ...prev, cover: '' }))} />}
             <label style={{ display: 'grid', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Who can see it
               <select aria-label="Who can see it" value={newProject.visibility} onChange={e => setNewProject({ ...newProject, visibility: e.target.value as PortfolioVisibility })} style={{ ...fieldStyle, cursor: 'pointer' }}>
                 {VISIBILITIES.map(v => <option key={v} value={v}>{VISIBILITY_LABEL[v]}: {VISIBILITY_NOTE[v]}</option>)}
               </select>
             </label>
             <Textarea label="Description" value={newProject.description} onChange={e => setNewProject({ ...newProject, description: e.target.value })} rows={3} />
-            <Button onClick={createProject}>ADD PROJECT</Button>
+            <Button onClick={createProject}>Add project</Button>
           </div>
         )}
 
@@ -229,7 +229,7 @@ export default function ManagePortfolioPage() {
         ) : projects.length === 0 && !showNew ? (
           <EmptyState icon={<Film size={28} />} title="No portfolio projects yet"
             subtitle="Add a short, a reel or a music video, with a link."
-            action={<button type="button" onClick={() => setShowNew(true)} style={{ padding: '8px 18px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', fontWeight: 600 }}>Add your first piece</button>} />
+            action={<Button onClick={() => setShowNew(true)}>Add your first piece</Button>} />
         ) : (
         <div style={{ display: 'grid', gap: 20 }}>
           {arrange(projects).map((project, index, shownList) => {
@@ -274,19 +274,13 @@ export default function ManagePortfolioPage() {
                     {VISIBILITIES.map(v => <option key={v} value={v}>{VISIBILITY_LABEL[v]}</option>)}
                   </select>
                   <span>{VISIBILITY_NOTE[visibilityOf(project.visibility)]}</span>
-                  {hasLiveLink(visibilityOf(project.visibility)) && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><LinkIcon size={10} /> /p/{project.share_token}</span>}
+                  {hasLiveLink(visibilityOf(project.visibility)) && <span>/p/{project.share_token}</span>}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-                  {project.cover_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- the person's own cover link
-                    <img src={project.cover_url} alt={`Cover of ${project.title}`} width={128} height={72} style={{ width: 128, height: 72, objectFit: 'cover', background: 'var(--media-bg)' }} />
-                  ) : (
-                    <div aria-hidden style={{ width: 128, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--media-bg)', color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11 }}>No cover</div>
-                  )}
-                  <input type="url" aria-label={`Cover image link for ${project.title}`} placeholder="Cover image link (https://…)" value={coverForm[project.id] ?? ''} onChange={e => setCoverForm(prev => ({ ...prev, [project.id]: e.target.value }))} style={{ ...fieldStyle, flex: 1, minWidth: 200 }} />
-                  <Button onClick={() => saveCover(project.id, coverForm[project.id] ?? '')} disabled={!(coverForm[project.id] ?? '').trim()}>SET COVER</Button>
-                  {project.cover_url && <Button variant="outline" onClick={() => saveCover(project.id, null)}>REMOVE</Button>}
+                <div style={{ marginBottom: 16 }}>
+                  {user && <CoverField userId={user.id} title={project.title} coverUrl={project.cover_url ?? null}
+                    onPick={url => void saveCover(project.id, url)}
+                    onRemove={() => void saveCover(project.id, null)} />}
                 </div>
 
                 <LaurelsEditor pieceId={project.id} title={project.title} />
@@ -302,15 +296,15 @@ export default function ManagePortfolioPage() {
                 </div>
 
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <select aria-label="Media type" value={form.media_type} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, media_type: e.target.value } }))}
+                  <select aria-label={`Media link type for ${project.title}`} value={form.media_type} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, media_type: e.target.value } }))}
                     style={{ ...fieldStyle, width: 100, cursor: 'pointer' }}>
                     <option value="youtube">YouTube</option>
                     <option value="gdrive">G Drive</option>
                     <option value="image">Image</option>
                   </select>
-                  <input type="text" placeholder="Title (optional)" value={form.title} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, title: e.target.value } }))} style={{ ...fieldStyle, flex: 1 }} />
-                  <input type="url" placeholder="Media URL" value={form.url} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, url: e.target.value } }))} style={{ ...fieldStyle, flex: 2 }} />
-                  <button onClick={() => addMedia(project.id)} style={{ padding: '0 16px', background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid var(--accent)', color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', whiteSpace: 'nowrap' }}>+ ADD</button>
+                  <input type="text" aria-label={`Media title for ${project.title}`} placeholder="Title (optional)" value={form.title} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, title: e.target.value } }))} style={{ ...fieldStyle, flex: 1 }} />
+                  <input type="url" aria-label={`Media link for ${project.title}`} placeholder="Link to the piece (YouTube, Drive or image)" value={form.url} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, url: e.target.value } }))} style={{ ...fieldStyle, flex: 2 }} />
+                  <Button variant="quiet" onClick={() => addMedia(project.id)}>Add media</Button>
                 </div>
               </div>
             );

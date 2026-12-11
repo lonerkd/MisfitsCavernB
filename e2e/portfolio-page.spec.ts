@@ -5,7 +5,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 // A person's own portfolio page, in a real browser against a local stack: off until the owner publishes it from the manage screen;
 // then a signed-out visitor sees the person and ONLY their public pieces; link only is reachable but told not to be indexed;
-// off is a not-found again. A piece's own page shows its cover. Opt-in: E2E_LOCAL_STACK=1.
+// off is a not-found again. A piece's own page shows its cover. Covers are picked from the Library, never pasted as a
+// raw link. Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
 const COVER = 'https://images.example.com/still.jpg';
@@ -40,11 +41,17 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     ]);
     if (rest.error) throw rest.error;
     // Two films the owner made: one public (listed as a credit, linking to its own page), one private (never).
-    const film = await admin.from('projects').insert({ title: `Pier Film ${TAG}`, creator_id: owner.id, status: 'pre-production', visibility: 'public' }).select('share_token').single();
+    const film = await admin.from('projects').insert({ title: `Pier Film ${TAG}`, creator_id: owner.id, status: 'pre-production', visibility: 'public' }).select('id, share_token').single();
     if (film.error) throw film.error;
     filmToken = film.data.share_token;
     const hidden = await admin.from('projects').insert({ title: `Hidden Film ${TAG}`, creator_id: owner.id, status: 'pre-production', visibility: 'private' });
     if (hidden.error) throw hidden.error;
+    // Library images the owner can pick a cover from: a linked still, and an upload that is not published yet.
+    const library = await admin.from('media').insert([
+      { project_id: film.data.id, kind: 'image', title: 'Harbour cover still', external_url: 'https://images.example.com/harbour.jpg', created_by: owner.id },
+      { project_id: film.data.id, kind: 'image', title: 'Unpublished still', storage_path: 'pier/unpublished.jpg', shared: false, created_by: owner.id },
+    ]);
+    if (library.error) throw library.error;
   });
   test.afterAll(async () => {
     if (!admin) return;
@@ -122,6 +129,27 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     await me.goto('/portfolio');
     await expect(me.getByRole('link', { name: 'Publish your page →' })).toBeVisible();
     await expect(me.getByRole('link', { name: 'Your public page →' })).toHaveCount(0);
+  });
+
+  test('covers are picked from the Library: no raw cover link fields, and an unpublished upload says why it cannot be one', async ({ browser }) => {
+    const me = await signIn(browser);
+    await me.goto('/portfolio/manage');
+    await expect(me.getByRole('button', { name: 'Choose a cover for Private Film from your Library' })).toBeVisible();
+    // The cover is no longer a paste-a-link field, on a piece or on the new-piece form.
+    await expect(me.getByLabel(/Cover image/)).toHaveCount(0);
+    await expect(me.getByPlaceholder(/Cover image link/)).toHaveCount(0);
+    // The media link stays a link: the piece itself lives elsewhere.
+    await expect(me.getByLabel('Media link for Private Film')).toBeVisible();
+
+    await me.getByRole('button', { name: 'Choose a cover for Private Film from your Library' }).click();
+    const dialog = me.getByRole('dialog');
+    await expect(dialog.getByText(/Include in share link/)).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /Unpublished still cannot be a cover yet/ })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Use Harbour cover still as the cover for Private Film' }).click();
+    await expect(me.getByRole('dialog')).toHaveCount(0);
+    await expect(me.getByAltText('Cover of Private Film')).toHaveAttribute('src', 'https://images.example.com/harbour.jpg');
+    const saved = await admin.from('portfolio_projects').select('cover_url').eq('user_id', owner.id).eq('title', 'Private Film').single();
+    expect(saved.data?.cover_url).toBe('https://images.example.com/harbour.jpg');
   });
 
   test('a piece’s own page shows its cover', async ({ browser }) => {
