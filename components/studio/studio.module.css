@@ -234,12 +234,7 @@
 }
 .queueName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
 .queueError { color: var(--danger); }
-.spinner {
-  width: 14px; height: 14px; border-radius: 50%;
-  border: 2px solid var(--border-2); border-top-color: var(--studio);
-  animation: studioSpin 0.8s linear infinite; flex-shrink: 0;
-}
-@keyframes studioSpin { to { transform: rotate(360deg); } }
+/* .spinner retired Dec 11, 2026: loading roles live in components/ui/Loading.tsx. */
 
 /* ── Panels / cards ───────────────────────────────────── */
 .panel {

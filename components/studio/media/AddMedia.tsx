@@ -9,6 +9,7 @@ import type { Pin } from '@/lib/integrations/links';
 import type { UploadItem } from './useUploader';
 import { cx } from '../ui';
 import s from '../studio.module.css';
+import { InlineSpinner } from '@/components/ui/Loading';
 
 /** "Upload" button backed by a hidden file input. */
 export function UploadButton({ onFiles, primary = true, label = 'Upload' }: { onFiles: (files: File[]) => void; primary?: boolean; label?: string }) {
@@ -152,7 +153,7 @@ export function UploadQueue({ queue, onRetry, onDismiss }: { queue: UploadItem[]
     <div className={s.queue} aria-live="polite">
       {queue.map((item) => (
         <div key={item.key} className={s.queueRow}>
-          {item.state === 'uploading' ? <span className={s.spinner} aria-hidden /> : <AlertCircle size={14} className={s.queueError} aria-hidden />}
+          {item.state === 'uploading' ? <InlineSpinner /> : <AlertCircle size={14} className={s.queueError} aria-hidden />}
           <span className={s.queueName}>{item.name}</span>
           {item.state === 'uploading' ? (
             <span>Uploading…</span>

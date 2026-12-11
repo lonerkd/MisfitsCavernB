@@ -17,6 +17,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Archive, BookOpen, Film, Globe, LayoutGrid, Lock, Video } from 'lucide-react';
 import GrainOverlay from '@/components/ui/GrainOverlay';
+import { PanelLoading } from '@/components/ui/Loading';
 import { useOSGate, useProject } from '@/lib/os';
 import { getProjectModules } from '@/lib/types/settings';
 import { usePillStage } from '@/lib/os/PillContext';
@@ -43,7 +44,7 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 
 // Each tab's code loads when it's opened, so the Studio opens fast on a phone
 // (it used to ship every tab — the stripboard, money, post — up front).
-const tabLoading = () => <div className={page.tabLoading} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
+const tabLoading = () => <div className={page.tabLoading}><PanelLoading minHeight={0} /></div>;
 const OverviewTab = dynamic(() => import('@/components/studio/tabs/OverviewTab').then((m) => m.OverviewTab), { loading: tabLoading });
 const LibraryTab = dynamic(() => import('@/components/studio/tabs/LibraryTab').then((m) => m.LibraryTab), { loading: tabLoading });
 const StoryTab = dynamic(() => import('@/components/studio/tabs/StoryTab').then((m) => m.StoryTab), { loading: tabLoading });

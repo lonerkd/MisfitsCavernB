@@ -249,3 +249,6 @@ Wave 1a (tokens, lint holes, census ratchet, docs, display/weight sweep) is buil
 
 ### 3.67 Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
 Audit + spec: the owner's SPLIT-LINKED-SWITCHING (2026-12-10, grounded at `961b06e7`). _(full text: `backlog-detail.md`, 3.67)_
+
+### 3.68 The loading system — one language, defined roles — M (owner, 2026-12-11: "we never globalized the loading… I don't mind having those and the custom ones, I just want a designed unified system that reads intentionally"; addendum same night: fast placeholders flash buggy — "the png before the 3d… instantly switches")
+Audit + spec: the owner's LOADING-SYSTEM (2026-12-11, grounded at `3de019b2`). _(full text: `backlog-detail.md`, 3.68)_

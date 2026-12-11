@@ -11,12 +11,13 @@ import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { cx } from '../ui';
 import { Chip } from '@/components/ui/Chip';
 import s from '../studio.module.css';
+import { PanelLoading } from '@/components/ui/Loading';
 
 // The Story surface (owner, 2026-12-10): the script's story, scenes,
 // characters, breakdown and world canon on one tab. Each part loads when it
 // is opened, so the tab stays light on a phone. References and inspiration
 // are material, not canon — they live in the Library, one door away.
-const toolLoading = () => <div style={{ minHeight: 240, display: 'grid', placeItems: 'center' }} aria-busy="true"><span className={s.spinner} role="status" aria-label="Loading" /></div>;
+const toolLoading = () => <PanelLoading />;
 const StoryView = dynamic(() => import('../production/StoryView').then((m) => m.StoryView), { loading: toolLoading });
 const WorldView = dynamic(() => import('../production/WorldView').then((m) => m.WorldView), { loading: toolLoading });
 const ScenesSection = dynamic(() => import('./ScenesTab').then((m) => m.ScenesTab), { loading: toolLoading });

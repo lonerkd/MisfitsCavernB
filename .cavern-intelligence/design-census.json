@@ -18,6 +18,8 @@
   "sub11FontSizes": 0,
   "remFontSizes": 13,
   "deadTokens": 0,
+  "adHocLoaders": 0,
+  "textOnlyLoading": 33,
   "designSuppressions": 41,
   "suppressionsTotal": 764
 }

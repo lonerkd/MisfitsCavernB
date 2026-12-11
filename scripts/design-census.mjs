@@ -135,6 +135,10 @@ export function census(files, suppressions) {
       + count(tsxText, /fontSize:\s*'(?:[0-9]|10)(?:\.\d+)?px'/g),
     remFontSizes: new Set([...`${tsxText}\n${cssText}`.matchAll(/font-?[Ss]ize:\s*'?([\d.]+)rem/g)].map((m) => m[1])).size,
     deadTokens,
+    // Loading-system drift (owner, Dec 11, 2026): ad-hoc loaders outside the
+    // primitives (components/ui + brand) and text-only waits. Shrink-only.
+    adHocLoaders: count(tsx.filter((x) => !x.startsWith('components/ui/') && !x.startsWith('components/brand/')).map((x) => files.get(x)).join('\n'), /s\.spinner|animate-pulse|animate-spin/g),
+    textOnlyLoading: count(tsxText, /Loading…/g),
     designSuppressions,
     suppressionsTotal,
   };

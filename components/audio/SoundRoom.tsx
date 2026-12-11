@@ -23,6 +23,7 @@ import { addAudioRef, getLatestScript, listSceneChoices } from '@/lib/supabase/a
 import { ProjectMatches } from '@/components/audio/ProjectMatches';
 import { TagToScene, type SceneChoice } from '@/components/audio/TagToScene';
 import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/ui/Loading';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { awaitOSUser, type Project } from '@/lib/os';
@@ -31,10 +32,10 @@ import { usePhoneLayout } from '@/lib/os/usePhone';
 // The scenes timeline and the sound library are their own rooms: loaded when
 // opened, so the Library's first load stays light.
 const SceneTimeline = dynamic(() => import('@/components/audio/SceneTimeline').then((m) => m.SceneTimeline), {
-  loading: () => <div className="animate-pulse h-24 w-full rounded-xl" style={{ background: 'var(--surface)' }} />,
+  loading: () => <Skeleton height={96} radius="var(--r-lg, 12px)" style={{ background: 'var(--surface)' }} />,
 });
 const SoundLibrary = dynamic(() => import('@/components/audio/SoundLibrary').then((m) => m.SoundLibrary), {
-  loading: () => <div className="animate-pulse h-16 w-full rounded-xl" style={{ background: 'var(--surface)' }} />,
+  loading: () => <Skeleton height={64} radius="var(--r-lg, 12px)" style={{ background: 'var(--surface)' }} />,
 });
 
 /** A Spotify search result, in the shape the cards read (tracks, playlists and albums share it). */
