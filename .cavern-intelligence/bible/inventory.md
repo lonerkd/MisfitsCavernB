@@ -18,19 +18,19 @@
 | `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 8 files · components: — · lib: offline, supabase | **none** |
 | `/terms` | open (page checks) | `app/(public)/terms/page.tsx` (116) | 3 files · components: legal · lib: legal | legal |
 | `/u/[handle]` | open (page checks) | `app/(public)/u/[handle]/page.tsx` (132) | 14 files · components: portfolio, ui · lib: credits, portfolio, print, supabase, util | portfolio-page, task-mention-person |
-| `/admin/analytics` | admin | `app/(suite)/admin/analytics/page.tsx` (243) | 62 files · components: brand, ui · lib: auth, brief, formats, hooks, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-support-analytics, admin-sweep |
-| `/admin/audit-logs` | admin | `app/(suite)/admin/audit-logs/page.tsx` (434) | 63 files · components: brand, ui · lib: audit, auth, brief, formats, hooks, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
-| `/admin/brief-questions` | admin | `app/(suite)/admin/brief-questions/page.tsx` (161) | 67 files · components: admin, brand, ui · lib: auth, brief, formats, hooks, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep |
-| `/admin/channel-presets` | admin | `app/(suite)/admin/channel-presets/page.tsx` (110) | 64 files · components: brand, ui · lib: auth, brief, formats, hooks, lounge, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-channel-presets, admin-sweep |
-| `/admin/crafts` | admin | `app/(suite)/admin/crafts/page.tsx` (103) | 66 files · components: brand, ui · lib: auth, brief, crafts, formats, hooks, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-crafts, admin-sweep |
-| `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (133) | 63 files · components: brand, ui · lib: auth, brief, errors, formats, hooks, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep, errors |
-| `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (170) | 67 files · components: brand, formats, ui · lib: auth, brief, formats, hooks, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-formats, admin-sweep |
-| `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (182) | 67 files · components: brand, hub, ui · lib: auth, brief, formats, hooks, hub, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep |
-| `/admin` | admin | `app/(suite)/admin/page.tsx` (357) | 67 files · components: brand, ui · lib: auth, brief, formats, hooks, hub, moderation, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
-| `/admin/path` | admin | `app/(suite)/admin/path/page.tsx` (97) | 73 files · components: admin, brand, ui · lib: auth, brief, formats, guides, hooks, offline, os, projects, push, roles, scriptos, studio, supabase, types, util, validation, writing | admin-path |
-| `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (195) | 64 files · components: brand, ui · lib: auth, brief, formats, hooks, moderation, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, reports |
-| `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (93) | 63 files · components: brand, hub, ui · lib: auth, brief, formats, hooks, hub, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-support-analytics, admin-sweep |
-| `/admin/users` | admin | `app/(suite)/admin/users/page.tsx` (282) | 60 files · components: brand, ui · lib: auth, brief, formats, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
+| `/admin/analytics` | admin | `app/(suite)/admin/analytics/page.tsx` (145) | 9 files · components: ui · lib: hooks, offline, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep |
+| `/admin/audit-logs` | admin | `app/(suite)/admin/audit-logs/page.tsx` (293) | 13 files · components: ui · lib: audit, hooks, offline, supabase, util | accessibility, admin-actions, admin-sweep, suspend-user |
+| `/admin/brief-questions` | admin | `app/(suite)/admin/brief-questions/page.tsx` (155) | 67 files · components: admin, brand, ui · lib: auth, brief, formats, hooks, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | admin-actions, admin-sweep |
+| `/admin/channel-presets` | admin | `app/(suite)/admin/channel-presets/page.tsx` (104) | 12 files · components: ui · lib: hooks, lounge, offline, supabase, util | accessibility, admin-actions, admin-channel-presets, admin-sweep |
+| `/admin/crafts` | admin | `app/(suite)/admin/crafts/page.tsx` (97) | 14 files · components: ui · lib: crafts, hooks, offline, supabase, util | accessibility, admin-actions, admin-crafts, admin-sweep |
+| `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (122) | 11 files · components: ui · lib: errors, hooks, offline, supabase, util | admin-actions, admin-sweep, errors |
+| `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (164) | 29 files · components: formats, ui · lib: brief, formats, hooks, offline, os, projects, supabase, types, util, writing | accessibility, admin-actions, admin-formats, admin-sweep |
+| `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (176) | 15 files · components: hub, ui · lib: hooks, hub, offline, supabase, util | admin-actions, admin-sweep |
+| `/admin` | admin | `app/(suite)/admin/page.tsx` (94) | 15 files · components: ui · lib: hooks, hub, moderation, offline, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
+| `/admin/path` | admin | `app/(suite)/admin/path/page.tsx` (90) | 73 files · components: admin, brand, ui · lib: auth, brief, formats, guides, hooks, offline, os, projects, push, roles, scriptos, studio, supabase, types, util, validation, writing | admin-path, admin-sweep |
+| `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (189) | 64 files · components: brand, ui · lib: auth, brief, formats, hooks, moderation, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, reports |
+| `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (87) | 11 files · components: hub, ui · lib: hooks, hub, offline, supabase, util | admin-actions, admin-support-analytics, admin-sweep |
+| `/admin/users` | admin | `app/(suite)/admin/users/page.tsx` (177) | 62 files · components: brand, ui · lib: auth, brief, formats, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
 | `/auth/callback` | public | `app/(suite)/auth/callback/page.tsx` (81) | 64 files · components: brand, ui · lib: auth, brief, formats, notifications, offline, os, projects, push, scriptos, studio, supabase, types, util, validation, writing | **none** |
 | `/auth` | public | `app/(suite)/auth/page.tsx` (509) | 76 files · components: Flag, brand, ui · lib: account, auth, brief, flags, formats, hooks, logging, notifications, offline, os, projects, push, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, auth-validation, casting-tape-requests, community-page, install, island, keyboard-audit, legal, login-smoke, password-recovery, route-smoke, split, suspend-user, theme-default |
 | `/auth/reset` | public | `app/(suite)/auth/reset/page.tsx` (154) | 14 files · components: ui · lib: account, auth, logging, offline, supabase, ui, util | password-recovery |
@@ -130,15 +130,12 @@
 
 ### `/admin/analytics`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_platform_analytics`, `get_my_account`, `get_platform_stats`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** —
+- **Functions:** `admin_platform_analytics`, `get_platform_stats`
 
 ### `/admin/audit-logs`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** `audit_logs`
 
 ### `/admin/brief-questions`
 
@@ -148,39 +145,29 @@
 
 ### `/admin/channel-presets`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `channel_presets`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** `channel_presets`
 
 ### `/admin/crafts`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `crafts`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** `crafts`
 
 ### `/admin/errors`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** —
 
 ### `/admin/formats`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_formats`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** `project_formats`
 
 ### `/admin/hub`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_incident_updates`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
-- **Functions:** `admin_case_study_projects`, `get_my_account`, `hub_case_study_project`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** `hub_incident_updates`, `hub_posts`, `hub_reads`, `projects`
+- **Functions:** `admin_case_study_projects`, `hub_case_study_project`
 
 ### `/admin`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `hub_posts`, `hub_reads`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `reports`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_list_users`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_platform_stats`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** `hub_posts`, `hub_reads`, `reports`, `support_case_messages`, `support_cases`
+- **Functions:** `admin_close_job`, `admin_list_users`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_platform_stats`
 
 ### `/admin/path`
 
@@ -196,9 +183,7 @@
 
 ### `/admin/support`
 
-- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `support_case_messages`, `support_cases`, `timeline_items`
-- **Functions:** `get_my_account`, `project_context`, `project_progress`, `project_state`
-- **Realtime:** `project`, `projects:list`
+- **Tables:** `support_case_messages`, `support_cases`
 
 ### `/admin/users`
 
@@ -439,7 +424,7 @@
 |---|---|
 | `activity_feed` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/path`, `/auth/callback`, `/auth`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
 | `ad_references` | `/editor`, `/studio` |
-| `audit_logs` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
+| `audit_logs` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
 | `brain_decisions` | `/`, `/projects/[id]`, `/studio` |
 | `brand_rules` | `/editor`, `/studio` |
 | `breakdown_categories` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
@@ -449,13 +434,13 @@
 | `budget_alerts` | **no route** (server-side, triggers or functions only) |
 | `budget_fringes` | `/studio` |
 | `budget_item_fringes` | `/studio` |
-| `budget_items` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
+| `budget_items` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
 | `budget_templates` | `/studio` |
 | `calendar_feeds` | `/settings` |
 | `call_sheet_acks` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
 | `call_sheet_calls` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
 | `call_sheets` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
-| `campaigns` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
+| `campaigns` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
 | `capabilities` | `/admin/path`, `/`, `/projects/[id]`, `/studio` |
 | `casting_audition_days` | `/cast/[token]`, `/cast`, `/editor`, `/`, `/projects/[id]`, `/studio` |
 | `casting_audition_slots` | `/cast/[token]`, `/cast`, `/editor`, `/`, `/projects/[id]`, `/studio` |
@@ -518,11 +503,11 @@
 | `post_paths` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
 | `production_record_departments` | **no route** (server-side, triggers or functions only) |
 | `production_records` | `/editor`, `/lounge`, `/`, `/projects/[id]`, `/projects`, `/studio`, `/welcome` |
-| `profiles` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome`, `/api/discord/notify`, `/api/push/dispatch` |
+| `profiles` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome`, `/api/discord/notify`, `/api/push/dispatch` |
 | `project_audio_references` | `/editor`, `/settings`, `/studio` |
-| `project_beats` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
-| `project_brief` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
-| `project_crew` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
+| `project_beats` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
+| `project_brief` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
+| `project_crew` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
 | `project_crew_crafts` | `/admin/path`, `/`, `/projects/[id]`, `/studio` |
 | `project_documents` | `/b/[token]`, `/shared/[token]`, `/sign/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
 | `project_formats` | `/admin/brief-questions`, `/admin/formats`, `/call/[id]`, `/editor`, `/lounge`, `/`, `/portfolio/manage`, `/projects/[id]`, `/projects`, `/studio`, `/welcome` |
@@ -530,8 +515,8 @@
 | `project_items` | `/studio` |
 | `project_locations` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
 | `project_tasks` | `/lounge`, `/`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/studio`, `/welcome` |
-| `projects` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
-| `push_subscriptions` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome`, `/api/push/dispatch` |
+| `projects` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/hub`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
+| `push_subscriptions` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome`, `/api/push/dispatch` |
 | `reading_corrections` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
 | `reading_line_overrides` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
 | `reading_memory` | **no route** (server-side, triggers or functions only) |
@@ -561,7 +546,7 @@
 | `support_case_messages` | `/admin`, `/admin/support`, `/hub/help/[id]`, `/hub/help` |
 | `support_cases` | `/admin`, `/admin/support`, `/hub/help/[id]`, `/hub/help` |
 | `tax_profiles` | `/studio` |
-| `timeline_items` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
+| `timeline_items` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
 | `timesheets` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/projects`, `/settings`, `/studio`, `/welcome` |
 | `transcript_lines` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects/[id]/pitch`, `/settings`, `/studio` |
 | `unavailability` | `/profile`, `/studio` |
@@ -682,7 +667,7 @@
 | `admin-formats.spec.ts` | `/admin/formats` |
 | `admin-path.spec.ts` | `/admin/path`, `/projects/*` |
 | `admin-support-analytics.spec.ts` | `/admin`, `/admin/analytics`, `/admin/support`, `/hub/help`, `/hub/help/*` |
-| `admin-sweep.spec.ts` | `/admin`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin/reports`, `/admin/support`, `/admin/users` |
+| `admin-sweep.spec.ts` | `/admin`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users` |
 | `announcements.spec.ts` | `/lounge`, `/projects/*` |
 | `approve-and-lock.spec.ts` | `/studio` |
 | `ask-in-place.spec.ts` | `/studio`, `/tmp/ask-after.png`, `/tmp/ask-before.png` |

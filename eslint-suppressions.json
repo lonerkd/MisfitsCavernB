@@ -22,9 +22,6 @@
   "app/(suite)/admin/audit-logs/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "app/(suite)/admin/crafts/page.tsx": {
@@ -32,15 +29,7 @@
       "count": 1
     }
   },
-  "app/(suite)/admin/page.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    }
-  },
   "app/(suite)/admin/users/page.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
     "no-restricted-syntax": {
       "count": 3
     }

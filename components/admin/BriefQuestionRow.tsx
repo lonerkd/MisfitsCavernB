@@ -105,7 +105,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
         <button type="button" aria-label={`Move ${q.label} up`} disabled={first || moving} onClick={() => onMove(-1)} style={{ ...iconBtn, opacity: first ? 0.35 : 1 }}><ArrowUp size={14} aria-hidden /></button>
         <button type="button" aria-label={`Move ${q.label} down`} disabled={last || moving} onClick={() => onMove(1)} style={{ ...iconBtn, opacity: last ? 0.35 : 1 }}><ArrowDown size={14} aria-hidden /></button>
         <button type="button" aria-label={`Edit ${q.label}`} aria-expanded={open} onClick={() => { if (open) reset(); setOpen(!open); }} style={iconBtn}><Pencil size={14} aria-hidden /></button>
-        <button type="button" aria-label={`Remove ${q.label}`} onClick={onRemove} style={iconBtn}><Trash2 size={14} aria-hidden /></button>
+        <Button type="button" variant="danger" size="sm" aria-label={`Remove ${q.label}`} onClick={onRemove}><Trash2 size={14} aria-hidden /> Remove</Button>
       </div>
 
       {open && (
