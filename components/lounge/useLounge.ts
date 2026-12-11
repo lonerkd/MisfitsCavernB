@@ -185,10 +185,7 @@ export function useLounge() {
         { label: 'Msgs', value: `${messages.length}` },
         ...(unreadTotal > 0 ? [{ label: 'Unread', value: `${unreadTotal}`, color: 'var(--ok)' }] : []),
       ],
-      actions: [
-        { id: 'lounge-search', slot: 'find', label: 'Search messages', onClick: () => { setShowPinned(false); setShowSearch(true); } },
-        ...(!dmTarget && activeChannel && activeChannel.type !== 'voice' ? [{ id: 'lounge-pinned', slot: 'view' as const, label: 'Pinned', onClick: () => { setShowSearch(false); setShowPinned(true); } }] : []),
-      ],
+      // Search and Pinned live in the chat header (owner, 2026-12-11: the island switches, workflows control).
     }
   );
 

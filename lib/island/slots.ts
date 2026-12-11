@@ -1,13 +1,13 @@
-// Fixed keys by meaning. A page's action can name its slot (Create, Jump, Find, View, Share, People, Note, Live) and then
-// has the same Caps Lock key on every page: Q creates, ~ finds, whatever the page. Actions without a slot fill the keys
-// no slot has claimed, in order, as before. See `plans/2026-11-02-island-at-every-size.md` (the ten-slot fast path).
+// Contextual keys by meaning, for zone controls only (owner, 2026-12-11: the island switches,
+// workflows control). A stage — a whole page describing itself — cannot publish direct controls
+// at all (see PillStageDescriptor); only a hovered/focused thing (a zone) may claim one of these
+// keys for the control that acts on that thing. The island's own verbs are not here: W is the
+// Map, ~ is search, P switches project, \\ splits, O undoes, 1-5 switch apps.
 
 import { CONTROL_KEYS } from './routes';
 
 export const SLOT_KEYS = {
   create: 'q',
-  jump: 'w',
-  find: '~',
   view: 'r',
   share: 't',
   people: 'y',
@@ -17,7 +17,7 @@ export const SLOT_KEYS = {
 
 export type PillSlot = keyof typeof SLOT_KEYS;
 
-/** Find's old key. It still works, but the deck only ever shows ~. */
+/** Search's silent alias key. It still works, but the deck only ever shows ~. */
 export const FIND_ALIAS_KEY = 'e';
 
 /**
@@ -26,12 +26,12 @@ export const FIND_ALIAS_KEY = 'e';
  * names the place on the keyboard, so all of those presses land in the same place.
  */
 export function deckKeyForEvent(e: { code?: string; key?: string }): string {
-  if (e.code === 'Backquote' || e.key === '`' || e.key === '~') return SLOT_KEYS.find;
+  if (e.code === 'Backquote' || e.key === '`' || e.key === '~') return '~';
   return (e.key ?? '').toLowerCase();
 }
 
 /**
- * The deck key of each control, in the order given: a control with a slot takes its slot's key (the first to claim a key
+ * The deck key of each contextual control, in the order given: a control with a slot takes its slot's key (the first to claim a key
  * keeps it; a second claimant falls back to the free keys), the rest fill the keys nobody claimed. Undefined when the keys
  * have run out: the control is still there to click, only without a key.
  */
@@ -42,8 +42,7 @@ export function assignKeys(items: ReadonlyArray<{ slot?: PillSlot }>): Array<str
     const k = it.slot ? SLOT_KEYS[it.slot] : undefined;
     if (k && !claimed.has(k)) { out[i] = k; claimed.add(k); }
   });
-  // When Find is present, E stays reserved as its silent alias instead of being handed to another control.
-  const free = CONTROL_KEYS.filter((k) => !claimed.has(k) && !(claimed.has(SLOT_KEYS.find) && k === FIND_ALIAS_KEY));
+  const free = CONTROL_KEYS.filter((k) => !claimed.has(k));
   items.forEach((_, i) => { if (out[i] === undefined) out[i] = free.shift(); });
   return out;
 }

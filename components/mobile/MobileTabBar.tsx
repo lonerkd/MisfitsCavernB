@@ -96,6 +96,7 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
     return () => { window.removeEventListener('keydown', esc); unlock(); };
   }, [onClose]);
 
+  const jumps = activeDescriptor?.jumps ?? [];
   const toggles = activeDescriptor?.toggles ?? [];
   const actions = activeDescriptor?.actions ?? [];
 
@@ -134,16 +135,16 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
           </div>
         </div>
 
-        {(toggles.length > 0 || actions.length > 0) && (
+        {(jumps.length > 0 || toggles.length > 0 || actions.length > 0) && (
           <>
-            <p className={m.section}>On this page{activeDescriptor?.title ? ` · ${activeDescriptor.title}` : ''}</p>
+            <p className={m.section}>{jumps.length > 0 && toggles.length === 0 && actions.length === 0 ? 'Next up' : 'On this page'}{activeDescriptor?.title ? ` · ${activeDescriptor.title}` : ''}</p>
             <div className={`${m.list} ${m.pageActions}`}>
               {toggles.map((t) => (
                 <button key={t.id} type="button" className={`${m.row} ${m.pageAction}`} aria-pressed={t.active} onClick={() => t.onToggle()}>
                   <span>{t.label}</span><span className={t.active ? m.toggleOn : m.rowMeta}>{t.active ? 'On' : 'Off'}</span>
                 </button>
               ))}
-              {actions.map((a) => (
+              {[...jumps, ...actions].map((a) => (
                 <button key={a.id} type="button" className={m.row} onClick={() => { a.onClick(); onClose(); }}>{a.label}</button>
               ))}
             </div>

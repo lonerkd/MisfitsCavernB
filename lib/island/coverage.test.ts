@@ -65,13 +65,18 @@ describe('spread and conditional entries', () => {
 
 describe('deckKeys', () => {
   it('fills unslotted controls with free keys, toggles then actions, marking what a conditional control moves', () => {
-    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'a', label: 'Open' }, { id: 'b', label: 'Go' }] })).toEqual({ toggles: ['Q'], actions: ['W', 'E'] });
-    expect(deckKeys({ toggles: [], actions: [{ id: 'a', label: 'One (conditional)' }, { id: 'b', label: 'Two' }] })).toEqual({ toggles: [], actions: ['Q', '≈W'] });
+    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'a', label: 'Open' }, { id: 'b', label: 'Go' }] })).toEqual({ toggles: ['Q'], actions: ['R', 'T'] });
+    expect(deckKeys({ toggles: [], actions: [{ id: 'a', label: 'One (conditional)' }, { id: 'b', label: 'Two' }] })).toEqual({ toggles: [], actions: ['Q', '≈R'] });
   });
 
-  it('gives a slotted action its slot key on any page, and the unslotted ones the keys left', () => {
-    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'f', label: 'Find', slot: 'find' }] })).toEqual({ toggles: ['Q'], actions: ['~'] });
-    expect(deckKeys({ toggles: [], actions: [{ id: 'f', label: 'Find', slot: 'find' }] })).toEqual({ toggles: [], actions: ['~'] });
+  it('gives a slotted contextual action its slot key, and the unslotted ones the keys left', () => {
+    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'm', label: 'Message', slot: 'people' }] })).toEqual({ toggles: ['Q'], actions: ['Y'] });
+    expect(deckKeys({ toggles: [], actions: [{ id: 'm', label: 'Message', slot: 'people' }] })).toEqual({ toggles: [], actions: ['Y'] });
+  });
+
+  it('never hands out an island verb key (W Map, ~ search, P project, O undo)', () => {
+    const keys = deckKeys({ toggles: ['A', 'B'], actions: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }, { id: 'd', label: 'D' }] });
+    for (const k of [...keys.toggles, ...keys.actions]) expect(['Q', 'R', 'T', 'Y', 'U', 'I']).toContain(k.replace('≈', ''));
   });
 });
 
@@ -93,6 +98,38 @@ describe('areaOfRegistration', () => {
 describe('areasOf', () => {
   it('lists the route areas that have a page', () => {
     expect(areasOf(['app/(suite)/jobs/page.tsx', 'app/(suite)/admin/users/page.tsx', 'app/(suite)/page.tsx', 'app/(suite)/layout.tsx'])).toEqual(['admin', 'jobs']);
+  });
+});
+
+describe('stages carry no controls (the ratchet)', () => {
+  it('reads jumps off a stage, apostrophes in descriptor comments included', () => {
+    const src = `usePillStage({ module: 'studio', title: 'Studio', fields: [{ label: 'Tab', value: 'x' }],
+      // the brain's next-ups stay; the page's own controls do not
+      jumps: brain.map((c) => ({ id: c.id, label: c.label, onClick: () => go(c) })) });`;
+    const [r] = registrationsIn('app/(suite)/studio/page.tsx', src);
+    expect(r.jumps).toEqual([{ id: '(computed)', label: '(computed)' }]);
+    expect(r.toggles).toEqual([]);
+    expect(r.actions).toEqual([]);
+  });
+
+  it('no stage in the suite publishes toggles or actions — only zones may', () => {
+    const walkAll = (dir: string, out: string[] = []): string[] => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) { if (name !== 'node_modules' && name !== '.next') walkAll(p, out); }
+        else if (/\.(tsx|ts)$/.test(name) && !/\.test\.|\.d\.ts$/.test(name)) out.push(p);
+      }
+      return out;
+    };
+    const offenders: string[] = [];
+    for (const f of [...walkAll(join(ROOT, 'app')), ...walkAll(join(ROOT, 'components'))]) {
+      const src = readFileSync(f, 'utf8');
+      if (!/usePill(Stage|Zone)\(/.test(src)) continue;
+      for (const r of registrationsIn(relative(ROOT, f), src)) {
+        if (r.kind === 'stage' && (r.toggles.length > 0 || r.actions.length > 0)) offenders.push(`${r.file}: toggles=${r.toggles} actions=${r.actions.map((a) => a.id)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });
 

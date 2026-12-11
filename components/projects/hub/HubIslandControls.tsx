@@ -35,22 +35,18 @@ export function HubIslandControls({ projectId, title, accent, next, suggestions 
     module: 'project',
     title,
     ...(accent ? { accent } : {}),
-    actions: [
-      ...items.map((need, i) => ({
+    // Jumps, not controls: go fix this. No deck letter key — W is the Map
+    // now, and the letter keys belong to contextual zone controls; a jump is
+    // pressed, or reached with the arrows and Enter.
+    jumps: [
+      ...items.map((need) => ({
         id: `need:${need.id}`,
         label: need.detail,
-        // The lead next-up takes the jump key, the deck's fixed key for
-        // "go to the thing that matters most here" — the same claim the
-        // Studio deck's lead brain control makes.
-        ...(i === 0 ? { slot: 'jump' as const } : {}),
         onClick: () => { router.push(placeHref(need.place, projectId)); },
       })),
-      ...offers.map((s, i) => ({
+      ...offers.map((s) => ({
         id: `suggestion:${s.id}`,
         label: s.label,
-        // An offer leads only when no need does — it is the most
-        // important thing here exactly when nothing is blocked.
-        ...(items.length === 0 && i === 0 ? { slot: 'jump' as const } : {}),
         onClick: () => { router.push(placeHref(s.place, projectId)); },
       })),
     ],

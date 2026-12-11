@@ -63,27 +63,27 @@ function mount(next: Recommendations, suggestions: typeof BOARD_OFFER[] = []) {
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('the hub’s island controls — the brain’s next-ups where they can be opened', () => {
-  it('publishes the next-ups as the island’s actions, the lead on the jump key', () => {
+  it('publishes the next-ups as the island’s jumps, with no deck letter key', () => {
     mount(rec([BRIEF, BUDGET]));
     expect(seen?.title).toBe('Femme Fatale');
-    const actions = seen?.actions ?? [];
+    const actions = seen?.jumps ?? [];
     expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'need:budget:unestimated']);
     expect(actions.map((a) => a.label)).toEqual([BRIEF.detail, BUDGET.detail]);
-    expect(actions[0].slot).toBe('jump');
-    expect(actions[1].slot).toBeUndefined();
+    expect(seen?.actions).toBeUndefined();
+    expect(seen?.toggles).toBeUndefined();
   });
 
   it('a brief need fires from the hub: its action routes to the brief on this page', () => {
     mount(rec([BRIEF, BUDGET]));
-    seen?.actions?.[0].onClick();
+    seen?.jumps?.[0].onClick();
     expect(t.push).toHaveBeenCalledWith('/projects/p1#brief');
-    seen?.actions?.[1].onClick();
+    seen?.jumps?.[1].onClick();
     expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=money');
   });
 
   it('carries at most the island’s limit, however long the list', () => {
     mount(rec([BRIEF, BUDGET, CAST]));
-    expect(seen?.actions).toHaveLength(2);
+    expect(seen?.jumps).toHaveLength(2);
   });
 
   it('publishes nothing while the brain is quiet — the island keeps its route face', () => {
@@ -91,29 +91,28 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     expect(seen).toBeNull();
   });
 
-  it('an offer rides under the needs, in the slot they leave free — and leads when nothing is blocked', () => {
+  it('an offer rides under the needs, in the room they leave free — and leads when nothing is blocked', () => {
     mount(rec([BRIEF]), [BOARD_OFFER]);
-    const actions = seen?.actions ?? [];
+    const actions = seen?.jumps ?? [];
     expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'suggestion:stripboard:proposal']);
-    expect(actions[1].slot).toBeUndefined();
-    actions[1].onClick();
+        actions[1].onClick();
     expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=schedule');
 
     cleanup();
     mount(rec([]), [BOARD_OFFER]);
-    const lead = seen?.actions ?? [];
+    const lead = seen?.jumps ?? [];
     expect(lead.map((a) => a.id)).toEqual(['suggestion:stripboard:proposal']);
-    expect(lead[0].slot).toBe('jump');
+    expect(lead[0].id).toBe('suggestion:stripboard:proposal');
   });
 
   it('a full deck of needs leaves no room for offers', () => {
     mount(rec([BRIEF, BUDGET]), [BOARD_OFFER]);
-    expect(seen?.actions?.map((a) => a.id)).toEqual(['need:brief:development', 'need:budget:unestimated']);
+    expect(seen?.jumps?.map((a) => a.id)).toEqual(['need:brief:development', 'need:budget:unestimated']);
   });
 
-  it('the actions leave the island when the read goes quiet', () => {
+  it('the jumps leave the island when the read goes quiet', () => {
     const view = mount(rec([BRIEF]));
-    expect(seen?.actions).toHaveLength(1);
+    expect(seen?.jumps).toHaveLength(1);
     view.rerender(
       <PillProvider>
         <HubIslandControls projectId="p1" title="Femme Fatale" accent="#a33" next={rec([])} />

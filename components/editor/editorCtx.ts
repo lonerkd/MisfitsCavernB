@@ -25,6 +25,10 @@ export interface EditorCtx {
   cue: { card: CueCard | null; line: number };
   bd: EditorBreakdown;
   openBreakdown: (elementId?: string | null) => void;
+  /** Open Find & replace (header button; the island no longer carries it). */
+  openFind: () => void;
+  /** Open the notes rail on its composer (header button). */
+  openNotes: () => void;
   activeProject: any;
   activeView: any;
   annotationDraft: any;

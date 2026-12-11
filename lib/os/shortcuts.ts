@@ -15,14 +15,12 @@ export interface Shortcut {
 }
 
 const SLOT_WORDS: Record<PillSlot, string> = {
-  create: 'Create something new on this page',
-  jump: 'Jump to a scene, day, person or project',
-  find: 'Find (search or filter) on this page',
-  view: 'Change the view',
-  share: 'Share or export',
-  people: 'People: cast, crew, characters',
-  note: 'Add a note',
-  live: 'The live thing: table read, sprint, On set',
+  create: 'Create, on the thing you are hovering',
+  view: 'Change the view, on the thing you are hovering',
+  share: 'Share or export, on the thing you are hovering',
+  people: 'People: message this person',
+  note: 'Add a note, on the thing you are hovering',
+  live: 'The live thing, on the thing you are hovering',
 };
 
 const chordShortcut = (c: Chord, mac: boolean): Shortcut => ({
@@ -42,14 +40,15 @@ export function shortcuts(mac: boolean): Shortcut[] {
     { group: 'Global', keys: 'Esc', desc: 'Close any dialog or palette', aliases: 'escape' },
     { group: 'The island (Caps Lock on)', keys: 'Caps Lock', desc: 'Hold the island open, with a key on every control', aliases: 'capslock' },
     { group: 'The island (Caps Lock on)', keys: '1  2  3 …', desc: 'Go to the app with that number in the island', aliases: 'number numbers app apps' },
+    { group: 'The island (Caps Lock on)', keys: 'W', desc: 'The Map: switch tool or place (W then Enter goes back)', aliases: 'map jump tool switch bounce' },
     { group: 'The island (Caps Lock on)', keys: '~', desc: 'Search', aliases: 'tilde backquote grave' },
     { group: 'The island (Caps Lock on)', keys: '\\', desc: 'Split screen', aliases: 'backslash' },
     { group: 'The island (Caps Lock on)', keys: 'P', desc: 'Switch project' },
     { group: 'The island (Caps Lock on)', keys: '← →  ·  Enter', desc: 'Move between the page’s controls and run one', aliases: 'arrows' },
     { group: 'The island (Caps Lock on)', keys: 'Esc', desc: 'Put the island away until Caps Lock is next turned on', aliases: 'escape' },
-    // The same key means the same thing on every page that has the action.
+    // Contextual keys: only while hovering a thing that offers the control.
     ...(Object.keys(SLOT_KEYS) as PillSlot[]).map((s) => ({
-      group: 'The island (Caps Lock on)', keys: `Caps Lock ${SLOT_KEYS[s].toUpperCase()}`, desc: `${SLOT_WORDS[s]} (on pages that have it)`, aliases: `${s} capslock${s === 'find' ? ' search tilde backquote grave' : ''}`,
+      group: 'The island (Caps Lock on)', keys: `Caps Lock ${SLOT_KEYS[s].toUpperCase()}`, desc: SLOT_WORDS[s], aliases: `${s} capslock`,
     })),
     ...editor,
     { group: 'ScriptOS editor', keys: 'Tab', desc: 'Smart element insert (scene / dialogue)' },

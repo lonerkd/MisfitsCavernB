@@ -49,7 +49,7 @@ import {
 import type { EditorCtx } from './editorCtx';
 
 export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
-  const { tools, activeProject, activeView, currentScript, handleExport, handleLockRevision, handleNormalize, handleSave, revisionMode, saving, sessionWordsWritten, setActiveView, setCurrentScript, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSidebar, toggleDualDialogue } = ctx;
+  const { tools, openFind, openNotes, activeProject, activeView, currentScript, handleExport, handleLockRevision, handleNormalize, handleSave, revisionMode, saving, sessionWordsWritten, setActiveView, setCurrentScript, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSidebar, toggleDualDialogue } = ctx;
   // Where the Export menu opens (set from the button when it's pressed).
   const [menuAt, setMenuAt] = useState<{ top: number; right: number } | null>(null);
   return (
@@ -175,6 +175,8 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
             )}
 
             {[
+              { icon: Search, title: 'Find & replace', onClick: openFind },
+              { icon: MessageSquare, title: 'Add a note', onClick: openNotes },
               { icon: HelpCircle, title: 'Shortcuts', onClick: () => window.dispatchEvent(new Event('mc-open-shortcuts')) },
               { icon: SplitSquareHorizontal, title: 'Dual Dialogue', onClick: toggleDualDialogue },
               { icon: Users,      title: 'Character Bible', onClick: () => setShowCharBible(true) },

@@ -3,7 +3,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 
-const phone = vi.hoisted(() => ({ typing: false, surface: 'pill', search: '' }));
+const phone = vi.hoisted(() => ({ typing: false, surface: 'pill', search: '', descriptor: null as null | Record<string, unknown> }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -11,7 +11,7 @@ vi.mock('@/lib/os', () => ({
   useSession: () => ({ status: 'authed' }),
   useProject: () => ({ projects: [], activeProject: null, setActiveProject: () => {} }),
 }));
-vi.mock('@/lib/os/PillContext', () => ({ usePill: () => ({ activeDescriptor: null }) }));
+vi.mock('@/lib/os/PillContext', () => ({ usePill: () => ({ activeDescriptor: phone.descriptor }) }));
 vi.mock('@/lib/island/routes', () => ({ islandRoute: () => ({ title: 'Community', back: null }) }));
 vi.mock('@/lib/island/onset', () => ({ ON_SET_HREF: '/onset' }));
 vi.mock('@/lib/island/useOnSet', () => ({ useOnSet: () => null }));
@@ -123,5 +123,22 @@ describe('activeToolHref — the Tools tiles', () => {
     expect(activeToolHref(tools, '/studio', '?tab=library')).toBe('/studio');
     expect(activeToolHref(tools, '/', '')).toBeNull();
     expect(activeToolHref(tools, '/jobs/abc', '')).toBe('/jobs');
+  });
+});
+
+describe('MobileTabBar and the brain’s jumps', () => {
+  beforeEach(() => { cleanup(); phone.typing = false; phone.surface = 'pill'; phone.search = ''; phone.descriptor = null; });
+  afterAll(() => { phone.descriptor = null; });
+
+  it('the Everything sheet carries next-up jumps (switching), and pressing one runs it and closes', async () => {
+    const { fireEvent, screen } = await import('@testing-library/react');
+    const go = vi.fn();
+    phone.descriptor = { module: 'studio', title: 'Studio', jumps: [{ id: 'need:x', label: 'Estimate the budget', onClick: go }] };
+    render(<MobileTabBar />);
+    fireEvent.click(screen.getByRole('button', { name: /^Menu\./ }));
+    expect(screen.getByText(/Next up/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Estimate the budget' }));
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Estimate the budget' })).toBeNull();
   });
 });

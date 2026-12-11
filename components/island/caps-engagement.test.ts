@@ -21,9 +21,9 @@ describe('the deck’s keys engage deterministically', () => {
     expect(taskbar).toContain('!capsLockOn(kbActiveRef.current, e)');
   });
 
-  it('search is the ~ key, with E kept only as Find’s silent alias', () => {
+  it('search is the ~ key, with E kept only as its silent alias', () => {
     expect(taskbar).toContain('const key = deckKeyForEvent(e);');
-    expect(taskbar).toContain("key === SLOT_KEYS.find || (key === FIND_ALIAS_KEY && findControl)");
+    expect(taskbar).toContain("key === '~' || key === FIND_ALIAS_KEY");
     expect(taskbar).toContain('aria-label="Search (Caps Lock, then tilde)"');
     expect(taskbar).not.toContain("key === '/'");
   });
