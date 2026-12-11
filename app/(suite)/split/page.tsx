@@ -1,7 +1,11 @@
 'use client';
 
-import { Lamp } from '@/components/ui/DiscSwitch';
 import React, { Suspense, createRef, useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { ToolMap } from '@/components/island/ToolMap';
+import { SplitIsland, type SplitIslandProject } from '@/components/split/SplitIsland';
+import { currentPlaceId, recordPlace } from '@/lib/island/places';
+import { useProject } from '@/lib/os';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, ChevronDown, Columns2, Maximize2, Rows2, X } from 'lucide-react';
 import {
@@ -57,6 +61,10 @@ function Split({ search }: { search: string }) {
   const [pulse, setPulse] = useState<Side | null>(null);
   // The pane last worked in: Close exits to it, not always to the first pane.
   const [focused, setFocused] = useState<Side>('a');
+  // The split island's two switching surfaces (Map, project list).
+  const [mapOpen, setMapOpen] = useState(false);
+  const [projectOpen, setProjectOpen] = useState(false);
+  const { projects, activeProject, setActiveProject } = useProject();
   const [frames] = useState(() => ({ a: createRef<HTMLIFrameElement>(), b: createRef<HTMLIFrameElement>() }));
   const wrapRef = useRef<HTMLDivElement>(null);
   const dragRatio = useRef<number | null>(null);
@@ -84,7 +92,10 @@ function Split({ search }: { search: string }) {
         return;
       }
       if (msg.type === 'chord') {
-        window.dispatchEvent(new Event(msg.id === 'palette' ? 'mc-open-command-palette' : 'mc-open-shortcuts'));
+        // The island's switching verbs relayed from a pane: the split island answers.
+        if (msg.id === 'map') { setProjectOpen(false); setMapOpen((v) => !v); }
+        else if (msg.id === 'project') { setMapOpen(false); setProjectOpen((v) => !v); }
+        else window.dispatchEvent(new Event(msg.id === 'palette' ? 'mc-open-command-palette' : 'mc-open-shortcuts'));
         return;
       }
       if (msg.type === 'open-beside') {
@@ -125,6 +136,31 @@ function Split({ search }: { search: string }) {
     return () => window.removeEventListener('blur', onBlur);
   }, [frames]);
 
+  // Caps+W / Caps+P on the split page itself: the same switching verbs the
+  // island answers everywhere else (a pane relays its own — PaneShell).
+  // Never while typing in the Map's filter: there W is a letter, Esc closes.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (typeof e.getModifierState !== 'function' || !e.getModifierState('CapsLock')) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'w') { e.preventDefault(); setProjectOpen(false); setMapOpen((v) => !v); }
+      else if (key === 'p') { e.preventDefault(); setMapOpen(false); setProjectOpen((v) => !v); }
+      else if (key === 'escape') { setMapOpen(false); setProjectOpen(false); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Standing in a place records it in the bounce ring, focused pane included.
+  const focusedPlaceEarly = (() => {
+    const [path, search = ''] = here[focused].href.split('?');
+    return currentPlaceId(path, search ? `?${search}` : '');
+  })();
+  useEffect(() => { if (focusedPlaceEarly) recordPlace(focusedPlaceEarly); }, [focusedPlaceEarly]);
+
   useEffect(() => {
     if (!pulse) return;
     const t = setTimeout(() => setPulse(null), 700);
@@ -155,6 +191,26 @@ function Split({ search }: { search: string }) {
   const full = (side: Side) => { window.location.assign(here[side].href); };
   const pct = Math.round(layout.ratio * 100);
 
+  // The split island acts on the focused pane: the Map's Enter navigates it,
+  // Shift+Enter sends the place to the other pane; picking a project keeps
+  // the focused pane's surface and re-points it at that project (or opens
+  // the project's hub when the pane names no project).
+  const other: Side = focused === 'a' ? 'b' : 'a';
+  const focusedHref = here[focused].href;
+  const [focusedPath, focusedSearch = ''] = focusedHref.split('?');
+  const focusedPlace = currentPlaceId(focusedPath, focusedSearch ? `?${focusedSearch}` : '');
+  const islandProjectId = projectOf(focusedHref) ?? projectOf(here[other].href) ?? activeProject?.id ?? null;
+  const goFocused = (href: string) => { open(focused, href); };
+  const goOther = (href: string) => { open(other, href); setPulse(other); };
+  const pickProject = (proj: SplitIslandProject) => {
+    const full_ = projects.find((x) => x.id === proj.id);
+    if (full_) setActiveProject(full_);
+    const current = projectOf(focusedHref);
+    if (current === proj.id) return;
+    if (current) open(focused, focusedHref.replace(current, proj.id));
+    else open(focused, `/projects/${proj.id}`);
+  };
+
   // A drag resizes two framed pages. Committing every move to state re-rendered both of them per
   // pointer move and rewrote the address and storage with it — the page died under the drag, on the
   // phone and at a desk alike (the owner, Nov 26, 2026). The move only paints: the wrap's grid is
@@ -183,10 +239,7 @@ function Split({ search }: { search: string }) {
             <span>{layout.orientation === 'row' ? 'Stack' : 'Side by side'}</span>
           </button>
           <button type="button" className={s.tool} onClick={swap} aria-label="Swap the panes"><ArrowLeftRight size={14} aria-hidden /><span>Swap</span></button>
-          <button type="button" role="switch" aria-checked={layout.linked} className={`${s.tool} ${layout.linked ? s.toolOn : ''}`} onClick={() => update({ linked: !layout.linked })}
-            title="Linked panes follow each other: the script's scene shows in the Studio, and the Studio can send the script to a scene">
-            <Lamp on={layout.linked} small /><span>Linked</span>
-          </button>
+          {/* Linked lives on the split island now, as the disc (3.69 slice 3). */}
           <button type="button" className={s.tool} onClick={() => full(focused)} aria-label="Close split screen"><X size={14} aria-hidden /><span>Close</span></button>
         </div>
       </header>
@@ -231,6 +284,7 @@ function Split({ search }: { search: string }) {
               </div>
             )}
             <section className={`${s.pane} ${pulse === side ? s.pulse : ''}`}
+              data-focused={focused === side || undefined}
               onPointerDown={() => setFocused(side)} onFocus={() => setFocused(side)}
               aria-label={`${i === 0 ? 'First' : 'Second'} pane: ${surfaceOf(here[side].href)?.label ?? here[side].title ?? 'page'}`}>
               <PaneBar
@@ -251,6 +305,31 @@ function Split({ search }: { search: string }) {
           </React.Fragment>
         ))}
       </div>
+
+      <AnimatePresence>
+        {mapOpen && (
+          <ToolMap
+            current={focusedPlace}
+            projectId={islandProjectId}
+            compact={narrow}
+            onGo={goFocused}
+            onGoBeside={goOther}
+            onClose={() => setMapOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+      <SplitIsland
+        linked={layout.linked}
+        onLinked={(next) => update({ linked: next })}
+        projects={projects}
+        activeProjectId={islandProjectId}
+        focusedLabel={surfaceOf(focusedHref)?.label ?? 'page'}
+        mapOpen={mapOpen}
+        onToggleMap={() => { setProjectOpen(false); setMapOpen((v) => !v); }}
+        projectOpen={projectOpen}
+        onProjectOpenChange={setProjectOpen}
+        onPickProject={pickProject}
+      />
     </div>
   );
 }

@@ -12,8 +12,8 @@ export type SplitMessage =
   | { type: 'open-scene'; scriptId: string; sceneId: string; noteId?: string; focus?: boolean }
   /** Open this script in the editor pane. Identity sync, like the project: relayed whether or not the panes are linked. */
   | { type: 'open-script'; scriptId: string }
-  /** A global chord pressed inside a pane, where there is no search or shortcuts panel of its own: the split page opens it. */
-  | { type: 'chord'; id: 'palette' | 'help' }
+  /** A global chord pressed inside a pane, where there is no search or shortcuts panel of its own: the split page opens it. `map`/`project` are the island's switching verbs (Caps+W / Caps+P), answered by the split island. */
+  | { type: 'chord'; id: 'palette' | 'help' | 'map' | 'project' }
   /** Open this page in the OTHER pane (a tile or link in one pane brings its tool up beside it, whether or not the panes are linked). */
   | { type: 'open-beside'; href: string };
 
@@ -26,7 +26,7 @@ export function isSplitMessage(data: unknown): data is SplitMessage {
     case 'scene': return str(d.scriptId) && (d.sceneId === null || str(d.sceneId));
     case 'open-scene': return str(d.scriptId) && str(d.sceneId) && (d.noteId === undefined || str(d.noteId)) && (d.focus === undefined || typeof d.focus === 'boolean');
     case 'open-script': return str(d.scriptId);
-    case 'chord': return d.id === 'palette' || d.id === 'help';
+    case 'chord': return d.id === 'palette' || d.id === 'help' || d.id === 'map' || d.id === 'project';
     case 'open-beside': return str(d.href) && safePanePath(d.href as string, '') !== '';
     default: return false;
   }

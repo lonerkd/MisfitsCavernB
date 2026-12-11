@@ -71,9 +71,11 @@ test.describe('Split screen (local Supabase)', () => {
     const second = page.frameLocator('iframe[title^="Second pane"]');
     await expect(first.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
     await expect(second.getByRole('article', { name: /^Scene 2:/ })).toBeVisible({ timeout: 20_000 });
-    // Panes carry no suite chrome of their own.
+    // Panes carry no suite chrome of their own; the split page carries the
+    // slim island (Map, project, Linked disc) instead of the full dock.
     await expect(first.getByRole('navigation', { name: 'Suite' })).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Suite' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Split island' })).toBeVisible();
 
     // Caret into scene 2 → the Studio shows scene 2.
     await first.getByRole('textbox', { name: 'Script', exact: true }).evaluate((el) => {
@@ -223,5 +225,42 @@ test.describe('Split screen (local Supabase)', () => {
     for (const tab of ['Overview', 'Story', 'Library', 'Production', 'Post', 'Share']) {
       await expect(picker.getByRole('button', { name: tab, exact: true })).toBeVisible();
     }
+  });
+
+  test('the split island: Map acts on the focused pane, Shift+Enter on the other, Caps+W relays from a pane', async ({ page }) => {
+    await signInAs(page, { email: email, password: PASSWORD });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/split?a=${encodeURIComponent(`/projects/${projectId}`)}&b=${encodeURIComponent('/lounge')}`);
+    const first = page.frameLocator('iframe[title^="First pane"]');
+    await expect(first.getByRole('heading', { name: 'Two Panes' })).toBeVisible({ timeout: 20_000 });
+
+    // The island: Map, the project verb, Linked as a disc switch.
+    const island = page.getByRole('navigation', { name: 'Split island' });
+    await expect(island.getByRole('switch', { name: 'Linked' })).toBeVisible();
+    await expect(island.getByRole('button', { name: /Switch project/ })).toBeVisible();
+
+    // Focus the first pane, open the Map from the island, choose Breakdown:
+    // the focused pane navigates, the other stays.
+    await page.getByRole('region', { name: /^First pane/ }).click({ position: { x: 40, y: 18 } });
+    await island.getByRole('button', { name: /Tool map for the focused pane/ }).click();
+    const map = page.getByRole('dialog', { name: /Tool map/ });
+    await expect(map).toBeVisible();
+    await map.getByRole('option', { name: /Breakdown/ }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get('a'), { timeout: 20_000 }).toContain('section=breakdown');
+    expect(new URL(page.url()).searchParams.get('b')).toContain('/lounge');
+
+    // Shift+click sends the place to the other pane instead.
+    await island.getByRole('button', { name: /Tool map for the focused pane/ }).click();
+    await page.getByRole('dialog', { name: /Tool map/ }).getByRole('option', { name: /^Schedule/ }).click({ modifiers: ['Shift'] });
+    await expect.poll(() => new URL(page.url()).searchParams.get('b'), { timeout: 20_000 }).toContain('view=schedule');
+    expect(new URL(page.url()).searchParams.get('a')).toContain('section=breakdown');
+
+    // Caps+W inside a pane (not typing) relays to the split island's Map.
+    await first.locator('body').evaluate(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'W', code: 'KeyW', modifierCapsLock: true, bubbles: true, cancelable: true }));
+    });
+    await expect(page.getByRole('dialog', { name: /Tool map/ })).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: /Tool map/ })).toHaveCount(0);
   });
 });

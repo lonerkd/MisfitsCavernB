@@ -20,12 +20,14 @@ interface Cell { place: MapPlace; col: number; row: number }
 const CELLS: Cell[] = MAP_COLUMNS.flatMap((c, col) => c.places.map((place, row) => ({ place, col, row })));
 const cellOf = (id: string | null): Cell | null => CELLS.find((c) => c.place.id === id) ?? null;
 
-export function ToolMap({ current, projectId, compact, onGo, onClose }: {
+export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose }: {
   /** The place you are standing in (lit), or null off the map. */
   current: string | null;
   projectId: string | null;
   compact: boolean;
   onGo: (href: string) => void;
+  /** Where Shift+Enter / Shift-click / long-press sends the place. Defaults to opening split beside the current page; on /split itself it sends the place to the other pane. */
+  onGoBeside?: (href: string) => void;
   onClose: () => void;
 }) {
   const mru = useMemo(() => readMru(), []);
@@ -44,7 +46,9 @@ export function ToolMap({ current, projectId, compact, onGo, onClose }: {
   const go = (p: MapPlace, beside: boolean) => {
     const href = placeCellHref(p, projectId);
     onClose();
-    onGo(beside ? splitHref(href) : href);
+    if (!beside) onGo(href);
+    else if (onGoBeside) onGoBeside(href);
+    else onGo(splitHref(href));
   };
 
   const move = (dc: number, dr: number) => {
@@ -151,8 +155,8 @@ export function ToolMap({ current, projectId, compact, onGo, onClose }: {
       </div>
       <div className={s.foot}>
         {compact
-          ? 'Tap to go · long-press opens beside'
-          : '←→↑↓ move · Enter go · Shift+Enter beside · Esc close'}
+          ? (onGoBeside ? 'Tap goes in the focused pane · long-press in the other' : 'Tap to go · long-press opens beside')
+          : (onGoBeside ? '←→↑↓ move · Enter focused pane · Shift+Enter other pane · Esc close' : '←→↑↓ move · Enter go · Shift+Enter beside · Esc close')}
       </div>
     </motion.div>
   );

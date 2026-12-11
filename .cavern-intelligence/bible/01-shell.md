@@ -80,6 +80,16 @@ script's caret scene drives the Studio pane; "In script" on a cut note jumps
 the other pane. Open with Ctrl/⌘+\\, the island or ⌘K. Framing is
 same-origin only (`frame-ancestors 'self'`).
 
+The split page carries a **slim parent island** (`components/split/SplitIsland.tsx`,
+owner 2026-12-11): the Map, the project switcher and Linked as the disc —
+switching verbs only. The Map acts on the **focused pane** (Enter navigates
+it, Shift+Enter/Shift-click/long-press sends the place to the other pane);
+picking a project re-points the focused pane at that project, keeping its
+surface. Caps+W / Caps+P work on the split page and relay from inside a pane
+(not while typing — there W is a capital letter, as on the full island).
+Stack/swap/close stay in the split bar; each pane keeps its own surface
+picker.
+
 ### Island popovers
 
 Notifications, Sound (the corner player) and the project switcher open above the

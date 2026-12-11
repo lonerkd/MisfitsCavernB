@@ -25,9 +25,23 @@ export function PaneReporter() {
     // The chrome (search, the shortcuts panel) belongs to the split page, so a pane hands it the global chords it cannot answer.
     const onKey = (e: KeyboardEvent) => {
       const id = matchChord(e)?.id;
-      if (id !== 'palette' && id !== 'help') return;
+      if (id === 'palette' || id === 'help') {
+        e.preventDefault();
+        postToSplit({ type: 'chord', id });
+        return;
+      }
+      // The island's switching verbs, Caps+W (the Map) and Caps+P (project):
+      // a pane has no island of its own, so the split island answers. Never
+      // while typing — Caps Lock W in the script is a capital letter, exactly
+      // as on the full-screen island.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (typeof e.getModifierState !== 'function' || !e.getModifierState('CapsLock')) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const key = e.key.toLowerCase();
+      if (key !== 'w' && key !== 'p') return;
       e.preventDefault();
-      postToSplit({ type: 'chord', id });
+      postToSplit({ type: 'chord', id: key === 'w' ? 'map' : 'project' });
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('popstate', report);
