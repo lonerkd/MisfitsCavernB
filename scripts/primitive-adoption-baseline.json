@@ -129,8 +129,8 @@
     "button": 1
   },
   "app/(suite)/portfolio/manage/page.tsx": {
-    "button": 9,
-    "input": 3,
+    "button": 6,
+    "input": 2,
     "select": 4
   },
   "app/(suite)/portfolio/page.tsx": {
