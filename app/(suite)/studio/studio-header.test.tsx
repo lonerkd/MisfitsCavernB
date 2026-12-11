@@ -22,7 +22,10 @@ describe('studio header', () => {
     expect(tsx).toContain('className={page.stickyHead}');
   });
 
-  it('the phone project picker meets the iOS focus-zoom floor (16px)', () => {
-    expect(css).toMatch(/\.projectPicker select \{[^}]*font-size:\s*16px/);
+  it('the project picker is a button opening the island switcher, not a native select (owner, Dec 11 2026)', () => {
+    const tsx = readFileSync(join(process.cwd(), 'app/(suite)/studio/page.tsx'), 'utf8');
+    expect(tsx).toContain("mc-open-projects");
+    expect(tsx).not.toContain('aria-label="Active project"\n                value=');
+    expect(css).not.toMatch(/\.projectPicker select/);
   });
 });

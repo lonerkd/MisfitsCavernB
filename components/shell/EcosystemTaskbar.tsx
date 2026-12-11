@@ -8,7 +8,7 @@
 
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, Check, Columns2, Compass, ChevronLeft, Undo2, Plus } from 'lucide-react';
+import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, Check, Columns2, Compass, ChevronLeft, Undo2, Plus, Map as MapIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { splitHref } from '@/lib/split/pane';
@@ -43,6 +43,9 @@ import { useHubUnread } from '@/components/hub/useHubUnread';
 import { CaptureSheet, fromShare, useOutbox, type CaptureStart } from '@/components/mobile/Capture';
 import { CAPTURE_OPEN_EVENT } from '@/lib/pocket/recorder';
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
+import { ToolMap } from '@/components/island/ToolMap';
+import { Button } from '@/components/ui/Button';
+import { currentPlaceId, recordPlace } from '@/lib/island/places';
 
 const GlobalAudioWidget = dynamic(() => import('@/components/shell/GlobalAudioWidget'), { ssr: false });
 
@@ -433,15 +436,14 @@ export default function EcosystemTaskbar() {
   const fields = activeDescriptor?.fields ?? [];
   const lead = fields[0];
 
-  const controls = useMemo<Control[]>(() => {
-    const inReach = new Set([...visibleApps.map(a => a.path), '/profile', '/settings']);
-    return [
-      ...(activeDescriptor?.toggles ?? []).map((t): Control => ({ id: t.id, kind: 'toggle', label: t.label, active: t.active, run: t.onToggle })),
-      ...(activeDescriptor?.actions ?? []).map((a): Control => ({ id: a.id, kind: 'action', label: a.label, slot: a.slot, run: a.onClick })),
-      // Places the strip below doesn't already reach.
-      ...route.links.filter(l => !inReach.has(l.href)).map((l): Control => ({ id: l.id, kind: 'link', label: l.label, href: l.href, run: () => router.push(l.href) })),
-    ].slice(0, CONTROL_KEYS.length);
-  }, [activeDescriptor, route, visibleApps, router]);
+  // The island switches places; it does not carry a remote control for the
+  // page (owner, 2026-12-11). Route "next places" chips are gone — the Map
+  // (Caps+W) is the door. What remains here is what a surface publishes
+  // contextually, until slice 2 moves each control into its workflow.
+  const controls = useMemo<Control[]>(() => [
+    ...(activeDescriptor?.toggles ?? []).map((t): Control => ({ id: t.id, kind: 'toggle', label: t.label, active: t.active, run: t.onToggle })),
+    ...(activeDescriptor?.actions ?? []).map((a): Control => ({ id: a.id, kind: 'action', label: a.label, slot: a.slot, run: a.onClick })),
+  ].slice(0, CONTROL_KEYS.length), [activeDescriptor]);
 
   // Each control's deck key: an action with a slot has the same key on every page; the rest fill what is free.
   const deckKeys = useMemo(() => assignKeys(controls), [controls]);
@@ -452,6 +454,22 @@ export default function EcosystemTaskbar() {
 
   const openSearch = () => window.dispatchEvent(new Event('mc-open-command-palette'));
   const openSplit = () => router.push(splitHref(window.location.pathname + window.location.search));
+
+  // The Map (tool switching, Caps+W): where you are is lit, where you were
+  // is pre-highlighted, so W then Enter bounces back. Standing in a place
+  // records it in the bounce ring.
+  const [mapOpen, setMapOpen] = useState(false);
+  const locationSearch = useLocationSearch();
+  const herePlace = currentPlaceId(pathname, locationSearch);
+  useEffect(() => { if (herePlace) recordPlace(herePlace); }, [herePlace]);
+  useOnChange(pathname, () => setMapOpen(false));
+  // One project verb: surfaces that name the project (Studio header) open
+  // this switcher instead of carrying their own dropdown.
+  useEffect(() => {
+    const open = () => { setMapOpen(false); setProjectsOpen(true); setPinned(true); };
+    window.addEventListener('mc-open-projects', open);
+    return () => window.removeEventListener('mc-open-projects', open);
+  }, []);
 
   // ── The Caps Lock layer: the deck, on keys ───────────────────────────────
   const onDeckKey = useEffectEvent((e: KeyboardEvent) => {
@@ -464,7 +482,7 @@ export default function EcosystemTaskbar() {
     const key = deckKeyForEvent(e);
     const done = () => { e.preventDefault(); };
 
-    if (key === 'escape') { done(); setCapsDismissed(true); setProjectsOpen(false); return; }
+    if (key === 'escape') { done(); setCapsDismissed(true); setProjectsOpen(false); setMapOpen(false); return; }
     if (projectsOpen && allProjects.length) {
       const pick = (i: number) => { const proj = allProjects[i]; if (proj) { pickProject(proj); setProjectsOpen(false); } };
       if (key === 'arrowdown' || key === 'arrowright') { done(); setProjIdx((i) => (i + 1) % allProjects.length); return; }
@@ -489,6 +507,8 @@ export default function EcosystemTaskbar() {
     if (key === '\\') { done(); openSplit(); return; }
     if (key === 'o') { done(); window.dispatchEvent(new Event('mc-undo')); return; }
     if (key === 'p') { done(); setProjectsOpen(v => !v); return; }
+    // W is jump: the Map, tool switching modelled on project switching.
+    if (key === 'w') { done(); setProjectsOpen(false); setMapOpen(v => !v); return; }
 
     const byKey = controls[deckKeys.indexOf(key)];
     if (byKey) { done(); countKeyUse(key, byKey.id); byKey.run(); return; }
@@ -624,6 +644,17 @@ export default function EcosystemTaskbar() {
   return (
     <nav ref={dockRef} aria-label="Suite" className={`mc-dock ${s.dock}`} data-taskbar data-island={mode} data-compact={surface === 'compact-dock' ? 'true' : undefined} style={{ '--island-scale': scale } as React.CSSProperties}>
       <ActivityBridges />
+      <AnimatePresence>
+        {mapOpen && (
+          <ToolMap
+            current={herePlace}
+            projectId={activeProject?.id ?? null}
+            compact={compact}
+            onGo={(href) => router.push(href)}
+            onClose={() => setMapOpen(false)}
+          />
+        )}
+      </AnimatePresence>
       <motion.div
         layoutRoot
         initial={{ y: 80, opacity: 0 }}
@@ -666,6 +697,12 @@ export default function EcosystemTaskbar() {
                 </button>
               </span>
             )}
+
+            <span className={s.slot} data-tip="Tool map · Caps Lock, then W">
+              <Button variant="icon" size="md" type="button" className={s.btn} aria-label="Tool map (Caps Lock, then W)" aria-haspopup="dialog" aria-expanded={mapOpen} onClick={() => setMapOpen(v => !v)}>
+                <MapIcon size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>W</Key>}
+              </Button>
+            </span>
 
             <span className={s.rule} aria-hidden />
 

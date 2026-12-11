@@ -78,8 +78,8 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
   const { project } = useStudio();
   // A link can open the tab on the finishing path (?section=pipeline, from a milestone's Go).
   const section = useSearchParam('section');
-  const [view, setViewRaw] = useState<View>(section === 'pipeline' ? 'pipeline' : 'review');
-  useOnChange(section, (next) => { if (next === 'pipeline' || next === 'review') setViewRaw(next); });
+  const [view, setViewRaw] = useState<View>(section === 'pipeline' ? 'pipeline' : section === 'paper' ? 'paper' : 'review');
+  useOnChange(section, (next) => { if (next === 'pipeline' || next === 'review' || next === 'paper') setViewRaw(next); });
   const setView = (v: View) => {
     setViewRaw(v);
     // Leaving a post tool for the cut or the path drops it from the address.

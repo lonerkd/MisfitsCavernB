@@ -62,7 +62,7 @@ export interface StudioAddress {
 const SECTIONS_BY_TAB: Partial<Record<StudioTab, readonly StudioSection[]>> = {
   story: ['scenes', 'breakdown'],
   library: ['boards', 'sound', 'pitch', 'promos'],
-  post: ['pipeline', 'review'],
+  post: ['pipeline', 'review', 'paper'],
 };
 
 /**

@@ -12,6 +12,7 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import type { Fields } from '@/lib/os/kinds';
 import { useKindItems } from './useKindItems';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 
 const LOOK = 'look';
 
@@ -45,10 +46,14 @@ export function ColourView() {
                 <input className={s.input} defaultValue={text(r.fields.scenes)} placeholder="1–12, 30" maxLength={200} onBlur={(e) => { if (e.target.value !== text(r.fields.scenes)) void setField(r, 'scenes', e.target.value); }} /></label>
               <label className={s.field} style={{ flex: '1 1 160px' }}><span className={s.label}>LUT / reference</span>
                 <input className={s.input} defaultValue={text(r.fields.lut)} placeholder="Kodak 2383 print, ref frame…" maxLength={200} onBlur={(e) => { if (e.target.value !== text(r.fields.lut)) void setField(r, 'lut', e.target.value); }} /></label>
-              <label className={s.field} style={{ flex: '0 0 130px' }}><span className={s.label}>Status</span>
-                <select className={s.select} value={text(r.fields.status) || LOOK_STATUSES[0]} onChange={(e) => void setField(r, 'status', e.target.value)}>
-                  {LOOK_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-                </select></label>
+              {/* Ordered states ride the stepped disc (owner, 2026-12-11): Planned → Approved is a dial, not a dropdown. */}
+              <span className={s.field} style={{ flex: '0 0 auto' }}><span className={s.label}>Status</span>
+                <SteppedDisc
+                  label={`Status of ${r.label}`}
+                  value={(text(r.fields.status) || LOOK_STATUSES[0]) as (typeof LOOK_STATUSES)[number]}
+                  options={LOOK_STATUSES.map((st) => ({ value: st, label: st }))}
+                  onChange={(st) => void setField(r, 'status', st)}
+                /></span>
               <button type="button" className={s.btn} aria-label={`Remove ${r.label}`} onClick={() => void remove(r, 'look')}><Trash2 size={12} /></button>
             </div>
             <label className={s.field} style={{ marginTop: 8 }}><span className={s.label}>Notes</span>

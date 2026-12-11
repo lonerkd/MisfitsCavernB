@@ -66,6 +66,17 @@ describe('check 11: a surface change moves its e2e spec with it', () => {
     expect(check(small).ok).toBe(true);
   });
 
+  it('counts a new local-stack spec: the stackEnabled opt-in is not a skipped test', () => {
+    const c = ctx([
+      { path: 'components/studio/Thing.tsx', status: 'M', added: lines(80) },
+      { path: 'e2e/studio-journey.spec.ts', status: 'A', added: [
+        'test.skip(!stackEnabled, stackSkipReason);',
+        "await expect(page.getByLabel('Thing')).toBeVisible();",
+      ] },
+    ]);
+    expect(check(c).ok).toBe(true);
+  });
+
   it('does not count a spec change that only skips', () => {
     const c = ctx([
       { path: 'components/studio/Thing.tsx', status: 'M', added: lines(80) },

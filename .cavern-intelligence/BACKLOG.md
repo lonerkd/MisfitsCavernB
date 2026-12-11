@@ -252,3 +252,6 @@ Audit + spec: the owner's SPLIT-LINKED-SWITCHING (2026-12-10, grounded at `961b0
 
 ### 3.68 The loading system — one language, defined roles — M (owner, 2026-12-11: "we never globalized the loading… I don't mind having those and the custom ones, I just want a designed unified system that reads intentionally"; addendum same night: fast placeholders flash buggy — "the png before the 3d… instantly switches")
 Audit + spec: the owner's LOADING-SYSTEM (2026-12-11, grounded at `3de019b2`). _(full text: `backlog-detail.md`, 3.68)_
+
+### 3.69 Island switching: the island switches, workflows control — M (owner, 2026-12-11: "the islands never really recovered since trying to put the tools in there, maybe we just add tool switching much like project switching controls instead of direct tool controls")
+Spec: the owner's ISLAND-SWITCHING (2026-12-11, grounded at `3de019b2`); supersedes the caps-deck-as-tool-controls direction where they conflict. _(full text: `backlog-detail.md`, 3.69)_

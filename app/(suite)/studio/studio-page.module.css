@@ -44,10 +44,13 @@
   text-transform: var(--caps);
   color: var(--violet);
 }
-.projectPicker select {
+.projectPicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   max-width: 280px;
   height: 30px;
-  padding: 0 28px 0 12px;
+  padding: 0 10px 0 12px;
   border-radius: var(--r-full);
   background: rgba(var(--fg-rgb), 0.04);
   border: 1px solid var(--border-2);
@@ -56,10 +59,12 @@
   font-weight: 600;
   outline: none;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
-.projectPicker select:focus-visible { border-color: var(--studio-color, var(--violet)); }
-.projectPicker option { background: var(--bg-2); color: var(--fg); }
+.projectPicker:hover { border-color: var(--studio-color, var(--violet)); }
+.projectPicker:focus-visible { border-color: var(--studio-color, var(--violet)); }
 
 .tabs {
   display: flex;
@@ -134,7 +139,7 @@
   /* 16px is iOS Safari's focus-zoom floor: a smaller font on a focusable
      control zooms the page when tapped, which then breaks every sticky and
      100dvh measurement on the screen. */
-  .projectPicker select { max-width: min(56vw, 240px); font-size: 16px; }
+  .projectPicker { max-width: min(56vw, 240px); height: 36px; }
   .tabs { justify-content: flex-start; }
 }
 .tabLoading { min-height: 40vh; display: grid; place-items: center; }
