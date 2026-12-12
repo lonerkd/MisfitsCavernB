@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  MAX_RETRY_BYTES, NOTHING_CHANGED, STALE_MESSAGE, WRITES_RETRY_EVENT, reapplyRefused, partlyStale, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
+  MAX_RETRY_BYTES, NOTHING_CHANGED, chainKeys, STALE_MESSAGE, WRITES_RETRY_EVENT, reapplyRefused, partlyStale, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
   type QueueLock, type QueuedWrite, type ReplayFetch, type SendOutcome,
 } from './write-queue';
 
@@ -495,5 +495,54 @@ describe('"Apply mine" on a change refused because a newer one was kept (owner c
     expect(await reapplyRefused('u1', edit.at, 'notes', direct)).toBe(false);
     expect(loadWrites('u1')).toEqual([]);
     expect(loadRefused('u1')).toHaveLength(1);
+  });
+});
+
+describe('reorders and batches replayed from the queue (BACKLOG 3.65, offline queue (2))', () => {
+  const AT = '2026-12-10T01:00:00.000Z';
+  const rpc = (name: string, args: Record<string, unknown>, over: Partial<QueuedWrite> = {}) =>
+    mk({ method: 'POST', url: `${BASE}/rpc/${name}`, table: `rpc/${name}`, at: AT, body: JSON.stringify(args), ...over });
+
+  it('a reorder RPC is sent with the moment it was made; refused with PT409 it is stale', async () => {
+    const bodies: unknown[] = [];
+    const call: ReplayFetch = async (_url, _method, _headers, body) => {
+      bodies.push(JSON.parse(body ?? 'null'));
+      return new Response(JSON.stringify({ code: 'PT409', message: 'A newer change' }), { status: 409 });
+    };
+    expect(await replayWrite(rpc('set_paper_edit', { p_project: 'p1', p_line_ids: ['l1'] }), call)).toEqual({ kind: 'refused', message: STALE_MESSAGE });
+    expect(bodies).toEqual([{ p_project: 'p1', p_line_ids: ['l1'], p_made_at: AT }]);
+  });
+
+  it('a database without p_made_at yet gets the call as it was made', async () => {
+    const bodies: unknown[] = [];
+    const call: ReplayFetch = async (_url, _method, _headers, body) => {
+      bodies.push(JSON.parse(body ?? 'null'));
+      return bodies.length === 1
+        ? new Response(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function' }), { status: 404 })
+        : new Response(null, { status: 204 });
+    };
+    expect(await replayWrite(rpc('set_arc_positions', { p_ids: ['a1'], p_positions: [0] }), call)).toEqual({ kind: 'sent' });
+    expect(bodies).toEqual([{ p_ids: ['a1'], p_positions: [0], p_made_at: AT }, { p_ids: ['a1'], p_positions: [0] }]);
+  });
+
+  it('names the keys a send bumps, so a chain of offline changes is not stale against itself', () => {
+    expect(chainKeys(rpc('set_arc_positions', { p_ids: ['a1', 'a2'], p_positions: [1, 0] }))).toEqual(['character_arcs:a1', 'character_arcs:a2']);
+    expect(chainKeys(rpc('set_paper_edit', { p_project: 'p1', p_line_ids: [] }))).toEqual(['rpc/set_paper_edit:p1']);
+    expect(chainKeys(mk({ method: 'POST', url: `${BASE}/beats`, table: 'beats', body: '[{"id":"b1"},{"id":"b2"}]' }))).toEqual(['beats:b1', 'beats:b2']);
+    expect(chainKeys(mk({ method: 'PATCH', url: `${BASE}/tasks?select=id&script_id=eq.s1&done=eq.false`, table: 'tasks' })))
+      .toEqual(['tasks?done=eq.false&script_id=eq.s1']);
+    expect(chainKeys(mk({ method: 'PATCH', url: `${BASE}/character_arcs?id=eq.a2`, table: 'character_arcs' }))).toEqual(['character_arcs:a2']);
+    expect(chainKeys(mk({ method: 'POST', url: `${BASE}/notes`, body: '{"title":"x"}' }))).toEqual([]);
+  });
+
+  it('a send moves the guard of every later change in its chain, and only those', async () => {
+    enqueueWrite(rpc('set_arc_positions', { p_ids: ['a1', 'a2'], p_positions: [1, 0] }, { id: 'm1' }));
+    enqueueWrite(mk({ id: 'e1', method: 'PATCH', url: `${BASE}/character_arcs?id=eq.a2`, table: 'character_arcs', at: AT, body: '{"label":"x"}' }));
+    enqueueWrite(mk({ id: 'e2', method: 'PATCH', url: `${BASE}/character_arcs?id=eq.a9`, table: 'character_arcs', at: AT, body: '{"label":"y"}' }));
+    const guards: Record<string, string | undefined> = {};
+    await flushWrites('u1', async (e) => { guards[e.id] = e.guardAt; return { kind: 'sent' }; });
+    expect(guards.m1).toBeUndefined();
+    expect(Date.parse(guards.e1!)).toBeGreaterThan(Date.parse(AT));
+    expect(guards.e2).toBeUndefined();
   });
 });

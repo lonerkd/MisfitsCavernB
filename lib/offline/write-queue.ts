@@ -283,6 +283,8 @@ export async function judge(res: Response, method: string = 'POST'): Promise<Sen
   try { const j = await res.json() as { message?: string; code?: string }; if (j.message) message = j.message; code = j.code ?? ''; } catch { /* no body */ }
   // A duplicate key means it was already written (the reply to an earlier try was lost).
   if (res.status === 409 && code === '23505') return { kind: 'sent' };
+  // A reorder replayed with the moment it was made, refused because a row it moves changed after (20261212000900).
+  if (res.status === 409 && code === 'PT409') return { kind: 'refused', message: STALE_MESSAGE };
   return { kind: 'refused', message };
 }
 
@@ -306,6 +308,39 @@ export function rowKey(e: QueuedWrite): string | null {
   }
   return null;
 }
+
+/**
+ * Every key a write's send bumps, so the later queued changes it shares one with are moved past it: they are the same
+ * chain of offline edits, not stale against each other. The row (`rowKey`); each row of a multi-row upsert; each beat a
+ * beat move names (as `character_arcs:<id>`, the key an edit to that beat has); the project of a paper edit; and, for an
+ * edit or delete by filter, the table and its filters.
+ */
+export function chainKeys(e: QueuedWrite): string[] {
+  const one = rowKey(e);
+  if (one) return [one];
+  let body: unknown = null;
+  try { body = e.body ? JSON.parse(e.body) : null; } catch { /* not JSON */ }
+  if (e.table === 'rpc/set_arc_positions') {
+    const ids = (body as { p_ids?: unknown } | null)?.p_ids;
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string').map((id) => `character_arcs:${id}`) : [];
+  }
+  if (e.table === 'rpc/set_paper_edit') {
+    const project = (body as { p_project?: unknown } | null)?.p_project;
+    return typeof project === 'string' ? [`rpc/set_paper_edit:${project}`] : [];
+  }
+  if (e.table.startsWith('rpc/')) return [];
+  if (Array.isArray(body)) {
+    return body.filter((r) => r && typeof r === 'object' && typeof (r as { id?: unknown }).id === 'string').map((r) => `${e.table}:${(r as { id: string }).id}`);
+  }
+  if (e.method === 'PATCH' || e.method === 'DELETE') {
+    const filters = (e.url.split('?')[1] ?? '').split('&').filter((pair) => pair && !/^(select|order|limit|offset)=/.test(pair)).sort().join('&');
+    return filters ? [`${e.table}?${filters}`] : [];
+  }
+  return [];
+}
+
+/** The queueable RPCs that take the moment a replayed call was made (`p_made_at`) and refuse it when a row changed since. */
+export const MADE_AT_RPCS: ReadonlySet<string> = new Set(['rpc/set_arc_positions', 'rpc/set_paper_edit']);
 
 /**
  * The address a queued edit or delete is sent to: the original, plus `updated_at=lte.<guard moment>` so it only
@@ -417,6 +452,21 @@ export async function replayWrite(e: QueuedWrite, call: ReplayFetch): Promise<Se
     return judge(await call(e.url, e.method, headers, e.body), e.method);
   }
 
+  if (MADE_AT_RPCS.has(e.table) && e.body) {
+    let args: Record<string, unknown> | null = null;
+    try { const parsed = JSON.parse(e.body) as unknown; if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) args = parsed as Record<string, unknown>; } catch { /* sent as it was */ }
+    if (args) {
+      const res = await call(e.url, e.method, headers, JSON.stringify({ ...args, p_made_at: e.guardAt ?? e.at }));
+      // A database that does not take p_made_at yet (before its migration) answers PGRST202: send it as it was made.
+      if (res.status === 404) {
+        let code = '';
+        try { code = ((await res.clone().json()) as { code?: string }).code ?? ''; } catch { /* no body */ }
+        if (code === 'PGRST202') return judge(await call(e.url, e.method, headers, e.body), e.method);
+      }
+      return judge(res, e.method);
+    }
+  }
+
   const guarded = guardedUrl(e);
   if (!guarded) return judge(await call(e.url, e.method, headers, e.body), e.method);
   // The guard's answer is read from the rows touched, so a guarded send always asks for them back — with
@@ -470,11 +520,11 @@ export async function flushWrites(
       // Drop it from the front (writes made meanwhile were appended behind it). A change just sent bumps its
       // row's `updated_at`, so later queued changes to the same row get their guard moment moved past it —
       // they are the same chain of offline edits, not stale against each other.
-      const key = outcome.kind === 'sent' ? rowKey(next) : null;
+      const keys = new Set(outcome.kind === 'sent' ? chainKeys(next) : []);
       const now = new Date().toISOString();
       writeList(KEY(userId), loadWrites(userId)
         .filter((w) => w.id !== next.id)
-        .map((w) => (key && rowKey(w) === key ? { ...w, guardAt: now } : w)));
+        .map((w) => (keys.size && chainKeys(w).some((k) => keys.has(k)) ? { ...w, guardAt: now } : w)));
       if (outcome.kind === 'sent') {
         sent++;
         if (outcome.skipped) refused.push({ at: next.at, table: next.table, method: next.method, message: outcome.skipped, partial: true });

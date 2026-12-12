@@ -11,8 +11,7 @@ saved", with how many items kept their newer change. A count it cannot read (row
 Tests: `write-queue.test.ts` (an edit and a delete that left newer rows, one that reached every row, the flush recording) and
 `OfflineChanges.test.tsx` (the partly-saved line).
 
-Still open in that item: (2) the stale check for the two queueable RPCs and for
-upserts keyed on another column, (3) tables whose `updated_at` no trigger bumps
+Still open in that item: (2) the stale check for upserts keyed on another column, (3) tables whose `updated_at` no trigger bumps
 (its own migration PR, `20261212000800`), (5) the device clock.
 
 ## Also in this PR: schedule versions for crew (owner said yes, 2026-12-12)
@@ -39,5 +38,15 @@ Tests: `write-queue.test.ts` (what a stale refusal keeps, the size cap, re-queue
 A reorder or batch save sent as one upsert of several rows used to replay with no stale check. Now, when every row names its id
 and the conflict is on `id`, the queue reads those rows' `updated_at` first, leaves out the ones changed online after the change was
 made and sends the rest, recorded as partly saved with the count; all of them newer is refused as stale (so "Apply mine" offers it).
-An upsert keyed on another column, and the two queueable RPCs, are sent as before (the RPCs need a version argument: a migration).
+An upsert keyed on another column is sent as before.
 Tests: `write-queue.test.ts` (one row of four left out, then a fully stale batch refused; another key sent as before).
+
+The two queueable RPCs (`set_arc_positions`, `set_paper_edit`) are replayed with `p_made_at` (the guard moment) and a `PT409`
+answer is recorded as stale, with Apply mine. The database half is migration `20261212000900` in its own PR; a database without it
+answers `PGRST202` and the call is sent again as it was made, so the order the two land in does not matter.
+
+Found while building it: a send moved the guard only of later writes aimed at the same single row, so two offline reorders, two
+batch upserts of the same rows or two edits by the same filter made the second look stale against the first. `chainKeys` names
+every key a send bumps (each row of a batch, each beat of a beat move as `character_arcs:<id>`, a paper edit's project, an edit's
+table and filters) and the flush moves the guard of every later change sharing one. Tests: the keys, the PT409 and PGRST202
+answers, and a beat move moving the guard of a later edit to one of its beats and not to another beat.
