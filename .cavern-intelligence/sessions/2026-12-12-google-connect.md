@@ -10,7 +10,7 @@ Owner Dec 12: Google inside the suite (Maps, Contacts, Meet, Gmail), not Workspa
   state, PKCE, Google's OAuth endpoints, server helpers (`accessFor` refreshes and drops a revoked grant).
 - `app/api/google/{status,connect,callback,disconnect}`; Settings › Google behind the `google` flag (admins only in
   production). Off with a plain message until the owner's Google project and Vercel variables exist.
-- Unit tests `lib/google/google.test.ts` (caught `isGoogleFeature('toString')` passing `in`; fixed).
+- Unit tests `lib/google/google.test.ts` (caught `isGoogleFeature('toString')` passing `in`; fixed); component test `GoogleAccount.test.tsx` (not set up, connect, one feature at a time, disconnect after a confirm, the outcome toast); e2e `google-settings.spec.ts` (the section and routes on a stack with no Google project).
 
 ## Not verified
 - The database job is the first real run of the migration, fingerprint and generated types (the local stack's images

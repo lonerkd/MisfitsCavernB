@@ -73,7 +73,7 @@ export function GoogleAccount() {
               </div>
               {on
                 ? <span style={{ ...mono, color: 'var(--fg-muted)' }}>ALLOWED</span>
-                : <Button variant="quiet" size="sm" onClick={() => void connect([f])} disabled={busy}>Allow<span className="sr-only"> {FEATURE_LABEL[f].name}</span></Button>}
+                : <Button variant="quiet" size="sm" aria-label={`Allow ${FEATURE_LABEL[f].name}`} onClick={() => void connect([f])} disabled={busy}>Allow</Button>}
             </li>
           );
         })}
