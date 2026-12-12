@@ -1,7 +1,7 @@
 'use client';
 import { SCRIPT_TEXT_HINTS } from './textHints';
 import { matchChord } from '@/lib/os/chords';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pause, Play, X } from 'lucide-react';
 import { ANNOTATION_META, ANNOTATION_TYPES, type ScriptAnnotation } from '@/lib/supabase/annotations';
 import { TYPE_COLORS } from '@/components/editor/editorConstants';
@@ -71,6 +71,111 @@ function EmphasisLine({ text }: { text: string }) {
   );
 }
 
+export interface HighlightLineProps {
+  index: number;
+  text: string;
+  type: string | undefined;
+  revisionMode: boolean;
+  isCurrent: boolean;
+  isReading: boolean;
+  annotations: ScriptAnnotation[];
+  marks: Mark[] | undefined;
+  draft: { line: number; type: keyof typeof ANNOTATION_META; text: string } | null;
+  onRemoveAnnotation: (id: string) => void;
+  setAnnotationDraft: (d: HighlightLineProps['draft'] | ((d: HighlightLineProps['draft']) => HighlightLineProps['draft'])) => void;
+  submitAnnotation: () => void;
+}
+
+/**
+ * One line of the highlight layer, memoised (S4): a keystroke on one line of
+ * a 184-scene script re-renders that line (and the caret's old/new lines),
+ * not every line div in the script. The parent map still walks the lines,
+ * but unchanged lines bail out on prop equality — annotations arrive as a
+ * stable per-line array (useMemo in WriteView), marks are undefined outside
+ * breakdown mode, and the draft object only reaches the caret's line.
+ */
+export const HighlightLine = React.memo(function HighlightLine({
+  index: i, text: lineText, type, revisionMode, isCurrent: isCurrentLine, isReading: isReadingLine,
+  annotations: lineAnnotations, marks, draft: annotationDraft,
+  onRemoveAnnotation: removeAnnotation, setAnnotationDraft, submitAnnotation,
+}: HighlightLineProps) {
+  const color = (type && TYPE_COLORS[type]) || (revisionMode ? 'var(--info)' : 'var(--fg)');
+  const bold = type === 'slug' || type === 'character' || type === 'transition';
+  return (
+    <div style={{
+      position: 'relative',
+      color, fontWeight: bold ? 700 : 400,
+      background: isReadingLine ? 'rgba(var(--accent-rgb), 0.14)' : isCurrentLine ? 'rgba(var(--ink-rgb), 0.035)' : undefined,
+      boxShadow: isReadingLine ? 'inset 3px 0 0 var(--accent)' : isCurrentLine ? 'inset 2px 0 0 rgba(var(--ink-rgb), 0.25)' : undefined,
+    }}>
+      <LineText text={lineText} marks={marks} />
+      {lineAnnotations.map((a, ai) => {
+        const meta = ANNOTATION_META[a.type as keyof typeof ANNOTATION_META];
+        return (
+          <span
+            key={a.id}
+            title={`${meta.label}: ${a.text}\nRoutes to: ${meta.routesTo}\n(click to remove)`}
+            onClick={() => removeAnnotation(a.id)}
+            style={{
+              position: 'absolute', left: -22 - ai * 14, top: 3, width: 9, height: 9, borderRadius: '50%',
+              background: meta.color, boxShadow: `0 0 6px ${meta.color}99`, cursor: 'pointer', pointerEvents: 'auto',
+            }}
+          />
+        );
+      })}
+      {isCurrentLine && !annotationDraft && (
+        <span
+          onClick={() => setAnnotationDraft({ line: i, type: 'note', text: '' })}
+          title="Add margin note"
+          style={{
+            position: 'absolute', left: -22, top: 2, width: 11, height: 11, borderRadius: '50%',
+            border: '1px dashed rgba(var(--ink-rgb), 0.35)', color: 'var(--fg-dim)',
+            fontSize: 11, lineHeight: '10px', textAlign: 'center', cursor: 'pointer', pointerEvents: 'auto',
+          }}
+        >+</span>
+      )}
+      {isCurrentLine && annotationDraft?.line === i && (
+        <div
+          style={{
+            position: 'absolute', left: -22, top: 18, zIndex: 30, width: 220,
+            background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8,
+            padding: 10, pointerEvents: 'auto', boxShadow: '0 12px 30px rgba(var(--scrim-rgb), 0.5)',
+          }}
+          onClick={e => e.stopPropagation()}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
+            {ANNOTATION_TYPES.map(t => (
+              <button
+                key={t}
+                onClick={() => setAnnotationDraft((d) => d ? { ...d, type: t } : d)}
+                style={{
+                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
+                  padding: '3px 7px', borderRadius: 9999, cursor: 'pointer',
+                  background: annotationDraft.type === t ? `${ANNOTATION_META[t].color}2e` : 'rgba(var(--ink-rgb), 0.04)',
+                  border: `1px solid ${annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)'}`,
+                  color: annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)',
+                }}
+              >{ANNOTATION_META[t].label}</button>
+            ))}
+          </div>
+          <input
+            autoFocus
+            value={annotationDraft.text}
+            onChange={e => setAnnotationDraft((d) => d ? { ...d, text: e.target.value } : d)}
+            onKeyDown={e => { if (e.key === 'Enter') submitAnnotation(); if (e.key === 'Escape') setAnnotationDraft(null); }}
+            placeholder={`Routes to ${ANNOTATION_META[annotationDraft.type as keyof typeof ANNOTATION_META].routesTo}...`}
+            style={{ width: '100%', padding: '6px 8px', background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-strong)', fontSize: 11, marginBottom: 8 }}
+          />
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(var(--ok-rgb), 0.18)', border: '1px solid rgba(var(--ok-rgb), 0.4)', color: 'var(--ok)', borderRadius: 8, padding: '5px', cursor: 'pointer', fontSize: 11 }}>Add</button>
+            <button onClick={() => setAnnotationDraft(null)} style={{ background: 'none', border: '1px solid var(--line)', color: 'var(--fg-dim)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontSize: 11 }}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});
+
 /** The page margin around the script: 80 px a side on a desk, shrinking to 36 px on a phone (it was 80 px of a 393 px screen on each side, leaving a
  *  column about 230 px wide) and 24-60 px above, so a screen held sideways keeps its lines. The highlight layer and the textarea overlay each other
  *  and must use this same value. */
@@ -136,12 +241,18 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
   };
 
   const { annotationDraft, annotations, broadcastCursor, content, cursorLine, focusMode, handleEditorChange, handleEditorKeyDown, highlightRef, lines, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, setAnnotationDraft, setCursorLine, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, typewriterMode } = ctx;
+  // Margin notes by line, stable across keystrokes (S4): rebuilt only when
+  // the notes themselves change, so memoised highlight lines keep their
+  // per-line array identity and bail out.
+  const annotationsByLine = useMemo(() => {
+    const m = new Map<number, ScriptAnnotation[]>();
+    for (const a of annotations as ScriptAnnotation[]) { const l = m.get(a.line_index); if (l) l.push(a); else m.set(a.line_index, [a]); }
+    return m;
+  }, [annotations]);
+  const contentLines = useMemo<string[]>(() => content.split('\n'), [content]);
   if (ctx.currentScript?.format === 'copy' && ctx.currentScript.project_id) {
     return <CopyEditor projectId={ctx.currentScript.project_id} scriptId={ctx.currentScript.id} content={content} onChange={ctx.handleCopyChange} />;
   }
-  // Margin notes by line, once per render (a filter per line was lines × notes on every keystroke).
-  const annotationsByLine = new Map<number, ScriptAnnotation[]>();
-  for (const a of annotations as ScriptAnnotation[]) { const l = annotationsByLine.get(a.line_index); if (l) l.push(a); else annotationsByLine.set(a.line_index, [a]); }
   return (
 
             <div data-frost="off" style={{ flex: 1, position: 'relative', width: '100%', maxWidth: 900, margin: '0 auto' }}>
@@ -155,87 +266,23 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   whiteSpace: 'pre-wrap', wordBreak: 'break-word', pointerEvents: 'none',
                 }}
               >
-                {content.split('\n').map((lineText: any, i: number) => {
-                  const type = lines[i]?.type;
-                  const color = (type && TYPE_COLORS[type]) || (revisionMode ? 'var(--info)' : 'var(--fg)');
-                  const bold = type === 'slug' || type === 'character' || type === 'transition';
-                  const isReadingLine = tableReadLineIdx === i;
-                  const isCurrentLine = i === cursorLine;
-                  const lineAnnotations = annotationsByLine.get(i) ?? NO_ANNOTATIONS;
-                  return (
-                    <div key={i} style={{
-                      position: 'relative',
-                      color, fontWeight: bold ? 700 : 400,
-                      background: isReadingLine ? 'rgba(var(--accent-rgb), 0.14)' : isCurrentLine ? 'rgba(var(--ink-rgb), 0.035)' : undefined,
-                      boxShadow: isReadingLine ? 'inset 3px 0 0 var(--accent)' : isCurrentLine ? 'inset 2px 0 0 rgba(var(--ink-rgb), 0.25)' : undefined,
-                    }}>
-                      <LineText text={lineText} marks={showMarks ? bd.view.marks.get(i) : undefined} />
-                      {lineAnnotations.map((a: any, ai: number) => {
-                        const meta = ANNOTATION_META[a.type as keyof typeof ANNOTATION_META];
-                        return (
-                          <span
-                            key={a.id}
-                            title={`${meta.label}: ${a.text}\nRoutes to: ${meta.routesTo}\n(click to remove)`}
-                            onClick={() => removeAnnotation(a.id)}
-                            style={{
-                              position: 'absolute', left: -22 - ai * 14, top: 3, width: 9, height: 9, borderRadius: '50%',
-                              background: meta.color, boxShadow: `0 0 6px ${meta.color}99`, cursor: 'pointer', pointerEvents: 'auto',
-                            }}
-                          />
-                        );
-                      })}
-                      {isCurrentLine && !annotationDraft && (
-                        <span
-                          onClick={() => setAnnotationDraft({ line: i, type: 'note', text: '' })}
-                          title="Add margin note"
-                          style={{
-                            position: 'absolute', left: -22, top: 2, width: 11, height: 11, borderRadius: '50%',
-                            border: '1px dashed rgba(var(--ink-rgb), 0.35)', color: 'var(--fg-dim)',
-                            fontSize: 11, lineHeight: '10px', textAlign: 'center', cursor: 'pointer', pointerEvents: 'auto',
-                          }}
-                        >+</span>
-                      )}
-                      {isCurrentLine && annotationDraft?.line === i && (
-                        <div
-                          style={{
-                            position: 'absolute', left: -22, top: 18, zIndex: 30, width: 220,
-                            background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8,
-                            padding: 10, pointerEvents: 'auto', boxShadow: '0 12px 30px rgba(var(--scrim-rgb), 0.5)',
-                          }}
-                          onClick={e => e.stopPropagation()}
-                        >
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
-                            {ANNOTATION_TYPES.map(t => (
-                              <button
-                                key={t}
-                                onClick={() => setAnnotationDraft((d: any) => d ? { ...d, type: t } : d)}
-                                style={{
-                                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
-                                  padding: '3px 7px', borderRadius: 9999, cursor: 'pointer',
-                                  background: annotationDraft.type === t ? `${ANNOTATION_META[t].color}2e` : 'rgba(var(--ink-rgb), 0.04)',
-                                  border: `1px solid ${annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)'}`,
-                                  color: annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)',
-                                }}
-                              >{ANNOTATION_META[t].label}</button>
-                            ))}
-                          </div>
-                          <input
-                            autoFocus
-                            value={annotationDraft.text}
-                            onChange={e => setAnnotationDraft((d: any) => d ? { ...d, text: e.target.value } : d)}
-                            onKeyDown={e => { if (e.key === 'Enter') submitAnnotation(); if (e.key === 'Escape') setAnnotationDraft(null); }}
-                            placeholder={`Routes to ${ANNOTATION_META[annotationDraft.type as keyof typeof ANNOTATION_META].routesTo}...`}
-                            style={{ width: '100%', padding: '6px 8px', background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-strong)', fontSize: 11, marginBottom: 8 }}
-                          />
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <button onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(var(--ok-rgb), 0.18)', border: '1px solid rgba(var(--ok-rgb), 0.4)', color: 'var(--ok)', borderRadius: 8, padding: '5px', cursor: 'pointer', fontSize: 11 }}>Add</button>
-                            <button onClick={() => setAnnotationDraft(null)} style={{ background: 'none', border: '1px solid var(--line)', color: 'var(--fg-dim)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontSize: 11 }}>Cancel</button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                {contentLines.map((lineText, i) => (
+                  <HighlightLine
+                    key={i}
+                    index={i}
+                    text={lineText}
+                    type={lines[i]?.type}
+                    revisionMode={revisionMode}
+                    isCurrent={i === cursorLine}
+                    isReading={tableReadLineIdx === i}
+                    annotations={annotationsByLine.get(i) ?? NO_ANNOTATIONS}
+                    marks={showMarks ? bd.view.marks.get(i) : undefined}
+                    draft={i === cursorLine ? annotationDraft : null}
+                    onRemoveAnnotation={removeAnnotation}
+                    setAnnotationDraft={setAnnotationDraft}
+                    submitAnnotation={submitAnnotation}
+                  />
+                ))}
               </div>
               <textarea
                 className="mc-script-area"
@@ -346,8 +393,16 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                     padding: '6px 16px', background: 'var(--bg-2)', borderTop: '1px solid var(--hairline)',
                     fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                   }}>
-                    <span style={{ color, textTransform: 'var(--caps)', fontWeight: 700 }}>{status.label}</span>
-                    <span style={{ color: 'var(--fg-dim)' }}>{status.hint}</span>
+                    <span style={{ display: 'flex', gap: 14, alignItems: 'center', minWidth: 0 }}>
+                      <span style={{ color, textTransform: 'var(--caps)', fontWeight: 700, flexShrink: 0 }}>{status.label}</span>
+                      {/* Sticky scene context (S4): where you are in a long script, always named. */}
+                      {ctx.scenesList?.[ctx.currentSceneIdx] && (
+                        <span style={{ color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textTransform: 'var(--caps)' }}>
+                          Sc {ctx.currentSceneIdx + 1} / {ctx.scenesList.length} · {ctx.scenesList[ctx.currentSceneIdx].text}
+                        </span>
+                      )}
+                    </span>
+                    <span style={{ color: 'var(--fg-dim)', flexShrink: 0 }}>{status.hint}</span>
                   </div>
                 );
               })()}
