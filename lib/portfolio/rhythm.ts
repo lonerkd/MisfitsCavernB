@@ -51,12 +51,15 @@ function finish(n: number): PieceSpan[] {
   return out;
 }
 
-/** The desktop span of each of `count` pieces, in order. */
-export function desktopRhythm(count: number): PieceSpan[] {
+/**
+ * The desktop span of each of `count` pieces, in order. `lead: false` when the first piece already leads
+ * elsewhere (the hero shows it), so the grid of the rest starts straight into the cycle.
+ */
+export function desktopRhythm(count: number, { lead = true }: { lead?: boolean } = {}): PieceSpan[] {
   if (count <= 0) return [];
   if (count === 2) return ['half', 'half'];
-  const out: PieceSpan[] = ['wide'];
-  let left = count - 1;
+  const out: PieceSpan[] = lead ? ['wide'] : [];
+  let left = lead ? count - 1 : count;
   let i = 0;
   while (left > 0) {
     const next = BLOCKS[i % BLOCKS.length];
@@ -69,10 +72,10 @@ export function desktopRhythm(count: number): PieceSpan[] {
 }
 
 /** The phone span of each of `count` pieces: lead and an odd last one full, the rest two-up. */
-export function phoneRhythm(count: number): ('full' | 'half')[] {
+export function phoneRhythm(count: number, { lead = true }: { lead?: boolean } = {}): ('full' | 'half')[] {
   if (count <= 0) return [];
-  const out: ('full' | 'half')[] = ['full'];
-  const rest = count - 1;
+  const out: ('full' | 'half')[] = lead ? ['full'] : [];
+  const rest = lead ? count - 1 : count;
   for (let i = 0; i < rest; i++) out.push(rest % 2 === 1 && i === rest - 1 ? 'full' : 'half');
   return out;
 }
