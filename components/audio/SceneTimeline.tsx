@@ -12,6 +12,7 @@ import { usePillStage } from '@/lib/os/PillContext';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { TrackTagger } from '@/components/audio/TrackTagger';
 import { SceneCards } from '@/components/audio/SceneCards';
 import { sceneCards } from '@/lib/audio/scene-cards';
@@ -184,8 +185,8 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
     else void playUri(b.uri);
   };
   const remove = async (b: TimelineBar) => {
-    try { await deleteAudioRef(b.trackId); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
-    toast('Removed', 'success');
+    try { await undoableDelete({ label: 'Removed a sound from the timeline', sources: [{ table: 'project_audio_references', column: 'id', value: b.trackId }], remove: () => deleteAudioRef(b.trackId), after: () => load() }); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
+    toast('Removed. Ctrl/⌘ Z brings it back.', 'success');
     void load();
   };
   const retag = async (b: TimelineBar, t: { sceneId: string | null; role: AudioRole | null; tags: string[] }) => {

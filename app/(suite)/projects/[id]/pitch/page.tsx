@@ -189,11 +189,16 @@ export default function PitchBoardPage() {
   }, [portfolioId, blocks.length, toast]);
 
   const removeBlock = useCallback(async (id: string) => {
-    if (!await confirm('Remove this block from the board?')) return;
+    if (!await confirm('Remove this block from the board? Ctrl/⌘ Z brings it back.')) return;
     const prev = blocks;
+    const gone = blocks.find(b => b.id === id);
     setBlocks(p => p.filter(b => b.id !== id));
     try {
-      await deletePortfolioBlock(id);
+      // Loaded on the first remove: the board page sits at its bundle budget.
+      const { undoableDelete } = await import('@/lib/os/undo-rows');
+      await undoableDelete({ label: 'Removed a pitch board block', sources: [{ table: 'portfolio_blocks', column: 'id', value: id }],
+        remove: () => deletePortfolioBlock(id),
+        after: () => { if (gone) setBlocks(p => p.some(b => b.id === id) ? p : [...p, gone].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))); } });
     } catch (e: any) {
       toast(e.message || 'Could not remove block', 'error');
       setBlocks(prev);

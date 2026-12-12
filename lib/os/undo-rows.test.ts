@@ -9,8 +9,8 @@ vi.mock('@/lib/supabase/client', () => ({
       select: () => {
         let pick = (rows: Array<Record<string, unknown>>) => rows;
         const q: any = {
-          eq: (col: string, v: string) => { pick = (rows) => rows.filter((r) => r[col] === v); return q; },
-          in: (col: string, vs: string[]) => { pick = (rows) => rows.filter((r) => vs.includes(String(r[col]))); return q; },
+          eq: (col: string, v: string) => { const prev = pick; pick = (rows) => prev(rows).filter((r) => r[col] === v); return q; },
+          in: (col: string, vs: string[]) => { const prev = pick; pick = (rows) => prev(rows).filter((r) => vs.includes(String(r[col]))); return q; },
           order: () => q,
           is: () => { pick = (rows) => rows.filter(() => db.stillNull); return q; },
           then: (res: (v: unknown) => void) => res({ data: pick(db.rows[table] ?? []), error: null }),
@@ -73,6 +73,17 @@ describe('undoableDelete', () => {
     ] });
     await pushed[0].undo();
     expect(order).toEqual(['cats:1', 'els:1', 'links:1', 'update spend {"line_id":"c1"} s1']);
+  });
+
+  it('narrows a source by more columns, so a person\'s rows on another project are not taken along', async () => {
+    db.rows = { crew: [{ id: 'r1', project_id: 'a', user_id: 'u' }], crafts: [{ project_id: 'a', user_id: 'u', craft: 'x' }, { project_id: 'b', user_id: 'u', craft: 'y' }] };
+    await undoableDelete({ label: 'x', remove: async () => {}, sources: [
+      { table: 'crew', column: 'id', value: 'r1' },
+      { table: 'crafts', column: 'user_id', fromTable: 'crew', fromColumn: 'user_id', and: { project_id: 'a' } },
+    ] });
+    await pushed[0].undo();
+    expect(order).toEqual(['crew:1', 'crafts:1']);
+    expect(inserted.find((r) => r.craft === 'y')).toBeUndefined();
   });
 
   it('still deletes, but pushes no Undo, when the rows cannot be read', async () => {

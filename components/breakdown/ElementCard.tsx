@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, DollarSign, Trash2, Users, X } from 'lucide-react';
 import { useConfirm } from '@/components/ui/Confirm';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { useToast } from '@/components/ui/Toast';
 import { breakdown, ELEMENT_STATUSES, type BreakdownElement, type BreakdownState, type ElementStatus } from '@/lib/breakdown';
 import { readable } from '@/lib/util/color';
@@ -58,9 +59,15 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
 
   const remove = async () => {
     const n = state.tags.rows.filter((t) => t.element_id === element.id).length;
-    if (!await confirm({ title: `Delete “${element.name}”?`, message: `It comes out of the breakdown${n ? ` and off ${n} scene${n === 1 ? '' : 's'}` : ''}. The script text is not changed.`, confirmLabel: 'Delete' })) return;
+    if (!await confirm({ title: `Delete “${element.name}”?`, message: `It comes out of the breakdown${n ? ` and off ${n} scene${n === 1 ? '' : 's'}` : ''}. The script text is not changed. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete' })) return;
     try {
-      await breakdown.deleteElement(element.id);
+      await undoableDelete({ label: `Deleted “${element.name}” from the breakdown`,
+        sources: [
+          { table: 'breakdown_elements', column: 'id', value: element.id },
+          { table: 'scene_elements', column: 'element_id', value: element.id },
+          { table: 'scene_state_elements', column: 'element_id', value: element.id },
+        ],
+        remove: () => breakdown.deleteElement(element.id), after: () => Promise.all([state.elements.reload(), state.tags.reload()]) });
       state.elements.removeLocal(element.id);
       onClose();
     } catch (e) {

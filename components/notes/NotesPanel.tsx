@@ -5,6 +5,7 @@ import { Trash2, Pencil, Lock, Users, PenLine } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { supabase } from '@/lib/supabase/client';
 import { NOTE_FOCUS_EVENT, noteFocusDone, noteFocusWanted } from '@/lib/notes/focus';
 import { NOTE_SCOPES, addNote, deleteNote, editNote, listNotes, type Note, type NoteScope, type NoteTarget } from '@/lib/supabase/notes';
@@ -85,8 +86,8 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
   };
 
   const remove = async (n: Note) => {
-    if (!(await confirm({ message: 'Delete this note?', confirmLabel: 'Delete' }))) return;
-    try { await deleteNote(n.id); load(); }
+    if (!(await confirm({ message: 'Delete this note? Ctrl/⌘ Z brings it back.', confirmLabel: 'Delete' }))) return;
+    try { await undoableDelete({ label: 'Deleted a note', sources: [{ table: 'notes', column: 'id', value: n.id }], remove: () => deleteNote(n.id), after: () => load() }); load(); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not delete the note', 'error'); }
   };
 

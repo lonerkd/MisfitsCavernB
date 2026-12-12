@@ -13,6 +13,7 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useStudio } from '@/components/studio/StudioContext';
 import { useCharacters, useSceneCharacters, useProjectLocations, useShootDays } from '@/lib/studio';
 import { attach, detach, kindName, useEntities, useLinks } from '@/lib/film/links';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { useItems } from '@/lib/film/items';
 import { toPacks } from '@/lib/os/packs';
 import { formatKindsOf } from '@/lib/formats/core';
@@ -88,8 +89,9 @@ export function EntityCardHost() {
     void links.reload();
   };
   const doDetach = async (linkId: string) => {
-    const error = await detach(linkId);
-    if (error) { toast(`Could not remove it: ${error}`, 'error'); return; }
+    try {
+      await undoableDelete({ label: 'Removed a link', sources: [{ table: 'links', column: 'id', value: linkId }], remove: async () => { const error = await detach(linkId); if (error) throw new Error(error); }, after: () => links.reload() });
+    } catch (e) { toast(`Could not remove it: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
     void links.reload();
   };
   const loading = entities.status === 'loading';
