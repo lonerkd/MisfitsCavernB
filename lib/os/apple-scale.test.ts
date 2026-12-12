@@ -18,9 +18,11 @@ describe('apple scale census (shrink-only)', () => {
     // vh is the large viewport: on iOS Safari a 100vh page is taller than
     // the visible screen and centres under the toolbar. dvh tracks it.
     expect(c.vh).toBe(0);
-    // 136 since the portfolio's 56dvh hero band went (3.58 D1): a dvh that
-    // leaves with its element is not a vh coming back.
-    expect(c.dvh).toBeGreaterThanOrEqual(136);
+    // 137 → 132 on 2026-12-12: the old pitch board page (four 100dvh) was
+    // deleted when its editor moved into Library § Pitch, and the portfolio's
+    // 56dvh hero band went (3.58 D1). A dvh that leaves with its element is
+    // not a vh coming back.
+    expect(c.dvh).toBeGreaterThanOrEqual(132);
   });
 
   it('the chrome room is one token, not a magic number repeated', () => {

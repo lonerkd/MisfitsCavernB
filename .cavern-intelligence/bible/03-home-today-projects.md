@@ -13,7 +13,6 @@ Deep docs: [`project-brief.md`](../project-brief.md), phases in §11.
 | `/today` | <img src="screens/today--desktop.webp" width="420"> | <img src="screens/today--phone.webp" width="140"> |
 | `/projects` | <img src="screens/projects--desktop.webp" width="420"> | <img src="screens/projects--phone.webp" width="140"> |
 | `/projects/[id]` | <img src="screens/project-hub--desktop.webp" width="420"> | <img src="screens/project-hub--phone.webp" width="140"> |
-| `/projects/[id]/pitch` | <img src="screens/project-pitch--desktop.webp" width="420"> | <img src="screens/project-pitch--phone.webp" width="140"> |
 
 ## `/` — home (signed in)
 
@@ -84,11 +83,11 @@ One page per production (`app/(suite)/projects/[id]/page.tsx`, 1256 lines):
 - States: loading · not found / no access (Riley sees nothing) · viewer
   (read-only; brief and tasks need `can_shape_project`).
 
-## `/projects/[id]/pitch` — pitch board
+## `/projects/[id]/pitch` — redirect
 
-A drag-and-drop board of blocks pulled from the project (concept art, scenes,
-budget, crew, script, custom text) → saved as the project's portfolio blocks
-(`portfolio_projects` / blocks) and published as its press kit (§7, §8).
+The pitch board moved into the Studio (2026-12-12, BACKLOG 3.66 d): this
+address redirects in `proxy.ts` to Library § Pitch, where the board is built
+(§5). The hub's Portfolio panel links there.
 
 ## Rules
 

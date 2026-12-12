@@ -12,7 +12,9 @@ import { SOUND_TABS } from '@/lib/audio/links';
  * lands on Library § Sound with X as its inner tab (`&sound=X`); a tab that
  * names no room is dropped, and every other param rides along — except the
  * ones the new address owns (`tab`, `section`), which never leak through.
- * The bare world page lands on Story § World with its project selected.
+ * The bare world page lands on Story § World with its project selected, and
+ * the old pitch board page on Library § Pitch, where its editor now lives
+ * (3.66 d).
  */
 export function legacyRouteTarget(pathname: string, search: URLSearchParams): string | null {
   if (pathname === '/soundtrack') {
@@ -28,6 +30,14 @@ export function legacyRouteTarget(pathname: string, search: URLSearchParams): st
     let id = world[1];
     try { id = decodeURIComponent(id); } catch { /* keep the raw segment */ }
     const out = new URLSearchParams({ project: id, tab: 'story', view: 'world' });
+    search.forEach((v, k) => { if (k !== 'project' && k !== 'tab' && k !== 'view' && k !== 'section') out.append(k, v); });
+    return `/studio?${out.toString()}`;
+  }
+  const pitch = /^\/projects\/([^/]+)\/pitch\/?$/.exec(pathname);
+  if (pitch) {
+    let id = pitch[1];
+    try { id = decodeURIComponent(id); } catch { /* keep the raw segment */ }
+    const out = new URLSearchParams({ project: id, tab: 'library', section: 'pitch' });
     search.forEach((v, k) => { if (k !== 'project' && k !== 'tab' && k !== 'view' && k !== 'section') out.append(k, v); });
     return `/studio?${out.toString()}`;
   }

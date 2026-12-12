@@ -125,8 +125,8 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Routes that folded into the Studio (Sound into the Library, the bare world
-  // page into Story) answer with a real redirect here too, for the same reason:
+  // Routes that folded into the Studio (Sound and the pitch board into the
+  // Library, the bare world page into Story) answer with a real redirect here too, for the same reason:
   // bookmarks, notifications and old split layouts land in one step.
   const legacy = legacyRouteTarget(path, request.nextUrl.searchParams);
   if (legacy) return keepCookies(response, NextResponse.redirect(new URL(legacy, request.url)));

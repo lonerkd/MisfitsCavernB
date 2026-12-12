@@ -1,0 +1,120 @@
+/* The pitch board, inside Library § Pitch (backlog 3.66 d). It used to be a
+   page of its own at /projects/[id]/pitch; the material column and the deck
+   sit side by side on a wide screen and stack on a phone. */
+
+.board {
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+.title { margin: 0; font-size: 15px; font-weight: 600; color: var(--fg); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.public {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.public svg { color: var(--accent); flex-shrink: 0; }
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  align-items: stretch;
+}
+@media (max-width: 760px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .material { border-right: none; border-bottom: 1px solid var(--hairline); }
+}
+
+.material { border-right: 1px solid var(--hairline); padding: 14px; min-width: 0; }
+.label { font-size: 12px; font-weight: 600; color: var(--fg-dim); margin: 0 0 10px; }
+.kinds { margin-bottom: 14px; }
+
+.list { display: flex; flex-direction: column; gap: 6px; }
+.empty { font-size: 12px; color: var(--fg-dim); padding: 8px 0; line-height: 1.5; }
+
+/* A piece of material: click (or Enter) adds it, dragging drops it on the deck.
+   Nested under .list so it outranks the Button primitive's own layout. */
+.list .item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--hairline);
+  background: var(--sunken);
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: grab;
+  transition: border-color 0.15s, background 0.15s;
+}
+.list .item:hover, .list .item:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--sunken));
+}
+.itemLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itemPlus { margin-left: auto; flex-shrink: 0; color: var(--accent); }
+.thumb { border-radius: 4px; object-fit: cover; flex-shrink: 0; } /* sized by its width/height attributes */
+
+.form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+
+.deck { padding: 16px; min-width: 0; transition: background 0.2s; }
+.deckHot { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.deckEmpty {
+  border: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: var(--r-md);
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--fg-dim);
+}
+.blocks { display: flex; flex-direction: column; gap: 10px; max-width: var(--w-reading); }
+
+.block {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--accent);
+  transition: border-color 0.15s, opacity 0.15s;
+}
+.blockTarget { border-color: var(--accent); }
+.blockDragging { opacity: 0.4; }
+.grip { cursor: grab; color: var(--fg-dim); padding-top: 2px; flex-shrink: 0; }
+.blockBody { flex: 1; min-width: 0; }
+.kind { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; color: var(--fg-dim); text-transform: capitalize; }
+.kind svg { color: var(--accent); }
+.blockTools { display: flex; gap: 2px; flex-shrink: 0; }
+
+.previewTitle { font-size: 13px; color: var(--fg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.previewBody { font-size: 12px; color: var(--fg-muted); margin-top: 3px; }
+.previewMedia { display: flex; gap: 10px; align-items: center; }
+.previewImg { border-radius: 6px; object-fit: cover; }
+.avatar { border-radius: 50%; object-fit: cover; }
+
+.start { margin-top: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.start p { margin: 0; font-size: 13px; color: var(--fg-muted); line-height: 1.5; max-width: 60ch; }

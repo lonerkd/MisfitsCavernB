@@ -405,7 +405,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           {portfolio.length === 0 ? (
             <>
               <Empty>No pitch board yet</Empty>
-              <Link href={`/projects/${projectId}/pitch`} style={{ marginTop: 4, width: '100%', boxSizing: 'border-box', display: 'block', textAlign: 'center', textDecoration: 'none', background: 'rgba(var(--violet-rgb), 0.12)', border: '1px solid rgba(var(--violet-rgb), 0.3)', color: 'var(--violet)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
+              <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ marginTop: 4, width: '100%', boxSizing: 'border-box', display: 'block', textAlign: 'center', textDecoration: 'none', background: 'rgba(var(--violet-rgb), 0.12)', border: '1px solid rgba(var(--violet-rgb), 0.3)', color: 'var(--violet)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
                 ✦ BUILD PITCH BOARD
               </Link>
             </>
@@ -413,7 +413,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
             portfolio.map(p => (
               <Row key={p.id}>
                 <span style={{ flex: 1, fontSize: 11 }}>{p.title}</span>
-                <Link href={`/projects/${projectId}/pitch`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: accent, textDecoration: 'none' }}>EDIT BOARD</Link>
+                <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: accent, textDecoration: 'none' }}>EDIT BOARD</Link>
                 <Link href={`/p/${p.share_token}`} aria-label="view" style={{ color: 'var(--fg-dim)', display: 'flex' }}><ExternalLink size={12} /></Link>
               </Row>
             ))

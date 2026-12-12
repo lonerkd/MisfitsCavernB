@@ -38,9 +38,9 @@ const KINDS: Array<{ id: KindFilter; label: string }> = [
 ];
 
 /** Kind + board filters and search over a media list. */
-export function useMediaFilters(items: Media[], sceneCounts?: Map<string, string[]>) {
+export function useMediaFilters(items: Media[], sceneCounts?: Map<string, string[]>, initialBoard?: string | null) {
   const [kind, setKind] = useState<KindFilter>('all');
-  const [board, setBoard] = useState<string | null>(null);
+  const [board, setBoard] = useState<string | null>(initialBoard ?? null);
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [linkage, setLinkage] = useState<LinkageFilter>('all');
