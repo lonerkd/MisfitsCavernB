@@ -2086,6 +2086,7 @@ function internal.hub_posts_announce_scheduled() body=aa8aeef07e7fce52094f4238f5
 function internal.hub_posts_check_consent() body=627e8ed75a5d3f2bf1eadc5d338453ee
 function internal.hub_posts_touch() body=c072cc45379bf5457d16b3a473ea3cd5
 function internal.in_project_audience(pid uuid, aud text) body=0b751b6d12fe9b75547caadcf4a98d08
+function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) body=94996fbd3356b20837ceea8403c493c3
 function internal.is_project_creator(pid uuid) body=cde749e8dbf09f4c25357e28bd0271fe
 function internal.is_project_member(pid uuid) body=3ec152b6e40d467766b845bd2d662376
 function internal.is_shared_media_object(object_name text) body=3636859539d163e27b9e83d1fbc83576
@@ -2142,7 +2143,7 @@ function internal.projects_budget_approval() body=f40ed6c5b95f6ab30c3456cb772a7f
 function internal.projects_seed_breakdown() body=54e0ad37a8f72270988db692fbe9e35c
 function internal.projects_withdraw_case_study() body=b17b486dadf766b3fbbd63dcb5865493
 function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
-function internal.push_release_held() body=7f353e8da8462541d9296975ad652cb6
+function internal.push_release_held() body=e9200183d5e3b63e99e8cf06468a6752
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=ee43ec8606a73f24639a8ed1af103792
@@ -2316,6 +2317,7 @@ grant function internal.hub_posts_announce_scheduled() postgres
 grant function internal.hub_posts_check_consent() postgres
 grant function internal.hub_posts_touch() postgres
 grant function internal.in_project_audience(pid uuid, aud text) authenticated,postgres
+grant function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) postgres
 grant function internal.is_project_creator(pid uuid) authenticated,postgres,service_role
 grant function internal.is_project_member(pid uuid) authenticated,postgres,service_role
 grant function internal.is_shared_media_object(object_name text) anon,authenticated,postgres,service_role
