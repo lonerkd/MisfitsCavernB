@@ -13,6 +13,7 @@ import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { deliveryNote } from '@/lib/notifications/delivery';
 import { whyThis } from '@/lib/notifications/why';
+import { syncAppBadge } from '@/lib/pwa/badge';
 
 function timeAgo(iso: string): string {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -28,6 +29,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const [userId, setUserId] = useState<string | null>(null);
   const [items, setItems] = useState<Notification[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -54,7 +56,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const bellLabel = unread > 0 ? `Notifications, ${unread > 9 ? '9+' : unread} unread` : 'Notifications';
 
   const load = useCallback(async (uid: string) => {
-    try { setItems(await fetchNotifications(uid)); setLoadFailed(false); }
+    try { setItems(await fetchNotifications(uid)); setLoadFailed(false); setLoadedOnce(true); }
     catch (e) { console.error('Could not load notifications:', e); setLoadFailed(true); }
   }, []);
 
@@ -80,6 +82,10 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
+
+  // The installed app's icon carries the same unread count (BACKLOG 3.13): reading here clears it on the Home Screen.
+  // Only once the list has loaded, so a page that has not read the list yet never wipes a badge a push just set.
+  useEffect(() => { if (loadedOnce) void syncAppBadge(unread); }, [loadedOnce, unread]);
 
   useOnChange(pathname, () => setOpen(false));
 

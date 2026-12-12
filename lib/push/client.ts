@@ -2,6 +2,7 @@
 // iOS allows Web Push only in the installed app (16.4+), so on an iPhone in
 // Safari the answer is "add to Home Screen first" (lib/pwa/install.ts).
 import { isSubscriptionSaved, removeSubscription, saveSubscription } from '@/lib/supabase/push';
+import { syncAppBadge } from '@/lib/pwa/badge';
 
 export type PushState = 'unsupported' | 'needs-install' | 'not-configured' | 'blocked' | 'off' | 'on';
 
@@ -68,7 +69,10 @@ export async function disablePush(): Promise<PushState> {
  * effort, and never holds sign-out up for more than two seconds.
  */
 export async function forgetThisDevicePush(): Promise<void> {
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (typeof window === 'undefined') return;
+  // The icon's unread count is this account's: it does not outlive the sign-out (lib/pwa/badge.ts).
+  await syncAppBadge(0);
+  if (!('serviceWorker' in navigator)) return;
   const work = (async () => {
     const sub = await (await registration())?.pushManager?.getSubscription();
     if (!sub) return;
