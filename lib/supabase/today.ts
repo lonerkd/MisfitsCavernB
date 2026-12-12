@@ -214,3 +214,12 @@ export async function getLookDay(projectId: string, today: string): Promise<impo
     states: (states.data ?? []) as Array<{ scene_id: string; character_id: string; look: string }>,
   };
 }
+
+/** Usernames by account id, for naming who runs a project. A nicety: a failed read gives none. */
+export async function getUsernames(ids: string[]): Promise<Map<string, string>> {
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  if (!unique.length) return new Map();
+  const { data, error } = await supabase.from('profiles').select('id, username').in('id', unique);
+  if (error) return new Map();
+  return new Map((data ?? []).filter((p) => p.username).map((p) => [p.id, p.username as string]));
+}

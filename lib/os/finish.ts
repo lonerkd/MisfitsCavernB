@@ -366,6 +366,8 @@ export function pathBadges(progress: ProjectProgress | null, steps: readonly Fin
   if (deliver) out.push({ id: 'delivered', label: 'Delivered', hint: 'Every deliverable done', earned: deliver.done });
   const share = milestone('share');
   const festival = milestone('festival');
-  if (share || festival) out.push({ id: 'out', label: 'Out in the world', hint: festival ? 'Shared by link or publicly, or sent to a festival' : 'Shared by link or publicly', earned: !!share?.done || !!festival?.done });
+  // A milestone that does not apply to this project reads as done in the counts; it never earns a badge.
+  const earned = (m: typeof share) => !!m && !m.notFor && m.done;
+  if (share || festival) out.push({ id: 'out', label: 'Out in the world', hint: festival && !festival.notFor ? 'Shared by link or publicly, or sent to a festival' : 'Shared by link or publicly', earned: earned(share) || earned(festival) });
   return out;
 }

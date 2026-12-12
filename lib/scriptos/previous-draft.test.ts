@@ -96,15 +96,15 @@ describe('the previous draft in the reading', () => {
 
   it('a doubtful line says what the previous draft made of it, in the explanation a person reads', () => {
     // A cue that speaks once is doubtful by itself; the previous draft agreeing is part of why.
-    const src = 'INT. ROOM - DAY\nMAYA\nHi.\nLEO\nHello.\nMAYA\nBye.\nLEO\nOk.\nDARKNESS\nMaya waits.\nMAYA\nGo.\nLEO\nNo.';
+    const src = 'INT. ROOM - DAY\nMAYA\nHi.\nLEO\nHello.\nMAYA\nBye.\nLEO\nOk.\nKESTREL\nMaya waits.\nMAYA\nGo.\nLEO\nNo.';
     const alone = doubtfulReads(read(src).lines);
-    expect(alone.find((d) => d.name === 'DARKNESS')?.why).not.toMatch(/previous draft/);
-    const e = draft([['DARKNESS', 'character'], ['Maya waits.', 'dialogue']]);
-    const d = doubtfulReads(read(src, { previousDraft: e }).lines).find((x) => x.name === 'DARKNESS');
+    expect(alone.find((d) => d.name === 'KESTREL')?.why).not.toMatch(/previous draft/);
+    const e = draft([['KESTREL', 'character'], ['Maya waits.', 'dialogue']]);
+    const d = doubtfulReads(read(src, { previousDraft: e }).lines).find((x) => x.name === 'KESTREL');
     expect(d?.why).toMatch(/same as in the previous draft/);
     // And when it read the line as something else, the doubt says that instead.
-    const other = draft([['DARKNESS', 'action']]);
-    const o = doubtfulReads(read(src, { previousDraft: other }).lines).find((x) => x.name === 'DARKNESS');
+    const other = draft([['KESTREL', 'action']]);
+    const o = doubtfulReads(read(src, { previousDraft: other }).lines).find((x) => x.name === 'KESTREL');
     expect(o?.why).toMatch(/the previous draft read it as action/);
   });
 
@@ -133,9 +133,9 @@ describe('the previous draft in the reading', () => {
   });
 
   it('a name a person rejected stays rejected, however the earlier draft read it', () => {
-    const src = 'INT. ROOM - DAY\nMAYA\nHi.\nDARKNESS\nMaya waits.\nMAYA\nBye.';
-    const r = read(src, { rejectedNames: ['DARKNESS'], previousDraft: draft([['DARKNESS', 'character']]) });
-    expect(typeOf(r, 'DARKNESS')).not.toBe('character');
+    const src = 'INT. ROOM - DAY\nMAYA\nHi.\nKESTREL\nMaya waits.\nMAYA\nBye.';
+    const r = read(src, { rejectedNames: ['KESTREL'], previousDraft: draft([['KESTREL', 'character']]) });
+    expect(typeOf(r, 'KESTREL')).not.toBe('character');
   });
 
   it('with no earlier draft the reading is exactly what it was', () => {

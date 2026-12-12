@@ -19,7 +19,8 @@ import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { loadCrafts } from '@/lib/crafts/crafts';
 import { PRODUCTION_VIEW_LABELS } from '@/lib/os/progress';
 import { getMyInvitations, respondToInvitation, type CrewInvitation } from '@/lib/supabase/crew-management';
-import { getTodayWork, getOwnerData, getDirectorDay, getLookDay, nameUnread, type TodaySheet, type TodayTask } from '@/lib/supabase/today';
+import { getTodayWork, getOwnerData, getDirectorDay, getLookDay, getUsernames, nameUnread, type TodaySheet, type TodayTask } from '@/lib/supabase/today';
+import { orderRoleCards, roleCardLabels, type RoleCardLabel } from '@/lib/today/roles';
 import { ownerRows, type OwnerData } from '@/lib/today/owner';
 import { dayGlance, isDirectionCraft, seesDayAtAGlance, type DayGlance } from '@/lib/today/director';
 import { isLookCraft, lookDay, type LookDay } from '@/lib/today/looks';
@@ -80,7 +81,7 @@ export function YourDay() {
   const [updates, setUpdates] = useState<Notification[]>([]);
   const [ownerData, setOwnerData] = useState<OwnerData | null>(null);
   const [invites, setInvites] = useState<CrewInvitation[]>([]);
-  const [roles, setRoles] = useState<Array<{ project_id: string; craft: string | null; tier: string; text: string; tools: Array<{ label: string; view: string }> }>>([]);
+  const [roles, setRoles] = useState<Array<{ project_id: string; craft: string | null; tier: string; text: string; tools: Array<{ label: string; view: string }>; label?: RoleCardLabel }>>([]);
   const [glances, setGlances] = useState<Array<{ project_id: string; glance: DayGlance }>>([]);
   const [lookDays, setLookDays] = useState<Array<{ project_id: string; day: LookDay }>>([]);
   const [answering, setAnswering] = useState<string | null>(null);
@@ -108,15 +109,21 @@ export function YourDay() {
         getMyInvitations().catch((): CrewInvitation[] => []),
         // Your role on the projects you are crew on (not the ones you run): a nicety, so a failure shows none.
         (async () => {
-          const crewOn = projects.filter((p) => p.creator_id !== userId).map((p) => p.id);
-          const [mine, catalog, crafts] = await Promise.all([getMyRoles(userId, crewOn), loadCapabilityCatalog(), loadCrafts()]);
+          const crewOnProjects = projects.filter((p) => p.creator_id !== userId);
+          const crewOn = crewOnProjects.map((p) => p.id);
+          const [mine, catalog, crafts, usernames] = await Promise.all([
+            getMyRoles(userId, crewOn), loadCapabilityCatalog(), loadCrafts(),
+            getUsernames(crewOnProjects.map((p) => p.creator_id ?? '')),
+          ]);
           const dept = new Map(crafts.map((c) => [c.name, c.department]));
-          return mine.map((r) => {
+          // Whose project each card is about, so a copy someone else runs under the same name is never read as their own.
+          const labels = roleCardLabels(crewOn, projects, userId, usernames);
+          return orderRoleCards(mine.map((r) => {
             const held = new Set(r.held);
             // Their craft's own working suite (only the tools they may open), not a fixed list: a gaffer and an accountant differ.
             const tools = openableViews(toolkitFor(r.craft, r.craft ? dept.get(r.craft) : null), held).slice(0, 6).map((v) => ({ label: PRODUCTION_VIEW_LABELS[v], view: v }));
-            return { project_id: r.project_id, craft: r.craft, tier: r.tier, text: describeRole({ craft: r.craft, tier: r.tier, held, defs: catalog.defs }).text, tools };
-          });
+            return { project_id: r.project_id, craft: r.craft, tier: r.tier, text: describeRole({ craft: r.craft, tier: r.tier, held, defs: catalog.defs }).text, tools, label: labels.get(r.project_id) };
+          }), labels);
         })().catch(() => []),
       ]);
 
@@ -269,6 +276,12 @@ export function YourDay() {
             <article key={r.project_id} className={`${t.day} ${t.dayOnly}`} aria-label={`Your role on ${projectById.get(r.project_id)?.title ?? 'a project'}`}>
               <div className={t.dayBody}>
                 <h3 className={t.dayTitle}>{projectById.get(r.project_id)?.title ?? 'A project'}</h3>
+                {(r.label?.runBy || r.label?.sameNameAsYours) && (
+                  <p className={t.empty} style={{ margin: '2px 0 0' }}>
+                    {r.label.runBy ? `Run by ${r.label.runBy}` : 'Run by someone else'}
+                    {r.label.sameNameAsYours ? ' · not your own project of this name' : ''}
+                  </p>
+                )}
                 <p className={t.empty} style={{ margin: '4px 0 0' }}>{r.text}</p>
                 {r.tools.length > 0 && (
                   <div className={t.actions}>
