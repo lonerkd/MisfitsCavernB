@@ -72,3 +72,13 @@ export class BroadcastGate {
     return owed;
   }
 }
+
+/**
+ * How long to wait before trying a failed script save again: quick for the first few tries, then
+ * backing off to half a minute and staying there, so a save that cannot land keeps being retried
+ * (and the gate it holds shut reopens as soon as one does) without hammering the server.
+ */
+export function saveRetryDelay(failures: number): number {
+  if (failures <= 3) return 1200;
+  return Math.min(30_000, 1200 * 2 ** (failures - 3));
+}

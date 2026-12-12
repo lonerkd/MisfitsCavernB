@@ -5,6 +5,9 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { parseScript } from '@/lib/scriptos/parser';
 import { CharacterWarnings } from './CharacterWarnings';
 
+const toast = vi.fn();
+vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
+
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 const TEXT = `INT. A - DAY
@@ -44,6 +47,16 @@ describe('CharacterWarnings', () => {
     unmount();
     render(<CharacterWarnings lines={r.lines} scenes={r.scenes} rejectedNames={[]} storageKey="s1" onJump={jump} />);
     expect(screen.getByText(/Dismissed · /)).toBeTruthy();
+  });
+
+  it('says so when this device will not keep a dismissal, and still hides it for now (BACKLOG 3.55)', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    try {
+      render(<CharacterWarnings lines={r.lines} scenes={r.scenes} rejectedNames={[]} storageKey="s3" onJump={() => {}} />);
+      fireEvent.click(screen.getByRole('button', { name: /It is on purpose: MAYAH and MAYA/ }));
+      expect(toast).toHaveBeenCalledWith(expect.stringMatching(/would not keep/), 'error');
+      expect(screen.getByText(/Dismissed · /)).toBeTruthy();
+    } finally { spy.mockRestore(); }
   });
 
   it('obeys the rejected names', () => {

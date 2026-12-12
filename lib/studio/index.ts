@@ -192,12 +192,14 @@ export function useSceneStates(projectId: string | null) {
 }
 
 export function useLineOverrides(scriptId: string | null) {
-  return useLiveRows<{ line_index: number; forced_type: string; line_text?: string | null }>({
+  return useLiveRows<{ id: string; line_index: number; forced_type: string; line_text?: string | null }>({
     scope: scriptId,
     table: 'reading_line_overrides',
     filter: `script_id=eq.${scriptId}`,
     load: () => studio.listLineOverrides(scriptId!),
-    keyOf: (x) => String(x.line_index),
+    // By the primary key: a DELETE's payload carries only `id` (the table is not REPLICA IDENTITY FULL), so a key on
+    // `line_index` left a removed override showing until reload (BACKLOG 3.65).
+    keyOf: (x) => String(x.id),
   });
 }
 

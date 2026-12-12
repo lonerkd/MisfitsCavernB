@@ -104,13 +104,27 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
   }
 }
 
-/** Issued call sheets from `today` on that confirmed crew have not all acknowledged, read per project. */
-async function getUnackedSheets(projectIds: string[], today: string): Promise<UnackedSheet[]> {
+/**
+ * Issued call sheets from `today` on that confirmed crew have not all acknowledged, read per project. Reads only what lies
+ * ahead (BACKLOG 3.62): the shoot days dated from today, then the issued sheets for those days or dated from today themselves,
+ * so a long production's past days and sheets are never paged to the browser. A sheet's day date wins over its own date, as
+ * in `unackedSheets`; the few sheets matched by their own date are checked against their day's row.
+ */
+export async function getUnackedSheets(projectIds: string[], today: string): Promise<UnackedSheet[]> {
   const perProject = await Promise.all(projectIds.map(async (id) => {
-    const sheets = await allRows<IssuedSheet>((a, b) => supabase.from('call_sheets').select('id, project_id, shoot_day, shoot_date, version, issued_at').eq('project_id', id).not('issued_at', 'is', null).order('id').range(a, b));
+    const aheadDays = await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date').eq('project_id', id).gte('shoot_date', today).order('day_number').range(a, b));
+    const aheadNumbers = aheadDays.map((d) => d.day_number);
+    const sheets = await allRows<IssuedSheet>((a, b) => {
+      const q = supabase.from('call_sheets').select('id, project_id, shoot_day, shoot_date, version, issued_at').eq('project_id', id).not('issued_at', 'is', null);
+      return (aheadNumbers.length ? q.or(`shoot_day.in.(${aheadNumbers.join(',')}),shoot_date.gte.${today}`) : q.gte('shoot_date', today)).order('id').range(a, b);
+    });
     if (!sheets.length) return [];
-    const days = await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date').eq('project_id', id).order('day_number').range(a, b));
-    // Only the sheets still ahead need the crew and their acknowledgements.
+    // A sheet found by its own date may sit on a day the schedule has since dated earlier: read just those days.
+    const elsewhere = Array.from(new Set(sheets.map((s) => s.shoot_day).filter((n) => !aheadNumbers.includes(n))));
+    const otherDays = elsewhere.length
+      ? await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date').eq('project_id', id).in('day_number', elsewhere).order('day_number').range(a, b))
+      : [];
+    const days = [...aheadDays, ...otherDays];
     const ahead = sheets.filter((s) => (days.find((d) => d.day_number === s.shoot_day)?.shoot_date ?? s.shoot_date ?? '') >= today);
     if (!ahead.length) return [];
     const [crew, acks] = await Promise.all([

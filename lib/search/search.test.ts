@@ -12,6 +12,9 @@ describe('search results', () => {
     expect(hitTarget({ kind: 'location', id: 'l1', project_id: 'p1' })).toEqual({ href: '/studio?tab=production&view=locations&card=l1', needsProject: true });
     expect(hitTarget({ kind: 'scene', id: 's9', project_id: 'p1' }).href).toBe('/studio?tab=story&section=scenes&card=s9');
     expect(hitTarget({ kind: 'character', id: 'c3', project_id: 'p1' }).href).toBe('/studio?tab=story&section=characters&card=c3');
+    // A library item and a document open their cards too (BACKLOG 3.56, link layer slice B).
+    expect(hitTarget({ kind: 'media', id: 'm2', project_id: 'p1' }).href).toBe('/studio?tab=library&card=m2');
+    expect(hitTarget({ kind: 'document', id: 'd4', project_id: 'p1' }).href).toBe('/studio?tab=production&view=paperwork&card=d4');
   });
 
   it('every kind has a name and a place', () => {
