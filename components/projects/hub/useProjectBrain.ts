@@ -46,9 +46,17 @@ export interface ProjectBrain {
 
 const QUIET: Recommendations = { items: [], quiet: true };
 
+/** How long a read waits for extras that are still loading before it goes without them. */
+export const EXTRAS_WAIT_MS = 5000;
+
 export function useProjectBrain(
   projectId: string,
-  opts: { isOwner: boolean; extras?: BrainExtras; extrasKey?: string; viewer?: BrainViewerContext; guidanceOff?: boolean },
+  opts: {
+    isOwner: boolean; extras?: BrainExtras; extrasKey?: string; viewer?: BrainViewerContext; guidanceOff?: boolean;
+    /** False while the extras are still loading: the read waits for them (or {@link EXTRAS_WAIT_MS}) instead of
+     *  reading the project once without them and again when each lands. Defaults to true. */
+    ready?: boolean;
+  },
 ): ProjectBrain {
   const caps = useMyCapabilities(projectId);
   const { user } = useCurrentUser();
@@ -62,6 +70,7 @@ export function useProjectBrain(
   useEffect(() => { viewerRef.current = opts.viewer; }, [opts.viewer]);
   const [fetched, setFetched] = useState<{ projectId: string; read: ProjectNeeds | null; rooms: CavernRoom[] | null; assembly: BrainAssembly | null } | null>(null);
   const extrasKey = opts.extrasKey ?? '';
+  const ready = opts.ready ?? true;
 
   useEffect(() => {
     let alive = true;
@@ -75,11 +84,13 @@ export function useProjectBrain(
       const read = projectNeeds(assembly.scenes, assembly.input);
       setFetched({ projectId, read, rooms: cavernRooms(read.needs, domainsRead(assembly.input)), assembly });
     };
-    void run();
     const onFocus = () => void run();
+    // Still loading the extras: read once they land, or after a short wait if they never do.
+    const wait = ready ? undefined : setTimeout(run, EXTRAS_WAIT_MS);
+    if (ready) void run();
     window.addEventListener('focus', onFocus);
-    return () => { alive = false; window.removeEventListener('focus', onFocus); };
-  }, [projectId, extrasKey]);
+    return () => { alive = false; clearTimeout(wait); window.removeEventListener('focus', onFocus); };
+  }, [projectId, extrasKey, ready]);
 
   const mine = fetched?.projectId === projectId ? fetched : null;
   const read = mine?.read ?? null;

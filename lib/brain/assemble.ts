@@ -142,7 +142,8 @@ async function throttled<T>(job: () => Promise<T>): Promise<T> {
 
 /** Forget the shared reads (the route changed, a save changed the read, or a test). One project, or all. */
 export function clearSharedBrainReads(projectId?: string): void {
-  if (!projectId) { sharedReads.clear(); return; }
+  if (!projectId) { sharedReads.clear(); pendingReads.clear(); return; }
+  pendingReads.delete(projectId);
   for (const key of [...sharedReads.keys()]) if (key.startsWith(`${projectId}|`)) sharedReads.delete(key);
 }
 
@@ -169,15 +170,50 @@ export async function fetchBrainInput(
   return promise;
 }
 
-async function assemble(
-  projectId: string,
-  extras: BrainExtras,
-): Promise<BrainAssembly | null> {
+// The project's own rows: the same for every viewer and every caller. A read
+// already out for the project is joined, never started twice (the project
+// page's hub and its island used to read every table side by side, a third
+// time when the brief landed). Only the pending read is shared: once it lands
+// the next ask reads fresh, so a save always shows on the next read.
+type ProjectReads = {
+  scenes: Awaited<ReturnType<typeof studio.listProjectScenes>>;
+  characters: Awaited<ReturnType<typeof studio.listCharacters>>;
+  links: Awaited<ReturnType<typeof studio.listSceneCharacters>>;
+  castings: Awaited<ReturnType<typeof getCastingsForProject>>;
+  elements: Awaited<ReturnType<typeof breakdown.listElements>>;
+  tags: Awaited<ReturnType<typeof breakdown.listTags>>;
+  shots: Awaited<ReturnType<typeof studio.listShots>>;
+  sheets: Awaited<ReturnType<typeof studio.listCallSheets>>;
+  days: Awaited<ReturnType<typeof studio.listShootDays>>;
+  signals: Awaited<ReturnType<typeof readSignals>> | null;
+  media: Awaited<ReturnType<typeof studio.listSceneMedia>> | null;
+  locations: Awaited<ReturnType<typeof studio.listLocations>> | null;
+  candidates: Awaited<ReturnType<typeof listAllCandidates>> | null;
+  docs: Awaited<ReturnType<typeof studio.listDocuments>> | null;
+  production: Awaited<ReturnType<typeof getProductionData>> | null;
+  signing: Awaited<ReturnType<typeof listSigningRequests>> | null;
+  lines: Awaited<ReturnType<typeof studio.listBudgetLines>> | null;
+  spend: Awaited<ReturnType<typeof studio.listExpenses>> | null;
+  hours: Awaited<ReturnType<typeof studio.listTimesheets>> | null;
+  projectRow: Awaited<ReturnType<typeof getProjectRow>> | null;
+};
+const pendingReads = new Map<string, Promise<ProjectReads | null>>();
+
+function projectReads(projectId: string): Promise<ProjectReads | null> {
+  const out = pendingReads.get(projectId);
+  if (out) return out;
+  const read = readProject(projectId);
+  pendingReads.set(projectId, read);
+  const done = () => { if (pendingReads.get(projectId) === read) pendingReads.delete(projectId); };
+  void read.then(done, done);
+  return read;
+}
+
+async function readProject(projectId: string): Promise<ProjectReads | null> {
   // The base bundle — the scene read everything else hangs off. The
   // project's signals ride along: not part of the base (the scene read
   // stands without them), but the brief's format and the guide's ground
-  // both come from them, so the domains that need them join only when
-  // they land.
+  // both come from them.
   const [scenes, characters, links, castings, elements, tags, shots, sheets, days, signals] = await Promise.all([
     attempt(studio.listProjectScenes(projectId)),
     attempt(studio.listCharacters(projectId)),
@@ -191,6 +227,37 @@ async function assemble(
     attempt(readSignals(projectId)),
   ]);
   if (!scenes || !characters || !links || !castings || !elements || !tags || !shots || !sheets || !days) return null;
+  // References never block a scene, so their failure costs the read nothing.
+  const media = await attempt(studio.listSceneMedia(projectId));
+  const locations = await attempt(studio.listLocations(projectId));
+  const candidates = await attempt(listAllCandidates(projectId));
+  const [docs, production] = await Promise.all([
+    attempt(studio.listDocuments(projectId)),
+    attempt(getProductionData(projectId)),
+  ]);
+  const signing = await attempt(listSigningRequests(projectId));
+  const [lines, spend, hours, projectRow] = await Promise.all([
+    attempt(studio.listBudgetLines(projectId)),
+    attempt(studio.listExpenses(projectId)),
+    attempt(studio.listTimesheets(projectId)),
+    attempt(getProjectRow(projectId)),
+  ]);
+  return {
+    scenes, characters, links, castings, elements, tags, shots, sheets, days, signals,
+    media, locations, candidates, docs, production, signing, lines, spend, hours, projectRow,
+  };
+}
+
+async function assemble(
+  projectId: string,
+  extras: BrainExtras,
+): Promise<BrainAssembly | null> {
+  const reads = await projectReads(projectId);
+  if (!reads) return null;
+  const {
+    scenes, characters, links, castings, elements, tags, shots, sheets, days, signals,
+    media, locations, candidates, docs, production, signing, lines, spend, hours, projectRow,
+  } = reads;
 
   const byScene = castByScene(links, characters);
   const elementById = new Map(elements.map((e) => [e.id, e]));
@@ -231,8 +298,6 @@ async function assemble(
     }
   }
 
-  // References never block a scene, so their failure costs the read nothing.
-  const media = await attempt(studio.listSceneMedia(projectId));
   if (media) {
     const refs = new Map<string, number>();
     for (const m of media) refs.set(m.scene_id, (refs.get(m.scene_id) ?? 0) + 1);
@@ -240,22 +305,16 @@ async function assemble(
   }
 
   // Locations: where scenes shoot, and the paperwork's permit half.
-  const locations = await attempt(studio.listLocations(projectId));
   if (locations) {
     input.locations = new Map(locations.map((l) => [locationKey(l.name), { status: l.status, permit: l.permit }]));
     input.placeOf = placeResolver(locations);
   }
 
   // Casting: the pipeline's candidates still in play.
-  const candidates = await attempt(listAllCandidates(projectId));
   if (candidates) input.candidates = candidates.map((c) => ({ character_name: c.character_name, status: c.status }));
 
   // Paperwork: documents, the locations' permits, the cast, the crew — the
   // same bundle PaperworkView reads. It joins only whole.
-  const [docs, production] = await Promise.all([
-    attempt(studio.listDocuments(projectId)),
-    attempt(getProductionData(projectId)),
-  ]);
   if (docs && locations && production) {
     input.paperwork = {
       docs,
@@ -264,17 +323,10 @@ async function assemble(
       crew: production.crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? '', craft: c.craft })),
     };
   }
-  const signing = await attempt(listSigningRequests(projectId));
   if (signing) input.signing = signing.map((r) => ({ status: r.status, title: r.title }));
 
   // The budget: its lines, its spend, its timesheets, and the owner's
   // approval (which lives on the project row).
-  const [lines, spend, hours, projectRow] = await Promise.all([
-    attempt(studio.listBudgetLines(projectId)),
-    attempt(studio.listExpenses(projectId)),
-    attempt(studio.listTimesheets(projectId)),
-    attempt(getProjectRow(projectId)),
-  ]);
   if (lines && spend && hours && projectRow) {
     input.budget = { lines, spend, hours, approved: projectRow.budget_approved_at != null };
   }
