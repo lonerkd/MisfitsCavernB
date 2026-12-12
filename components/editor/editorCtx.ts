@@ -21,8 +21,8 @@ export interface EditorCtx {
   };
   /** When in the story each scene is, and its shoot day — the left margin (read only). */
   gutter: GutterItem[];
-  /** The character whose cue the caret is on, and the line it is on (read only). */
-  cue: { card: CueCard | null; line: number };
+  /** The character whose cue the caret is on, the line it is on, and its verbs. */
+  cue: { card: CueCard | null; line: number; onOpenBible: (name: string) => void; onFirstLine: (name: string) => void };
   bd: EditorBreakdown;
   openBreakdown: (elementId?: string | null) => void;
   /** Open Find & replace (header button; the island no longer carries it). */
