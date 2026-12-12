@@ -86,6 +86,15 @@ describe('ScriptAnalytics (the old centre Stats view, in the Script section)', (
     expect(within(health).getByText('Warnings').previousSibling?.textContent).toBe('1');
   });
 
+  it('jumps to a scene from the timeline and the breakdown row (S5: visuals are verbs)', () => {
+    const onJumpToScene = vi.fn();
+    render(analytics({ onJumpToScene }));
+    const jumps = screen.getAllByRole('button', { name: /Jump to scene 2/ });
+    expect(jumps.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(jumps[0]);
+    expect(onJumpToScene).toHaveBeenCalledWith(1);
+  });
+
   it('jumps to a scene from the runtime table', () => {
     const onJumpToScene = vi.fn();
     render(analytics({ onJumpToScene }));

@@ -62,7 +62,7 @@ export function BreakdownPanel({ bd, projectId, sceneIdx, heading, speakingCast,
           {heading && <div className={b.heading}>{heading}</div>}
         </div>
         <button type="button" role="switch" aria-checked={bd.mode} className={b.switch} onClick={() => bd.setMode(!bd.mode)} title="Highlight the breakdown in the script and tag by selecting text (Ctrl+Shift+B)">
-          <Lamp on={bd.mode} small /> Tag mode
+          <Lamp on={bd.mode} small /> Tag mode {bd.mode ? 'On' : 'Off'}
         </button>
       </div>
 

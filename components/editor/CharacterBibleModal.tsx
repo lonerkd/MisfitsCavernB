@@ -1,4 +1,4 @@
-import React, { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, X } from 'lucide-react';
@@ -10,6 +10,9 @@ import type { ScriptLine, Scene as ParsedScene } from '@/lib/scriptos/types';
 import type { StoredScript } from '@/lib/scriptos/storage';
 import { RelationshipMap } from '@/components/characters/RelationshipMap';
 import type { Relationship } from '@/lib/characters/depth';
+import { deleteRelationship, listRelationships, saveRelationship, type NamedRelationship } from '@/lib/characters/arcs';
+import { awaitOSUser } from '@/lib/os';
+import { useToast } from '@/components/ui/Toast';
 import { NotCharacterButton, RejectedNames } from '@/components/editor/ReadingCorrections';
 import type { useScriptCasting } from '@/components/editor/useScriptCasting';
 import type { useReadingCorrections } from '@/lib/studio';
@@ -39,7 +42,62 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
   onJumpToLine: (line: number) => void;
 }) {
   const [selectedCharProfile, setSelectedCharProfile] = useState<string | null>(null);
-  const [relationships, setRelationships] = useState<Relationship[]>([]);
+  // Relationships are real rows (character_relationships, the same store the
+  // Studio character cards use) — they used to live in useState and vanish
+  // on reload (S5 lying-UI fix). Names map through nameToId both ways.
+  const { toast } = useToast();
+  const [relRows, setRelRows] = useState<NamedRelationship[]>([]);
+  const projectId = currentScript?.project_id ?? null;
+  const nameOfId = useCallback((id: string) => {
+    for (const [upper, cid] of nameToId) if (cid === id) return chars.find((c) => c.toUpperCase() === upper) ?? upper;
+    return null;
+  }, [nameToId, chars]);
+  const reloadRels = useCallback(() => {
+    if (!projectId) return;
+    listRelationships(projectId).then(setRelRows).catch(() => setRelRows([]));
+  }, [projectId]);
+  useEffect(() => {
+    if (!open || !projectId) return;
+    let live = true;
+    listRelationships(projectId)
+      .then((rows) => { if (live) setRelRows(rows); })
+      .catch(() => { if (live) setRelRows([]); });
+    return () => { live = false; };
+  }, [open, projectId]);
+  const relationships: Relationship[] = relRows.flatMap((r) => {
+    const a = nameOfId(r.character_id); const b = nameOfId(r.other_id);
+    return a && b ? [{ a, b, kind: r.kind, note: r.note ?? '' }] : [];
+  });
+  const relBusy = useRef(false);
+  const onRelationshipsChange = async (next: Relationship[]) => {
+    if (!projectId || relBusy.current) return;
+    relBusy.current = true;
+    try {
+      const key = (r: Relationship) => `${r.a.toUpperCase()}|${r.b.toUpperCase()}|${r.kind}`;
+      const before = new Map(relationships.map((r) => [key(r), r]));
+      const after = new Map(next.map((r) => [key(r), r]));
+      const user = await awaitOSUser();
+      for (const [k, r] of after) {
+        if (before.has(k)) continue;
+        const characterId = nameToId.get(r.a.toUpperCase());
+        const otherId = nameToId.get(r.b.toUpperCase());
+        if (!characterId || !otherId) throw new Error(`Both names must be characters in the script (${!characterId ? r.a : r.b} is not)`);
+        if (!user) throw new Error('Sign in to save relationships');
+        await saveRelationship({ projectId, characterId, otherId, userId: user.id, kind: r.kind, note: r.note });
+      }
+      for (const [k, r] of before) {
+        if (after.has(k)) continue;
+        const row = relRows.find((x) => nameOfId(x.character_id)?.toUpperCase() === r.a.toUpperCase()
+          && nameOfId(x.other_id)?.toUpperCase() === r.b.toUpperCase() && x.kind === r.kind);
+        if (row) await deleteRelationship(row.id);
+      }
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not save the relationship', 'error');
+    } finally {
+      relBusy.current = false;
+      reloadRels();
+    }
+  };
   // One list per change of the rows, so the warnings below are not worked out again on every render of the open modal.
   const rejectedNames = useMemo(() => corrections.rows.filter((r) => r.kind === 'not_character').map((r) => r.name), [corrections.rows]);
 
@@ -124,7 +182,9 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
             />
             <div style={{ marginTop: 16 }}>
               <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--fg-strong)', margin: '0 0 8px' }}>Relationships</h3>
-              <RelationshipMap relationships={relationships} onChange={setRelationships} />
+              {projectId
+                ? <RelationshipMap relationships={relationships} onChange={(r) => void onRelationshipsChange(r)} />
+                : <div style={{ fontSize: 11, color: 'var(--fg-dim)', fontStyle: 'italic' }}>Relationships live on the project&rsquo;s characters — open this script from a project to name them.</div>}
             </div>
             {currentScript?.project_id && <RejectedNames rows={corrections.rows.filter((r) => r.kind === 'not_character')} onRemoved={(id) => { corrections.removeLocal(id); onRefreshWriterMemory(); }} />}
           </motion.div>

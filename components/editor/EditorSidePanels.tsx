@@ -29,7 +29,10 @@ export function ViewToggle({ label, hint, on, set }: { label: string; hint?: str
         <span style={{ fontSize: 13 }}>{label}</span>
         {hint && <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>{hint}</span>}
       </span>
-      <Lamp on={on} />
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <Lamp on={on} />
+        <span aria-hidden style={{ fontSize: 11, fontWeight: 600, minWidth: 16, color: on ? 'var(--fg)' : 'var(--fg-dim)' }}>{on ? 'On' : 'Off'}</span>
+      </span>
     </button>
   );
 }

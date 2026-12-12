@@ -15,6 +15,12 @@ describe('ViewToggle', () => {
     fireEvent.click(sw);
     expect(set).toHaveBeenCalledWith(true);
   });
+  it('says the state in words beside the disc', () => {
+    const { rerender } = render(<ViewToggle label="Typewriter mode" on={false} set={() => {}} />);
+    expect(screen.getByRole('switch').textContent).toContain('Off');
+    rerender(<ViewToggle label="Typewriter mode" on set={() => {}} />);
+    expect(screen.getByRole('switch').textContent).toContain('On');
+  });
   it('reports on', () => {
     render(<ViewToggle label="Dark page in Preview" on set={() => {}} />);
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');

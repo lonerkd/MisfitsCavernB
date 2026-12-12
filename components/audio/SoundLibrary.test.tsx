@@ -75,7 +75,7 @@ describe('SoundLibrary', () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Tag Slow Radio' }));
     const card = within(screen.getByText('Slow Radio').closest('li')!);
-    fireEvent.change(card.getByLabelText('Role in the scene'), { target: { value: 'source' } });
+    fireEvent.click(card.getByRole('button', { name: 'Source music' }));
     fireEvent.change(card.getByLabelText('Tags (comma separated)'), { target: { value: 'radio, warm' } });
     fireEvent.change(card.getByLabelText('Scene'), { target: { value: 'sc1' } });
     fireEvent.click(card.getByRole('button', { name: 'Save tags' }));

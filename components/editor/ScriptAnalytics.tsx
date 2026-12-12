@@ -11,6 +11,7 @@ import type { ScriptKnowledge } from '@/lib/scriptos/knowledge';
 import type { SuiteUse } from '@/lib/scriptos/suite-priors';
 import type { ReadingCorrection } from '@/lib/studio';
 import { CARD_COLORS, getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
+import { Button } from '@/components/ui/Button';
 
 /**
  * The script's analytics, in the editor's right rail (Script section): the
@@ -90,14 +91,14 @@ export function ScriptAnalytics({
 
             <div style={{ display: 'flex', gap: 16, marginBottom: 10 }}>
               {[
-                { label: 'INT/Day', color: 'var(--violet)' }, { label: 'INT/Night', color: 'var(--violet)' },
-                { label: 'EXT/Day', color: 'var(--warn)' }, { label: 'EXT/Night', color: 'color-mix(in srgb, var(--warn) 45%, var(--bg))' },
-              ].map(({ label, color }) => (
+                { label: 'INT/Day', heading: 'INT. X - DAY' }, { label: 'INT/Night', heading: 'INT. X - NIGHT' },
+                { label: 'EXT/Day', heading: 'EXT. X - DAY' }, { label: 'EXT/Night', heading: 'EXT. X - NIGHT' },
+              ].map(({ label, heading }) => { const color = sceneTypeColor({ text: heading } as ScriptLine); return (
                 <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                   <div style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} />
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{label}</span>
                 </div>
-              ))}
+              ); })}
             </div>
 
             <div style={{ display: 'flex', height: 32, borderRadius: 8, overflow: 'hidden', gap: 1, background: 'var(--bg-3)', padding: 4 }}>
@@ -107,11 +108,15 @@ export function ScriptAnalytics({
                 const color = sceneTypeColor(scene);
                 const sceneChars = sceneCharMap[i] || [];
                 return (
-                  <div
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     key={scene.id}
+                    aria-label={`Jump to scene ${i + 1}: ${scene.text}`}
+                    onClick={() => onJumpToScene(i)}
                     title={`Scene ${i + 1}: ${scene.text} · ${wc}w · ${sceneChars.join(', ')}`}
                     style={{
-                      flex: `0 0 ${w}%`, background: color,
+                      flex: `0 0 ${w}%`, background: color, padding: 0, height: 'auto', minHeight: 0,
                       borderRadius: 4, cursor: 'pointer', opacity: 0.85,
                       minWidth: 4, position: 'relative',
                       transition: 'opacity 0.15s, transform 0.15s',
@@ -242,11 +247,16 @@ export function ScriptAnalytics({
               const timeStr = formatRuntime(timing.scenes[i]?.runtime ?? 0);
               const isActive = i === currentSceneIdx;
               return (
-                <div
+                <Button
+                  variant="ghost"
+                  size="sm"
                   key={scene.id}
+                  aria-label={`Jump to scene ${i + 1}: ${scene.text}`}
+                  onClick={() => onJumpToScene(i)}
                   style={{
                     display: 'grid', gridTemplateColumns: '28px 1fr 52px 52px 60px 52px',
-                    gap: 0, padding: '9px 14px',
+                    gap: 0, padding: '9px 14px', width: '100%', height: 'auto', minHeight: 0, textAlign: 'left', cursor: 'pointer', borderRadius: 0,
+                    borderTop: 'none', borderRight: 'none',
                     background: isActive ? `${color}0d` : 'transparent',
                     borderLeft: isActive ? `2px solid ${color}` : '2px solid transparent',
                     borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)',
@@ -267,7 +277,7 @@ export function ScriptAnalytics({
                   <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{sceneCast.length}</div>
                   <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>{wc.toLocaleString()}</div>
                   <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{timeStr}</div>
-                </div>
+                </Button>
               );
             })}
           </div></div>
