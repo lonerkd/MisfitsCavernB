@@ -14,6 +14,7 @@ import type { SharedBoard, SharedBoardItem } from '@/lib/studio/boards';
 import { sharedSlides } from '@/lib/studio/board-slides';
 import { boardCardLine } from '@/lib/studio/board-preview';
 import SharedSlideshow from './SharedSlideshow';
+import ReportSharedLink from '@/components/ui/ReportSharedLink';
 import s from './board.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -124,7 +125,7 @@ export default async function SharedBoardPage({ params }: { params: Promise<{ to
           ))}
         </section>
       )}
-      <footer className={s.footer}>Made in <Link href="/">The Cavern</Link></footer>
+      <footer className={s.footer}><span>Made in <Link href="/">The Cavern</Link></span><ReportSharedLink kind="board" token={token} /></footer>
     </div>
   );
 }

@@ -1823,7 +1823,7 @@ constraint reading_memory.reading_memory_name_check CHECK (((char_length(name) >
 constraint reading_memory.reading_memory_pkey PRIMARY KEY (id)
 constraint reading_memory.reading_memory_user_format_kind_name_key UNIQUE (user_id, script_format, kind, name)
 constraint reading_memory.reading_memory_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
-constraint reports.reports_kind_check CHECK ((kind = ANY (ARRAY['message'::text, 'job'::text, 'profile'::text, 'portfolio'::text, 'media'::text])))
+constraint reports.reports_kind_check CHECK ((kind = ANY (ARRAY['message'::text, 'job'::text, 'profile'::text, 'portfolio'::text, 'media'::text, 'board'::text, 'project'::text])))
 constraint reports.reports_once_key UNIQUE (reporter_id, kind, target_id)
 constraint reports.reports_outcome_check CHECK (((outcome IS NULL) OR (outcome = ANY (ARRAY['hidden'::text, 'suspended'::text, 'hidden_and_suspended'::text]))))
 constraint reports.reports_pkey PRIMARY KEY (id)
@@ -2139,13 +2139,14 @@ function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
 function internal.push_release_held() body=7f353e8da8462541d9296975ad652cb6
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
-function internal.reports_notify_outcome() body=ee43ec8606a73f24639a8ed1af103792
+function internal.reports_notify_outcome() body=0abc3b844244c0e62787f8d148b4092b
 function internal.review_links_check() body=d2baf09f6943b7bb93c0d71868d648b3
 function internal.scenes_link_place_and_day() body=13a789c7c76cc0876cc528998c76daa2
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
 function internal.scripts_branch_guard() body=965a0424b5e8325f20d1e4320f800304
 function internal.scripts_share_guard() body=4844904f6f907f6451ef0a5b80e1bc3d
 function internal.seed_breakdown_categories(p_project uuid) body=a93a659529362bd028ddeb7291d6aeb3
+function internal.shared_link_author(p_kind text, p_target uuid) body=46a3308b571b43d2138844b653e8d52a
 function internal.shoot_days_date_to_call_sheet() body=e4538e1cc3c6d9d0b9db85fb0895308e
 function internal.shoot_days_number_frozen() body=5bb36d08628b1c3c2cba2aa3f992efb6
 function internal.support_cases_touch() body=158b70a96b36cb267200eea958e42823
@@ -2163,16 +2164,16 @@ function public.add_script_annotation(p_script uuid, p_line integer, p_type text
 function public.admin_case_study_projects() body=425af3f7c306d8b78f78e0bd35618964
 function public.admin_close_job(p_job uuid) body=cb7d3176e8c1bfa134a9e734e032b3af
 function public.admin_count_brief_answers(p_key text, p_option text) body=dc6d962870c59927e28120b6092aa998
-function public.admin_hide_content(p_kind text, p_target uuid, p_hidden boolean, p_reason text) body=1d15943365b7647aad91b4330aa4a858
+function public.admin_hide_content(p_kind text, p_target uuid, p_hidden boolean, p_reason text) body=0a739074431f95196e5818261864c509
 function public.admin_hide_message(p_message uuid, p_hidden boolean) body=d02bc5d58f5a432253fa7db071935f8e
 function public.admin_list_users() body=aa2cb1890a926fadf81dce65533c93ba
-function public.admin_moderate_report(p_report uuid, p_action text, p_reason text) body=086776476a4c504f4a75c9543e5ab3f3
+function public.admin_moderate_report(p_report uuid, p_action text, p_reason text) body=daf9abb10f1cd926d4d4aad4add25e2a
 function public.admin_move_brief_question(p_key text, p_direction integer) body=e4cf1eaaae999a872df5bb3261c0e241
 function public.admin_platform_analytics(p_since timestamp with time zone) body=cf9f28ab50036aba557ef0862222e8be
 function public.admin_remove_brief_option(p_key text, p_option text) body=43b8b6d8b255ddbbe12dd8f9c3b87023
 function public.admin_remove_brief_question(p_key text) body=a5d30e8ca2e6aed0efa1144822c36654
-function public.admin_report_target(p_report uuid) body=d48e51beb89f236c86c61a4c2e22d342
-function public.admin_reported_item(p_report uuid) body=4553ae84ed2476ceb25aa59f97ad44ef
+function public.admin_report_target(p_report uuid) body=bbb7b1742157378f9eb5712de1f57477
+function public.admin_reported_item(p_report uuid) body=1b15ed953076a54b9f32728eaefd40ce
 function public.admin_reported_message(p_report uuid) body=0a1074376d43971880f63e936fa00ece
 function public.admin_set_suspended(p_user uuid, p_suspended boolean) body=1dbb8a2d128f4476f0fb85ab5aecd23f
 function public.advance_phase(p_project uuid, p_to text, p_default text, p_exceptions jsonb) body=3a306a1b6ee8fc13cd2348be1aa96b02
@@ -2199,6 +2200,7 @@ function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff
 function public.get_recent_work(p_limit integer) body=ba3609057f3798172af37010e283ecb4
 function public.get_review(p_token text) body=911a1941cb14915110ffeec34a9f9513
 function public.get_shared_board(p_token text) body=93b3219917c9445188f514db508478ad
+function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
 function public.get_shared_lookbook(p_token text) body=70cbd83cf183ba01be133a36135dacfc
 function public.get_shared_portfolio(p_token text) body=89658da31f6f315c8648a2c6cb07a886
 function public.get_shared_project(p_token text) body=eb2fe3fedb6898a501f8e7bb1d42aac8
@@ -2374,6 +2376,7 @@ grant function internal.schedule_versions_immutable() postgres
 grant function internal.scripts_branch_guard() postgres
 grant function internal.scripts_share_guard() postgres
 grant function internal.seed_breakdown_categories(p_project uuid) postgres,service_role
+grant function internal.shared_link_author(p_kind text, p_target uuid) postgres,service_role
 grant function internal.shoot_days_date_to_call_sheet() postgres
 grant function internal.shoot_days_number_frozen() postgres
 grant function internal.support_cases_touch() postgres
@@ -2427,6 +2430,7 @@ grant function public.get_published_media(p_media_id uuid) anon,authenticated,po
 grant function public.get_recent_work(p_limit integer) anon,authenticated,postgres,service_role
 grant function public.get_review(p_token text) anon,authenticated,postgres,service_role
 grant function public.get_shared_board(p_token text) anon,authenticated,postgres,service_role
+grant function public.get_shared_board_id(p_token text) authenticated,postgres,service_role
 grant function public.get_shared_lookbook(p_token text) anon,authenticated,postgres,service_role
 grant function public.get_shared_portfolio(p_token text) anon,authenticated,postgres,service_role
 grant function public.get_shared_project(p_token text) anon,authenticated,postgres,service_role
