@@ -17,7 +17,7 @@ import type { GuideView } from '../guides/engine';
 import { PHASES, type Phase } from '../os/phases';
 import type { Place } from '../os/progress';
 import { paperworkGaps, type PaperworkInput } from '../studio/documents';
-import { locationKey } from '../studio/locations';
+import { placeName } from '../studio/locations';
 import { moneySummary, type BudgetLine, type HoursLine, type SpendLine } from '../studio/money';
 import { needRule } from '../os/rules/live';
 import type { NeedReader } from '../os/rules/needs';
@@ -104,7 +104,7 @@ function sceneNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput, days: Re
     const places = new Set<string>();
     for (const r of locationBlocked) {
       const sc = byId.get(r.sceneId);
-      if (sc) places.add(input.placeOf ? input.placeOf(sc) : locationKey(sc.location));
+      if (sc) places.add(input.placeOf ? input.placeOf(sc) : placeName(sc.location));
     }
     const names = Array.from(places).filter(Boolean).sort();
     needs.push({
