@@ -21,7 +21,7 @@ import { NO_HISTORY, remember as rememberJump, stepHistory, type HistoryState } 
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
 import { expandSnippet } from '@/lib/scriptos/snippets';
-import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, cycleLine, suggestionsAt } from '@/lib/scriptos/typing';
+import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
 import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
@@ -63,10 +63,11 @@ import { isTableReadSupported } from '@/lib/scriptos/tableRead';
 import { SceneReferencesPanel } from '@/components/editor/SceneReferencesPanel';
 import { NotesPanel } from '@/components/notes/NotesPanel';
 import { ShareScriptButton } from '@/components/editor/ShareScriptButton';
-import { usePhoneLayout } from '@/lib/os/usePhone';
+import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
+import { isTypable } from '@/components/phone/PhoneKeyboard';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { PhoneEditorBar, VIEW_LABELS } from '@/components/editor/PhoneEditorBar';
-import { PhoneToolStrip } from '@/components/editor/PhoneToolStrip';
+import { PhoneToolStrip, type StripElement } from '@/components/editor/PhoneToolStrip';
 import { requestNoteFocus } from '@/lib/notes/focus';
 import { useEditorScenes } from '@/components/editor/useEditorScenes';
 import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreakdown';
@@ -258,6 +259,22 @@ export default function EditorPage() {
   // The phone has its own layout (a slim bar, bottom sheets, an element strip over the keyboard), chosen by size and touch, not by a breakpoint alone.
   const phone = usePhoneLayout();
   const isMobile = phone.phone;
+  // Writing on a phone is led by focus, as the island's step-aside is (barAside): the moment the script (or any field) takes
+  // focus the writing strip is there, and the keyboard's measured height only confirms and releases. It used to wait for the
+  // keyboard to cover 120 px of the layout viewport, which iOS hides whenever it pans the page to the caret: the strip
+  // vanished until a drag panned it back (owner, Dec 12 2026).
+  const [aside, setAside] = useState<BarAside>('off');
+  const seenKeyboard = keyboardSeen(phone);
+  useEffect(() => {
+    if (!isMobile) return;
+    const read = () => setAside((prev) => barAside(prev, seenKeyboard, isTypable(document.activeElement)));
+    read();
+    document.addEventListener('focusin', read);
+    document.addEventListener('focusout', read);
+    return () => { document.removeEventListener('focusin', read); document.removeEventListener('focusout', read); };
+  }, [isMobile, seenKeyboard]);
+  const typing = isMobile && aside !== 'off';
+  const [stripH, setStripH] = useState(0);
   const [sheet, setSheet] = useState<null | 'scripts' | 'views' | 'tools' | 'more'>(null);
   // Picking a scene or a view on a phone puts the sheet away.
   const closeSheet = () => setSheet(null);
@@ -487,6 +504,16 @@ export default function EditorPage() {
     placeCaret(editor, edit.caret);
   };
 
+  // The phone strip's element words: make the caret's line that element; on an empty line, start one there.
+  const setElement = (type: StripElement) => {
+    const editor = textareaRef.current;
+    if (!editor) return;
+    const edit = setLineType(content, editor.selectionStart, type, transformLineForType);
+    if (edit === 'empty') { insertElement(type === 'slug' ? 'scene' : type); return; }
+    setContent(edit.next);
+    placeCaret(editor, edit.caret);
+  };
+
   const acceptAutocomplete = (item: string) => {
     const editor = textareaRef.current;
     if (!editor) return;
@@ -706,35 +733,6 @@ export default function EditorPage() {
     }, 60);
   };
 
-  // Caret one line up/down by the script's own lines (same column where the line is long enough), for a keyboard with no arrows.
-  const moveCaretLine = (dir: -1 | 1) => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const pos = ta.selectionStart;
-    const text = ta.value;
-    const start = text.lastIndexOf('\n', pos - 1) + 1;
-    const col = pos - start;
-    let target: number;
-    if (dir < 0) {
-      if (start === 0) { target = 0; } else {
-        const prevStart = text.lastIndexOf('\n', start - 2) + 1;
-        target = Math.min(prevStart + col, start - 1);
-      }
-    } else {
-      const end = text.indexOf('\n', pos);
-      if (end === -1) { target = text.length; } else {
-        const nextEnd = text.indexOf('\n', end + 1);
-        const nextStop = nextEnd === -1 ? text.length : nextEnd;
-        target = Math.min(end + 1 + col, nextStop);
-      }
-    }
-    ta.focus();
-    ta.setSelectionRange(target, target);
-    setCursorLine(text.substring(0, target).split('\n').length);
-    const lh = parseFloat(window.getComputedStyle(ta).lineHeight || '28') || 28;
-    const lineTop = (text.substring(0, target).split('\n').length - 1) * lh;
-    if (lineTop < ta.scrollTop || lineTop > ta.scrollTop + ta.clientHeight - lh * 2) ta.scrollTop = Math.max(0, lineTop - ta.clientHeight / 2);
-  };
 
   /** Put the caret on a line (a page jump lands on the page's first line). */
   const jumpToLine = (lineIndex: number, remember = true) => {
@@ -1177,11 +1175,11 @@ export default function EditorPage() {
   );
 
   return (
-    <div style={{ ...(isMobile && phone.typing ? { position: 'fixed', top: phone.offset, left: 0, right: 0, height: phone.height, paddingTop: 'var(--mc-safe-top)', paddingBottom: phone.landscape ? 42 : 62 /* room for the tool strip */, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' } : { height: '100dvh', ...(isMobile ? { paddingBottom: phone.landscape ? 'calc(var(--mc-chrome-room-landscape) + var(--mc-safe-bottom))' : 'calc(var(--mc-chrome-room) + var(--mc-safe-bottom))' /* the island's room: the page's own foot is not added to a one-screen editor (globals.css) */ } : {}) }), boxSizing: 'border-box', overflow: 'hidden', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ ...(typing ? { position: 'fixed', top: phone.offset, left: 0, right: 0, height: phone.height, paddingTop: 'var(--mc-safe-top)', paddingBottom: activeView === 'write' && !focusMode ? stripH : 0 /* room for the writing strip, measured */, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' } : { height: '100dvh', ...(isMobile ? { paddingBottom: phone.landscape ? 'calc(var(--mc-chrome-room-landscape) + var(--mc-safe-bottom))' : 'calc(var(--mc-chrome-room) + var(--mc-safe-bottom))' /* the island's room: the page's own foot is not added to a one-screen editor (globals.css) */ } : {}) }), boxSizing: 'border-box', overflow: 'hidden', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column' }}>
       <h1 className="sr-only">ScriptOS{currentScript?.title ? ` — ${currentScript.title}` : ''}</h1>
 
-      {!focusMode && !(isMobile && phone.landscape && phone.typing) && (isMobile
-        ? <PhoneEditorBar ctx={editorCtx} slim={phone.landscape && phone.typing} onScripts={() => setSheet('scripts')} onViews={() => setSheet('views')} onTools={() => { setRightPanel('scene'); setSheet('tools'); }} onMore={() => setSheet('more')} />
+      {!focusMode && !(phone.landscape && typing) && (isMobile
+        ? <PhoneEditorBar ctx={editorCtx} slim={phone.landscape && typing} onScripts={() => setSheet('scripts')} onViews={() => setSheet('views')} onTools={() => { setRightPanel('scene'); setSheet('tools'); }} onMore={() => setSheet('more')} />
         : <EditorHeader ctx={editorCtx} />)}
 
       <AnimatePresence>
@@ -1234,7 +1232,7 @@ export default function EditorPage() {
             </button>
           )}
 
-          {activeView === 'write' && !focusMode && !(isMobile && phone.typing) && !!activeProject && activeProject.id === currentScript?.project_id && (
+          {activeView === 'write' && !focusMode && !typing && !!activeProject && activeProject.id === currentScript?.project_id && (
             <StoryFirstRun
               projectId={activeProject.id} projectType={activeProject.project_type ?? activeProject.type}
               isOwner={!!sessionUser?.id && activeProject.creator_id === sessionUser.id}
@@ -1246,7 +1244,7 @@ export default function EditorPage() {
                     {activeView === 'write' && <WriteView ctx={editorCtx} />}
 
                     {/* The beat timeline hugs the screen's left edge — only when the story map isn't open there already. */}
-                    {activeView === 'write' && !focusMode && !showSidebar && !(isMobile && phone.typing) && <WriteFooter ctx={editorCtx} />}
+                    {activeView === 'write' && !focusMode && !showSidebar && !typing && <WriteFooter ctx={editorCtx} />}
 
                     {activeView === 'preview' && <PreviewView ctx={editorCtx} />}
 
@@ -1377,18 +1375,17 @@ export default function EditorPage() {
       <EditorStatusBar
         title={currentScript?.title || 'Untitled'} revisionMode={revisionMode} sprint={sprint}
         pageEst={pageEst} sceneCount={scenesList.length} wordCount={wordCount}
-        collaborators={collaborators} isSyncing={isSyncing} hidden={isMobile && phone.typing}
+        collaborators={collaborators} isSyncing={isSyncing} hidden={typing}
       />
 
-      {isMobile && !focusMode && activeView === 'write' && phone.typing && !phone.landscape && <PhoneSyncLine bottom={phone.keyboard + (phone.landscape ? 48 : 60)} />}
-      {isMobile && !focusMode && activeView === 'write' && phone.typing && (
+      {typing && !focusMode && activeView === 'write' && (
         <PhoneToolStrip
-          bottom={phone.keyboard} compact={phone.landscape}
-          insert={insertElement} cycle={cycleElement} undo={undo} redo={redo}
-          lineUp={() => moveCaretLine(-1)} lineDown={() => moveCaretLine(1)}
+          edge={phone.offset + phone.height} resting={seenKeyboard <= 120} compact={phone.landscape} onHeight={setStripH}
+          current={lines[cursorLine]?.type} setType={setElement} cycle={cycleElement} undo={undo} redo={redo}
           prevScene={() => jumpToScene(Math.max(0, currentSceneIdx - 1))} nextScene={() => jumpToScene(Math.min(scenesList.length - 1, Math.max(0, currentSceneIdx + 1)))}
           find={() => setShowFindReplace(true)} notes={openNotes} tools={() => { setRightPanel('scene'); setSheet('tools'); }} more={() => setSheet('more')}
           hideKeyboard={() => (document.activeElement as HTMLElement | null)?.blur?.()}
+          above={!phone.landscape ? <PhoneSyncLine inline /> : undefined}
         />
       )}
       {isMobile && (
