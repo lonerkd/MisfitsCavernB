@@ -117,7 +117,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
     <div className={s.stack} style={{ gap: 32 }}>
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['casting']} place="cast" isOwner={isOwner} />
-      <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cast} title="Cast" purpose="Who plays each character, with their scenes and shoot days. Cast them on the Casting Board below." accent={project.accent_color} summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes{newTapes > 0 && <> · <strong data-testid="new-tapes">{newTapes} new self-tape{newTapes === 1 ? '' : 's'}</strong></>}</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
+      <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cast} title="Cast" purpose="Who plays each character, with their scenes and shoot days. Cast them on the Casting Board below." summary={<>{castCount} of {sorted.length} cast · {scenes.rows.length} scenes{newTapes > 0 && <> · <strong data-testid="new-tapes">{newTapes} new self-tape{newTapes === 1 ? '' : 's'}</strong></>}</>} actions={<><PrintButton label="the cast breakdown" build={() => castDoc({
           project: project.title, accent: project.accent_color, logo: project.logo_url,
           rows: sorted.map((c) => {
             const crewId = castingByChar.get(c.name.toUpperCase());

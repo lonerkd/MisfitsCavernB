@@ -35,7 +35,7 @@ export function ClaimsView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<ShieldAlert size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.claims} title="Insurance claims" purpose="Insurance claims: what happened, the amount and where it stands." accent={project.accent_color} summary={<>{items.length} claims · {items.filter((i) => i.status === 'filed' || i.status === 'in review').length} open</>} />
+      <ToolHeader icon={<ShieldAlert size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.claims} title="Insurance claims" purpose="Insurance claims: what happened, the amount and where it stands." summary={<>{items.length} claims · {items.filter((i) => i.status === 'filed' || i.status === 'in review').length} open</>} />
       {!caps.loading && !seesMoney && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.read" lead="Insurance claims are held by the people who run the money." />
       )}

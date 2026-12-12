@@ -214,11 +214,10 @@
 
 /* ── A tool's one-line intro, the first time it's opened ─── */
 .intro {
-  --pa: #e8431a;
+  --pa: var(--accent);
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 10px 12px; margin: 0 0 16px; border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--pa) 40%, transparent);
-  background: color-mix(in srgb, var(--pa) 9%, transparent);
+  padding: 4px 0 4px 10px; margin: 0 0 16px;
+  border-left: 2px solid var(--pa);
 }
 .introIcon { color: var(--pa); flex-shrink: 0; }
 .introText { flex: 1; min-width: 200px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg); }

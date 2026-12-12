@@ -80,7 +80,7 @@ export function ProductionReportView() {
 
   return (
     <div className={s.stack}>
-      <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.reports} title="Production reports" purpose="The end-of-day report for each shoot day: what was shot, the times, and what was written at wrap." accent={project.accent_color}
+      <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.reports} title="Production reports" purpose="The end-of-day report for each shoot day: what was shot, the times, and what was written at wrap."
         summary={<>{rows.length} day{rows.length === 1 ? '' : 's'} · {rows.filter((r) => hasWrapText(r.wrap)).length} wrapped with notes</>} />
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {rows.map((r) => {

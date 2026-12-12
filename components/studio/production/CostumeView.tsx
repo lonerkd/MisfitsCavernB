@@ -6,7 +6,6 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { CharacterLinkField, NotInSceneNote, SceneLinkField, useRecordTargets } from './RecordLinks';
 import { characterName, sceneChip } from '@/lib/studio/record-links';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { DEPARTMENT_CATEGORIES, FromTheBreakdown } from './BreakdownByScene';
 import s from '../studio.module.css';
@@ -19,7 +18,6 @@ type CostumeEntry = { id: string; scene_ids?: string[]; character_id?: string | 
 const STATUSES: CostumeEntry['status'][] = ['fitting', 'ready', 'on-set', 'cleaning', 'returned'];
 
 export function CostumeView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('costumes');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<CostumeEntry, 'id'>>({
@@ -44,7 +42,7 @@ export function CostumeView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Shirt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.costume} title="Costumes / wardrobe" purpose="Costumes by character and scene, with their state." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'ready').length} ready</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
+      <ToolHeader icon={<Shirt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.costume} title="Costumes / wardrobe" purpose="Costumes by character and scene, with their state." summary={<>{items.length} items · {items.filter((i) => i.status === 'ready').length} ready</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       <FromTheBreakdown keys={DEPARTMENT_CATEGORIES.costume} what="Wardrobe" />
 
