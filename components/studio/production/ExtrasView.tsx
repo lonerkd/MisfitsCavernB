@@ -6,7 +6,6 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -18,7 +17,6 @@ const EMPTY: Omit<ExtraEntry, 'id'> = { scene: '', role: '', count: '', wardrobe
 
 /** Background actors: who is needed in which scene, how many, in what wardrobe, and whether they are booked. */
 export function ExtrasView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('extras');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<ExtraEntry, 'id'>>(EMPTY);
@@ -32,7 +30,7 @@ export function ExtrasView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<UsersRound size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.extras} title="Extras" purpose="Background performers booked for each scene." accent={project.accent_color} summary={<>{items.length} bookings · {items.filter((i) => i.status === 'confirmed').length} confirmed</>} />
+      <ToolHeader icon={<UsersRound size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.extras} title="Extras" purpose="Background performers booked for each scene." summary={<>{items.length} bookings · {items.filter((i) => i.status === 'confirmed').length} confirmed</>} />
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
