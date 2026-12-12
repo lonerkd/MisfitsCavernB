@@ -1,0 +1,12 @@
+# 2026-12-12 — The Studio in seven sections (3.75, build 3)
+
+**What:** the Studio reads as the owner's approved structure (Dec 12, "Ok on ur plan"): **Home, Write, Library, Prep, Shoot, Post, Release** and an **Office** drawer.
+
+- `lib/os/studio-sections.ts` (+ test): the sections as a layer over the address. `studioSectionOf(tab, view, section)` says which section an address is in (Production views by their group: Prep · *, Shoot · *, Office; revisions and the director's notebook in Write; promos and share in Release); `sectionTools` lists a section's tools in the order of the work; `sectionHome` is where a section opens (Prep on Readiness, Shoot on On set, Office on Money); `openSectionTool` finds the open one.
+- **Why a layer and not new addresses:** about 140 `Place` literals, 256 `/studio?` links in ~50 files, split panes, notifications, the Spotify callback and the e2e specs name the tab, view and section ids. The ids stay the storage format; the page shows sections. Path addresses (`/studio/<section>/<tool>`) are left in BACKLOG 3.75.
+- `components/studio/StudioSections.tsx`: the side rail (from 1100 px, an existing rung: the sections as a vertical tab list, Office under a rule, then the open section's tools, grouped under Plan / Places & people / Departments, The day / Logs), the narrow-screen row of tools for Prep, Shoot, Office and Release, and the breadcrumb (Studio › section › tool).
+- `app/(suite)/studio/page.tsx`: the strip at the top shows the sections on a narrow screen (hidden on a wide one, where the rail is); the island field says **Section**; Production's header names the section (Prep, Shoot, Office); promos render in Release.
+- **The breakdown is a Production view again** and Prep's first tool (it was a Story section Dec 10–12): `studioTabFor`, `placeHref`, `resolveStudioAddress` (old `?tab=story&section=breakdown` links land on `?tab=production&view=breakdown`), the split surfaces and the island Map moved with it; Story's Breakdown section is gone.
+- One strip per surface: Story's, the Library's and Post's own rows of tools step aside on a wide screen (`.narrowOnly` in `studio.module.css`), since the rail lists the same tools.
+
+**Verified:** typecheck, lint, the unit suites (see the PR), `npm run build`. Not looked at in a browser: Playwright's browser cannot be downloaded in this container and the Vercel preview asks for a sign-in. The e2e specs that name the old tabs were updated (studio-ia, notes-studio, character-cards, split) but not run here (no local Supabase in a cloud container).

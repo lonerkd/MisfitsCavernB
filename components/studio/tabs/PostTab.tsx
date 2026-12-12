@@ -104,6 +104,7 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
       <TabStrip
         label="Post views"
         value={tool ?? view}
+        className={s.narrowOnly}
         style={{ marginBottom: 24 }}
         onChange={(v) => {
           if (v === 'review' || v === 'paper' || v === 'pipeline') setView(v);
