@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_NOTIFICATION_PREFS, readPrefs, typeEnabled } from './prefs';
+import { ALWAYS_ON_KINDS, DEFAULT_NOTIFICATION_PREFS, SWITCHABLE_KINDS, readPrefs, typeEnabled } from './prefs';
+import { ALWAYS_ON, KIND_SWITCHES } from './kinds';
 import { holdPush, inQuietHours } from './quiet';
 
 describe('readPrefs', () => {
@@ -50,6 +51,39 @@ describe('typeEnabled', () => {
     expect(typeEnabled('product', readPrefs({ product: 1 }))).toBe(false);
     // Malformed replies value keeps the default (on), not a silent off.
     expect(typeEnabled('reply', readPrefs({ replies: 'false' }))).toBe(true);
+  });
+});
+
+describe('a switch for each kind (3.53 slice 5)', () => {
+  it('every switchable kind is on by default and off once stored false', () => {
+    for (const { type } of KIND_SWITCHES) {
+      expect(typeEnabled(type)).toBe(true);
+      expect(typeEnabled(type, readPrefs({ kinds: { [type]: false } }))).toBe(false);
+    }
+  });
+  it('switching one kind off leaves the others on', () => {
+    const prefs = readPrefs({ kinds: { permit: false } });
+    expect(typeEnabled('permit', prefs)).toBe(false);
+    expect(typeEnabled('cut_notes', prefs)).toBe(true);
+    expect(typeEnabled('reply', prefs)).toBe(true);
+  });
+  it('an always-on kind cannot be switched off by a stored value', () => {
+    const prefs = readPrefs({ kinds: Object.fromEntries(Object.keys(ALWAYS_ON).map((t) => [t, false])) });
+    expect(prefs.kinds).toEqual({});
+    for (const t of Object.keys(ALWAYS_ON)) expect(typeEnabled(t, prefs)).toBe(true);
+  });
+  it('keeps only a real false for a known kind', () => {
+    expect(readPrefs({ kinds: { permit: 'false', budget: 0, mention: true, nope: false } }).kinds).toEqual({});
+    expect(readPrefs({ kinds: [false] }).kinds).toEqual({});
+  });
+  it('no kind is both switchable and always on, and none is listed twice', () => {
+    const types = KIND_SWITCHES.map((k) => k.type);
+    expect(new Set(types).size).toBe(types.length);
+    for (const t of types) expect(ALWAYS_ON[t]).toBeUndefined();
+  });
+  it('the words in kinds.ts cover exactly the kinds prefs.ts switches and keeps on', () => {
+    expect(KIND_SWITCHES.map((k) => k.type).sort()).toEqual([...SWITCHABLE_KINDS].sort());
+    expect(Object.keys(ALWAYS_ON).sort()).toEqual([...ALWAYS_ON_KINDS].sort());
   });
 });
 

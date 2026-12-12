@@ -53,7 +53,7 @@ describe('why this', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Notifications/ }));
     expect(screen.queryByTestId('why-this')).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Why this?' }));
-    expect(screen.getByTestId('why-this').textContent).toContain('"Jobs" switch');
+    await waitFor(() => expect(screen.getByTestId('why-this').textContent).toContain('"Jobs" switch'));
     fireEvent.click(screen.getByRole('button', { name: 'Why this?' }));
     expect(screen.queryByTestId('why-this')).toBeNull();
   });
