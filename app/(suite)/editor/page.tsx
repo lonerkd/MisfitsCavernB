@@ -305,6 +305,7 @@ export default function EditorPage() {
   const [showSceneNumbers, setShowSceneNumbers] = useState(true);
   const [charProfiles, setCharProfiles] = useState<CharacterProfile[]>([]);
   const [showCharBible, setShowCharBible] = useState(false);
+  const [bibleAt, setBibleAt] = useState<string | null>(null);
 
   const [sessionStartWords, setSessionStartWords] = useState(0);
   const [showStoryInterview, setShowStoryInterview] = useState(false);
@@ -667,17 +668,32 @@ export default function EditorPage() {
   const sceneHeading = scenesList[currentSceneIdx]?.text;
 
 
-  const scenePositions = useMemo(() => positionsOfScenes(scenesList, content), [scenesList, content]);
+  // Heading offsets are computed at jump/reorder time, not per keystroke:
+  // uppercasing and searching the whole script on every character typed was
+  // S4's named remainder.
+  const scenePositionsNow = () => positionsOfScenes(scenesList, content);
+  /** A jump from Preview stays in Preview: scroll the page to the line. */
+  const scrollPreviewToLine = (lineIndex: number) => {
+    setCursorLine(lineIndex);
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-preview-line="${lineIndex}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  };
 
   /** Where the caret was before a jump, for Alt + ← / →. */
   const rememberPlace = () => setNavHistory((h) => rememberJump(h, cursorLine));
 
   const jumpToScene = (sceneIndex: number, remember = true, focus = true) => {
     if (remember) rememberPlace();
+    if (activeView === 'preview') {
+      const line = parsedScenes[sceneIndex]?.startIndex;
+      if (line != null) scrollPreviewToLine(line);
+      return;
+    }
     setActiveView('write');
     setTimeout(() => {
       const textarea = textareaRef.current;
-      const idx = scenePositions[sceneIndex];
+      const idx = scenePositionsNow()[sceneIndex];
       if (!textarea || idx == null || idx < 0) return;
       // A linked pane's scene selection moves the caret and scrolls, but
       // never steals the keyboard from the pane the person is working in.
@@ -723,6 +739,7 @@ export default function EditorPage() {
   /** Put the caret on a line (a page jump lands on the page's first line). */
   const jumpToLine = (lineIndex: number, remember = true) => {
     if (remember) rememberPlace();
+    if (activeView === 'preview') { scrollPreviewToLine(lineIndex); return; }
     setActiveView('write');
     setTimeout(() => {
       const textarea = textareaRef.current;
@@ -761,7 +778,7 @@ export default function EditorPage() {
   };
 
   const reorderScenes = (from: number, to: number) => {
-    const next = moveScene(content, scenePositions, from, to);
+    const next = moveScene(content, scenePositionsNow(), from, to);
     if (next === null) return;
     stopUndoCapturing(); // its own undo step
     setContent(next);
@@ -866,12 +883,13 @@ export default function EditorPage() {
     }
     if (msg.noteId) setPendingNote(msg.noteId);
   });
-  // `?panel=script` (a milestone's "Build a character" points at the Script section's Character Report) opens that section of the rail
+  // `?panel=script` (a milestone's "Build a character" points at the character numbers, now in Analytics' Who speaks) opens that section of the rail, Analytics open,
   // once the script is up, in the sheet on a phone and in the side rail on a desk.
-  const panelParam = useRef<RightPanelTab | null>((() => {
+  const [initialPanel] = useState<RightPanelTab | null>(() => {
     const want = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('panel') : null;
     return want === 'scene' || want === 'audio' || want === 'script' || want === 'notes' ? want : null;
-  })());
+  });
+  const panelParam = useRef<RightPanelTab | null>(initialPanel);
   useEffect(() => {
     const want = panelParam.current;
     if (!want || !currentScript?.id) return;
@@ -929,6 +947,15 @@ export default function EditorPage() {
       }),
     };
   }, [lines, cursorLine, sceneIndex.rows, currentSceneIdx, castings, charStats, projectCharacters.rows, sceneStates.rows]);
+  const cueVerbs = {
+    onOpenBible: (name: string) => { setBibleAt(name); setShowCharBible(true); },
+    onFirstLine: (name: string) => {
+      const cueIdx = lines.findIndex((l) => l.type === 'character' && cueName(l.text) === name);
+      if (cueIdx < 0) return;
+      const spoken = lines.findIndex((l, i) => i > cueIdx && l.type === 'dialogue');
+      jumpToLine(spoken >= 0 ? spoken : cueIdx);
+    },
+  };
   // What each scene's tagged elements cost, in the margin beside its story time (the breakdown's prices, read only).
   const sceneCosts = useMemo(() => {
     const ids = sceneIds.filter((x): x is string => !!x);
@@ -1011,7 +1038,7 @@ export default function EditorPage() {
   const scriptProjectId = currentScript?.project_id ?? null;
   const toolOpen = (id: ToolId) => !scriptProjectId || !!(editorProgress.progress && toolState(editorProgress.progress, id)?.unlocked);
   const tools = { revisions: toolOpen('revisions'), breakdown: toolOpen('breakdown') };
-  const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue, bd, openBreakdown, openFind: () => setShowFindReplace(true), openNotes, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode };
+  const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue: { ...cue, ...cueVerbs }, bd, openBreakdown, openFind: () => setShowFindReplace(true), openNotes, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode };
 
   const leftNavEl = (
     <EditorLeftNav
@@ -1035,7 +1062,6 @@ export default function EditorPage() {
       try { localStorage.setItem(`mc_crash_backup_${currentScript?.id || 'draft'}`, content); } catch {}
     }}>
       <EditorRightPanels
-        onRenameCharacter={renameCharacter}
         onRenamePlace={renamePlace}
         loadPlaceNames={() => (currentScript?.project_id ? placeNames(currentScript.project_id) : Promise.resolve([]))}
         showBreakdown={tools.breakdown}
@@ -1048,7 +1074,7 @@ export default function EditorPage() {
         writingPanel={<WritingLoopPanel loop={writing} sprint={sprint} toast={toast} />}
         typewriterMode={typewriterMode} setTypewriterMode={setTypewriterMode}
         nightModePreview={nightModePreview} setNightModePreview={setNightModePreview}
-        charStats={charStats}
+        analyticsInitiallyOpen={initialPanel === 'script'}
         handleLockRevision={handleLockRevision} revisions={revisions}
         onCompare={() => setShowCompare(true)}
         branchesPanel={<ScriptBranches script={currentScript} content={content} onApply={applyWholeText} onOpen={openScriptById} toast={toast} />}
@@ -1068,7 +1094,7 @@ export default function EditorPage() {
             timing={timing} characterTiming={characterTiming} knowledge={knowledge} previousDraft={previousDraftUsed}
             suite={suiteUsed} projectId={currentScript?.project_id ?? null} onCorrected={corrections.upsertLocal}
             format={scriptFormat ?? null}
-            onJumpToScene={jumpToScene}
+            onJumpToScene={jumpToScene} onRenameCharacter={renameCharacter}
             onReadFromScene={(i) => { const at = timing.scenes[i]?.start; if (at != null) { jumpToScene(i); startTableRead(at); } }}
             targetMinutes={typeof targetRuntime === 'number' ? targetRuntime : null}
             briefHref={currentScript?.project_id ? `/projects/${currentScript.project_id}#brief` : undefined}
@@ -1297,7 +1323,7 @@ export default function EditorPage() {
         chars={chars} charProfiles={charProfiles} setCharProfiles={setCharProfiles} charStats={charStats}
         castings={castings} projectCrew={projectCrew} nameToId={nameToId} onCastCharacter={handleCastCharacter}
         currentScript={currentScript} corrections={corrections} onRefreshWriterMemory={refreshWriterMemory}
-        lines={lines} scenes={parsedScenes} onJumpToLine={jumpToLine}
+        lines={lines} scenes={parsedScenes} onJumpToLine={jumpToLine} initialSelected={bibleAt}
       />
 
       <EditorErrorBoundary onCrash={() => {

@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, X } from 'lucide-react';
 import { Textarea } from '@/components/ui/Textarea';
+import { Button } from '@/components/ui/Button';
 import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 import { mergeProfiles, saveCharacterProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
 import type { CharacterStats } from '@/lib/scriptos/characters';
@@ -11,6 +12,7 @@ import type { StoredScript } from '@/lib/scriptos/storage';
 import { RelationshipMap } from '@/components/characters/RelationshipMap';
 import type { Relationship } from '@/lib/characters/depth';
 import { deleteRelationship, listRelationships, saveRelationship, type NamedRelationship } from '@/lib/characters/arcs';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { awaitOSUser } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { NotCharacterButton, RejectedNames } from '@/components/editor/ReadingCorrections';
@@ -23,7 +25,7 @@ const CharacterWarnings = dynamic(() => import('@/components/editor/CharacterWar
 // The Character Bible modal (restructure phase 7 — moved out of the editor
 // page unchanged). Always mounted, like the page's block was, so the
 // selection and the relationship map survive closing and reopening it.
-export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, nameToId, onCastCharacter, currentScript, corrections, onRefreshWriterMemory, lines, scenes, onJumpToLine }: {
+export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, nameToId, onCastCharacter, currentScript, corrections, onRefreshWriterMemory, lines, scenes, onJumpToLine, initialSelected = null }: {
   open: boolean;
   onClose: () => void;
   chars: string[];
@@ -40,8 +42,23 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
   lines: ScriptLine[];
   scenes: ParsedScene[];
   onJumpToLine: (line: number) => void;
+  /** Open with this character's profile expanded (the cue card's Bible verb). */
+  initialSelected?: string | null;
 }) {
-  const [selectedCharProfile, setSelectedCharProfile] = useState<string | null>(null);
+  // The cue card's Bible verb names a character; a manual pick overrides it
+  // until the verb names someone else.
+  const [pickedProfile, setPickedProfile] = useState<{ name: string | null; forInitial: string | null } | null>(null);
+  const selectedCharProfile = pickedProfile && pickedProfile.forInitial === initialSelected ? pickedProfile.name : initialSelected;
+  const setSelectedCharProfile = (name: string | null) => setPickedProfile({ name, forInitial: initialSelected });
+  const [profileSave, setProfileSave] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const saveSeq = useRef(0);
+  /** The character's first spoken line (the dialogue after their first cue), for the jump. */
+  const firstLineOf = (name: string) => {
+    const cue = lines.findIndex((l) => l.type === 'character' && l.text.trim().toUpperCase().replace(/\s*\(.*\)\s*$/, '') === name.toUpperCase());
+    if (cue < 0) return -1;
+    const spoken = lines.findIndex((l, i) => i > cue && l.type === 'dialogue');
+    return spoken >= 0 ? spoken : cue;
+  };
   // Relationships are real rows (character_relationships, the same store the
   // Studio character cards use) — they used to live in useState and vanish
   // on reload (S5 lying-UI fix). Names map through nameToId both ways.
@@ -89,7 +106,8 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
         if (after.has(k)) continue;
         const row = relRows.find((x) => nameOfId(x.character_id)?.toUpperCase() === r.a.toUpperCase()
           && nameOfId(x.other_id)?.toUpperCase() === r.b.toUpperCase() && x.kind === r.kind);
-        if (row) await deleteRelationship(row.id);
+        if (row) await undoableDelete({ label: 'Removed a relationship', sources: [{ table: 'character_relationships', column: 'id', value: row.id }],
+          remove: () => deleteRelationship(row.id), after: () => reloadRels() });
       }
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save the relationship', 'error');
@@ -114,6 +132,20 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
               <div style={{ color: 'var(--fg-muted)', fontStyle: 'italic', textAlign: 'center', padding: 40 }}>No characters detected yet. Start writing dialogue!</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div role="group" aria-label="Cast" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {chars.map((name, i) => {
+                    const cast = castings[name.toUpperCase()];
+                    const active = selectedCharProfile === name;
+                    return (
+                      <Button key={name} type="button" variant="ghost" size="sm" aria-pressed={active} aria-label={`Open ${name}${cast?.username ? `, played by ${cast.username}` : ''}`}
+                        onClick={() => setSelectedCharProfile(active ? null : name)}
+                        style={{ borderRadius: 9999, border: `1px solid ${active ? 'rgba(var(--ink-rgb), 0.3)' : 'rgba(var(--ink-rgb), 0.12)'}`, background: active ? 'rgba(var(--ink-rgb), 0.08)' : 'transparent', color: active ? 'var(--fg-strong)' : 'var(--fg-muted)', fontWeight: 600 }}>
+                        <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: CARD_COLORS[i % CARD_COLORS.length], display: 'inline-block', marginRight: 6 }} />
+                        {name}{cast?.username ? <span style={{ color: 'var(--ok)', fontWeight: 500 }}> · {cast.username}</span> : null}
+                      </Button>
+                    );
+                  })}
+                </div>
                 {chars.map((name, i) => {
                   const profile = charProfiles.find(p => p.name.toUpperCase() === name.toUpperCase());
                   const isSelected = selectedCharProfile === name;
@@ -135,6 +167,17 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
                       </button>
                       {isSelected && (
                         <div style={{ padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                            {firstLineOf(name) >= 0 && (
+                              <Button type="button" variant="ghost" size="sm" aria-label={`Jump to ${name}'s first line`} onClick={() => { onClose(); onJumpToLine(firstLineOf(name)); }}
+                                style={{ padding: 0, height: 'auto', minHeight: 24, color: 'var(--violet)', fontSize: 12, textDecoration: 'underline' }}>
+                                First line →
+                              </Button>
+                            )}
+                            <span role="status" style={{ fontSize: 11, color: profileSave === 'failed' ? 'var(--danger)' : 'var(--fg-dim)' }}>
+                              {profileSave === 'saving' ? 'Saving…' : profileSave === 'saved' ? 'Saved' : profileSave === 'failed' ? 'Couldn’t save — check your connection' : ''}
+                            </span>
+                          </div>
                           <div>
                             <label style={{ display: 'block', fontSize: 11, color: 'var(--fg-muted)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Cast as</label>
                             <select
@@ -164,7 +207,13 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
                                 const idx = updated.findIndex(p => p.name.toUpperCase() === name.toUpperCase());
                                 if (idx >= 0) updated[idx] = { ...updated[idx], [field]: e.target.value };
                                 setCharProfiles(updated);
-                                if (currentScript) saveCharacterProfiles(currentScript.id, updated);
+                                if (currentScript) {
+                                  const seq = ++saveSeq.current;
+                                  setProfileSave('saving');
+                                  void saveCharacterProfiles(currentScript.id, updated).then((ok) => {
+                                    if (saveSeq.current === seq) setProfileSave(ok ? 'saved' : 'failed');
+                                  });
+                                }
                               }}
                             />
                           ))}

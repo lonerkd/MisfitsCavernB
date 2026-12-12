@@ -956,8 +956,9 @@ export function createStudioApi(db: Client) {
     if (error) fail(error, 'Could not take that off the board');
   }
 
-  async function listLineOverrides(scriptId: string): Promise<{ line_index: number; forced_type: string; line_text?: string | null }[]> {
-    const { data, error } = await (db as any).from('reading_line_overrides').select('line_index, forced_type, line_text').eq('script_id', scriptId).order('line_index');
+  /** With the row's `id`: a Realtime DELETE names only the primary key, so the live list is keyed by it (BACKLOG 3.65). */
+  async function listLineOverrides(scriptId: string): Promise<{ id: string; line_index: number; forced_type: string; line_text?: string | null }[]> {
+    const { data, error } = await (db as any).from('reading_line_overrides').select('id, line_index, forced_type, line_text').eq('script_id', scriptId).order('line_index');
     if (error) fail(error, 'Could not load line overrides');
     return data ?? [];
   }

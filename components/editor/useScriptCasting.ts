@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { awaitOSUser } from '@/lib/os';
 import { getCastingsForProject, removeCasting, setCasting, type Casting } from '@/lib/supabase/casting';
@@ -27,12 +28,17 @@ export function useScriptCasting(projectId: string | undefined) {
   /** An empty `crewUserId` clears the casting. */
   const castCharacter = useCallback(async (characterId: string, characterName: string, crewUserId: string) => {
     if (!projectId) return;
+    const origin = undoOrigin();
+    const before = castings[characterName.toUpperCase()]?.crew_user_id ?? null;
     try {
       const auth = { user: await awaitOSUser() };
       if (!auth.user) return;
+      const me = auth.user.id;
       if (!crewUserId) {
         await removeCasting(projectId, characterId, characterName);
         setCastings((prev) => { const next = { ...prev }; delete next[characterName.toUpperCase()]; return next; });
+        // Clearing a role takes back who was cast: Undo casts them again.
+        if (before) pushUndo(`Cleared the casting of ${characterName}`, async () => { await setCasting(projectId, characterId, characterName, before, me); setCastings(await getCastingsForProject(projectId)); }, origin);
         return;
       }
       await setCasting(projectId, characterId, characterName, crewUserId, auth.user.id);
@@ -40,7 +46,7 @@ export function useScriptCasting(projectId: string | undefined) {
     } catch (e: unknown) {
       toast((e as { message?: string } | null)?.message || 'Could not update casting', 'error');
     }
-  }, [projectId, toast]);
+  }, [projectId, toast, castings]);
 
   return { castings, projectCrew, castCharacter };
 }

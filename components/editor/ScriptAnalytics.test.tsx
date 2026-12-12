@@ -95,6 +95,25 @@ describe('ScriptAnalytics (the old centre Stats view, in the Script section)', (
     expect(onJumpToScene).toHaveBeenCalledWith(1);
   });
 
+  it('jumps to a scene from a lit Character Presence cell', () => {
+    const onJumpToScene = vi.fn();
+    render(analytics({ onJumpToScene }));
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to scene 2: MAYA appears' }));
+    expect(onJumpToScene).toHaveBeenCalledWith(1);
+  });
+
+  it('folds the Character Report into Who speaks: share, words a line, shares-scenes, rename', async () => {
+    const onRenameCharacter = vi.fn(async () => null);
+    render(analytics({ onRenameCharacter }));
+    fireEvent.click(screen.getByRole('button', { name: 'MAYA details' }));
+    expect(screen.getByText(/% of dialogue/)).toBeTruthy();
+    expect(screen.getByText(/Shares scenes with: JO/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename MAYA' }));
+    fireEvent.change(screen.getByLabelText('New name for MAYA'), { target: { value: 'MARA' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    expect(onRenameCharacter).toHaveBeenCalledWith('MAYA', 'MARA');
+  });
+
   it('jumps to a scene from the runtime table', () => {
     const onJumpToScene = vi.fn();
     render(analytics({ onJumpToScene }));
@@ -118,7 +137,7 @@ describe('the rail’s Script section', () => {
       rightPanel: 'script', setRightPanel: () => {}, activeView: 'write', currentSceneIdx: 0, scenesList: b.scenesList,
       getSceneType, sceneTypeColor, sceneWordCounts: b.sceneWordCounts, sceneRuntimes: b.timing.scenes.map((x) => x.runtime), sceneCharMap: b.sceneCharMap as never, insertElement: () => {},
       writingPanel: null, typewriterMode: false, setTypewriterMode: () => {},
-      nightModePreview: false, setNightModePreview: () => {}, charStats: b.charStats, handleLockRevision: () => {},
+      nightModePreview: false, setNightModePreview: () => {}, handleLockRevision: () => {},
       revisions: [], onViewRevision: () => {}, setContent: () => {}, toast: () => {}, showSceneNumbers: false, setShowSceneNumbers: () => {},
       showWatermark: false, setShowWatermark: () => {}, lintIssues: [], stash: { rows: [], status: 'ready' } as never,
       textareaRef: { current: null }, currentScript: { title: 'Pilot', id: 's' },
@@ -126,12 +145,32 @@ describe('the rail’s Script section', () => {
     };
   };
 
-  it('shows the analytics as a collapsible section of Script', () => {
+  it('shows the analytics as a collapsible section of Script, closed by default (de-stack)', () => {
     render(<EditorRightPanels {...props({ analyticsPanel: <div data-testid="a">numbers</div> })} />);
     expect(screen.getByRole('tab', { name: /Script/, selected: true })).toBeTruthy();
+    expect(screen.queryByTestId('a')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
     expect(screen.getByTestId('a')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
     expect(screen.queryByTestId('a')).toBeNull();
+  });
+
+  it('opens Analytics on arrival when a deep link points at the character numbers', () => {
+    render(<EditorRightPanels {...props({ analyticsPanel: <div data-testid="a">numbers</div>, analyticsInitiallyOpen: true })} />);
+    expect(screen.getByTestId('a')).toBeTruthy();
+  });
+
+  it('has no separate Character Report section (folded into Who speaks)', () => {
+    render(<EditorRightPanels {...props({ analyticsPanel: analytics(), analyticsInitiallyOpen: true })} />);
+    expect(screen.queryByRole('button', { name: 'Character Report' })).toBeNull();
+    expect(screen.getByText('Who speaks')).toBeTruthy();
+  });
+
+  it('toggles a section from anywhere on its header card, not only the label', () => {
+    render(<EditorRightPanels {...props({ analyticsPanel: <div data-testid="a">numbers</div> })} />);
+    const header = screen.getByRole('button', { name: 'Analytics' }).parentElement as HTMLElement;
+    fireEvent.click(header);
+    expect(screen.getByTestId('a')).toBeTruthy();
   });
 
   it('does not render the analytics on the other sections', () => {
@@ -152,7 +191,7 @@ describe('the Script section does not repeat its numbers', () => {
       rightPanel: 'script', setRightPanel: () => {}, activeView: 'write', currentSceneIdx: 0, scenesList: b.scenesList,
       getSceneType, sceneTypeColor, sceneWordCounts: b.sceneWordCounts, sceneRuntimes: b.timing.scenes.map((x) => x.runtime), sceneCharMap: b.sceneCharMap as never, insertElement: () => {},
       writingPanel: null, typewriterMode: false, setTypewriterMode: () => {},
-      nightModePreview: false, setNightModePreview: () => {}, charStats: b.charStats, handleLockRevision: () => {},
+      nightModePreview: false, setNightModePreview: () => {}, handleLockRevision: () => {},
       revisions: [], onViewRevision: () => {}, setContent: () => {}, toast: () => {}, showSceneNumbers: false, setShowSceneNumbers: () => {},
       showWatermark: false, setShowWatermark: () => {}, lintIssues: [], stash: { rows: [], status: 'ready' } as never,
       textareaRef: { current: null }, currentScript: { title: 'Pilot', id: 's' },
@@ -200,7 +239,7 @@ describe('the one time estimate reaches the writing surfaces too', () => {
       rightPanel: 'scene', setRightPanel: () => {}, activeView: 'write', currentSceneIdx: 0, scenesList: b.scenesList,
       getSceneType, sceneTypeColor, sceneWordCounts: b.sceneWordCounts, sceneRuntimes: b.timing.scenes.map((x) => x.runtime), sceneCharMap: b.sceneCharMap as never, insertElement: () => {},
       writingPanel: null, typewriterMode: false, setTypewriterMode: () => {},
-      nightModePreview: false, setNightModePreview: () => {}, charStats: b.charStats, handleLockRevision: () => {},
+      nightModePreview: false, setNightModePreview: () => {}, handleLockRevision: () => {},
       revisions: [], onViewRevision: () => {}, setContent: () => {}, toast: () => {}, showSceneNumbers: false, setShowSceneNumbers: () => {},
       showWatermark: false, setShowWatermark: () => {}, lintIssues: [], stash: { rows: [], status: 'ready' } as never,
       textareaRef: { current: null }, currentScript: { title: 'Pilot', id: 's' },

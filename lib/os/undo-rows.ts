@@ -11,9 +11,9 @@ import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
  * `relink` is for a foreign key the delete set to null rather than deleting: it records which rows pointed at the parent, and Undo
  * points them at it again once the parent is back (`column` is that foreign key; `value` is the parent id). `defer` names columns an
  * insert policy will not accept as they were (a post note may not be inserted already resolved): they go in empty and are set
- * afterwards, row by row.
+ * afterwards, row by row. `and` narrows a source by more columns (a crew member's crafts: their user id on this project only).
  */
-export interface RowSource { table: string; column: string; value?: string; fromTable?: string; fromColumn?: string; relink?: boolean; orderBy?: string; defer?: string[] }
+export interface RowSource { table: string; column: string; value?: string; fromTable?: string; fromColumn?: string; relink?: boolean; orderBy?: string; defer?: string[]; and?: Record<string, string> }
 export interface RowsBackup {
   tables: Array<{ table: string; rows: Array<Record<string, unknown>>; defer?: string[] }>;
   relinks: Array<{ table: string; column: string; value: string; ids: string[] }>;
@@ -45,16 +45,17 @@ export async function captureRows(sources: RowSource[]): Promise<RowsBackup | nu
       continue;
     }
     let rows: Array<Record<string, unknown>> | null;
+    const narrow = (q: Filterable) => Object.entries(s.and ?? {}).reduce((acc, [c, v]) => acc.eq(c, v), q);
     if (s.fromTable) {
       const col = s.fromColumn ?? 'id';
       const ids = backup.tables.filter((t) => t.table === s.fromTable).flatMap((t) => t.rows.map((r) => String(r[col])));
       rows = [];
       for (let j = 0; j < ids.length && rows; j += CHUNK) {
-        const part = await readAll(s.table, (q) => q.in(s.column, ids.slice(j, j + CHUNK)), s.orderBy);
+        const part = await readAll(s.table, (q) => narrow(q.in(s.column, ids.slice(j, j + CHUNK))), s.orderBy);
         rows = part ? [...rows, ...part] : null;
       }
     } else {
-      rows = await readAll(s.table, (q) => q.eq(s.column, s.value as string), s.orderBy);
+      rows = await readAll(s.table, (q) => narrow(q.eq(s.column, s.value as string)), s.orderBy);
     }
     if (!rows || (i === 0 && rows.length === 0)) return null;
     backup.tables.push({ table: s.table, rows, ...(s.defer ? { defer: s.defer } : {}) });

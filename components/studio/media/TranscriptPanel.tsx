@@ -10,6 +10,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { ClipboardPaste, Copy, Mic, MicOff, Plus, Star, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
+import { restoreRows } from '@/lib/os/undo-rows';
 import {
   studio, useTranscriptLines, parseTranscript, parseStamp, formatStamp, paperEdit,
   type Media, type TranscriptLine,
@@ -166,9 +168,16 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
   };
 
   const remove = async (ids: string[]) => {
+    const origin = undoOrigin();
+    // The lines are live rows read whole, so they are their own backup: Undo puts them back under their own ids, paper edit place and all.
+    const gone = lines.filter((l) => ids.includes(l.id));
     try {
       await studio.deleteTranscriptLines(ids);
       ids.forEach((id) => all.removeLocal(id));
+      if (gone.length) pushUndo(gone.length === 1 ? 'Removed a transcript line' : `Removed ${gone.length} transcript lines`, async () => {
+        await restoreRows({ tables: [{ table: 'transcript_lines', rows: gone as unknown as Array<Record<string, unknown>> }], relinks: [] });
+        gone.forEach((l) => all.upsertLocal(l));
+      }, origin);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not remove', 'error');
     }
@@ -179,8 +188,8 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
     const ok = await confirm({
       title: 'Clear the transcript?',
       message: mine.length === lines.length
-        ? `All ${lines.length} lines go, and any of them in the paper edit leave it.`
-        : `The ${mine.length} lines you added go; teammates’ lines stay.`,
+        ? `All ${lines.length} lines go, and any of them in the paper edit leave it. Ctrl/⌘ Z brings them back.`
+        : `The ${mine.length} lines you added go; teammates’ lines stay. Ctrl/⌘ Z brings them back.`,
       confirmLabel: 'Clear',
       danger: true,
     });

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { LoadingText, Skeleton } from '@/components/ui/Skeleton';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { useToast } from '@/components/ui/Toast';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { TrackTagger } from '@/components/audio/TrackTagger';
 import { allTags, buildLibrary, filterLibrary, NO_FILTER, type LibraryFilter, type LibraryItem } from '@/lib/audio/library';
@@ -56,8 +57,9 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
   };
   const remove = async (i: LibraryItem) => {
     if (!i.refId) return;
-    try { await deleteAudioRef(i.refId); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
-    toast('Removed from the library', 'success');
+    const id = i.refId;
+    try { await undoableDelete({ label: 'Removed a sound from the library', sources: [{ table: 'project_audio_references', column: 'id', value: id }], remove: () => deleteAudioRef(id), after: () => load() }); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
+    toast('Removed from the library. Ctrl/⌘ Z brings it back.', 'success');
     void load();
   };
   const retag = async (i: LibraryItem, t: { sceneId: string | null; role: AudioRole | null; tags: string[] }) => {

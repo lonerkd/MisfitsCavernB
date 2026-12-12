@@ -8,6 +8,7 @@ let rows: Array<{ id: string; portfolio_project_id: string; name: string; kind: 
 const add = vi.fn();
 const remove = vi.fn(async () => undefined);
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
+vi.mock('@/lib/os/undo-rows', () => ({ undoableDelete: async (o: { remove: () => Promise<unknown> }) => { await o.remove(); } }));
 vi.mock('@/lib/supabase/portfolio', () => ({
   listLaurels: async () => rows,
   addLaurel: (...a: unknown[]) => add(...a),

@@ -5,12 +5,19 @@ import { ArrowRight, EyeOff, RotateCcw } from 'lucide-react';
 import { checkCharacters, RULE_LABELS, type CharacterWarning } from '@/lib/scriptos/character-checks';
 import { readDismissed, writeDismissed } from '@/lib/scriptos/warning-dismissals';
 import type { ScriptLine, Scene } from '@/lib/scriptos/types';
+import { useToast } from '@/components/ui/Toast';
 
 /** A dismissal set kept on this device, per script. */
 export function useDismissedWarnings(storageKey: string) {
   const [state, setState] = useState<{ key: string; ids: Set<string> }>(() => ({ key: storageKey, ids: readDismissed(storageKey) }));
   const ids = state.key === storageKey ? state.ids : readDismissed(storageKey);
-  const set = useCallback((next: Set<string>) => { writeDismissed(storageKey, next); setState({ key: storageKey, ids: next }); }, [storageKey]);
+  const { toast } = useToast();
+  // Kept for this visit either way; a device that will not store it is told so (BACKLOG 3.55). With no key there is
+  // nothing to keep it under (no script open yet), which is not the device's failure, so nothing is said.
+  const set = useCallback((next: Set<string>) => {
+    if (storageKey && !writeDismissed(storageKey, next)) toast('This device could not keep that change, so it lasts only until the page is closed.', 'error');
+    setState({ key: storageKey, ids: next });
+  }, [storageKey, toast]);
   return {
     ids,
     dismiss: (id: string) => set(new Set([...ids, id])),

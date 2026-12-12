@@ -72,3 +72,22 @@ export class BroadcastGate {
     return owed;
   }
 }
+
+/**
+ * How long to wait before trying a failed script save again: quick for the first few tries, then
+ * backing off to half a minute and staying there, so a save that cannot land keeps being retried
+ * (and the gate it holds shut reopens as soon as one does) without hammering the server.
+ */
+export function saveRetryDelay(failures: number): number {
+  if (failures <= 3) return 1200;
+  return Math.min(30_000, 1200 * 2 ** (failures - 3));
+}
+
+/**
+ * Whether a failed script save is one that trying again cannot fix: the stored shared document is unreadable (the
+ * save refuses to write over it), or the database refused the write outright (Postgres 42501). These stop the retry
+ * loop and are told plainly; anything else (the network, a lost race) keeps being retried.
+ */
+export function isPermanentSaveFailure(result: { permanent?: boolean; error: { code?: string } }): boolean {
+  return !!result.permanent || result.error.code === '42501';
+}

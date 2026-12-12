@@ -1,6 +1,6 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
 
-// Editor rung E4 (BACKLOG 3.18): rename a character from the script's Character Report. Every cue of the character is rewritten in one
+// Editor rung E4 (BACKLOG 3.18): rename a character from Who speaks in Analytics (the Character Report folded in, 3.70). Every cue of the character is rewritten in one
 // edit through the shared text, the production's character row takes the new name (same id, so the scenes' links and the casting follow),
 // and the next scene sync does not bring the old name back. Opt-in: E2E_LOCAL_STACK=1.
 const SCRIPT = ['INT. KITCHEN - NIGHT', '', 'MAYA', 'Still up.', '', 'BEN', 'Maya, sleep.', '', 'EXT. PIER - DAY', '', 'MAYA (V.O.)', 'Boats.', ''].join('\n');
@@ -30,7 +30,9 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
     expect(cast.error).toBeNull();
 
     await page.getByRole('button', { name: 'Script', exact: true }).click();
-    await page.getByRole('button', { name: /Character Report/ }).click();
+    await page.getByRole('button', { name: 'Analytics', exact: true }).click();
+    await expect(page.getByText('Who speaks')).toBeVisible();
+    await page.getByRole('button', { name: 'MAYA details' }).click();
     await page.getByRole('button', { name: 'Rename MAYA' }).click();
     await page.getByLabel('New name for MAYA').fill('Mia');
     await page.getByRole('button', { name: 'Rename', exact: true }).click();
@@ -48,6 +50,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
     expect((await admin.from('characters').select('name').eq('project_id', project.id).order('name')).data?.map((c) => c.name)).toEqual(['BEN', 'MIA']);
 
     // A name already taken is refused with a sentence, and nothing changes.
+    await page.getByRole('button', { name: 'BEN details' }).click();
     await page.getByRole('button', { name: 'Rename BEN' }).click();
     await page.getByLabel('New name for BEN').fill('mia');
     await page.getByRole('button', { name: 'Rename', exact: true }).click();

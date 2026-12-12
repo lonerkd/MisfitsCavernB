@@ -5,6 +5,7 @@ import { Plus, X } from 'lucide-react';
 import { addLaurel, listLaurels, removeLaurel, type Laurel, type LaurelKind } from '@/lib/supabase/portfolio';
 import { LAUREL_KINDS, LAUREL_KIND_LABEL, laurelLine, parseYear } from '@/lib/portfolio/laurels';
 import { useToast } from '@/components/ui/Toast';
+import { undoableDelete } from '@/lib/os/undo-rows';
 
 /** A person's own festivals and awards on one piece. Shown on the public page labelled as their own word; a film's verified
  *  laurels come from the film itself (its festival submissions) and are not typed here. */
@@ -39,7 +40,12 @@ export function LaurelsEditor({ pieceId, title }: { pieceId: string; title: stri
   };
 
   const remove = async (id: string) => {
-    try { await removeLaurel(id); setItems((prev) => (prev ?? []).filter((l) => l.id !== id)); }
+    const gone = (items ?? []).find((l) => l.id === id);
+    try {
+      await undoableDelete({ label: 'Removed a laurel', sources: [{ table: 'portfolio_laurels', column: 'id', value: id }], remove: () => removeLaurel(id),
+        after: () => { if (gone) setItems((prev) => (prev ?? []).some((l) => l.id === id) ? prev : [...(prev ?? []), gone]); } });
+      setItems((prev) => (prev ?? []).filter((l) => l.id !== id));
+    }
     catch (err) { toast(err instanceof Error ? err.message : 'Could not remove the laurel', 'error'); }
   };
 

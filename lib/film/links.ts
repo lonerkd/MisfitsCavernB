@@ -9,12 +9,13 @@ import { useLiveRows } from '@/lib/studio/live';
 import { MENTION_KIND, diffMentions, mentionedIds } from './mentions';
 
 /** The kinds the suite keeps in tables of their own. */
-export const ENTITY_KINDS = ['scene', 'character', 'location', 'shoot_day', 'task', 'document', 'media', 'note'] as const;
+export const ENTITY_KINDS = ['scene', 'character', 'location', 'shoot_day', 'task', 'document', 'media', 'note', 'deliverable', 'ad_reference', 'brand_rule'] as const;
 /** A kind is a short slug: one of the above, or an open kind a project's pack or owner named (`lib/os/kinds.ts`, `project_items`). */
 export type EntityKind = string;
 
 const KIND_NAMES: Record<string, string> = {
   scene: 'Scene', character: 'Character', location: 'Location', shoot_day: 'Shoot day', task: 'Task', document: 'Document', media: 'Media', note: 'Note',
+  deliverable: 'Deliverable', ad_reference: 'Ad reference', brand_rule: 'Brand rule',
 };
 const readable = (kind: string) => kind.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 /** What a kind is called in a label or a chip. */
