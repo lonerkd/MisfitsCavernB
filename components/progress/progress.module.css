@@ -242,3 +242,16 @@
   .rail { scrollbar-width: none; padding-bottom: 2px; }
   .rail::-webkit-scrollbar { display: none; }
 }
+
+.nextPress { display: block; text-decoration: none; color: inherit; }
+a.nextPress:hover { border-color: var(--pa-line, var(--line)); }
+.nextPressPhase { color: var(--fg-dim); }
+.nextPressLadder { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 16px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); }
+.nextPressStage { color: var(--fg-dim); }
+.nextPressStage[data-state='done'] { color: var(--fg-muted); }
+.nextPressStage[data-state='current'] { color: var(--pa, var(--accent)); }
+.nextPressLabel { font-family: var(--display); font-size: clamp(1.3rem, 2.6vw, 1.8rem); line-height: 1.1; color: var(--fg); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.nextPressOpen { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--pa, var(--accent)); }
+.nextPressHint { color: var(--fg-muted); margin-top: 6px; font-size: 13px; line-height: 1.5; }
+.nextPressTracks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
+.nextPressTracks [data-state='ready'] { color: var(--fg); }
