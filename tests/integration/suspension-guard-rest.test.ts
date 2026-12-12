@@ -74,7 +74,11 @@ beforeAll(async () => {
   submissionId = await one('casting_tape_submissions', { project_id: projectId, request_id: (req.data as { id: string }).id, character_name: 'MAYA', name: 'Jordan J', url: 'https://vimeo.com/1', user_id: cast.jordan.id });
   scriptId = await one('scripts', { title: 'Draft', created_by: cast.sam.id, project_id: projectId });
   branchId = await one('scripts', { title: 'Draft (branch)', created_by: cast.sam.id, project_id: projectId, branch_of: scriptId });
-  reviewLinkId = await one('review_links', { project_id: projectId, version_ids: [randomUUID()], layer: 'guest', created_by: cast.sam.id });
+  const cutScript = await one('scripts', { title: 'Cut', created_by: cast.sam.id, project_id: projectId });
+  const versionId = await one('item_versions', { project_id: projectId, script_id: cutScript, label: 'Cut 1', created_by: cast.sam.id });
+  const sent = await db.from('item_versions').update({ status: 'sent' } as never).eq('id', versionId);
+  if (sent.error) throw sent.error;
+  reviewLinkId = await one('review_links', { project_id: projectId, version_ids: [versionId], layer: 'guest', created_by: cast.sam.id });
   const share = await db.from('mood_board_shares').insert({ board_id: boardId, project_id: projectId, created_by: cast.sam.id } as never);
   if (share.error) throw share.error;
   const invite = await db.from('project_crew').insert({ project_id: projectId, user_id: cast.riley.id, status: 'pending', invited_by: cast.sam.id } as never);
