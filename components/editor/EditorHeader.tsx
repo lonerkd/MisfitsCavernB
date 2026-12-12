@@ -1,51 +1,17 @@
 'use client';
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, Save, Download, FileText, Plus, ChevronDown, Loader, Wand2,
-  Book, Clock, Users, AlertCircle, FileUp, Settings, HelpCircle, History,
-  Maximize, Minimize, LayoutDashboard, Type, List, Target, Play, Pause,
-  Tags, Bookmark, MessageSquare, SplitSquareHorizontal, Edit3,
-  Search, Replace, X, BarChart3, Lock, ClipboardList, Archive
+  ArrowLeft, Save, Download, FileText, ChevronDown, Loader, Users,
+  Settings, HelpCircle, Maximize, LayoutDashboard, Type, List,
+  MessageSquare, SplitSquareHorizontal, Search, Lock,
 } from 'lucide-react';
 import Link from 'next/link';
 import { ShareScriptButton } from './ShareScriptButton';
-import { motion, AnimatePresence } from 'framer-motion';
-import { parseScript } from '@/lib/scriptos/parser';
-import { saveScript, getAllScripts, createNewScript, importScriptFromText, type StoredScript } from '@/lib/scriptos/storage';
-import { exportScriptAsText, exportScriptAsFdx, exportScriptAsPdf, exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
-import { REVISION_COLORS, getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
-import { analyzeCharacters, type CharacterStats } from '@/lib/scriptos/characters';
-import { loadTitlePage, saveTitlePage, getDefaultTitlePage, type TitlePage } from '@/lib/scriptos/titlepage';
-import { loadCharacterProfiles, saveCharacterProfiles, mergeProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
-import type { ScriptLine, LineType } from '@/lib/scriptos/types';
-import { useToast } from '@/components/ui/Toast';
-import { useScriptSync } from '@/lib/scriptos/sync';
-import { useProject } from '@/lib/os';
-import { useSpotify } from '@/lib/os/SpotifyContext';
-import { supabase } from '@/lib/supabase/client';
-import { useOSGate } from '@/lib/os';
-import { getCastingsForProject, setCasting, removeCasting, type Casting } from '@/lib/supabase/casting';
-import { listAnnotations, addAnnotation, deleteAnnotation, ANNOTATION_META, ANNOTATION_TYPES, type ScriptAnnotation, type AnnotationType } from '@/lib/supabase/annotations';
-import { logAuditAction } from '@/lib/supabase/audit';
-import { getProjectCrew, type CrewMember } from '@/lib/supabase/crew-management';
-import { getTableReadEngine, isTableReadSupported, type TableReadEngine } from '@/lib/scriptos/tableRead';
-import { usePillStage } from '@/lib/os/PillContext';
-import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
-import { Input } from '@/components/ui/Input';
-import { Textarea } from '@/components/ui/Textarea';
-import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
-import { TYPE_COLORS } from '@/components/editor/editorConstants';
-import { CARD_COLORS, getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
-import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
-import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
-import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
-import { awaitOSUser } from '@/lib/os';
-import {
-  PRINT_COLORS, TEMPLATES, PLACEHOLDER, TRANSITIONS, ELEMENT_STATUS,
-  MAX_HISTORY, TAB_TYPE_CYCLE, stripLineDecoration, toSentenceCase,
-  transformLineForType, LinePreview,
-} from '@/components/editor/editorPageParts';
+import { saveScript } from '@/lib/scriptos/storage';
+import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
+import { TabStrip } from '@/components/ui/TabStrip';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import type { EditorCtx } from './editorCtx';
 
 export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
@@ -59,7 +25,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
           backdropFilter: 'blur(24px) saturate(1.4)',
           WebkitBackdropFilter: 'blur(24px) saturate(1.4)',
           borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)',
-          padding: '0 20px',
+          paddingLeft: 'max(20px, var(--mc-safe-left))', paddingRight: 'max(20px, var(--mc-safe-right))',
           height: 58,
           display: 'flex',
           justifyContent: 'space-between',
@@ -135,36 +101,21 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                 />
               </div>
 
-              {tools.revisions && <button type="button" aria-pressed={revisionMode} title="Toggle revision mode" style={{ fontSize: 11, fontFamily: 'var(--mono)', background: revisionMode ? 'rgba(var(--info-rgb), 0.1)' : 'rgba(var(--ink-rgb), 0.05)', color: revisionMode ? '#4db8ff' : 'var(--fg-dim)', padding: '4px 8px', borderRadius: 4, border: 'none', cursor: 'pointer' }} onClick={() => setRevisionMode(!revisionMode)}>
-                {revisionMode ? 'Blue Revision' : 'Draft Mode'}
-              </button>}
+              {tools.revisions && (
+                <DiscSwitch compact hideState accent="var(--info)" label="Revision mode" title="Toggle revision mode"
+                  on={revisionMode} onChange={setRevisionMode}
+                  text={<span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: revisionMode ? 'var(--info)' : 'var(--fg-dim)' }}>{revisionMode ? 'Blue Revision' : 'Draft Mode'}</span>} />
+              )}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--hairline)', borderRadius: 9999, padding: '3px 4px' }}>
-            {([
-              { id: 'preview', icon: FileText,        label: 'Preview' },
-              { id: 'write',   icon: Type,            label: 'Write'   },
-              { id: 'board',   icon: LayoutDashboard, label: 'Board'   },
-              { id: 'outline', icon: List,            label: 'Outline' },
-            ] as const).map(({ id, icon: Icon, label }) => (
-              <button
-                key={id}
-                onClick={() => setActiveView(id)}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5,
-                  padding: '5px 13px', borderRadius: 9999, fontSize: 11, fontWeight: 600,
-                  letterSpacing: 'var(--caps-track)', border: 'none', cursor: 'pointer',
-                  background: activeView === id ? 'rgba(var(--ink-rgb), 0.10)' : 'transparent',
-                  color: activeView === id ? 'var(--fg)' : 'var(--fg-dim)',
-                  fontFamily: 'var(--mono)',
-                  transition: 'background 0.2s, color 0.2s',
-                }}
-              >
-                <Icon size={11} style={{ verticalAlign: -1 }} /> {label}
-              </button>
-            ))}
-          </div>
+          {/* Navigation is the TabStrip language (Run B): underlined where you are, never pills. */}
+          <TabStrip label="Editor view" value={activeView} onChange={setActiveView} options={[
+            { value: 'preview', label: <><FileText size={13} aria-hidden /> Preview</> },
+            { value: 'write', label: <><Type size={13} aria-hidden /> Write</> },
+            { value: 'board', label: <><LayoutDashboard size={13} aria-hidden /> Board</> },
+            { value: 'outline', label: <><List size={13} aria-hidden /> Outline</> },
+          ]} />
 
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
 
