@@ -120,6 +120,8 @@ export default function ProjectHubPage() {
       brief: { questions: brief.questions, answers: brief.answers, format: briefFormat },
       guide: guideView.view,
     },
+    // The brief and the guide land a moment after the page: read once they are in, not once before and again after.
+    ready: !!realProject && !progressState.loading && !brief.loading && guideView.loaded && guideView.progressLoaded,
     extrasKey: `${brief.loading ? 'loading' : 'ready'}|${JSON.stringify(brief.answers)}|${guideView.view ? `${guideView.view.totals.done}/${guideView.view.totals.total}` : 'noguide'}`,
   });
   // The sections draw after the project loads, so a #brief / #production link is scrolled to once they are there.

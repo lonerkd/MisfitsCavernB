@@ -235,6 +235,23 @@ describe('the shared read (one assembly for Home, the island and the hub)', () =
     expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(2);
   });
 
+  it('asks for one project at the same moment read its rows once, whoever asks and with what', async () => {
+    const [hub, island] = await Promise.all([
+      fetchBrainInput('p1', { viewer: OWNER, brief: { questions: [], answers: {}, format: 'film' } as never }),
+      fetchBrainInput('p1', { viewer: { ...OWNER, isOwner: false } }, { shared: true }),
+    ]);
+    expect(hub).not.toBeNull();
+    expect(island).not.toBeNull();
+    expect(hub).not.toBe(island); // each caller still gets its own read: the hub's brief, the island's viewer
+    expect(hub?.input.brief?.format).toBe('film');
+    expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(1);
+    expect(t.studio.listBudgetLines).toHaveBeenCalledTimes(1);
+    expect(t.getProjectRow).toHaveBeenCalledTimes(1);
+    // once it has landed, the next ask reads fresh
+    await fetchBrainInput('p1', { viewer: OWNER });
+    expect(t.studio.listProjectScenes).toHaveBeenCalledTimes(2);
+  });
+
   it('an unshared ask always reads fresh', async () => {
     await fetchBrainInput('p1', { viewer: OWNER });
     await fetchBrainInput('p1', { viewer: OWNER });
