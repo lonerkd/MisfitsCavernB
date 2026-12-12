@@ -71,10 +71,19 @@ export function readState(cookie: string | undefined, secret: string, now = Date
   }
 }
 
-/** Only a path on this site, never another origin ("//evil.test", "https://…", "/\\evil"). */
+/**
+ * Only a path on this site, never another origin ("//evil.test", "https://…", "/\\evil", and "/\t/evil.test", which a
+ * URL parser reads as "//evil.test" because it drops tabs and new lines). The path is resolved against a placeholder
+ * origin and kept only if it stays there.
+ */
 export function safeBack(back: unknown): string {
-  if (typeof back !== 'string' || !back.startsWith('/') || back.startsWith('//') || back.startsWith('/\\') || back.length > 500) return '/settings';
-  return back;
+  if (typeof back !== 'string' || !back.startsWith('/') || back.length > 500) return '/settings';
+  if (/[\u0000-\u001f\u007f\\]/.test(back)) return '/settings';
+  const base = 'https://cavern.invalid';
+  let url: URL;
+  try { url = new URL(back, base); } catch { return '/settings'; }
+  if (url.origin !== base) return '/settings';
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /** PKCE: a random verifier and its S256 challenge. */

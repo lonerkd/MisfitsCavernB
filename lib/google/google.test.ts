@@ -70,6 +70,9 @@ describe('sign-in state', () => {
     expect(safeBack('https://evil.example')).toBe('/settings');
     expect(safeBack('/\\evil.example')).toBe('/settings');
     expect(safeBack(42)).toBe('/settings');
+    expect(safeBack('/\t/evil.example')).toBe('/settings');
+    expect(safeBack('/\n/evil.example')).toBe('/settings');
+    expect(safeBack('/x\\y')).toBe('/settings');
   });
 });
 
