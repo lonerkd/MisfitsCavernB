@@ -27,6 +27,7 @@ import { recordKindOfView } from '@/lib/studio/records-print';
 import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { PRODUCTION_VIEW_LABELS, type Place, type PostToolView } from '@/lib/os/progress';
@@ -471,9 +472,9 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
       <div className={s.stack} style={{ gap: 4, marginTop: 10 }}>
         {list.map((item) => (
           <div key={item.id} className={cx(s.itemRow, item.status === 'done' && s.noteDone)}>
-            <select className={cx(s.select, s.itemStatus, s[`status_${item.status}`])} aria-label={`Status of ${item.title}`} value={item.status} onChange={(e) => void save(item, { status: e.target.value as PostStatus })}>
-              {POST_STATUSES.map((st) => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
-            </select>
+            <SteppedDisc compact label={`Status of ${item.title}`} value={item.status}
+              options={POST_STATUSES.map((st) => ({ value: st, label: STATUS_LABEL[st] }))}
+              onChange={(st) => void save(item, { status: st })} />
             <span className={s.itemTitle}>{item.title}</span>
             <div className={s.itemMeta}>
             <input

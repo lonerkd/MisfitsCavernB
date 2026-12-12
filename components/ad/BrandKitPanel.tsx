@@ -5,6 +5,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { useCanShape } from '@/lib/brief';
 import { addAdReference, addBrandRule, approveAdReference, deleteAdReference, deleteBrandRule, listAdReferences, listBrandRules } from '@/lib/ad/api';
 import { useToast } from '@/components/ui/Toast';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';
@@ -130,12 +131,9 @@ export function BrandKitPanel() {
             <select id="ad-rule-kind" className={s.input} value={ruleKind} onChange={(event) => setRuleKind(event.target.value as typeof ruleKind)}>
               {RULE_KINDS.map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
             </select>
-            <label className={s.srOnly} htmlFor="ad-rule-severity">Severity</label>
-            <select id="ad-rule-severity" className={s.input} value={ruleSeverity} onChange={(event) => setRuleSeverity(event.target.value as typeof ruleSeverity)}>
-              <option value="blocker">Must fix</option>
-              <option value="warning">Warning</option>
-              <option value="note">Note</option>
-            </select>
+            <SteppedDisc compact label="Severity" value={ruleSeverity}
+              options={[{ value: 'note', label: 'Note' }, { value: 'warning', label: 'Warning' }, { value: 'blocker', label: 'Must fix' }] as const}
+              onChange={(sv) => setRuleSeverity(sv)} />
           </div>
           <label className={s.srOnly} htmlFor="ad-rule-text">Brand rule</label>
           <input id="ad-rule-text" className={s.input} placeholder="Required phrase, restricted phrase or tone note" maxLength={500} value={ruleText} onChange={(event) => setRuleText(event.target.value)} />

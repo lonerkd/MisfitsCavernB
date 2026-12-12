@@ -26,8 +26,15 @@ test.describe('The finishing path (local Supabase)', () => {
     // A waiting step says what it waits on, in one line; its own work shows once those are done.
     await expect(grade).toContainText('Waits on Lock the picture, Finish the VFX shots');
     await expect(grade).not.toContainText('Attach the graded export');
-    // Done is not offered while the cut is not locked.
-    await expect(lock.getByLabel('Status of Lock the picture').locator('option[value="done"]')).toBeDisabled();
+    // Done is not reachable while the cut is not locked: the dial steps
+    // to-do → in progress → in review and rests there, skipping the gated stop.
+    const lockStatus = lock.getByRole('slider', { name: 'Status of Lock the picture' });
+    await lockStatus.click();
+    await expect(lockStatus).toHaveAttribute('aria-valuetext', 'In progress', { timeout: 20_000 });
+    await lockStatus.click();
+    await expect(lockStatus).toHaveAttribute('aria-valuetext', 'In review', { timeout: 20_000 });
+    await lockStatus.press('ArrowRight');
+    await expect(lockStatus).toHaveAttribute('aria-valuetext', 'In review');
     await expect(page.getByText('Earned ·').first()).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/finishing-path-owner.png`, fullPage: true });
 
@@ -38,7 +45,7 @@ test.describe('The finishing path (local Supabase)', () => {
     await expect(page.getByText('This cut is locked, so it takes no new notes.')).toBeVisible({ timeout: 20_000 });
     await page.getByRole('tab', { name: /Finishing path/ }).click();
     await expect(page.getByRole('listitem', { name: 'Lock the picture: Ready to tick' })).toBeVisible({ timeout: 20_000 });
-    await page.getByLabel('Status of Lock the picture').selectOption('done');
+    await page.getByRole('slider', { name: 'Status of Lock the picture' }).click(); // in review → done, now the cut is locked
     await expect(page.getByRole('listitem', { name: 'Lock the picture: Done' })).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => (await stack.admin.from('post_items').select('done_by').eq('project_id', project.id).eq('step_key', 'picture-lock').single()).data?.done_by).toBe(sam.id);
 

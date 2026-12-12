@@ -77,7 +77,7 @@ test.describe('Production Management (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('budget_items').select('category, amount').eq('project_id', projectId)).data)
       .toEqual([{ category: 'Festival fees', amount: 45 }]);
     await expect(sam.getByRole('button', { name: 'Add to budget' })).toHaveCount(0);
-    await sam.getByLabel(`Tidewater Fest ${TAG} submission status`).selectOption('submitted');
+    await sam.getByRole('slider', { name: `Tidewater Fest ${TAG} submission status` }).click(); // planned → submitted
     await expect.poll(async () => (await admin.from('projects').select('festival_submissions').eq('id', projectId).single()).data?.festival_submissions)
       .toMatchObject([{ name: `Tidewater Fest ${TAG}`, status: 'submitted', fee: 45, url: 'https://filmfreeway.com/tidewater' }]);
 
@@ -85,7 +85,7 @@ test.describe('Production Management (local Supabase)', () => {
     await sam.getByLabel('Expires').fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
     await sam.getByPlaceholder('Production package, Aviva').fill(`Package ${TAG}`);
     await sam.getByPlaceholder('Production package, Aviva').press('Enter');
-    await sam.getByLabel(`Package ${TAG} status`).selectOption('bound');
+    await sam.getByRole('slider', { name: `Package ${TAG} status` }).click(); // quoted → bound
     await expect(sam.getByTestId('deal-watch')).toContainText(/expires in (9|10) days/);
     await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
       .toMatchObject({ deals: { insurance: [{ party: `Package ${TAG}`, status: 'bound' }] } });
@@ -93,7 +93,10 @@ test.describe('Production Management (local Supabase)', () => {
     // A distributor who signs owes deliveries, each with a date, ticked off as it goes.
     await sam.getByPlaceholder('Mongrel Media, Canada').fill(`Mongrel ${TAG}`);
     await sam.getByPlaceholder('Mongrel Media, Canada').press('Enter');
-    await sam.getByLabel(`Mongrel ${TAG} status`).selectOption('signed');
+    const dealStatus = sam.getByRole('slider', { name: `Mongrel ${TAG} status` });
+    await dealStatus.click(); // pitched → offer
+    await expect(dealStatus).toHaveAttribute('aria-valuetext', 'offer', { timeout: 20_000 });
+    await dealStatus.click(); // offer → signed
     await sam.getByPlaceholder('Master, subtitles, key art…').fill('Subtitles');
     await sam.getByPlaceholder('Master, subtitles, key art…').press('Enter');
     await expect(sam.getByTestId('delivery-summary')).toContainText('0 of 1 delivered');

@@ -43,7 +43,12 @@ test.describe('Idea to delivery (local Supabase)', () => {
     await expect(page.getByText('This cut is locked, so it takes no new notes.')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('tab', { name: /Finishing path/ }).click();
     await expect(page.getByRole('listitem', { name: 'Lock the picture: Ready to tick' })).toBeVisible({ timeout: 30_000 });
-    await page.getByLabel('Status of Lock the picture').selectOption('done');
+    const lockDial = page.getByRole('slider', { name: 'Status of Lock the picture' });
+    await lockDial.click();
+    await expect(lockDial).toHaveAttribute('aria-valuetext', 'In progress', { timeout: 30_000 });
+    await lockDial.click();
+    await expect(lockDial).toHaveAttribute('aria-valuetext', 'In review', { timeout: 30_000 });
+    await lockDial.click(); // → done
     await expect(page.getByRole('listitem', { name: 'Lock the picture: Done' })).toBeVisible({ timeout: 30_000 });
     await expect.poll(async () => (await admin.from('post_items').select('done_by').eq('project_id', project.id).eq('step_key', 'picture-lock').single()).data?.done_by).toBe(sam.id);
 

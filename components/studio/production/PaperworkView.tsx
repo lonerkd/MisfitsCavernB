@@ -22,6 +22,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { paperworkDoc } from '@/lib/studio/paperwork-print';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { OlderPermits } from './OlderPermits';
 
@@ -262,11 +263,10 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
       )}
       {canShape && open && (
         <div style={{ padding: '0 12px 12px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, alignItems: 'end' }}>
-          <div className={s.row} style={{ gap: 6, gridColumn: '1 / -1', flexWrap: 'wrap' }} role="radiogroup" aria-label={`${doc.title} status`}>
-            {(['needed', 'pending', 'done'] as DocStatus[]).map((x) => (
-              <button key={x} type="button" role="radio" aria-checked={doc.status === x} className={cx(s.chip, doc.status === x && s.chipOn)}
-                onClick={() => void save({ status: x })}>{STATUS_LABEL[kind]?.[x] ?? x}</button>
-            ))}
+          <div className={s.row} style={{ gap: 6, gridColumn: '1 / -1', flexWrap: 'wrap' }}>
+            <SteppedDisc compact label={`${doc.title} status`} value={doc.status}
+              options={(['needed', 'pending', 'done'] as DocStatus[]).map((x) => ({ value: x, label: STATUS_LABEL[kind]?.[x] ?? x }))}
+              onChange={(x) => void save({ status: x })} />
           </div>
           <div className={s.stack} style={{ gridColumn: '1 / -1', gap: 4 }}>
             <span className={s.hint}>Notes (type @ to mention a scene, person, place or file)</span>

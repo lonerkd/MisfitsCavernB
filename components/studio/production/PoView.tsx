@@ -11,6 +11,7 @@ import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type PoEntry = { id: string; poNumber: string; vendor: string; department: string; amount: string; status: 'draft' | 'approved' | 'paid' };
@@ -134,16 +135,8 @@ export function PoView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{p.vendor}</span>
               {p.department && <span className={s.hint}>{p.department}</span>}
               <span className={s.hint}>${parseFloat(p.amount || '0').toFixed(2)}</span>
-              <select
-                className={s.input}
-                style={{ width: 100, fontSize: 12 }}
-                value={p.status}
-                disabled={!runsMoney || !canWrite}
-                aria-label={`Status of ${p.poNumber || p.vendor}`}
-                onChange={(e) => updateStatus(p.id, e.target.value as PoEntry['status'])}
-              >
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${p.poNumber || p.vendor}`} value={p.status} disabled={!runsMoney || !canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(p.id, st)} />
               {runsMoney && canWrite && (
                 <button className={s.btn} onClick={() => remove(p.id)} title="Delete">
                   <Trash2 size={12} />

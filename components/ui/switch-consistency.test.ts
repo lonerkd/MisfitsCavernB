@@ -49,6 +49,30 @@ describe('every switch is the disc', () => {
     expect(found).toEqual(['app/(public)/sign/[token]/SignClient.tsx']);
   });
 
+  it('ordered states ride the stepped disc, not a select (Run B part 2)', () => {
+    // Census at the sweep: 133 selects, 1 stepped disc. 27 ordered-state
+    // selects (statuses, severities, levels) and 4 state chip rows became
+    // stepped discs: 106 selects, 32 stepped sites. What stays a select is
+    // unordered or branching (people, scenes, kinds, licence with two
+    // exits, permit with a not-needed branch). The counts may only move
+    // one way from here.
+    let selects = 0; let stepped = 0;
+    const walk = (dir: string) => {
+      for (const e of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
+        const rel = join(dir, e.name);
+        if (e.isDirectory()) walk(rel);
+        else if (e.name.endsWith('.tsx') && !e.name.includes('.test.')) {
+          const src = readFileSync(join(process.cwd(), rel), 'utf8');
+          selects += (src.match(/<select[\s>]/g) ?? []).length;
+          stepped += (src.match(/<SteppedDisc[\s>]/g) ?? []).length;
+        }
+      }
+    };
+    walk('app'); walk('components');
+    expect(selects).toBeLessThanOrEqual(106);
+    expect(stepped).toBeGreaterThanOrEqual(32);
+  });
+
   it('the hand-copied discs stay deleted', () => {
     expect(breakdown).not.toContain('b.track');
     expect(breakdownCss).not.toContain('.track {');

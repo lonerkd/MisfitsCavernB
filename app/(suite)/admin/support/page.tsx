@@ -10,6 +10,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { listCases, setCaseStatus, CASE_STATUSES, ADMIN_STATUS_LABEL, type CaseStatus } from '@/lib/hub/support';
 import { SupportThread } from '@/components/hub/SupportThread';
 import { useToast } from '@/components/ui/Toast';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { SkeletonList } from '@/components/ui/Skeleton';
 
 const pill = (on: boolean): React.CSSProperties => ({
@@ -74,11 +75,11 @@ export default function AdminSupportPage() {
           <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>
             Opened {new Date(current.created_at).toLocaleString()}{current.page ? <> · from <code>{current.page}</code></> : null} · <Link href={`/crew/${current.opened_by}`} style={{ color: 'var(--accent)' }}>their profile</Link>
           </p>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>Status
-            <select value={current.status} onChange={(e) => void changeStatus(e.target.value as CaseStatus)} style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', color: 'var(--fg-strong)' }}>
-              {CASE_STATUSES.map((s) => <option key={s} value={s}>{ADMIN_STATUS_LABEL[s]}</option>)}
-            </select>
-          </label>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>Status
+            <SteppedDisc compact label="Status" value={current.status}
+              options={CASE_STATUSES.map((st) => ({ value: st, label: ADMIN_STATUS_LABEL[st] }))}
+              onChange={(st) => void changeStatus(st)} />
+          </span>
           <SupportThread key={current.id} kase={current} viewer="admin" onChange={loaded.reload} />
         </section>
       )}

@@ -24,6 +24,7 @@ import { locationsDoc } from '@/lib/studio/locations-print';
 import { worldLocations, type Appearance, type WorldLocation } from '@/lib/studio/world';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 // The cross-place checks and the world bible load when the view does, not with the Studio.
@@ -224,11 +225,10 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
       </button>
       {expanded && (
         <div id={id} className={s.stack} style={{ gap: 12, padding: '0 14px 14px' }}>
-          <div className={s.row} style={{ gap: 6, flexWrap: 'wrap' }} role="radiogroup" aria-label={`${row.name} status`}>
-            {LOCATION_STATUS.map((st) => (
-              <button key={st.id} type="button" role="radio" aria-checked={(rec?.status ?? 'scouting') === st.id} title={st.hint}
-                className={cx(s.chip, (rec?.status ?? 'scouting') === st.id && s.chipOn)} onClick={() => void save({ status: st.id })}>{st.label}</button>
-            ))}
+          <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <SteppedDisc compact label={`${row.name} status`} value={(rec?.status ?? 'scouting') as (typeof LOCATION_STATUS)[number]['id']}
+              options={LOCATION_STATUS.map((st) => ({ value: st.id, label: st.label }))}
+              onChange={(st) => void save({ status: st })} />
             <select className={s.select} aria-label={`${row.name} permit`} value={rec?.permit ?? 'unknown'} onChange={(e) => void save({ permit: e.target.value })} style={{ width: 'auto' }}>
               {PERMIT_STATE.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>

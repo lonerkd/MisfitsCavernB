@@ -13,6 +13,7 @@ import { patchProjectSettings } from '@/lib/supabase/progress';
 import { cx } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
@@ -151,12 +152,12 @@ export function CateringView() {
                       <span className={s.hint}>Vendor</span>
                       <input className={s.input} placeholder="Caterer name" value={draft.vendor} onChange={(e) => setDraft({ ...draft, vendor: e.target.value })} />
                     </label>
-                    <label className={s.stack} style={{ gap: 4 }}>
+                    <span className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Status</span>
-                      <select className={s.select} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as MealStatus })}>
-                        {(['planned', 'ordered', 'delivered'] as MealStatus[]).map((st) => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
-                      </select>
-                    </label>
+                      <SteppedDisc compact label="Meal status" value={draft.status}
+                        options={(['planned', 'ordered', 'delivered'] as MealStatus[]).map((st) => ({ value: st, label: STATUS_LABEL[st] }))}
+                        onChange={(st) => setDraft({ ...draft, status: st })} />
+                    </span>
                   </div>
                   <label className={s.stack} style={{ gap: 4 }}>
                     <span className={s.hint}>Dietary requirements</span>

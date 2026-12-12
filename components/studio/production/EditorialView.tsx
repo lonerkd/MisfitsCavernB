@@ -10,6 +10,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { EditorPackagePanel } from './EditorPackagePanel';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; due: string; status: 'pending' | 'sent' | 'received'; notes: string };
@@ -72,9 +73,8 @@ export function EditorialView() {
               {m.version && <span className={s.chip}>{m.version}</span>}
               {m.recipient && <span className={s.hint}>to {m.recipient}</span>}
               {m.due && <span className={s.hint}>due {m.due}</span>}
-              <select className={s.input} style={{ width: 110, fontSize: 12 }} disabled={!canWrite} aria-label={`Status of ${m.item}`} value={m.status} onChange={(e) => void setStatus(m.id, e.target.value as Entry['status'])}>
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${m.item}`} value={m.status} disabled={!canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
               {canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}

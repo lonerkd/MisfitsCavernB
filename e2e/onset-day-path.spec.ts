@@ -89,7 +89,7 @@ test.describe('On set shows the shoot day’s path (local Supabase)', () => {
         await expect(path).toContainText('1 of 1 card still wait for a checksum', { timeout: 30_000 });
 
         await open('mediaoffload');
-        await page.locator('li', { hasText: 'Card A1' }).locator('select').selectOption('verified');
+        await page.locator('li', { hasText: 'Card A1' }).getByRole('slider', { name: /Status of Card A1/ }).click(); // pending → verified
         await open('onset');
         await expect(path).toContainText('1 card logged and verified', { timeout: 30_000 });
       } finally { await ctx.close(); await browser.close(); }

@@ -8,6 +8,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { ScoutsFromLocations, type ScoutEntry } from './ScoutsFromLocations';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 const STATUSES: ScoutEntry['status'][] = ['scouted', 'approved', 'rejected'];
@@ -86,15 +87,8 @@ export function ScoutView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{sc.locationName}</span>
               <span className={s.hint}>{sc.date}</span>
               {sc.scout && <span className={s.hint}>{sc.scout}</span>}
-              <select
-                className={s.input}
-                style={{ width: 100, fontSize: 12 }}
-                disabled={!canWrite}
-                value={sc.status}
-                onChange={(e) => updateStatus(sc.id, e.target.value as ScoutEntry['status'])}
-              >
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${sc.locationName}`} value={sc.status} disabled={!canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(sc.id, st)} />
               {canWrite && (
               <button className={s.btn} onClick={() => remove(sc.id)} title="Delete">
                 <Trash2 size={12} />

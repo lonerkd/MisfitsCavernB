@@ -50,7 +50,7 @@
   "app/(suite)/admin/hub/page.tsx": {
     "button": 4,
     "input": 2,
-    "select": 4,
+    "select": 3,
     "textarea": 1
   },
   "app/(suite)/admin/path/page.tsx": {
@@ -61,8 +61,7 @@
     "input": 1
   },
   "app/(suite)/admin/support/page.tsx": {
-    "button": 3,
-    "select": 1
+    "button": 3
   },
   "app/(suite)/auth/error.tsx": {
     "button": 1
@@ -167,7 +166,7 @@
   "components/ad/BrandKitPanel.tsx": {
     "button": 5,
     "input": 2,
-    "select": 3,
+    "select": 2,
     "textarea": 1
   },
   "components/ad/CopyEditor.tsx": {
@@ -552,7 +551,7 @@
   "components/projects/hub/ProductionManager.tsx": {
     "button": 7,
     "input": 6,
-    "select": 4
+    "select": 2
   },
   "components/projects/hub/ProjectCavern.tsx": {
     "button": 2
@@ -641,7 +640,7 @@
   "components/studio/CandidateShortlist.tsx": {
     "button": 7,
     "input": 3,
-    "select": 3
+    "select": 2
   },
   "components/studio/CastingBoard.tsx": {
     "button": 11,
@@ -708,9 +707,9 @@
     "button": 1
   },
   "components/studio/post/FinishingPath.tsx": {
-    "button": 8,
+    "button": 7,
     "input": 2,
-    "select": 2
+    "select": 1
   },
   "components/studio/post/PaperEdit.tsx": {
     "button": 6
@@ -743,7 +742,6 @@
   "components/studio/production/CateringView.tsx": {
     "button": 5,
     "input": 4,
-    "select": 1,
     "textarea": 1
   },
   "components/studio/production/ChangeAckBar.tsx": {
@@ -758,7 +756,6 @@
   "components/studio/production/ClaimsView.tsx": {
     "button": 2,
     "input": 4,
-    "select": 1,
     "textarea": 1
   },
   "components/studio/production/ColourView.tsx": {
@@ -768,7 +765,7 @@
   "components/studio/production/CommsView.tsx": {
     "button": 3,
     "input": 3,
-    "select": 2,
+    "select": 1,
     "textarea": 1
   },
   "components/studio/production/ContinuityView.tsx": {
@@ -778,8 +775,7 @@
   },
   "components/studio/production/CostumeView.tsx": {
     "button": 3,
-    "input": 1,
-    "select": 1
+    "input": 1
   },
   "components/studio/production/CrewView.tsx": {
     "button": 2
@@ -800,7 +796,6 @@
   "components/studio/production/EditorialView.tsx": {
     "button": 2,
     "input": 4,
-    "select": 1,
     "textarea": 1
   },
   "components/studio/production/EditorPackagePanel.tsx": {
@@ -809,7 +804,6 @@
   "components/studio/production/ExtrasView.tsx": {
     "button": 2,
     "input": 3,
-    "select": 1,
     "textarea": 1
   },
   "components/studio/production/GearFromReports.tsx": {
@@ -817,8 +811,7 @@
   },
   "components/studio/production/GearView.tsx": {
     "button": 3,
-    "input": 3,
-    "select": 1
+    "input": 3
   },
   "components/studio/production/GrantRequestBar.tsx": {
     "button": 1
@@ -828,7 +821,7 @@
     "input": 1
   },
   "components/studio/production/LocationsView.tsx": {
-    "button": 6,
+    "button": 5,
     "input": 5,
     "select": 1,
     "textarea": 1
@@ -840,8 +833,7 @@
   },
   "components/studio/production/MediaOffloadView.tsx": {
     "button": 3,
-    "input": 6,
-    "select": 1
+    "input": 6
   },
   "components/studio/production/MoneyView.tsx": {
     "button": 7,
@@ -861,7 +853,7 @@
     "textarea": 1
   },
   "components/studio/production/PaperworkView.tsx": {
-    "button": 10,
+    "button": 9,
     "input": 4,
     "select": 4
   },
@@ -872,8 +864,7 @@
   },
   "components/studio/production/PoView.tsx": {
     "button": 3,
-    "input": 4,
-    "select": 1
+    "input": 4
   },
   "components/studio/production/PrintRecordsButton.tsx": {
     "button": 2
@@ -901,7 +892,6 @@
   "components/studio/production/RiskRegisterView.tsx": {
     "button": 3,
     "input": 3,
-    "select": 3,
     "textarea": 1
   },
   "components/studio/production/SafetyFromScript.tsx": {
@@ -910,7 +900,6 @@
   "components/studio/production/SafetyView.tsx": {
     "button": 8,
     "input": 6,
-    "select": 3,
     "textarea": 2
   },
   "components/studio/production/ScheduleVersions.tsx": {
@@ -923,7 +912,6 @@
   "components/studio/production/ScoutView.tsx": {
     "button": 3,
     "input": 4,
-    "select": 1,
     "textarea": 1
   },
   "components/studio/production/ScriptSuggestions.tsx": {
@@ -942,7 +930,7 @@
     "textarea": 1
   },
   "components/studio/production/ShotListView.tsx": {
-    "button": 3,
+    "button": 2,
     "select": 1
   },
   "components/studio/production/SoundReportView.tsx": {
@@ -953,12 +941,11 @@
   "components/studio/production/SpottingView.tsx": {
     "button": 3,
     "input": 3,
-    "select": 2
+    "select": 1
   },
   "components/studio/production/StillsView.tsx": {
     "button": 2,
     "input": 3,
-    "select": 1,
     "textarea": 1
   },
   "components/studio/production/StoryView.tsx": {
@@ -981,8 +968,7 @@
   },
   "components/studio/production/VfxView.tsx": {
     "button": 3,
-    "input": 3,
-    "select": 1
+    "input": 3
   },
   "components/studio/production/WeatherView.tsx": {
     "button": 1,
@@ -1013,7 +999,7 @@
   "components/studio/tabs/PostTab.tsx": {
     "button": 20,
     "input": 5,
-    "select": 5,
+    "select": 4,
     "textarea": 1
   },
   "components/studio/tabs/ProductionTab.tsx": {
@@ -1021,7 +1007,7 @@
     "input": 1
   },
   "components/studio/tabs/PromosTab.tsx": {
-    "button": 5,
+    "button": 4,
     "input": 5
   },
   "components/studio/tabs/ReviewPanel.tsx": {

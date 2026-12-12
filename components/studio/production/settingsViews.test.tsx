@@ -184,7 +184,7 @@ describe('purchase orders and insurance claims follow the budget', () => {
     expect(screen.getByRole('button', { name: 'Ask the owner' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^(add|log)/i })).toBeNull();
     expect(screen.queryByTitle('Delete')).toBeNull();
-    expect((screen.getByRole('combobox') as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByRole('slider', { name: /^Status of/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it.each([

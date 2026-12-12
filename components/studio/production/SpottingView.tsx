@@ -11,6 +11,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { cx } from '../ui';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 const BLANK: Omit<Spot, 'id'> = { scene: '', tc: '', kind: 'effect', note: '', source: '', status: 'to spot' };
@@ -75,8 +76,8 @@ export function SpottingView() {
               <span className={s.chip}>{i.kind}</span>
               <span style={{ flex: '1 1 220px' }}>{i.note}</span>
               {i.source && <span className={s.hint}>{i.source}</span>}
-              <select className={s.select} style={{ width: 120 }} disabled={!canWrite} aria-label={`Status of ${i.note}`} value={i.status} onChange={(e) => void patch(i.id, { status: e.target.value as Spot['status'] })}>
-                {SPOT_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}</select>
+              <SteppedDisc compact label={`Status of ${i.note}`} value={i.status} disabled={!canWrite}
+                options={SPOT_STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void patch(i.id, { status: st })} />
               {canWrite && <button className={s.btn} onClick={() => remove(i.id)} aria-label={`Delete ${i.note}`}><Trash2 size={12} /></button>}
             </div>
           </li>
