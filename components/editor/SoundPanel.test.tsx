@@ -197,3 +197,26 @@ describe('SoundPanel: who may tag', () => {
     expect(screen.getAllByText(/Chase Theme/).length).toBeGreaterThan(0);
   });
 });
+
+describe('SoundPanel: own query + de-duplication (3.70)', () => {
+  it('searches the writer’s own words, and Mood returns to the scene mood', async () => {
+    render(<SoundPanel {...base()} />);
+    await screen.findByText('Chase Theme');
+    fireEvent.change(screen.getByLabelText('Search Spotify your way'), { target: { value: 'rainy piano' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(search).toHaveBeenCalledWith('rainy piano', 'track'));
+    fireEvent.click(screen.getByRole('button', { name: 'Mood' }));
+    await waitFor(() => expect(search).toHaveBeenLastCalledWith('action chase film score', 'track'));
+  });
+
+  it('a suggestion already saved is not suggested again; repeats collapse', async () => {
+    search.mockResolvedValue([
+      { id: 't1', uri: 'spotify:track:t1', name: 'Chase Theme', artists: [{ name: 'Ada' }] },
+      { id: 't2', uri: 'spotify:track:t2', name: 'New One', artists: [{ name: 'Bo' }] },
+      { id: 't2b', uri: 'spotify:track:t2', name: 'New One', artists: [{ name: 'Bo' }] },
+    ]);
+    render(<SoundPanel {...base({ refs: [{ id: 'r1', uri: 'spotify:track:t1', title: 'Chase Theme — Ada' }] })} />);
+    expect(await screen.findAllByText('New One')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Save Chase Theme to the project' })).toBeNull();
+  });
+});

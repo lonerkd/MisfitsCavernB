@@ -4,7 +4,7 @@ import { Music, Play } from 'lucide-react';
 
 export interface SceneMusicProps {
   sceneId: string | null;
-  refs: Array<{ id: string; title?: string | null; name?: string; for_scene?: string | null; role?: string | null; tags?: string[] | null }>;
+  refs: Array<{ id: string; title?: string | null; name?: string; uri?: string; for_scene?: string | null; role?: string | null; tags?: string[] | null }>;
   play: (ref: SceneMusicProps['refs'][number]) => void;
   /** Open the Sound section, where tracks are found, saved and tagged. */
   openSound: () => void;
@@ -14,7 +14,9 @@ const ROLE_LABEL: Record<string, string> = { theme: 'Theme', source: 'Source mus
 
 /** The scene card's music: the tracks tagged to the scene in view, one tap to play. Finding and tagging lives in Sound. */
 export function SceneMusic({ sceneId, refs, play, openSound }: SceneMusicProps) {
-  const mine = sceneId ? refs.filter((r) => r.for_scene === sceneId) : [];
+  // One row per track: the same song saved twice shows once.
+  const mine = (sceneId ? refs.filter((r) => r.for_scene === sceneId) : [])
+    .filter((r, i, all) => all.findIndex((x) => (x.uri && x.uri === r.uri) || x.id === r.id) === i);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="Music for this scene" role="group">
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)' }}><Music size={14} /> Music</div>
