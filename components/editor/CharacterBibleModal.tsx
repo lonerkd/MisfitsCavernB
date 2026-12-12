@@ -3,7 +3,6 @@ import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, X } from 'lucide-react';
 import { Textarea } from '@/components/ui/Textarea';
-import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
 import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 import { mergeProfiles, saveCharacterProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
@@ -130,11 +129,12 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
                     const cast = castings[name.toUpperCase()];
                     const active = selectedCharProfile === name;
                     return (
-                      <Chip key={name} selected={active} aria-label={`Open ${name}${cast?.username ? `, played by ${cast.username}` : ''}`}
-                        onClick={() => setSelectedCharProfile(active ? null : name)}>
+                      <Button key={name} type="button" variant="ghost" size="sm" aria-pressed={active} aria-label={`Open ${name}${cast?.username ? `, played by ${cast.username}` : ''}`}
+                        onClick={() => setSelectedCharProfile(active ? null : name)}
+                        style={{ borderRadius: 9999, border: `1px solid ${active ? 'rgba(var(--ink-rgb), 0.3)' : 'rgba(var(--ink-rgb), 0.12)'}`, background: active ? 'rgba(var(--ink-rgb), 0.08)' : 'transparent', color: active ? 'var(--fg-strong)' : 'var(--fg-muted)', fontWeight: 600 }}>
                         <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: CARD_COLORS[i % CARD_COLORS.length], display: 'inline-block', marginRight: 6 }} />
                         {name}{cast?.username ? <span style={{ color: 'var(--ok)', fontWeight: 500 }}> · {cast.username}</span> : null}
-                      </Chip>
+                      </Button>
                     );
                   })}
                 </div>
