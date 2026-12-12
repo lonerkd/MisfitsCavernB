@@ -2057,9 +2057,11 @@ function internal.can_view_channel(cid uuid) body=cbd4f321ab3a9a63cdae2813624527
 function internal.can_write_record(pid uuid, p_kind text) body=476fb86ec1a8dfe4970572b3b93893d9
 function internal.casting_audition_days_keep_author() body=cf898e40406f9062b1f57bef055d4cff
 function internal.casting_audition_slots_keep_author() body=f50e5fbfa29d06a73c1662641442aead
+function internal.casting_auditions_keep_author() body=58996f40d570b492680ac9ee0d4219e7
 function internal.casting_auditions_link_character() body=4a5f77df647ac1daf0ed0c0c57a68240
 function internal.casting_candidates_link_character() body=21a8a8b8848671d591840b269a3a50e8
 function internal.casting_history_link_character() body=be4d277255b4d234a563208e1cfa3dde
+function internal.casting_notes_keep_author() body=2fa23e40a2b9724c4b47b7c6c9f3dbd5
 function internal.casting_notes_link_character() body=c5bdb7f6c748c187516f8191bb5369b7
 function internal.casting_photo_must_be_image() body=6a0fbdf121184eb69bb8bb6a37606adb
 function internal.casting_tape_must_be_video() body=bc69c64a92f21225a76d9d7bd318d715
@@ -2283,9 +2285,11 @@ grant function internal.can_view_channel(cid uuid) authenticated,postgres,servic
 grant function internal.can_write_record(pid uuid, p_kind text) authenticated,postgres,service_role
 grant function internal.casting_audition_days_keep_author() postgres
 grant function internal.casting_audition_slots_keep_author() postgres
+grant function internal.casting_auditions_keep_author() postgres
 grant function internal.casting_auditions_link_character() postgres
 grant function internal.casting_candidates_link_character() postgres
 grant function internal.casting_history_link_character() postgres
+grant function internal.casting_notes_keep_author() postgres
 grant function internal.casting_notes_link_character() postgres
 grant function internal.casting_photo_must_be_image() postgres
 grant function internal.casting_tape_must_be_video() postgres
@@ -3057,10 +3061,10 @@ policy public.casting_audition_slots "casting_audition_slots add" PERMISSIVE INS
 policy public.casting_audition_slots "casting_audition_slots change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_audition_slots "casting_audition_slots remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_audition_slots "casting_audition_slots view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
-policy public.casting_auditions "casting_auditions_delete" PERMISSIVE DELETE to public using internal.is_project_creator(project_id) check -
-policy public.casting_auditions "casting_auditions_insert" PERMISSIVE INSERT to public using - check internal.is_project_creator(project_id)
+policy public.casting_auditions "casting_auditions_delete" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
+policy public.casting_auditions "casting_auditions_insert" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_auditions "casting_auditions_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
-policy public.casting_auditions "casting_auditions_update" PERMISSIVE UPDATE to public using internal.is_project_creator(project_id) check -
+policy public.casting_auditions "casting_auditions_update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_candidate_photos "casting_candidate_photos add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_candidate_photos "casting_candidate_photos change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_candidate_photos "casting_candidate_photos remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
@@ -3073,18 +3077,18 @@ policy public.casting_candidates "casting_candidates_delete" PERMISSIVE DELETE t
 policy public.casting_candidates "casting_candidates_insert" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_candidates "casting_candidates_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.casting_candidates "casting_candidates_update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
-policy public.casting_history "casting_history_insert" PERMISSIVE INSERT to public using - check internal.is_project_creator(project_id)
+policy public.casting_history "casting_history_insert" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((actor_id IS NULL) OR (actor_id = ( SELECT auth.uid() AS uid))))
 policy public.casting_history "casting_history_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
-policy public.casting_notes "casting_notes_delete" PERMISSIVE DELETE to public using internal.is_project_creator(project_id) check -
-policy public.casting_notes "casting_notes_insert" PERMISSIVE INSERT to public using - check internal.is_project_creator(project_id)
+policy public.casting_notes "casting_notes_delete" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
+policy public.casting_notes "casting_notes_insert" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_notes "casting_notes_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
-policy public.casting_notes "casting_notes_update" PERMISSIVE UPDATE to public using internal.is_project_creator(project_id) check internal.is_project_creator(project_id)
+policy public.casting_notes "casting_notes_update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_tape_requests "casting_tape_requests add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.casting_tape_requests "casting_tape_requests change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_tape_requests "casting_tape_requests remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_tape_requests "casting_tape_requests view" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_tape_submissions "casting_tape_submissions decide" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
-policy public.casting_tape_submissions "casting_tape_submissions remove" PERMISSIVE DELETE to authenticated using (internal.has_capability(project_id, 'casting.decide'::text) OR (user_id = ( SELECT auth.uid() AS uid))) check -
+policy public.casting_tape_submissions "casting_tape_submissions remove" PERMISSIVE DELETE to authenticated using (internal.has_capability(project_id, 'casting.decide'::text) OR ((user_id = ( SELECT auth.uid() AS uid)) AND (status = 'new'::text))) check -
 policy public.casting_tape_submissions "casting_tape_submissions view" PERMISSIVE SELECT to authenticated using (internal.has_capability(project_id, 'casting.read'::text) OR (user_id = ( SELECT auth.uid() AS uid))) check -
 policy public.change_acknowledgements "change acks add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.change_acknowledgements "change acks view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.can_shape_project(project_id)) check -
@@ -3149,7 +3153,7 @@ policy public.deliverables "deliverables update" PERMISSIVE UPDATE to authentica
 policy public.discord_integrations "discord webhook removed by channel managers" PERMISSIVE DELETE to authenticated using can_manage_channel(channel_id) check -
 policy public.discord_integrations "discord webhook set by channel managers" PERMISSIVE INSERT to authenticated using - check (can_manage_channel(channel_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.discord_integrations "discord webhook updated by channel managers" PERMISSIVE UPDATE to authenticated using can_manage_channel(channel_id) check can_manage_channel(channel_id)
-policy public.entities "entities read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((kind <> 'brand_rule'::text) OR internal.can_shape_project(project_id)) AND ((kind <> 'note'::text) OR internal.is_project_creator(project_id) OR internal.is_project_member(project_id))) check -
+policy public.entities "entities read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((kind <> 'brand_rule'::text) OR internal.can_shape_project(project_id)) AND ((kind <> 'note'::text) OR internal.is_project_creator(project_id) OR internal.is_project_member(project_id)) AND ((kind <> 'media'::text) OR (EXISTS ( SELECT 1 FROM media m WHERE (m.id = entities.id))))) check -
 policy public.expenses "expenses add" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'budget.write'::text)
 policy public.expenses "expenses change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check internal.has_capability(project_id, 'budget.write'::text)
 policy public.expenses "expenses read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
@@ -3186,7 +3190,7 @@ policy public.links "reference links delete" PERMISSIVE DELETE to authenticated 
 policy public.lounge_reads "lounge_reads own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.media "media delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.media "media insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
-policy public.media "media update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.media "media update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id)))
 policy public.media "media view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.messages "messages delete" PERMISSIVE DELETE to authenticated using ((hidden_at IS NULL) AND ((sender_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND can_manage_channel(channel_uuid)))) check -
 policy public.messages "messages read" PERMISSIVE SELECT to authenticated using ((sender_id = ( SELECT auth.uid() AS uid)) OR (receiver_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND internal.can_view_channel(channel_uuid))) check -
@@ -3614,11 +3618,13 @@ trigger CREATE TRIGGER call_sheets_updated_at BEFORE UPDATE ON public.call_sheet
 trigger CREATE TRIGGER calls_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.call_sheet_calls FOR EACH ROW EXECUTE FUNCTION internal.calls_link_character()
 trigger CREATE TRIGGER casting_audition_days_keep_author BEFORE UPDATE ON public.casting_audition_days FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_days_keep_author()
 trigger CREATE TRIGGER casting_audition_slots_keep_author BEFORE UPDATE ON public.casting_audition_slots FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_slots_keep_author()
+trigger CREATE TRIGGER casting_auditions_keep_author BEFORE UPDATE ON public.casting_auditions FOR EACH ROW EXECUTE FUNCTION internal.casting_auditions_keep_author()
 trigger CREATE TRIGGER casting_auditions_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_auditions FOR EACH ROW EXECUTE FUNCTION internal.casting_auditions_link_character()
 trigger CREATE TRIGGER casting_candidate_photos_image BEFORE INSERT OR UPDATE OF media_id, project_id ON public.casting_candidate_photos FOR EACH ROW EXECUTE FUNCTION internal.casting_photo_must_be_image()
 trigger CREATE TRIGGER casting_candidate_tapes_video BEFORE INSERT OR UPDATE OF media_id, project_id ON public.casting_candidate_tapes FOR EACH ROW EXECUTE FUNCTION internal.casting_tape_must_be_video()
 trigger CREATE TRIGGER casting_candidates_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_candidates FOR EACH ROW EXECUTE FUNCTION internal.casting_candidates_link_character()
 trigger CREATE TRIGGER casting_history_link_character BEFORE INSERT ON public.casting_history FOR EACH ROW EXECUTE FUNCTION internal.casting_history_link_character()
+trigger CREATE TRIGGER casting_notes_keep_author BEFORE UPDATE ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_keep_author()
 trigger CREATE TRIGGER casting_notes_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_link_character()
 trigger CREATE TRIGGER casting_tape_submissions_touch BEFORE UPDATE ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF character_name ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.castings_link_character()

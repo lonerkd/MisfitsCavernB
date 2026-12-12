@@ -13,7 +13,6 @@ function changed(res: { data: unknown[] | null; error: { message: string; code?:
 }
 
 const DECIDES = 'Nothing changed: it is gone, or you do not have “Decide casting” on this project.';
-const OWNER_KEEPS = 'Nothing changed: it is gone, or you are not the project owner.';
 
 export interface Casting {
   id: string;
@@ -88,8 +87,8 @@ export async function setCasting(projectId: string, characterId: string, charact
   return { ...data, historyRecorded: await recorded(projectId, characterId, characterName, 'cast', createdBy) };
 }
 
-/** The casting itself is saved by now. The history has its own rule (today the owner alone writes it), so its refusal is reported, not
- *  thrown: throwing would say the casting failed when it did not. */
+/** The casting itself is saved by now. The history has its own rule (Decide casting, and the actor is the writer), so its refusal is
+ *  reported, not thrown: throwing would say the casting failed when it did not. */
 async function recorded(projectId: string, characterId: string, characterName: string, action: string, actorId?: string): Promise<boolean> {
   try { await logCastingHistory(projectId, characterId, characterName, action, actorId); return true; }
   catch (e) { console.warn('Casting history was not recorded:', e); return false; }
@@ -197,7 +196,7 @@ export async function addCastingNote(projectId: string, characterName: string, n
 }
 
 export async function deleteCastingNote(id: string) {
-  changed(await supabase.from('casting_notes').delete().eq('id', id).select('id'), 'Could not remove the note', OWNER_KEEPS);
+  changed(await supabase.from('casting_notes').delete().eq('id', id).select('id'), 'Could not remove the note', DECIDES);
 }
 
 export interface CastingAudition { id: string; crew_user_id: string; scheduled_at: string; notes: string | null; character_id: string | null }
@@ -235,7 +234,7 @@ export async function scheduleAudition(projectId: string, characterName: string,
 }
 
 export async function cancelAudition(id: string) {
-  changed(await supabase.from('casting_auditions').delete().eq('id', id).select('id'), 'Could not cancel the audition', OWNER_KEEPS);
+  changed(await supabase.from('casting_auditions').delete().eq('id', id).select('id'), 'Could not cancel the audition', DECIDES);
 }
 
 export type CandidateStatus = 'shortlisted' | 'callback' | 'passed';
