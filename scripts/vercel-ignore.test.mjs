@@ -78,6 +78,10 @@ describe('vercel-ignore: a push builds only when it can change the app', () => {
     commit('package.json');
     expect(ask({ VERCEL_GIT_COMMIT_REF: 'dependabot/npm_and_yarn/x' })).toBe(0);
   });
+  it('never builds a merge queue branch', () => {
+    commit('components/queued.tsx');
+    expect(ask({ VERCEL_GIT_COMMIT_REF: 'gh-readonly-queue/main/pr-1-abc' })).toBe(0);
+  });
   it('builds when it cannot tell: an unknown previous commit and no origin/main (the case that hid #662 from its preview)', () => {
     commit('components/hidden-under-a-note.tsx');   // the app changes...
     commit('.cavern-intelligence/note.md');         // ...and the tip is a note: judging the tip alone would skip it

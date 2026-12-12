@@ -39,6 +39,15 @@ describe('buildProfileFields', () => {
     expect(f).toMatchObject({ id: 'u1', username: 'Maya K', avatar_url: 'https://cdn.test/a.png', discord_id: 'd9', discord_username: 'mayak' });
   });
 
+  it('takes a Google account\'s name and picture, with no Discord details', () => {
+    const google = { provider: 'google', identity_data: { sub: 'g1', email: 'maya.k@example.com' } };
+    const f = buildProfileFields(session({
+      identities: [google],
+      user_metadata: { full_name: 'Maya Kowalski', name: 'Maya Kowalski', avatar_url: 'https://lh3.test/p.jpg' },
+    }));
+    expect(f).toMatchObject({ username: 'Maya Kowalski', avatar_url: 'https://lh3.test/p.jpg', discord_id: null, discord_username: null });
+  });
+
   it('falls back to the email name, then "user"', () => {
     expect(buildProfileFields(session()).username).toBe('maya.k');
     expect(buildProfileFields(session({ email: undefined })).username).toBe('user');
