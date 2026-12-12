@@ -11,8 +11,9 @@ saved", with how many items kept their newer change. A count it cannot read (row
 Tests: `write-queue.test.ts` (an edit and a delete that left newer rows, one that reached every row, the flush recording) and
 `OfflineChanges.test.tsx` (the partly-saved line).
 
-Still open in that item: (2) the stale check for multi-row upserts and the two
-queueable RPCs, (3) tables whose `updated_at` no trigger bumps, (5) the device clock.
+Still open in that item: (2) the stale check for the two queueable RPCs and for
+upserts keyed on another column, (3) tables whose `updated_at` no trigger bumps
+(its own migration PR, `20261212000800`), (5) the device clock.
 
 ## Also in this PR: schedule versions for crew (owner said yes, 2026-12-12)
 
@@ -32,3 +33,11 @@ choice. A field-level merge was not built: the queue does not know which fields 
 
 Tests: `write-queue.test.ts` (what a stale refusal keeps, the size cap, re-queueing guarded from now, nothing to apply) and
 `OfflineChanges.test.tsx` (the button shows only on a stale refusal, asks first, and queues the change).
+
+## Also in this PR: a multi-row upsert keyed on id is checked row by row (3.65, offline queue (2))
+
+A reorder or batch save sent as one upsert of several rows used to replay with no stale check. Now, when every row names its id
+and the conflict is on `id`, the queue reads those rows' `updated_at` first, leaves out the ones changed online after the change was
+made and sends the rest, recorded as partly saved with the count; all of them newer is refused as stale (so "Apply mine" offers it).
+An upsert keyed on another column, and the two queueable RPCs, are sent as before (the RPCs need a version argument: a migration).
+Tests: `write-queue.test.ts` (one row of four left out, then a fully stale batch refused; another key sent as before).

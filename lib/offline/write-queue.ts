@@ -328,6 +328,23 @@ const upsertRowId = (e: QueuedWrite): string | null => {
   return key ? key.slice(e.table.length + 1) : null;
 };
 
+/**
+ * The rows of a multi-row upsert, when each names its id and the conflict is on `id` (the only key a probe by id can
+ * speak for). Null for anything else, which is sent as before.
+ */
+const upsertRowsById = (e: QueuedWrite): { id: string }[] | null => {
+  if (e.method !== 'POST' || e.table.startsWith('rpc/') || !e.body) return null;
+  if (!/resolution=merge-duplicates/.test(e.headers.prefer ?? '')) return null;
+  const conflict = new URLSearchParams(e.url.split('?')[1] ?? '').get('on_conflict');
+  if (conflict && conflict !== 'id') return null;
+  try {
+    const rows = JSON.parse(e.body) as unknown;
+    if (!Array.isArray(rows) || rows.length < 2) return null;
+    if (rows.some((r) => !r || typeof r !== 'object' || typeof (r as { id?: unknown }).id !== 'string')) return null;
+    return rows as { id: string }[];
+  } catch { return null; }
+};
+
 /** One REST call for a replay, with credentials already added by the caller. */
 export type ReplayFetch = (url: string, method: string, headers: Record<string, string>, body: string | null) => Promise<Response>;
 
@@ -365,6 +382,27 @@ async function skippedRows(res: Response, probeUrl: string, guardAt: string, cal
  */
 export async function replayWrite(e: QueuedWrite, call: ReplayFetch): Promise<SendOutcome> {
   const headers = sendHeaders(e);
+  const many = upsertRowsById(e);
+  if (many) {
+    // A multi-row upsert (a reorder, a batch save): read each row's updated_at first, leave out the rows changed online
+    // after the change was made, and send the rest, saying how many were left (BACKLOG 3.65, offline queue (2)).
+    const base = e.url.split('?')[0];
+    const ids = many.map((r) => r.id);
+    const probe = await call(`${base}?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,updated_at`, 'GET', { accept: 'application/json' }, null);
+    if (probe.ok) {
+      const seen = await probe.json().catch(() => []) as { id?: string; updated_at?: string | null }[];
+      const at = Date.parse(e.guardAt ?? e.at);
+      const stale = new Set((Array.isArray(seen) ? seen : []).filter((r) => r.id && r.updated_at && Date.parse(r.updated_at) > at).map((r) => r.id as string));
+      if (stale.size === ids.length) return { kind: 'refused', message: STALE_MESSAGE };
+      if (stale.size) {
+        const outcome = await judge(await call(e.url, e.method, headers, JSON.stringify(many.filter((r) => !stale.has(r.id)))), e.method);
+        return outcome.kind === 'sent' ? { kind: 'sent', skipped: partlyStale(stale.size) } : outcome;
+      }
+    } else if (!(await noUpdatedAtColumn(probe))) {
+      return judge(probe, e.method);
+    }
+    return judge(await call(e.url, e.method, headers, e.body), e.method);
+  }
   const upsertId = upsertRowId(e);
   if (upsertId) {
     const base = e.url.split('?')[0];

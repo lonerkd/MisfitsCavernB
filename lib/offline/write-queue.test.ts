@@ -360,6 +360,45 @@ describe('a multi-row change that is partly stale (BACKLOG 3.65, offline queue (
     expect(await replayWrite(many('DELETE'), server(fresh))).toEqual({ kind: 'sent' });
   });
 
+  it('a multi-row upsert leaves out the rows changed online and sends the rest; all of them newer is refused', async () => {
+    const rows: Record<string, { updated_at: string | null; order: number }> = {
+      b1: { updated_at: OLDER, order: 1 }, b2: { updated_at: NEWER, order: 2 }, b3: { updated_at: null, order: 3 },
+    };
+    const sent: unknown[] = [];
+    const call: ReplayFetch = async (url, method, _headers, body) => {
+      const q = new URL(url).searchParams;
+      if (method === 'GET') {
+        const ids = (q.get('id') ?? '').replace(/^in\.\(|\)$/g, '').split(',');
+        return new Response(JSON.stringify(ids.filter((id) => rows[id]).map((id) => ({ id, updated_at: rows[id].updated_at }))), { status: 200 });
+      }
+      const list = JSON.parse(body ?? '[]') as { id: string; order: number }[];
+      sent.push(list.map((r) => r.id));
+      for (const r of list) rows[r.id] = { updated_at: '2026-12-10T03:00:00.000Z', order: r.order };
+      return new Response(null, { status: 201 });
+    };
+    const reorder = mk({
+      method: 'POST', url: `${BASE}/beats`, at: AT, headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([{ id: 'b1', order: 3 }, { id: 'b2', order: 1 }, { id: 'b3', order: 2 }, { id: 'b4', order: 4 }]),
+    });
+    expect(await replayWrite(reorder, call)).toEqual({ kind: 'sent', skipped: partlyStale(1) });
+    expect(sent).toEqual([['b1', 'b3', 'b4']]);
+    expect(rows.b2.order).toBe(2);
+    const later = mk({ ...reorder, at: OLDER, body: JSON.stringify([{ id: 'b1', order: 9 }, { id: 'b2', order: 9 }]) });
+    expect(await replayWrite(later, call)).toEqual({ kind: 'refused', message: STALE_MESSAGE });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('a multi-row upsert keyed on another column is sent as before', async () => {
+    const calls: string[] = [];
+    const call: ReplayFetch = async (url, method) => { calls.push(method); return new Response(null, { status: 201 }); };
+    const e = mk({
+      method: 'POST', url: `${BASE}/beats?on_conflict=project_id,slot`, at: AT, headers: { prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify([{ id: 'b1', slot: 1 }, { id: 'b2', slot: 2 }]),
+    });
+    expect(await replayWrite(e, call)).toEqual({ kind: 'sent' });
+    expect(calls).toEqual(['POST']);
+  });
+
   it('a partly stale change counts as sent and is recorded with its words', async () => {
     enqueueWrite(many('PATCH'));
     const r = await flushWrites('u1', async () => ({ kind: 'sent', skipped: partlyStale(3) }));
