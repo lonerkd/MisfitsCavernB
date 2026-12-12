@@ -61,7 +61,12 @@ test.describe('Project brief (local Supabase)', () => {
     test.setTimeout(120_000);
     await signInAs(page, { email: email, password: PASSWORD });
 
-    await page.goto(`/projects/${projectId}#brief`);
+    // The brief is the Path's setup, folded under the Next card: its toggle shows how much is answered and opens it.
+    await page.goto(`/projects/${projectId}`);
+    const shaping = page.getByRole('region', { name: 'The Path' }).getByRole('button', { name: /^Shaping this project · \d+ of \d+ answered/ });
+    await expect(shaping).toHaveAttribute('aria-expanded', 'false', { timeout: 20_000 });
+    await shaping.click();
+    await expect(shaping).toHaveAttribute('aria-expanded', 'true');
     const brief = page.getByRole('region', { name: 'About this project' });
     await expect(brief).toBeVisible({ timeout: 20_000 });
 
