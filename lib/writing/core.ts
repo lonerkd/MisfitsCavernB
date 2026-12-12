@@ -10,9 +10,29 @@ const wordsIn = (t: string) => (t.match(/\S+/g) ?? []).length;
 /** A single edit this big at once is a paste or a load, not typing. */
 export const PASTE_WORDS = 25;
 
-/** Words typed by one edit: the growth in word count, 0 for deletions and pastes. */
+/**
+ * Words typed by one edit: the growth in word count, 0 for deletions and
+ * pastes. Counted on the changed span only (common prefix/suffix trimmed,
+ * then widened to word boundaries so a word split or joined by the edit
+ * counts honestly) — a keystroke in a feature script no longer recounts
+ * every word in it.
+ */
 export function typedWords(before: string, after: string): number {
-  const d = wordsIn(after) - wordsIn(before);
+  if (before === after) return 0;
+  let start = 0;
+  const maxStart = Math.min(before.length, after.length);
+  while (start < maxStart && before[start] === after[start]) start++;
+  let endBefore = before.length;
+  let endAfter = after.length;
+  while (endBefore > start && endAfter > start && before[endBefore - 1] === after[endAfter - 1]) { endBefore--; endAfter--; }
+  const widen = (t: string, a: number, b: number): [number, number] => {
+    while (a > 0 && !/\s/.test(t[a - 1])) a--;
+    while (b < t.length && !/\s/.test(t[b])) b++;
+    return [a, b];
+  };
+  const [a0, a1] = widen(before, start, endBefore);
+  const [b0, b1] = widen(after, start, endAfter);
+  const d = wordsIn(after.slice(b0, b1)) - wordsIn(before.slice(a0, a1));
   return d > 0 && d <= PASTE_WORDS ? d : 0;
 }
 

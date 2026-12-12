@@ -660,17 +660,32 @@ export default function EditorPage() {
   const sceneHeading = scenesList[currentSceneIdx]?.text;
 
 
-  const scenePositions = useMemo(() => positionsOfScenes(scenesList, content), [scenesList, content]);
+  // Heading offsets are computed at jump/reorder time, not per keystroke:
+  // uppercasing and searching the whole script on every character typed was
+  // S4's named remainder.
+  const scenePositionsNow = () => positionsOfScenes(scenesList, content);
+  /** A jump from Preview stays in Preview: scroll the page to the line. */
+  const scrollPreviewToLine = (lineIndex: number) => {
+    setCursorLine(lineIndex);
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-preview-line="${lineIndex}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  };
 
   /** Where the caret was before a jump, for Alt + ← / →. */
   const rememberPlace = () => setNavHistory((h) => rememberJump(h, cursorLine));
 
   const jumpToScene = (sceneIndex: number, remember = true, focus = true) => {
     if (remember) rememberPlace();
+    if (activeView === 'preview') {
+      const line = parsedScenes[sceneIndex]?.startIndex;
+      if (line != null) scrollPreviewToLine(line);
+      return;
+    }
     setActiveView('write');
     setTimeout(() => {
       const textarea = textareaRef.current;
-      const idx = scenePositions[sceneIndex];
+      const idx = scenePositionsNow()[sceneIndex];
       if (!textarea || idx == null || idx < 0) return;
       // A linked pane's scene selection moves the caret and scrolls, but
       // never steals the keyboard from the pane the person is working in.
@@ -716,6 +731,7 @@ export default function EditorPage() {
   /** Put the caret on a line (a page jump lands on the page's first line). */
   const jumpToLine = (lineIndex: number, remember = true) => {
     if (remember) rememberPlace();
+    if (activeView === 'preview') { scrollPreviewToLine(lineIndex); return; }
     setActiveView('write');
     setTimeout(() => {
       const textarea = textareaRef.current;
@@ -754,7 +770,7 @@ export default function EditorPage() {
   };
 
   const reorderScenes = (from: number, to: number) => {
-    const next = moveScene(content, scenePositions, from, to);
+    const next = moveScene(content, scenePositionsNow(), from, to);
     if (next === null) return;
     stopUndoCapturing(); // its own undo step
     setContent(next);

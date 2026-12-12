@@ -17,11 +17,12 @@ const MIN_WIDTH = 720;
  * Sits above the textarea and follows its scroll; positions come from the
  * highlight layer, which lays the lines out identically (as CutNoteMarkers).
  */
-export function SceneGutter({ items, highlightRef, textareaRef, content }: {
+export function SceneGutter({ items, highlightRef, textareaRef, lineCount }: {
   items: GutterItem[];
   highlightRef: React.RefObject<HTMLDivElement | null>;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
-  content: string;
+  /** Re-measure when lines are added/removed or the surface resizes — not on every keystroke's layout read. */
+  lineCount: number;
 }) {
   const [tops, setTops] = useState<Map<number, number>>(new Map());
   const [scroll, setScroll] = useState(0);
@@ -40,7 +41,7 @@ export function SceneGutter({ items, highlightRef, textareaRef, content }: {
     setSize({ width: layer.clientWidth, height: layer.clientHeight });
   }, [items, highlightRef]);
 
-  useLayoutEffect(() => { measure(); }, [measure, content]);
+  useLayoutEffect(() => { measure(); }, [measure, lineCount]);
   useEffect(() => {
     const ta = textareaRef.current;
     const layer = highlightRef.current;

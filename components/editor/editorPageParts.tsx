@@ -151,7 +151,7 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
 
   if (line.type === 'slug') {
     return (
-      <div data-scene-number={sceneNumber} style={{ ...style, position: 'relative', fontWeight: 700, textTransform: 'uppercase', marginTop: index > 0 ? 24 : 0, marginBottom: 8, background: nightModePreview ? 'var(--page-night-wash)' : 'var(--page-wash)', padding: '4px 8px', borderRadius: 4 }}>
+      <div data-preview-line={index} data-scene-number={sceneNumber} style={{ ...style, position: 'relative', fontWeight: 700, textTransform: 'uppercase', marginTop: index > 0 ? 24 : 0, marginBottom: 8, background: nightModePreview ? 'var(--page-night-wash)' : 'var(--page-wash)', padding: '4px 8px', borderRadius: 4 }}>
         {showSceneNumbers && !compact && sceneNumber != null && (
           <>
             <span style={{ position: 'absolute', left: -44, fontSize: 12, fontWeight: 400, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)' }}>{sceneNumber}</span>
@@ -164,46 +164,46 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
   }
   if (line.type === 'character') {
     const name = line.meta?.isDualDialogue ? displayContent.replace(/^\^/, '') : displayContent;
-    return <div style={{ ...style, marginLeft: compact ? '8ch' : '22ch', textTransform: 'uppercase', fontWeight: 600, marginTop: 16, marginBottom: 0 }}>{name}{contd ? " (CONT'D)" : ''}</div>;
+    return <div data-preview-line={index} style={{ ...style, marginLeft: compact ? '8ch' : '22ch', textTransform: 'uppercase', fontWeight: 600, marginTop: 16, marginBottom: 0 }}>{name}{contd ? " (CONT'D)" : ''}</div>;
   }
   if (line.type === 'dialogue') {
-    return <div style={{ ...style, marginLeft: compact ? '2ch' : '10ch', marginRight: compact ? '2ch' : '15ch', marginBottom: 12 }}>{displayContent}</div>;
+    return <div data-preview-line={index} style={{ ...style, marginLeft: compact ? '2ch' : '10ch', marginRight: compact ? '2ch' : '15ch', marginBottom: 12 }}>{displayContent}</div>;
   }
   if (line.type === 'parenthetical') {
-    return <div style={{ ...style, marginLeft: compact ? '5ch' : '16ch', marginRight: compact ? '3ch' : '20ch', fontStyle: 'italic', opacity: 0.6, marginBottom: 0 }}>{displayContent}</div>;
+    return <div data-preview-line={index} style={{ ...style, marginLeft: compact ? '5ch' : '16ch', marginRight: compact ? '3ch' : '20ch', fontStyle: 'italic', opacity: 0.6, marginBottom: 0 }}>{displayContent}</div>;
   }
   if (line.type === 'transition') {
-    return <div style={{ ...style, textAlign: 'right', fontWeight: 700, textTransform: 'uppercase', marginTop: 16, marginBottom: 16 }}>{displayContent}</div>;
+    return <div data-preview-line={index} style={{ ...style, textAlign: 'right', fontWeight: 700, textTransform: 'uppercase', marginTop: 16, marginBottom: 16 }}>{displayContent}</div>;
   }
   if (line.type === 'note') {
     const clean = displayContent.replace(/^\[\[\s*/, '').replace(/\s*\]\]$/, '');
-    return <div style={{ ...style, color: nightModePreview ? 'var(--page-night-note)' : 'var(--page-note)', background: 'rgba(var(--warn-rgb), 0.08)', borderLeft: `2px solid ${nightModePreview ? 'var(--page-night-note)' : 'var(--page-note)'}`, padding: '4px 8px', borderRadius: 4, fontStyle: 'italic', opacity: 0.75 }}>{clean}</div>;
+    return <div data-preview-line={index} style={{ ...style, color: nightModePreview ? 'var(--page-night-note)' : 'var(--page-note)', background: 'rgba(var(--warn-rgb), 0.08)', borderLeft: `2px solid ${nightModePreview ? 'var(--page-night-note)' : 'var(--page-note)'}`, padding: '4px 8px', borderRadius: 4, fontStyle: 'italic', opacity: 0.75 }}>{clean}</div>;
   }
   if (line.type === 'boneyard') {
-    return <div style={{ ...style, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', opacity: 0.55, textDecoration: 'line-through' }}>{displayContent}</div>;
+    return <div data-preview-line={index} style={{ ...style, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', opacity: 0.55, textDecoration: 'line-through' }}>{displayContent}</div>;
   }
   if (line.type === 'dual') {
     return null; // the caret is a marker, not content
   }
   if (line.type === 'pagebreak') {
-    return <div style={{ ...style, textAlign: 'center', color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', fontSize: 11, letterSpacing: 4, margin: '12px 0' }}>· · ·</div>;
+    return <div data-preview-line={index} style={{ ...style, textAlign: 'center', color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', fontSize: 11, letterSpacing: 4, margin: '12px 0' }}>· · ·</div>;
   }
   if (line.type === 'centered') {
     const clean = displayContent.replace(/^>\s*/, '').replace(/\s*<$/, '');
-    return <div style={{ ...style, textAlign: 'center' }}>{clean}</div>;
+    return <div data-preview-line={index} style={{ ...style, textAlign: 'center' }}>{clean}</div>;
   }
   if (line.type === 'section') {
     const clean = displayContent.replace(/^#{1,6}\s*/, '');
-    return <div style={{ ...style, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginTop: 16, marginBottom: 8, fontSize: 16 }}>{clean}</div>;
+    return <div data-preview-line={index} style={{ ...style, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, marginTop: 16, marginBottom: 8, fontSize: 16 }}>{clean}</div>;
   }
   if (line.type === 'synopsis') {
     const clean = displayContent.replace(/^=\s*/, '');
-    return <div style={{ ...style, fontStyle: 'italic', opacity: 0.7 }}>{clean}</div>;
+    return <div data-preview-line={index} style={{ ...style, fontStyle: 'italic', opacity: 0.7 }}>{clean}</div>;
   }
   if (line.type === 'lyric') {
     const clean = displayContent.replace(/^~\s*/, '');
-    return <div style={{ ...style, fontStyle: 'italic', marginLeft: '10ch' }}>{clean}</div>;
+    return <div data-preview-line={index} style={{ ...style, fontStyle: 'italic', marginLeft: '10ch' }}>{clean}</div>;
   }
 
-  return <div style={style}>{displayContent || <span style={{ opacity: 0.2 }}>—</span>}</div>;
+  return <div data-preview-line={index} style={style}>{displayContent || <span style={{ opacity: 0.2 }}>—</span>}</div>;
 }
