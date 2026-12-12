@@ -1,15 +1,15 @@
 // Moderation reports (public.reports): anyone signed in reports a message, a job,
-// a profile, a portfolio piece or a media item. An admin reads the queue and
+// a profile, a portfolio piece, a media item, a shared mood board or a shared project. An admin reads the queue and
 // settles each one. A report only records what someone said; it hides nothing
 // by itself.
 
 import { supabase } from './client';
 import { isSuspendedError, SUSPENDED_NOTICE, type ModerationAction } from '@/lib/moderation/moderation';
 
-export type ReportKind = 'message' | 'job' | 'profile' | 'portfolio' | 'media';
+export type ReportKind = 'message' | 'job' | 'profile' | 'portfolio' | 'media' | 'board' | 'project';
 
 /** What each kind is called on screen. */
-export const KIND_NOUN: Record<ReportKind, string> = { message: 'message', job: 'job', profile: 'profile', portfolio: 'portfolio piece', media: 'media item' };
+export const KIND_NOUN: Record<ReportKind, string> = { message: 'message', job: 'job', profile: 'profile', portfolio: 'portfolio piece', media: 'media item', board: 'shared mood board', project: 'shared project' };
 
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';
 export const REASON_MAX = 500;
@@ -41,6 +41,20 @@ export async function signedInUserId(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** The mood board behind a live share link, for a signed-in visitor (null when nobody is signed in or the link is closed). Throws on failure. */
+export async function sharedBoardId(token: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_shared_board_id', { p_token: token });
+  if (error) throw error;
+  return data ?? null;
+}
+
+/** Whether this person can already read the board inside its project (its crew): reporting a link is for outsiders. Throws on failure. */
+export async function canReadBoard(boardId: string): Promise<boolean> {
+  const { data, error } = await supabase.from('mood_boards').select('id').eq('id', boardId).maybeSingle();
+  if (error) throw error;
+  return !!data;
 }
 
 /** Report something. Returns what to tell the person, or null on success; a repeat report is thanked, not refused. */
@@ -116,7 +130,15 @@ export async function getReportTarget(reportId: string): Promise<ReportTarget | 
 
 export interface ReportedItem { title: string; detail: string; share_token: string | null; external_url: string | null }
 
-/** What an admin reads of a reported portfolio piece or media item (admins only). Throws a readable message. */
+/** Where a reported piece, board or project opens while its link is live. */
+export function sharedHref(kind: ReportKind, token: string): string | null {
+  if (kind === 'portfolio') return `/p/${token}`;
+  if (kind === 'board') return `/b/${token}`;
+  if (kind === 'project') return `/shared/${token}`;
+  return null;
+}
+
+/** What an admin reads of a reported portfolio piece, media item, shared board or shared project (admins only). Throws a readable message. */
 export async function readReportedItem(reportId: string): Promise<ReportedItem | null> {
   const { data, error } = await supabase.rpc('admin_reported_item', { p_report: reportId });
   if (error) throw new Error(error.message);
