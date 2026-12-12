@@ -23,8 +23,9 @@ export function ScriptAnalytics({
   currentScriptTitle, wordCount, pageEst, scenesList, uniqueLocations, chars,
   charStats, dialogueRatio, sceneWordCounts, actStructure, sceneCharMap,
   currentSceneIdx, lintIssues, timing, characterTiming, onJumpToScene, onReadFromScene, targetMinutes, briefHref, knowledge, previousDraft,
-  suite, projectId, onCorrected, format,
+  suite, projectId, onCorrected, format, onRenameCharacter,
 }: {
+  onRenameCharacter?: (from: string, to: string) => Promise<string | null>;
   /** What the rest of the suite added to the reading (suiteUse). */
   suite?: SuiteUse;
   /** The project, so a person can settle a name from the panel. */
@@ -80,7 +81,7 @@ export function ScriptAnalytics({
 
       {knowledge && <ScriptKnowledgePanel knowledge={knowledge} previousDraft={previousDraft} suite={suite} projectId={projectId} onCorrected={onCorrected} format={format} />}
 
-      <TimingPanel timing={timing} characters={characterTiming} currentSceneIdx={currentSceneIdx} onJump={onJumpToScene} onRead={onReadFromScene} targetMinutes={targetMinutes} briefHref={briefHref} />
+      <TimingPanel timing={timing} characters={characterTiming} currentSceneIdx={currentSceneIdx} onJump={onJumpToScene} onRead={onReadFromScene} targetMinutes={targetMinutes} briefHref={briefHref} charStats={charStats} onRenameCharacter={onRenameCharacter} />
 
       {scenesList.length > 0 && (() => {
         const totalWc = sceneWordCounts.reduce((a, b) => a + b, 0) || 1;
@@ -179,19 +180,26 @@ export function ScriptAnalytics({
                     <div style={{ display: 'flex', gap: 2, flex: 1 }}>
                       {scenesList.map((scene, si) => {
                         const appearsHere = (sceneCharMap[si] || []).includes(cs.name);
-                        return (
-                          <div
-                            key={si}
-                            title={appearsHere ? `${cs.name} in Scene ${si + 1}` : `Not in Scene ${si + 1}`}
-                            style={{
-                              flex: 1, height: 14, borderRadius: 4, minWidth: 8,
-                              background: appearsHere ? charColor : 'rgba(var(--ink-rgb), 0.04)',
-                              opacity: appearsHere ? 0.85 : 1,
-                              transition: 'opacity 0.15s',
-                            }}
-                            onMouseEnter={e => { if (appearsHere) e.currentTarget.style.opacity = '1'; }}
-                            onMouseLeave={e => { if (appearsHere) e.currentTarget.style.opacity = '0.85'; }}
+                        const cellStyle: React.CSSProperties = {
+                          flex: 1, height: 14, borderRadius: 4, minWidth: 8, padding: 0, border: 'none',
+                          background: appearsHere ? charColor : 'rgba(var(--ink-rgb), 0.04)',
+                          opacity: appearsHere ? 0.85 : 1,
+                          transition: 'opacity 0.15s',
+                        };
+                        // A lit cell is a verb: jump to that scene (S5 language). An unlit cell is just absence.
+                        return appearsHere ? (
+                          <Button
+                            variant="ghost" size="sm"
+                            key={si} type="button"
+                            aria-label={`Jump to scene ${si + 1}: ${cs.name} appears`}
+                            title={`${cs.name} in Scene ${si + 1}`}
+                            onClick={() => onJumpToScene(si)}
+                            style={{ ...cellStyle, cursor: 'pointer' }}
+                            onMouseEnter={e => { e.currentTarget.style.opacity = '1'; }}
+                            onMouseLeave={e => { e.currentTarget.style.opacity = '0.85'; }}
                           />
+                        ) : (
+                          <div key={si} title={`Not in Scene ${si + 1}`} style={cellStyle} />
                         );
                       })}
                     </div>
