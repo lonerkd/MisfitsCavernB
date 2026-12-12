@@ -14,7 +14,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 /** The props department's checklist: props, set dressing and vehicles from the breakdown, by scene. Wardrobe is in Costumes and
  *  hair and makeup in Makeup (owner, 2026-12-05: each department shows its own). */
 export function PropsView() {
-  const { project, scriptId } = useStudio();
+  const { scriptId } = useStudio();
   const dept = useDepartmentElements(DEPARTMENT_CATEGORIES.props);
 
   if (dept.loading) {
@@ -35,7 +35,7 @@ export function PropsView() {
   const total = dept.elements.length;
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<ClipboardList size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.props} title="Props" purpose="Props, set dressing and vehicles by scene, and whether each is ready." accent={project.accent_color} summary={<>{dept.ready} of {total} ready</>} />
+      <ToolHeader icon={<ClipboardList size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.props} title="Props" purpose="Props, set dressing and vehicles by scene, and whether each is ready." summary={<>{dept.ready} of {total} ready</>} />
       <ProgressBar value={dept.ready} max={total} label="Ready" tone="ok" size="sm" decorative />
       <BreakdownByScene dept={dept} showCategory />
       <p className={s.hint} style={{ fontSize: 11 }}>

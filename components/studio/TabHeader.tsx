@@ -9,7 +9,7 @@ export function TabHeader({ id, title, subtitle, actions, tool }: {
   title: string;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
-  tool: { icon: React.ReactNode; eyebrow?: string; accent?: string | null; purpose?: React.ReactNode };
+  tool: { icon: React.ReactNode; eyebrow?: string; purpose?: React.ReactNode };
 }) {
-  return <ToolHeader as="h2" id={id} icon={tool.icon} eyebrow={tool.eyebrow} title={title} purpose={tool.purpose ?? subtitle} accent={tool.accent} actions={actions} />;
+  return <ToolHeader as="h2" id={id} icon={tool.icon} eyebrow={tool.eyebrow} title={title} purpose={tool.purpose ?? subtitle} actions={actions} />;
 }

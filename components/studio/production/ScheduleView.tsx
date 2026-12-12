@@ -12,6 +12,7 @@ import { BriefHints } from '@/components/brief/BriefHints';
 import s from '../studio.module.css';
 import { ToolHeader } from '../ToolHeader';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { scheduleSummary } from '@/lib/studio/stripboard';
 import { Button } from '@/components/ui/Button';
 
 /**
@@ -51,7 +52,7 @@ export function ScheduleView({ crew }: { crew: Array<{ user_id: string; role: st
       <ToolHeader icon={<Calendar size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.schedule} title="Schedule"
         purpose="The stripboard and the call sheets: which scenes shoot on which day."
         accent={project.accent_color}
-        summary={<>{scenes.rows.length} scenes · {new Set(scenes.rows.map((r) => r.shoot_day ?? 1)).size} shoot days</>} />
+        summary={<>{scheduleSummary(scenes.rows)}</>} />
       <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={[]} place="schedule" isOwner={isOwner} />
       <StripboardView elementCounts={elementCounts} costs={costs} />
       <CallSheetsPanel scenes={scenes.rows} crew={crew} />

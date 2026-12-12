@@ -70,7 +70,7 @@ function SafetyEditForm({ item, onSave, onCancel }: {
 }
 
 export function SafetyView() {
-  const { project, scenes } = useStudio();
+  const { scenes } = useStudio();
   const t = useRecordTargets();
   const { items, shown, save, canWrite, readOnlyReason } = useSettingsList('safety');
   const { toast } = useToast();
@@ -121,7 +121,7 @@ export function SafetyView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." accent={project.accent_color} summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && canWrite && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={11} /> Add hazard</button>}</>} />
+      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && canWrite && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={11} /> Add hazard</button>}</>} />
 
       {canWrite && <SafetyFromScript items={items} save={save} />}
 

@@ -292,7 +292,7 @@ export default function StudioPage() {
                   tabLoading()
                 ) : (
                   <>
-                    {openToolId && !(tab === 'post' && isPostView(view)) && <ToolIntro tool={toolState(progress, openToolId)} accent={activeProject.accent_color} />}
+                    {openToolId && !(tab === 'post' && isPostView(view)) && <ToolIntro tool={toolState(progress, openToolId)} />}
                     <ToolHereContext.Provider value={`studio:${tab}`}>
                     <ToolFindProvider key={`${tab}:${section ?? ''}:${view ?? ''}`}>
                     {tab === 'overview' && <OverviewTab onOpen={setTab} onNavigate={navigate} />}

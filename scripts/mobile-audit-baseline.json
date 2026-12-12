@@ -83,7 +83,7 @@
   "wide": 0,
   "small": 0,
   "tiny": 0,
-  "underBar": 1,
+  "underBar": 0,
   "sideways": 0,
   "keyboardHidesField": 0,
   "keyboardHidesAction": 0,
@@ -93,7 +93,7 @@
   "wide": 0,
   "small": 0,
   "tiny": 0,
-  "underBar": 1,
+  "underBar": 0,
   "sideways": 0,
   "keyboardHidesField": 0,
   "keyboardHidesAction": 0,
@@ -112,8 +112,8 @@
  "portrait /lounge": {
   "wide": 0,
   "small": 0,
-  "tiny": 1,
-  "underBar": 2,
+  "tiny": 0,
+  "underBar": 0,
   "sideways": 0,
   "keyboardHidesField": 0,
   "keyboardHidesAction": 0,
@@ -136,7 +136,7 @@
   "underBar": 0,
   "sideways": 0,
   "keyboardHidesField": 0,
-  "keyboardHidesAction": 1,
+  "keyboardHidesAction": 0,
   "error": 0
  },
  "portrait /profile": {
@@ -151,7 +151,7 @@
  },
  "portrait /settings": {
   "wide": 0,
-  "small": 1,
+  "small": 0,
   "tiny": 0,
   "underBar": 0,
   "sideways": 0,
@@ -283,7 +283,7 @@
   "wide": 0,
   "small": 0,
   "tiny": 0,
-  "underBar": 1,
+  "underBar": 0,
   "sideways": 0,
   "keyboardHidesField": 0,
   "keyboardHidesAction": 0,
@@ -426,7 +426,7 @@
   "underBar": 0,
   "sideways": 0,
   "keyboardHidesField": 0,
-  "keyboardHidesAction": 1,
+  "keyboardHidesAction": 0,
   "error": 0
  },
  "landscape /profile": {
@@ -441,7 +441,7 @@
  },
  "landscape /settings": {
   "wide": 0,
-  "small": 1,
+  "small": 0,
   "tiny": 0,
   "underBar": 0,
   "sideways": 0,
