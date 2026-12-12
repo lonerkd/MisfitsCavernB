@@ -28,6 +28,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const [userId, setUserId] = useState<string | null>(null);
   const [items, setItems] = useState<Notification[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -54,7 +55,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const bellLabel = unread > 0 ? `Notifications, ${unread > 9 ? '9+' : unread} unread` : 'Notifications';
 
   const load = useCallback(async (uid: string) => {
-    try { setItems(await fetchNotifications(uid)); setLoadFailed(false); }
+    try { setItems(await fetchNotifications(uid)); setLoadFailed(false); setLoadedOnce(true); }
     catch (e) { console.error('Could not load notifications:', e); setLoadFailed(true); }
   }, []);
 
@@ -80,6 +81,21 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
+
+  // The installed app's icon carries the unread count (BACKLOG 3.13): reading here clears it on the Home Screen. Counted the
+  // way a push counts it (every unread row, lib/pwa/badge.ts), not from this list of the newest 30, so the two never fight; read
+  // again whenever the list's unread number moves. Only once the list has loaded, and never when the count cannot be read, so a
+  // page that has not read anything yet never wipes a badge a push just set.
+  useEffect(() => {
+    if (!loadedOnce || !userId) return;
+    let live = true;
+    // Loaded on demand: the badge code stays out of the shell's first load (performance-budget.json).
+    void import('@/lib/pwa/badge').then(async ({ syncAppBadge, unreadCount }) => {
+      const n = await unreadCount(supabase, userId);
+      if (live && n !== undefined) void syncAppBadge(n);
+    });
+    return () => { live = false; };
+  }, [loadedOnce, userId, unread]);
 
   useOnChange(pathname, () => setOpen(false));
 

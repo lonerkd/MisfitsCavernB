@@ -192,14 +192,22 @@ self.addEventListener('push', (event) => {
   let n = {};
   try { n = event.data ? event.data.json() : {}; } catch { n = { title: event.data ? event.data.text() : '' }; }
   const title = n.title || 'The Cavern';
+  // The installed app's icon badge (lib/pwa/badge.ts): the unread count the server sent with the push. Best effort:
+  // iOS 16.4+ and installed Chrome/Edge apps have it, and a refusal must never stop the notification from showing.
+  const badge = typeof n.badge === 'number' && n.badge >= 0 ? Math.floor(n.badge) : null;
+  const setBadge = () => {
+    const nav = self.navigator;
+    if (badge === null || !nav || !nav.setAppBadge || !nav.clearAppBadge) return Promise.resolve();
+    return (badge > 0 ? nav.setAppBadge(badge) : nav.clearAppBadge()).catch(() => {});
+  };
   event.waitUntil(
-    self.registration.showNotification(title, {
+    Promise.all([setBadge(), self.registration.showNotification(title, {
       body: n.body || '',
       tag: n.tag || undefined,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       data: { link: typeof n.link === 'string' && n.link.startsWith('/') && !n.link.startsWith('//') ? n.link : '/community' },
-    }),
+    })]),
   );
 });
 

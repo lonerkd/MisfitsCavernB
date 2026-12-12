@@ -30,6 +30,10 @@ on:
         type: choice
         options: [smoke, full]
         default: smoke
+      specs:
+        description: 'Smoke tier only: run these spec files instead of e2e/smoke.txt (space-separated names, e.g. "phone-wide-views.spec.ts"), to try new specs on a branch without a PR push'
+        type: string
+        default: ''
 
 concurrency:
   # Per tier, so a smoke run never cancels the nightly (or vice versa); within a tier a newer run
@@ -55,11 +59,22 @@ jobs:
           npm run db:start || { npx supabase stop --no-backup; npm run db:start; }
           wait $PW || { cat /tmp/pw-install.log; exit 1; }
       - name: Smoke core (real browser, local stack)
+        env:
+          SPECS: ${{ inputs.specs }}
         run: |
           STATUS=$(npx supabase status -o json)
           export NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)
           export NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)
-          FILES=$(grep -v '^\s*#' e2e/smoke.txt | grep -v '^\s*$' | sed 's|^|e2e/|' | tr '\n' ' ')
+          if [ -n "$SPECS" ]; then
+            FILES=""
+            for f in $SPECS; do
+              case "$f" in *[!A-Za-z0-9._-]*|'') echo "not a spec name: $f"; exit 1;; esac
+              [ -f "e2e/$f" ] || { echo "no such spec: e2e/$f"; exit 1; }
+              FILES="$FILES e2e/$f"
+            done
+          else
+            FILES=$(grep -v '^\s*#' e2e/smoke.txt | grep -v '^\s*$' | sed 's|^|e2e/|' | tr '\n' ' ')
+          fi
           echo "$FILES" | tr ' ' '\n'
           E2E_LOCAL_STACK=1 E2E_LIVE_AUTH=1 npx playwright test $FILES
       - name: Tell someone (the `smoke-red` issue, opened or added to)

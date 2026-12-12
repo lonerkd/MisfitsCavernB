@@ -21,7 +21,7 @@ class FakeResponse {
   clone() { const r = new FakeResponse(this.body, { status: this.status, headers: this.headers }); r.type = this.type; r.redirected = this.redirected; return r; }
 }
 
-function loadWorker(fetchImpl) {
+function loadWorker(fetchImpl, extra = {}) {
   const handlers = {};
   const stores = new Map(); // cache name -> Map(url -> response)
   const caches = {
@@ -44,6 +44,7 @@ function loadWorker(fetchImpl) {
     skipWaiting: async () => {},
     clients: { claim: async () => {} },
     registration: {},
+    ...extra,
   };
   const context = vm.createContext({
     self, caches, fetch: fetchImpl, Response: FakeResponse, URL,
@@ -98,5 +99,38 @@ describe('service worker: navigation caching', () => {
     const res = await navigate('/lounge');
     expect(res.status).toBe(200);
     expect(res.body).toContain('cached lounge');
+  });
+});
+
+describe('service worker: a push sets the installed app\'s icon badge (BACKLOG 3.13)', () => {
+  const push = (payload, nav) => {
+    const shown = [];
+    const calls = [];
+    const { handlers } = loadWorker(okPage, {
+      registration: { showNotification: async (title, opts) => { shown.push({ title, opts }); } },
+      navigator: nav === undefined ? {
+        setAppBadge: async (n) => { calls.push(['set', n]); },
+        clearAppBadge: async () => { calls.push(['clear']); },
+      } : nav,
+    });
+    let done;
+    handlers.push({ data: { json: () => payload, text: () => '' }, waitUntil: (p) => { done = p; } });
+    return done.then(() => ({ shown, calls }));
+  };
+
+  it('shows the unread count the server sent', async () => {
+    const { shown, calls } = await push({ title: 'Call sheet', link: '/call/a', badge: 3 });
+    expect(calls).toEqual([['set', 3]]);
+    expect(shown[0].title).toBe('Call sheet');
+  });
+  it('clears the badge at zero, and leaves it alone when the push carries no count', async () => {
+    expect((await push({ title: 'x', badge: 0 })).calls).toEqual([['clear']]);
+    expect((await push({ title: 'x' })).calls).toEqual([]);
+  });
+  it('still shows the notification where the badge is refused or missing', async () => {
+    const refused = await push({ title: 'x', badge: 2 }, { setAppBadge: () => Promise.reject(new Error('no')), clearAppBadge: async () => {} });
+    expect(refused.shown).toHaveLength(1);
+    const missing = await push({ title: 'y', badge: 2 }, {});
+    expect(missing.shown).toHaveLength(1);
   });
 });
