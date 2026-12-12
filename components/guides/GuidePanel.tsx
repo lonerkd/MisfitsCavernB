@@ -68,7 +68,7 @@ function StepItem({ step, projectId, open, busy, onTick }: {
   );
 }
 
-export function GuidePanel({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff }: {
+export function GuidePanel({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff, embedded = false }: {
   projectId: string;
   signals: ProjectSignals;
   isOwner: boolean;
@@ -81,6 +81,9 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   projectOff?: boolean;
   /** The owner flipping the project's switch; absent, the switch is read-only here. */
   onProjectOff?: (off: boolean) => void;
+  /** Drawn inside the Path panel (the Brief and the Guide as one panel, BACKLOG 3.57): no frame of its own, and the Next card
+      above it carries the current step's heading, so the guide is the map under it. */
+  embedded?: boolean;
 }) {
   const { toast } = useToast();
   // The guide's computation is shared with the project brain (useGuideView):
@@ -93,6 +96,13 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   // state, not a <details> attribute React keeps resetting — the controlled-open rows snapped back.
   const [openPhase, setOpenPhase] = useState<number | null>(null);
   const guidance = useGuidance(projectId, projectOff);
+  // Standalone, the guide is its own panel (#guide); inside the Path it is a part of that panel, which carries the id and the frame.
+  const frame = (slim: boolean, name: { label: string } | { labelledBy: string }) => ({
+    ...(embedded ? {} : { id: 'guide' }),
+    className: `${g.panel} ${slim ? g.slim : ''} ${embedded ? g.embedded : ''}`,
+    style: accentVars(accent),
+    ...('label' in name ? { 'aria-label': name.label } : { 'aria-labelledby': name.labelledBy }),
+  });
 
   if (!loaded || !userId || !progressLoaded) return null;
 
@@ -115,7 +125,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
 
   if (guidance.state.off) {
     return (
-      <section id="guide" className={`${g.panel} ${g.slim}`} style={accentVars(accent)} aria-label="Guide">
+      <section {...frame(true, { label: 'Guide' })}>
         <p className={g.eyebrow}>{guidance.state.projectOff ? 'Guidance is off on this project' : 'Your guidance is off'}</p>
         <p className={g.pace} style={{ margin: '2px 0 8px' }}>
           {guidance.state.projectOff
@@ -135,7 +145,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
 
   if (progress.hidden) {
     return (
-      <section id="guide" className={`${g.panel} ${g.slim}`} style={accentVars(accent)} aria-label="Guide">
+      <section {...frame(true, { label: 'Guide' })}>
         <p className={g.eyebrow}>Guide put away</p>
         <button type="button" className={g.ghost} disabled={busy} onClick={() => change({ hidden: false })}><BookOpen size={11} aria-hidden /> Show the guide</button>
       </section>
@@ -144,7 +154,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
 
   if (!profile || !view) {
     return (
-      <section id="guide" className={g.panel} style={accentVars(accent)} aria-labelledby="guide-title">
+      <section {...frame(false, { labelledBy: 'guide-title' })}>
         <div className={g.head}>
           <div>
             <p className={g.eyebrow}>A guide for this project</p>
@@ -167,11 +177,11 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   const options = WORKFLOWS.filter((w) => !!w.crew === !isOwner || w.id === workflow.id);
 
   return (
-    <section id="guide" className={g.panel} style={accentVars(accent)} aria-labelledby="guide-title">
+    <section {...frame(false, embedded ? { label: 'The whole path' } : { labelledBy: 'guide-title' })}>
       <div className={g.head}>
         <div>
           <p className={g.eyebrow}>Your guide · {workflow.label}</p>
-          <h2 id="guide-title" className={g.title}>{next ? next.title : 'Every step done'}</h2>
+          {!embedded && <h2 id="guide-title" className={g.title}>{next ? next.title : 'Every step done'}</h2>}
           <p className={g.pace}>{pace}</p>
         </div>
         <div className={g.controls}>
