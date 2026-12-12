@@ -8,6 +8,11 @@ import { angleOf, sizeOf, viewBoxFor } from '@/lib/studio/framing';
  * lib/studio/framing). Used as the picker's swatches and as a shot's frame
  * until it has a storyboard image. A Dutch angle tilts the frame; an
  * overhead angle looks down on the figure.
+ *
+ * Frame and figure are a token pair, never literals: the frame is --bg-3
+ * and the figure is drawn in --fg tints, so the silhouette reads on the
+ * light themes (Paper) as well as the dark ones. A literal dark frame
+ * under a theme-ink figure is invisible on Paper (owner, 2026-12-11).
  */
 export function FramingDiagram({ size, angle, className, title }: {
   size: string | null;
@@ -30,8 +35,8 @@ export function FramingDiagram({ size, angle, className, title }: {
       <path d="M-24 36 Q0 28 24 36 L21 102 L-21 102 Z" fill="rgba(var(--fg-rgb), 0.28)" stroke="rgba(var(--fg-rgb), 0.75)" {...stroke} />
       <path d="M-12 102 L-10 180 M12 102 L10 180" stroke="rgba(var(--fg-rgb), 0.75)" fill="none" {...stroke} />
       <circle cx={0} cy={14} r={12} fill="rgba(var(--fg-rgb), 0.42)" stroke="rgba(var(--fg-rgb), 0.85)" {...stroke} />
-      <circle cx={-4.3} cy={13} r={1.1} fill="#0b0e18" />
-      <circle cx={4.3} cy={13} r={1.1} fill="#0b0e18" />
+      <circle cx={-4.3} cy={13} r={1.1} fill="var(--bg-3)" />
+      <circle cx={4.3} cy={13} r={1.1} fill="var(--bg-3)" />
     </g>
   );
 
@@ -47,8 +52,8 @@ export function FramingDiagram({ size, angle, className, title }: {
   } else if (s?.extra === 'insert') {
     content = (
       <g>
-        <rect x={-18} y={-10} width={36} height={20} rx={3} fill="rgba(245,197,66,0.3)" stroke="rgba(245,197,66,0.85)" {...stroke} />
-        <path d="M-12 -3 H8 M-12 3 H2" stroke="rgba(245,197,66,0.85)" {...stroke} />
+        <rect x={-18} y={-10} width={36} height={20} rx={3} fill="rgba(var(--warn-rgb), 0.3)" stroke="rgba(var(--warn-rgb), 0.9)" {...stroke} />
+        <path d="M-12 -3 H8 M-12 3 H2" stroke="rgba(var(--warn-rgb), 0.9)" {...stroke} />
       </g>
     );
   } else if (s?.extra === 'two') {
@@ -58,8 +63,8 @@ export function FramingDiagram({ size, angle, className, title }: {
       <>
         {figure(14, 'subject')}
         {/* The near character's shoulder and head, out of focus in the foreground. */}
-        <ellipse cx={-44} cy={70} rx={30} ry={46} fill="var(--surface)" stroke="rgba(var(--fg-rgb), 0.3)" {...stroke} />
-        <circle cx={-40} cy={16} r={17} fill="var(--surface)" stroke="rgba(var(--fg-rgb), 0.3)" {...stroke} />
+        <ellipse cx={-44} cy={70} rx={30} ry={46} fill="color-mix(in srgb, var(--fg) 22%, var(--bg-3))" stroke="rgba(var(--fg-rgb), 0.45)" {...stroke} />
+        <circle cx={-40} cy={16} r={17} fill="color-mix(in srgb, var(--fg) 22%, var(--bg-3))" stroke="rgba(var(--fg-rgb), 0.45)" {...stroke} />
       </>
     );
   } else {
@@ -69,17 +74,17 @@ export function FramingDiagram({ size, angle, className, title }: {
   const showGround = !s || ['EWS', 'WS', 'FS', 'POV'].includes(s.id);
   return (
     <svg viewBox={vb} className={className} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} preserveAspectRatio="xMidYMid slice">
-      <rect x={x - w} y={y - h} width={w * 3} height={h * 3} fill="#0b0e18" />
+      <rect x={x - w} y={y - h} width={w * 3} height={h * 3} fill="var(--bg-3)" />
       <g transform={a === 'dutch' ? `rotate(-12 ${cx} ${cy})` : undefined}>
-        {showGround && a !== 'overhead' && <line x1={x - w} x2={x + 2 * w} y1={180} y2={180} stroke="rgba(var(--fg-rgb), 0.2)" {...stroke} />}
+        {showGround && a !== 'overhead' && <line x1={x - w} x2={x + 2 * w} y1={180} y2={180} stroke="rgba(var(--fg-rgb), 0.35)" {...stroke} />}
         {content}
       </g>
       {s?.extra === 'pov' && (
         <>
           <defs>
             <radialGradient id={vignette}>
-              <stop offset="60%" stopColor="#0b0e18" stopOpacity={0} />
-              <stop offset="100%" stopColor="#0b0e18" stopOpacity={0.9} />
+              <stop offset="60%" stopColor="var(--bg-3)" stopOpacity={0} />
+              <stop offset="100%" stopColor="var(--bg-3)" stopOpacity={0.9} />
             </radialGradient>
           </defs>
           <rect x={x} y={y} width={w} height={h} fill={`url(#${vignette})`} />
