@@ -106,6 +106,8 @@ describe('casting auditions follow Decide casting (20261212000100)', () => {
     const ins = await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', crew_user_id: cast.jordan.id, scheduled_at: at, created_by: cast.jordan.id }).select('id').single();
     expect(ins.error).toBeNull();
     expect((await table(cast.jordan.client).update({ scheduled_at: '2026-12-20T11:00:00Z' }).eq('id', ins.data.id).select('id')).data).toHaveLength(1);
+    await table(cast.jordan.client).update({ created_by: cast.sam.id }).eq('id', ins.data.id);
+    expect((await table(cast.sam.client).select('created_by').eq('id', ins.data.id).single()).data?.created_by).toBe(cast.jordan.id);
     expect((await table(cast.jordan.client).delete().eq('id', ins.data.id).select('id')).data).toHaveLength(1);
     expect((await grant(false)).error).toBeNull();
     expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', crew_user_id: cast.jordan.id, scheduled_at: at })).error).not.toBeNull();

@@ -53,6 +53,36 @@ CREATE POLICY "casting_auditions_update" ON public.casting_auditions FOR UPDATE 
 CREATE POLICY "casting_auditions_delete" ON public.casting_auditions FOR DELETE TO authenticated
   USING (internal.has_capability(project_id, 'casting.decide'));
 
+-- An update cannot move a note's or an audition's author: with every decider able to edit, the author is
+-- pinned the way the audition days' and slots' are (review of 2026-12-12).
+CREATE FUNCTION internal.casting_notes_keep_author()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  new.created_by := old.created_by;
+  return new;
+end;
+$function$;
+REVOKE ALL ON FUNCTION internal.casting_notes_keep_author() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER casting_notes_keep_author BEFORE UPDATE ON public.casting_notes
+  FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_keep_author();
+
+CREATE FUNCTION internal.casting_auditions_keep_author()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  new.created_by := old.created_by;
+  return new;
+end;
+$function$;
+REVOKE ALL ON FUNCTION internal.casting_auditions_keep_author() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER casting_auditions_keep_author BEFORE UPDATE ON public.casting_auditions
+  FOR EACH ROW EXECUTE FUNCTION internal.casting_auditions_keep_author();
+
 DROP POLICY "casting_history_insert" ON public.casting_history;
 CREATE POLICY "casting_history_insert" ON public.casting_history FOR INSERT TO authenticated
   WITH CHECK (internal.has_capability(project_id, 'casting.decide')

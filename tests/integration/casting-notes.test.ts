@@ -106,6 +106,9 @@ describe('casting notes follow Decide casting, like the rest of casting (2026121
     const ins = await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', note: 'Bright read', created_by: cast.jordan.id }).select('id').single();
     expect(ins.error).toBeNull();
     expect((await table(cast.jordan.client).update({ note: 'Brighter' }).eq('id', ins.data.id).select('id')).data).toHaveLength(1);
+    // An update cannot hand the note to someone else: the author stays the writer.
+    await table(cast.jordan.client).update({ created_by: cast.sam.id }).eq('id', ins.data.id);
+    expect((await table(cast.sam.client).select('created_by').eq('id', ins.data.id).single()).data?.created_by).toBe(cast.jordan.id);
     expect((await table(cast.jordan.client).delete().eq('id', ins.data.id).select('id')).data).toHaveLength(1);
     expect((await grant(false)).error).toBeNull();
     expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', note: 'Revoked' })).error).not.toBeNull();

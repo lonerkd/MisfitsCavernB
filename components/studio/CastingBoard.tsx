@@ -41,7 +41,7 @@ function castingCallHref(projectTitle: string, character: string, fp: { sceneNum
   return `/jobs?${new URLSearchParams({ title: `Casting: ${character}`, role: 'Actor', character, description }).toString()}`;
 }
 
-const NOT_IN_HISTORY = 'The decision history did not keep this one, so it is not in the list below.';
+const NOT_IN_HISTORY = 'Its line in the decision history did not save, so it is missing from the list below.';
 
 /** Who plays whom: characters from the selected script, cast from the crew. */
 export function CastingBoard({ crew }: { crew: CrewRow[] }) {

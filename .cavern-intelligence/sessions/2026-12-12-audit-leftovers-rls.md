@@ -25,6 +25,20 @@ staging) after merge, then the drift check.**
   The Casting board shows the note and audition controls to whoever
   decides casting, and its refusal texts say so.
 
+## Review (RULES 11, `code-review` skill on the diff)
+- **Fixed:** a decider could move a note's or an audition's author with an
+  update (the WITH CHECK said nothing about `created_by`). Two
+  `*_keep_author` triggers, the same shape as the audition days' and
+  slots', keep it; the persona tests try it and fail without the trigger.
+- **Fixed:** the toast when the history line does not save now says that
+  line did not save, not a vague "did not keep this one".
+- **Left as is:** `created_by` / `actor_id` may still be null on insert
+  (the columns have no default; adding one changes every caller, a
+  later slice). The media EXISTS in `entities read` costs a lookup per
+  media entity; the RLS on `media` is keyed by project, so it stays
+  cheap at the sizes the suite has, and an EXPLAIN on a large library
+  is the check if a graph load ever slows.
+
 ## Verified
 `supabase db reset` from every migration; `npm run db:drift -- --update`
 twice (stable); the whole persona suite, 161 files / 1,169 tests, against
