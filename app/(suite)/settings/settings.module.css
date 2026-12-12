@@ -1,0 +1,3 @@
+/* A section's heading icon, on the icon scale (design-tokens.md). */
+.sectionIcon { display: inline-flex; }
+.sectionIcon svg { width: var(--icon-md); height: var(--icon-md); }
