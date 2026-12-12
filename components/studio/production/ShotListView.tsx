@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
-import { Camera, Check } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { studio, type SceneRow, type Shot } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
@@ -11,6 +11,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { shotListDoc } from '@/lib/studio/shotlist-print';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 const STATUSES = ['planned', 'shot', 'omitted'] as const;
@@ -114,15 +115,9 @@ export function ShotListView() {
                 </div>
                 {sh.description && <div style={{ fontSize: 13, marginTop: 2 }}>{sh.description}</div>}
               </div>
-              <div className={s.chips} role="group" aria-label={`Status for shot ${sh.shot_number}`}>
-                {STATUSES.map((st) => (
-                  <button key={st} type="button" aria-pressed={sh.status === st}
-                    className={cx(s.chip, sh.status === st && s.chipOn, s.small)}
-                    onClick={() => void setStatus(sh, st)}>
-                    {st === 'shot' && <Check size={10} aria-hidden />} {st}
-                  </button>
-                ))}
-              </div>
+              <SteppedDisc compact label={`Status for shot ${sh.shot_number}`} value={(sh.status ?? 'planned') as (typeof STATUSES)[number]}
+                options={STATUSES.map((st) => ({ value: st, label: st }))}
+                onChange={(st) => void setStatus(sh, st)} />
             </div>
           );
         })}

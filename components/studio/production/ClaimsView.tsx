@@ -10,6 +10,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { ClaimsFromWraps } from './ClaimsFromWraps';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type Entry = { id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string };
@@ -80,9 +81,8 @@ export function ClaimsView() {
               {m.date && <span className={s.hint}>{m.date}</span>}
               {m.policy && <span className={s.hint}>{m.policy}</span>}
               {m.amount && <span className={s.chip}>{m.amount}</span>}
-              <select className={s.input} style={{ width: 120, fontSize: 12 }} aria-label={`Status of ${m.incident}`} disabled={!runsMoney || !canWrite} value={m.status} onChange={(e) => void setStatus(m.id, e.target.value as Entry['status'])}>
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${m.incident}`} value={m.status} disabled={!runsMoney || !canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
               {runsMoney && canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}

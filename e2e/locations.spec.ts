@@ -64,7 +64,10 @@ test.describe('Locations (local Supabase)', () => {
     await cave.click();
     await page.getByLabel('Address').fill('1 Cave Rd');
     await page.getByLabel('Address').blur();
-    await page.getByRole('radiogroup', { name: 'CAVE status' }).getByRole('radio', { name: 'Confirmed' }).click();
+    const caveStatus = page.getByRole('slider', { name: 'CAVE status' });
+    await caveStatus.click(); // scouting → on hold
+    await expect(caveStatus).toHaveAttribute('aria-valuetext', 'On hold', { timeout: 20_000 });
+    await caveStatus.click(); // on hold → confirmed
     await page.getByLabel('CAVE permit').selectOption('not_needed');
     await expect.poll(async () => (await admin.from('project_locations').select('name, address, status, permit').eq('project_id', projectId).order('name')).data)
       // Every place the script names has a record (the film graph); only CAVE has been filled in.

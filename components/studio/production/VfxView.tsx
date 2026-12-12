@@ -9,6 +9,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type VfxEntry = { id: string; scene_ids?: string[]; character_id?: string | null; shot: string; scene: string; vendor: string; plateReq: string; status: 'identified' | 'shot' | 'delivered' | 'approved' };
@@ -81,15 +82,8 @@ export function VfxView() {
               {sceneChip(v, t.sceneById) && <span className={s.chip}>Sc {sceneChip(v, t.sceneById)}</span>}
               {v.vendor && <span className={s.hint}>{v.vendor}</span>}
               {v.plateReq && <span className={s.hint} style={{ fontSize: 11 }}>{v.plateReq}</span>}
-              <select
-                className={s.input}
-                style={{ width: 110, fontSize: 12 }}
-                disabled={!canWrite}
-                value={v.status}
-                onChange={(e) => updateStatus(v.id, e.target.value as VfxEntry['status'])}
-              >
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${v.shot}`} value={v.status} disabled={!canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(v.id, st)} />
               {canWrite && (
               <button className={s.btn} onClick={() => remove(v.id)} title="Delete">
                 <Trash2 size={12} />

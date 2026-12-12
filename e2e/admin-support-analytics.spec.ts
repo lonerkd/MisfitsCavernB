@@ -83,7 +83,10 @@ test.describe.serial('Admin support and numbers (local Supabase)', () => {
     await mem.goto('/hub/help');
     await expect(mem.getByRole('link', { name: new RegExp(SUBJECT) })).toContainText('Answered');
 
-    await adm.getByRole('combobox', { name: 'Status' }).selectOption('resolved');
+    const caseStatus = adm.getByRole('slider', { name: 'Status' });
+    await caseStatus.click(); // open → waiting
+    await expect(caseStatus).toHaveAttribute('aria-valuetext', 'Waiting on them', { timeout: 20_000 });
+    await caseStatus.click(); // waiting → resolved
     await expect(adm.getByText('Marked “Resolved”')).toBeVisible({ timeout: 20_000 });
     expect((await admin.from('support_cases').select('status').eq('subject', SUBJECT).single()).data!.status).toBe('resolved');
     await memCtx.close();

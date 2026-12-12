@@ -8,6 +8,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { RiskFromScript } from './RiskFromScript';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type RiskEntry = { id: string; risk: string; category: string; probability: 'low' | 'medium' | 'high'; impact: 'low' | 'medium' | 'high'; mitigation: string; owner: string; status: 'open' | 'mitigated' | 'closed'; scene_ids?: string[]; scene?: string };
@@ -72,18 +73,18 @@ export function RiskRegisterView() {
             <span className={s.label}>Category</span>
             <input className={s.input} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="schedule" />
           </label>
-          <label className={s.field} style={{ flex: '0 0 100px' }}>
+          <span className={s.field} style={{ flex: '0 0 110px' }}>
             <span className={s.label}>Probability</span>
-            <select className={s.input} value={draft.probability} onChange={(e) => setDraft({ ...draft, probability: e.target.value as RiskEntry['probability'] })}>
-              {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </label>
-          <label className={s.field} style={{ flex: '0 0 90px' }}>
+            <SteppedDisc compact label="Probability" value={draft.probability}
+              options={LEVELS.map((l) => ({ value: l, label: l }))}
+              onChange={(l) => setDraft({ ...draft, probability: l })} />
+          </span>
+          <span className={s.field} style={{ flex: '0 0 110px' }}>
             <span className={s.label}>Impact</span>
-            <select className={s.input} value={draft.impact} onChange={(e) => setDraft({ ...draft, impact: e.target.value as RiskEntry['impact'] })}>
-              {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </label>
+            <SteppedDisc compact label="Impact" value={draft.impact}
+              options={LEVELS.map((l) => ({ value: l, label: l }))}
+              onChange={(l) => setDraft({ ...draft, impact: l })} />
+          </span>
           <label className={s.field} style={{ flex: '0 0 130px' }}>
             <span className={s.label}>Owner</span>
             <input className={s.input} value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} placeholder="Name" />
@@ -107,15 +108,8 @@ export function RiskRegisterView() {
               <span className={s.chip}>{r.category}</span>
               <span className={s.hint}>P:{r.probability} I:{r.impact}</span>
               {r.owner && <span className={s.hint}>{r.owner}</span>}
-              <select
-                className={s.input}
-                style={{ width: 100, fontSize: 12 }}
-                disabled={!canWrite}
-                value={r.status}
-                onChange={(e) => updateStatus(r.id, e.target.value as RiskEntry['status'])}
-              >
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${r.risk}`} value={r.status} disabled={!canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(r.id, st)} />
               {canWrite && (
               <button className={s.btn} onClick={() => remove(r.id)} title="Delete">
                 <Trash2 size={12} />

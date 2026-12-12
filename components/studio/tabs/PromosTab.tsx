@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Megaphone, Plus, Trash2 } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useProject } from '@/lib/os';
 import { addCampaign, deleteCampaign, listUsedPlatforms, updateCampaign } from '@/lib/supabase/campaigns';
@@ -172,12 +173,9 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{c.title}</div>
               </div>
-              <div className={s.chips} role="radiogroup" aria-label={`Stage of ${c.title}`}>
-                {STAGES.map((st) => (
-                  <button key={st.id} type="button" role="radio" aria-checked={c.status === st.id} className={cx(s.chip, c.status === st.id && s.chipOn)}
-                    onClick={() => { if (c.status !== st.id) void save(c.id, { status: st.id }); }}>{st.label}</button>
-                ))}
-              </div>
+              <SteppedDisc compact label={`Stage of ${c.title}`} value={c.status as Stage}
+                options={STAGES.map((st) => ({ value: st.id, label: st.label }))}
+                onChange={(st) => { if (c.status !== st) void save(c.id, { status: st }); }} />
               <label className={s.hint} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 Spent $
                 <input key={`${c.id}:${c.spend}`} aria-label={`Spent on ${c.title}`} className={s.input} type="number" min={0} style={{ width: 96 }} defaultValue={Number(c.spend || 0)}

@@ -9,7 +9,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useLoad } from '@/lib/hooks/useLoad';
 import {
   listPosts, createPost, updatePost, setPublished, deletePost, checkPost, isPublished,
-  HUB_AUDIENCES, HUB_KINDS, AUDIENCE_LABEL, KIND_LABEL, SEVERITIES, type HubPost, type HubPostInput, type Severity,
+  HUB_AUDIENCES, HUB_KINDS, AUDIENCE_LABEL, KIND_LABEL, SEVERITIES, type HubPost, type HubPostInput,
 } from '@/lib/hub/posts';
 import { HubMarkdown } from '@/components/hub/HubMarkdown';
 import { Button } from '@/components/ui/Button';
@@ -18,7 +18,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { SEVERITY_LABEL } from '@/lib/hub/status';
 import { listConsentingProjects } from '@/lib/hub/caseStudies';
 import { SkeletonList } from '@/components/ui/Skeleton';
-import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, width: '100%' };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -107,11 +107,11 @@ export default function AdminHubPage() {
               </select>
             </label>
             {draft.kind === 'incident' && (
-              <label style={{ ...label, flex: '1 1 140px' }}>Severity
-                <select value={draft.severity ?? 'minor'} onChange={(e) => setDraft({ ...draft, severity: e.target.value as Severity })} style={field}>
-                  {SEVERITIES.map((s) => <option key={s} value={s}>{SEVERITY_LABEL[s]}</option>)}
-                </select>
-              </label>
+              <span style={{ ...label, flex: '1 1 140px' }}>Severity
+                <SteppedDisc compact label="Severity" value={draft.severity ?? 'minor'}
+                  options={SEVERITIES.map((sv) => ({ value: sv, label: SEVERITY_LABEL[sv] }))}
+                  onChange={(sv) => setDraft({ ...draft, severity: sv })} />
+              </span>
             )}
             {draft.kind === 'case_study' && (
               <label style={{ ...label, flex: '2 1 240px' }}>Production (only owners who agreed)

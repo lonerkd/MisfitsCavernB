@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import { AlertTriangle, Plus, Shield, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
@@ -34,6 +35,39 @@ const SEV_LABEL: Record<Severity, string> = { low: 'Low', medium: 'Medium', high
 const SEV_COLOR: Record<Severity, string> = { low: 'var(--ok)', medium: 'var(--warn)', high: 'var(--danger)' };
 const STATUS_LABEL: Record<ItemStatus, string> = { identified: 'Identified', mitigated: 'Mitigated', resolved: 'Resolved' };
 const STATUS_COLOR: Record<ItemStatus, string> = { identified: 'var(--danger)', mitigated: 'var(--warn)', resolved: 'var(--ok)' };
+
+/** One hazard being edited: severity and status are ordered states, so they
+    are stepped discs; the words stay fields, saved together on Save. */
+function SafetyEditForm({ item, onSave, onCancel }: {
+  item: SafetyItem;
+  onSave: (patch: Partial<SafetyItem>) => void;
+  onCancel: () => void;
+}) {
+  const [severity, setSeverity] = useState<Severity>(item.severity);
+  const [status, setStatus] = useState<ItemStatus>(item.status);
+  return (
+    <form className={s.stack} style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); onSave({ hazard: String(fd.get('hazard') ?? ''), location: String(fd.get('location') ?? ''), severity, mitigation: String(fd.get('mitigation') ?? ''), owner: String(fd.get('owner') ?? ''), status }); }}>
+      <input name="hazard" className={s.input} defaultValue={item.hazard} aria-label="Hazard" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, alignItems: 'end' }}>
+        <input name="location" className={s.input} defaultValue={item.location} placeholder="Location" aria-label="Location" />
+        <span className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Severity</span>
+          <SteppedDisc compact label={`Severity of ${item.hazard}`} value={severity}
+            options={(['low', 'medium', 'high'] as Severity[]).map((sv) => ({ value: sv, label: SEV_LABEL[sv] }))}
+            onChange={setSeverity} /></span>
+        <input name="owner" className={s.input} defaultValue={item.owner} placeholder="Owner" aria-label="Owner" />
+        <span className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Status</span>
+          <SteppedDisc compact label={`Status of ${item.hazard}`} value={status}
+            options={(['identified', 'mitigated', 'resolved'] as ItemStatus[]).map((st) => ({ value: st, label: STATUS_LABEL[st] }))}
+            onChange={setStatus} /></span>
+      </div>
+      <textarea name="mitigation" className={s.textarea} rows={2} defaultValue={item.mitigation} placeholder="Mitigation" aria-label="Mitigation" />
+      <div className={s.row} style={{ gap: 8 }}>
+        <button type="submit" className={s.btnPrimary}>Save</button>
+        <button type="button" className={cx(s.btnGhost, s.small)} onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
 
 export function SafetyView() {
   const { project, scenes } = useStudio();
@@ -103,12 +137,12 @@ export function SafetyView() {
               <input className={s.input} placeholder="Where" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} />
             </label>
             <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene ?? ''} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
-            <label className={s.stack} style={{ gap: 4 }}>
+            <span className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Severity</span>
-              <select className={s.select} value={draft.severity} onChange={(e) => setDraft({ ...draft, severity: e.target.value as Severity })}>
-                {(['low', 'medium', 'high'] as Severity[]).map((sv) => <option key={sv} value={sv}>{SEV_LABEL[sv]}</option>)}
-              </select>
-            </label>
+              <SteppedDisc compact label="Severity" value={draft.severity}
+                options={(['low', 'medium', 'high'] as Severity[]).map((sv) => ({ value: sv, label: SEV_LABEL[sv] }))}
+                onChange={(sv) => setDraft({ ...draft, severity: sv })} />
+            </span>
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Owner</span>
               <input className={s.input} placeholder="Who's responsible" value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} />
@@ -132,24 +166,7 @@ export function SafetyView() {
           return (
             <li key={item.id} className={s.panel} style={{ padding: 12, borderLeft: '3px solid ' + SEV_COLOR[item.severity] }}>
               {isEditing ? (
-                <form className={s.stack} style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); void updateItem(item.id, { hazard: String(fd.get('hazard') ?? ''), location: String(fd.get('location') ?? ''), severity: fd.get('severity') as Severity, mitigation: String(fd.get('mitigation') ?? ''), owner: String(fd.get('owner') ?? ''), status: fd.get('status') as ItemStatus }); }}>
-                  <input name="hazard" className={s.input} defaultValue={item.hazard} />
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
-                    <input name="location" className={s.input} defaultValue={item.location} placeholder="Location" />
-                    <select name="severity" className={s.select} defaultValue={item.severity}>
-                      {(['low', 'medium', 'high'] as Severity[]).map((sv) => <option key={sv} value={sv}>{SEV_LABEL[sv]}</option>)}
-                    </select>
-                    <input name="owner" className={s.input} defaultValue={item.owner} placeholder="Owner" />
-                    <select name="status" className={s.select} defaultValue={item.status}>
-                      {(['identified', 'mitigated', 'resolved'] as ItemStatus[]).map((st) => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
-                    </select>
-                  </div>
-                  <textarea name="mitigation" className={s.textarea} rows={2} defaultValue={item.mitigation} placeholder="Mitigation" />
-                  <div className={s.row} style={{ gap: 8 }}>
-                    <button type="submit" className={s.btnPrimary}>Save</button>
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => setEditing(null)}>Cancel</button>
-                  </div>
-                </form>
+                <SafetyEditForm item={item} onSave={(patch) => void updateItem(item.id, patch)} onCancel={() => setEditing(null)} />
               ) : (
                 <>
                   <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>

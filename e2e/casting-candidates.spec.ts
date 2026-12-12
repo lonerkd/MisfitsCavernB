@@ -33,12 +33,12 @@ test.describe('Casting candidates (local Supabase)', () => {
     await expect(page.getByText('A reel link must start with http')).toBeVisible();
     await expect(card).toHaveCount(1);
 
-    await page.getByLabel('Status for Ana Reyes').selectOption('callback');
+    await page.getByRole('slider', { name: 'Status for Ana Reyes' }).click(); // shortlisted → callback
     await expect.poll(async () => (await stack.admin.from('casting_candidates').select('status').eq('project_id', project.id)).data?.[0]?.status).toBe('callback');
 
     await page.reload();
     await page.getByRole('button', { name: /^MAYA/ }).click({ timeout: 60_000 });
-    await expect(page.getByLabel('Status for Ana Reyes')).toHaveValue('callback');
+    await expect(page.getByRole('slider', { name: 'Status for Ana Reyes' })).toHaveAttribute('aria-valuetext', 'Callback');
 
     // Two candidates side by side: tick both, Compare, a column each with the reel playing inline where it can.
     await page.getByLabel('Candidate name').fill('Bo Lin');

@@ -27,6 +27,7 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 
 const STATUS_LABEL: Record<PostStatus, string> = { todo: 'To do', in_progress: 'In progress', review: 'In review', done: 'Done' };
 const STATE_LABEL: Record<StepState, string> = { done: 'Done', lapsed: 'Proof gone', ready: 'Ready to tick', waiting: 'Waiting', needs: 'Work left' };
@@ -165,7 +166,7 @@ export function FinishingPath({ items, people, onNavigate }: {
             </span>
           )}
           {!isOwner && myPart.length > 0 && (
-            <button type="button" className={cx(s.chip, onlyMine && s.chipOn)} aria-pressed={onlyMine} onClick={() => setOnlyMine((v) => !v)}>Only mine</button>
+            <DiscSwitch compact hideState label="Only mine" text="Only mine" on={onlyMine} onChange={setOnlyMine} />
           )}
           {missing.length > 0 && canAddSteps(items.rows, isOwner, setUpBefore) && (
             <button type="button" className={cx(s.btn, s.small)} onClick={() => void seed()} disabled={seeding}>
@@ -328,10 +329,9 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
       )}
       {probeable && <FileCheck url={fileUrl ?? null} mastering={MASTERING_STEPS.has(step.key)} />}
       <div className={s.pathMeta}>
-        <select className={cx(s.select, s.itemStatus, s[`status_${row.status}`])} aria-label={`Status of ${step.label}`} value={row.status}
-          onChange={(e) => void save({ status: e.target.value as PostStatus })}>
-          {POST_STATUSES.map((st) => <option key={st} value={st} disabled={st === 'done' && !canTick}>{STATUS_LABEL[st]}{st === 'done' && !canTick ? ' (not yet)' : ''}</option>)}
-        </select>
+        <SteppedDisc compact label={`Status of ${step.label}`} value={row.status}
+          options={POST_STATUSES.map((st) => ({ value: st, label: STATUS_LABEL[st] + (st === 'done' && !canTick ? ' (not yet)' : ''), disabled: st === 'done' && !canTick }))}
+          onChange={(st) => void save({ status: st })} />
         <input type="date" className={s.input} aria-label={`Due date for ${step.label}`} value={row.due_date ?? ''}
           style={{ color: row.status !== 'done' && row.due_date && row.due_date < today ? 'var(--danger)' : undefined }}
           onChange={(e) => void save({ due_date: e.target.value || null })} />

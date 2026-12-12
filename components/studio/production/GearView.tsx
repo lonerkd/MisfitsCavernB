@@ -8,6 +8,7 @@ import { GearFromReports } from './GearFromReports';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type GearEntry = { id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned' };
@@ -75,15 +76,8 @@ export function GearView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{g.item}</span>
               <span className={s.chip}>{g.category}</span>
               {g.owner && <span className={s.hint}>{g.owner}</span>}
-              <select
-                className={s.input}
-                style={{ width: 100, fontSize: 12 }}
-                disabled={!canWrite}
-                value={g.status}
-                onChange={(e) => updateStatus(g.id, e.target.value as GearEntry['status'])}
-              >
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${g.item}`} value={g.status} disabled={!canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(g.id, st)} />
               {canWrite && (
               <button className={s.btn} onClick={() => remove(g.id)} title="Delete">
                 <Trash2 size={12} />

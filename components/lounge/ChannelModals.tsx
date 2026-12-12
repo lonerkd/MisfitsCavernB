@@ -13,7 +13,6 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Card } from '@/components/ui/Card';
-import { Chip } from '@/components/ui/Chip';
 import { supabase } from '@/lib/supabase/client';
 import { findPeopleByName } from '@/lib/supabase/profiles';
 import { listChannelMembers, addChannelMember, removeChannelMember, updateChannel, deleteChannel, hasDiscordWebhook, setDiscordWebhook, removeDiscordWebhook, setChannelMemberRights, type Channel, type ChannelMember } from '@/lib/supabase/channels';
@@ -278,8 +277,10 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
               <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(var(--ink-rgb), 0.1)', color: 'var(--fg-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{(m.profiles?.username || '?').charAt(0).toUpperCase()}</div>
               <span style={{ fontSize: 13, color: 'var(--fg-strong)' }}>{m.profiles?.username || 'unknown'}{m.user_id === meId && <span style={{ color: 'var(--fg-dim)', fontSize: 11 }}> (you)</span>}</span>
               <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-                <Chip size="sm" selected={m.can_post} disabled={busy} title="Can post" onClick={() => toggle(m, 'can_post')}>Post</Chip>
-                <Chip size="sm" selected={m.can_manage} disabled={busy} title="Can manage" onClick={() => toggle(m, 'can_manage')}>Manage</Chip>
+                <DiscSwitch compact hideState label={`Can post: ${m.profiles?.username || 'member'}`} text="Post" title="Can post"
+                  on={m.can_post} disabled={busy} onChange={() => toggle(m, 'can_post')} />
+                <DiscSwitch compact hideState label={`Can manage: ${m.profiles?.username || 'member'}`} text="Manage" title="Can manage"
+                  on={m.can_manage} disabled={busy} onChange={() => toggle(m, 'can_manage')} />
                 <Button variant="icon" size="sm" aria-label="Remove" title="Remove" disabled={busy} onClick={() => doRemove(m)}><X size={13} aria-hidden /></Button>
               </div>
             </div>

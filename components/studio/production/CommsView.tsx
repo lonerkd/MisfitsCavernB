@@ -10,6 +10,7 @@ import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CommEntry = { id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending' };
@@ -122,15 +123,8 @@ export function CommsView() {
                 {waited !== null && (
                   <span style={{ color: 'var(--warn)', fontSize: 12, fontWeight: 600 }}>waiting {waited} days</span>
                 )}
-                <select
-                  className={s.input}
-                  style={{ width: 90, fontSize: 12 }}
-                  disabled={!canWrite}
-                  value={c.status}
-                  onChange={(e) => updateStatus(c.id, e.target.value as CommEntry['status'])}
-                >
-                  {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-                </select>
+                <SteppedDisc compact label={`Status of ${c.subject}`} value={c.status} disabled={!canWrite}
+                  options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(c.id, st)} />
                 {canWrite && (
                 <button className={s.btn} onClick={() => remove(c.id)} title="Delete">
                   <Trash2 size={12} />

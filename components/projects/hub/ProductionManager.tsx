@@ -1,6 +1,6 @@
 'use client';
 
-import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
@@ -390,15 +390,9 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               {f.deadline && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{new Date(f.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
               {(() => { const n = festivalDeadline(f); return n && <span data-testid="festival-deadline" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: n.tone === 'late' ? 'var(--danger)' : n.tone === 'soon' ? 'var(--warn)' : 'var(--fg-dim)' }}>{n.text}</span>; })()}
               {f.fee !== undefined && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{f.fee === 0 ? 'free' : `$${f.fee}`}</span>}
-              <select
-                value={f.status}
-                disabled={!isOwner}
-                onChange={e => setFestivalStatus(f.id, e.target.value as FestivalRow['status'])}
-                aria-label={`${f.name} submission status`}
-                style={{ background: `color-mix(in srgb, ${FESTIVAL_STATUS_COLOR[f.status]} 9%, transparent)`, border: `1px solid color-mix(in srgb, ${FESTIVAL_STATUS_COLOR[f.status]} 25%, transparent)`, color: FESTIVAL_STATUS_COLOR[f.status], borderRadius: 4, padding: '2px 4px', fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'var(--caps)' }}
-              >
-                {FESTIVAL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              <SteppedDisc compact label={`${f.name} submission status`} value={f.status} disabled={!isOwner} accent={FESTIVAL_STATUS_COLOR[f.status]}
+                options={FESTIVAL_STATUSES.map((st) => ({ value: st, label: st }))}
+                onChange={(st) => setFestivalStatus(f.id, st)} />
               {isOwner && <DelBtn onClick={() => delFestival(f.id)} />}
             </Row>
             {(isOwner || f.notes) && (isOwner
@@ -616,14 +610,9 @@ function DealPanel({ kind, list, onChange, confirmRemove, accent, rawAccent }: {
             {d.amount !== undefined && <span style={small}>{d.amount.toLocaleString('en-US')}</span>}
             {d.date && <span style={small}>{new Date(`${d.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
             {watch && <span data-testid="deal-watch" style={{ ...small, color: watch.warn ? 'var(--warn)' : 'var(--fg-dim)' }}>{watch.text}</span>}
-            <select
-              value={d.status}
-              onChange={e => onChange(list.map(x => x.id === d.id ? { ...x, status: e.target.value } : x))}
-              aria-label={`${d.party} status`}
-              style={{ background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', color: 'var(--fg)', borderRadius: 4, padding: '2px 4px', ...small }}
-            >
-              {DEAL_STATUSES[kind].map(st => <option key={st} value={st}>{st}</option>)}
-            </select>
+            <SteppedDisc compact label={`${d.party} status`} value={d.status}
+              options={DEAL_STATUSES[kind].map((st) => ({ value: st, label: st }))}
+              onChange={(st) => onChange(list.map(x => x.id === d.id ? { ...x, status: st } : x))} />
             <DelBtn onClick={async () => { if (await confirmRemove()) onChange(list.filter(x => x.id !== d.id)); }} />
           </Row>
           {schedule && (

@@ -10,6 +10,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { DEPARTMENT_CATEGORIES, FromTheBreakdown } from './BreakdownByScene';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CostumeEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; change: string; status: 'fitting' | 'ready' | 'on-set' | 'cleaning' | 'returned' };
@@ -76,15 +77,8 @@ export function CostumeView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{characterName(c, t.characterById)}</span>
               {sceneChip(c, t.sceneById) && <span className={s.chip}>Sc {sceneChip(c, t.sceneById)}</span>}
               {c.change && <span className={s.hint}>{c.change}</span>}
-              <select
-                className={s.input}
-                style={{ width: 100, fontSize: 12 }}
-                disabled={!canWrite}
-                value={c.status}
-                onChange={(e) => updateStatus(c.id, e.target.value as CostumeEntry['status'])}
-              >
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${characterName(c, t.characterById)}`} value={c.status} disabled={!canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(c.id, st)} />
               {canWrite && (
               <button className={s.btn} onClick={() => remove(c.id)} title="Delete">
                 <Trash2 size={12} />

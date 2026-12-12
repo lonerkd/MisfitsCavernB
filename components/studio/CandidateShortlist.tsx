@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
-import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -170,9 +170,9 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
               {c.reel_url && <a href={c.reel_url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>Watch reel ↗</a>}
               {c.note && <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{c.note}</div>}
               {canEdit ? (
-                <select value={c.status} onChange={(e) => void setStatus(c, e.target.value as CandidateStatus)} aria-label={`Status for ${c.name}`} style={field}>
-                  {CANDIDATE_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-                </select>
+                <SteppedDisc compact label={`Status for ${c.name}`} value={c.status}
+                  options={CANDIDATE_STATUSES.map((st) => ({ value: st, label: label(st) }))}
+                  onChange={(st) => void setStatus(c, st)} />
               ) : <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{label(c.status)}</div>}
               {canEdit && (
                 <div style={{ display: 'flex', gap: 6 }}>

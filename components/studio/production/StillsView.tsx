@@ -9,6 +9,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type StillEntry = { id: string; scene_ids?: string[]; scene: string; frames: string; photographer: string; subject: string; status: 'shot' | 'selected' | 'delivered'; notes: string };
@@ -68,9 +69,8 @@ export function StillsView() {
               {sceneChip(m, t.sceneById) && <span className={s.chip}>Sc {sceneChip(m, t.sceneById)}</span>}
               {m.frames && <span className={s.hint}>{m.frames}</span>}
               {m.photographer && <span className={s.hint}>{m.photographer}</span>}
-              <select className={s.input} style={{ width: 110, fontSize: 12 }} disabled={!canWrite} aria-label={`Status of ${m.subject}`} value={m.status} onChange={(e) => void setStatus(m.id, e.target.value as StillEntry['status'])}>
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${m.subject}`} value={m.status} disabled={!canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
               {canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}

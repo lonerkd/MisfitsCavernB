@@ -8,6 +8,7 @@ import { OffloadsFromReports } from './OffloadsFromReports';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { todayLocal } from '@/lib/studio/day-path';
 
@@ -96,15 +97,8 @@ export function MediaOffloadView() {
               {m.camera && <span className={s.hint}>{m.camera}</span>}
               {m.size && <span className={s.chip}>{m.size} GB</span>}
               {m.destination && <span className={s.hint}>{m.destination}</span>}
-              <select
-                className={s.input}
-                style={{ width: 100, fontSize: 12 }}
-                disabled={!canWrite}
-                value={m.status}
-                onChange={(e) => updateStatus(m.id, e.target.value as MediaEntry['status'])}
-              >
-                {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
-              </select>
+              <SteppedDisc compact label={`Status of ${m.card ?? m.destination ?? 'card'}`} value={m.status} disabled={!canWrite}
+                options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(m.id, st)} />
               {canWrite && (
               <button className={s.btn} onClick={() => remove(m.id)} title="Delete">
                 <Trash2 size={12} />
