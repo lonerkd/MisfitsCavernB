@@ -153,6 +153,12 @@ export function LocationsView() {
   );
 }
 
+/** A place's rooms, named in its summary line: the first three, then how many more. */
+const setList = (sets: string[]) => {
+  const named = sets.slice(0, 3).map((n) => n.charAt(0) + n.slice(1).toLowerCase()).join(', ');
+  return sets.length > 3 ? `${named} +${sets.length - 3}` : named;
+};
+
 function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed, onRemoved }: {
   row: LocationRow; where?: WorldLocation; days: ShootDay[]; expanded: boolean; onToggle: () => void; onSaved: (r: ProjectLocation) => void; onRenamed: (r: ProjectLocation) => void; onRemoved: (id: string) => void;
 }) {
@@ -204,6 +210,7 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
   const undated = row.days.filter((n) => !days.find((d) => d.day_number === n)?.shoot_date);
   const summary = [
     row.scenes.length ? `${row.scenes.length} scene${row.scenes.length === 1 ? '' : 's'}` : 'not in the script yet',
+    row.sets.length ? `${row.sets.length} set${row.sets.length === 1 ? '' : 's'}: ${setList(row.sets)}` : null,
     row.days.length ? `day${row.days.length === 1 ? '' : 's'} ${row.days.join(', ')}` : null,
     row.exterior ? 'exterior' : null,
     row.night ? 'night' : null,

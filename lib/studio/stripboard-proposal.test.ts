@@ -42,4 +42,11 @@ describe('proposeBoard (D-3)', () => {
     expect(days[0].locations).toEqual(['ATTIC', 'BARN']);
     expect(proposeBoard([])).toEqual([]);
   });
+
+  it('rooms of one place shoot together and the day names the place', () => {
+    const days = proposeBoard([sc(1, 'Mill - Office', 'DAY', 8), sc(2, 'FIELD', 'DAY', 8), sc(3, 'Mill - Loft', 'DAY', 8), sc(4, 'MILL', 'DAY', 8)]);
+    expect(days).toHaveLength(1);
+    expect(days[0].sceneIds).toEqual(['s1', 's3', 's4', 's2']);
+    expect(days[0].locations).toEqual(['Mill', 'FIELD']);
+  });
 });

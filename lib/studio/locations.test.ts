@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { locationReadiness, locationRows, type LocationRecord } from './locations';
+import { locationReadiness, locationRows, placeLabel, placeName, setWithin, type LocationRecord } from './locations';
 import { sceneReadiness, type ReadinessInput } from './readiness';
 
 const scene = (n: number, location: string | null, heading: string, day: number | null = null) =>
@@ -48,5 +48,45 @@ describe('location on the readiness board', () => {
   it('doesn’t apply without a location, or without location data', () => {
     expect(sceneReadiness({ ...sc, location: null }, { ...base, locations: new Map() }).checks.find((c) => c.id === 'location')?.state).toBe('none');
     expect(sceneReadiness(sc, base).state).toBe('ready');
+  });
+});
+
+describe('rooms of one place are one location, the rooms its sets', () => {
+  it('reads the place and the set from a heading’s location', () => {
+    expect(placeLabel('Lighthouse - Lamp Room')).toBe('Lighthouse');
+    expect(placeName('Lighthouse - Lamp Room')).toBe('LIGHTHOUSE');
+    expect(placeName('LIGHTHOUSE')).toBe('LIGHTHOUSE');
+    expect(placeName('- STAIRS')).toBe('- STAIRS');
+    expect(setWithin('Lighthouse - Lamp Room', 'LIGHTHOUSE')).toBe('LAMP ROOM');
+    expect(setWithin('LIGHTHOUSE', 'LIGHTHOUSE')).toBe('');
+    // A place renamed in Locations still finds the set the heading names.
+    expect(setWithin('LIGHTHOUSE - STAIRS', 'NORTH POINT LIGHT')).toBe('STAIRS');
+    // A room someone kept as its own place has no set inside it.
+    expect(setWithin('LIGHTHOUSE - STAIRS', 'LIGHTHOUSE - STAIRS')).toBe('');
+  });
+
+  it('files every room under its place, and a room kept as its own record stays its own place', () => {
+    const rows = locationRows(
+      [
+        scene(1, 'LIGHTHOUSE - LAMP ROOM', 'INT. LIGHTHOUSE - LAMP ROOM - NIGHT', 1),
+        scene(2, 'LIGHTHOUSE - STAIRS', 'INT. LIGHTHOUSE - STAIRS - NIGHT', 1),
+        scene(3, 'LIGHTHOUSE', 'EXT. LIGHTHOUSE - DAY', 2),
+        scene(4, 'LIGHTHOUSE - LAMP ROOM', 'INT. LIGHTHOUSE - LAMP ROOM - DAY', 2),
+        { ...scene(5, 'LIGHTHOUSE - CELLAR', 'INT. LIGHTHOUSE - CELLAR - DAY'), location_id: 'LIGHTHOUSE - CELLAR' },
+      ],
+      [record('LIGHTHOUSE'), record('LIGHTHOUSE - CELLAR', { address: 'Below the point' })],
+    );
+    expect(rows.map((r) => [r.name, r.scenes.map((s) => s.scene_number), r.sets, r.days])).toEqual([
+      ['LIGHTHOUSE', [1, 2, 3, 4], ['LAMP ROOM', 'STAIRS'], [1, 2]],
+      ['LIGHTHOUSE - CELLAR', [5], [], []],
+    ]);
+  });
+
+  it('an unlinked scene files under a record named for its whole text before its place', () => {
+    const rows = locationRows(
+      [scene(1, 'LIGHTHOUSE - CELLAR', 'INT. LIGHTHOUSE - CELLAR - DAY'), scene(2, 'LIGHTHOUSE - STAIRS', 'INT. LIGHTHOUSE - STAIRS - DAY')],
+      [record('LIGHTHOUSE'), record('LIGHTHOUSE - CELLAR', { address: 'Below the point' })],
+    );
+    expect(rows.map((r) => [r.name, r.scenes.map((s) => s.scene_number)])).toEqual([['LIGHTHOUSE', [2]], ['LIGHTHOUSE - CELLAR', [1]]]);
   });
 });
