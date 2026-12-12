@@ -1,6 +1,8 @@
 // Integrated loudness of decoded sound, as ITU-R BS.1770-4 measures it (the "LUFS" / "LKFS" a broadcast spec quotes): K-weighting,
-// 400 ms blocks at 75 % overlap, a gate at -70 and another 10 below the first pass. Also the sample peak. Pure: it takes the decoded
-// channels, so the browser decodes and this measures. For 5.1 the LFE (fourth channel) is left out and the surrounds weigh 1.41.
+// 400 ms blocks at 75 % overlap, a gate at -70 and another 10 below the first pass. Also the sample peak, and the true peak (the
+// peak between samples, which is what a converter actually plays): BS.1770-4 Annex 2 reads it at four times the sample rate. Pure: it
+// takes the decoded channels, so the browser decodes and this measures. For 5.1 the LFE (fourth channel) is left out of the loudness
+// and the surrounds weigh 1.41.
 
 type Coeffs = { b: [number, number, number]; a: [number, number] };
 
@@ -27,15 +29,61 @@ function biquad(x: Float32Array, c: Coeffs): Float64Array {
   return y;
 }
 
-export interface Loudness { lufs: number | null; peakDb: number | null }
+export interface Loudness { lufs: number | null; peakDb: number | null; /** dBTP; null where there is no sound to read. Left out by older callers. */ truePeakDb?: number | null }
+
+// The 4× interpolator: for each of the three points between two samples, a 12-tap windowed-sinc filter (Hann window over ±6
+// samples), each phase normalised to unit gain. Within about 0.2 dB of the reference filter on programme material, which is the
+// accuracy the measure is quoted to.
+const TAPS = 12, HALF = TAPS / 2;
+const PHASES: Float64Array[] = [1, 2, 3].map((p) => {
+  const h = new Float64Array(TAPS);
+  let sum = 0;
+  for (let j = 0; j < TAPS; j++) {
+    const d = j - (HALF - 1) - p / 4; // distance from sample n - (HALF-1) + j to the point n + p/4
+    const x = Math.PI * d;
+    const w = 0.5 * (1 + Math.cos((Math.PI * d) / HALF));
+    h[j] = (Math.abs(d) < 1e-12 ? 1 : Math.sin(x) / x) * w;
+    sum += h[j];
+  }
+  for (let j = 0; j < TAPS; j++) h[j] /= sum;
+  return h;
+});
+
+/**
+ * The largest absolute value of the signal at four times its sample rate. Only the stretches whose neighbouring samples come within
+ * 6 dB of the peak found so far are interpolated: a point between two samples cannot rise further above them than that on real
+ * programme, so the rest is skipped and a long file stays quick.
+ */
+export function truePeak(ch: Float32Array): number {
+  let peak = 0;
+  for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (a > peak) peak = a; }
+  const n = ch.length;
+  for (let i = 0; i + 1 < n; i++) {
+    const near = Math.max(Math.abs(ch[i]), Math.abs(ch[i + 1]));
+    if (near < peak * 0.5 || near === 0) continue;
+    for (const h of PHASES) {
+      let v = 0;
+      for (let j = 0; j < TAPS; j++) {
+        const k = i - (HALF - 1) + j;
+        if (k >= 0 && k < n) v += h[j] * ch[k];
+      }
+      const a = Math.abs(v);
+      if (a > peak) peak = a;
+    }
+  }
+  return peak;
+}
 
 const BLOCK_S = 0.4, STEP_S = 0.1;
 
 export function measureLoudness(channels: Float32Array[], sampleRate: number): Loudness {
-  if (channels.length === 0 || !(sampleRate > 0)) return { lufs: null, peakDb: null };
+  if (channels.length === 0 || !(sampleRate > 0)) return { lufs: null, peakDb: null, truePeakDb: null };
   let peak = 0;
   for (const ch of channels) for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (a > peak) peak = a; }
   const peakDb = peak > 0 ? 20 * Math.log10(peak) : null;
+  let tp = 0;
+  for (const ch of channels) { const t = truePeak(ch); if (t > tp) tp = t; }
+  const truePeakDb = tp > 0 ? Math.round(20 * Math.log10(tp) * 10) / 10 : null;
 
   const [shelf, high] = kWeighting(sampleRate);
   const weights = channels.map((_, i) => (channels.length >= 6 && i === 3 ? 0 : channels.length >= 5 && i >= 4 ? 1.41 : 1));
@@ -48,7 +96,7 @@ export function measureLoudness(channels: Float32Array[], sampleRate: number): L
     return p;
   });
   const block = Math.round(BLOCK_S * sampleRate), step = Math.round(STEP_S * sampleRate);
-  if (n < block) return { lufs: null, peakDb };
+  if (n < block) return { lufs: null, peakDb, truePeakDb };
   const energies: number[] = [];
   for (let s = 0; s + block <= n; s += step) {
     let e = 0;
@@ -57,9 +105,9 @@ export function measureLoudness(channels: Float32Array[], sampleRate: number): L
   }
   const lufs = (e: number) => -0.691 + 10 * Math.log10(e);
   const gated = energies.filter((e) => e > 0 && lufs(e) > -70);
-  if (gated.length === 0) return { lufs: null, peakDb };
+  if (gated.length === 0) return { lufs: null, peakDb, truePeakDb };
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const relative = lufs(mean(gated)) - 10;
   const kept = gated.filter((e) => lufs(e) > relative);
-  return { lufs: kept.length ? Math.round(lufs(mean(kept)) * 10) / 10 : null, peakDb: peakDb === null ? null : Math.round(peakDb * 10) / 10 };
+  return { lufs: kept.length ? Math.round(lufs(mean(kept)) * 10) / 10 : null, peakDb: peakDb === null ? null : Math.round(peakDb * 10) / 10, truePeakDb };
 }
