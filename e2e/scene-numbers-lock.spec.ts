@@ -34,7 +34,7 @@ test.describe('Locked scene numbers (local Supabase)', () => {
     await expect(lock.getByText(/1 added scene has a letter/)).toBeVisible();
     await expect.poll(async () => (await stack.admin.from('scripts').select('content').eq('id', script).single()).data?.content, { timeout: 30_000 }).toBe(ADDED);
 
-    await page.getByRole('button', { name: 'Preview', exact: true }).click();
+    await page.getByRole('tab', { name: 'Preview', exact: true }).click();
     await expect(page.locator('[data-scene-number="1A"]')).toContainText('INT. HALL - NIGHT');
     await expect(page.locator('[data-scene-number="2"]')).toContainText('EXT. PIER - DAY');
     // The numbers are painted in the margins, not clipped by the page's lazy layout.

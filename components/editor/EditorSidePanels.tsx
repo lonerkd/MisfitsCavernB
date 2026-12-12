@@ -2,6 +2,7 @@
 
 import { readable } from '@/lib/util/color';
 import { Lamp } from '@/components/ui/DiscSwitch';
+import { TabStrip } from '@/components/ui/TabStrip';
 import { FadeClamp } from '@/components/ui/fades';
 import React, { useState } from 'react';
 import type { LiveRows } from '@/lib/studio/live';
@@ -128,7 +129,7 @@ function SectionHeader({
         <span aria-hidden style={{ width: 22, height: 22, borderRadius: 8, display: 'grid', placeItems: 'center', flexShrink: 0, color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 38%, transparent)' }}><Icon size={12} /></span>
         <span>{label}</span>
         {count != null && (
-          <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color, background: `${color}1a`, padding: '1px 7px', borderRadius: 9999 }}>{count}</span>
+          <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color }}>{count}</span>
         )}
       </button>
       {right}
@@ -171,24 +172,13 @@ export function EditorRightPanels({
 
   return (
     <>
-              <div style={{ padding: '10px 8px 0', display: 'flex', gap: 2, flexShrink: 0, borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
-                {TABS.map(([key, Icon, label]) => (
-                  <button key={key} onClick={() => setRightPanel(key)} aria-pressed={rightPanel === key} title={label} style={{
-                    flex: 1, minWidth: 0, padding: '8px 0', background: 'transparent', border: 'none',
-                    borderBottom: rightPanel === key ? '2px solid var(--accent)' : '2px solid transparent',
-                    color: rightPanel === key ? 'var(--fg)' : 'var(--fg-dim)',
-                    cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-                    transition: 'color 0.2s, border-color 0.2s',
-                  }}
-                  onMouseEnter={e => { if (rightPanel !== key) e.currentTarget.style.color = 'var(--fg-muted)'; }}
-                  onMouseLeave={e => { if (rightPanel !== key) e.currentTarget.style.color = 'var(--fg-dim)'; }}
-                  >
-                    <Icon size={15} />
-                    {/* Four tabs share a narrow panel: each label stays inside its own tab. */}
-                    <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: 0.2, whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 2px' }}>{label}</span>
-                  </button>
-                ))}
-              </div>
+              {/* Navigation is the TabStrip language (Run B), same as the header's view strip. */}
+              <TabStrip label="Tools" value={rightPanel} onChange={setRightPanel}
+                style={{ padding: '6px 8px 0' }}
+                options={TABS.map(([key, Icon, label]) => ({
+                  value: key,
+                  label: <><Icon size={15} aria-hidden /> {label}</>,
+                }))} />
 
               <div style={{ padding: '18px 18px 110px', display: 'flex', flexDirection: 'column', gap: 22, flex: 1, minHeight: 0, overflowY: 'auto' }}>
                 {rightPanel === 'scene' && (

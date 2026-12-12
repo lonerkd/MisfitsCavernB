@@ -1,51 +1,12 @@
 'use client';
 import { SCRIPT_TEXT_HINTS } from './textHints';
 import { matchChord } from '@/lib/os/chords';
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import {
-  ArrowLeft, Save, Download, FileText, Plus, ChevronDown, Loader, Wand2,
-  Book, Clock, Users, AlertCircle, FileUp, Settings, HelpCircle, History,
-  Maximize, Minimize, LayoutDashboard, Type, List, Target, Play, Pause,
-  Tags, Bookmark, MessageSquare, SplitSquareHorizontal, Edit3,
-  Search, Replace, X, BarChart3, Lock, ClipboardList, Archive
-} from 'lucide-react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { parseScript } from '@/lib/scriptos/parser';
-import { saveScript, getAllScripts, createNewScript, importScriptFromText, type StoredScript } from '@/lib/scriptos/storage';
-import { exportScriptAsText, exportScriptAsFdx, exportScriptAsPdf } from '@/lib/scriptos/export';
-import { REVISION_COLORS, getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
-import { analyzeCharacters, type CharacterStats } from '@/lib/scriptos/characters';
-import { loadTitlePage, saveTitlePage, getDefaultTitlePage, type TitlePage } from '@/lib/scriptos/titlepage';
-import { loadCharacterProfiles, saveCharacterProfiles, mergeProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
-import type { ScriptLine, LineType } from '@/lib/scriptos/types';
-import { useToast } from '@/components/ui/Toast';
-import { useProject } from '@/lib/os';
-import { useSpotify } from '@/lib/os/SpotifyContext';
-import { supabase } from '@/lib/supabase/client';
-import { useOSGate } from '@/lib/os';
-import { getCastingsForProject, setCasting, removeCasting, type Casting } from '@/lib/supabase/casting';
-import { listAnnotations, addAnnotation, deleteAnnotation, ANNOTATION_META, ANNOTATION_TYPES, type ScriptAnnotation, type AnnotationType } from '@/lib/supabase/annotations';
-import { logAuditAction } from '@/lib/supabase/audit';
-import { getProjectCrew, type CrewMember } from '@/lib/supabase/crew-management';
-import { getTableReadEngine, isTableReadSupported, type TableReadEngine } from '@/lib/scriptos/tableRead';
-import { usePillStage } from '@/lib/os/PillContext';
-import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
-import { Input } from '@/components/ui/Input';
-import { Textarea } from '@/components/ui/Textarea';
-import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
+import React, { useState } from 'react';
+import { Pause, Play, X } from 'lucide-react';
+import { ANNOTATION_META, ANNOTATION_TYPES, type ScriptAnnotation } from '@/lib/supabase/annotations';
 import { TYPE_COLORS } from '@/components/editor/editorConstants';
 import { emphasisSegments } from '@/lib/scriptos/emphasis';
-import { CARD_COLORS, getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
-import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
-import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
-import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
-import { awaitOSUser } from '@/lib/os';
-import {
-  PRINT_COLORS, TEMPLATES, PLACEHOLDER, TRANSITIONS, ELEMENT_STATUS,
-  MAX_HISTORY, TAB_TYPE_CYCLE, stripLineDecoration, toSentenceCase,
-  transformLineForType, LinePreview,
-} from '@/components/editor/editorPageParts';
+import { PLACEHOLDER, ELEMENT_STATUS } from '@/components/editor/editorPageParts';
 import type { EditorCtx } from './editorCtx';
 import { segments, type Mark } from '@/lib/breakdown/marks';
 import type { CaretContext } from './breakdown/useEditorBreakdown';

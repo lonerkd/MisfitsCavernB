@@ -119,7 +119,7 @@ describe('the rail’s Script section', () => {
 
   it('shows the analytics as a collapsible section of Script', () => {
     render(<EditorRightPanels {...props({ analyticsPanel: <div data-testid="a">numbers</div> })} />);
-    expect(screen.getByRole('button', { name: 'Script', pressed: true })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Script/, selected: true })).toBeTruthy();
     expect(screen.getByTestId('a')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
     expect(screen.queryByTestId('a')).toBeNull();
