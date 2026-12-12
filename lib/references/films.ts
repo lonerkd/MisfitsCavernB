@@ -98,6 +98,17 @@ export function stillsQuery(f: Pick<FilmResult, 'title' | 'year'>): string {
 }
 
 /**
+ * The searches Find stills tries in order, narrowest first, stopping at the
+ * first that finds anything: openly licensed stills of a recent film are rare,
+ * so "Title Year film still" often finds nothing where the plain title finds
+ * posters, set photos and premieres (seen 2026-12-12 with Blade Runner 2049).
+ */
+export function stillsQueries(f: Pick<FilmResult, 'title' | 'year'>): string[] {
+  const title = f.title.replace(/\s+/g, ' ').trim();
+  return [...new Set([stillsQuery(f), `${title} film`, title].filter(Boolean))];
+}
+
+/**
  * The notes a found image keeps: its credit (creator, source, where it came
  * from), and, when it was found as a still of a film, which film. The credit
  * line is what open licences ask for; the film line ties the still to its film

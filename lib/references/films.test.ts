@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFilmsQuery, filmLabel, filmNotes, isEntityId, parseFilms, stillNotes, stillsQuery } from './films';
+import { buildFilmsQuery, filmLabel, filmNotes, isEntityId, parseFilms, stillNotes, stillsQueries, stillsQuery } from './films';
 
 const row = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
 
@@ -62,6 +62,10 @@ describe('stills from a film', () => {
   it('searches for stills by title and year, and copes with no year', () => {
     expect(stillsQuery(film)).toBe('Blade Runner 2049 2017 film still');
     expect(stillsQuery({ title: '  Stalker ', year: null })).toBe('Stalker film still');
+  });
+  it('falls back from the narrow stills search to the plain title', () => {
+    expect(stillsQueries(film)).toEqual(['Blade Runner 2049 2017 film still', 'Blade Runner 2049 film', 'Blade Runner 2049']);
+    expect(stillsQueries({ title: ' Stalker ', year: null })).toEqual(['Stalker film still', 'Stalker film', 'Stalker']);
   });
   it('labels a film the way the library does', () => {
     expect(filmLabel(film)).toBe('Blade Runner 2049 (2017)');
