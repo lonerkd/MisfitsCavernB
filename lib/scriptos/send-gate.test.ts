@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BroadcastGate, saveRetryDelay } from './send-gate';
+import { BroadcastGate, isPermanentSaveFailure, saveRetryDelay } from './send-gate';
 
 describe('BroadcastGate (BACKLOG 3.33 leftover (i): sends follow connection health)', () => {
   it('holds every send until the channel has subscribed', () => {
@@ -75,5 +75,16 @@ describe('saveRetryDelay (BACKLOG 3.55: a failing save keeps being retried)', ()
     expect(saveRetryDelay(4)).toBe(2400);
     expect(saveRetryDelay(8)).toBe(30_000);
     expect(saveRetryDelay(50)).toBe(30_000);
+  });
+});
+
+describe('isPermanentSaveFailure (a save that cannot land stops being retried)', () => {
+  it('stops for an unreadable stored document and a refused write', () => {
+    expect(isPermanentSaveFailure({ permanent: true, error: {} })).toBe(true);
+    expect(isPermanentSaveFailure({ error: { code: '42501' } })).toBe(true);
+  });
+  it('keeps retrying the network and a lost race', () => {
+    expect(isPermanentSaveFailure({ error: {} })).toBe(false);
+    expect(isPermanentSaveFailure({ error: { code: 'PGRST301' } })).toBe(false);
   });
 });

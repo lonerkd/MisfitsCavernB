@@ -27,7 +27,7 @@ import {
   type PersistedScriptText,
 } from './cowriting';
 import { ChunkReassembler, MAX_PAYLOAD_CHARS, MAX_UPDATE_BYTES, toWirePayloads } from './chunks';
-import { BroadcastGate, saveRetryDelay } from './send-gate';
+import { BroadcastGate, isPermanentSaveFailure, saveRetryDelay } from './send-gate';
 
 export interface Collaborator {
   userId: string;
@@ -61,6 +61,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
   const { toast } = useToast();
   const tellSaveStuck = useEffectEvent(() => toast('This script is not saving. Your words are kept on this device and sent again when the server answers.', 'error'));
   const tellSaveBack = useEffectEvent(() => toast('The script is saving again.', 'success'));
+  const tellSaveBlocked = useEffectEvent(() => toast('The copy of this script on the server cannot be read, so it is not being saved over. Your words are kept on this device. Reload the page to try again.', 'error'));
 
   useEffect(() => {
     if (!scriptId) return;
@@ -152,7 +153,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
      * the write finds out and we read again; after three tries it writes regardless, so a save is never lost
      * to a timestamp that will not match.
      */
-    const writeMerged = async (userId: string): Promise<{ error: { message: string } } | { written: string } | null> => {
+    const writeMerged = async (userId: string): Promise<{ error: { message: string; code?: string }; permanent?: boolean } | { written: string } | null> => {
       for (let attempt = 0; attempt < 3; attempt++) {
         if (cancelled || !doc || !text) return null;
         const { data: row, error: readError } = await supabase.from('scripts').select('yjs_state, updated_at').eq('id', scriptId).maybeSingle();
@@ -168,7 +169,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
             Y.applyUpdate(scratch, serverState);
           } catch {
             scratch.destroy();
-            return { error: { message: 'The shared document stored for this script cannot be read; not saving over it.' } };
+            return { error: { message: 'The shared document stored for this script cannot be read; not saving over it.' }, permanent: true };
           }
         }
         const content = scratch.getText(SCRIPT_TEXT_FIELD).toString();
@@ -200,11 +201,14 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         if (!user || cancelled) return;
         setIsSyncing(true);
         let failed = false;
+        let blocked = false;
         try {
           const result = await writeMerged(user.id);
           if (cancelled) return;
           if (result && 'error' in result) {
             failed = true;
+            // Retrying cannot fix an unreadable stored document or a refused permission: stop and say what is wrong.
+            blocked = isPermanentSaveFailure(result);
             console.warn('[Script Sync] Could not save the merged script:', result.error);
           } else {
             if (gate.recordSave(true)) flushResync();
@@ -226,6 +230,10 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
           // until a save lands again, so live edits and stored state cannot part ways.
           gate.recordSave(false);
           void markScriptPending(scriptId);
+          if (blocked) {
+            if (!stuckTold) { stuckTold = true; tellSaveBlocked(); }
+            return;
+          }
           saveRetries++;
           if (saveRetries >= 3 && !stuckTold) { stuckTold = true; tellSaveStuck(); }
           saveContent(saveRetryDelay(saveRetries));
