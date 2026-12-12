@@ -62,8 +62,8 @@ beforeAll(async () => {
   itemId = await one('mood_board_items', { project_id: projectId, board_id: boardId, note: 'Warm', created_by: cast.sam.id });
   candidateId = await one('casting_candidates', { project_id: projectId, character_name: 'MAYA', name: 'Ana', created_by: cast.sam.id });
   dayId = await one('casting_audition_days', { project_id: projectId, day_date: '2027-01-05', created_by: cast.sam.id });
-  imageId = await one('media', { project_id: projectId, kind: 'image', title: 'Headshot', created_by: cast.sam.id });
-  videoId = await one('media', { project_id: projectId, kind: 'video', title: 'Reel', created_by: cast.sam.id });
+  imageId = await one('media', { project_id: projectId, kind: 'image', title: 'Headshot', external_url: 'https://example.com/headshot.jpg', created_by: cast.sam.id });
+  videoId = await one('media', { project_id: projectId, kind: 'video', title: 'Reel', external_url: 'https://example.com/reel.mp4', created_by: cast.sam.id });
   recordId = await one('production_records', { project_id: projectId, kind: 'safety', item_id: 'harness', data: { note: 'Checked' }, created_by: cast.sam.id });
   const req = await db.from('casting_tape_requests').insert({ project_id: projectId, character_name: 'MAYA', created_by: cast.sam.id } as never).select('id, token').single();
   if (req.error) throw req.error;
