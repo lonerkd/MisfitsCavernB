@@ -3506,6 +3506,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           link: string | null;
+          project_id: string | null;
           push_skipped: string | null;
           pushed_at: string | null;
           read: boolean;
@@ -3521,6 +3522,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           link?: string | null;
+          project_id?: string | null;
           push_skipped?: string | null;
           pushed_at?: string | null;
           read?: boolean;
@@ -3535,6 +3537,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           link?: string | null;
+          project_id?: string | null;
           push_skipped?: string | null;
           pushed_at?: string | null;
           read?: boolean;
@@ -3549,6 +3552,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
             referencedColumns: ["id"];
           },
           {
