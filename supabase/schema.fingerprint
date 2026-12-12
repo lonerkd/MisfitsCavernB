@@ -2098,7 +2098,7 @@ function internal.media_moderation_guard() body=cee35b4f7a86acef8a71a34014794229
 function internal.media_object_hidden_from_me(object_name text) body=015e836afea61fc524b6c1957102e5c9
 function internal.messages_delete_guard() body=0daf185c8fe7170640c124fd694841d1
 function internal.messages_insert_guard() body=a199ce816b7e724611389a9fd7731c13
-function internal.moderation_write_guard() body=8e8fdfe96bd4fc8687aa7192a1fe87cb
+function internal.moderation_write_guard() body=26df82ce85c49e34f0e42174464af10d
 function internal.mood_board_pins_keep_author() body=98d60fe389301b9520ac31888ba89a43
 function internal.mood_boards_touch() body=494194b90977a002843336ed8dec9f7f
 function internal.notes_guard() body=82d05cc6e3308cb72b8594b19c7b1f03
@@ -3671,16 +3671,41 @@ trigger CREATE TRIGGER messages_delete_guard BEFORE DELETE ON public.messages FO
 trigger CREATE TRIGGER messages_insert_guard BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.messages_insert_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.job_applications FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
-trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.reports FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.signing_requests FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_audition_days FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_audition_slots FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_auditions FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_candidate_photos FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_candidate_tapes FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_candidates FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_history FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_tape_requests FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.channel_members FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.credit_requests FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.hub_incident_updates FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_shares FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_boards FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.notes FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.portfolio_projects FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.production_record_departments FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.project_crew FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.project_tasks FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.projects FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.review_comments FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.review_links FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.script_annotations FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.support_cases FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
