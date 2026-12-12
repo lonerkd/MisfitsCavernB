@@ -106,3 +106,7 @@
 .versionName em { font-style: normal; font-weight: 400; color: var(--fg-dim); }
 .versionDiff { border-top: 1px solid var(--border-2); padding-top: 8px; font-size: var(--text-sm); color: var(--fg-muted); }
 .versionDiff ul { margin: 6px 0 0; padding-left: 18px; }
+/* A whole day in the hand: its grip, and the "Move to…" picker beside Earlier / Later (3.18). */
+.dayGrip { display: inline-flex; align-items: center; color: var(--fg-muted); padding: 0 2px; cursor: grab; }
+.dayGrip[draggable="false"] { opacity: 0.45; cursor: default; }
+.dayMoveTo { min-width: 0; }

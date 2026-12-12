@@ -23,6 +23,9 @@ import { scheduleDoc } from '@/lib/studio/schedule-print';
 import { printDocument } from '@/lib/print/print';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { oneLinerDoc } from '@/lib/studio/oneliner-print';
+import { dayTargets, firstUnusedDay, insertBlocked } from '@/lib/studio/day-moves';
+import { Select } from '@/components/ui/Select';
+import { Button } from '@/components/ui/Button';
 import { buildBoard, dayOutOfDays, pages, stripKind, STRIP_LABEL, type StripKind } from '@/lib/studio/stripboard';
 import { proposeBoard } from '@/lib/studio/stripboard-proposal';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -70,6 +73,8 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const [capacity, setCapacity] = useState(settings.dayLengthEighths ?? DEFAULT_DAY_CAPACITY_EIGHTHS);
   const [view, setView] = useState<'board' | 'dood'>('board');
   const [dragId, setDragId] = useState<string | null>(null);
+  // A whole day in the hand (dragged by its grip); scenes and days never drag at once.
+  const [dragDay, setDragDay] = useState<number | null>(null);
   const [dropDay, setDropDay] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState('');
@@ -187,14 +192,14 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
 
   // Moving a whole day (the 1st AD's swap): its scenes and draft call sheet go to the other day's place, the days
   // between step along, numbers and dates stay. The database refuses to shift a day with a sent call sheet.
-  const moveDay = async (from: number, to: number, record = true) => {
+  const moveDay = async (from: number, to: number, record = true, insert = false) => {
     const origin = undoOrigin();
     setBusy(true);
     try {
       await studio.moveShootDay(project.id, from, to);
       await Promise.all([scenes.reload(), sheets.reload()]);
-      setAnnounce(`Day ${from}'s scenes are now Day ${to}.`);
-      if (record) pushUndo(`Moved Day ${from} to Day ${to}`, () => moveDay(to, from, false), origin);
+      setAnnounce(insert ? `An empty Day ${to} is in place; the days after it moved one later.` : `Day ${from}'s scenes are now Day ${to}.`);
+      if (record) pushUndo(insert ? `Added an empty Day ${to}` : `Moved Day ${from} to Day ${to}`, () => moveDay(to, from, false), origin);
       requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-day="${to}"] [data-move="${to < from ? 'earlier' : 'later'}"]`)?.focus());
     } catch (e) {
       if (!record) throw new UndoRefused(e instanceof Error ? e.message : 'Could not move the day back');
@@ -203,6 +208,11 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       setBusy(false);
     }
   };
+
+  // An empty day before Day N: the first unused number moves into N's place (move_shoot_day), so Day N and every
+  // later day, with their scenes and draft sheets, step one later. Nothing booked rides along with the empty number.
+  const endDay = () => firstUnusedDay(list.map((sc) => sc.shoot_day ?? 1), sheets.rows.map((r) => r.shoot_day), shootDays.rows.map((r) => r.day_number));
+  const insertDayBefore = (day: number) => moveDay(endDay(), day, true, true);
 
   const cycleStatus = async (sc: SceneRow) => {
     const cur = (STATUS_ORDER as readonly string[]).includes(sc.status ?? '') ? (sc.status as Status) : 'planned';
@@ -314,7 +324,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   // One set of drop handlers for every day; the day comes from the section's data-day.
   const dayOf = (e: React.DragEvent) => Number((e.currentTarget as HTMLElement).dataset.day);
   const onDayDragOver = (e: React.DragEvent) => {
-    if (!dragId) return;
+    if (!dragId && dragDay == null) return;
     e.preventDefault(); e.dataTransfer.dropEffect = 'move';
     const day = dayOf(e);
     if (dropDay !== day) setDropDay(day);
@@ -327,6 +337,15 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const onDayDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const day = dayOf(e);
+    if (dragDay != null) {
+      const from = dragDay;
+      setDragDay(null); setDropDay(null);
+      // A day dropped past the end goes to the last day's place; dropped on itself, nothing moves.
+      const to = Math.min(day, board.length);
+      if (to !== from && !dayTargets(from, board.length, sentDays).find((t) => t.day === to)?.blocked) void moveDay(from, to);
+      else if (to !== from) toast(dayTargets(from, board.length, sentDays).find((t) => t.day === to)?.blocked ?? 'That day cannot move there', 'info');
+      return;
+    }
     const sc = list.find((x) => x.id === (e.dataTransfer.getData('text/plain') || dragId));
     dragIdRef.current = null; draggedAtRef.current = e.timeStamp;
     setDragId(null); setDropDay(null);
@@ -399,15 +418,31 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                       {(() => {
                         const why = (to: number) => sentDays.has(d.day) ? `Day ${d.day} has a sent call sheet` : sentDays.has(to) ? `Day ${to} has a sent call sheet` : undefined;
                         const last = board[board.length - 1].day;
+                        const targets = dayTargets(d.day, last, sentDays);
                         return (<>
+                          <span className={b.dayGrip} draggable={!busy && !sentDays.has(d.day)} data-cursor="grab" title={sentDays.has(d.day) ? `Day ${d.day} has a sent call sheet` : `Drag Day ${d.day} onto another day`} aria-hidden
+                            onDragStart={(ev) => { ev.dataTransfer.setData('application/x-shoot-day', String(d.day)); ev.dataTransfer.effectAllowed = 'move'; setDragDay(d.day); }}
+                            onDragEnd={() => { setDragDay(null); setDropDay(null); }}>⋮⋮</span>
                           <button type="button" className={b.dayMoveBtn} data-move="earlier" disabled={busy || d.day <= 1 || !!why(d.day - 1)} title={d.day > 1 ? why(d.day - 1) ?? `Swap with Day ${d.day - 1}` : undefined}
                             aria-label={`Move Day ${d.day} earlier`} onClick={() => void moveDay(d.day, d.day - 1)}><ChevronLeft size={12} aria-hidden /> Earlier</button>
                           <button type="button" className={b.dayMoveBtn} data-move="later" disabled={busy || d.day >= last || !!why(d.day + 1)} title={d.day < last ? why(d.day + 1) ?? `Swap with Day ${d.day + 1}` : undefined}
                             aria-label={`Move Day ${d.day} later`} onClick={() => void moveDay(d.day, d.day + 1)}>Later <ChevronRight size={12} aria-hidden /></button>
+                          <Select size="sm" aria-label={`Move Day ${d.day} to`} value="" disabled={busy || targets.every((t) => t.blocked)} className={b.dayMoveTo}
+                            onChange={(e) => { const to = Number(e.target.value); if (to) void moveDay(d.day, to); }}>
+                            <option value="">Move to…</option>
+                            {targets.map((t) => <option key={t.day} value={t.day} disabled={!!t.blocked}>Day {t.day}{t.blocked ? ` (${t.blocked})` : ''}</option>)}
+                          </Select>
                         </>);
                       })()}
                     </div>
                   )}
+                  {(() => {
+                    const blocked = insertBlocked(d.day, endDay(), sentDays);
+                    return (
+                      <Button variant="quiet" size="sm" disabled={busy || !!blocked} title={blocked ?? `Day ${d.day} and the days after it move one later`}
+                        aria-label={`Add an empty day before Day ${d.day}`} onClick={() => void insertDayBefore(d.day)}>+ Day before</Button>
+                    );
+                  })()}
                   <input type="date" className={b.dayDateInput} aria-label={`Day ${d.day} date`} key={`${d.day}:${date ?? ''}`} defaultValue={date ?? ''}
                       onChange={(e) => { if (e.target.value || !e.target.validity.badInput) void setDate(d.day, e.target.value); }} />
                   {fd && (light || fd.notes.length > 0) && (
