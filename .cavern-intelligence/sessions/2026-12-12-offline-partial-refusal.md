@@ -30,8 +30,5 @@ refused again). Settings › Offline changes shows **Apply mine** beside it; aft
 (`WRITES_RETRY_EVENT`, heard by `write-sync.ts`). If the item changes yet again before it lands, it is refused again with the same
 choice. A field-level merge was not built: the queue does not know which fields the newer change touched.
 
-Also decided, not built here: a companion format's approval gate counts only that pack's own approved work, given after the
-project reached the phase before the gate (BACKLOG, the companion approval item). It needs a migration, so it rides alone.
-
 Tests: `write-queue.test.ts` (what a stale refusal keeps, the size cap, re-queueing guarded from now, nothing to apply) and
 `OfflineChanges.test.tsx` (the button shows only on a stale refusal, asks first, and queues the change).
