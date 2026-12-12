@@ -12,10 +12,11 @@ vi.mock('@/lib/supabase/client', () => {
     };
     return ch;
   };
-  return { supabase: { channel, removeChannel: vi.fn() } };
+  return { supabase: { channel: vi.fn(channel), removeChannel: vi.fn() } };
 });
 
-import { useLiveRows } from './live';
+import { HIDDEN_RELEASE_MS, useLiveRows } from './live';
+import { supabase } from '@/lib/supabase/client';
 
 // Unmount what each test rendered (no Vitest globals, so Testing Library can't do it itself).
 afterEach(cleanup);
@@ -92,6 +93,51 @@ describe('useLiveRows', () => {
     const { result } = renderHook(() => useLiveRows(opts('a', async () => { throw new Error('offline'); })));
     await waitFor(() => expect(result.current.status).toBe('error'));
     expect(result.current.error).toBe('offline');
+  });
+});
+
+describe('useLiveRows in a background tab', () => {
+  const setVisibility = (state: 'visible' | 'hidden') => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  afterEach(() => { setVisibility('visible'); vi.useRealTimers(); });
+
+  it('lets its channel go after a while in the background, and opens it again and reloads on return', async () => {
+    const load = vi.fn(async () => [{ id: '1', scope: 'a', title: 'A1' }]);
+    const opened = vi.mocked(supabase.channel);
+    const removed = vi.mocked(supabase.removeChannel);
+    opened.mockClear(); removed.mockClear();
+    const { result } = renderHook(() => useLiveRows(opts('a', load)));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(opened).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers();
+    act(() => setVisibility('hidden'));
+    act(() => { vi.advanceTimersByTime(HIDDEN_RELEASE_MS - 1); });
+    expect(removed).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(removed).toHaveBeenCalledTimes(1);
+    const loads = load.mock.calls.length;
+    act(() => setVisibility('visible'));
+    expect(opened).toHaveBeenCalledTimes(2);
+    expect(load.mock.calls.length).toBe(loads + 1);
+  });
+
+  it('keeps its channel through a short trip to another tab', async () => {
+    const opened = vi.mocked(supabase.channel);
+    const removed = vi.mocked(supabase.removeChannel);
+    const { result, unmount } = renderHook(() => useLiveRows(opts('b', async () => [])));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    opened.mockClear(); removed.mockClear();
+    vi.useFakeTimers();
+    act(() => setVisibility('hidden'));
+    act(() => { vi.advanceTimersByTime(HIDDEN_RELEASE_MS / 2); });
+    act(() => setVisibility('visible'));
+    act(() => { vi.advanceTimersByTime(HIDDEN_RELEASE_MS); });
+    expect(removed).not.toHaveBeenCalled();
+    expect(opened).not.toHaveBeenCalled();
+    unmount();
+    expect(removed).toHaveBeenCalledTimes(1);
   });
 });
 
