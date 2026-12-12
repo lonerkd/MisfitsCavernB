@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { Camera, Video, Mic, StickyNote, Link2, Upload, X, Square, CloudOff, RotateCw, Trash2, Check } from 'lucide-react';
 import { useProject, useSession } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { ACCEPTED_UPLOAD_TYPES, uploadProblem } from '@/lib/studio/media-kind';
 import { describe, recClock, voiceMemoName, type Capture } from '@/lib/pocket/capture';
 import { recorder, speechRecognition } from '@/lib/pocket/recorder';
@@ -82,7 +83,7 @@ function Recorder({ onCancel }: { onCancel: () => void }) {
         <button type="button" className={m.recBtn} onClick={() => { setNow(Date.now()); void recorder.start({ dictate }); }} aria-label="Start recording"><Mic size={28} aria-hidden /></button>
       )}
       {Speech && snap.state === 'idle' && (
-        <label className={m.captureCheck}><input type="checkbox" checked={dictate} onChange={(e) => setDictate(e.target.checked)} /> Write it down as I talk</label>
+        <span className={m.captureCheck}><DiscSwitch hideState label="Write it down as I talk" text="Write it down as I talk" on={dictate} onChange={setDictate} /></span>
       )}
       {snap.state === 'recording' && <p className={m.captureHint}>You can close this or go elsewhere: it keeps recording, and Stop is on the island.</p>}
       {(snap.lines.length > 0 || snap.interim) && (

@@ -6,6 +6,7 @@
 
 import React from 'react';
 import type { MergeChoice, MergeChunk } from '@/lib/scriptos/merge';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 
 export const CHUNK_BTN: React.CSSProperties = { fontSize: 11, background: 'transparent', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer', minHeight: 28 };
 const BTN = CHUNK_BTN;
@@ -39,10 +40,10 @@ export function ChunkCard({ chunk, idx, choice, onPick, stacked, otherTitle, num
       <li style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 12, opacity: take ? 1 : 0.65 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-strong)', flex: 1 }}>{number ? `${number} · ` : ''}{scene}</span>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--fg)', cursor: 'pointer' }}>
-            <input type="checkbox" checked={take} onChange={(e) => onPick(idx, e.target.checked ? 'theirs' : 'ours')} aria-label={number ? `Take change ${number}, in ${scene}` : `Take this change in ${scene}`} />
-            Take this change
-          </label>
+          <span style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--fg)' }}>
+            <DiscSwitch compact hideState label={number ? `Take change ${number}, in ${scene}` : `Take this change in ${scene}`} text="Take this change"
+              on={take} onChange={(next) => onPick(idx, next ? 'theirs' : 'ours')} />
+          </span>
         </div>
         <div style={row}>
           <Lines lines={chunk.base} tone="var(--danger)" mark="−" label={baseLabel} />

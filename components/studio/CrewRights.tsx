@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import {
   addCrewCraft, capabilitySource, groupByArea, loadCapabilityCatalog, removeCrewCraft, setCapabilityOverride,
   type CapabilityCatalog, type CrewTier,
@@ -83,16 +84,15 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
                   const held = source === 'craft' || source === 'granted';
                   const fromCraft = crafts.some((c) => catalog.templates.get(c)?.has(d.key));
                   return (
-                    <label key={d.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, minHeight: 28, color: source === 'tier' ? 'var(--fg-dim)' : 'var(--fg)' }}>
-                      <input type="checkbox" checked={held} disabled={busy || source === 'tier'} style={{ width: 16, height: 16, margin: 0 }}
+                    <span key={d.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, minHeight: 32, color: source === 'tier' ? 'var(--fg-dim)' : 'var(--fg)' }}>
+                      <DiscSwitch compact hideState label={d.label} text={d.label} on={held} disabled={busy || source === 'tier'}
                         onChange={() => {
                           const want = !held;
                           // Back to what the crafts give clears the override; anything else is recorded.
                           void run(() => setCapabilityOverride(projectId, userId, d.key, want === fromCraft ? null : want, currentUserId));
                         }} />
-                      <span>{d.label}</span>
                       {source && <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{SOURCE_NOTE[source]}</span>}
-                    </label>
+                    </span>
                   );
                 })}
               </fieldset>

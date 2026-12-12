@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckSquare, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { addTask, deleteTask, listTasks, restoreTask, updateTask, type TaskRow } from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -65,10 +66,10 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {tasks.map((t) => (
               <li key={t.id} className={s.row} style={{ justifyContent: 'space-between', gap: 8 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, flex: 1, minWidth: 0 }}>
-                  <input type="checkbox" checked={t.completed} onChange={() => void toggle(t)} />
-                  <span style={{ textDecoration: t.completed ? 'line-through' : 'none', color: t.completed ? 'var(--fg-muted)' : 'var(--fg)' }}>{t.title}</span>
-                </label>
+                <span style={{ display: 'flex', alignItems: 'center', fontSize: 13, flex: 1, minWidth: 0 }}>
+                  <DiscSwitch compact hideState label={t.title} on={t.completed} onChange={() => void toggle(t)}
+                    text={<span style={{ textDecoration: t.completed ? 'line-through' : 'none', color: t.completed ? 'var(--fg-muted)' : 'var(--fg)' }}>{t.title}</span>} />
+                </span>
                 <button type="button" aria-label={`Delete ${t.title}`} onClick={() => void remove(t)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)' }}><Trash2 size={13} aria-hidden /></button>
               </li>
             ))}

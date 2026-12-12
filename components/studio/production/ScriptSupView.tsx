@@ -4,6 +4,7 @@
 // print), the lined script (the scene's lines with a vertical bar for each take that covers them, and the lines no selected take
 // covers), and the selected takes the editor should use. Records are `production_records` of kind scriptNotes; no table of its own.
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText, Plus, Trash2, Star } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
@@ -124,14 +125,14 @@ export function ScriptSupView() {
             <span className={s.label}>To line</span>
             <input className={s.input} inputMode="numeric" value={draft.to_line ?? ''} onChange={(e) => setDraft({ ...draft, to_line: num(e.target.value) })} placeholder="4" />
           </label>
-          <label className={s.row} style={{ gap: 4, alignItems: 'center', paddingBottom: 6 }}>
-            <input type="checkbox" checked={!!draft.off_camera} onChange={(e) => setDraft({ ...draft, off_camera: e.target.checked })} />
-            <span className={s.label}>Off camera</span>
-          </label>
-          <label className={s.row} style={{ gap: 4, alignItems: 'center', paddingBottom: 6 }}>
-            <input type="checkbox" checked={draft.circle} onChange={(e) => setDraft({ ...draft, circle: e.target.checked })} />
-            <span className={s.label}>Circle</span>
-          </label>
+          <span className={s.row} style={{ alignItems: 'center', paddingBottom: 6 }}>
+            <DiscSwitch compact hideState label="Off camera" text={<span className={s.label} style={{ marginBottom: 0 }}>Off camera</span>}
+              on={!!draft.off_camera} onChange={(next) => setDraft({ ...draft, off_camera: next })} />
+          </span>
+          <span className={s.row} style={{ alignItems: 'center', paddingBottom: 6 }}>
+            <DiscSwitch compact hideState label="Circle" text={<span className={s.label} style={{ marginBottom: 0 }}>Circle</span>}
+              on={draft.circle} onChange={(next) => setDraft({ ...draft, circle: next })} />
+          </span>
           <button className={s.btnPrimary} onClick={add} disabled={!draft.take.trim()}>
             <Plus size={12} /> Log
           </button>

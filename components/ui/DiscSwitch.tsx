@@ -57,7 +57,7 @@ export function Lamp({ on, lit = 'var(--accent)', small }: { on: boolean; lit?: 
 }
 
 export function DiscSwitch({
-  on, onChange, label, accent, disabled, hideState,
+  on, onChange, label, accent, disabled, hideState, compact, text, title, describedBy,
 }: {
   on: boolean;
   onChange: (next: boolean) => void;
@@ -68,6 +68,15 @@ export function DiscSwitch({
   disabled?: boolean;
   /** Drop the visible On/Off word where the row already says the state. */
   hideState?: boolean;
+  /** Row scale (Run B disc sweep): the 18 px lamp in a 32 px target, for dense
+      tool rows where a checkbox sat — a checklist line, a budget fringe, a
+      membership set. Standalone toggles keep the full 44 px disc. */
+  compact?: boolean;
+  /** Visible words inside the target, so the whole row is the switch (the
+      whole-card rule at row scale). The accessible name stays `label`. */
+  text?: React.ReactNode;
+  title?: string;
+  describedBy?: string;
 }) {
   const lit = accent || 'var(--accent)';
   return (
@@ -76,16 +85,20 @@ export function DiscSwitch({
       role="switch"
       aria-checked={on}
       aria-label={label}
+      aria-describedby={describedBy}
+      title={title}
       disabled={disabled}
       onClick={() => onChange(!on)}
       className="mc-disc"
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0,
-        minWidth: 44, height: 44, padding: '0 4px', border: 'none', background: 'none', borderRadius: 9999,
+        display: 'inline-flex', alignItems: 'center', gap: compact ? 6 : 8, flexShrink: 0,
+        minWidth: compact ? 32 : 44, minHeight: compact ? 32 : 44, padding: '0 4px', border: 'none', background: 'none', borderRadius: 9999,
         cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
+        fontFamily: 'var(--ui)', fontSize: 12, color: 'inherit', textAlign: 'left',
       }}
     >
-      <Lamp on={on} lit={lit} />
+      <Lamp on={on} lit={lit} small={compact} />
+      {text != null && <span aria-hidden>{text}</span>}
       {!hideState && (
         <span aria-hidden style={{
           fontFamily: 'var(--ui)', fontSize: 11, fontWeight: 600, minWidth: 16, textAlign: 'left',
@@ -106,23 +119,27 @@ export function DiscSwitch({
  * On/Off. Click steps forward (wrapping); arrow keys step without wrapping.
  */
 export function SteppedDisc<T extends string>({
-  value, options, onChange, label, accent, disabled,
+  value, options, onChange, label, accent, disabled, compact,
 }: {
   value: T;
-  options: readonly { value: T; label: string }[];
+  /** Ordered stops. A stop may be disabled (a gated state — finishing-path
+      "done" before its gate opens): stepping skips it, never lands on it. */
+  options: readonly { value: T; label: string; disabled?: boolean }[];
   onChange: (next: T) => void;
   /** The accessible name: what this dial selects. */
   label: string;
   accent?: string;
   disabled?: boolean;
+  /** Row scale: the 18 px dial in a 32 px target, for dense tool rows. */
+  compact?: boolean;
 }) {
   const lit = accent || 'var(--accent)';
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   const n = options.length;
-  const size = DISC_SIZE;
+  const size = compact ? 18 : DISC_SIZE;
   const c = size / 2;
   const ringR = c - 1.5;
-  const trackR = c - 6;
+  const trackR = c - (compact ? 4.5 : 6);
   // Stops along the same arc the two-state lamp travels: 135° (seven
   // o'clock) to -90° (twelve), evenly spaced.
   const angleAt = (i: number) => (n <= 1 ? -90 : 135 - (225 * i) / (n - 1));
@@ -135,8 +152,17 @@ export function SteppedDisc<T extends string>({
   const arcEnd = pointAt(n - 1);
   const step = (d: number, wrap: boolean) => {
     if (disabled || n === 0) return;
-    const next = wrap ? (idx + d + n) % n : Math.min(n - 1, Math.max(0, idx + d));
-    if (next !== idx) onChange(options[next].value);
+    // Walk in the step's direction, skipping disabled stops; without wrap
+    // the dial rests at the last reachable stop.
+    let next = idx;
+    for (let hops = 0; hops < n; hops++) {
+      const cand = wrap ? (next + d + n) % n : next + d;
+      if (cand < 0 || cand >= n) return;
+      next = cand;
+      if (!options[next].disabled) break;
+      if (next === idx) return;
+    }
+    if (next !== idx && !options[next].disabled) onChange(options[next].value);
   };
   return (
     <button
@@ -155,8 +181,8 @@ export function SteppedDisc<T extends string>({
       }}
       className="mc-disc"
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0,
-        minWidth: 44, height: 44, padding: '0 4px', border: 'none', background: 'none', borderRadius: 9999,
+        display: 'inline-flex', alignItems: 'center', gap: compact ? 6 : 8, flexShrink: 0,
+        minWidth: compact ? 32 : 44, minHeight: compact ? 32 : 44, padding: '0 4px', border: 'none', background: 'none', borderRadius: 9999,
         cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
       }}
     >
@@ -167,7 +193,7 @@ export function SteppedDisc<T extends string>({
           position: 'relative', display: 'inline-block', flexShrink: 0, width: size, height: size,
           borderRadius: '50%', boxSizing: 'border-box',
           background: `color-mix(in srgb, ${lit} ${8 + (n > 1 ? (14 * idx) / (n - 1) : 14)}%, transparent)`,
-          boxShadow: idx > 0 ? `0 0 ${6 + idx * 4}px color-mix(in srgb, ${lit} 40%, transparent)` : 'none',
+          boxShadow: idx > 0 ? `0 0 ${(compact ? 4 : 6) + idx * 4}px color-mix(in srgb, ${lit} 40%, transparent)` : 'none',
           transition: 'background 0.2s, box-shadow 0.2s',
         }}
       >
@@ -187,7 +213,7 @@ export function SteppedDisc<T extends string>({
                 stroke={i <= idx ? lit : 'rgba(var(--ink-rgb), 0.35)'} style={{ transition: 'stroke 0.2s' }} />
             );
           })}
-          <circle cx={lamp.x} cy={lamp.y} r={3.5} fill={idx > 0 ? lit : 'var(--fg-dim)'}
+          <circle cx={lamp.x} cy={lamp.y} r={compact ? 2.5 : 3.5} fill={idx > 0 ? lit : 'var(--fg-dim)'}
             style={{ transition: 'cx 0.22s cubic-bezier(.3,.9,.3,1), cy 0.22s cubic-bezier(.3,.9,.3,1), fill 0.2s' }} />
         </svg>
       </span>

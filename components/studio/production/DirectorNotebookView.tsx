@@ -10,6 +10,7 @@ import { useStudio } from '../StudioContext';
 import { ChangeAckBar } from './ChangeAckBar';
 import { ChangeImpactPanel } from './ChangeImpactPanel';
 import { ToolHeader } from '../ToolHeader';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
@@ -63,10 +64,11 @@ export function DirectorNotebookView() {
             <span className={s.label}>Reference (URL)</span>
             <input className={s.input} value={draft.reference} onChange={(e) => setDraft({ ...draft, reference: e.target.value })} placeholder="image/link" />
           </label>
-          <label className={s.row} style={{ gap: 4, alignItems: 'center', paddingBottom: 6 }} title="Mark a note that changes the plan, so you can tell the departments it touches">
-            <input type="checkbox" checked={!!draft.change} onChange={(e) => setDraft({ ...draft, change: e.target.checked })} />
-            <span className={s.label}>Changes the plan</span>
-          </label>
+          <span className={s.row} style={{ alignItems: 'center', paddingBottom: 6 }}>
+            <DiscSwitch compact hideState label="Changes the plan" text={<span className={s.label} style={{ marginBottom: 0 }}>Changes the plan</span>}
+              title="Mark a note that changes the plan, so you can tell the departments it touches"
+              on={!!draft.change} onChange={(next) => setDraft({ ...draft, change: next })} />
+          </span>
           <button className={s.btnPrimary} onClick={add} disabled={!draft.title.trim()}>
             <Plus size={12} /> Add
           </button>

@@ -51,7 +51,7 @@ test.describe.serial('Admin formats (local Supabase)', () => {
     await fill();
     await form.getByLabel('One line').fill('One night, one room.');
     await form.getByLabel('Script format').selectOption('treatment');
-    await form.getByRole('group', { name: 'Skips' }).getByLabel('post-production').check();
+    await form.getByRole('group', { name: 'Skips' }).getByRole('switch', { name: 'Skip post-production' }).click();
     await form.getByRole('button', { name: 'Add format' }).click();
     await expect(boss.page.getByText(`Added ${NAME}`)).toBeVisible({ timeout: 20_000 });
     await expect(boss.page.getByRole('list', { name: 'Formats' }).getByText(NAME)).toBeVisible();
@@ -61,7 +61,7 @@ test.describe.serial('Admin formats (local Supabase)', () => {
     await boss.page.getByRole('button', { name: `Edit ${NAME}` }).click();
     const edit = boss.page.getByRole('form', { name: `Edit ${NAME}` });
     await edit.getByLabel('Production is called', { exact: true }).fill('Live night');
-    await edit.getByLabel('Cast a role').check();
+    await edit.getByRole('switch', { name: 'Cast a role' }).click();
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(boss.page.getByText(`Saved ${NAME}`)).toBeVisible({ timeout: 20_000 });
     const saved = (await admin.from('project_formats').select('phase_labels, skip_milestones, skip_phases').eq('name', NAME).single()).data;

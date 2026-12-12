@@ -12,6 +12,7 @@ import type { RuleEdit } from '@/lib/supabase/admin-path';
 import { resetRuleEdit, saveRuleEdit } from '@/lib/supabase/admin-path';
 import { ConditionEditor } from './ConditionEditor';
 import { Button } from '@/components/ui/Button';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg-strong)', fontSize: 13 };
@@ -133,7 +134,7 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
             <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
               <legend style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 4 }}>Who usually does it</legend>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
-                {crafts.map((c) => <label key={c} style={{ fontSize: 12, display: 'flex', gap: 4 }}><input type="checkbox" checked={f.crafts.includes(c)} onChange={() => toggleCraft(c)} />{c}</label>)}
+                {crafts.map((c) => <DiscSwitch key={c} compact hideState label={c} text={c} on={f.crafts.includes(c)} onChange={() => toggleCraft(c)} />)}
               </div>
             </fieldset>
           )}
@@ -141,10 +142,10 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
           {kind === 'milestone' && (
             <fieldset style={{ border: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>
               <legend style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 4 }}>Applies when</legend>
-              <label style={{ fontSize: 12, display: 'flex', gap: 6 }}>
-                <input type="checkbox" checked={applies !== null} onChange={(e) => { setAppliesError(null); setApplies(e.target.checked ? { op: 'chose', key: 'goal', values: ['festivals'] } : null); }} />
-                Only for projects whose brief says so (the rest read it as “not for this project”)
-              </label>
+              <span style={{ fontSize: 12, display: 'flex' }}>
+                <DiscSwitch compact hideState label="Only for projects whose brief says so" text="Only for projects whose brief says so (the rest read it as “not for this project”)"
+                  on={applies !== null} onChange={(next) => { setAppliesError(null); setApplies(next ? { op: 'chose', key: 'goal', values: ['festivals'] } : null); }} />
+              </span>
               {applies && <ConditionEditor value={applies} onChange={(c, e) => { if (c) setApplies(c); setAppliesError(e); }} />}
             </fieldset>
           )}

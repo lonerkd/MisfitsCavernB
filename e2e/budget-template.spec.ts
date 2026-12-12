@@ -49,12 +49,12 @@ test.describe('Budget templates in Studio › Money (local Supabase)', () => {
 
       // Move one below-the-line line above it: the toggle persists and the subtotals follow.
       const moved = below[0];
-      await page.getByRole('checkbox', { name: `${moved.category} is above the line` }).click();
+      await page.getByRole('switch', { name: `${moved.category} is above the line` }).click();
       await expect.poll(async () => (await admin.from('budget_items').select('above_the_line').eq('id', moved.id).single()).data?.above_the_line).toBe(true);
       await expect(page.getByRole('row', { name: new RegExp(`Above the line subtotal ${usd(sum(above) + Number(moved.amount)).replace('$', '\\$')}`) })).toBeVisible({ timeout: 15_000 });
 
       await page.reload();
-      await expect(page.getByRole('checkbox', { name: `${moved.category} is above the line` })).toBeChecked({ timeout: 30_000 });
+      await expect(page.getByRole('switch', { name: `${moved.category} is above the line` })).toHaveAttribute('aria-checked', 'true', { timeout: 30_000 });
     } finally { await ctx.close(); await browser.close(); }
   });
 });

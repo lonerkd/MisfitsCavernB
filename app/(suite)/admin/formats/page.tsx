@@ -16,6 +16,7 @@ import { PHASES } from '@/lib/os/phases';
 import { kindsText, parseKindsText } from '@/lib/os/kinds';
 import { FormatIcon } from '@/components/formats/FormatPicker';
 import { Button } from '@/components/ui/Button';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
@@ -101,18 +102,18 @@ export default function AdminFormatsPage() {
         <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', gap: 10, alignItems: 'center', fontSize: 13 }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>Skips</legend>
           {SKIPPABLE_PHASES.map((p) => (
-            <label key={p} style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><input type="checkbox" style={{ width: 24, height: 24 }} checked={draft.skip_phases.includes(p)} onChange={() => toggleSkip(p)} /> {p}</label>
+            <DiscSwitch key={p} compact hideState label={`Skip ${p}`} text={p} on={draft.skip_phases.includes(p)} onChange={() => toggleSkip(p)} />
           ))}
         </fieldset>
         <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', gap: 10, alignItems: 'center', fontSize: 13 }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>Client must approve before leaving</legend>
           {GATEABLE_PHASES.map((p) => (
-            <label key={p} style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><input type="checkbox" style={{ width: 24, height: 24 }} checked={(draft.approval_gates ?? []).includes(p)} onChange={() => toggleGate(p)} /> {p}</label>
+            <DiscSwitch key={p} compact hideState label={`Client approves leaving ${p}`} text={p} on={(draft.approval_gates ?? []).includes(p)} onChange={() => toggleGate(p)} />
           ))}
         </fieldset>
-        <label style={{ ...label, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <input type="checkbox" style={{ width: 24, height: 24 }} checked={draft.phased !== false} onChange={(e) => setDraft({ ...draft, phased: e.target.checked })} /> Has phases (off: a notes-and-files space, every tool open)
-        </label>
+        <span style={{ ...label, flexDirection: 'row', alignItems: 'center' }}>
+          <DiscSwitch compact hideState label="Has phases" text="Has phases (off: a notes-and-files space, every tool open)" on={draft.phased !== false} onChange={(next) => setDraft({ ...draft, phased: next })} />
+        </span>
         <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 10, width: '100%' }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>What this pack calls its phases (blank: the standard name)</legend>
           {PHASES.map((ph) => (
@@ -126,10 +127,8 @@ export default function AdminFormatsPage() {
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>Milestones that do not apply to this pack</legend>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13 }}>
             {PACK_MILESTONES.map((m) => (
-              <label key={m.id} style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}>
-                <input type="checkbox" style={{ width: 24, height: 24 }} checked={(draft.skip_milestones ?? []).includes(m.id)}
-                  onChange={() => setDraft({ ...draft, skip_milestones: (draft.skip_milestones ?? []).includes(m.id) ? (draft.skip_milestones ?? []).filter((x) => x !== m.id) : [...(draft.skip_milestones ?? []), m.id] })} /> {m.label}
-              </label>
+              <DiscSwitch key={m.id} compact hideState label={m.label} text={m.label} on={(draft.skip_milestones ?? []).includes(m.id)}
+                onChange={() => setDraft({ ...draft, skip_milestones: (draft.skip_milestones ?? []).includes(m.id) ? (draft.skip_milestones ?? []).filter((x) => x !== m.id) : [...(draft.skip_milestones ?? []), m.id] })} />
             ))}
           </div>
         </fieldset>

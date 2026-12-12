@@ -13,6 +13,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { loadCrafts, byDepartment, type Craft } from '@/lib/crafts/crafts';
 import { checkCraft } from '@/lib/crafts/validate';
 import { Button } from '@/components/ui/Button';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
@@ -70,9 +71,9 @@ export default function AdminCraftsPage() {
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>Colour
           <input type="color" value={draft.color} onChange={(e) => setDraft({ ...draft, color: e.target.value })} aria-label="Colour" style={{ ...field, padding: 2, height: 38, width: 56 }} />
         </label>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, paddingBottom: 8 }}>
-          <input type="checkbox" checked={draft.above_the_line} onChange={(e) => setDraft({ ...draft, above_the_line: e.target.checked })} /> Above the line
-        </label>
+        <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: 13, paddingBottom: 4 }}>
+          <DiscSwitch compact hideState label="Above the line" text="Above the line" on={draft.above_the_line} onChange={(next) => setDraft({ ...draft, above_the_line: next })} />
+        </span>
         <Button type="submit" disabled={busy}><Plus size={14} aria-hidden /> {busy ? 'Adding…' : 'Add craft'}</Button>
       </form>
 

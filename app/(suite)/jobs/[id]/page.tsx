@@ -9,6 +9,7 @@ import { notify } from '@/lib/supabase/notifications';
 import { useToast } from '@/components/ui/Toast';
 import { applyToJob, getJob, hasApplied, listApplications, rateLabel, respondToApplication, type JobApplication as Application, type JobWithRelations as Job } from '@/lib/supabase/jobs';
 import Avatar from '@/components/ui/Avatar';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { awaitOSUser } from '@/lib/os';
 import { removedNote } from '@/lib/moderation/moderation';
 
@@ -292,10 +293,9 @@ export default function JobDetailPage() {
                 {applications.length}
               </span>
               {job.status === 'open' && (
-                <label style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={closeWhenFilled} onChange={(e) => setCloseWhenFilled(e.target.checked)} />
-                  Close the posting when I accept someone
-                </label>
+                <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>
+                  <DiscSwitch compact hideState label="Close the posting when I accept someone" text="Close the posting when I accept someone" on={closeWhenFilled} onChange={setCloseWhenFilled} />
+                </span>
               )}
             </div>
             {job.project_id && (

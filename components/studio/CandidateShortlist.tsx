@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -125,10 +126,10 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                 <div style={{ fontSize: 13, fontWeight: 600 }}>{c.name}</div>
                 {rows.length > 1 && (
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--fg-muted)', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={picked.includes(c.id)} disabled={!picked.includes(c.id) && picked.length >= MAX_COMPARE} onChange={() => togglePick(c.id)} aria-label={`Compare ${c.name}`} />
-                    Compare
-                  </label>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: 11, color: 'var(--fg-muted)' }}>
+                    <DiscSwitch compact hideState label={`Compare ${c.name}`} text="Compare" on={picked.includes(c.id)}
+                      disabled={!picked.includes(c.id) && picked.length >= MAX_COMPARE} onChange={() => togglePick(c.id)} />
+                  </span>
                 )}
               </div>
               {(photos[c.id]?.length ?? 0) > 0 && (

@@ -86,7 +86,7 @@ describe('BudgetLines (the one budget, in Studio › Money)', () => {
     render(<BudgetLines projectId="p1" userId="u1" lines={[{ ...(line('b1', 'Camera', 1000) as object), above_the_line: false } as never]} onChange={() => {}} />);
     expect(screen.queryByRole('group', { name: 'Start from a template' })).toBeNull();
     expect(api.listBudgetTemplates).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Camera is above the line' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Camera is above the line' }));
     await waitFor(() => expect(api.setBudgetAboveTheLine).toHaveBeenCalledWith('b1', true));
   });
 });

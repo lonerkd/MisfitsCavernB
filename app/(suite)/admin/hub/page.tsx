@@ -18,6 +18,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { SEVERITY_LABEL } from '@/lib/hub/status';
 import { listConsentingProjects } from '@/lib/hub/caseStudies';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, width: '100%' };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -141,8 +142,8 @@ export default function AdminHubPage() {
               </label>
             )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 13 }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><input type="checkbox" checked={draft.pinned} onChange={(e) => setDraft({ ...draft, pinned: e.target.checked })} /> Pinned to the top</label>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><input type="checkbox" checked={draft.important} onChange={(e) => setDraft({ ...draft, important: e.target.checked })} /> Important — notify everyone when published</label>
+            <DiscSwitch compact hideState label="Pinned to the top" text="Pinned to the top" on={draft.pinned} onChange={(next) => setDraft({ ...draft, pinned: next })} />
+            <DiscSwitch compact hideState label="Important — notify everyone when published" text="Important — notify everyone when published" on={draft.important} onChange={(next) => setDraft({ ...draft, important: next })} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <Button type="submit" disabled={busy}>{busy ? 'Saving…' : editing === 'new' ? 'Save draft' : 'Save'}</Button>

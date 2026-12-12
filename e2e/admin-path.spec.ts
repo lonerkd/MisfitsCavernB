@@ -60,7 +60,7 @@ test.describe('Admin › Path (local Supabase)', () => {
     // The project's Guide reads both.
     await page.goto(`/projects/${projectId}`);
     const guide = page.locator('#guide');
-    await expect(guide.getByRole('checkbox', { name: /^Draft it fast/ })).toBeAttached({ timeout: 30_000 });
+    await expect(guide.getByRole('switch', { name: /^Draft it fast/ })).toBeAttached({ timeout: 30_000 });
     // The milestone's words show on the project page's phase panel (a Guide step keeps its own title).
     await expect(page.getByText('Say it in one line').first()).toBeAttached();
 

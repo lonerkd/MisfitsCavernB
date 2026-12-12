@@ -31,8 +31,8 @@ test.describe('The island holds a recording (local Supabase)', () => {
       await island.getByRole('button', { name: 'Capture' }).tap();
       const sheet = page.getByRole('dialog', { name: 'Capture' });
       await sheet.getByRole('button', { name: 'Voice memo' }).tap();
-      const dictate = sheet.getByLabel('Write it down as I talk');
-      if (await dictate.count()) await dictate.uncheck();
+      const dictate = sheet.getByRole('switch', { name: 'Write it down as I talk' });
+      if (await dictate.count() && (await dictate.getAttribute('aria-checked')) === 'true') await dictate.click();
       await sheet.getByRole('button', { name: 'Start recording' }).tap();
       await expect(sheet.getByRole('button', { name: 'Stop and keep' })).toBeVisible();
 

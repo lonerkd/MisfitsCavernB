@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AUDIO_ROLES, normalizeTags, type AudioRole } from '@/lib/supabase/audio';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 
 const ghost = { minHeight: 44, padding: '0 14px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' } as const;
 const field = { minHeight: 44, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'var(--bg)', color: 'var(--fg)', padding: '0 10px', fontSize: 14 } as const;
@@ -47,9 +48,9 @@ export function TrackTagger({ track, sceneId, scenes, onSave, onClose }: {
           </select>
         </label>
       ) : sceneId ? (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-          <input type="checkbox" checked={forThis} onChange={(e) => setForThis(e.target.checked)} /> For this scene
-        </label>
+        <span style={{ display: 'flex', alignItems: 'center', fontSize: 13 }}>
+          <DiscSwitch compact hideState label="For this scene" text="For this scene" on={forThis} onChange={setForThis} />
+        </span>
       ) : null}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button type="button" style={ghost} onClick={onClose}>Cancel</button>

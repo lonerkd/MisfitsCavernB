@@ -25,9 +25,9 @@ describe('Review mode', () => {
     render(<ReviewChanges draft={DRAFT} otherTitle="Blue revision" otherText={OLD} onApply={onApply} onClose={onClose} toast={toast} />);
     const take = screen.getByRole('button', { name: 'Take changes' });
     expect(take).toHaveProperty('disabled', true);
-    expect(screen.getByRole('checkbox', { name: 'Take change 2, in EXT. ROOF - NIGHT' })).toHaveProperty('checked', false);
+    expect(screen.getByRole('switch', { name: 'Take change 2, in EXT. ROOF - NIGHT' }).getAttribute('aria-checked')).toBe('false');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Take change 2, in EXT. ROOF - NIGHT' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Take change 2, in EXT. ROOF - NIGHT' }));
     fireEvent.click(screen.getByRole('button', { name: 'Take 1 change' }));
     expect(onApply).toHaveBeenCalledWith(DRAFT.replace('Leo waits by the ledge.', 'Leo waits.'));
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/Took 1 change from “Blue revision”/), 'success');

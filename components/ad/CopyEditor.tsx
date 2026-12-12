@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { listAdReferences, listBrandRules, listDeliverables, listReferenceLinks, setReferenceLink, type AdReference, type Deliverable, type StoredBrandRule } from '@/lib/ad/api';
 import { checkBrandRules, type BrandRule, type BrandRuleKind, type BrandRuleSeverity } from '@/lib/ad/brand-rules';
 import { characterCount, copyText, estimateSeconds, parseCopy, serializeCopy, spokenWords, type CopySection } from '@/lib/ad/copy';
@@ -142,10 +143,10 @@ export function CopyEditor({ projectId, scriptId, content, onChange }: {
         {references.length === 0
           ? <span style={{ color: 'var(--fg-muted)', fontSize: 13 }}>No approved references yet. Add them in Studio › Share.</span>
           : references.map((reference) => (
-            <label key={reference.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', color: 'var(--fg-muted)', fontSize: 13 }}>
-              <input type="checkbox" checked={linked.has(reference.id)} onChange={() => void toggleReference(reference)} />
-              <span><strong>{reference.title}</strong>{linked.has(reference.id) && <span> — {reference.content}</span>}</span>
-            </label>
+            <span key={reference.id} style={{ display: 'flex', color: 'var(--fg-muted)', fontSize: 13 }}>
+              <DiscSwitch compact hideState label={reference.title} on={linked.has(reference.id)} onChange={() => void toggleReference(reference)}
+                text={<span><strong>{reference.title}</strong>{linked.has(reference.id) && <span> — {reference.content}</span>}</span>} />
+            </span>
           ))}
       </section>
     </section>

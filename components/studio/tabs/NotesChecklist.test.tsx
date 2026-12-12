@@ -51,7 +51,7 @@ describe('NotesChecklist', () => {
     api.updateTask.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('nope'));
     render(<NotesChecklist projectId="p1" />);
     await screen.findByText('Book the venue');
-    const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
+    const boxes = screen.getAllByRole('switch');
     fireEvent.click(boxes[0]);
     await waitFor(() => expect(screen.getByText(/2 of 2/)).toBeTruthy());
     expect(api.updateTask).toHaveBeenCalledWith('1', { completed: true });
