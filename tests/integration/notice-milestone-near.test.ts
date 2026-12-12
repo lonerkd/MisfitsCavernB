@@ -84,6 +84,22 @@ describe('casting: one role left to cast', () => {
   });
 });
 
+describe('casting: omitted scenes are out of it (20261212000200)', () => {
+  it('a role only in an omitted scene is not the role left to cast', async () => {
+    const other = await createCrewedProject(cast, 'Nearly cast');
+    await addSceneWithCast(admin() as never, other.projectId, { scene_number: 1, ordinal: 0, heading: 'INT. DOCK - DAY', title: 'INT. DOCK - DAY' }, ['ANNA', 'BEA']);
+    const cut = await addSceneWithCast(admin() as never, other.projectId, { scene_number: 2, ordinal: 1, heading: 'INT. CUT - DAY', title: 'INT. CUT - DAY' }, ['CUTMAN']);
+    must(await admin().from('scenes').update({ omitted: true }).eq('id', cut));
+    const ids = Object.fromEntries(((await admin().from('characters').select('id, name').eq('project_id', other.projectId)).data ?? []).map((c) => [c.name, c.id]));
+    must(await admin().from('character_castings').insert({ project_id: other.projectId, character_id: ids.ANNA, character_name: 'ANNA', crew_user_id: cast.jordan.id, created_by: cast.sam.id }));
+    await run();
+    const told = (await admin().from('notifications').select('title, link').eq('user_id', cast.sam.id).eq('type', 'milestone_near')).data ?? [];
+    const here = told.filter((n) => n.link?.includes(other.projectId) && n.title.startsWith('One role left'));
+    // BEA is the one role left: CUTMAN, only in the cut scene, is no role, so it is not "two left" and not named.
+    expect(here.map((n) => n.title)).toEqual(['One role left: BEA']);
+  });
+});
+
 describe('who is told', () => {
   it('a lead of a private project is not told (they cannot open it), the owner still is', async () => {
     const other = await createCrewedProject(cast, 'Private nearly');
