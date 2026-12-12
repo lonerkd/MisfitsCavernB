@@ -18,9 +18,8 @@ import { GuideSetup } from '@/components/guides/GuideSetup';
 import { DEPTHS, EXPERIENCES, TEAMS, depthOf } from '@/lib/guides/profile';
 import DeleteAccount from '@/components/settings/DeleteAccount';
 import { CalendarFeed } from '@/components/settings/CalendarFeed';
-import { GoogleAccount } from '@/components/settings/GoogleAccount';
+import dynamic from 'next/dynamic';
 import styles from './settings.module.css';
-import { useFlag } from '@/components/Flag';
 import { OfflineChanges, useOfflineChanges } from '@/components/settings/OfflineChanges';
 import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting';
 import { ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
@@ -47,6 +46,9 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
   const label = React.useContext(RowLabel);
   return <DiscSwitch on={on} onChange={onChange} label={label || 'Toggle'} />;
 }
+
+// Lazy, with its flag check inside: the flag and the Google code stay out of the chunks other pages share.
+const GoogleSection = dynamic(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection), { ssr: false });
 
 function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
@@ -88,7 +90,6 @@ const ghostBtn: React.CSSProperties = {
 };
 
 export default function SettingsPage() {
-  const googleOn = useFlag('google');
   const router = useRouter();
   const { isAdmin } = useCurrentUser();
   const [user, setUser] = useState<any>(null);
@@ -445,11 +446,7 @@ export default function SettingsPage() {
           <CalendarFeed />
         </Section>
 
-        {googleOn && (
-          <Section icon={<Link2 />} title="Google">
-            <GoogleAccount />
-          </Section>
-        )}
+        <GoogleSection frame={(body) => <Section icon={<Link2 />} title="Google">{body}</Section>} />
 
         <Section icon={<ShieldCheck />} title="Data & Privacy">
               <Row label="Leaked-password detection" hint="Checks passwords against known data breaches (k-anonymity — only a hash prefix leaves your device)." control={<Toggle on={leakCheck} onChange={v => savePrefs({ leak_check: v }, setLeakCheck, v)} />} />

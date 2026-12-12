@@ -12,6 +12,9 @@ Owner Dec 12: Google inside the suite (Maps, Contacts, Meet, Gmail), not Workspa
   production). Off with a plain message until the owner's Google project and Vercel variables exist.
 - Unit tests `lib/google/google.test.ts` (caught `isGoogleFeature('toString')` passing `in`; fixed); component test `GoogleAccount.test.tsx` (not set up, connect, one feature at a time, disconnect after a confirm, the outcome toast); e2e `google-settings.spec.ts` (the section and routes on a stack with no Google project).
 
+## Page size
+The flag's entry tipped webpack into splitting the shared chunk that `/projects` and `/projects/[id]` load (+0.3 kB, over budget), so the flag notes are shorter and Settings loads the Google section lazily (`GoogleSection`, flag check inside). Measured locally against main: `/projects` 397.6 (main 397.6), `/projects/[id]` 527.7 (main 527.6).
+
 ## Not verified
 - The database job is the first real run of the migration, fingerprint and generated types (the local stack's images
   could not be pulled in this container); the fingerprint and type lines are hand-written in the generator's format.
