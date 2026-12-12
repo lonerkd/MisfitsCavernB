@@ -22,10 +22,11 @@ describe('studio header', () => {
     expect(tsx).toContain('className={page.stickyHead}');
   });
 
-  it('the project picker is a button opening the island switcher, not a native select (owner, Dec 11 2026)', () => {
+  it('no project bar: switching lives in the island/Map (owner, Dec 12 2026)', () => {
     const tsx = readFileSync(join(process.cwd(), 'app/(suite)/studio/page.tsx'), 'utf8');
-    expect(tsx).toContain("mc-open-projects");
-    expect(tsx).not.toContain('aria-label="Active project"\n                value=');
-    expect(css).not.toMatch(/\.projectPicker select/);
+    expect(tsx).not.toContain('projectPicker');
+    expect(tsx).not.toContain('page.bar');
+    expect(css).not.toMatch(/\.projectPicker\s*\{/);
+    expect(css).not.toMatch(/\.bar\s*\{/);
   });
 });
