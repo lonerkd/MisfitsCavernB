@@ -13,7 +13,6 @@ import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { deliveryNote } from '@/lib/notifications/delivery';
 import { whyThis } from '@/lib/notifications/why';
-import { syncAppBadge, unreadCount } from '@/lib/pwa/badge';
 
 function timeAgo(iso: string): string {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -90,7 +89,11 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   useEffect(() => {
     if (!loadedOnce || !userId) return;
     let live = true;
-    void unreadCount(supabase, userId).then((n) => { if (live && n !== undefined) void syncAppBadge(n); });
+    // Loaded on demand: the badge code stays out of the shell's first load (performance-budget.json).
+    void import('@/lib/pwa/badge').then(async ({ syncAppBadge, unreadCount }) => {
+      const n = await unreadCount(supabase, userId);
+      if (live && n !== undefined) void syncAppBadge(n);
+    });
     return () => { live = false; };
   }, [loadedOnce, userId, unread]);
 

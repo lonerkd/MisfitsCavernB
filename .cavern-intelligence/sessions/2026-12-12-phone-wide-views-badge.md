@@ -16,3 +16,5 @@
 **Found by the first browser run:** the sideways stripboard stopped 21 px short of each edge (it measured its padded panel's border box); the wide view now measures itself with the margins it has.
 
 **Review (RULES 11, risk/high; code-review skill, medium):** fixed: the open app counted the badge from its list of the newest 30 while a push counted every unread row, so the icon could flip between two numbers (both now use `unreadCount` in `lib/pwa/badge.ts`); the sign-out badge clear now sits inside the two-second limit; the wide view re-measures when the phone is turned the other way round (the notch changes side). Left as they are: a sideways wide view runs over its panel's 1 px border at the screen's edge (cosmetic, for the owner's look on a real iPhone); the per-surface spec stays one test per size (splitting it signs in 46 times).
+
+- **Bundle budget (at merge):** with main of 12 Dec, /welcome measured 409.2 kB against its 409 limit, so the bell and sign-out now load `lib/pwa/badge.ts` on demand (dynamic import); /welcome measured 408.9 kB after.

@@ -2,7 +2,6 @@
 // iOS allows Web Push only in the installed app (16.4+), so on an iPhone in
 // Safari the answer is "add to Home Screen first" (lib/pwa/install.ts).
 import { isSubscriptionSaved, removeSubscription, saveSubscription } from '@/lib/supabase/push';
-import { syncAppBadge } from '@/lib/pwa/badge';
 
 export type PushState = 'unsupported' | 'needs-install' | 'not-configured' | 'blocked' | 'off' | 'on';
 
@@ -73,7 +72,8 @@ export async function forgetThisDevicePush(): Promise<void> {
   const work = (async () => {
     // The icon's unread count is this account's: it does not outlive the sign-out (lib/pwa/badge.ts). Inside the two
     // seconds, so a badge call that never settles cannot hold sign-out up.
-    await syncAppBadge(0);
+    // Loaded on demand so the badge code stays out of every page's first load.
+    await (await import('@/lib/pwa/badge')).syncAppBadge(0);
     if (!('serviceWorker' in navigator)) return;
     const sub = await (await registration())?.pushManager?.getSubscription();
     if (!sub) return;
