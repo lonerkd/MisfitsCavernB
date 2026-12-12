@@ -53,6 +53,27 @@ describe('useScriptSaving', () => {
     expect(result.current.syncPending).toBe(false);
   });
 
+  it('does not write back a script that was only opened', async () => {
+    saveScript.mockResolvedValue(script);
+    setup('x'); // the content the script opened with
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(saveScript).not.toHaveBeenCalled();
+  });
+
+  it('saves once per change, not again for the same text', async () => {
+    saveScript.mockResolvedValue({ ...script, content: 'hello' });
+    const { rerender } = setup('x');
+    rerender({ content: 'hello' });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(saveScript).toHaveBeenCalledTimes(1);
+    rerender({ content: 'hello' });
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(saveScript).toHaveBeenCalledTimes(1);
+    rerender({ content: 'x' }); // back to the opened text is still a change from what was saved
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(saveScript).toHaveBeenCalledTimes(2);
+  });
+
   it('Save now stores the saved script and toasts success', async () => {
     const saved = { ...script, content: 'hello' };
     saveScript.mockResolvedValue(saved);

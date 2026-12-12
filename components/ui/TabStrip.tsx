@@ -19,8 +19,10 @@ export interface TabOption<T extends string> {
  * or choice, so moving between places must not borrow that shape. One strip
  * per surface; never duplicated by a second pill row saying the same thing.
  */
-export function TabStrip<T extends string>({ label, value, onChange, options, className = '', style }: {
+export function TabStrip<T extends string>({ label, value, onChange, options, className = '', style, fill = false }: {
   label: string;
+  /** Share the strip's width between the tabs, for a narrow panel where a few short tabs must all show (none cut off). */
+  fill?: boolean;
   value: T;
   onChange?: (value: T) => void;
   options: readonly TabOption<T>[];
@@ -35,7 +37,7 @@ export function TabStrip<T extends string>({ label, value, onChange, options, cl
     if (open && 'scrollIntoView' in open) open.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [value]);
   return (
-    <div ref={stripRef} role="tablist" aria-label={label} className={`${p.tabStrip} ${className}`.trim()} style={style}>
+    <div ref={stripRef} role="tablist" aria-label={label} className={`${p.tabStrip} ${fill ? p.tabStripFill : ''} ${className}`.replace(/\s+/g, ' ').trim()} style={style}>
       {options.map((option) => {
         const on = option.value === value;
         const classes = `${p.tab} ${on ? p.tabOn : ''}`.trim();

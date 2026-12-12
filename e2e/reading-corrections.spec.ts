@@ -48,7 +48,8 @@ test.describe.serial('Telling the reader what a name is (local Supabase)', () =>
 
     // As written, the reader takes DARKNESS for a speaker, and the scene says so.
     await expect.poll(castList, { timeout: 30_000 }).toContain('DARKNESS');
-    await page.getByTitle('Character Bible').click();
+    await page.getByRole('button', { name: 'More tools' }).click();
+    await page.getByRole('menuitem', { name: 'Character bible' }).click();
     await page.getByRole('button', { name: /^DARKNESS/ }).click();
     await page.getByRole('button', { name: 'Not a character' }).click();
 
@@ -63,7 +64,8 @@ test.describe.serial('Telling the reader what a name is (local Supabase)', () =>
     // Remembered: a fresh load of the editor reads it the same way.
     await page.reload();
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
-    await page.getByTitle('Character Bible').click();
+    await page.getByRole('button', { name: 'More tools' }).click();
+    await page.getByRole('menuitem', { name: 'Character bible' }).click();
     await expect(page.getByLabel('Names not read as characters')).toContainText('DARKNESS');
     await expect(page.getByRole('button', { name: /^DARKNESS/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^MAYA/ })).toBeVisible();
