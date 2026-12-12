@@ -20,7 +20,7 @@ const builder = (table: string) => {
 vi.mock('@/lib/supabase/client', () => ({ supabase: { from: (t: string) => { calls.push(t); return builder(t); } } }));
 vi.mock('./index', () => ({
   studio: {
-    listReadingCorrections: vi.fn(async () => [{ kind: 'not_character', name: 'DARKNESS' }]),
+    listReadingCorrections: vi.fn(async () => [{ kind: 'not_character', name: 'KESTREL' }]),
     listLineOverrides: vi.fn(async () => []),
     listLocations: vi.fn(async () => [{ name: 'Kitchen' }]),
     listSuitePriorRows: vi.fn(async () => ({ elements: [{ name: 'Briefcase', category_key: 'props', category_label: 'Props' }], bible: [{ name: 'LEO', notes: 'The brother.' }], failed: [] })),
@@ -38,7 +38,7 @@ describe('loadReadingContext: the context the editor reads with, for the surface
     expect(ctx.characters).toEqual(['MAYA', 'LEO']); // the cast, then the bible entry a person wrote
     expect(ctx.suite?.things).toEqual([{ name: 'BRIEFCASE', category: 'Props' }]);
     expect(ctx.suite?.people.map((p) => `${p.name}:${p.source}`)).toEqual(['LEO:bible', 'MAYA:cast']);
-    expect(ctx.rejectedNames).toEqual(['DARKNESS']);
+    expect(ctx.rejectedNames).toEqual(['KESTREL']);
     expect(ctx.places).toEqual(['KITCHEN']);
     expect(ctx.previousDraft?.lines.find((l) => l.text === 'She waits by the door.')?.type).toBe('action');
     expect(ctx.writerMemory).toBeUndefined(); // a writer's private memory never shapes a shared read

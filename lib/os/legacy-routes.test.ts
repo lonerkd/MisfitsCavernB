@@ -34,8 +34,18 @@ describe('legacyRouteTarget — the bare world page', () => {
     expect(go('/projects/abc/world?from=hub&tab=library&section=scenes')).toBe('/studio?project=abc&tab=story&view=world&from=hub');
   });
   it('leaves every other route alone', () => {
-    for (const path of ['/studio', '/projects/abc', '/projects/abc/pitch', '/projects/abc/world/extra', '/soundtracks', '/']) {
+    for (const path of ['/studio', '/projects/abc', '/projects/abc/world/extra', '/projects/abc/pitch/extra', '/soundtracks', '/']) {
       expect(go(path), path).toBeNull();
     }
+  });
+});
+
+describe('legacyRouteTarget — the old pitch board page', () => {
+  it('lands on Library § Pitch with the project selected', () => {
+    expect(go('/projects/abc-123/pitch')).toBe('/studio?project=abc-123&tab=library&section=pitch');
+    expect(go('/projects/abc-123/pitch/')).toBe('/studio?project=abc-123&tab=library&section=pitch');
+  });
+  it('keeps other params but not ones the new address owns', () => {
+    expect(go('/projects/abc/pitch?from=hub&tab=story&view=world')).toBe('/studio?project=abc&tab=library&section=pitch&from=hub');
   });
 });

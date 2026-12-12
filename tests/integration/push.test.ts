@@ -63,7 +63,7 @@ describe('dispatchNotification', () => {
     const id = await notify(cast.jordan.id);
     expect(await dispatchNotification(admin(), id, ok)).toEqual({ sent: 2, removed: 0, failed: 0 });
     expect(sent.map((s) => s.target.endpoint).sort()).toEqual([a.endpoint, b.endpoint].sort());
-    expect(sent[0].payload).toEqual({ id, title: 'Harbor — call sheet · Day 1', body: 'Your call 07:15.', link: '/call/abc', tag: 'call_sheet' });
+    expect(sent[0].payload).toEqual({ id, title: 'Harbor — call sheet · Day 1', body: 'Your call 07:15.', link: '/call/abc', tag: 'call_sheet', badge: expect.any(Number) });
     expect((await admin().from('push_subscriptions').select('last_used_at').eq('endpoint', a.endpoint).single()).data?.last_used_at).not.toBeNull();
     await admin().from('push_subscriptions').delete().in('endpoint', [a.endpoint, b.endpoint, other.endpoint]);
   });
