@@ -227,7 +227,7 @@
   "components/audio/TrackTagger.tsx": {
     "button": 2,
     "input": 1,
-    "select": 2
+    "select": 1
   },
   "components/availability/AwayEditor.tsx": {
     "button": 2,
@@ -241,7 +241,7 @@
     "button": 1
   },
   "components/breakdown/ElementCard.tsx": {
-    "button": 9,
+    "button": 8,
     "input": 2,
     "textarea": 1
   },
@@ -297,7 +297,7 @@
     "button": 3
   },
   "components/editor/CompareVersions.tsx": {
-    "button": 9,
+    "button": 8,
     "select": 1
   },
   "components/editor/CutNoteMarkers.tsx": {
@@ -317,7 +317,7 @@
     "button": 1
   },
   "components/editor/EditorHeader.tsx": {
-    "button": 8,
+    "button": 6,
     "input": 1
   },
   "components/editor/EditorLeftNav.tsx": {
@@ -329,7 +329,7 @@
     "input": 3
   },
   "components/editor/EditorSidePanels.tsx": {
-    "button": 17,
+    "button": 16,
     "input": 2
   },
   "components/editor/LineOverrideButton.tsx": {

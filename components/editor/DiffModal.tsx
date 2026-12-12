@@ -338,7 +338,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                     display: 'inline-flex', alignItems: 'center', gap: 6,
                   }}
                 >
-                  <Lamp on={reviewMode} small /> Review
+                  <Lamp on={reviewMode} small /> Review {reviewMode ? 'On' : 'Off'}
                 </button>
               )}
               {mode === 'lines' && (

@@ -12,6 +12,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { PrintButton } from '@/components/ui/PrintButton';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import {
   changeRefs, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
@@ -386,14 +387,7 @@ export function CompareVersions({
               {comparison && <Stats c={comparison} />}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderBottom: '1px solid var(--hairline)', flexWrap: 'wrap', flexShrink: 0 }}>
-                <div role="group" aria-label="Show" style={{ display: 'flex', background: 'color-mix(in srgb, var(--fg) 6%, transparent)', borderRadius: 8, padding: 2, flexWrap: 'wrap' }}>
-                  {FILTERS.map((f) => (
-                    <button key={f.id} onClick={() => { setFilter(f.id); resetView(); }} aria-pressed={filter === f.id}
-                      style={{ fontSize: 12, background: filter === f.id ? 'rgba(var(--ink-rgb), 0.14)' : 'transparent', border: 'none', borderRadius: 8, padding: '5px 10px', color: filter === f.id ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', fontWeight: filter === f.id ? 600 : 400, minHeight: 28 }}>
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
+                <FilterBar label="Show" groups={[{ name: 'Show', value: filter, onChange: (v: ChangeFilter) => { setFilter(v); resetView(); }, options: FILTERS.map((f) => ({ value: f.id, label: f.label })) }]} />
                 <span style={{ flex: 1 }} />
                 <button onClick={() => go(-1)} disabled={!refs.length} aria-keyshortcuts="P" style={{ ...BTN, opacity: refs.length ? 1 : 0.5 }}><span aria-hidden>↑ </span>Previous change</button>
                 <button onClick={() => go(1)} disabled={!refs.length} aria-keyshortcuts="N" style={{ ...BTN, opacity: refs.length ? 1 : 0.5 }}>Next change<span aria-hidden> ↓</span></button>

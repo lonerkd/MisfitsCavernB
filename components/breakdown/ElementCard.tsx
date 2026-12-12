@@ -9,6 +9,7 @@ import { readable } from '@/lib/util/color';
 import { CategoryChips, catStyle } from './CategoryChips';
 import b from './breakdown.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { SteppedDisc } from '@/components/ui/DiscSwitch';
 
 export const STATUS_LABEL: Record<ElementStatus, string> = { needed: 'Needed', sourcing: 'Sourcing', ready: 'Ready' };
 export const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
@@ -84,13 +85,13 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
 
       <div>
         <span className={b.fieldLabel} id="bd-status">Status</span>
-        <div className={b.seg} role="radiogroup" aria-labelledby="bd-status">
-          {ELEMENT_STATUSES.map((s) => (
-            <button key={s} type="button" role="radio" aria-checked={element.status === s} className={`${b.segBtn} ${element.status === s ? b.segOn : ''}`} onClick={() => { if (s !== element.status) void save({ status: s }); }}>
-              <span className={`${b.status} ${b[`status_${s}`]}`} aria-hidden />{STATUS_LABEL[s]}
-            </button>
-          ))}
-        </div>
+        {/* Ordered states ride the stepped disc (owner, Dec 11): Needed → Sourcing → Ready. */}
+        <SteppedDisc
+          label="Status"
+          value={element.status}
+          options={ELEMENT_STATUSES.map((st) => ({ value: st, label: STATUS_LABEL[st] }))}
+          onChange={(st) => { if (st !== element.status) void save({ status: st }); }}
+        />
       </div>
 
       <div className={b.row2}>

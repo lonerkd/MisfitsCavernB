@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AUDIO_ROLES, normalizeTags, type AudioRole } from '@/lib/supabase/audio';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 
 const ghost = { minHeight: 44, padding: '0 14px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' } as const;
 const field = { minHeight: 44, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'var(--bg)', color: 'var(--fg)', padding: '0 10px', fontSize: 14 } as const;
@@ -31,12 +32,7 @@ export function TrackTagger({ track, sceneId, scenes, onSave, onClose }: {
   const scene = scenes ? picked || null : forThis ? sceneId ?? null : null;
   return (
     <div style={{ display: 'grid', gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: '1px solid var(--line)' }}>
-      <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>Role in the scene
-        <select value={role} onChange={(e) => setRole(e.target.value as AudioRole | '')} style={field}>
-          <option value="">No role</option>
-          {(Object.entries(AUDIO_ROLES) as Array<[AudioRole, string]>).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-      </label>
+      <FilterBar label="Role in the scene" groups={[{ name: 'Role', value: role || 'none', onChange: (v: string) => setRole(v === 'none' ? '' : v as AudioRole), options: [{ value: 'none', label: 'No role' }, ...(Object.entries(AUDIO_ROLES) as Array<[AudioRole, string]>).map(([k, v]) => ({ value: k as string, label: v }))] }]} />
       <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>Tags (comma separated)
         <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="tense, strings, radio" style={field} />
       </label>

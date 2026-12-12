@@ -127,7 +127,7 @@ describe('SoundPanel: tags', () => {
     const p = base({ refs: [saved] });
     render(<SoundPanel {...p} />);
     fireEvent.click(screen.getByRole('button', { name: 'Tag Saved One' }));
-    fireEvent.change(screen.getByLabelText('Role in the scene'), { target: { value: 'theme' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Theme' }));
     fireEvent.change(screen.getByLabelText(/Tags/), { target: { value: 'tense, Strings ,tense' } });
     fireEvent.click(screen.getByLabelText('For this scene'));
     fireEvent.click(screen.getByRole('button', { name: 'Save tags' }));

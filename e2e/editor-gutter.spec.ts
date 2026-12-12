@@ -39,12 +39,15 @@ test.describe('Editor gutter (local Supabase)', () => {
     await picker.waitFor();
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
 
-    await page.goto(`/editor?view=write&script=${scriptId}`);
+    await page.goto(`/editor?view=write&panel=script&script=${scriptId}`);
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
 
     // Sticky scene context (S4): the Write strip always names the scene.
     await expect(page.getByText(/Sc 1 \/ 2 · INT\. KITCHEN - NIGHT/)).toBeVisible();
+
+    // Analytics visuals are verbs (S5): the timeline segment jumps to its scene.
+    await expect(page.getByRole('button', { name: /Jump to scene 2/ }).first()).toBeVisible();
 
     // Read from the headings: a morning after a night is the next story day.
     await expect(page.getByRole('note', { name: 'story day 1, night (read from the script)' })).toBeVisible();
