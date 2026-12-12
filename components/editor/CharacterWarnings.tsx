@@ -5,12 +5,18 @@ import { ArrowRight, EyeOff, RotateCcw } from 'lucide-react';
 import { checkCharacters, RULE_LABELS, type CharacterWarning } from '@/lib/scriptos/character-checks';
 import { readDismissed, writeDismissed } from '@/lib/scriptos/warning-dismissals';
 import type { ScriptLine, Scene } from '@/lib/scriptos/types';
+import { useToast } from '@/components/ui/Toast';
 
 /** A dismissal set kept on this device, per script. */
 export function useDismissedWarnings(storageKey: string) {
   const [state, setState] = useState<{ key: string; ids: Set<string> }>(() => ({ key: storageKey, ids: readDismissed(storageKey) }));
   const ids = state.key === storageKey ? state.ids : readDismissed(storageKey);
-  const set = useCallback((next: Set<string>) => { writeDismissed(storageKey, next); setState({ key: storageKey, ids: next }); }, [storageKey]);
+  const { toast } = useToast();
+  // Kept for this visit either way; a device that will not store it is told the warning comes back next time (BACKLOG 3.55).
+  const set = useCallback((next: Set<string>) => {
+    if (!writeDismissed(storageKey, next)) toast('This device would not keep that. The warning will come back next time the script opens.', 'error');
+    setState({ key: storageKey, ids: next });
+  }, [storageKey, toast]);
   return {
     ids,
     dismiss: (id: string) => set(new Set([...ids, id])),

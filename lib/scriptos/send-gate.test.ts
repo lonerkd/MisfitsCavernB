@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BroadcastGate } from './send-gate';
+import { BroadcastGate, saveRetryDelay } from './send-gate';
 
 describe('BroadcastGate (BACKLOG 3.33 leftover (i): sends follow connection health)', () => {
   it('holds every send until the channel has subscribed', () => {
@@ -65,5 +65,15 @@ describe('BroadcastGate (BACKLOG 3.33 leftover (i): sends follow connection heal
     expect(gate.consumeResync()).toBe(false);
     gate.setOnline(true);
     expect(gate.consumeResync()).toBe(true);
+  });
+});
+
+describe('saveRetryDelay (BACKLOG 3.55: a failing save keeps being retried)', () => {
+  it('retries quickly at first, then backs off to half a minute and stays there', () => {
+    expect(saveRetryDelay(1)).toBe(1200);
+    expect(saveRetryDelay(3)).toBe(1200);
+    expect(saveRetryDelay(4)).toBe(2400);
+    expect(saveRetryDelay(8)).toBe(30_000);
+    expect(saveRetryDelay(50)).toBe(30_000);
   });
 });

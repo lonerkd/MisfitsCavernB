@@ -3,6 +3,7 @@ import { get, set } from 'idb-keyval';
 import * as Y from 'yjs';
 import { supabase } from '@/lib/supabase/client';
 import { awaitOSUser } from '@/lib/os';
+import { useToast } from '@/components/ui/Toast';
 import { markScriptPending, markScriptSynced } from './storage';
 import {
   holdScriptLive,
@@ -14,7 +15,7 @@ import {
   LOCAL_EDIT_ORIGIN,
   mapThroughDelta,
   rebaseSeededDoc,
-  reconcileScriptText,
+  reconcileOpenedScript,
   REMOTE_EDIT_ORIGIN,
   restoreScriptTextState,
   SCRIPT_TEXT_FIELD,
@@ -26,7 +27,7 @@ import {
   type PersistedScriptText,
 } from './cowriting';
 import { ChunkReassembler, MAX_PAYLOAD_CHARS, MAX_UPDATE_BYTES, toWirePayloads } from './chunks';
-import { BroadcastGate } from './send-gate';
+import { BroadcastGate, saveRetryDelay } from './send-gate';
 
 export interface Collaborator {
   userId: string;
@@ -57,6 +58,9 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
   useLayoutEffect(() => { localContentRef.current = localContent; });
 
   const applyRemote = useEffectEvent((content: string, mapIndex?: (index: number) => number) => onRemoteChange(content, mapIndex));
+  const { toast } = useToast();
+  const tellSaveStuck = useEffectEvent(() => toast('This script is not saving. Your words are kept on this device and sent again when the server answers.', 'error'));
+  const tellSaveBack = useEffectEvent(() => toast('The script is saving again.', 'success'));
 
   useEffect(() => {
     if (!scriptId) return;
@@ -148,11 +152,11 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
      * the write finds out and we read again; after three tries it writes regardless, so a save is never lost
      * to a timestamp that will not match.
      */
-    const writeMerged = async (userId: string): Promise<{ message: string } | null> => {
+    const writeMerged = async (userId: string): Promise<{ error: { message: string } } | { written: string } | null> => {
       for (let attempt = 0; attempt < 3; attempt++) {
         if (cancelled || !doc || !text) return null;
         const { data: row, error: readError } = await supabase.from('scripts').select('yjs_state, updated_at').eq('id', scriptId).maybeSingle();
-        if (readError) return readError;
+        if (readError) return { error: readError };
         if (cancelled || !doc || !text) return null;
         const scratch = new Y.Doc();
         Y.applyUpdate(scratch, Y.encodeStateAsUpdate(doc));
@@ -164,11 +168,12 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
             Y.applyUpdate(scratch, serverState);
           } catch {
             scratch.destroy();
-            return { message: 'The shared document stored for this script cannot be read; not saving over it.' };
+            return { error: { message: 'The shared document stored for this script cannot be read; not saving over it.' } };
           }
         }
+        const content = scratch.getText(SCRIPT_TEXT_FIELD).toString();
         const write = supabase.from('scripts').update({
-          content: scratch.getText(SCRIPT_TEXT_FIELD).toString(),
+          content,
           yjs_state: encodeScriptTextUpdate(scratch),
           updated_at: new Date().toISOString(),
           last_edited_by: userId,
@@ -176,44 +181,56 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         scratch.destroy();
         // Guarded on every attempt (a null timestamp is guarded with `is null`): losing the race means read again.
         const { data: written, error } = await (row?.updated_at ? write.eq('updated_at', row.updated_at) : write.is('updated_at', null)).select('id');
-        if (error) return error;
-        if (written?.length) return null;
+        if (error) return { error };
+        if (written?.length) return { written: content };
       }
-      return { message: 'The script kept changing under this save; it will be tried again.' };
+      return { error: { message: 'The script kept changing under this save; it will be tried again.' } };
     };
 
+    // A save that keeps failing (a policy refusal, the network gone for minutes) must not leave the send gate
+    // shut until the writer happens to type again: after a few quick tries, keep trying on a slower timer and
+    // say so once, then say so again when a save lands (BACKLOG 3.55).
     let saveRetries = 0;
-    const saveContent = () => {
+    let stuckTold = false;
+    const saveContent = (delay = 1200) => {
       if (saveTimer) clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
         if (!text || cancelled) return;
         const user = await awaitOSUser();
         if (!user || cancelled) return;
         setIsSyncing(true);
+        let failed = false;
         try {
-          const error = await writeMerged(user.id);
+          const result = await writeMerged(user.id);
           if (cancelled) return;
-          if (error) {
-            // The server is not being reached, however open the channel looks: hold broadcasts
-            // until a save lands again, so live edits and stored state cannot part ways.
-            gate.recordSave(false);
-            console.warn('[Script Sync] Could not save the merged script:', error);
-            // Nothing else would save this text if the writer stops typing now: try again, a few times.
-            void markScriptPending(scriptId);
-            if (saveRetries++ < 3) saveContent();
+          if (result && 'error' in result) {
+            failed = true;
+            console.warn('[Script Sync] Could not save the merged script:', result.error);
           } else {
             if (gate.recordSave(true)) flushResync();
             saveRetries = 0;
+            if (stuckTold) { stuckTold = false; tellSaveBack(); }
+            // What the column holds now is the ancestor the next open reconciles against.
+            if (result) { baseContent = result.written; persist(); }
             setLastSyncedAt(new Date());
             void markScriptSynced(scriptId, text?.toString() ?? '');
           }
         } catch (error) {
-          gate.recordSave(false);
+          failed = true;
           if (!cancelled) console.warn('[Script Sync] Could not save the merged script:', error);
         } finally {
           if (!cancelled) setIsSyncing(false);
         }
-      }, 1200);
+        if (failed && !cancelled) {
+          // The server is not being reached, however open the channel looks: hold broadcasts
+          // until a save lands again, so live edits and stored state cannot part ways.
+          gate.recordSave(false);
+          void markScriptPending(scriptId);
+          saveRetries++;
+          if (saveRetries >= 3 && !stuckTold) { stuckTold = true; tellSaveStuck(); }
+          saveContent(saveRetryDelay(saveRetries));
+        }
+      }, delay);
     };
 
     const setup = async () => {
@@ -272,7 +289,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
       // the restored state nor the server's, and the next save would write the document back over them.
       // Fold them in against the saved state's base before anything is published or saved (BACKLOG 3.33).
       if (savedState?.state?.length && scriptResult.data?.content) {
-        reconcileScriptText(doc, baseContent, scriptResult.data.content);
+        baseContent = reconcileOpenedScript(doc, baseContent, scriptResult.data.content);
       }
 
       undoManager = new Y.UndoManager(text, { trackedOrigins: new Set([LOCAL_EDIT_ORIGIN]), captureTimeout: 600 });
