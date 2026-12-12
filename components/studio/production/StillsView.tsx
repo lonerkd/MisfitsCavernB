@@ -6,7 +6,6 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -18,7 +17,6 @@ const EMPTY: Omit<StillEntry, 'id'> = { scene: '', frames: '', photographer: '',
 
 /** The unit photographer's log: which frames were taken in which scene, what is selected, what has gone to the client. */
 export function StillsView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('stills');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<StillEntry, 'id'>>(EMPTY);
@@ -32,7 +30,7 @@ export function StillsView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Images size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.stills} title="Stills log" purpose="Stills photography: who shot what, and where the files are." accent={project.accent_color} summary={<>{items.length} entries · {items.filter((i) => i.status === 'delivered').length} delivered</>} />
+      <ToolHeader icon={<Images size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.stills} title="Stills log" purpose="Stills photography: who shot what, and where the files are." summary={<>{items.length} entries · {items.filter((i) => i.status === 'delivered').length} delivered</>} />
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>

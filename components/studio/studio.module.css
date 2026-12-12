@@ -8,9 +8,16 @@
   --studio: var(--studio-color, #4f46e5);
   /* Black or white, whichever reads on a --studio fill in this theme. */
   --on-studio: oklch(from var(--studio) clamp(0, (0.62 - l) * 1000, 1) 0 0);
-  --studio-text: var(--violet);
-  --studio-dim: rgba(99, 102, 241, 0.14);
-  --studio-line: rgba(99, 102, 241, 0.32);
+  /* The Studio's one accent (owner, Dec 12: "Ok on ur plan" — one accent from the theme's Studio colour; red is for limits and danger only).
+     Pulled toward the text colour so it reads as text on both light and dark themes; fills take --on-accent, worked out from it. */
+  --studio-text: color-mix(in oklab, var(--studio) 70%, var(--fg));
+  --studio-dim: color-mix(in srgb, var(--studio) 14%, transparent);
+  --studio-line: color-mix(in srgb, var(--studio) 32%, transparent);
+  --accent: var(--studio-text);
+  --accent-dim: color-mix(in srgb, var(--studio-text) 16%, transparent);
+  --accent-glow: color-mix(in srgb, var(--studio-text) 10%, transparent);
+  --border-accent: color-mix(in srgb, var(--studio-text) 60%, transparent);
+  --on-accent: oklch(from var(--studio-text) clamp(0, (0.62 - l) * 1000, 1) 0 0);
   --panel: rgba(var(--fg-rgb), 0.025);
   --panel-2: rgba(var(--fg-rgb), 0.045);
 }
@@ -131,7 +138,7 @@
   cursor: pointer; transition: all 0.2s;
 }
 .chip:hover { color: var(--fg); border-color: rgba(var(--fg-rgb), 0.25); }
-.chipOn { background: var(--studio-dim); border-color: var(--studio-line); color: var(--violet); }
+.chipOn { background: var(--studio-dim); border-color: var(--studio-line); color: var(--studio-text); }
 .count { font-size: 11px; opacity: 0.6; }
 /* Tag / metadata is text, not a pressable pill (Run B part 3): scene,
    category, version, amount — read, not pressed. */
@@ -214,7 +221,7 @@
 }
 .tagShared { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.35); background: rgba(var(--ok-rgb), 0.1); }
 .tagArchived { color: var(--warn); border-color: rgba(var(--warn-rgb), 0.35); background: rgba(var(--warn-rgb), 0.1); }
-.tagStudio { color: var(--violet); border-color: var(--studio-line); background: var(--studio-dim); }
+.tagStudio { color: var(--studio-text); border-color: var(--studio-line); background: var(--studio-dim); }
 .check {
   position: absolute; top: 8px; right: 8px;
   width: 22px; height: 22px; border-radius: 50%;
@@ -273,7 +280,7 @@
 }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 .statusOk { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.3); }
-.statusBusy { color: var(--violet); border-color: var(--studio-line); }
+.statusBusy { color: var(--studio-text); border-color: var(--studio-line); }
 .statusError { color: var(--danger); border-color: rgba(var(--danger-rgb), 0.35); }
 
 /* ── Scenes ───────────────────────────────────────────── */
@@ -322,7 +329,7 @@
 .refRemove:focus-visible { opacity: 1; outline: 2px solid var(--studio); }
 .addRef {
   width: 88px; aspect-ratio: 16 / 10; border-radius: var(--r-sm);
-  border: 1px dashed var(--studio-line); background: transparent; color: var(--violet);
+  border: 1px dashed var(--studio-line); background: transparent; color: var(--studio-text);
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   transition: background 0.2s;
@@ -459,7 +466,7 @@
 @media (max-width: 640px) { .noteForm { grid-template-columns: 1fr; } }
 .noteRow { display: flex; align-items: flex-start; gap: 10px; padding: 8px 4px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.04); }
 .noteDone { opacity: 0.5; }
-.noteTime { font-family: var(--mono); font-size: 11px; color: var(--violet); background: var(--studio-dim); border: 1px solid var(--studio-line); border-radius: 8px; padding: 3px 7px; cursor: pointer; flex-shrink: 0; }
+.noteTime { font-family: var(--mono); font-size: 11px; color: var(--studio-text); background: var(--studio-dim); border: 1px solid var(--studio-line); border-radius: 8px; padding: 3px 7px; cursor: pointer; flex-shrink: 0; }
 .noteMeta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 3px; }
 .noteBody { font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .iconBtnPlain { background: none; border: none; color: var(--fg-muted); cursor: pointer; padding: 3px; border-radius: 8px; flex-shrink: 0; min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
@@ -508,11 +515,11 @@
 .pathStep { padding: 8px 0; border-bottom: 1px solid rgba(var(--ink-rgb), 0.05); }
 .pathStepHead { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pathStepHead > .itemTitle { flex: 1; min-width: 0; }
-.pathState { font-family: var(--mono); font-size: 10px; letter-spacing: var(--caps-track); text-transform: var(--caps); padding: 2px 7px; border-radius: 9999px; border: 1px solid rgba(var(--ink-rgb), 0.1); color: var(--fg-dim); white-space: nowrap; }
+.pathState { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); padding: 2px 7px; border-radius: 9999px; border: 1px solid rgba(var(--ink-rgb), 0.1); color: var(--fg-dim); white-space: nowrap; }
 .pathState_done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
 .pathState_ready { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .pathState_lapsed { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
-.pathMine { font-family: var(--mono); font-size: 10px; color: var(--violet); white-space: nowrap; }
+.pathMine { font-family: var(--mono); font-size: 11px; color: var(--studio-text); white-space: nowrap; }
 .pathBlockers { margin: 4px 0 0 23px; padding: 0 0 0 14px; display: grid; gap: 3px; font-size: 12px; color: var(--fg-muted); }
 .pathAsset { margin: 6px 0 0 23px; }
 .pathMeta { margin: 6px 0 0 23px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
