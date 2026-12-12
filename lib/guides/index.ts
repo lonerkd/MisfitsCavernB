@@ -63,7 +63,7 @@ export async function saveGuideProgress(userId: string, projectId: string, next:
 // panel and the project brain mount side by side): a tick in one is the same state in the others at once,
 // never three copies drifting apart until a reload (2026-12-10 audit of #1037).
 interface GuideSnapshot { progress: GuideProgress; loaded: boolean }
-interface GuideEntry { snapshot: GuideSnapshot; loading: boolean; failed: boolean; listeners: Set<() => void> }
+interface GuideEntry { snapshot: GuideSnapshot; loading: boolean; failed: boolean; listeners: Set<() => void>; unwatch?: () => void }
 const guideEntries = new Map<string, GuideEntry>();
 const EMPTY_SNAPSHOT: GuideSnapshot = { progress: EMPTY_GUIDE_PROGRESS, loaded: false };
 
@@ -78,15 +78,29 @@ function setGuideEntry(key: string, progress: GuideProgress, loaded?: boolean) {
   e.snapshot = { progress, loaded: loaded ?? e.snapshot.loaded };
   for (const fn of e.listeners) fn();
 }
-function loadGuideEntry(key: string, projectId: string) {
+function loadGuideEntry(key: string, projectId: string, again = false) {
   const e = guideEntry(key);
-  if ((e.snapshot.loaded && !e.failed) || e.loading) return;
+  if ((e.snapshot.loaded && !e.failed && !again) || e.loading) return;
   e.loading = true;
   loadGuideProgress(projectId)
     .then((p) => { guideEntry(key).failed = false; setGuideEntry(key, p, true); })
     // Loaded-but-failed: surfaces render (empty) rather than spin, and the next mount asks again.
     .catch(() => { guideEntry(key).failed = true; setGuideEntry(key, guideEntry(key).snapshot.progress, true); })
     .finally(() => { guideEntry(key).loading = false; });
+}
+
+/**
+ * The project's ticks are shared, so another person's tick or untick has to reach this one: the store reads them again when the
+ * page comes back into view or back online (a tick made while this tab sat in the background shows the moment it is looked at).
+ * One watcher per project and person, while anything reads the guide.
+ */
+function watchGuideEntry(key: string, projectId: string) {
+  const e = guideEntry(key);
+  if (e.unwatch) return;
+  const again = () => { if (document.visibilityState === 'visible') loadGuideEntry(key, projectId, true); };
+  document.addEventListener('visibilitychange', again);
+  window.addEventListener('online', again);
+  e.unwatch = () => { document.removeEventListener('visibilitychange', again); window.removeEventListener('online', again); e.unwatch = undefined; };
 }
 
 /** This person's guide state on a project, saved as it changes (optimistically). Shared: see above. */
@@ -97,7 +111,8 @@ export function useGuideProgress(projectId: string | null | undefined, userId: s
     const e = guideEntry(key);
     e.listeners.add(fn);
     loadGuideEntry(key, projectId);
-    return () => { e.listeners.delete(fn); };
+    if (typeof document !== 'undefined') watchGuideEntry(key, projectId);
+    return () => { e.listeners.delete(fn); if (!e.listeners.size) e.unwatch?.(); };
   }, [key, projectId]);
   const getSnapshot = useCallback(() => (key ? guideEntry(key).snapshot : EMPTY_SNAPSHOT), [key]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_SNAPSHOT);

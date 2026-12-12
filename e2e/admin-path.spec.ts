@@ -58,7 +58,7 @@ test.describe('Admin › Path (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('path_rules').select('patch').eq('key', 'step:draft').maybeSingle()).data?.patch).toEqual({ title: 'Draft it fast' });
 
     // The project's Guide reads both.
-    await page.goto(`/projects/${projectId}`);
+    await page.goto(`/projects/${projectId}#guide`);
     const guide = page.locator('#guide');
     await expect(guide.getByRole('switch', { name: /^Draft it fast/ })).toBeAttached({ timeout: 30_000 });
     // The milestone's words show on the project page's phase panel (a Guide step keeps its own title).
