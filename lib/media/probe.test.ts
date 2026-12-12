@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { probeMedia, type Reader } from './probe';
-import { measureLoudness } from './loudness';
+import { measureLoudness, truePeak } from './loudness';
 
 const enc = (s: string) => Array.from(s).map((c) => c.charCodeAt(0));
 const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
@@ -76,6 +76,23 @@ describe('measureLoudness', () => {
     const quiet = new Float32Array(48000 * 5);
     expect(measureLoudness([quiet], 48000).lufs).toBeNull();
     expect(measureLoudness([sine(0.1, 48000, 0.2)], 48000).lufs).toBeNull();
-    expect(measureLoudness([], 48000)).toEqual({ lufs: null, peakDb: null });
+    expect(measureLoudness([], 48000)).toEqual({ lufs: null, peakDb: null, truePeakDb: null });
   });
+});
+
+describe('truePeak', () => {
+  it('finds the peak between samples that the samples miss', () => {
+    // A quarter-rate sine sampled 45° off its crest: every sample is 0.707, the wave itself reaches 1 (3 dB over).
+    const n = 4800;
+    const s = Float32Array.from({ length: n }, (_, i) => Math.sin((Math.PI / 2) * i + Math.PI / 4));
+    const r = measureLoudness([s], 48000);
+    expect(r.peakDb).toBeCloseTo(-3, 0);
+    expect(r.truePeakDb!).toBeGreaterThan(-0.3);
+    expect(r.truePeakDb!).toBeLessThan(0.3);
+  });
+  it('is the sample peak where the wave is slow', () => {
+    const s = Float32Array.from({ length: 48000 }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 100 * i) / 48000));
+    expect(20 * Math.log10(truePeak(s))).toBeCloseTo(20 * Math.log10(0.5), 1);
+  });
+  it('reads nothing from silence', () => { expect(truePeak(new Float32Array(100))).toBe(0); });
 });

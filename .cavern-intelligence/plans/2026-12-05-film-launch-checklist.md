@@ -57,7 +57,7 @@ Checked from the code and the docs on `main` (2026-12-05), not by a producer usi
 | Cuts, notes, review, picture lock | Built | Post tab, `CutPlayer`, review |
 | Editorial handoff, spotting, cues, VFX tracking | Built | — |
 | Paper edit and transcripts | Built | — |
-| Sound and colour passes as one finishing path | Built (2026-12-06) | `lib/os/finish.ts`; Colour (looks per scene, LUT, approval) and Titles and credits (the roll, from the crew list, copied as text) are tools in Post (`lib/os/finish-tools.ts`, `project_items` kinds `look` and `credit`); a master's header is read by "Check codec, frame rate and loudness" (`lib/media/probe.ts`, `loudness.ts`, `lib/os/master-spec.ts`). Left: files that are not MP4 / MOV (MXF, MKV), loudness over 300 MB, true peak, a project frame rate to compare against |
+| Sound and colour passes as one finishing path | Built (2026-12-06) | `lib/os/finish.ts`; Colour (looks per scene, LUT, approval) and Titles and credits (the roll, from the crew list, copied as text) are tools in Post (`lib/os/finish-tools.ts`, `project_items` kinds `look` and `credit`); a master's header is read by "Check codec, frame rate and loudness" (`lib/media/probe.ts`, `matroska.ts`, `loudness.ts`, `lib/os/master-spec.ts`): MP4, MOV, MKV and WebM, loudness and true peak, against the project's own frame rate, frame, sound mix and release from About this project (2026-12-12; the `frame_rate` question is migration `20261212100000`). Left: MXF (named, not read), loudness over 300 MB |
 | Music clearance | Built | Cue sheet and licence tracker per cue (`lib/studio/cues.ts`) |
 
 ## 5. Delivery and release
