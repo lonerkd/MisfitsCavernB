@@ -45,6 +45,8 @@ let tapeToken = '';
 let submissionId = '';
 let scriptId = '';
 let branchId = '';
+let reviewLinkId = '';
+let tapeRequestId = '';
 
 const suspend = (p: Persona, on: boolean) => rpc(casey.client, 'admin_set_suspended', { p_user: p.id, p_suspended: on });
 
@@ -68,9 +70,15 @@ beforeAll(async () => {
   const req = await db.from('casting_tape_requests').insert({ project_id: projectId, character_name: 'MAYA', created_by: cast.sam.id } as never).select('id, token').single();
   if (req.error) throw req.error;
   tapeToken = (req.data as { token: string }).token;
+  tapeRequestId = (req.data as { id: string }).id;
   submissionId = await one('casting_tape_submissions', { project_id: projectId, request_id: (req.data as { id: string }).id, character_name: 'MAYA', name: 'Jordan J', url: 'https://vimeo.com/1', user_id: cast.jordan.id });
   scriptId = await one('scripts', { title: 'Draft', created_by: cast.sam.id, project_id: projectId });
   branchId = await one('scripts', { title: 'Draft (branch)', created_by: cast.sam.id, project_id: projectId, branch_of: scriptId });
+  reviewLinkId = await one('review_links', { project_id: projectId, version_ids: [randomUUID()], layer: 'guest', created_by: cast.sam.id });
+  const share = await db.from('mood_board_shares').insert({ board_id: boardId, project_id: projectId, created_by: cast.sam.id } as never);
+  if (share.error) throw share.error;
+  const invite = await db.from('project_crew').insert({ project_id: projectId, user_id: cast.riley.id, status: 'pending', invited_by: cast.sam.id } as never);
+  if (invite.error) throw invite.error;
   expect((await suspend(cast.sam, true)).error).toBeNull();
   expect((await suspend(cast.riley, true)).error).toBeNull();
 });
@@ -144,6 +152,14 @@ describe('a suspended owner', () => {
     expect((await db.from('casting_tape_submissions').select('status').eq('id', submissionId).single()).data?.status).toBe('new');
   });
 
+  it('cannot rename a character, because the rename rewrites the casting rows', async () => {
+    const db = adminClient();
+    const character = (await db.from('characters').select('id').eq('project_id', projectId).eq('name', 'MAYA').single()).data!;
+    const r = await loose(cast.sam.client, 'characters').update({ name: 'MAIA' }).eq('id', character.id);
+    expect(r.error?.message).toMatch(SUSPENDED);
+    expect((await db.from('casting_candidates').select('character_name').eq('id', candidateId).single()).data?.character_name).toBe('MAYA');
+  });
+
   it('can still delete their own work, even when a foreign key then nulls a column on another row', async () => {
     const db = adminClient();
     expect((await loose(cast.sam.client, 'scripts').delete().eq('id', scriptId)).error).toBeNull();
@@ -164,6 +180,30 @@ describe('a suspended outsider', () => {
     expect((await db.from('credit_requests').select('id').eq('requester_id', cast.riley.id)).data).toEqual([]);
     expect((await db.from('casting_tape_submissions').select('id').eq('user_id', cast.riley.id)).data).toEqual([]);
     expect((await db.from('messages').select('reactions').eq('id', messageId).single()).data?.reactions).toEqual({});
+  });
+});
+
+describe('taking back what was sent', () => {
+  it('a suspended owner can revoke a review link, close a tape link and cut a board share short', async () => {
+    const c = cast.sam.client;
+    const now = new Date().toISOString();
+    expect((await loose(c, 'review_links').update({ revoked_at: now }).eq('id', reviewLinkId)).error).toBeNull();
+    expect((await loose(c, 'casting_tape_requests').update({ revoked_at: now }).eq('id', tapeRequestId)).error).toBeNull();
+    expect((await loose(c, 'mood_board_shares').update({ expires_at: now }).eq('board_id', boardId)).error).toBeNull();
+    const db = adminClient();
+    expect((await db.from('review_links').select('revoked_at').eq('id', reviewLinkId).single()).data?.revoked_at).not.toBeNull();
+    expect((await db.from('casting_tape_requests').select('revoked_at').eq('id', tapeRequestId).single()).data?.revoked_at).not.toBeNull();
+    expect((await db.from('mood_board_shares').select('expires_at').eq('board_id', boardId).single()).data?.expires_at).not.toBeNull();
+  });
+
+  it('but cannot reopen a link once it is revoked', async () => {
+    const r = await loose(cast.sam.client, 'review_links').update({ revoked_at: null }).eq('id', reviewLinkId);
+    expect(r.error?.message).toMatch(SUSPENDED);
+  });
+
+  it('a suspended outsider can decline a crew invitation', async () => {
+    expect((await rpc(cast.riley.client, 'respond_to_crew_invitation', { p_project: projectId, p_accept: false })).error).toBeNull();
+    expect((await adminClient().from('project_crew').select('status').eq('project_id', projectId).eq('user_id', cast.riley.id).single()).data?.status).toBe('declined');
   });
 });
 

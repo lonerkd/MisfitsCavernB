@@ -9,13 +9,20 @@
 -- review and signing links. Each of those reaches another person, so each now
 -- refuses a suspended account the same way, with the same plain sentence.
 --
--- One change to the guard itself: a row that another write changes on the
--- person's behalf is not their write. When a suspended person deletes their own
--- script, the foreign key on a branch sets `branch_of` to null; that UPDATE runs
--- inside the foreign key's trigger (pg_trigger_depth() > 1) and used to be
--- refused, which refused the delete. Deleting one's own work stays allowed, as
--- slice 3 promised. Only nested UPDATEs pass: a nested INSERT is still refused.
---
+-- One change to the guard itself: an UPDATE that only takes something back is
+-- not a new write to anyone, so it passes. That is an UPDATE where every column
+-- that changed (updated_at and decided_at aside, which other triggers stamp)
+-- either clears a reference (a foreign-key column set to null, which is what
+-- ON DELETE SET NULL does), shrinks a list (the new array is contained in the
+-- old: a deleted scene leaving a record's scene_ids), revokes a link
+-- (revoked_at set where it was null), brings an expiry earlier, declines
+-- (status set to 'declined': a crew invitation, a credit request) or unpins a
+-- message. So a suspended person can still delete their own script when a
+-- branch's `branch_of` is set to null by the foreign key, delete a scene that a
+-- production record lists, cut off a review, tape or board link they sent, and
+-- decline what is asked of them; a trigger that rewrites guarded rows (a
+-- character rename rewriting the casting tables) is still refused.
+
 -- Hub posts and incident updates are admin-only writes and an admin cannot be
 -- suspended through the queue; they are guarded anyway, in case admin rights
 -- are granted to a suspended account. Signing a document (sign_document,
@@ -28,15 +35,43 @@ CREATE OR REPLACE FUNCTION internal.moderation_write_guard()
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+declare
+  v_old jsonb;
+  v_new jsonb;
+  v_key text;
+  v_val jsonb;
+  v_was jsonb;
+  v_withdrawal boolean := true;
 begin
   if (select auth.uid()) is null then
     return new;
   end if;
-  -- A foreign key setting a column to null, or another trigger, changed this row: not the person's own write.
-  if tg_op = 'UPDATE' and pg_trigger_depth() > 1 then
-    return new;
-  end if;
+  -- Only a suspended account pays for reading the row as jsonb.
   if internal.is_suspended() then
+    if tg_op = 'UPDATE' then
+      v_old := to_jsonb(old);
+      v_new := to_jsonb(new);
+      for v_key, v_val in select key, value from jsonb_each(v_new) loop
+        v_was := v_old -> v_key;
+        continue when v_val is not distinct from v_was or v_key in ('updated_at', 'decided_at');
+        continue when jsonb_typeof(v_val) = 'null' and exists (
+          select 1 from pg_catalog.pg_constraint c
+            join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
+           where c.conrelid = tg_relid and c.contype = 'f' and a.attname = v_key);
+        continue when jsonb_typeof(v_val) = 'array' and jsonb_typeof(v_was) = 'array' and v_val <@ v_was;
+        continue when v_key = 'revoked_at' and jsonb_typeof(v_was) = 'null' and jsonb_typeof(v_val) = 'string';
+        continue when v_key = 'expires_at' and jsonb_typeof(v_val) = 'string'
+          and (jsonb_typeof(v_was) = 'null' or (v_val #>> '{}')::timestamptz <= (v_was #>> '{}')::timestamptz);
+        continue when v_key = 'status' and v_val = '"declined"'::jsonb;
+        continue when tg_table_name = 'messages' and v_new -> 'pinned' = 'false'::jsonb
+          and v_key in ('pinned', 'pinned_at', 'pinned_by');
+        v_withdrawal := false;
+        exit;
+      end loop;
+      if v_withdrawal then
+        return new;
+      end if;
+    end if;
     raise exception 'Your account is suspended: you can read, but not post, apply, create or report.' using errcode = '42501';
   end if;
   if tg_table_name = 'job_applications' then
