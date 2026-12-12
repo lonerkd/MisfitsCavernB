@@ -38,6 +38,7 @@ function CraftFilter({ crafts, q }: { crafts: string[]; q: string }) {
         <Button type="submit">Filter</Button>
       </form>
       <nav aria-label="Filter by craft" className="craft-filter-chips">
+        <span aria-hidden style={{ fontFamily: 'var(--ui)', fontSize: 11, fontWeight: 600, color: 'var(--fg-dim)', alignSelf: 'center' }}>Craft</span>
         {ordered.slice(0, VISIBLE_CRAFTS).map(chip)}
         {ordered.length > VISIBLE_CRAFTS && (
           <details className="craft-filter-more">

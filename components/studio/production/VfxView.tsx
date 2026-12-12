@@ -10,6 +10,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type VfxEntry = { id: string; scene_ids?: string[]; character_id?: string | null; shot: string; scene: string; vendor: string; plateReq: string; status: 'identified' | 'shot' | 'delivered' | 'approved' };
@@ -43,13 +44,7 @@ export function VfxView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Sparkles size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.vfx} title="VFX shots" purpose="Visual-effects shots, their vendors and status." accent={project.accent_color} summary={<>{items.length} shots · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<><div className={s.row} style={{ gap: 6 }}>
-          {(['all', ...STATUSES] as const).map((st) => (
-            <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
-              {st}
-            </button>
-          ))}
-        </div></>} />
+      <ToolHeader icon={<Sparkles size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.vfx} title="VFX shots" purpose="Visual-effects shots, their vendors and status." accent={project.accent_color} summary={<>{items.length} shots · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
@@ -79,7 +74,7 @@ export function VfxView() {
           <li key={v.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600 }}>{v.shot}</span>
-              {sceneChip(v, t.sceneById) && <span className={s.chip}>Sc {sceneChip(v, t.sceneById)}</span>}
+              {sceneChip(v, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(v, t.sceneById)}</span>}
               {v.vendor && <span className={s.hint}>{v.vendor}</span>}
               {v.plateReq && <span className={s.hint} style={{ fontSize: 11 }}>{v.plateReq}</span>}
               <SteppedDisc compact label={`Status of ${v.shot}`} value={v.status} disabled={!canWrite}

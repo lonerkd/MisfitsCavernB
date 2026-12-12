@@ -107,6 +107,34 @@ The top bar goes. The back button, the page title, the logo and the project swit
 
 And **no duplicated information**: a fact is shown once, in the place that owns it. A project's name isn't in a bar *and* a heading *and* a pill; a phase isn't in a stepper *and* a panel; a count isn't beside a title *and* in the body. When the island carries it, the page doesn't.
 
+## Control languages (owner, 2026-12-11; Run B)
+
+One shape per role, so a surface reads before it is read. The pill was doing
+every job — nav, filter, action, state, tag — in stacked unlabelled rows.
+
+- **Navigation** is the Map / a tab strip (`TabStrip`): one row, underlined
+  where you are, never duplicated by a second pill row saying the same thing.
+- **Filter** is one labelled bar per surface (`FilterBar`): groups named
+  (Status, Role, Rate, Type…), separated by a rule, counts quiet beside the
+  word. Never two stacked unlabelled rows both starting "All".
+- **Action** is a real verb-first button with primary/secondary weight
+  ("Open references in the Library", "All tools"), not a noun in a pill.
+- **State** is the disc: on/off is `DiscSwitch` (words beside the dial),
+  ordered multi-stop state is `SteppedDisc`. Checkboxes are gone from tools;
+  the one survivor is signing consent, a legal act, not a state.
+- **Tag / metadata** is text (`.tagText`): scene, category, version, amount —
+  read, not pressed. A remove × may sit beside the words; the words
+  themselves are not a button.
+- **Choice** chips survive only inside a labelled group (brief answers,
+  guide setup, shot angle/move/lens, craft picker, platforms used) — the
+  group name is what makes them legible.
+
+Census at Run B: checkboxes 32 → 1, selects 133 → 106 (ordered states on
+the stepped disc, 1 → 32 sites), chip sites 89 → 14, and every survivor is
+a filter or choice token in a named group (plus the island's own chips,
+which are Run A territory). `switch-consistency.test.ts` pins the counts;
+they may only move one way.
+
 ## The suite-wide pass
 
 Screen by screen, to the rules above. Each pass is a PR; a pass ends when its screens read at a glance.

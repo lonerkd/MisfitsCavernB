@@ -157,8 +157,8 @@ export function ScriptSupView() {
           return (
             <li key={n.id} className={s.panel} style={{ padding: 12 }}>
               <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                {sceneChip(n, t.sceneById) && <span className={s.chip}>Sc {sceneChip(n, t.sceneById)}</span>}
-                {n.shot_id && <span className={s.chip}>Shot {shotName(n.shot_id) ?? '?'}</span>}
+                {sceneChip(n, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(n, t.sceneById)}</span>}
+                {n.shot_id && <span className={s.tagText}>Shot {shotName(n.shot_id) ?? '?'}</span>}
                 <span style={{ fontWeight: 600 }}>{n.take}</span>
                 {n.slate && <span className={s.hint}>{n.slate}</span>}
                 {n.lens && <span className={s.hint}>{n.lens}</span>}

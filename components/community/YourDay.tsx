@@ -51,9 +51,10 @@ function OwnerFlags({ row, today, onMoney }: { row: import('@/lib/today/owner').
   return (
     <ul aria-label={`${row.title}: what needs you`} style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       {flags.map((f) => {
-        const chip: React.CSSProperties = { fontSize: 12, padding: '3px 9px', borderRadius: 9999, border: `1px solid ${f.warn ? 'var(--warn)' : 'rgba(var(--ink-rgb), 0.18)'}`, color: f.warn ? 'var(--warn)' : 'var(--fg-muted)' };
-        // A chip that goes somewhere is tall enough for a thumb.
-        const tap: React.CSSProperties = { ...chip, display: 'inline-flex', alignItems: 'center', minHeight: 44, background: 'none', cursor: 'pointer', textAlign: 'left', textDecoration: 'underline' };
+        // Flags are words: plain text when they only inform, an underlined
+        // verb-height link/button when they go somewhere (Run B part 3).
+        const chip: React.CSSProperties = { fontSize: 12, color: f.warn ? 'var(--warn)' : 'var(--fg-muted)' };
+        const tap: React.CSSProperties = { ...chip, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 4px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', textDecoration: 'underline', fontWeight: 600 };
         if (f.href) return <li key={f.text}><Link href={f.href} style={tap}>{f.text}</Link></li>;
         if (f.onClick) return <li key={f.text}><button type="button" onClick={f.onClick} style={{ ...tap, fontFamily: 'inherit' }}>{f.text}</button></li>;
         return <li key={f.text} style={chip}>{f.text}</li>;

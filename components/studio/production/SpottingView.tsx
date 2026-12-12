@@ -9,10 +9,10 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { SPOT_KINDS, SPOT_STATUSES, spotSummary, type Spot } from '@/lib/studio/spotting';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
-import { cx } from '../ui';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { FilterBar } from '@/components/ui/FilterBar';
 
 const BLANK: Omit<Spot, 'id'> = { scene: '', tc: '', kind: 'effect', note: '', source: '', status: 'to spot' };
 
@@ -60,20 +60,16 @@ export function SpottingView() {
       ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && (
-        <div className={s.chips} role="group" aria-label="Status">
-          {(['all', ...SPOT_STATUSES] as const).map((st) => (
-            <button key={st} type="button" className={cx(s.chip, filter === st && s.chipOn)} onClick={() => setFilter(st)}>{st}</button>
-          ))}
-        </div>
+        <FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...SPOT_STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />
       )}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {list.map((i) => (
           <li key={i.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              {sceneChip(i, t.sceneById) && <span className={s.chip}>Sc {sceneChip(i, t.sceneById)}</span>}
+              {sceneChip(i, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(i, t.sceneById)}</span>}
               {i.tc && <span className={s.hint}>{i.tc}</span>}
-              <span className={s.chip}>{i.kind}</span>
+              <span className={s.tagText}>{i.kind}</span>
               <span style={{ flex: '1 1 220px' }}>{i.note}</span>
               {i.source && <span className={s.hint}>{i.source}</span>}
               <SteppedDisc compact label={`Status of ${i.note}`} value={i.status} disabled={!canWrite}

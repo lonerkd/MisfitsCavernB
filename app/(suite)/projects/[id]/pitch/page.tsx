@@ -320,11 +320,11 @@ export default function PitchBoardPage() {
           {tab === 'concept' && (
             <LibList empty={concepts.length === 0 ? (unpublishedUploads ? `${unpublishedUploads} upload${unpublishedUploads === 1 ? '' : 's'} in the Studio library — include them in the share link (Studio → Share) to use them here` : 'No images in the Studio library yet') : undefined}>
               {concepts.map(c => (
-                <Chip key={c.id} accent={accent} onAdd={() => addBlock(addConcept(c))} onDragStart={() => onLibDragStart(addConcept(c))} onDragEnd={onLibDragEnd}>
+                <LibraryCard key={c.id} accent={accent} onAdd={() => addBlock(addConcept(c))} onDragStart={() => onLibDragStart(addConcept(c))} onDragEnd={onLibDragEnd}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- any host */}
                   {c.image_url && <img src={c.image_url} alt="" width={26} height={26} referrerPolicy="no-referrer" style={{ borderRadius: 4, objectFit: 'cover', flexShrink: 0 }} />}
-                  <span style={chipLabel}>{c.title || 'Untitled concept'}</span>
-                </Chip>
+                  <span style={cardLabel}>{c.title || 'Untitled concept'}</span>
+                </LibraryCard>
               ))}
             </LibList>
           )}
@@ -332,10 +332,10 @@ export default function PitchBoardPage() {
           {tab === 'scene' && (
             <LibList empty={scenes.length === 0 ? 'No scenes scheduled in Studio yet' : undefined}>
               {scenes.map(s => (
-                <Chip key={s.id} accent={accent} onAdd={() => addBlock(addScene(s))} onDragStart={() => onLibDragStart(addScene(s))} onDragEnd={onLibDragEnd}>
+                <LibraryCard key={s.id} accent={accent} onAdd={() => addBlock(addScene(s))} onDragStart={() => onLibDragStart(addScene(s))} onDragEnd={onLibDragEnd}>
                   <Film size={13} style={{ flexShrink: 0, opacity: 0.6 }} />
-                  <span style={chipLabel}>{s.scene_number ? `${s.scene_number}. ` : ''}{s.title || s.location || 'Scene'}{s.time_of_day ? ` — ${s.time_of_day}` : ''}</span>
-                </Chip>
+                  <span style={cardLabel}>{s.scene_number ? `${s.scene_number}. ` : ''}{s.title || s.location || 'Scene'}{s.time_of_day ? ` — ${s.time_of_day}` : ''}</span>
+                </LibraryCard>
               ))}
             </LibList>
           )}
@@ -343,10 +343,10 @@ export default function PitchBoardPage() {
           {tab === 'budget' && (
             <LibList empty={budget.length === 0 ? 'No budget line items yet' : undefined}>
               {budget.length > 0 && (
-                <Chip accent={accent} onAdd={() => addBlock(addBudgetBlock())} onDragStart={() => onLibDragStart(addBudgetBlock())} onDragEnd={onLibDragEnd}>
+                <LibraryCard accent={accent} onAdd={() => addBlock(addBudgetBlock())} onDragStart={() => onLibDragStart(addBudgetBlock())} onDragEnd={onLibDragEnd}>
                   <DollarSign size={13} style={{ flexShrink: 0, opacity: 0.6 }} />
-                  <span style={chipLabel}>Budget summary — ${budget.reduce((s, l) => s + l.amount, 0).toLocaleString()} · {budget.length} line{budget.length === 1 ? '' : 's'}</span>
-                </Chip>
+                  <span style={cardLabel}>Budget summary — ${budget.reduce((s, l) => s + l.amount, 0).toLocaleString()} · {budget.length} line{budget.length === 1 ? '' : 's'}</span>
+                </LibraryCard>
               )}
             </LibList>
           )}
@@ -354,10 +354,10 @@ export default function PitchBoardPage() {
           {tab === 'crew' && (
             <LibList empty={crew.length === 0 ? 'No crew on this project yet' : undefined}>
               {crew.map(m => (
-                <Chip key={m.user_id} accent={accent} onAdd={() => addBlock(addCrew(m))} onDragStart={() => onLibDragStart(addCrew(m))} onDragEnd={onLibDragEnd}>
+                <LibraryCard key={m.user_id} accent={accent} onAdd={() => addBlock(addCrew(m))} onDragStart={() => onLibDragStart(addCrew(m))} onDragEnd={onLibDragEnd}>
                   <Users size={13} style={{ flexShrink: 0, opacity: 0.6 }} />
-                  <span style={chipLabel}>{m.username || 'Crew'} · {m.role}</span>
-                </Chip>
+                  <span style={cardLabel}>{m.username || 'Crew'} · {m.role}</span>
+                </LibraryCard>
               ))}
             </LibList>
           )}
@@ -365,10 +365,10 @@ export default function PitchBoardPage() {
           {tab === 'script' && (
             <LibList empty={scriptScenes.length === 0 ? 'No script content to excerpt yet' : undefined}>
               {scriptScenes.map((s, i) => (
-                <Chip key={i} accent={accent} onAdd={() => addBlock(addScriptScene(s))} onDragStart={() => onLibDragStart(addScriptScene(s))} onDragEnd={onLibDragEnd}>
+                <LibraryCard key={i} accent={accent} onAdd={() => addBlock(addScriptScene(s))} onDragStart={() => onLibDragStart(addScriptScene(s))} onDragEnd={onLibDragEnd}>
                   <FileText size={13} style={{ flexShrink: 0, opacity: 0.6 }} />
-                  <span style={chipLabel}>{s.heading}</span>
-                </Chip>
+                  <span style={cardLabel}>{s.heading}</span>
+                </LibraryCard>
               ))}
             </LibList>
           )}
@@ -589,7 +589,7 @@ function LibList({ children, empty }: { children?: React.ReactNode; empty?: stri
   if (empty) return <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '8px 0' }}>{empty}</div>;
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{children}</div>;
 }
-function Chip({ children, accent, onAdd, onDragStart, onDragEnd }: { children: React.ReactNode; accent: string; onAdd: () => void; onDragStart: () => void; onDragEnd: () => void }) {
+function LibraryCard({ children, accent, onAdd, onDragStart, onDragEnd }: { children: React.ReactNode; accent: string; onAdd: () => void; onDragStart: () => void; onDragEnd: () => void }) {
   return (
     <div
       draggable
@@ -611,7 +611,7 @@ function Chip({ children, accent, onAdd, onDragStart, onDragEnd }: { children: R
   );
 }
 
-const chipLabel: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 };
+const cardLabel: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 };
 const previewTitle: React.CSSProperties = { fontFamily: 'var(--sans, var(--serif))', fontSize: 13, color: 'var(--fg)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 const previewBody: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', marginTop: 3 };
 const inputStyle: React.CSSProperties = { width: '100%', padding: '7px 9px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, boxSizing: 'border-box', outline: 'none', borderRadius: 8 };

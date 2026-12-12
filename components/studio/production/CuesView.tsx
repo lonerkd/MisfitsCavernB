@@ -12,9 +12,9 @@ import {
 } from '@/lib/studio/cues';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
-import { cx } from '../ui';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { FilterBar } from '@/components/ui/FilterBar';
 
 const BLANK: Omit<Cue, 'id'> = {
   scene: '', cue: '', title: '', kind: 'score', use: 'background instrumental', composer: '', publisher: '', pro: '', masterOwner: '',
@@ -76,10 +76,10 @@ export function CuesView() {
       ) : <ReadOnlyNote reason={readOnlyReason} />}
 
       {items.length > 0 && (
-        <div className={s.chips} role="group" aria-label="Show">
-          <button type="button" className={cx(s.chip, filter === 'all' && s.chipOn)} onClick={() => setFilter('all')}>All cues</button>
-          <button type="button" className={cx(s.chip, filter === 'open' && s.chipOn)} onClick={() => setFilter('open')}>Needs attention</button>
-        </div>
+        <FilterBar label="Show cues" groups={[{ name: 'Show', value: filter, onChange: setFilter, options: [
+          { value: 'all', label: 'All cues', count: shown.length },
+          { value: 'open', label: 'Needs attention', count: shown.filter((c) => cueProblems(c, items).length > 0).length },
+        ] }]} />
       )}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -89,10 +89,10 @@ export function CuesView() {
           return (
             <li key={c.id} className={s.panel} style={{ padding: 12, display: 'grid', gap: 8 }}>
               <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                <span className={s.chip}>{c.cue || 'no #'}</span>
+                <span className={s.tagText}>{c.cue || 'no #'}</span>
                 <span style={{ fontWeight: 600 }}>{c.title}</span>
                 <span className={s.hint}>{c.kind} · {c.use}</span>
-                {sceneChip(c, t.sceneById) && <span className={s.chip}>Sc {sceneChip(c, t.sceneById)}</span>}
+                {sceneChip(c, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(c, t.sceneById)}</span>}
                 {secs != null && <span className={s.hint}>{c.tcIn}–{c.tcOut} · {fmtDuration(secs)}</span>}
                 <select className={s.select} style={{ marginLeft: 'auto', width: 170 }} disabled={!canWrite} aria-label={`Licence for ${c.title}`} value={c.status} onChange={(e) => void patch(c.id, { status: e.target.value as LicenceStatus })}>
                   {LICENCE_STATUSES.map((st) => <option key={st} value={st}>{LICENCE_LABEL[st]}</option>)}</select>

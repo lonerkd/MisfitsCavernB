@@ -2,7 +2,6 @@
 
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { MessageCircle, Plus, Trash2 } from 'lucide-react';
-import { cx } from '../ui';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { daysWaiting, localIsoDate } from '@/lib/studio/comms-wait';
 import { useSettingsList } from './useSettingsList';
@@ -11,6 +10,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CommEntry = { id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending' };
@@ -66,13 +66,7 @@ export function CommsView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<MessageCircle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.comms} title="Communications" purpose="Communications logged with cast, crew and vendors." accent={project.accent_color} summary={<>{items.length} logged · {items.filter((i) => i.status === 'pending').length} pending</>} actions={<><div className={s.row} style={{ gap: 6 }}>
-          {(['all', ...STATUSES] as const).map((st) => (
-            <button key={st} className={cx(s.btn, filter === st && s.btnPrimary)} onClick={() => setFilter(st)}>
-              {st}
-            </button>
-          ))}
-        </div></>} />
+      <ToolHeader icon={<MessageCircle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.comms} title="Communications" purpose="Communications logged with cast, crew and vendors." accent={project.accent_color} summary={<>{items.length} logged · {items.filter((i) => i.status === 'pending').length} pending</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
@@ -118,7 +112,7 @@ export function CommsView() {
               <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span className={s.hint} style={{ fontSize: 11 }}>{c.date}</span>
                 <span style={{ fontWeight: 600 }}>{c.to}</span>
-                <span className={s.chip}>{c.channel}</span>
+                <span className={s.tagText}>{c.channel}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>{c.subject}</span>
                 {waited !== null && (
                   <span style={{ color: 'var(--warn)', fontSize: 12, fontWeight: 600 }}>waiting {waited} days</span>

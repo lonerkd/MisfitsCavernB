@@ -28,6 +28,8 @@ import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
+import { TabStrip } from '@/components/ui/TabStrip';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { PRODUCTION_VIEW_LABELS, type Place, type PostToolView } from '@/lib/os/progress';
@@ -100,14 +102,21 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
   return (
     <section aria-labelledby="post-title">
       <TabHeader id="post-title" title="Post" tool={{ icon: <Film size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'Review cuts with timecoded notes, run the post pipeline to delivery, and the tools that feed it: the editor\'s handoff, sound spotting, music cues and VFX.' }} />
-      <div className={s.chips} role="tablist" aria-label="Post views" style={{ marginBottom: 24 }}>
-        <button type="button" role="tab" aria-selected={!tool && view === 'review'} className={cx(s.chip, !tool && view === 'review' && s.chipOn)} onClick={() => setView('review')}><Film size={12} /> Cut review</button>
-        <button type="button" role="tab" aria-selected={!tool && view === 'paper'} className={cx(s.chip, !tool && view === 'paper' && s.chipOn)} onClick={() => setView('paper')}><FileText size={12} /> Paper edit</button>
-        <button type="button" role="tab" aria-selected={!tool && view === 'pipeline'} className={cx(s.chip, !tool && view === 'pipeline' && s.chipOn)} onClick={() => setView('pipeline')}><ListChecks size={12} /> Finishing path</button>
-        {onTool && POST_TOOLS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tool === t.id} className={cx(s.chip, tool === t.id && s.chipOn)} onClick={() => onTool(t.id)}>{t.icon} {PRODUCTION_VIEW_LABELS[t.id]}</button>
-        ))}
-      </div>
+      <TabStrip
+        label="Post views"
+        value={tool ?? view}
+        style={{ marginBottom: 24 }}
+        onChange={(v) => {
+          if (v === 'review' || v === 'paper' || v === 'pipeline') setView(v);
+          else onTool?.(v as PostToolView);
+        }}
+        options={[
+          { value: 'review', label: <><Film size={12} /> Cut review</> },
+          { value: 'paper', label: <><FileText size={12} /> Paper edit</> },
+          { value: 'pipeline', label: <><ListChecks size={12} /> Finishing path</> },
+          ...(onTool ? POST_TOOLS.map((t) => ({ value: t.id, label: <>{t.icon} {PRODUCTION_VIEW_LABELS[t.id]}</> })) : []),
+        ]}
+      />
       {tool ? (
         <ToolHereContext.Provider value={`production:${tool}`}>
           <ToolFindProvider key={tool}>
@@ -368,10 +377,10 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
             <option value="">All departments</option>
             {POST_DEPARTMENTS.map((d) => <option key={d} value={d}>{DEPT_LABEL[d]}</option>)}
           </select>
-          <div className={s.chips}>
-            <button type="button" className={cx(s.chip, show === 'open' && s.chipOn)} onClick={() => setShow('open')}>Open</button>
-            <button type="button" className={cx(s.chip, show === 'all' && s.chipOn)} onClick={() => setShow('all')}>All</button>
-          </div>
+          <FilterBar label="Show notes" groups={[{ name: 'Show', value: show, onChange: setShow, options: [
+            { value: 'open', label: 'Open', count: open },
+            { value: 'all', label: 'All', count: notes.length },
+          ] }]} />
         </div>
       </div>
       {list.length === 0 ? (

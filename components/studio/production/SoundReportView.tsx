@@ -71,7 +71,7 @@ export function SoundReportView() {
         {shown.map((s2) => (
           <li key={s2.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              {sceneChip(s2, t.sceneById) && <span className={s.chip}>Sc {sceneChip(s2, t.sceneById)}</span>}
+              {sceneChip(s2, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(s2, t.sceneById)}</span>}
               <span style={{ fontWeight: 600 }}>{s2.take}</span>
               {s2.mic && <span className={s.hint}>{s2.mic}</span>}
               {s2.wildTrack && <span className={s.hint}>Wild: {s2.wildTrack}</span>}

@@ -72,7 +72,7 @@ export function MakeupView() {
           <li key={m.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{characterName(m, t.characterById)}</span>
-              {sceneChip(m, t.sceneById) && <span className={s.chip}>Sc {sceneChip(m, t.sceneById)}</span>}
+              {sceneChip(m, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(m, t.sceneById)}</span>}
               {m.look && <span className={s.hint}>{m.look}</span>}
               {m.artist && <span className={s.hint}>{m.artist}</span>}
               {canWrite && (

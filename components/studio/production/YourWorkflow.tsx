@@ -49,7 +49,7 @@ export function YourWorkflow({ craft, department, openable, onView, projectId, s
                 <li key={step.text} style={{ fontSize: 13 }}>
                   {done !== null && (done ? <CheckCircle2 size={13} aria-label="Ready" style={{ color: 'var(--accent)', verticalAlign: '-2px', marginRight: 4 }} /> : <Circle size={13} aria-label="Not started" style={{ color: 'var(--fg-muted)', verticalAlign: '-2px', marginRight: 4 }} />)}
                   {step.text}{' '}
-                  {step.tool && openable.includes(step.tool) && <button type="button" className={cx(s.chip)} onClick={() => onView(step.tool as ProductionView)} aria-label={`${step.text} Open ${PRODUCTION_VIEW_LABELS[step.tool]}`}>{PRODUCTION_VIEW_LABELS[step.tool]}</button>}
+                  {step.tool && openable.includes(step.tool) && <button type="button" className={cx(s.btn, s.small)} onClick={() => onView(step.tool as ProductionView)} aria-label={`${step.text} Open ${PRODUCTION_VIEW_LABELS[step.tool]}`}>Open {PRODUCTION_VIEW_LABELS[step.tool]}</button>}
                 </li>
               ))}
             </ol>

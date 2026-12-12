@@ -73,6 +73,28 @@ describe('every switch is the disc', () => {
     expect(stepped).toBeGreaterThanOrEqual(32);
   });
 
+  it('pills only filter or choose, in named groups (Run B part 3)', () => {
+    // Census at the sweep: 89 chip sites (<Chip> 22, chip-class 67) doing
+    // every job. After the pill census: 14 — navigation is TabStrip, filter
+    // is one labelled FilterBar, tags are text, actions are verb buttons,
+    // and every surviving chip is a filter/choice token in a named group
+    // (plus the island's own two). The count may only shrink.
+    let chips = 0;
+    const walk = (dir: string) => {
+      for (const e of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
+        const rel = join(dir, e.name);
+        if (e.isDirectory()) walk(rel);
+        else if (e.name.endsWith('.tsx') && !e.name.includes('.test.')) {
+          const src = readFileSync(join(process.cwd(), rel), 'utf8');
+          chips += (src.match(/<Chip[\s>]/g) ?? []).length;
+          chips += (src.match(/className=\{[^}]*\bchip\b|className="[^"]*\bchip\b/g) ?? []).length;
+        }
+      }
+    };
+    walk('app'); walk('components');
+    expect(chips).toBeLessThanOrEqual(14);
+  });
+
   it('the hand-copied discs stay deleted', () => {
     expect(breakdown).not.toContain('b.track');
     expect(breakdownCss).not.toContain('.track {');

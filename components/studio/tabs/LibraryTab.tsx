@@ -10,7 +10,7 @@ import type { Media } from '@/lib/studio';
 import type { LibrarySection } from '@/lib/os/studio-tabs';
 import type { StudioSection } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
-import { ErrorBar, cx } from '../ui';
+import { ErrorBar } from '../ui';
 import { TabHeader } from '../TabHeader';
 import { MediaFilters, MediaGrid, GridSkeleton, useMediaFilters } from '../media/MediaGrid';
 import { AddLinkForm, AddNoteForm, DropOverlay, UploadButton, UploadQueue, useFileDrop } from '../media/AddMedia';
@@ -20,6 +20,7 @@ import { FindReferences } from '../media/FindReferences';
 import { BoardsPanel } from '../boards/BoardsPanel';
 import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
+import { TabStrip } from '@/components/ui/TabStrip';
 
 // Sound, pitch and promos are sections of the material layer now (owner,
 // 2026-12-10); each loads only when its section opens.
@@ -64,13 +65,13 @@ export function LibraryTab({ section, sections, onSection }: {
   // The tool header leads the page and the view switch sits under it (owner, Nov 27, 2026):
   // the same anatomy on every tool page — header, then the sub-nav, then the work.
   const sectionChips = (
-    <div className={s.chips} role="tablist" aria-label="Library sections" style={{ margin: '12px 0', flexWrap: 'wrap' }}>
-      {sections.map((id) => (
-        <button key={id} type="button" role="tab" aria-selected={open === id} className={cx(s.chip, open === id && s.chipOn)} onClick={() => onSection(id === 'references' ? undefined : id)}>
-          {LIBRARY_SECTION_LABELS[id].icon} {LIBRARY_SECTION_LABELS[id].label}
-        </button>
-      ))}
-    </div>
+    <TabStrip
+      label="Library sections"
+      value={open}
+      onChange={(id) => onSection(id === 'references' ? undefined : id)}
+      style={{ margin: '12px 0' }}
+      options={sections.map((id) => ({ value: id, label: <>{LIBRARY_SECTION_LABELS[id].icon} {LIBRARY_SECTION_LABELS[id].label}</> }))}
+    />
   );
   if (open === 'boards') {
     return (

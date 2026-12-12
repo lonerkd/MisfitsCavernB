@@ -67,7 +67,7 @@ export function ExtrasView() {
           <li key={m.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{m.role}</span>
-              {sceneChip(m, t.sceneById) && <span className={s.chip}>Sc {sceneChip(m, t.sceneById)}</span>}
+              {sceneChip(m, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(m, t.sceneById)}</span>}
               {m.count && <span className={s.hint}>{m.count}</span>}
               {m.wardrobe && <span className={s.hint}>{m.wardrobe}</span>}
               <SteppedDisc compact label={`Status of ${m.role}`} value={m.status} disabled={!canWrite}

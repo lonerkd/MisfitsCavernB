@@ -8,13 +8,13 @@ import type { JobRateType } from '@/lib/supabase/jobs';
 
 /**
  * The jobs board's filter: the crafts that have postings, then the rate shapes that have postings. A rail beside
- * the list on a desk; on a phone (`.mc-jobs-filter` in globals.css) one slim, scrolling row of chips over the list.
+ * the list on a desk; on a phone (`.mc-jobs-filter` in globals.css) one slim, scrolling row of filter rows over the list.
  * Its buttons are direct children of the rail, which is what that CSS relies on.
  */
 const MONO: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' };
 const HEADING: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' };
 
-function Chip({ active, tint, textTint, count, onClick, children, spaced }: {
+function FilterRow({ active, tint, textTint, count, onClick, children, spaced }: {
   active: boolean; tint?: string; textTint?: string; count?: number | string; onClick: () => void; children: ReactNode; spaced?: boolean;
 }) {
   const hover = (on: boolean) => (e: React.MouseEvent<HTMLElement>) => { if (!active) e.currentTarget.style.color = on ? 'rgba(var(--fg-rgb), 0.7)' : 'var(--fg-dim)'; };
@@ -49,29 +49,29 @@ export function JobsFilter({ loading, total, roles, roleCounts, craftByName, rol
       className="mc-jobs-filter" role="group" aria-label="Filter jobs"
       style={{ width: 220, flexShrink: 0, borderRight: '1px solid rgba(var(--ink-rgb), 0.04)', padding: '32px 20px', position: 'sticky', top: 12, height: 'calc(100vh - 58px)', overflowY: 'auto', background: 'var(--surface-2)' }}
     >
-      <div className="mc-hide-phone" style={{ ...HEADING, marginBottom: 16 }}>Filter by Role</div>
-      <Chip spaced active={!roleFilter} count={loading ? '' : total} onClick={() => onRole('')}>All Roles</Chip>
+      <div className="mc-hide-phone" style={{ ...HEADING, marginBottom: 16 }}>Role</div>
+      <FilterRow spaced active={!roleFilter} count={loading ? '' : total} onClick={() => onRole('')}>All Roles</FilterRow>
       {roles.map((r) => {
         const active = roleFilter === r;
         const color = craftColor(craftByName, r);
         return (
-          <Chip key={r} active={active} tint={`${color}12`} textTint={readable(color)} count={roleCounts[r] ?? 0} onClick={() => onRole(active ? '' : r)}>
+          <FilterRow key={r} active={active} tint={`${color}12`} textTint={readable(color)} count={roleCounts[r] ?? 0} onClick={() => onRole(active ? '' : r)}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Dot on={active} color={color} />{r}</span>
-          </Chip>
+          </FilterRow>
         );
       })}
 
       {rateTypes.length > 1 && (
         <>
-          <div className="mc-hide-phone" style={{ ...HEADING, margin: '24px 0 16px' }}>Filter by Rate</div>
+          <div className="mc-hide-phone" style={{ ...HEADING, margin: '24px 0 16px' }}>Rate</div>
           <span className="mc-jobs-filter-sep" aria-hidden />
-          <Chip spaced active={!rateFilter} count={loading ? '' : total} onClick={() => onRate('')}>All Rates</Chip>
+          <FilterRow spaced active={!rateFilter} count={loading ? '' : total} onClick={() => onRate('')}>All Rates</FilterRow>
           {rateTypes.map((o) => {
             const active = rateFilter === o.value;
             return (
-              <Chip key={o.value} active={active} tint="rgba(var(--violet-rgb), 0.08)" textTint="var(--jobs-text)" count={rateCounts[o.value]} onClick={() => onRate(active ? '' : o.value)}>
+              <FilterRow key={o.value} active={active} tint="rgba(var(--violet-rgb), 0.08)" textTint="var(--jobs-text)" count={rateCounts[o.value]} onClick={() => onRate(active ? '' : o.value)}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Dot on={active} color="var(--jobs-color)" />{o.label}</span>
-              </Chip>
+              </FilterRow>
             );
           })}
         </>

@@ -82,13 +82,13 @@ export function CameraReportView() {
         {shown.map((c) => (
           <li key={c.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              {sceneChip(c, t.sceneById) && <span className={s.chip}>Sc {sceneChip(c, t.sceneById)}</span>}
+              {sceneChip(c, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(c, t.sceneById)}</span>}
               <span style={{ fontWeight: 600 }}>{c.shot}</span>
               {c.lens && <span className={s.hint}>{c.lens}</span>}
               {c.tStop && <span className={s.hint}>T{c.tStop}</span>}
               {c.filter && <span className={s.hint}>{c.filter}</span>}
               {c.camera && <span className={s.hint}>{c.camera}</span>}
-              {c.media && <span className={s.chip}>{c.media}</span>}
+              {c.media && <span className={s.tagText}>{c.media}</span>}
               {canWrite && (
               <button className={s.btn} onClick={() => remove(c.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />

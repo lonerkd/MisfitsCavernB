@@ -138,6 +138,31 @@ button.chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .chipSm { height: 28px; padding: 0 10px; font-size: 11px; }
 .chipSelected { background: var(--accent-dim); border-color: var(--border-accent); color: var(--fg); }
 
+/* ── FilterBar: the one labelled filter bar (Run B part 3) ── */
+.filterBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.filterGroup { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.filterGroupName { font-family: var(--ui); font-size: 11px; font-weight: 600; color: var(--fg-dim); margin-right: 2px; }
+.filterSep { width: 1px; height: 20px; background: var(--border-2); flex-shrink: 0; }
+.filterCount { font-size: 11px; opacity: 0.55; font-variant-numeric: tabular-nums; }
+
+/* ── TabStrip: navigation, underlined — never pills (Run B part 3) ── */
+.tabStrip {
+  display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+.tabStrip::-webkit-scrollbar { display: none; }
+.tab {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  border: none; border-bottom: 2px solid transparent; border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: transparent; color: var(--fg-muted); cursor: pointer; white-space: nowrap;
+  font-family: var(--ui); font-size: 13px; font-weight: 600; text-decoration: none;
+  transition: color 160ms var(--ease-expo), border-color 160ms var(--ease-expo), background-color 160ms var(--ease-expo);
+}
+.tab:hover:not(:disabled) { color: var(--fg); background: rgba(var(--ink-rgb), 0.04); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tab:disabled { opacity: 0.45; cursor: not-allowed; }
+.tabOn { color: var(--fg); border-bottom-color: var(--accent); background: var(--accent-dim); }
+
 /* ── Card (the whole card is the button when it acts) ───── */
 .card {
   background: rgba(var(--ink-rgb), 0.03); border: 1px solid var(--border);

@@ -85,7 +85,7 @@ export function DirectorNotebookView() {
         {sorted.map((n) => (
           <li key={n.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              {sceneChip(n, t.sceneById) && <span className={s.chip}>Sc {sceneChip(n, t.sceneById)}</span>}
+              {sceneChip(n, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(n, t.sceneById)}</span>}
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{n.title}</span>
               <span className={s.hint} style={{ fontSize: 11 }}>{new Date(n.createdAt).toLocaleDateString()}</span>
               {canWrite && (

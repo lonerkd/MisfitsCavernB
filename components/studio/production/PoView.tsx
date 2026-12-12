@@ -12,6 +12,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type PoEntry = { id: string; poNumber: string; vendor: string; department: string; amount: string; status: 'draft' | 'approved' | 'paid' };
@@ -81,13 +82,7 @@ export function PoView() {
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<Receipt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.po} title="Purchase orders" purpose="Purchase orders: vendor, amount and whether it is approved or paid." accent={project.accent_color} summary={<>{items.length} POs · ${total.toFixed(2)} total{seesMoney && (
         <span style={{ display: 'block' }}>Approved or paid POs: ${committed.toFixed(2)} against the budget&apos;s ${budgetTotal.toFixed(2)}</span>
-      )}</>} actions={<><div className={s.row} style={{ gap: 6 }}>
-          {(['all', ...STATUSES] as const).map((st) => (
-            <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
-              {st}
-            </button>
-          ))}
-        </div></>} />
+      )}</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {!caps.loading && !seesMoney && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.read" lead="Purchase orders are held by the people who run the money." />
@@ -131,7 +126,7 @@ export function PoView() {
         {filtered.map((p) => (
           <li key={p.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              {p.poNumber && <span className={s.chip}>{p.poNumber}</span>}
+              {p.poNumber && <span className={s.tagText}>{p.poNumber}</span>}
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{p.vendor}</span>
               {p.department && <span className={s.hint}>{p.department}</span>}
               <span className={s.hint}>${parseFloat(p.amount || '0').toFixed(2)}</span>

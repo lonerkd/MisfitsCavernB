@@ -68,6 +68,9 @@
 .chip:hover { border-color: var(--c); }
 .chip:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
 .chipOn { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
+/* Speaking cast is metadata: text with the category colour, not a pill. */
+.tagText { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-muted); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.tagText::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--fg-dim)); flex-shrink: 0; }
 .status { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .status_needed { background: transparent; border: 1.5px solid #f87171; }
 .status_sourcing { background: #fbbf24; }

@@ -31,7 +31,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 type ReportsMod = typeof import('@/lib/studio/breakdown-reports');
@@ -316,15 +316,11 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         <>
           <div className={v.filters}>
             {groupTabs}
-            <div className={s.chips} role="group" aria-label="Status">
-              {(['all', ...ELEMENT_STATUSES] as const).map((st) => (
-                <Chip key={st} selected={status === st} onClick={() => setStatus(st)}>
-                  {st !== 'all' && <span className={cx(v.status, v[`status_${st}`])} aria-hidden />}
-                  {st === 'all' ? 'All' : STATUS_LABEL[st]}
-                  <span className={s.count}>{st === 'all' ? elements.length : elements.filter((e) => e.status === st).length}</span>
-                </Chip>
-              ))}
-            </div>
+            <FilterBar label="Filter by status" groups={[{ name: 'Status', value: status, onChange: setStatus, options: (['all', ...ELEMENT_STATUSES] as const).map((st) => ({
+              value: st,
+              label: <>{st !== 'all' && <span className={cx(v.status, v[`status_${st}`])} aria-hidden />}{st === 'all' ? 'All' : STATUS_LABEL[st]}</>,
+              count: st === 'all' ? elements.length : elements.filter((e) => e.status === st).length,
+            })) }]} />
             <Input id="bd-search" size="sm" aria-label="Find an element" className={v.search} placeholder="Find an element…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
 

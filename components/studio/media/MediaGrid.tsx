@@ -6,7 +6,7 @@ import { useSignedUrls, mediaSrc, type Media } from '@/lib/studio';
 import { MediaThumbVisual, kindLabel } from './MediaThumb';
 import { removedNote } from '@/lib/moderation/moderation';
 import { cx } from '../ui';
-import { Chip } from '@/components/ui/Chip';
+import { FilterBar, type FilterGroup } from '@/components/ui/FilterBar';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import s from '../studio.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -74,54 +74,32 @@ export function useMediaFilters(items: Media[], sceneCounts?: Map<string, string
 }
 
 export function MediaFilters({ f }: { f: ReturnType<typeof useMediaFilters> }) {
-  // One filter bar, not stacked pill rows (owner, 2026-12-11: "two rows of
-  // filters… everything on every page being this little bit awkward looking
-  // buttons"). Groups are labelled and separated; the archived toggle is a
-  // disc, because it is a state, not a filter choice.
-  const groupLabel = (text: string) => (
-    <span aria-hidden style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>{text}</span>
-  );
-  const rule = <span aria-hidden style={{ width: 1, alignSelf: 'stretch', background: 'rgba(var(--ink-rgb), 0.1)' }} />;
+  // One labelled filter bar (Run B part 3; the collapse itself landed in
+  // #1101): Type / Used / Board are named groups in a single bar, counts
+  // quiet, and the archived toggle stays a disc — state, not a filter choice.
+  const groups: FilterGroup<string>[] = [
+    {
+      name: 'Type', value: f.kind, onChange: (v) => f.setKind(v as KindFilter),
+      options: KINDS.filter((k) => k.id === 'all' || f.kindCounts[k.id]).map((k) => ({ value: k.id, label: k.label, count: f.kindCounts[k.id] ?? 0 })),
+    },
+    ...(f.hasLinkage ? [{
+      name: 'Used', value: f.linkage, onChange: (v: string) => f.setLinkage(v as LinkageFilter),
+      options: LINKAGE_FILTERS.map((l) => ({ value: l.id, label: l.label, count: f.linkageCounts[l.id] })),
+    }] : []),
+    ...(f.boards.length > 0 ? [{
+      name: 'Board', value: f.board ?? '', onChange: (v: string) => f.setBoard(v === '' || f.board === v ? null : v),
+      options: [
+        { value: '', label: 'All boards' },
+        ...f.boards.map(([b, n]) => ({ value: b, label: b, count: n })),
+      ],
+    }] : []),
+  ];
   return (
     <div className={s.toolbar} style={{ marginBottom: 20, flexWrap: 'wrap', rowGap: 10 }}>
-      <div className={s.chips} role="group" aria-label="Filter by type" style={{ alignItems: 'center' }}>
-        {groupLabel('Type')}
-        {KINDS.filter((k) => k.id === 'all' || f.kindCounts[k.id]).map((k) => (
-          <Chip key={k.id} selected={f.kind === k.id} onClick={() => f.setKind(k.id)}>
-            {k.label} <span className={s.count}>{f.kindCounts[k.id] ?? 0}</span>
-          </Chip>
-        ))}
-      </div>
-      {f.hasLinkage && (
-        <>
-          {rule}
-          <div className={s.chips} role="group" aria-label="Filter by where it is used" style={{ alignItems: 'center' }}>
-            {groupLabel('Used')}
-            {LINKAGE_FILTERS.map((l) => (
-              <Chip key={l.id} selected={f.linkage === l.id} onClick={() => f.setLinkage(l.id)}>
-                {l.label} <span className={s.count}>{f.linkageCounts[l.id]}</span>
-              </Chip>
-            ))}
-          </div>
-        </>
-      )}
-      {f.boards.length > 0 && (
-        <>
-          {rule}
-          <div className={s.chips} role="group" aria-label="Filter by board" style={{ alignItems: 'center' }}>
-            {groupLabel('Board')}
-            <Chip selected={!f.board} onClick={() => f.setBoard(null)}>All boards</Chip>
-            {f.boards.map(([b, n]) => (
-              <Chip key={b} selected={f.board === b} onClick={() => f.setBoard(f.board === b ? null : b)}>
-                {b} <span className={s.count}>{n}</span>
-              </Chip>
-            ))}
-          </div>
-        </>
-      )}
+      <FilterBar label="Filter media" groups={groups} />
       {f.archivedCount > 0 && (
         <span className={cx(s.row)} style={{ gap: 6, alignItems: 'center' }}>
-          {groupLabel(`Archived ${f.archivedCount}`)}
+          <span aria-hidden style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>{`Archived ${f.archivedCount}`}</span>
           <DiscSwitch label="Show archived" on={f.showArchived} onChange={f.setShowArchived} hideState />
         </span>
       )}
