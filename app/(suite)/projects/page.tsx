@@ -1,7 +1,7 @@
 'use client';
 
 import { stepTarget, focusSelector } from '@/lib/util/reorderKeys';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Plus, ArrowUpRight, Clock, Archive, ArchiveRestore, Search } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
 import Link from 'next/link';
@@ -410,8 +410,9 @@ export default function ProjectsPage() {
     }
   );
 
-  useEffect(() => {
-
+  // A failed load is not an empty list: say so and offer a retry, never "Start your first production".
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const load = useCallback(() => {
     awaitOSUser().then((user) => {
       if (!user) { setLoaded(true); return; }
       setUser(user);
@@ -440,12 +441,18 @@ export default function ProjectsPage() {
         }));
         setProjectsList(fetched);
         setLoaded(true);
-      }).catch(() => setLoaded(true));
+      }).catch((err) => {
+        setLoadError((err as { message?: string } | null)?.message || 'The projects could not be loaded.');
+        setLoaded(true);
+      });
     }).catch(err => {
       console.error('Failed to load current user:', err);
+      setLoadError((err as { message?: string } | null)?.message || 'Your account could not be loaded.');
       setLoaded(true);
     });
   }, []);
+  useEffect(() => { load(); }, [load]);
+  const retryLoad = () => { setLoadError(null); setLoaded(false); load(); };
 
   // A shortcut elsewhere (the home's "New notes project") asks for the form with a format picked. The ask is used once.
   useEffect(() => {
@@ -600,6 +607,15 @@ export default function ProjectsPage() {
                 {[0, 1].map(r => <Skeleton key={r} height={96} radius="md" style={{ marginBottom: 12 }} />)}
               </div>
             ))}
+          </div>
+        ) : loadError ? (
+          <div role="alert" style={{ minHeight: '40dvh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <EmptyState
+              icon={<Archive />}
+              title="Your projects didn't load"
+              subtitle={`Nothing is lost. ${loadError}`}
+              action={<Button onClick={retryLoad} variant="solid">Try again</Button>}
+            />
           </div>
         ) : loaded && user && projectsList.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
