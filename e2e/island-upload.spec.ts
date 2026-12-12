@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import { chromium } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -38,9 +39,7 @@ test.describe('The island holds an upload (local Supabase)', () => {
     try {
       await signInAs(page, { email: email, password: PASSWORD });
       await page.goto('/studio?tab=library');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
 
       // 1.5 MB at about 250 kB/s: a few seconds on the way up.
       const cdp = await ctx.newCDPSession(page);

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -64,9 +65,7 @@ test.describe('A director\'s change reaches the departments (local Supabase)', (
     test.setTimeout(200_000);
     await signIn(page);
     await page.goto('/studio?tab=production&view=director');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor({ timeout: 30_000 });
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId, { timeout: 30_000 });
 
     const addScene = page.getByLabel('Scene: add a scene');
     await expect(addScene.locator('option')).not.toHaveCount(1, { timeout: 30_000 });

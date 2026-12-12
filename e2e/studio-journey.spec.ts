@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs, type Stack } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page, Browser } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -24,9 +25,7 @@ async function signIn(page: Page, email: string) {
 
 async function openStudio(page: Page, projectId: string, tab: string) {
   await page.goto(`/studio?tab=${tab}`);
-  const picker = page.getByLabel('Active project');
-  await expect(picker).toBeVisible();
-  if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+  await chooseProject(page, projectId);
 }
 
 test.describe('Studio journey (local Supabase)', () => {
