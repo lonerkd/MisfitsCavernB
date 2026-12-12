@@ -9,16 +9,22 @@ import { expect, type Page } from '@playwright/test';
 export const studioProjectHeader = (page: Page) =>
   page.getByRole('button', { name: /^(Active project: .+\. Switch project|Choose a project)$/ });
 
-/** Make `projectId` the active project. Call it on a Studio page; it stays on the same tab. */
+/**
+ * Make `projectId` the active project. Call it on a Studio page; it stays on the same tab.
+ * A device that never chose a project shows the first one without saving it, so the choice is
+ * saved first and the page reopened with ?project=<id>, which the Studio applies (or, when it is
+ * already the one showing, simply strips).
+ */
 export async function chooseProject(page: Page, projectId: string, opts: { timeout?: number } = {}): Promise<void> {
   const timeout = opts.timeout ?? 20_000;
   await studioProjectHeader(page).waitFor({ timeout });
   if ((await page.evaluate(() => localStorage.getItem('mc_active_project'))) === projectId) return;
+  await page.evaluate((id) => localStorage.setItem('mc_active_project', id), projectId);
   const url = new URL(page.url());
   url.searchParams.set('project', projectId);
   await page.goto(url.toString());
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('mc_active_project')), { timeout }).toBe(projectId);
   await expect.poll(() => new URL(page.url()).searchParams.get('project'), { timeout }).toBeNull();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mc_active_project')), { timeout }).toBe(projectId);
   await studioProjectHeader(page).waitFor({ timeout });
 }
 
