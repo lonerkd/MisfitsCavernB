@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { splitHref } from '@/lib/split/pane';
 import { useProject, useSession } from '@/lib/os';
+import { useSwitchProject } from '@/lib/os/project-switch';
 import { closeTopOverlay } from '@/lib/os/overlayStack';
 import { usePill, capsLockOn } from '@/lib/os/PillContext';
 import { getProjectModules, type EcosystemModules } from '@/lib/types/settings';
@@ -81,6 +82,7 @@ interface Control {
 
 function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose: () => void; highlight?: number; compact?: boolean }) {
   const { projects, activeProject, setActiveProject } = useProject();
+  const switchProject = useSwitchProject();
   const router = useRouter();
   // On a phone the list spans the screen above the island, like the bell's panel — centred on its button
   // it ran off the left edge whenever the button sat left of centre (the owner's shots, Nov 26, 2026).
@@ -150,7 +152,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.04 }}
-            onClick={() => { setActiveProject(proj); onClose(); }}
+            onClick={() => { switchProject(proj); onClose(); }}
             style={{
               display: 'flex', alignItems: 'center', gap: 10,
               padding: '8px 8px', borderRadius: 8, cursor: 'pointer',
@@ -318,7 +320,9 @@ export default function EcosystemTaskbar() {
   const [capsDismissed, setCapsDismissed] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const { rootRef: projectsRoot, buttonRef: projectsButton } = useIslandPopover<HTMLSpanElement>('projects', projectsOpen, () => setProjectsOpen(false));
-  const { projects: allProjects, activeProject: currentProject, setActiveProject: pickProject } = useProject();
+  const { projects: allProjects, activeProject: currentProject } = useProject();
+  // One project verb: the row, the palette and the phone's sheet switch the same way.
+  const pickProject = useSwitchProject();
   const [projIdx, setProjIdx] = useState(-1);
   const [kbFocusIndex, setKbFocusIndex] = useState(-1);
 

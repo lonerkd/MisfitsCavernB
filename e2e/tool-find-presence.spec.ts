@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { chooseProject } from './support/project';
 
 // Inside a Production tool: the header's search narrows the list, and a second person with the same tool open is named in it.
 // Opt-in: E2E_LOCAL_STACK=1.
@@ -23,9 +24,7 @@ test.describe('Tool search and who is here (local Supabase)', () => {
     test.setTimeout(150_000);
     const selectProject = async (p: typeof page) => {
       await p.goto('/studio');
-      const picker = p.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(p, projectId);
     };
 
     await stack.signIn(page, owner);

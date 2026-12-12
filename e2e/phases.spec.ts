@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -61,9 +62,7 @@ test.describe('Phases v2 (local Supabase)', () => {
     test.setTimeout(90_000);
     await signIn(page);
     await page.goto('/studio?tab=production&view=schedule');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== shootId) await picker.selectOption(shootId);
+    await chooseProject(page, shootId);
     const intro = page.getByRole('complementary', { name: 'New: Schedule & call sheets' });
     await expect(intro).toContainText('Schedule & call sheets', { timeout: 20_000 });
     await intro.getByRole('button', { name: /Got it/ }).click();

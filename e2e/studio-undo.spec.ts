@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import { chromium } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -37,9 +38,7 @@ test.describe('Undo outside the editor (local Supabase)', () => {
     try {
       await signInAs(page, { email: email, password: PASSWORD });
       await page.goto('/studio?tab=production&view=schedule');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
 
       let scenes: Array<{ id: string }> = [];
       await expect.poll(async () => {

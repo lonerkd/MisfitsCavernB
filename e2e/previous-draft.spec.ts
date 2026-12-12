@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // The deep brain, rung B7(b) (BACKLOG 3.22): a script's latest locked revision is its previous draft, and a line the earlier draft read with
@@ -43,9 +44,7 @@ test.describe('The previous draft as evidence (local Supabase)', () => {
     test.setTimeout(150_000);
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     await page.goto(`/editor?view=write&script=${withDraft}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(PASTED, { timeout: 30_000 });

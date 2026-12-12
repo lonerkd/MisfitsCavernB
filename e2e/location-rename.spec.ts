@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { chooseProject } from './support/project';
 
 // The film graph, step 3 (BACKLOG 3.18): the Studio reads a scene's place through its link, so renaming a
 // location renames it for the scenes that point at it, and the old name does not come back as a second row.
@@ -27,9 +28,7 @@ test.describe('Renaming a location (local Supabase)', () => {
     try {
       await stack.signIn(page, me);
       await page.goto('/studio?tab=production&view=locations');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
 
       await page.getByRole('button', { name: /^KITCHEN/ }).click();
       const name = page.getByLabel(/Name \(every scene at this place follows\)/);

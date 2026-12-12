@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // The coverage tracker on set (BACKLOG 3.18, graph step 6): rolling for two hours with four shots got and two hours to the planned wrap,
 // the day will not reach everything; the view says how many shots short it is and which scenes to protect and which are at risk.
@@ -26,9 +27,7 @@ test.describe('Coverage on set (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.goto('/studio?tab=production&view=onset');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', project.id).is('removed_at', null)).data?.length, { timeout: 30_000 }).toBe(3);
     const scenes = (await admin.from('scenes').select('id, scene_number').eq('project_id', project.id).order('scene_number')).data!;
     await admin.from('scenes').update({ shoot_day: 1 }).eq('project_id', project.id);

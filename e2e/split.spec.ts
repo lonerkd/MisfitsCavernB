@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -27,6 +28,7 @@ test.describe('Split screen (local Supabase)', () => {
   let userId: string;
   let email: string;
   let projectId: string;
+  let otherId: string;
   let scriptId: string;
 
   test.beforeAll(async ({ stack }) => {
@@ -35,6 +37,7 @@ test.describe('Split screen (local Supabase)', () => {
     const data = await stack.createUser({ email, password: PASSWORD, username: `sp${Date.now().toString(36)}` });
     userId = data.id;
     projectId = (await admin.from('projects').insert({ title: 'Two Panes', creator_id: userId, status: 'pre-production' }).select('id').single()).data!.id;
+    otherId = (await admin.from('projects').insert({ title: 'Other Side', creator_id: userId, status: 'pre-production' }).select('id').single()).data!.id;
     scriptId = (await admin.from('scripts').insert({ title: 'Two Panes', content: SCRIPT, project_id: projectId, created_by: userId, last_edited_by: userId }).select('id').single()).data!.id;
   });
 
@@ -55,9 +58,7 @@ test.describe('Split screen (local Supabase)', () => {
     await signInAs(page, { email: email, password: PASSWORD });
 
     await page.goto('/studio?tab=scenes');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', projectId).is('removed_at', null)).data?.length, { timeout: 20_000 }).toBe(2);
     const scenes = (await admin.from('scenes').select('id, scene_number').eq('project_id', projectId).order('scene_number')).data!;
 
@@ -135,9 +136,7 @@ test.describe('Split screen (local Supabase)', () => {
     await signInAs(page, { email: email, password: PASSWORD });
 
     await page.goto('/studio?tab=scenes');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', projectId).is('removed_at', null)).data?.length, { timeout: 20_000 }).toBe(2);
     const scenes = (await admin.from('scenes').select('id, scene_number').eq('project_id', projectId).order('scene_number')).data!;
 
@@ -238,6 +237,21 @@ test.describe('Split screen (local Supabase)', () => {
     const island = page.getByRole('navigation', { name: 'Split island' });
     await expect(island.getByRole('switch', { name: 'Linked' })).toBeVisible();
     await expect(island.getByRole('button', { name: /Switch project/ })).toBeVisible();
+
+    // One project verb (3.67 slice 5): the pane bar names the project, not the
+    // address; switching project re-points the pane that names it, keeping its
+    // place, and switching back returns it.
+    const firstPane = page.getByRole('region', { name: /^First pane/ });
+    await expect(firstPane.locator('[data-pane-project]')).toHaveText('in Two Panes');
+    await island.getByRole('button', { name: /Switch project/ }).click();
+    await page.getByRole('listbox', { name: 'Projects' }).getByRole('option', { name: /Other Side/ }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get('a'), { timeout: 20_000 }).toBe(`/projects/${otherId}`);
+    await expect(first.getByRole('heading', { name: 'Other Side' })).toBeVisible({ timeout: 20_000 });
+    await expect(firstPane.locator('[data-pane-project]')).toHaveText('in Other Side');
+    await island.getByRole('button', { name: /Switch project/ }).click();
+    await page.getByRole('listbox', { name: 'Projects' }).getByRole('option', { name: /Two Panes/ }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get('a'), { timeout: 20_000 }).toBe(`/projects/${projectId}`);
+    await expect(first.getByRole('heading', { name: 'Two Panes' })).toBeVisible({ timeout: 20_000 });
 
     // Focus the first pane, open the Map from the island, choose Breakdown:
     // the focused pane navigates, the other stays.

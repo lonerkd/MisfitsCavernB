@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // A project can hold more than one screenplay, and the person picks which one the editor opens: the list is in the left
@@ -35,9 +36,7 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
     test.setTimeout(180_000);
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/studio');
-    const active = page.getByLabel('Active project');
-    await active.waitFor();
-    if ((await active.inputValue()) !== projectId) await active.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     await page.goto('/editor');
     const list = page.getByRole('navigation', { name: 'Screenplays' });

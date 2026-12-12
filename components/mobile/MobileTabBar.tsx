@@ -18,6 +18,7 @@ import {
   User, Settings, Bell, Plus, ChevronLeft, type LucideIcon,
 } from 'lucide-react';
 import { useProject, useSession } from '@/lib/os';
+import { useSwitchProject } from '@/lib/os/project-switch';
 import { usePill } from '@/lib/os/PillContext';
 import { islandRoute } from '@/lib/island/routes';
 import { ON_SET_HREF } from '@/lib/island/onset';
@@ -84,7 +85,8 @@ export function activeToolHref(tools: readonly { href: string }[], pathname: str
 function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number }) {
   const pathname = usePathname();
   const search = useLocationSearch();
-  const { projects, activeProject, setActiveProject } = useProject();
+  const { projects, activeProject } = useProject();
+  const switchProject = useSwitchProject();
   const { activeDescriptor } = usePill();
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -188,7 +190,7 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
               {projects.map((p) => {
                 const on = p.id === activeProject?.id;
                 return (
-                  <button key={p.id} type="button" role="radio" aria-checked={on} className={`${m.row} ${on ? m.rowOn : ''}`} onClick={() => { void setActiveProject(p); }}>
+                  <button key={p.id} type="button" role="radio" aria-checked={on} className={`${m.row} ${on ? m.rowOn : ''}`} onClick={() => { switchProject(p); }}>
                     <span className={m.dot} style={{ background: p.accent_color || 'var(--accent)' }} aria-hidden />
                     <span style={{ color: on ? readable(p.accent_color || '#e8431a') : undefined }}>{p.title}</span>
                     {on ? <span className={m.rowMeta}>Active</span> : p.status ? <span className={m.rowMeta}>{String(p.status).replace(/-/g, ' ')}</span> : null}

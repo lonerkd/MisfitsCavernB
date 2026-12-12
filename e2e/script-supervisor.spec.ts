@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject, studioProjectHeader } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { linkCast } from './support/cast';
@@ -79,9 +80,7 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     test.setTimeout(180_000);
     await signIn(page);
     await page.goto('/studio?tab=production&view=scriptsup');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor({ timeout: 30_000 });
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId, { timeout: 30_000 });
     await expect(page.getByRole('heading', { name: 'Script supervisor' })).toBeVisible({ timeout: 30_000 });
 
     await log(page, 'T1', '1', '3', { shot: true, circle: true });
@@ -116,7 +115,7 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     const photo = await admin.from('media').insert({ project_id: projectId, kind: 'image', title: 'Slate photo', external_url: 'https://example.com/slate.jpg' });
     expect(photo.error).toBeNull();
     await page.reload();
-    await picker.waitFor({ timeout: 30_000 });
+    await studioProjectHeader(page).waitFor({ timeout: 30_000 });
     await expect(page.getByLabel(/Continuity photo/).locator('option', { hasText: 'Slate photo' })).toHaveCount(1, { timeout: 30_000 });
     await page.getByLabel(/Continuity photo/).selectOption({ label: 'Slate photo' });
     await page.getByLabel('Duration (seconds)').fill('42');
@@ -127,7 +126,7 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
 
     // It survives a reload (the takes are real records).
     await page.reload();
-    await picker.waitFor({ timeout: 30_000 });
+    await studioProjectHeader(page).waitFor({ timeout: 30_000 });
     await expect(page.getByRole('list', { name: 'Takes' }).getByText('T3', { exact: true })).toBeVisible({ timeout: 30_000 });
     expect(await axeViolations(page)).toEqual([]);
   });

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Browser } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -51,9 +52,7 @@ test.describe('Call sheet safety details (local Supabase)', () => {
       });
     });
     await sam.goto('/studio?tab=production&view=schedule');
-    const picker = sam.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(sam, projectId);
     await sam.getByRole('button', { name: /^Day 1/ }).click({ timeout: 30_000 });
 
     await sam.getByLabel('Date', { exact: true }).fill('2026-11-03');
