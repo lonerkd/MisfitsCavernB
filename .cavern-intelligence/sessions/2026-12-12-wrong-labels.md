@@ -25,8 +25,12 @@ said something untrue. Fixed in the code, not in anyone's data.
   a speaker. The tests that used DARKNESS as the example of a doubtful cue now
   use an invented name; the mechanism they test is unchanged.
 
+- **Schedule header:** a board where every scene still sits on day 1 (the
+  board's holding state until someone schedules, by design) said "40 scenes ·
+  1 shoot days"; it now says "not split into days yet" (`scheduleSummary`).
+
 ## Left
-- Scenes default to shoot day 1 (`scenes.shoot_day DEFAULT 1`), so an
-  unscheduled script reads as one huge day: its own migration PR.
+- The same wording where else a one-day board reads as a real day 1 (call
+  sheets, Your day's look list, the Breakdown sheet): backlog 3.65.
 - Rooms of one place (`HOUSE - KITCHEN`, `HOUSE - BEDROOM`) are separate
   places: whether a location holds sets is an owner call.
