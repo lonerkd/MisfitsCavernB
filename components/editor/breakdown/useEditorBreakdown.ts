@@ -11,8 +11,7 @@ import { buildBreakdownView, sceneRanges, type EditorLine, type Mark } from '@/l
 import { announceProgressChange } from '@/lib/supabase/progress';
 import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
-
-const MODE_KEY = 'mc_breakdown_mode';
+import { BREAKDOWN_MODE_KEY as MODE_KEY, saveAccountPrefs } from '@/lib/os/account-prefs';
 
 export interface CaretContext {
   line: number;
@@ -35,9 +34,9 @@ export function useEditorBreakdown(opts: {
   const state = useBreakdown(projectId);
   const memory = useBreakdownMemory(projectId);
 
-  // A writing preference, per device.
+  // A writing preference: on the account so it follows the person, read from this device's copy (AccountPrefsSync).
   const mode = useDeviceValue(MODE_KEY) === 'on';
-  const setMode = useCallback((on: boolean) => writeDeviceValue(MODE_KEY, on ? 'on' : 'off'), []);
+  const setMode = useCallback((on: boolean) => { writeDeviceValue(MODE_KEY, on ? 'on' : 'off'); void saveAccountPrefs({ breakdown_mode: on }); }, []);
 
   const ranges = useMemo(() => sceneRanges(lines, sceneIds, characters), [lines, sceneIds, characters]);
   const view = useMemo(() => {

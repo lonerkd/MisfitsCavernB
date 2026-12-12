@@ -1,5 +1,5 @@
-// Which of the island's states a person wants: a per-device choice (Settings › Appearance), kept in
-// localStorage like the island's size. It switches states off, never the island itself: its menu,
+// Which of the island's states a person wants (Settings › Appearance): kept on the account so it follows the person
+// (lib/os/account-prefs), with a copy on this device for the first paint. It switches states off, never the island itself: its menu,
 // projects and tools stay, and a state that is off simply never takes the island's shape.
 import type { IslandSignals } from './mode';
 
@@ -31,11 +31,16 @@ export function applyIslandPrefs(s: IslandSignals, p: IslandPrefs): IslandSignal
   return { ...s, live: s.live && p.live, zone: s.zone && p.context, activity: s.activity && p.activity, caps: s.caps && p.caps, typing: s.typing && p.typing };
 }
 
+/** Whether this device holds a choice of its own (not just the defaults). */
+export function hasDeviceIslandPrefs(): boolean {
+  try { return localStorage.getItem(ISLAND_PREFS_KEY) !== null; } catch { return false; }
+}
+
 export function readIslandPrefs(): IslandPrefs {
   try { return toIslandPrefs(JSON.parse(localStorage.getItem(ISLAND_PREFS_KEY) ?? 'null')); } catch { return { ...DEFAULT_ISLAND_PREFS }; }
 }
 
-/** Saves on this device and tells the island at once. A blocked storage still applies for this page. */
+/** Saves on this device and tells the island at once (the account is saved by the caller). A blocked storage still applies for this page. */
 export function writeIslandPrefs(p: IslandPrefs): IslandPrefs {
   const next = toIslandPrefs(p);
   try { localStorage.setItem(ISLAND_PREFS_KEY, JSON.stringify(next)); } catch {}

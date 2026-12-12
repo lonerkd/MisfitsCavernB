@@ -5828,25 +5828,31 @@ export type Database = {
       script_metadata: {
         Row: {
           character_bible: NonNullable<Json>;
+          scene_marks: NonNullable<Json>;
           script_id: string;
           title_page: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
+          warning_dismissals: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
           character_bible?: NonNullable<Json>;
+          scene_marks?: NonNullable<Json>;
           script_id: string;
           title_page?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
+          warning_dismissals?: NonNullable<Json>;
         };
         Update: {
           character_bible?: NonNullable<Json>;
+          scene_marks?: NonNullable<Json>;
           script_id?: string;
           title_page?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
+          warning_dismissals?: NonNullable<Json>;
         };
         Relationships: [
           {

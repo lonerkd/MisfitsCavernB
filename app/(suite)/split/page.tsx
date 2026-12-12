@@ -19,6 +19,7 @@ import s from './split.module.css';
 
 type Side = 'a' | 'b';
 import { pairOf, writePartner } from '@/lib/split/pair';
+import { rememberPair } from '@/lib/os/account-prefs';
 
 const STORE_KEY = 'mc_split_layout';
 const NARROW = '(max-width: 760px)';
@@ -78,7 +79,7 @@ function Split({ search }: { search: string }) {
     window.history.replaceState(null, '', `/split${search}`);
     try { localStorage.setItem(STORE_KEY, search); } catch { /* blocked */ }
     const pair = pairOf(here.a.href, here.b.href);
-    if (pair) writePartner(pair.projectId, pair.partner);
+    if (pair) { writePartner(pair.projectId, pair.partner); void rememberPair(pair.projectId, pair.partner); }
   }, [layout, here]);
 
   // Relay between panes. Only same-origin messages from our own two frames.

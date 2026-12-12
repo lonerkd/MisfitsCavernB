@@ -108,8 +108,7 @@ Paper became the default theme and every screen was walked in it (2026-11-03: al
 
 ### 3.55 Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
 Eight read-only reviewers read every code merge since 1 November (docs excluded); the lead verified each finding in the code before acting. **Fixed in the same pass** (session `2026-11-27-merge-review.md`): characters renamed by crew now carry the notes and candidates (`20261127000100`); casting candidates are writable by `casting.decide` like castings, a failed over-budget notification re-arms the alert, a fringe's `created_by` is pinned (`20261127000200`); the script merge no longer writes the column's insertion twice (`cowriting.ts`); the phone tab bar ignores a focused checkbox, radio or slider; clipboard failure on "Text it" is told; the home page's empty continue band; the tool-search focus ring; range sliders are 44 px targets; the Lounge project pill is gone. **Left, each small unless marked:**
-- **Character warnings: dismissals live only in `localStorage`** (`lib/scriptos/warning-dismissals.ts`; a failed save is told since 2026-12-12): owner call whether this is a device-level exception (RULES 3) or a per-user table.
-- **The tool kept beside each project is `localStorage` only** (`lib/split/pair.ts`): same RULES 3 call.
+- **World-page notes dismissed in Studio › World stay on the device** (`components/studio/WorldInsights.tsx`, key `world:<project>`): everything else a person chooses follows the account or the script since 2026-12-12 (`conventions.md` §4); these need a place per project that crew can write (the project's settings are the owner's), S with a migration.
 - **Look in a browser:** the Capture button beside the dock handle (35db44a); the Rainbow theme's cost on a phone (`--mc-hue` animates on the root element) and its contrast, which nobody has measured.
 - **Owner:** the CourtListener value in `.perch/mcp.json` is still in public git history (Perch's own token, RULES 6 forbids rewriting history): confirm it was reported for rotation.
 
@@ -398,7 +397,7 @@ look-board per character, casting with each character's scene footprint,
 dialogue and scene counts (editor › Stats). **Built 2026-11-22 (slices 1 and 3, no migration):** consistency warnings
 (`lib/scriptos/character-checks.ts`: a name spelled two ways, speaks before
 introduction, speaks after a death beat, one line only, introduced but never
-speaks; each with a reason and a jump; shown in the character bible and the Studio's character insights, not in Stats; dismissals device-local), who talks to
+speaks; each with a reason and a jump; dismissals kept with the script for every co-writer since 2026-12-12), who talks to
 whom (`lib/scriptos/relationships.ts`; list and SVG diagram in Studio ›
 Story), and the character bible as a PDF/CSV through the print kit. Spec
 `e2e/character-insights.spec.ts`. Details in `scriptos-engine.md`.

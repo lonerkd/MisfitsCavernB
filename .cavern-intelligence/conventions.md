@@ -76,6 +76,24 @@ Rules:
   script cache) → `localStorage` / IndexedDB. Namespace per project where it
   matters (e.g. ScriptOS active-script pointer) so state can't cross projects.
 
+**The test (owner, 2026-12-12: "things should sync across all devices"):** a
+choice a person makes about how they work follows them, so it lives on the
+account; only what is about this screen or this machine stays on the device.
+
+| Where | What (checked 2026-12-12) |
+|---|---|
+| Account (`profiles.ui_prefs`, via `set_my_ui_prefs`) | tools shown, intros read, suggestions waved off, the guide profile and guidance on/off and muted projects, the theme, last places, the island's states, the editor's breakdown mode, the tool kept beside each project, answered "Two panes" offers, the phase each project was last seen in |
+| With the script (`script_metadata`, every member) | the title page, the character bible, character warnings dismissed as on purpose, a personal script's scene notes, colours and read times (a project script keeps those in `scenes`) |
+| Device only | cursor and its look, reduce motion, film grain, the island's size and its split button (each depends on the screen), split-screen layout, the Lounge rail and welcome, install hints, the continue offer, offline caches and queues, recent commands and tools, the open project and script, world-page dismissals |
+
+An account or script value that each device also copies for its first paint
+keeps the device copy in step: the account wins once it answers, and a device
+holding something the account never had gives it to the account
+(`lib/os/account-prefs.ts` with `components/shell/AccountPrefsSync.tsx`;
+`lib/scriptos/script-shared.ts` for the script). A failed save says so once and
+keeps the device copy. A new key in `ui_prefs` needs its branch in
+`set_my_ui_prefs` (it refuses any key it does not know).
+
 ---
 
 ## 5. Permissions
