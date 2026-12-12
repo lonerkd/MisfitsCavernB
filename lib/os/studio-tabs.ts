@@ -27,11 +27,13 @@ export function visibleStudioTabs(progress: Pick<ProjectProgress, 'phased'> | nu
 }
 
 /** The sections of the Library a project shows, in order. References is the section with no `?section=`. */
-export type LibrarySection = 'references' | 'boards' | 'sound' | 'pitch' | 'promos';
+export type LibrarySection = 'references' | 'find' | 'boards' | 'sound' | 'pitch' | 'promos';
 
 /**
- * Library is the project's material layer: references, mood boards, sound,
- * pitch and promos. A notes project keeps references, boards and sound (the
+ * Library is the project's material layer: references, finding more (film
+ * stills and openly-licensed images, a section since 2026-12-12: it used to be
+ * a pop-up), mood boards, sound, pitch and promos. A notes project keeps
+ * references, find, boards and sound (the
  * notes project is storage + Spotify by design); pitch needs phases, and
  * promos also needs the distribution module (the old tab's rule, moved).
  * Sound carries no phase lock, like the page it folded in from.
@@ -40,11 +42,11 @@ export function librarySections(
   progress: Pick<ProjectProgress, 'phased'> | null,
   opts: { distribution?: boolean } = {},
 ): LibrarySection[] {
-  if (progress && progress.phased === false) return ['references', 'boards', 'sound'];
+  if (progress && progress.phased === false) return ['references', 'find', 'boards', 'sound'];
   const distribution = opts.distribution ?? true;
   return distribution
-    ? ['references', 'boards', 'sound', 'pitch', 'promos']
-    : ['references', 'boards', 'sound', 'pitch'];
+    ? ['references', 'find', 'boards', 'sound', 'pitch', 'promos']
+    : ['references', 'find', 'boards', 'sound', 'pitch'];
 }
 
 /** The tab a link lands on: the one asked for if it is shown, else the Overview. */
@@ -61,7 +63,7 @@ export interface StudioAddress {
 
 const SECTIONS_BY_TAB: Partial<Record<StudioTab, readonly StudioSection[]>> = {
   story: ['characters', 'scenes', 'breakdown'],
-  library: ['boards', 'sound', 'pitch', 'promos'],
+  library: ['find', 'boards', 'sound', 'pitch', 'promos'],
   post: ['pipeline', 'review', 'paper'],
 };
 

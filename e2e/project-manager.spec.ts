@@ -133,8 +133,11 @@ test.describe('Production Management (local Supabase)', () => {
     await expect(sam.getByText(`Tidewater Fest ${TAG}`)).toBeVisible();
     await expect(sam.getByText(newcomer.username).filter({ visible: true }).first()).toBeVisible();
 
-    // The pitch board: opening it makes one; opening it again reuses it.
+    // The pitch board lives in Library § Pitch (the old page redirects there).
+    // Opening it makes nothing; starting it makes one; opening it again reuses it.
     await sam.goto(`/projects/${projectId}/pitch`);
+    await expect(sam).toHaveURL(/tab=library&section=pitch/);
+    await sam.getByRole('button', { name: 'Start the pitch board' }).click({ timeout: 30_000 });
     await expect(sam.getByText(`Ferry ${TAG}`).first()).toBeVisible({ timeout: 30_000 });
     await expect.poll(async () => (await admin.from('portfolio_projects').select('id').eq('source_project_id', projectId)).data?.length).toBe(1);
     await sam.reload();

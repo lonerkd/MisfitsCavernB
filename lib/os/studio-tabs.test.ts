@@ -14,14 +14,14 @@ describe('visibleStudioTabs', () => {
 });
 
 describe('librarySections', () => {
-  it('is the material layer: references, boards, sound, pitch, promos', () => {
-    expect(librarySections({ phased: true })).toEqual(['references', 'boards', 'sound', 'pitch', 'promos']);
+  it('is the material layer: references, find, boards, sound, pitch, promos', () => {
+    expect(librarySections({ phased: true })).toEqual(['references', 'find', 'boards', 'sound', 'pitch', 'promos']);
   });
   it('hides Promos without the distribution module', () => {
-    expect(librarySections({ phased: true }, { distribution: false })).toEqual(['references', 'boards', 'sound', 'pitch']);
+    expect(librarySections({ phased: true }, { distribution: false })).toEqual(['references', 'find', 'boards', 'sound', 'pitch']);
   });
-  it('keeps references, boards and sound for a notes project; pitch and promos hide with the phases', () => {
-    expect(librarySections({ phased: false })).toEqual(['references', 'boards', 'sound']);
+  it('keeps references, find, boards and sound for a notes project; pitch and promos hide with the phases', () => {
+    expect(librarySections({ phased: false })).toEqual(['references', 'find', 'boards', 'sound']);
   });
 });
 
@@ -48,6 +48,10 @@ describe('resolveStudioAddress', () => {
   it('opens the breakdown on the Story surface, whichever tab asked', () => {
     expect(resolveStudioAddress('production', 'breakdown', null)).toEqual({ tab: 'story', view: null, section: 'breakdown' });
     expect(resolveStudioAddress('story', 'breakdown', null)).toEqual({ tab: 'story', view: null, section: 'breakdown' });
+  });
+  it('opens Find as a Library section (it used to be a pop-up)', () => {
+    expect(resolveStudioAddress('library', null, 'find')).toEqual({ tab: 'library', view: null, section: 'find' });
+    expect(resolveStudioAddress('story', null, 'find')).toEqual({ tab: 'story', view: null, section: null });
   });
   it('keeps Sound as a Library section', () => {
     expect(resolveStudioAddress('library', null, 'sound')).toEqual({ tab: 'library', view: null, section: 'sound' });
