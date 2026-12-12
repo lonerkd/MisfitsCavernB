@@ -224,6 +224,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   onNavigate?: (place: Place) => boolean;
 }) {
   const { project, userId, isOwner, media, mediaById } = useStudio();
+  const answers = useProgressContext()?.signals?.answers ?? null;
   const { toast } = useToast();
   const confirm = useConfirm();
   const [picking, setPicking] = useState(false);
@@ -327,7 +328,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
             </ul>
           )
       )}
-      {probeable && <FileCheck url={fileUrl ?? null} mastering={MASTERING_STEPS.has(step.key)} />}
+      {probeable && <FileCheck url={fileUrl ?? null} mastering={MASTERING_STEPS.has(step.key)} answers={answers} />}
       <div className={s.pathMeta}>
         <SteppedDisc compact label={`Status of ${step.label}`} value={row.status}
           options={POST_STATUSES.map((st) => ({ value: st, label: STATUS_LABEL[st] + (st === 'done' && !canTick ? ' (not yet)' : ''), disabled: st === 'done' && !canTick }))}
