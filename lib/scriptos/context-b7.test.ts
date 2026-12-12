@@ -29,38 +29,38 @@ describe('a known character is believed', () => {
 });
 
 describe('a rejected name is never a cue', () => {
-  const SRC = `${HEAD}DARKNESS\nMaya waits.\n`;
+  const SRC = `${HEAD}KESTREL\nMaya waits.\n`;
 
   it('the Fountain rule says a caps line over prose is a cue; a person can say otherwise', () => {
     expect(types(SRC)).toEqual(['slug', 'character', 'dialogue']);
-    expect(types(SRC, { rejectedNames: ['DARKNESS'] })).toEqual(['slug', 'action', 'action']);
-    expect(read(SRC, { rejectedNames: ['DARKNESS'] }).scenes[0].characters).toEqual([]);
+    expect(types(SRC, { rejectedNames: ['KESTREL'] })).toEqual(['slug', 'action', 'action']);
+    expect(read(SRC, { rejectedNames: ['KESTREL'] }).scenes[0].characters).toEqual([]);
   });
 
   it('a rejection beats knowing the name', () => {
-    expect(types(SRC, { characters: ['DARKNESS'], rejectedNames: ['DARKNESS'] })).toEqual(['slug', 'action', 'action']);
+    expect(types(SRC, { characters: ['KESTREL'], rejectedNames: ['KESTREL'] })).toEqual(['slug', 'action', 'action']);
   });
 
   it('it is not counted as a speaker anywhere in the script', () => {
-    const src = `${HEAD}DARKNESS\nMaya waits.\n\nMAYA\nHello.\n\nDARKNESS\nAgain.\n`;
-    const r = read(src, { rejectedNames: ['DARKNESS'] });
+    const src = `${HEAD}KESTREL\nMaya waits.\n\nMAYA\nHello.\n\nKESTREL\nAgain.\n`;
+    const r = read(src, { rejectedNames: ['KESTREL'] });
     expect(r.characters.map((c) => c.name)).toEqual(['MAYA']);
   });
 });
 
 describe('the old line-by-line read honours the same context', () => {
   it('a known name raises a cue, a rejected one is not counted', () => {
-    const SRC = `${HEAD}DARKNESS\nMaya waits.\n`;
+    const SRC = `${HEAD}KESTREL\nMaya waits.\n`;
     const old = (context?: ParseContext) => parseScript(SRC, 'screenplay', undefined, { decoder: false, context }).characters.map((c) => c.name);
-    expect(old()).toContain('DARKNESS');
-    expect(old({ rejectedNames: ['DARKNESS'] })).not.toContain('DARKNESS');
+    expect(old()).toContain('KESTREL');
+    expect(old({ rejectedNames: ['KESTREL'] })).not.toContain('KESTREL');
   });
 });
 
 describe('contextFromCastings', () => {
   it('collects the cast, upper-cased and without repeats, and passes rejections along', () => {
-    expect(contextFromCastings([{ character_name: 'maya' }, { character_name: 'MAYA ' }, { character_name: 'Leo' }, { character_name: '  ' }], ['darkness']))
-      .toEqual({ characters: ['MAYA', 'LEO'], rejectedNames: ['DARKNESS'] });
+    expect(contextFromCastings([{ character_name: 'maya' }, { character_name: 'MAYA ' }, { character_name: 'Leo' }, { character_name: '  ' }], ['kestrel']))
+      .toEqual({ characters: ['MAYA', 'LEO'], rejectedNames: ['KESTREL'] });
   });
 
   it('keys a context so a change can be noticed, and an empty one is stable', () => {
@@ -81,5 +81,26 @@ describe('what the context must not do', () => {
     const plain = read(src).scenes.map((s) => s.heading);
     const withContext = read(src, { characters: ['MAYA', 'THE LIGHTHOUSE'], rejectedNames: ['PIER'] }).scenes.map((s) => s.heading);
     expect(withContext).toEqual(plain);
+  });
+});
+
+describe('a stage word is never a speaker', () => {
+  it('a caps line like DARKNESS or SILENCE over prose is action, not a cue', () => {
+    for (const word of ['DARKNESS', 'SILENCE', 'BLACK.', 'DARKNESS:']) {
+      const r = read(`${HEAD}${word}\nRain on the glass.\n\nMAYA\nHello.\n`);
+      expect(r.lines.find((l) => l.text === word)?.type).not.toBe('character');
+      expect(r.characters.map((c) => c.name)).toEqual(['MAYA']);
+    }
+  });
+
+  it('a previous draft that read it as a cue does not bring it back', () => {
+    const previousDraft = { lines: [{ text: 'DARKNESS', type: 'character' as const }] };
+    const r = read(`${HEAD}DARKNESS\nRain on the glass.\n\nMAYA\nHello.\n`, { previousDraft });
+    expect(r.characters.map((c) => c.name)).toEqual(['MAYA']);
+  });
+
+  it('a person who casts it, or gives it a voice-over, still gets a speaker', () => {
+    expect(types(`${HEAD}DARKNESS\nYou came back.\n`, { characters: ['DARKNESS'] })).toEqual(['slug', 'character', 'dialogue']);
+    expect(types(`${HEAD}DARKNESS (V.O.)\nYou came back.\n`)).toEqual(['slug', 'character', 'dialogue']);
   });
 });
