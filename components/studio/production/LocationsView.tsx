@@ -98,7 +98,7 @@ export function LocationsView() {
 
   return (
     <div className={s.stack} style={{ maxWidth: 900 }}>
-      <ToolHeader icon={<MapPin size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.locations} title="Locations" purpose="Every place the script uses, with its permit, contact and cost." accent={project.accent_color}
+      <ToolHeader icon={<MapPin size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.locations} title="Locations" purpose="Every place the script uses, with its permit, contact and cost."
         progress={inScript > 0 ? { value: locked, of: inScript, label: 'locked down' } : null}
         next={inScript > locked ? { text: `${inScript - locked} location${inScript - locked === 1 ? '' : 's'} still to lock down. Open one to set its status and permit.` } : null}
         actions={rows.length > 0 ? <PrintButton label="the locations list" build={() => locationsDoc({

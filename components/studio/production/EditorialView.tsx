@@ -6,7 +6,6 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { EditorPackagePanel } from './EditorPackagePanel';
 import s from '../studio.module.css';
@@ -19,7 +18,6 @@ const EMPTY: Omit<Entry, 'id'> = { scene: '', item: '', version: '', recipient: 
 
 /** What goes to the editor and when: dailies, audio, notes, the cut. Whether it has been sent and whether it arrived. */
 export function EditorialView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('editorial');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<Entry, 'id'>>(EMPTY);
@@ -33,7 +31,7 @@ export function EditorialView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Send size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.editorial} title="Editorial handoff" purpose="What goes to editorial and whether it has been delivered." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'received').length} received</>} />
+      <ToolHeader icon={<Send size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.editorial} title="Editorial handoff" purpose="What goes to editorial and whether it has been delivered." summary={<>{items.length} items · {items.filter((i) => i.status === 'received').length} received</>} />
       <EditorPackagePanel />
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>

@@ -167,6 +167,9 @@ Notifications are in-app only; auth mail uses Supabase's default sender (low hou
 ### 3.16 Launch-grade repository practice — S each, start now
 The owner will open a new repository at launch and wants it to stand up to investor and acquirer due diligence (`restructure-proposal.md` › *Launch repository*). _(full text: `backlog-detail.md`, 3.16)_
 
+### 3.75 The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
+The direction (a Claude Doc the owner approved, written from four parallel reviews of the whole Studio plus a walk of the live suite): **seven sections** Home, Write, Library, Prep, Shoot, Post and Release, plus an Office drawer for the business tools;… _(full text: `backlog-detail.md`, 3.75)_
+
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 ### 4.1 The island: live activities
