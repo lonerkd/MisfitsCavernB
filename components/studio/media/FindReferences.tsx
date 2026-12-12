@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, Clapperboard, Image as ImageIcon, Plus, Search } from 'lucide-react';
 import { searchReferences, type ReferenceResult } from '@/lib/references/search';
-import { FILM_SEARCH_BY, FILM_SEARCH_LABEL, filmLabel, filmNotes, searchFilms, stillNotes, stillsQuery, type FilmResult, type FilmSearchBy } from '@/lib/references/films';
+import { FILM_SEARCH_BY, FILM_SEARCH_LABEL, filmLabel, filmNotes, searchFilms, stillNotes, stillsQueries, type FilmResult, type FilmSearchBy } from '@/lib/references/films';
 import { studio, type Media } from '@/lib/studio';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -66,14 +66,20 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     }
   };
 
-  const runImages = async (q: string, film: FilmResult | null) => {
-    if (!q.trim()) return;
+  /** Runs each search in turn until one finds something; the box shows the one that did. */
+  const runImages = async (queries: string[], film: FilmResult | null) => {
+    const qs = queries.map((q) => q.trim()).filter(Boolean);
+    if (!qs.length) return;
     setStillsOf(film);
     setImageState('loading');
     setError(null);
     try {
-      const res = await searchReferences(q, 1);
-      setResults(res.results);
+      let found: ReferenceResult[] = [];
+      for (const q of qs) {
+        found = (await searchReferences(q, 1)).results;
+        if (found.length) { setImageQuery(q); break; }
+      }
+      setResults(found);
       setImageState('done');
     } catch {
       setImageState('error');
@@ -83,14 +89,14 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const search = (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === 'films') void runFilms(filmQuery);
-    else void runImages(imageQuery, null);
+    else void runImages([imageQuery], null);
   };
 
   const findStills = (f: FilmResult) => {
-    const q = stillsQuery(f);
+    const qs = stillsQueries(f);
     setMode('images');
-    setImageQuery(q);
-    void runImages(q, f);
+    setImageQuery(qs[0]);
+    void runImages(qs, f);
   };
 
   const mark = (key: string, on: boolean) => setPending((p) => { const n = new Set(p); if (on) n.add(key); else n.delete(key); return n; });
