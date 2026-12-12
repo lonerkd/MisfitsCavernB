@@ -65,7 +65,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
         <TabHeader
           id="overview-title"
           title={project.title}
-          tool={{ icon: <ActivityIcon size={16} />, eyebrow: 'Overview', accent: project.accent_color }}
+          tool={{ icon: <ActivityIcon size={16} />, eyebrow: 'Overview' }}
           subtitle={project.description || undefined}
         />
         <NotesOverview onOpen={onOpen} />
@@ -98,7 +98,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
       <TabHeader
         id="overview-title"
         title={project.title}
-        tool={{ icon: <ActivityIcon size={16} />, eyebrow: 'Overview', accent: project.accent_color }}
+        tool={{ icon: <ActivityIcon size={16} />, eyebrow: 'Overview' }}
         subtitle={project.description || undefined}
       />
       {progressState?.signals && progressState.progress && !guidance.state.off && (

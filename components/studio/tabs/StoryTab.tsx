@@ -7,6 +7,7 @@ import { PRODUCTION_VIEW_LABELS, type Place, type StoryToolView } from '@/lib/os
 import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { useStudio } from '../StudioContext';
 import { TabHeader } from '../TabHeader';
+import { UnderTabHeaderContext } from '../ToolHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { TabStrip } from '@/components/ui/TabStrip';
 import s from '../studio.module.css';
@@ -45,7 +46,6 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
   onSection: (section: 'characters' | 'scenes' | 'breakdown' | null) => void;
   onNavigate?: (place: Place) => boolean;
 }) {
-  const { project } = useStudio();
   const open: StorySection = section ?? view;
   const pick = (id: StorySection) => {
     if (id === 'characters' || id === 'scenes' || id === 'breakdown') onSection(id);
@@ -54,7 +54,7 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
   return (
     <ToolHereContext.Provider value={section ? `studio:story:${section}` : `production:${view}`}>
     <section aria-labelledby="story-title">
-      <TabHeader id="story-title" title="Story" tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'The story, its characters and scenes, the breakdown, and the world it obeys. References live in the Library.' }} />
+      <TabHeader id="story-title" title="Story" tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', purpose: 'The story, its characters and scenes, the breakdown, and the world it obeys. References live in the Library.' }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
         <TabStrip
           label="Story sections"
@@ -69,6 +69,7 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
           </button>
         )}
       </div>
+      <UnderTabHeaderContext.Provider value>
       <ToolFindProvider key={open}>
         {open === 'story' && <StoryView onOpenCharacters={() => pick('characters')} />}
         {open === 'characters' && <CharacterBible />}
@@ -95,6 +96,7 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
           </>
         )}
       </ToolFindProvider>
+      </UnderTabHeaderContext.Provider>
     </section>
     </ToolHereContext.Provider>
   );
