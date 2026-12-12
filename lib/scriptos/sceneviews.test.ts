@@ -40,6 +40,12 @@ describe('scene views', () => {
     expect(filterScenes(h, 'day')).toHaveLength(2);
   });
 
+  it('names a speaker once per scene, however the cue is extended', () => {
+    const l = parseScript("INT. ROOM - DAY\n\nMAYA\nHi.\n\nLEO\nHey.\n\nMAYA (CONT'D)\nStill here.\n\nMAYA (V.O.)\nAnd here.\n", 'screenplay').lines;
+    const h = l.filter((x) => x.type === 'slug');
+    expect(sceneCharacters(l, h)).toEqual([['MAYA', 'LEO']]);
+  });
+
   it('counts words and speakers per scene', () => {
     const l = lines();
     const h = l.filter((x) => x.type === 'slug'); // one parse: line ids are per parse

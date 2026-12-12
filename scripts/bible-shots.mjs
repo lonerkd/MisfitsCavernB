@@ -83,7 +83,6 @@ const SIGNED_IN = [
   ['welcome', '/welcome'],
   ['projects', '/projects'],
   ['project-hub', `/projects/${project.id}`],
-  ['project-pitch', `/projects/${project.id}/pitch`],
   ['studio-overview', studio('overview')],
   ['studio-library', studio('library')],
   ['studio-scenes', studio('scenes')],

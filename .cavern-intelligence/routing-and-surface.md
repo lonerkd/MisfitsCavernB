@@ -48,9 +48,9 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | `/community` | protected | (redirect) | old home address: a real redirect to `/` in `proxy.ts`, query kept |
 | `/today` | protected | Today | `app/(suite)/today`, `lib/today/core.ts` — the working home on a phone (first tab), fine on a desk (dock): the coming days on set with your call and the way there (maps), your tasks by urgency (tick off here), Lounge unread by channel/person (deep links), updates, your projects with Script/Studio/Schedule jumps. Crew see issued days; the owner sees drafts too. |
 | `/projects` | protected | Projects hub | `lib/supabase/projects.ts` |
-| `/projects/[id]` | protected | Project hub | project dashboard; links to editor/studio/pitch |
+| `/projects/[id]` | protected | Project hub | project dashboard; links to editor and studio |
 | `/projects/[id]/world` | protected | (redirect) | old bare world page: a real redirect in `proxy.ts` to `/studio?project=<id>&tab=story&view=world` (`lib/os/legacy-routes.ts`); the Studio opens that project and strips `?project=` |
-| `/projects/[id]/pitch` | protected | Pitch board | portfolio publish flow |
+| `/projects/[id]/pitch` | protected | (redirect) | the pitch board moved into Library § Pitch (2026-12-12): a real redirect in `proxy.ts` to `/studio?project=<id>&tab=library&section=pitch` (`lib/os/legacy-routes.ts`) |
 | `/editor` | protected | **ScriptOS** | `lib/scriptos/*`, `components/editor/*` — see `scriptos-engine.md` |
 | `/studio` | protected | The Studio | `lib/supabase/studio.ts`, `breakdown.ts`, `casting.ts`, `components/canvas/*` — see `studio-and-preproduction.md` |
 | `/split` | protected | Split screen | `app/(suite)/split`, `lib/split/*`, `components/split/PaneShell` — two surfaces in same-origin frames; panes hide the suite chrome (`useInPane`) and talk via the split page (`postToSplit` / `useSplitMessages`): the script's caret scene ↔ Studio. Ctrl+\\, taskbar, ⌘K. |

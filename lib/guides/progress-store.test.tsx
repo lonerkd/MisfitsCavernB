@@ -4,6 +4,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 
 // The Next card, the Guide panel and the brain each mount useGuideProgress side by side.
 // They must read one shared state: a tick in one is seen by the others at once.
+const server = vi.hoisted(() => ({ ticks: [{ step_key: 'a' }] as Array<{ step_key: string }> }));
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     from: (table: string) => {
@@ -14,7 +15,7 @@ vi.mock('@/lib/supabase/client', () => ({
         upsert: async () => ({ error: null }),
         delete: () => b,
         in: async () => ({ error: null }),
-        then: (resolve: (v: unknown) => void) => resolve({ data: table === 'project_guide_ticks' ? [{ step_key: 'a' }] : [], error: null }),
+        then: (resolve: (v: unknown) => void) => resolve({ data: table === 'project_guide_ticks' ? server.ticks : [], error: null }),
       };
       return b;
     },
@@ -45,5 +46,15 @@ describe('useGuideProgress (shared)', () => {
     await waitFor(() => expect(a.result.current.loaded && b.result.current.loaded).toBe(true));
     await act(async () => { await a.result.current.update({ done: ['x'] }); });
     expect(b.result.current.progress.done).toEqual(['a']);
+  });
+
+  it('reads the project\'s ticks again when the page comes back into view, so another person\'s tick reaches this one', async () => {
+    const view = renderHook(() => useGuideProgress('p-live', 'u1'));
+    await waitFor(() => expect(view.result.current.loaded).toBe(true));
+    expect(view.result.current.progress.done).toEqual(['a']);
+    server.ticks = [{ step_key: 'a' }, { step_key: 'table-read' }];
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    await waitFor(() => expect(view.result.current.progress.done).toEqual(['a', 'table-read']));
+    server.ticks = [{ step_key: 'a' }];
   });
 });

@@ -48,6 +48,8 @@ const SERVER: PhoneState = { phone: false, landscape: false, keyboard: 0, typing
 export function usePhoneLayout(): PhoneState {
   const [state, setState] = useState<PhoneState>(SERVER);
   useEffect(() => {
+    // No matchMedia (a test's DOM): the desk layout, as on the server.
+    if (typeof window.matchMedia !== 'function') return;
     const mq = window.matchMedia(PHONE_QUERY);
     const vv = window.visualViewport;
     // The screen's height at rest, per way the phone is held: the tallest the window has been (a keyboard that resizes

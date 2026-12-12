@@ -6,7 +6,6 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
@@ -14,7 +13,6 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 type SoundEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; take: string; mic: string; wildTrack: string; roomTone: string; notes: string };
 
 export function SoundReportView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('soundReports');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<SoundEntry, 'id'>>({
@@ -34,7 +32,7 @@ export function SoundReportView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Mic size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.sound} title="Sound report" purpose="Sound reports: rolls, takes and notes for post." accent={project.accent_color} summary={<>{items.length} takes logged</>} />
+      <ToolHeader icon={<Mic size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.sound} title="Sound report" purpose="Sound reports: rolls, takes and notes for post." summary={<>{items.length} takes logged</>} />
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>

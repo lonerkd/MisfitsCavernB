@@ -81,3 +81,6 @@
 /* An option the screenplay shows, not yet in the brief. */
 .fromScript { border-style: dashed; border-color: color-mix(in srgb, #7cc4ff 55%, transparent); color: var(--fg); }
 .scriptMark { color: var(--info); font-size: 11px; }
+
+/* The Path panel's "About this project" drawer: the Path gives the frame. */
+.embedded { background: none; border: 0; border-radius: 0; padding: 16px 0 0; backdrop-filter: none; -webkit-backdrop-filter: none; border-top: 1px solid var(--line); margin-top: 16px; }
