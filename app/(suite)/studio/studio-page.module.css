@@ -29,7 +29,7 @@
   font-size: 11px;
   letter-spacing: var(--caps-track);
   text-transform: var(--caps);
-  color: var(--violet);
+  color: var(--studio-text);
 }
 
 .tabs {
@@ -80,8 +80,8 @@
 .tab:focus-visible { outline: 2px solid var(--studio-color, var(--violet)); outline-offset: 1px; }
 .tabOn {
   color: var(--fg);
-  background: rgba(99, 102, 241, 0.14);
-  border-color: rgba(99, 102, 241, 0.25);
+  background: var(--studio-dim);
+  border-color: var(--studio-line);
 }
 
 .content {

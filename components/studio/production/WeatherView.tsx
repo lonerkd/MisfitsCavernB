@@ -153,7 +153,7 @@ export function WeatherView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Cloud size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.weather} title="Weather & conditions" purpose="The forecast for each dated shoot day, and what it means for the plan." accent={project.accent_color} summary={<>{datedDays.length} dated day{datedDays.length === 1 ? '' : 's'}</>} actions={<>{located.length > 1 && (
+      <ToolHeader icon={<Cloud size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.weather} title="Weather & conditions" purpose="The forecast for each dated shoot day, and what it means for the plan." summary={<>{datedDays.length} dated day{datedDays.length === 1 ? '' : 's'}</>} actions={<>{located.length > 1 && (
           <select className={s.select} value={loc?.id ?? ''} onChange={(e) => setSelectedLocation(e.target.value)} aria-label="Location">
             {located.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
