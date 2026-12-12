@@ -12,3 +12,7 @@
 **Decided:** the wide view is a note plus an edge-to-edge layout, not a forced rotation (iOS web apps cannot lock orientation).
 
 **Governance (RULES 10):** `e2e-scheduled.yml` gained a `specs` input on `workflow_dispatch`, so new specs can run on a branch in the smoke job without a PR push or a new job (names are checked against `e2e/`). The PR checks run only `page-errors.spec.ts`, so this is how the two phone specs ran before merge.
+
+**Found by the first browser run:** the sideways stripboard stopped 21 px short of each edge (it measured its padded panel's border box); the wide view now measures itself with the margins it has.
+
+**Review (RULES 11, risk/high; code-review skill, medium):** fixed: the open app counted the badge from its list of the newest 30 while a push counted every unread row, so the icon could flip between two numbers (both now use `unreadCount` in `lib/pwa/badge.ts`); the sign-out badge clear now sits inside the two-second limit; the wide view re-measures when the phone is turned the other way round (the notch changes side). Left as they are: a sideways wide view runs over its panel's 1 px border at the screen's edge (cosmetic, for the owner's look on a real iPhone); the per-surface spec stays one test per size (splitting it signs in 46 times).

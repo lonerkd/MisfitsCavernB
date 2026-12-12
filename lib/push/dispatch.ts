@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { readPrefs, typeEnabled } from '@/lib/notifications/prefs';
 import { holdPush, isUrgent } from '@/lib/notifications/quiet';
 import { pushPacing } from '@/lib/notifications/timing';
+import { unreadCount } from '@/lib/pwa/badge';
 
 export interface PushTarget { endpoint: string; p256dh: string; auth: string }
 export type PushSend = (target: PushTarget, payload: string) => Promise<{ statusCode: number }>;
@@ -30,15 +31,7 @@ export function toPayload(n: { id: string; type: string; title: string; body: st
   return { id: n.id, title: n.title.slice(0, 120), body: (n.body ?? '').slice(0, 300), link, tag: n.type };
 }
 
-/** How many notifications this person has not read, for the icon badge. Best effort: a failed count leaves the badge as it is. */
-export async function unreadCount(db: SupabaseClient, userId: string): Promise<number | undefined> {
-  try {
-    const { count, error } = await db.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('read', false);
-    return error || typeof count !== 'number' ? undefined : count;
-  } catch {
-    return undefined;
-  }
-}
+export { unreadCount } from '@/lib/pwa/badge';
 
 /** The payload with the badge count when there is one (JSON leaves an undefined key out). */
 const withBadge = (p: PushPayload, badge: number | undefined): PushPayload => (badge === undefined ? p : { ...p, badge });

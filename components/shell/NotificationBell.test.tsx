@@ -17,7 +17,8 @@ vi.mock('@/lib/supabase/notifications', () => ({
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 const badge = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
-vi.mock('@/lib/pwa/badge', () => ({ syncAppBadge: badge }));
+const count = vi.hoisted(() => ({ n: 0 as number | undefined }));
+vi.mock('@/lib/pwa/badge', () => ({ syncAppBadge: badge, unreadCount: () => Promise.resolve(count.n) }));
 import NotificationBell from './NotificationBell';
 
 // The bell now asks which island surface it sits on (its panel fits a phone differently); jsdom has no
@@ -93,11 +94,21 @@ describe('the bell does not pretend', () => {
 
 // BACKLOG 3.13: the installed app's icon shows the bell's unread count, and reading clears it.
 describe('the installed app badge follows the bell', () => {
-  it('sets the icon badge to the unread count once the list has loaded', async () => {
+  it('sets the icon badge to every unread notification (as a push counts them), not only the loaded list\'s', async () => {
     badge.mockClear();
+    count.n = 45;
     feed.items = [note(1), note(2), note(3, true)];
     render(<NotificationBell />);
-    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(2));
+    await waitFor(() => expect(badge).toHaveBeenLastCalledWith(45));
+  });
+  it('leaves the badge alone when the count cannot be read', async () => {
+    badge.mockClear();
+    count.n = undefined;
+    feed.items = [note(1)];
+    render(<NotificationBell />);
+    await screen.findByRole('button', { name: /Notifications/ });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(badge).not.toHaveBeenCalled();
   });
   it('never touches the badge when the list failed to load (a push may have just set it)', async () => {
     badge.mockClear();

@@ -57,8 +57,17 @@ export function WideView({ id, what, children }: { id: string; what: string; chi
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     if (el.parentElement) ro.observe(el.parentElement);
+    // Turned the other way round the width stays and the notch changes side, so the turn itself is a reason to measure.
+    const turned = () => requestAnimationFrame(measure);
     window.addEventListener('resize', measure);
-    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+    window.addEventListener('orientationchange', turned);
+    screen.orientation?.addEventListener?.('change', turned);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', turned);
+      screen.orientation?.removeEventListener?.('change', turned);
+    };
   }, [sideways]);
 
   // Private mode may refuse the write: the note then just shows again next time.

@@ -13,7 +13,7 @@ import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { deliveryNote } from '@/lib/notifications/delivery';
 import { whyThis } from '@/lib/notifications/why';
-import { syncAppBadge } from '@/lib/pwa/badge';
+import { syncAppBadge, unreadCount } from '@/lib/pwa/badge';
 
 function timeAgo(iso: string): string {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -83,9 +83,16 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
 
-  // The installed app's icon carries the same unread count (BACKLOG 3.13): reading here clears it on the Home Screen.
-  // Only once the list has loaded, so a page that has not read the list yet never wipes a badge a push just set.
-  useEffect(() => { if (loadedOnce) void syncAppBadge(unread); }, [loadedOnce, unread]);
+  // The installed app's icon carries the unread count (BACKLOG 3.13): reading here clears it on the Home Screen. Counted the
+  // way a push counts it (every unread row, lib/pwa/badge.ts), not from this list of the newest 30, so the two never fight; read
+  // again whenever the list's unread number moves. Only once the list has loaded, and never when the count cannot be read, so a
+  // page that has not read anything yet never wipes a badge a push just set.
+  useEffect(() => {
+    if (!loadedOnce || !userId) return;
+    let live = true;
+    void unreadCount(supabase, userId).then((n) => { if (live && n !== undefined) void syncAppBadge(n); });
+    return () => { live = false; };
+  }, [loadedOnce, userId, unread]);
 
   useOnChange(pathname, () => setOpen(false));
 

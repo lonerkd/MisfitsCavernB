@@ -70,10 +70,11 @@ export async function disablePush(): Promise<PushState> {
  */
 export async function forgetThisDevicePush(): Promise<void> {
   if (typeof window === 'undefined') return;
-  // The icon's unread count is this account's: it does not outlive the sign-out (lib/pwa/badge.ts).
-  await syncAppBadge(0);
-  if (!('serviceWorker' in navigator)) return;
   const work = (async () => {
+    // The icon's unread count is this account's: it does not outlive the sign-out (lib/pwa/badge.ts). Inside the two
+    // seconds, so a badge call that never settles cannot hold sign-out up.
+    await syncAppBadge(0);
+    if (!('serviceWorker' in navigator)) return;
     const sub = await (await registration())?.pushManager?.getSubscription();
     if (!sub) return;
     await removeSubscription(sub.endpoint).catch(() => {});
