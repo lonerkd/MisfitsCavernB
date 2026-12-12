@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barAside, phoneState } from './usePhone';
+import { barAside, keyboardSeen, phoneState } from './usePhone';
 
 describe('barAside', () => {
   it('steps aside the moment a field takes focus, before the keyboard has moved', () => {
@@ -25,7 +25,7 @@ describe('barAside', () => {
 
 describe('phoneState', () => {
   it('portrait iPhone 15 Pro, no keyboard', () => {
-    expect(phoneState({ width: 393, height: 852 }, { height: 852, offsetTop: 0 }, true)).toEqual({ phone: true, landscape: false, keyboard: 0, typing: false, height: 852, offset: 0 });
+    expect(phoneState({ width: 393, height: 852 }, { height: 852, offsetTop: 0 }, true)).toEqual({ phone: true, landscape: false, keyboard: 0, typing: false, height: 852, offset: 0, shown: 0 });
   });
   it('the keyboard covers the bottom: typing, and the visible height is what is left', () => {
     const s = phoneState({ width: 393, height: 852 }, { height: 516, offsetTop: 0 }, true);
@@ -49,4 +49,17 @@ describe('phoneState', () => {
   it('without a visual viewport nothing is covered', () => {
     expect(phoneState({ width: 393, height: 852 }, null, true)).toMatchObject({ keyboard: 0, height: 852 });
   });
+  it('iOS panned all the way to the caret: nothing of the layout viewport is covered, but the keyboard is shown', () => {
+    // The writing strip used to read `keyboard` alone and vanished here until a drag panned the page back (Dec 12 2026).
+    const s = phoneState({ width: 393, height: 852 }, { height: 516, offsetTop: 336 }, true);
+    expect(s.keyboard).toBe(0);
+    expect(s.shown).toBe(336);
+    expect(keyboardSeen(s)).toBe(336);
+  });
+  it('a keyboard that resizes the window (an in-app browser) is seen against the height at rest', () => {
+    const s = phoneState({ width: 393, height: 516 }, { height: 516, offsetTop: 0 }, true, 852);
+    expect(s.keyboard).toBe(0);
+    expect(keyboardSeen(s)).toBe(336);
+  });
 });
+

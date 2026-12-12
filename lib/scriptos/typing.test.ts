@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptCompletion, cycleLine, enterInHeading, insertSnippet, suggestionsAt, wrapInParens } from './typing';
+import { acceptCompletion, cycleLine, setLineType, enterInHeading, insertSnippet, suggestionsAt, wrapInParens } from './typing';
 import type { LineType } from './types';
 
 describe('insertSnippet', () => {
@@ -75,5 +75,17 @@ describe('suggestionsAt', () => {
     expect(suggestionsAt('ma', 2, known)).toBeNull();
     expect(suggestionsAt('M', 1, known)).toBeNull();
     expect(suggestionsAt('MA.', 3, known)).toBeNull();
+  });
+});
+
+describe('setLineType', () => {
+  const upper = (line: string, type: LineType) => (type === 'character' ? line.trim().toUpperCase() : line);
+  it('changes the line the caret is on, and puts the caret at its end', () => {
+    const text = 'INT. KITCHEN - DAY\n\nmaya\nHello.';
+    const edit = setLineType(text, text.indexOf('maya') + 2, 'character', upper);
+    expect(edit).toEqual({ next: 'INT. KITCHEN - DAY\n\nMAYA\nHello.', caret: text.indexOf('maya') + 4 });
+  });
+  it('an empty line has nothing to change: the caller inserts the element instead', () => {
+    expect(setLineType('A\n\nB', 2, 'action', upper)).toBe('empty');
   });
 });
