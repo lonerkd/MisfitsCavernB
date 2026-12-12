@@ -1,7 +1,7 @@
 # Google inside the Cavern — 2026-12-12
 
 Owner, 2026-12-12: "We also gotta do all the g suite stuff like Gmail, maps, contacts, meet maybe, etc", and, asked
-whether that meant Google Workspace on the company domain or Google inside the suite: **inside the suite** (BACKLOG 3.72).
+whether that meant Google Workspace on the company domain or Google inside the suite: **inside the suite** (BACKLOG 3.73).
 Domain mail stays where it is. Earlier decisions this builds on: "places come from Google" (2026-11-29), email through
 Resend for the suite's own mail (that stays: Gmail here is a person sending as themselves).
 

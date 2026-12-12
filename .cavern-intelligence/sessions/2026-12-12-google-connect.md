@@ -1,4 +1,4 @@
-# 2026-12-12 — Google inside the Cavern, slice 1: connect an account (3.72)
+# 2026-12-12 — Google inside the Cavern, slice 1: connect an account (3.73)
 
 Owner Dec 12: Google inside the suite (Maps, Contacts, Meet, Gmail), not Workspace on the domain. Plan:
 `plans/2026-12-12-google-in-the-cavern.md`.
