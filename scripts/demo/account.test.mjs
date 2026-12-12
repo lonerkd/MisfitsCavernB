@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountSql, demoAccountId, DEMO_EMAIL, DEMO_USERNAME, freshPassword, passwordSql } from './account.mjs';
+import { accountSql, demoAccountId, DEMO_EMAIL, DEMO_USERNAME, passwordSql } from './account.mjs';
 
 describe('the staging demo account', () => {
   it('has one stable id, so the SQL can run twice', () => {
@@ -17,13 +17,11 @@ describe('the staging demo account', () => {
     expect(DEMO_EMAIL.endsWith('.invalid')).toBe(true); // never a real mailbox
   });
 
-  it('sets a password only through bcrypt, and refuses a short one', () => {
-    const pw = freshPassword();
-    expect(pw.length).toBeGreaterThanOrEqual(20);
-    expect(freshPassword()).not.toBe(pw);
-    expect(passwordSql(pw)).toContain("extensions.gen_salt('bf')");
-    expect(passwordSql(pw)).toContain(demoAccountId());
-    expect(() => passwordSql('short')).toThrow();
-    expect(passwordSql("it's-a-long-password-1234")).toContain("it''s");
+  it('makes the password inside Postgres, so the script never holds one', () => {
+    const sql = passwordSql();
+    expect(sql).toContain('extensions.gen_random_bytes(18)');
+    expect(sql).toContain("extensions.gen_salt('bf')");
+    expect(sql).toContain(demoAccountId());
+    expect(sql).toMatch(/select \(select p from pw\) as password from u;$/);
   });
 });

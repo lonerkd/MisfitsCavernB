@@ -14,7 +14,7 @@
 // No password is ever kept: the account is made without one, and whoever needs
 // to sign in sets a fresh one first (a session already signed in stays signed
 // in when another one resets it). Full how-to: tools-and-access.md §10.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 export const DEMO_USERNAME = 'cavern-demo';
@@ -54,22 +54,24 @@ end
 $acct$;`;
 }
 
-/** Gives the account a password (bcrypt, as GoTrue stores it). */
-export function passwordSql(password) {
-  if (!password || password.length < 16) throw new Error('use a long random password');
-  return `update auth.users set encrypted_password = extensions.crypt(${q(password)}, extensions.gen_salt('bf')), updated_at = now() where id = '${demoAccountId()}';`;
+/**
+ * Gives the account a new random password, made inside Postgres and returned
+ * as the query's one row, so it never passes through this script, a log or a
+ * file. Whoever runs the SQL on staging reads it from the result, uses it to
+ * sign in, and lets it go.
+ */
+export function passwordSql() {
+  return `with pw as (select translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', '-_') as p),
+     u as (update auth.users set encrypted_password = extensions.crypt((select p from pw), extensions.gen_salt('bf')), updated_at = now()
+           where id = '${demoAccountId()}' returning id)
+select (select p from pw) as password from u;`;
 }
-
-export const freshPassword = () => randomBytes(18).toString('base64url');
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const cmd = process.argv[2];
   if (cmd === 'account') console.log(accountSql());
-  else if (cmd === 'password') {
-    const pw = freshPassword();
-    console.log(passwordSql(pw));
-    console.error(`password for ${DEMO_EMAIL} (this session only, do not save it): ${pw}`);
-  } else {
+  else if (cmd === 'password') console.log(passwordSql());
+  else {
     console.error('usage: node scripts/demo/account.mjs account | password');
     process.exit(1);
   }
