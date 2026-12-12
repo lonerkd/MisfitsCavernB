@@ -15,6 +15,11 @@ describe('a scene’s place through the graph', () => {
     expect(placeKeyOf({ location: ' harbor ' }, places)).toBe('HARBOR');
     expect(placeResolver(places)({ location: 'Harbor', location_id: 'gone' })).toBe('HARBOR');
     expect(placeResolver(places)({ location: null })).toBe('');
+    // Unlinked, a room files under its place unless a record carries the whole text.
+    const kept = [{ id: 'p3', name: 'MILL' }, { id: 'p4', name: 'MILL - CELLAR' }];
+    expect(placeResolver(kept)({ location: 'Mill - Cellar' })).toBe('MILL - CELLAR');
+    expect(placeResolver(kept)({ location: 'Mill - Loft' })).toBe('MILL');
+    expect(placeKeyOf({ location: 'Mill - Cellar' }, kept)).toBe('MILL - CELLAR');
   });
 });
 

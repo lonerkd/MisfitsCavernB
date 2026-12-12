@@ -59,8 +59,10 @@ begin
 end;
 $function$;
 
--- A record made (or made again) for a place picks up the unlinked scenes in
--- it: those whose text is its name, and its rooms ("HOUSE - KITCHEN").
+-- A new record takes the scenes whose text is its whole name, even ones
+-- linked to their place until now (a room someone adds later as its own
+-- place: "HOUSE - KITCHEN" moves off HOUSE), and picks up the unlinked
+-- scenes in its rooms.
 CREATE OR REPLACE FUNCTION internal.project_locations_link_scenes()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -68,17 +70,23 @@ CREATE OR REPLACE FUNCTION internal.project_locations_link_scenes()
 AS $function$
 begin
   update public.scenes set location_id = new.id
-  where project_id = new.project_id and location_id is null
+  where project_id = new.project_id
+    and location_id is distinct from new.id
     and (upper(btrim(coalesce(location, ''))) = new.name
-      or btrim(split_part(upper(btrim(coalesce(location, ''))), ' - ', 1)) = new.name);
+      or (location_id is null
+        and btrim(split_part(upper(btrim(coalesce(location, ''))), ' - ', 1)) = new.name));
   return null;
 end;
 $function$;
 
 -- The backfill. A room record is one whose name has a place before " - ";
--- it is untouched when nothing in it was filled in and nothing points at it
--- but scenes. Its scenes move to the place's record (made if missing), then
--- the empty room record goes.
+-- it is untouched when it was never edited (not renamed, nothing filled in)
+-- and nothing points at it but scenes. Its scenes move to the place's record
+-- (made if missing), then the empty room record goes. Moving a scene is not
+-- an edit of it, so its updated_at is left alone (an edit queued offline
+-- before this ran still lands).
+alter table public.scenes disable trigger scenes_updated_at;
+
 do $backfill$
 declare
   r record;
@@ -92,6 +100,7 @@ begin
       and l.address is null and l.contact is null and l.notes is null and l.cost is null
       and l.status = 'scouting' and l.permit = 'unknown'
       and l.latitude is null and l.timezone is null
+      and l.updated_at = l.created_at
       and not exists (select 1 from public.project_documents d where d.location_id = l.id)
       and not exists (select 1 from public.links k where k.from_entity = l.id or k.to_entity = l.id)
       and exists (select 1 from public.scenes s where s.location_id = l.id)
@@ -104,3 +113,5 @@ begin
   end loop;
 end;
 $backfill$;
+
+alter table public.scenes enable trigger scenes_updated_at;

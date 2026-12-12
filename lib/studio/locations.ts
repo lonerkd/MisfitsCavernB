@@ -74,6 +74,15 @@ export function placeLabel(name: string | null | undefined): string {
 /** The key of the place a location's text is in ("HOUSE - KITCHEN" → "HOUSE"). */
 export const placeName = (name: string | null | undefined) => locationKey(placeLabel(name));
 
+/**
+ * The key a scene's text files under, given the names of the project's location records: the whole text when a record carries it
+ * (a room kept as its own place, as the database links it), else its place.
+ */
+export function textPlaceKey(name: string | null | undefined, recordNames: { has(key: string): boolean }): string {
+  const whole = locationKey(name);
+  return whole && recordNames.has(whole) ? whole : placeName(name);
+}
+
 /** The set within `place` a location's text names ("HOUSE - KITCHEN" in HOUSE → "KITCHEN"); '' when it names none. */
 export function setWithin(name: string | null | undefined, place: string): string {
   const key = locationKey(name);
@@ -88,8 +97,9 @@ export function setWithin(name: string | null | undefined, place: string): strin
 export function locationRows(scenes: SceneAtLocation[], records: LocationRecord[]): LocationRow[] {
   const byName = new Map<string, SceneAtLocation[]>();
   const nameOfId = new Map(records.map((r) => [r.id, locationKey(r.name)]));
+  const recordNames = new Set(nameOfId.values());
   for (const sc of scenes) {
-    const key = (sc.location_id ? nameOfId.get(sc.location_id) : undefined) ?? placeName(sc.location);
+    const key = (sc.location_id ? nameOfId.get(sc.location_id) : undefined) ?? textPlaceKey(sc.location, recordNames);
     if (!key) continue;
     const list = byName.get(key);
     if (list) list.push(sc); else byName.set(key, [sc]);

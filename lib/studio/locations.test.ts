@@ -81,4 +81,12 @@ describe('rooms of one place are one location, the rooms its sets', () => {
       ['LIGHTHOUSE - CELLAR', [5], [], []],
     ]);
   });
+
+  it('an unlinked scene files under a record named for its whole text before its place', () => {
+    const rows = locationRows(
+      [scene(1, 'LIGHTHOUSE - CELLAR', 'INT. LIGHTHOUSE - CELLAR - DAY'), scene(2, 'LIGHTHOUSE - STAIRS', 'INT. LIGHTHOUSE - STAIRS - DAY')],
+      [record('LIGHTHOUSE'), record('LIGHTHOUSE - CELLAR', { address: 'Below the point' })],
+    );
+    expect(rows.map((r) => [r.name, r.scenes.map((s) => s.scene_number)])).toEqual([['LIGHTHOUSE', [2]], ['LIGHTHOUSE - CELLAR', [1]]]);
+  });
 });

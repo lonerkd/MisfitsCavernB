@@ -48,6 +48,18 @@ describe('rooms of one place', () => {
     expect(await placeNames()).toEqual(['LIGHTHOUSE', 'MILL', 'MILL - CELLAR']);
   });
 
+  it('a room added later as its own place takes its scenes, and crew see it', async () => {
+    const attic = await addScene('MILL - ATTIC');
+    const mill = (await cast.sam.client.from('project_locations').select('id').eq('project_id', projectId).eq('name', 'MILL').single()).data!;
+    expect(attic.location_id).toBe(mill.id);
+    const added = (await cast.jordan.client.from('project_locations')
+      .insert({ project_id: projectId, name: 'MILL - ATTIC', notes: 'Low ceiling' }).select('id').single()).data!;
+    const after = (await cast.jordan.client.from('scenes').select('location_id').eq('id', attic.id).single()).data!;
+    expect(after.location_id).toBe(added.id);
+    expect((await cast.jordan.client.from('project_locations').select('name').eq('project_id', projectId)).data?.map((r) => r.name).sort())
+      .toEqual(['LIGHTHOUSE', 'MILL', 'MILL - ATTIC', 'MILL - CELLAR']);
+  });
+
   it('an outsider sees none of it', async () => {
     expect((await cast.riley.client.from('project_locations').select('id').eq('project_id', projectId)).data).toEqual([]);
   });
