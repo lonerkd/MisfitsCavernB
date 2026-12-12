@@ -132,6 +132,29 @@ describe('deciding', () => {
   });
 });
 
+describe('a rename', () => {
+  it('a request and its tapes are of the character, and follow it when it is renamed', async () => {
+    const made = await requests(cleo.client).insert({ project_id: projectId, character_name: 'noah ' }).select('id, token, character_id, character_name').single();
+    expect(made.error).toBeNull();
+    const ch = (await adminClient().from('characters').select('id').eq('project_id', projectId).eq('name', 'NOAH').single()).data!;
+    expect(made.data!.character_id).toBe(ch.id);
+    expect((await send(dana.client, { p_name: 'Dana D' }, made.data!.token)).error).toBeNull();
+    const tape = (await subs(cleo.client).select('id, character_id').eq('request_id', made.data!.id).single()).data!;
+    expect(tape.character_id).toBe(ch.id);
+    // the owner renames the character: the link, the tape and what the performer sees all carry the new name
+    expect((await cast.sam.client.from('characters').update({ name: 'NOAH BLAKE' }).eq('id', ch.id)).error).toBeNull();
+    expect((await requests(cleo.client).select('character_name').eq('id', made.data!.id).single()).data!.character_name).toBe('NOAH BLAKE');
+    expect((await subs(cleo.client).select('character_name').eq('id', tape.id).single()).data!.character_name).toBe('NOAH BLAKE');
+    expect(((await get(dana.client, made.data!.token)).data as { character_name: string }).character_name).toBe('NOAH BLAKE');
+  });
+  it('the link cannot be pointed at another character by the caller', async () => {
+    const other = (await adminClient().from('characters').insert({ project_id: projectId, name: 'OTHER ROLE' }).select('id').single()).data!;
+    const made = await requests(cleo.client).insert({ project_id: projectId, character_name: 'MAYA', character_id: other.id } as never).select('character_id').single();
+    // no insert grant on character_id: refused outright
+    expect(made.error).not.toBeNull();
+  });
+});
+
 describe('closing a link', () => {
   it('a closed link answers like an unknown one and takes no more tapes', async () => {
     expect((await requests(cast.jordan.client).update({ revoked_at: new Date().toISOString() }).eq('id', requestId).select('id')).data ?? []).toEqual([]);

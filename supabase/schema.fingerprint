@@ -248,6 +248,7 @@ column casting_notes.created_by uuid
 column casting_notes.id uuid default gen_random_uuid() not null
 column casting_notes.note text not null
 column casting_notes.project_id uuid not null
+column casting_tape_requests.character_id uuid
 column casting_tape_requests.character_name text not null
 column casting_tape_requests.created_at timestamp with time zone default now() not null
 column casting_tape_requests.created_by uuid default auth.uid()
@@ -256,6 +257,7 @@ column casting_tape_requests.id uuid default gen_random_uuid() not null
 column casting_tape_requests.project_id uuid not null
 column casting_tape_requests.revoked_at timestamp with time zone
 column casting_tape_requests.token text default (replace((gen_random_uuid())::text, '-'::text, ''::text) || replace((gen_random_uuid())::text, '-'::text, ''::text)) not null
+column casting_tape_submissions.character_id uuid
 column casting_tape_submissions.character_name text not null
 column casting_tape_submissions.created_at timestamp with time zone default now() not null
 column casting_tape_submissions.id uuid default gen_random_uuid() not null
@@ -1355,12 +1357,14 @@ constraint casting_notes.casting_notes_character_fkey FOREIGN KEY (character_id,
 constraint casting_notes.casting_notes_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id)
 constraint casting_notes.casting_notes_pkey PRIMARY KEY (id)
 constraint casting_notes.casting_notes_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint casting_tape_requests.casting_tape_requests_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint casting_tape_requests.casting_tape_requests_character_name_check CHECK (((char_length(btrim(character_name)) >= 1) AND (char_length(btrim(character_name)) <= 200)))
 constraint casting_tape_requests.casting_tape_requests_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint casting_tape_requests.casting_tape_requests_id_project_key UNIQUE (id, project_id)
 constraint casting_tape_requests.casting_tape_requests_pkey PRIMARY KEY (id)
 constraint casting_tape_requests.casting_tape_requests_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint casting_tape_requests.casting_tape_requests_token_key UNIQUE (token)
+constraint casting_tape_submissions.casting_tape_submissions_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint casting_tape_submissions.casting_tape_submissions_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 120)))
 constraint casting_tape_submissions.casting_tape_submissions_note_check CHECK (((note IS NULL) OR (char_length(note) <= 1000)))
 constraint casting_tape_submissions.casting_tape_submissions_one_per_person UNIQUE (request_id, user_id)
@@ -2066,11 +2070,12 @@ function internal.casting_notes_keep_author() body=2fa23e40a2b9724c4b47b7c6c9f3d
 function internal.casting_notes_link_character() body=c5bdb7f6c748c187516f8191bb5369b7
 function internal.casting_photo_must_be_image() body=6a0fbdf121184eb69bb8bb6a37606adb
 function internal.casting_tape_must_be_video() body=bc69c64a92f21225a76d9d7bd318d715
+function internal.casting_tapes_link_character() body=8da90bb60452b738a386096fc936dc62
 function internal.castings_link_character() body=0f7629e2d449496c2a27abf57413b0ec
 function internal.channels_default_audience() body=39feae12a06fec029f038df7f31d6dc2
 function internal.character_arcs_keep_author() body=da0d3f4be6e5d92aea8c938079d89fbb
 function internal.character_relationships_keep_author() body=91f622fe2146b13082dc7fadef4d43b3
-function internal.characters_rename() body=9d2e665689965316fae9899eddee454a
+function internal.characters_rename() body=5644b4e436b65d0fac61197629b349ba
 function internal.credit_requests_guard() body=894d92e12c4c9d39898b073abdb61567
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
@@ -2295,6 +2300,7 @@ grant function internal.casting_notes_keep_author() postgres
 grant function internal.casting_notes_link_character() postgres
 grant function internal.casting_photo_must_be_image() postgres
 grant function internal.casting_tape_must_be_video() postgres
+grant function internal.casting_tapes_link_character() postgres
 grant function internal.castings_link_character() postgres
 grant function internal.channels_default_audience() postgres
 grant function internal.character_arcs_keep_author() postgres
@@ -2537,8 +2543,10 @@ index CREATE INDEX casting_history_project_id_idx ON public.casting_history USIN
 index CREATE INDEX casting_notes_character_idx ON public.casting_notes USING btree (character_id, project_id)
 index CREATE INDEX casting_notes_created_by_idx ON public.casting_notes USING btree (created_by)
 index CREATE INDEX casting_notes_project_id_idx ON public.casting_notes USING btree (project_id)
+index CREATE INDEX casting_tape_requests_character_idx ON public.casting_tape_requests USING btree (character_id, project_id)
 index CREATE INDEX casting_tape_requests_created_by_idx ON public.casting_tape_requests USING btree (created_by)
 index CREATE INDEX casting_tape_requests_project_idx ON public.casting_tape_requests USING btree (project_id, character_name)
+index CREATE INDEX casting_tape_submissions_character_idx ON public.casting_tape_submissions USING btree (character_id, project_id)
 index CREATE INDEX casting_tape_submissions_project_idx ON public.casting_tape_submissions USING btree (project_id, character_name, status)
 index CREATE INDEX casting_tape_submissions_request_project_idx ON public.casting_tape_submissions USING btree (request_id, project_id)
 index CREATE INDEX casting_tape_submissions_user_idx ON public.casting_tape_submissions USING btree (user_id)
@@ -3628,6 +3636,8 @@ trigger CREATE TRIGGER casting_candidates_link_character BEFORE INSERT OR UPDATE
 trigger CREATE TRIGGER casting_history_link_character BEFORE INSERT ON public.casting_history FOR EACH ROW EXECUTE FUNCTION internal.casting_history_link_character()
 trigger CREATE TRIGGER casting_notes_keep_author BEFORE UPDATE ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_keep_author()
 trigger CREATE TRIGGER casting_notes_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_link_character()
+trigger CREATE TRIGGER casting_tape_requests_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_tape_requests FOR EACH ROW EXECUTE FUNCTION internal.casting_tapes_link_character()
+trigger CREATE TRIGGER casting_tape_submissions_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.casting_tapes_link_character()
 trigger CREATE TRIGGER casting_tape_submissions_touch BEFORE UPDATE ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF character_name ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.castings_link_character()
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()
