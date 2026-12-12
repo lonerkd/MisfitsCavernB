@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ExternalLink, ImagePlus, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 import { studio, useProjectMedia, useSceneMedia, useSignedUrls, mediaSrc, sceneMediaKey, type Media, type SceneRow, type SyncState } from '@/lib/studio';
 import { MediaPicker } from '@/components/studio/media/MediaPicker';
@@ -67,9 +68,12 @@ export function SceneReferencesPanel({
 
   const unlink = async (m: Media) => {
     if (!row) return;
+    const origin = undoOrigin();
+    const sceneId = row.id;
     try {
-      await studio.unlinkMedia(row.id, m.id);
-      links.removeLocal(sceneMediaKey({ scene_id: row.id, media_id: m.id }));
+      await studio.unlinkMedia(sceneId, m.id);
+      links.removeLocal(sceneMediaKey({ scene_id: sceneId, media_id: m.id }));
+      if (projectId && userId) pushUndo(`Unlinked “${m.title || 'a reference'}” from the scene`, async () => { links.upsertLocal(await studio.linkMedia(projectId, userId, sceneId, m.id)); }, origin);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }

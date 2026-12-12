@@ -4,6 +4,7 @@
 import { useCallback, useMemo } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { addItem, removeItem, saveItem, useItems, type ProjectItem } from '@/lib/film/items';
 import type { Fields } from '@/lib/os/kinds';
 import { useStudio } from '../StudioContext';
@@ -45,11 +46,16 @@ export function useKindItems(kind: string) {
   }, [upsertLocal, toast]);
 
   const remove = useCallback(async (row: ProjectItem, what: string): Promise<void> => {
-    if (!await confirm({ title: `Remove “${row.label}”?`, message: `This ${what} is removed for everyone on the project.`, confirmLabel: 'Remove' })) return;
-    const err = await removeItem(row.id);
-    if (err) { toast(`Could not remove it: ${err}`, 'error'); return; }
+    if (!await confirm({ title: `Remove “${row.label}”?`, message: `This ${what} is removed for everyone on the project. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Remove' })) return;
+    try {
+      await undoableDelete({ label: `Removed “${row.label}”`, sources: [
+          { table: 'project_items', column: 'id', value: row.id },
+          { table: 'links', column: 'from_entity', value: row.id, orderBy: 'to_entity' },
+          { table: 'links', column: 'to_entity', value: row.id, orderBy: 'from_entity' },
+        ], remove: async () => { const err = await removeItem(row.id); if (err) throw new Error(err); }, after: () => upsertLocal(row) });
+    } catch (e) { toast(`Could not remove it: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
     removeLocal(row.id);
-  }, [confirm, removeLocal, toast]);
+  }, [confirm, removeLocal, upsertLocal, toast]);
 
   return { rows, status: items.status, reload: items.reload, add, addMany, change, remove };
 }

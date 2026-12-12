@@ -7,6 +7,7 @@ import { addAdReference, addBrandRule, approveAdReference, deleteAdReference, de
 import { useToast } from '@/components/ui/Toast';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';
 
@@ -53,11 +54,16 @@ export function BrandKitPanel() {
     toast('Reference approved for the campaign.', 'success');
   };
   const removeReference = async (id: string) => {
-    const ok = await confirm({ title: 'Remove this draft reference?', message: 'It will no longer be available to campaign deliverables.', confirmLabel: 'Remove' });
+    const ok = await confirm({ title: 'Remove this draft reference?', message: 'It will no longer be available to campaign deliverables. Ctrl/⌘ Z brings it back.', confirmLabel: 'Remove' });
     if (!ok) return;
-    const error = await deleteAdReference(id);
-    if (error) toast(`Could not remove the reference: ${error}`, 'error');
-    else { references.reload(); toast('Draft reference removed.', 'success'); }
+    try {
+      // The reference and the pieces linked to it come back together.
+      await undoableDelete({ label: 'Removed a draft reference', sources: [
+        { table: 'ad_references', column: 'id', value: id },
+        { table: 'links', column: 'to_entity', value: id, orderBy: 'from_entity' },
+      ], remove: async () => { const error = await deleteAdReference(id); if (error) throw new Error(error); }, after: () => references.reload() });
+    } catch (e) { toast(`Could not remove the reference: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
+    references.reload(); toast('Draft reference removed.', 'success');
   };
   const addRule = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -70,11 +76,12 @@ export function BrandKitPanel() {
     toast('Brand rule added.', 'success');
   };
   const removeRule = async (id: string) => {
-    const ok = await confirm({ title: 'Remove this brand rule?', message: 'The copy checker will stop applying it to every piece.', confirmLabel: 'Remove' });
+    const ok = await confirm({ title: 'Remove this brand rule?', message: 'The copy checker will stop applying it to every piece. Ctrl/⌘ Z brings it back.', confirmLabel: 'Remove' });
     if (!ok) return;
-    const error = await deleteBrandRule(id);
-    if (error) toast(`Could not remove the brand rule: ${error}`, 'error');
-    else { rules.reload(); toast('Brand rule removed.', 'success'); }
+    try {
+      await undoableDelete({ label: 'Removed a brand rule', sources: [{ table: 'brand_rules', column: 'id', value: id }], remove: async () => { const error = await deleteBrandRule(id); if (error) throw new Error(error); }, after: () => rules.reload() });
+    } catch (e) { toast(`Could not remove the brand rule: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
+    rules.reload(); toast('Brand rule removed.', 'success');
   };
 
   if (!canShape) return null;

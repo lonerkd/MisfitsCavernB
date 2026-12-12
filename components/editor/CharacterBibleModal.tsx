@@ -12,6 +12,7 @@ import type { StoredScript } from '@/lib/scriptos/storage';
 import { RelationshipMap } from '@/components/characters/RelationshipMap';
 import type { Relationship } from '@/lib/characters/depth';
 import { deleteRelationship, listRelationships, saveRelationship, type NamedRelationship } from '@/lib/characters/arcs';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { awaitOSUser } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { NotCharacterButton, RejectedNames } from '@/components/editor/ReadingCorrections';
@@ -99,7 +100,8 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
         if (after.has(k)) continue;
         const row = relRows.find((x) => nameOfId(x.character_id)?.toUpperCase() === r.a.toUpperCase()
           && nameOfId(x.other_id)?.toUpperCase() === r.b.toUpperCase() && x.kind === r.kind);
-        if (row) await deleteRelationship(row.id);
+        if (row) await undoableDelete({ label: 'Removed a relationship', sources: [{ table: 'character_relationships', column: 'id', value: row.id }],
+          remove: () => deleteRelationship(row.id), after: () => reloadRels() });
       }
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save the relationship', 'error');

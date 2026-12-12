@@ -7,6 +7,7 @@ import { FadeClamp } from '@/components/ui/fades';
 import React, { useState } from 'react';
 import type { LiveRows } from '@/lib/studio/live';
 import { addToStash, removeFromStash, type StashItem } from '@/lib/scriptos/stash';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { StashTrigger } from './StashTrigger';
 import { Wand2, History, AlertCircle, Bookmark, Settings, Tags, BarChart3, ChevronDown, ChevronRight, Music, Lightbulb, Images, StickyNote } from 'lucide-react';
 import type { ScriptLine } from '@/lib/scriptos/types';
@@ -440,7 +441,7 @@ export function EditorRightPanels({
                                           toast('Inserted from stash', 'success');
                                         }
                                       }} style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>Insert</button>
-                                      <button onClick={() => { stash.removeLocal(item.id); removeFromStash(item.id).catch((err: Error) => { stash.upsertLocal(item); toast(err.message || 'Could not delete', 'error'); }); }} style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }}>Delete</button>
+                                      <button onClick={() => { stash.removeLocal(item.id); undoableDelete({ label: 'Deleted a snippet from the stash', sources: [{ table: 'script_stash', column: 'id', value: item.id }], remove: () => removeFromStash(item.id), after: () => stash.upsertLocal(item) }).catch((err: Error) => { stash.upsertLocal(item); toast(err.message || 'Could not delete', 'error'); }); }} style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }}>Delete</button>
                                     </div>
                                   </div>
                                 </div>

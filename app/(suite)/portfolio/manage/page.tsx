@@ -14,6 +14,7 @@ import { CoverField } from '@/components/portfolio/CoverPicker';
 import { PagePublishSetting } from '@/components/portfolio/PagePublishSetting';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -127,9 +128,15 @@ export default function ManagePortfolioPage() {
   };
 
   const removeProject = async (id: string) => {
-    if (!await confirm('Delete this portfolio project and its media? This cannot be undone.')) return;
+    if (!await confirm('Delete this portfolio project and its media? Ctrl/⌘ Z brings it back with its media, board and laurels.')) return;
     try {
-      await deletePortfolioProject(id);
+      // The piece comes back whole: its media, its pitch board and its laurels went with it.
+      await undoableDelete({ label: 'Deleted a portfolio project', sources: [
+        { table: 'portfolio_projects', column: 'id', value: id },
+        { table: 'portfolio_media', column: 'project_id', value: id },
+        { table: 'portfolio_blocks', column: 'portfolio_project_id', value: id, orderBy: 'position' },
+        { table: 'portfolio_laurels', column: 'portfolio_project_id', value: id },
+      ], remove: () => deletePortfolioProject(id), after: () => user ? load(user.id) : undefined });
       setProjects(prev => prev.filter(p => p.id !== id));
       toast('Project removed', 'success');
     } catch (err: any) {
@@ -156,9 +163,10 @@ export default function ManagePortfolioPage() {
   };
 
   const removeMedia = async (projectId: string, mediaId: string) => {
-    if (!await confirm('Remove this media item?')) return;
+    if (!await confirm('Remove this media item? Ctrl/⌘ Z brings it back.')) return;
     try {
-      await deletePortfolioMedia(mediaId);
+      await undoableDelete({ label: 'Removed a portfolio media item', sources: [{ table: 'portfolio_media', column: 'id', value: mediaId }],
+        remove: () => deletePortfolioMedia(mediaId), after: () => user ? load(user.id) : undefined });
       setProjects(prev => prev.map(p => p.id === projectId ? { ...p, portfolio_media: p.portfolio_media.filter(m => m.id !== mediaId) } : p));
     } catch (err: any) {
       toast(err.message || 'Failed to remove media', 'error');

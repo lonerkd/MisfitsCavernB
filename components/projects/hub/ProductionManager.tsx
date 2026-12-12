@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import * as hub from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { undoableDelete } from '@/lib/os/undo-rows';
+import { putBackAt } from '@/lib/os/undo-list';
 import { DEAL_COPY, DEAL_KINDS, DEAL_STATUSES, dealList, dealWatch, deliverySummary, financingTotal, type Deal, type DealKind } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { FESTIVAL_FEES_CATEGORY, festivalFeeLinePlan, festivalFees, submissionUrl } from '@/lib/projects/festival-fees';
@@ -203,10 +204,17 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     if (await attempt(async () => { await setCrewCraft(projectId, c.user_id, craft, userId, (reason) => toast(`Saved, but they weren’t notified: ${reason}`, 'error')); })) load();
   };
   const delCrew = async (id: string) => {
-    if (!await confirmDialog('Remove this crew member from the project?')) return;
+    const gone = crew.find(x => x.id === id);
+    const who = gone?.profiles?.username || 'this crew member';
+    if (!await confirmDialog(`Remove ${who} from the project? Ctrl/⌘ Z brings them back with their crafts and rights.`)) return;
     const prev = crew;
     setCrew(p => p.filter(x => x.id !== id));
-    if (!await attempt(() => hub.removeCrewRow(id))) setCrew(prev);
+    // Their extra crafts and rights cascade with the row: keep this project's, put back with them.
+    const mine = gone ? [
+      { table: 'project_crew_crafts', column: 'user_id', fromTable: 'project_crew', fromColumn: 'user_id', and: { project_id: projectId } },
+      { table: 'crew_capability_overrides', column: 'user_id', fromTable: 'project_crew', fromColumn: 'user_id', and: { project_id: projectId } },
+    ] : [];
+    if (!await attempt(() => undoableDelete({ label: `Removed ${who} from the crew`, sources: [{ table: 'project_crew', column: 'id', value: id }, ...mine], remove: () => hub.removeCrewRow(id), after: load }))) setCrew(prev);
   };
 
   const saveSettings = async (next: ProjectSettings) => {
@@ -267,8 +275,40 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
   const setFestivalStatus = (id: string, status: FestivalRow['status']) =>
     saveFestivals(festivals.map(f => f.id === id ? { ...f, status } : f));
   const delFestival = async (id: string) => {
-    if (!await confirmDialog('Remove this festival submission?')) return;
-    saveFestivals(festivals.filter(f => f.id !== id));
+    const at = festivals.findIndex(f => f.id === id);
+    const gone = festivals[at];
+    if (!gone || !await confirmDialog(`Remove the ${gone.name} submission? Ctrl/⌘ Z brings it back.`)) return;
+    const origin = undoOrigin();
+    const prev = festivals;
+    const next = festivals.filter(f => f.id !== id);
+    setFestivals(next);
+    if (!await attempt(() => hub.saveFestivals(projectId, next))) { setFestivals(prev); return; }
+    pushUndo(`Removed the ${gone.name} submission`, async () => {
+      // Read the list as it is now, so an edit made since is kept.
+      const back = putBackAt((await fetchProjectPage(projectId)).festivals, gone, at);
+      writes.current += 1;
+      await hub.saveFestivals(projectId, back);
+      setFestivals(back);
+    }, origin);
+  };
+  // A deal taken off one of the deal lists, put back on Undo into the list as it is now.
+  const removeDeal = async (kind: DealKind, d: Deal) => {
+    const list = dealList(settings, kind);
+    const at = list.findIndex(x => x.id === d.id);
+    const noun = kind === 'insurance' ? 'policy' : kind === 'financing' ? 'financing line' : 'distributor';
+    if (at < 0 || !await confirmDialog(`Remove this ${noun}? Ctrl/⌘ Z brings it back.`)) return;
+    const origin = undoOrigin();
+    const prev = settings;
+    const next = { ...settings, deals: { ...settings.deals, [kind]: list.filter(x => x.id !== d.id) } };
+    setSettings(next);
+    if (!await attempt(() => hub.saveProjectSettings(projectId, next))) { setSettings(prev); return; }
+    pushUndo(`Removed a ${noun}`, async () => {
+      const fresh = (await fetchProjectPage(projectId)).settings ?? next;
+      const back = { ...fresh, deals: { ...fresh.deals, [kind]: putBackAt(dealList(fresh, kind), d, at) } };
+      writes.current += 1;
+      await hub.saveProjectSettings(projectId, back);
+      setSettings(back);
+    }, origin);
   };
 
 
@@ -414,7 +454,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
         {isOwner && DEAL_KINDS.map(kind => (
           <DealPanel key={kind} kind={kind} list={dealList(settings, kind)} accent={accent} rawAccent={rawAccent}
             onChange={(next) => saveSettings({ ...settings, deals: { ...settings.deals, [kind]: next } })}
-            confirmRemove={() => confirmDialog(`Remove this ${kind === 'insurance' ? 'policy' : kind === 'financing' ? 'financing line' : 'distributor'}?`)} />
+            onRemove={(d) => removeDeal(kind, d)} />
         ))}
 
         {isOwner && <Panel title="Settings" accent={accent}>
@@ -591,7 +631,7 @@ function AddCrewForm({ accent, rawAccent, onAdd }: { accent: string; rawAccent?:
 
 
 /** One of the owner's deal lists (financing, insurance, distribution): party, amount, date, status, with a watch line. */
-function DealPanel({ kind, list, onChange, confirmRemove, accent, rawAccent }: { kind: DealKind; list: Deal[]; onChange: (next: Deal[]) => void; confirmRemove: () => Promise<boolean>; accent: string; rawAccent?: string | null }) {
+function DealPanel({ kind, list, onChange, onRemove, accent, rawAccent }: { kind: DealKind; list: Deal[]; onChange: (next: Deal[]) => void; onRemove: (d: Deal) => void; accent: string; rawAccent?: string | null }) {
   const copy = DEAL_COPY[kind];
   const total = kind === 'financing' ? financingTotal(list) : null;
   const small: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' };
@@ -613,7 +653,7 @@ function DealPanel({ kind, list, onChange, confirmRemove, accent, rawAccent }: {
             <SteppedDisc compact label={`${d.party} status`} value={d.status}
               options={DEAL_STATUSES[kind].map((st) => ({ value: st, label: st }))}
               onChange={(st) => onChange(list.map(x => x.id === d.id ? { ...x, status: st } : x))} />
-            <DelBtn onClick={async () => { if (await confirmRemove()) onChange(list.filter(x => x.id !== d.id)); }} />
+            <DelBtn onClick={() => onRemove(d)} />
           </Row>
           {schedule && (
             <div style={{ margin: '2px 0 8px 14px', paddingLeft: 10, borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)' }} aria-label={`${d.party} delivery schedule`}>

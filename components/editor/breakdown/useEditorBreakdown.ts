@@ -10,6 +10,7 @@ import { breakdown, useBreakdown, useBreakdownMemory, nameKey, type Suggestion }
 import { buildBreakdownView, sceneRanges, type EditorLine, type Mark } from '@/lib/breakdown/marks';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 
 const MODE_KEY = 'mc_breakdown_mode';
 
@@ -97,14 +98,18 @@ export function useEditorBreakdown(opts: {
   const untag = useCallback(async (sceneIdx: number, elementId: string) => {
     const sceneId = ranges[sceneIdx]?.sceneId;
     if (!sceneId) return;
+    const origin = undoOrigin();
+    const el = state.elements.rows.find((e) => e.id === elementId);
     try {
       await breakdown.untag(sceneId, elementId);
       state.tags.removeLocal(`${sceneId}:${elementId}`);
       changed();
+      // Tagging again by the element's name and category finds the same element (names are unique in a category).
+      if (el) pushUndo(`Untagged “${el.name}”`, async () => { await breakdown.tag(sceneId, el.name, el.category_id); await state.tags.reload(); changed(); }, origin);
     } catch (e) {
       onError(e instanceof Error ? e.message : 'Could not remove the tag');
     }
-  }, [ranges, state.tags, onError, changed]);
+  }, [ranges, state.tags, state.elements.rows, onError, changed]);
 
   const isDismissed = useCallback((name: string) => state.dismissed.has(nameKey(name)), [state.dismissed]);
 
