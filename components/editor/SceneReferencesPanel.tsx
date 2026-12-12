@@ -10,8 +10,12 @@ import { MediaPicker } from '@/components/studio/media/MediaPicker';
 import { MediaThumbVisual } from '@/components/studio/media/MediaThumb';
 import { MediaViewer } from '@/components/studio/media/MediaViewer';
 import { Modal } from '@/components/studio/ui';
+import { Button } from '@/components/ui/Button';
 
 const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 8 };
+// Names for CARD_COLORS, by index — a swatch a person can say out loud.
+const COLOUR_NAMES = ['Ember', 'Sky', 'Verdant', 'Rose', 'Amber', 'Violet', 'Tangerine', 'Lagoon'];
+const colourName = (c: string | null) => (c ? COLOUR_NAMES[CARD_COLORS.indexOf(c)] : undefined);
 const hint: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, lineHeight: 1.6, color: 'var(--fg-muted)' };
 
 /**
@@ -28,8 +32,8 @@ export function SceneReferencesPanel({
   row: SceneRow | null;
   note: string;
   color: string | null;
-  onNote: (note: string) => void;
-  onTag: (color: string) => void;
+  onNote: (note: string) => Promise<boolean>;
+  onTag: (color: string) => Promise<boolean>;
   syncState: SyncState;
 }) {
   const { toast } = useToast();
@@ -38,6 +42,8 @@ export function SceneReferencesPanel({
   const [picking, setPicking] = useState(false);
   const [viewing, setViewing] = useState<Media | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  const [noteSave, setNoteSave] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const [tagSave, setTagSave] = useState<'idle' | 'saving' | 'failed'>('idle');
 
   const refs = useMemo(() => {
     if (!row) return [];
@@ -104,24 +110,42 @@ export function SceneReferencesPanel({
       </div>
 
       <div>
-        <div style={label}>Note</div>
+        <div style={{ ...label, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span>Note</span>
+          <span role="status" style={{ textTransform: 'none', letterSpacing: 0, color: noteSave === 'failed' ? 'var(--danger)' : 'var(--fg-dim)' }}>
+            {draft !== null && draft !== note ? 'Unsaved' : noteSave === 'saving' ? 'Saving…' : noteSave === 'saved' ? 'Saved' : noteSave === 'failed' ? 'Couldn’t save' : ''}
+          </span>
+        </div>
         <textarea
           value={draft ?? note}
           disabled={!row}
           placeholder="What this scene needs — tone, intent, what the references are for"
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => { if (draft !== null) { onNote(draft); setDraft(null); } }}
+          onBlur={() => {
+            if (draft === null) return;
+            const value = draft;
+            setDraft(null);
+            if (value === note) return;
+            setNoteSave('saving');
+            void onNote(value).then((ok) => setNoteSave(ok ? 'saved' : 'failed'));
+          }}
           rows={3}
           style={{ width: '100%', resize: 'vertical', background: 'var(--sunken)', border: '1px solid rgba(var(--fg-rgb), 0.12)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, lineHeight: 1.5, outline: 'none' }}
         />
       </div>
 
       <div>
-        <div style={label}>Colour</div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {CARD_COLORS.map((c) => (
-            <button key={c} type="button" disabled={!row} onClick={() => onTag(c)} aria-label={`Colour ${c}`} aria-pressed={color === c}
-              style={{ width: 16, height: 16, borderRadius: '50%', background: c, padding: 0, cursor: row ? 'pointer' : 'not-allowed', border: color === c ? '2px solid var(--fg)' : '2px solid transparent' }} />
+        <div style={{ ...label, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span>Colour</span>
+          <span role="status" style={{ textTransform: 'none', letterSpacing: 0, color: tagSave === 'failed' ? 'var(--danger)' : 'var(--fg-dim)' }}>
+            {tagSave === 'saving' ? 'Saving…' : tagSave === 'failed' ? 'Couldn’t save' : color ? `${colourName(color) ?? 'Tagged'} — tap again to clear` : ''}
+          </span>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {CARD_COLORS.map((c, ci) => (
+            <Button key={c} type="button" variant="ghost" size="sm" disabled={!row} aria-label={`Colour ${COLOUR_NAMES[ci] ?? c}`} aria-pressed={color === c} title={COLOUR_NAMES[ci] ?? c}
+              onClick={() => { setTagSave('saving'); void onTag(c).then((ok) => setTagSave(ok ? 'idle' : 'failed')); }}
+              style={{ width: 28, height: 28, minHeight: 28, borderRadius: '50%', background: c, padding: 0, border: color === c ? '3px solid var(--fg)' : '3px solid transparent', outline: color === c ? '1px solid rgba(var(--fg-rgb), 0.4)' : 'none', outlineOffset: 1 }} />
           ))}
         </div>
       </div>

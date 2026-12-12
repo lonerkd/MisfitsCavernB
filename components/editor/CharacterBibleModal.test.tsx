@@ -8,8 +8,10 @@ const arcs = vi.hoisted(() => ({
   deleteRelationship: vi.fn(),
 }));
 const toast = vi.hoisted(() => vi.fn());
+const bible = vi.hoisted(() => ({ saveCharacterProfiles: vi.fn(async () => true) }));
 
 vi.mock('@/lib/characters/arcs', () => arcs);
+vi.mock('@/lib/scriptos/bible', async (importOriginal) => ({ ...(await importOriginal<object>()), saveCharacterProfiles: bible.saveCharacterProfiles }));
 vi.mock('@/lib/os', () => ({ awaitOSUser: vi.fn(async () => ({ id: 'user-1' })) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/editor/CharacterWarnings', () => ({ CharacterWarnings: () => null }));
@@ -26,9 +28,10 @@ beforeEach(() => {
   arcs.listRelationships.mockResolvedValue([]);
   arcs.saveRelationship.mockResolvedValue(undefined);
   arcs.deleteRelationship.mockResolvedValue(undefined);
+  bible.saveCharacterProfiles.mockResolvedValue(true);
 });
 
-function modal(projectId: string | null = 'proj-1') {
+function modal(projectId: string | null = 'proj-1', over: Record<string, unknown> = {}) {
   return render(
     <CharacterBibleModal
       open
@@ -47,6 +50,7 @@ function modal(projectId: string | null = 'proj-1') {
       lines={[]}
       scenes={[]}
       onJumpToLine={() => {}}
+      {...over}
     />,
   );
 }
@@ -85,5 +89,46 @@ describe('CharacterBibleModal relationships (S5: no lying UI)', () => {
     modal(null);
     expect(screen.getByText(/open this script from a project/)).toBeTruthy();
     expect(screen.queryByPlaceholderText('Character A')).toBeNull();
+  });
+});
+
+describe('CharacterBibleModal cast chips, first line, save state (3.70)', () => {
+  const lines = [
+    { id: '1', type: 'slug', text: 'INT. KITCHEN - DAY' },
+    { id: '2', type: 'character', text: 'MAYA' },
+    { id: '3', type: 'dialogue', text: 'Is it ready?' },
+    { id: '4', type: 'character', text: 'JO (V.O.)' },
+    { id: '5', type: 'dialogue', text: 'Not yet.' },
+  ] as never;
+
+  it('cast chips open a profile; the chip names who plays them', () => {
+    modal('proj-1', { lines, castings: { MAYA: { username: 'sam', crew_user_id: 'u1' } } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open MAYA, played by sam' }));
+    expect(screen.getByLabelText('Cast as')).toBeTruthy();
+  });
+
+  it('first-line jump lands on the first spoken line and closes', () => {
+    const onJumpToLine = vi.fn(); const onClose = vi.fn();
+    modal('proj-1', { lines, onJumpToLine, onClose });
+    fireEvent.click(screen.getByRole('button', { name: 'Open JO' }));
+    fireEvent.click(screen.getByRole('button', { name: "Jump to JO's first line" }));
+    expect(onJumpToLine).toHaveBeenCalledWith(4);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('profile edits say Saving then Saved only when the write lands', async () => {
+    modal('proj-1', { lines });
+    fireEvent.click(screen.getByRole('button', { name: 'Open MAYA' }));
+    fireEvent.change(screen.getByLabelText(/description/i), { target: { value: 'Tired.' } });
+    expect(await screen.findByText('Saved')).toBeTruthy();
+    expect(bible.saveCharacterProfiles).toHaveBeenCalled();
+  });
+
+  it('a failed profile write says so, not Saved', async () => {
+    bible.saveCharacterProfiles.mockResolvedValue(false);
+    modal('proj-1', { lines });
+    fireEvent.click(screen.getByRole('button', { name: 'Open MAYA' }));
+    fireEvent.change(screen.getByLabelText(/description/i), { target: { value: 'Tired.' } });
+    expect(await screen.findByText(/Couldn.t save/)).toBeTruthy();
   });
 });

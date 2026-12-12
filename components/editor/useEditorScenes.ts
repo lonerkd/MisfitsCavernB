@@ -68,29 +68,31 @@ export function useEditorScenes(
   });
   const colors = parsed.map((_, i) => (indexedId ? rows[i]?.color ?? null : local.colors[keyAt(i)] ?? null));
 
-  const update = useCallback(async (i: number, patch: Partial<Pick<SceneRow, 'note' | 'color' | 'read_seconds' | 'read_at'>>) => {
+  const update = useCallback(async (i: number, patch: Partial<Pick<SceneRow, 'note' | 'color' | 'read_seconds' | 'read_at'>>): Promise<boolean> => {
     const row = rows[i];
-    if (!row) { onError('This scene is still being saved — try again in a moment.'); return; }
+    if (!row) { onError('This scene is still being saved — try again in a moment.'); return false; }
     scenes.upsertLocal({ ...row, ...patch });
     try {
       scenes.upsertLocal(await studio.updateScene(row.id, patch));
+      return true;
     } catch (e) {
       scenes.upsertLocal(row);
       onError(e instanceof Error ? e.message : 'Could not save the scene');
+      return false;
     }
   }, [rows, scenes, onError]);
 
-  const setNote = useCallback((i: number, note: string) => {
+  const setNote = useCallback(async (i: number, note: string): Promise<boolean> => {
     const value = note.trim();
     if (indexedId) {
-      if ((rows[i]?.note ?? '') === value) return;
-      void update(i, { note: value || null });
-      return;
+      if ((rows[i]?.note ?? '') === value) return true;
+      return update(i, { note: value || null });
     }
-    if (!scriptId) return;
+    if (!scriptId) return false;
     const next = { ...readLocal(notesKey(scriptId)) };
     if (value) next[keyAt(i)] = value; else delete next[keyAt(i)];
     writeLocal(notesKey(scriptId), next);
+    return true;
   }, [indexedId, scriptId, rows, update, keyAt]);
 
   /** Record how long scene i ran at a table read. */
@@ -102,15 +104,15 @@ export function useEditorScenes(
   }, [indexedId, scriptId, update, keyAt]);
 
   /** Toggle a colour tag: the same colour again clears it. */
-  const tag = useCallback((i: number, color: string) => {
+  const tag = useCallback(async (i: number, color: string): Promise<boolean> => {
     if (indexedId) {
-      void update(i, { color: rows[i]?.color === color ? null : color });
-      return;
+      return update(i, { color: rows[i]?.color === color ? null : color });
     }
-    if (!scriptId) return;
+    if (!scriptId) return false;
     const next = { ...readLocal(colorsKey(scriptId)) };
     if (next[keyAt(i)] === color) delete next[keyAt(i)]; else next[keyAt(i)] = color;
     writeLocal(colorsKey(scriptId), next);
+    return true;
   }, [indexedId, scriptId, rows, update, keyAt]);
 
   // Once per script: move notes/colours saved on this device into the shared
