@@ -12,6 +12,7 @@ vi.mock('@/lib/studio', async (importOriginal) => ({
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: () => {} }) }));
 
 import { SceneReferencesPanel } from './SceneReferencesPanel';
+import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 
 afterEach(cleanup);
 
@@ -48,11 +49,11 @@ describe('SceneReferencesPanel save state + swatches (3.70)', () => {
 
   it('swatches are named colours, pressed when tagged, and clear on re-tap via onTag', async () => {
     const onTag = vi.fn(async () => true);
-    panel({ onTag, color: '#e8431a' });
+    panel({ onTag, color: CARD_COLORS[0] });
     const ember = screen.getByRole('button', { name: 'Colour Ember' });
     expect(ember.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText(/Ember — tap again to clear/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Colour Sky' }));
-    expect(onTag).toHaveBeenCalledWith('#0099ff');
+    expect(onTag).toHaveBeenCalledWith(CARD_COLORS[1]);
   });
 });
