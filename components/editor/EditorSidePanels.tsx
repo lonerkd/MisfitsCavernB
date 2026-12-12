@@ -12,12 +12,9 @@ import { StashTrigger } from './StashTrigger';
 import { Wand2, History, AlertCircle, Bookmark, Settings, Tags, BarChart3, ChevronDown, ChevronRight, Music, Lightbulb, Images, StickyNote } from 'lucide-react';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import { REVISION_COLORS, type Revision } from '@/lib/scriptos/revisions';
-import type { CharacterStats } from '@/lib/scriptos/characters';
 import { slugPlace } from '@/lib/scriptos/rename';
 import { formatRuntime } from '@/lib/scriptos/timing';
 import type { GutterItem } from '@/lib/film/gutter';
-
-const CHARACTER_COLOR = '#ffaa00';
 
 /** The rail's four sections: the scene (card, tools, breakdown, references), sound, the script (insights, history), notes. */
 /** A labelled on/off switch: a real button with state (role="switch"), 44 pt tall, the state drawn as well
@@ -63,9 +60,6 @@ export interface EditorRightPanelsProps {
   setTypewriterMode: (v: boolean) => void;
   nightModePreview: boolean;
   setNightModePreview: (v: boolean) => void;
-  charStats: CharacterStats[];
-  /** Rename a character everywhere: its cues in the text and its row in the production. Resolves to a sentence when it cannot. */
-  onRenameCharacter?: (from: string, to: string) => Promise<string | null>;
   /** Rename a place everywhere: its scene headings in the text and its location record. Resolves to a sentence when it cannot. */
   onRenamePlace?: (from: string, to: string) => Promise<string | null>;
   /** The project's existing places, offered in the rename field: naming one of them folds this place into it. */
@@ -100,6 +94,8 @@ export interface EditorRightPanelsProps {
   readingPanel?: React.ReactNode;
   /** The script's analytics (components/editor/ScriptAnalytics): the old centre Stats view. */
   analyticsPanel?: React.ReactNode;
+  /** Open Analytics on arrival (a deep link that points at the character numbers). Default closed: the Script rail de-stacked (3.70). */
+  analyticsInitiallyOpen?: boolean;
 }
 
 function SectionHeader({
@@ -114,8 +110,9 @@ function SectionHeader({
   right?: React.ReactNode;
 }) {
   return (
-    // The toggle is a real button beside the header's own actions (Compare, Lock), never around them: a button may not hold buttons.
+    // Whole-card click (owner Dec 3: the whole card is the button), but the header's own actions (Compare, Lock, + Add) keep their clicks: a button may not hold buttons, so the card forwards only clicks that land on no control.
     <div
+      onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea')) onToggle(); }}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         cursor: 'pointer', padding: '8px 10px', borderRadius: 8,
@@ -146,18 +143,14 @@ export function EditorRightPanels({
   getSceneType, sceneTypeColor, sceneWordCounts, sceneRuntimes, sceneCharMap, insertElement,
   writingPanel,
   typewriterMode, setTypewriterMode, nightModePreview,
-  setNightModePreview, charStats, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel,
+  setNightModePreview, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel,
   setContent, toast, showSceneNumbers, setShowSceneNumbers, showWatermark,
   setShowWatermark, lintIssues, stash, textareaRef, currentScript,
-  referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, sceneNumberPanel, readingPanel, analyticsPanel, showBreakdown = true, currentStory = null, onRenameCharacter, onRenamePlace, loadPlaceNames,
+  referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, sceneNumberPanel, readingPanel, analyticsPanel, analyticsInitiallyOpen = false, showBreakdown = true, currentStory = null, onRenamePlace, loadPlaceNames,
 }: EditorRightPanelsProps) {
-  const TYPE_COLORS = { character: CHARACTER_COLOR };
-
-  const [analyticsOpen, setAnalyticsOpen] = useState(true);
-  const [charsOpen, setCharsOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(analyticsInitiallyOpen);
   const [knownPlaces, setKnownPlaces] = useState<string[]>([]);
   const [placeRename, setPlaceRename] = useState<{ value: string; error: string | null; busy: boolean } | null>(null);
-  const [renaming, setRenaming] = useState<{ name: string; value: string; error: string | null; busy: boolean } | null>(null);
   const [lintOpen, setLintOpen] = useState(false);
   const [revisionsOpen, setRevisionsOpen] = useState(true);
   const [stashOpen, setStashOpen] = useState(false);
@@ -304,60 +297,6 @@ export function EditorRightPanels({
                         {analyticsOpen && analyticsPanel}
                       </div>
                     )}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <SectionHeader icon={BarChart3} label="Character Report" count={charStats.length || null} color={CHARACTER_COLOR} open={charsOpen} onToggle={() => setCharsOpen(o => !o)} />
-                      {charsOpen && (
-                        charStats.length === 0 ? (
-                          <div style={{ fontSize: 12, color: 'var(--fg-muted)', fontStyle: 'italic', padding: '0 4px' }}>No characters detected yet.</div>
-                        ) : (
-                          charStats.slice(0, 15).map((cs) => (
-                            <div key={cs.name} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.05)', borderRadius: 8, padding: 12 }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                                <span style={{ fontSize: 13, fontWeight: 700, color: TYPE_COLORS.character }}>{cs.name}</span>
-                                <span style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--mono)' }}>{cs.dialoguePercentage}%</span>
-                              </div>
-                              {onRenameCharacter && (renaming?.name === cs.name ? (
-                                <form
-                                  style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}
-                                  onSubmit={async (e) => {
-                                    e.preventDefault();
-                                    if (!renaming || renaming.busy) return;
-                                    setRenaming({ ...renaming, busy: true, error: null });
-                                    const problem = await onRenameCharacter(cs.name, renaming.value);
-                                    setRenaming(problem ? { ...renaming, busy: false, error: problem } : null);
-                                  }}
-                                >
-                                  <label style={{ flex: 1, minWidth: 120 }}>
-                                    <span className="sr-only">New name for {cs.name}</span>
-                                    <input autoFocus value={renaming.value} maxLength={60} onChange={(e) => setRenaming({ ...renaming, value: e.target.value, error: null })}
-                                      style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', fontSize: 12 }} />
-                                  </label>
-                                  <button type="submit" disabled={renaming.busy} style={{ minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', fontSize: 12, cursor: 'pointer' }}>{renaming.busy ? 'Renaming…' : 'Rename'}</button>
-                                  <button type="button" onClick={() => setRenaming(null)} style={{ minHeight: 32, padding: '0 10px', borderRadius: 8, border: 'none', background: 'transparent', color: 'var(--fg-muted)', fontSize: 12, cursor: 'pointer' }}>Cancel</button>
-                                  {renaming.error && <div role="alert" style={{ flexBasis: '100%', fontSize: 11, color: 'var(--danger)' }}>{renaming.error}</div>}
-                                </form>
-                              ) : (
-                                <button type="button" aria-label={`Rename ${cs.name}`} onClick={() => setRenaming({ name: cs.name, value: cs.name, error: null, busy: false })}
-                                  style={{ marginBottom: 8, padding: 0, border: 'none', background: 'transparent', color: 'var(--violet)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Rename…</button>
-                              ))}
-                              <div style={{ height: 3, background: 'var(--fill-strong)', borderRadius: 4, marginBottom: 8 }}>
-                                <div style={{ height: '100%', width: `${cs.dialoguePercentage}%`, background: 'var(--violet)', borderRadius: 4 }} />
-                              </div>
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 11, color: 'var(--fg-muted)' }}>
-                                <span>{cs.dialogueLines} {cs.dialogueLines === 1 ? 'line' : 'lines'}</span>
-                                <span>{cs.dialogueWords} {cs.dialogueWords === 1 ? 'word' : 'words'}</span>
-                                <span>{cs.scenesIn.length} {cs.scenesIn.length === 1 ? 'scene' : 'scenes'}</span>
-                                <span>~{cs.avgWordsPerLine} w/line</span>
-                              </div>
-                              {Object.keys(cs.speaksTo).length > 0 && (
-                                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--fg-dim)' }}>Shares scenes with: {Object.entries(cs.speaksTo).sort((a,b) => b[1]-a[1]).slice(0,3).map(([name]) => name).join(', ')}</div>
-                              )}
-                            </div>
-                          ))
-                        )
-                      )}
-                    </div>
-
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       <SectionHeader
                         icon={AlertCircle}
