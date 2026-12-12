@@ -108,6 +108,10 @@ export function toSentenceCase(text: string): string {
 export function transformLineForType(text: string, type: LineType): string {
   const bare = stripLineDecoration(text);
   switch (type) {
+    case 'slug': {
+      const head = bare.toUpperCase();
+      return /^(INT\.?\/EXT|I\/E|INT|EXT|EST)[.\s]/.test(head) ? head : `INT. ${head}`;
+    }
     case 'character':
       return bare.toUpperCase();
     case 'parenthetical':

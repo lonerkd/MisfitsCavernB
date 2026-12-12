@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { arrange, move, togglePin, placements, MAX_PINNED } from './curation';
+import { arrange, move, togglePin, placements, MAX_PINNED, showcase } from './curation';
 
 const P = (id: string, extra: { pinned?: boolean; position?: number; year?: number } = {}) => ({ id, ...extra });
 
@@ -21,5 +21,51 @@ describe('arranging a portfolio', () => {
     const full = Array.from({ length: MAX_PINNED + 1 }, (_, i) => P(`p${i}`, { pinned: i < MAX_PINNED, position: i }));
     expect(togglePin(full, `p${MAX_PINNED}`)).toBeNull();
     expect(togglePin(full, 'p0')!.find((p) => p.id === 'p0')!.pinned).toBe(false);
+  });
+});
+
+describe('showcase', () => {
+  const piece = (id: string, extra: Record<string, unknown> = {}) => ({ id, title: `Film ${id}`, year: 2026, category: 'Feature', ...extra });
+
+  it('shows a project reached twice (a pitch board and a credit) once, where it was placed first', () => {
+    const { pieces, repeats } = showcase([
+      piece('a', { position: 0, source_project_id: 'p1', title: 'One' }),
+      piece('b', { position: 1 }),
+      piece('c', { position: 2, source_project_id: 'p1', title: 'One (credit)' }),
+    ]);
+    expect(pieces.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(repeats).toBe(1);
+  });
+
+  it('treats the same title, year and kind as one piece, case and spaces aside', () => {
+    const { pieces, repeats } = showcase([
+      piece('a', { position: 0, title: 'Night Walk' }),
+      piece('b', { position: 1, title: ' night walk ', source_project_id: 'p2' }),
+    ]);
+    expect(pieces.map((p) => p.id)).toEqual(['a']);
+    expect(repeats).toBe(1);
+  });
+
+  it('keeps two films that only share a title but not the year or kind', () => {
+    const { pieces } = showcase([
+      piece('a', { position: 0, title: 'Home', year: 2024 }),
+      piece('b', { position: 1, title: 'Home', year: 2026 }),
+      piece('c', { position: 2, title: 'Home', year: 2024, category: 'Short Film' }),
+    ]);
+    expect(pieces).toHaveLength(3);
+  });
+
+  it('shows the copy with a picture in the first copy\'s place', () => {
+    const { pieces } = showcase([
+      piece('a', { position: 0, source_project_id: 'p1' }),
+      piece('b', { position: 1 }),
+      piece('c', { position: 2, source_project_id: 'p1', cover_url: 'https://example.com/still.jpg' }),
+    ]);
+    expect(pieces.map((p) => p.id)).toEqual(['c', 'b']);
+  });
+
+  it('never merges untitled pieces by title', () => {
+    const { pieces } = showcase([piece('a', { title: '' }), piece('b', { title: '' })]);
+    expect(pieces).toHaveLength(2);
   });
 });

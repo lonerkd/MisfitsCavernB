@@ -35,7 +35,7 @@ const LEGACY: Record<string, Legacy> = {
   'cut-locked': { done: (s) => s.cuts_locked > 0 },
   pipeline: { done: (s) => s.stages > 0 && s.stages_done >= s.stages, progress: (s) => ({ value: s.stages_done, of: s.stages }) },
   deliverables: { done: (s) => s.deliverables > 0 && s.deliverables_done >= s.deliverables, progress: (s) => ({ value: s.deliverables_done, of: s.deliverables }) },
-  share: { done: (s) => s.visibility === 'link' || s.visibility === 'public' },
+  share: { done: (s) => (s.visibility === 'link' || s.visibility === 'public') && ['delivery', 'released', 'completed'].includes(s.status ?? '') },
   festival: { done: (s) => s.festivals_submitted > 0 },
   portfolio: { done: (s) => s.portfolio > 0 },
 };
@@ -52,6 +52,7 @@ function projects(n: number): ProjectSignals[] {
       else if (typeof v === 'boolean') s[k] = rand() < 0.5;
     }
     s.visibility = [null, 'private', 'link', 'public'][Math.floor(rand() * 4)];
+    s.status = [null, 'concept', 'pre-production', 'production', 'post-production', 'delivery', 'released', 'completed'][Math.floor(rand() * 8)];
     out.push(s as unknown as ProjectSignals);
   }
   return out;

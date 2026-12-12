@@ -20,7 +20,7 @@ vi.mock('@/lib/island/useIslandCondition', () => ({ useIslandCondition: () => ({
 vi.mock('@/lib/island/useIslandSurface', () => ({ useIslandSurface: () => phone.surface }));
 vi.mock('@/lib/supabase/messages', () => ({ getLoungeUnread: () => Promise.resolve({ channels: {}, people: {} }) }));
 vi.mock('@/lib/hooks/useSearchParam', () => ({ useLocationSearch: () => phone.search }));
-vi.mock('@/lib/os/usePhone', async (orig) => ({ ...(await orig<typeof import('@/lib/os/usePhone')>()), usePhoneLayout: () => ({ phone: true, landscape: false, keyboard: phone.typing ? 300 : 0, typing: phone.typing, height: 500, offset: 0 }) }));
+vi.mock('@/lib/os/usePhone', async (orig) => ({ ...(await orig<typeof import('@/lib/os/usePhone')>()), usePhoneLayout: () => ({ phone: true, landscape: false, keyboard: phone.typing ? 300 : 0, typing: phone.typing, height: 500, offset: 0, shown: phone.typing ? 300 : 0 }) }));
 vi.mock('./Capture', () => ({ CaptureSheet: () => null, fromShare: (q: URLSearchParams) => (q.get('text') ? { kind: 'note' } : null), useOutbox: () => [] }));
 
 import MobileTabBar, { activeToolHref } from './MobileTabBar';

@@ -1,6 +1,6 @@
 // Sending the queue of offline writes (see write-queue.ts): when the connection returns, when the page opens, and on a
 // timer while something waits. Browser only; `client.ts` starts it once.
-import { WRITES_EVENT, flushWrites, loadWrites, replayWrite, type FlushResult, type QueuedWrite, type SendOutcome } from './write-queue';
+import { WRITES_EVENT, WRITES_RETRY_EVENT, flushWrites, loadWrites, replayWrite, type FlushResult, type QueuedWrite, type SendOutcome } from './write-queue';
 
 export const WRITES_RESULT_EVENT = 'mc:writes-result';
 const RETRY_MS = 30_000;
@@ -38,9 +38,11 @@ export function startWriteSync(d: SyncDeps): () => void {
   const timer = window.setInterval(() => { void run(); }, RETRY_MS);
   const onOnline = () => { void run(); };
   window.addEventListener('online', onOnline);
+  // "Apply mine" on a refused change puts it back in the queue: send it now rather than at the next tick.
+  window.addEventListener(WRITES_RETRY_EVENT, onOnline);
   // The page may open with changes already waiting (a reload, or a return after the connection came back).
   void run();
-  return () => { window.clearInterval(timer); window.removeEventListener('online', onOnline); };
+  return () => { window.clearInterval(timer); window.removeEventListener('online', onOnline); window.removeEventListener(WRITES_RETRY_EVENT, onOnline); };
 }
 
 export { WRITES_EVENT };

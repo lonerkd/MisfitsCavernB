@@ -80,7 +80,7 @@ export function PoView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Receipt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.po} title="Purchase orders" purpose="Purchase orders: vendor, amount and whether it is approved or paid." accent={project.accent_color} summary={<>{items.length} POs · ${total.toFixed(2)} total{seesMoney && (
+      <ToolHeader icon={<Receipt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.po} title="Purchase orders" purpose="Purchase orders: vendor, amount and whether it is approved or paid." summary={<>{items.length} POs · ${total.toFixed(2)} total{seesMoney && (
         <span style={{ display: 'block' }}>Approved or paid POs: ${committed.toFixed(2)} against the budget&apos;s ${budgetTotal.toFixed(2)}</span>
       )}</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 

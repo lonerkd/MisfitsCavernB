@@ -33,7 +33,7 @@ import m from './mobile.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
-import { barAside, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
+import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
 import { closeTopOverlay } from '@/lib/os/overlayStack';
 import { shouldDismiss } from './sheetDrag';
 import { lockScroll } from '@/lib/ui/scrollLock';
@@ -214,7 +214,7 @@ export default function MobileTabBar() {
   // height passed a threshold — the drag-then-fall the owner filmed (Nov 26, 2026). PhoneKeyboard runs the same
   // machine for the island and the rooms; the measured height still confirms and releases, so browser chrome
   // resizing while the page scrolls can never flip it half-way.
-  const covered = usePhoneLayout().keyboard;
+  const covered = keyboardSeen(usePhoneLayout());
   const [aside, setAside] = useState<BarAside>('off');
   useEffect(() => {
     const read = () => {
