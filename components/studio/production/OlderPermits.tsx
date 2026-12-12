@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { locationKey, studio, type ProjectDocument, type ProjectLocation } from '@/lib/studio';
+import { locationKey, placeName, studio, type ProjectDocument, type ProjectLocation } from '@/lib/studio';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
@@ -15,7 +15,9 @@ export function permitAsDocument(
   p: { location: string; permitType: string; issuedBy: string; expiry: string; status: 'pending' | 'approved' | 'expired' },
   locations: Pick<ProjectLocation, 'id' | 'name'>[],
 ) {
-  const place = locations.find((l) => locationKey(l.name) === locationKey(p.location));
+  // The record named for the whole text, else its place (rooms of one place are one location: "HOUSE - KITCHEN" is in HOUSE).
+  const place = locations.find((l) => locationKey(l.name) === locationKey(p.location))
+    ?? locations.find((l) => locationKey(l.name) === placeName(p.location));
   return {
     kind: 'permit' as const,
     title: `${p.permitType.trim() || 'Permit'} — ${p.location.trim() || 'no place'}`.slice(0, 200),
