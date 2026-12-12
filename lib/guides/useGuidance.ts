@@ -10,6 +10,7 @@
 
 import { useMemo } from 'react';
 import { useUiPrefs } from '@/lib/os/uiPrefs';
+import { useToast } from '@/components/ui/Toast';
 import {
   resolveGuidance, withProjectMuted, type GuidanceState,
 } from './guidance';
@@ -22,13 +23,15 @@ export function useGuidance(projectId: string, projectOff: boolean): {
   setMuted: (muted: boolean) => void;
 } {
   const { prefs, save } = useUiPrefs();
+  const { toast } = useToast();
+  const failed = () => toast('Could not save your guidance choice. Try again in a moment.', 'error');
   const state = useMemo(
     () => resolveGuidance(prefs.guidance, projectOff, projectId),
     [prefs.guidance, projectOff, projectId],
   );
   return {
     state,
-    setAccountOff: (off) => { void save({ guidance: { ...prefs.guidance, off } }); },
-    setMuted: (muted) => { void save({ guidance: withProjectMuted(prefs.guidance, projectId, muted) }); },
+    setAccountOff: (off) => { save({ guidance: { ...prefs.guidance, off } }).catch(failed); },
+    setMuted: (muted) => { save({ guidance: withProjectMuted(prefs.guidance, projectId, muted) }).catch(failed); },
   };
 }

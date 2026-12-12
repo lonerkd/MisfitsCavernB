@@ -138,10 +138,10 @@ describe('budget changed since approved', () => {
 });
 
 describe('the permit notice with two shoot days on one date', () => {
-  it('names the lowest day number', async () => {
+  it('names both days in one notice, lowest first (20261212200400)', async () => {
     const admin = adminClient();
     must(await admin.from('project_locations').insert({ project_id: projectId, name: 'PIER', status: 'option', permit: 'needed' }));
-    // Day 6 is written first, so row order alone would not give the lowest.
+    // Day 6 is written first, so row order alone would not put the lowest first.
     for (const n of [6, 5]) {
       must(await admin.from('shoot_days').insert({ project_id: projectId, day_number: n, shoot_date: day(1) }));
       must(await admin.from('scenes').insert({ project_id: projectId, scene_number: n, title: `S${n}`, heading: 'EXT. PIER - DAY', location: 'PIER', shoot_day: n }));
@@ -149,6 +149,6 @@ describe('the permit notice with two shoot days on one date', () => {
     await sql('select internal.notify_shoot_soon_permits()');
     const sam = await notices(cast.sam.id, 'permit');
     expect(sam).toHaveLength(1);
-    expect(sam[0].body).toContain('Day 5 shoots at PIER');
+    expect(sam[0].body).toContain('Days 5 and 6 shoot at PIER');
   });
 });

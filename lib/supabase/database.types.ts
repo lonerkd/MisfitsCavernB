@@ -1411,6 +1411,7 @@ export type Database = {
       };
       casting_tape_requests: {
         Row: {
+          character_id: string | null;
           character_name: string;
           created_at: string;
           created_by: string | null;
@@ -1422,6 +1423,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           character_name: string;
           created_at?: string;
           created_by?: string | null;
@@ -1432,6 +1434,7 @@ export type Database = {
           token?: string;
         };
         Update: {
+          character_id?: string | null;
           character_name?: string;
           created_at?: string;
           created_by?: string | null;
@@ -1442,6 +1445,13 @@ export type Database = {
           token?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "casting_tape_requests_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "casting_tape_requests_created_by_fkey";
             columns: ["created_by"];
@@ -1460,6 +1470,7 @@ export type Database = {
       };
       casting_tape_submissions: {
         Row: {
+          character_id: string | null;
           character_name: string;
           created_at: string;
           id: string;
@@ -1474,6 +1485,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           character_name: string;
           created_at?: string;
           id?: string;
@@ -1487,6 +1499,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          character_id?: string | null;
           character_name?: string;
           created_at?: string;
           id?: string;
@@ -1500,6 +1513,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "casting_tape_submissions_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "casting_tape_submissions_request_fkey";
             columns: ["request_id", "project_id"];
@@ -1734,6 +1754,7 @@ export type Database = {
           position: number;
           project_id: string;
           scene_ref: string | null;
+          updated_at: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1746,6 +1767,7 @@ export type Database = {
           position?: number;
           project_id: string;
           scene_ref?: string | null;
+          updated_at?: string;
         };
         Update: {
           character_id?: string;
@@ -1757,6 +1779,7 @@ export type Database = {
           position?: number;
           project_id?: string;
           scene_ref?: string | null;
+          updated_at?: string;
         };
         Relationships: [
           {
@@ -5805,25 +5828,31 @@ export type Database = {
       script_metadata: {
         Row: {
           character_bible: NonNullable<Json>;
+          scene_marks: NonNullable<Json>;
           script_id: string;
           title_page: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
+          warning_dismissals: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
           character_bible?: NonNullable<Json>;
+          scene_marks?: NonNullable<Json>;
           script_id: string;
           title_page?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
+          warning_dismissals?: NonNullable<Json>;
         };
         Update: {
           character_bible?: NonNullable<Json>;
+          scene_marks?: NonNullable<Json>;
           script_id?: string;
           title_page?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
+          warning_dismissals?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -7441,12 +7470,12 @@ export type Database = {
         Returns: number;
       };
       set_arc_positions: {
-        Args: { p_ids: string[]; p_positions: number[] };
+        Args: { p_ids: string[]; p_made_at?: string; p_positions: number[] };
         Returns: undefined;
       };
       set_my_ui_prefs: { Args: { p_patch: Json }; Returns: Json };
       set_paper_edit: {
-        Args: { p_line_ids: string[]; p_project: string };
+        Args: { p_line_ids: string[]; p_made_at?: string; p_project: string };
         Returns: undefined;
       };
       set_user_admin: {

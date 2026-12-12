@@ -1,0 +1,17 @@
+# 2026-12-12 — What a person chooses follows them to every device
+
+**Owner, 2026-12-12:** "things feel like they should sync across all devices … up to u on them". Audited every `localStorage` key and decided per key (the table is now `conventions.md` §4).
+
+**Moved to the account** (`profiles.ui_prefs`, migration `20261212200100`): the island's states, the editor's breakdown mode, the tool kept beside each project, answered "Two panes" offers, the phase each project was last seen in (so an unlock shows once, not once per device). **Moved to the script** (`script_metadata`, same migration, every member reads and writes as for the title page): character warnings dismissed as on purpose, and a personal script's scene notes, colours and read times (they still move into the scene index when the script joins a project, now also from the script's copy).
+
+**A bug found on the way:** `set_my_ui_prefs` had no branch for `guidance`, so the guide's "off everywhere" and per-project mute (WF-1) failed on every save without a word. The migration adds it and `useGuidance` now says when a save fails.
+
+**How the copies meet:** each device keeps its copy for the first paint and offline. `components/shell/AccountPrefsSync.tsx` brings them in line once the account answers: the account wins; a device holding a choice the account never had gives it to the account; per-project lists are joined. For the script (`lib/scriptos/script-shared.ts`), the first open on a device (or after a failed save) joins the two and saves; after that the script's copy wins, so a co-writer's "show again" reaches everyone. A failed save says so once and keeps the device copy.
+
+**Review (`code-review` skill, medium) found and fixed before the PR:** a whole-object save let two writers erase each other's scene notes or dismissals (now each change is one step applied to the script's current copy); an edit made while the first sync was on its way could be overwritten (the sync reads the device inside the same queue, and a later change's answer wins); a failed account save was undone on the next load (now marked unsaved and given again); offline edits toasted every time (now quiet, given later, said once otherwise); a device used by someone else gave their pairs and offers to the next account (a device now remembers whose copies it holds); a full account list hid new entries; typing cancelled the move of personal marks into the scene index. Accepted: on a device's first sync a dismissal kept only there comes back once even if a co-writer showed that warning again.
+
+**Kept on the device on purpose:** cursor and motion, grain, the island's size and split button, split layout, Lounge rail, hints, offline caches and queues, recent commands, the open project and script, and world-page dismissals (backlog 3.55: they need a per-project place crew can write).
+
+**Verified:** typecheck and lint clean; unit tests for the touched areas (203 files) and `lib/os/account-prefs.test.ts`; `tests/integration/account-follows-you.test.ts` against the local stack with the migration applied (every new key saved and read back, each malformed value refused, private per person, script values shared with a co-writer and refused to an outsider) plus the existing ui-prefs and script-access suites. Not looked at in a browser here (no browser in this container); the owner's preview look is the check that two devices agree.
+
+**After merge:** paste `20261212200100_account_follows_you.sql` into production, then staging, then the drift dispatch.

@@ -86,4 +86,18 @@ describe('set_arc_positions', () => {
   it('anon cannot call it', async () => {
     expect((await anonClient().rpc('set_arc_positions', { p_ids: [beats[0]], p_positions: [9] })).error).not.toBeNull();
   });
+
+  it('a move made offline before a newer change to one of its beats is refused whole (409 PT409); one made after goes', async () => {
+    const before = new Date(Date.now() - 60_000).toISOString();
+    await cast.sam.client.from('character_arcs').update({ label: 'Changed online' }).eq('id', beats[1]);
+    const stale = await cast.sam.client.rpc('set_arc_positions', { p_ids: [beats[0], beats[1]], p_positions: [5, 6], p_made_at: before });
+    expect(stale.error?.code).toBe('PT409');
+    expect(stale.status).toBe(409);
+    const p = await positions();
+    expect([p[beats[0]], p[beats[1]]]).toEqual([0, 1]);
+    const fresh = await cast.sam.client.rpc('set_arc_positions', { p_ids: [beats[0], beats[1]], p_positions: [1, 0], p_made_at: new Date(Date.now() + 1_000).toISOString() });
+    expect(fresh.error).toBeNull();
+    const q = await positions();
+    expect([q[beats[0]], q[beats[1]]]).toEqual([1, 0]);
+  });
 });

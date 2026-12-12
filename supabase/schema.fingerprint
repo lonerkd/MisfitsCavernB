@@ -248,6 +248,7 @@ column casting_notes.created_by uuid
 column casting_notes.id uuid default gen_random_uuid() not null
 column casting_notes.note text not null
 column casting_notes.project_id uuid not null
+column casting_tape_requests.character_id uuid
 column casting_tape_requests.character_name text not null
 column casting_tape_requests.created_at timestamp with time zone default now() not null
 column casting_tape_requests.created_by uuid default auth.uid()
@@ -256,6 +257,7 @@ column casting_tape_requests.id uuid default gen_random_uuid() not null
 column casting_tape_requests.project_id uuid not null
 column casting_tape_requests.revoked_at timestamp with time zone
 column casting_tape_requests.token text default (replace((gen_random_uuid())::text, '-'::text, ''::text) || replace((gen_random_uuid())::text, '-'::text, ''::text)) not null
+column casting_tape_submissions.character_id uuid
 column casting_tape_submissions.character_name text not null
 column casting_tape_submissions.created_at timestamp with time zone default now() not null
 column casting_tape_submissions.id uuid default gen_random_uuid() not null
@@ -313,6 +315,7 @@ column character_arcs.note text
 column character_arcs.position integer default 0 not null
 column character_arcs.project_id uuid not null
 column character_arcs.scene_ref text
+column character_arcs.updated_at timestamp with time zone default now() not null
 column character_cards.character_id uuid not null
 column character_cards.fear text
 column character_cards.flaw text
@@ -1008,10 +1011,12 @@ column script_characters.script_id uuid not null
 column script_characters.updated_at timestamp with time zone default now()
 column script_characters.updated_by uuid
 column script_metadata.character_bible jsonb default '[]'::jsonb not null
+column script_metadata.scene_marks jsonb default '{}'::jsonb not null
 column script_metadata.script_id uuid not null
 column script_metadata.title_page jsonb default '{}'::jsonb not null
 column script_metadata.updated_at timestamp with time zone default now() not null
 column script_metadata.updated_by uuid
+column script_metadata.warning_dismissals jsonb default '[]'::jsonb not null
 column script_revisions.color_index integer default 0 not null
 column script_revisions.created_at timestamp with time zone default now()
 column script_revisions.created_by uuid
@@ -1355,12 +1360,14 @@ constraint casting_notes.casting_notes_character_fkey FOREIGN KEY (character_id,
 constraint casting_notes.casting_notes_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id)
 constraint casting_notes.casting_notes_pkey PRIMARY KEY (id)
 constraint casting_notes.casting_notes_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint casting_tape_requests.casting_tape_requests_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint casting_tape_requests.casting_tape_requests_character_name_check CHECK (((char_length(btrim(character_name)) >= 1) AND (char_length(btrim(character_name)) <= 200)))
 constraint casting_tape_requests.casting_tape_requests_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint casting_tape_requests.casting_tape_requests_id_project_key UNIQUE (id, project_id)
 constraint casting_tape_requests.casting_tape_requests_pkey PRIMARY KEY (id)
 constraint casting_tape_requests.casting_tape_requests_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint casting_tape_requests.casting_tape_requests_token_key UNIQUE (token)
+constraint casting_tape_submissions.casting_tape_submissions_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint casting_tape_submissions.casting_tape_submissions_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 120)))
 constraint casting_tape_submissions.casting_tape_submissions_note_check CHECK (((note IS NULL) OR (char_length(note) <= 1000)))
 constraint casting_tape_submissions.casting_tape_submissions_one_per_person UNIQUE (request_id, user_id)
@@ -1902,8 +1909,10 @@ constraint script_characters.script_characters_script_id_fkey FOREIGN KEY (scrip
 constraint script_characters.script_characters_script_id_name_key UNIQUE (script_id, name)
 constraint script_characters.script_characters_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint script_metadata.script_metadata_pkey PRIMARY KEY (script_id)
+constraint script_metadata.script_metadata_scene_marks_check CHECK (((jsonb_typeof(scene_marks) = 'object'::text) AND (pg_column_size(scene_marks) < 65536)))
 constraint script_metadata.script_metadata_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint script_metadata.script_metadata_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint script_metadata.script_metadata_warning_dismissals_check CHECK (((jsonb_typeof(warning_dismissals) = 'array'::text) AND (jsonb_array_length(warning_dismissals) <= 500) AND (pg_column_size(warning_dismissals) < 32768)))
 constraint script_revisions.script_revisions_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint script_revisions.script_revisions_pkey PRIMARY KEY (id)
 constraint script_revisions.script_revisions_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
@@ -2031,6 +2040,7 @@ function internal.ad_reference_guard() body=9aa5085a86d5c218a0ced89f78749cd4
 function internal.ad_touch_updated_at() body=120910df096ee3401de6a8d5b6799429
 function internal.applied_to(p_job uuid) body=b4ca926169d1b362a9b523b649931545
 function internal.approval_pending(p_project uuid) body=e710b529b87414a1e3c455cc490486ee
+function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) body=af5b4a858367366a701455fcd0d40cc8
 function internal.audio_refs_guard() body=ef569694d0c3833691dde513cf4baecd
 function internal.brief_question_guard() body=b1fe0fda5aa5f679ae8c969ec4f29a72
 function internal.budget_check_over(p_project uuid) body=268905067f3a72f7ea17905d0ed83ef8
@@ -2065,11 +2075,12 @@ function internal.casting_notes_keep_author() body=2fa23e40a2b9724c4b47b7c6c9f3d
 function internal.casting_notes_link_character() body=c5bdb7f6c748c187516f8191bb5369b7
 function internal.casting_photo_must_be_image() body=6a0fbdf121184eb69bb8bb6a37606adb
 function internal.casting_tape_must_be_video() body=bc69c64a92f21225a76d9d7bd318d715
+function internal.casting_tapes_link_character() body=8da90bb60452b738a386096fc936dc62
 function internal.castings_link_character() body=0f7629e2d449496c2a27abf57413b0ec
 function internal.channels_default_audience() body=39feae12a06fec029f038df7f31d6dc2
 function internal.character_arcs_keep_author() body=da0d3f4be6e5d92aea8c938079d89fbb
 function internal.character_relationships_keep_author() body=91f622fe2146b13082dc7fadef4d43b3
-function internal.characters_rename() body=9d2e665689965316fae9899eddee454a
+function internal.characters_rename() body=5644b4e436b65d0fac61197629b349ba
 function internal.credit_requests_guard() body=894d92e12c4c9d39898b073abdb61567
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
@@ -2080,6 +2091,7 @@ function internal.hub_posts_announce_scheduled() body=aa8aeef07e7fce52094f4238f5
 function internal.hub_posts_check_consent() body=627e8ed75a5d3f2bf1eadc5d338453ee
 function internal.hub_posts_touch() body=c072cc45379bf5457d16b3a473ea3cd5
 function internal.in_project_audience(pid uuid, aud text) body=0b751b6d12fe9b75547caadcf4a98d08
+function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) body=94996fbd3356b20837ceea8403c493c3
 function internal.is_project_creator(pid uuid) body=cde749e8dbf09f4c25357e28bd0271fe
 function internal.is_project_member(pid uuid) body=3ec152b6e40d467766b845bd2d662376
 function internal.is_shared_media_object(object_name text) body=3636859539d163e27b9e83d1fbc83576
@@ -2108,7 +2120,7 @@ function internal.notify_budget_changed() body=85fe57bdf3fe38a683261fe42bfe5323
 function internal.notify_milestones_near() body=7a7a2b76a793b754cf9b98641b76d625
 function internal.notify_open_cut_notes() body=a532d3e573ca86c962728b90fb2e9f43
 function internal.notify_review(p_project uuid, p_version uuid, p_title text, p_body text) body=372f2e21e143405a5033b521e85ef0e2
-function internal.notify_shoot_soon_permits() body=319dd2c954d8ebd2283a034613654ed5
+function internal.notify_shoot_soon_permits() body=ae5fa469a8246e5b50ec2986f5dfee85
 function internal.notify_signing(p_project uuid, p_title text, p_body text) body=6bf7082aae481bd3ab9a9ecde4f6104a
 function internal.notify_stale_call_sheets() body=cbf69ccdc51d156878117c28a339b58d
 function internal.path_project_id(object_name text) body=c78b7805aa86e402c8a05787c6e162d9
@@ -2131,12 +2143,12 @@ function internal.project_documents_sync_permit() body=ae611c574302739b9cffdb177
 function internal.project_documents_touch() body=edc00bfccf2d67d29293659e88c48d94
 function internal.project_locations_link_scenes() body=186aef8f6705ead04c78162099d57672
 function internal.project_locations_touch() body=a646052b252d8724a465c8bc3567d1e3
-function internal.projects_approval_gate() body=8b15610ddd9de0ba54fb76e0a6e44754
+function internal.projects_approval_gate() body=39007a8dfc909e8e75234d07d95ec9d2
 function internal.projects_budget_approval() body=f40ed6c5b95f6ab30c3456cb772a7f2a
 function internal.projects_seed_breakdown() body=54e0ad37a8f72270988db692fbe9e35c
 function internal.projects_withdraw_case_study() body=b17b486dadf766b3fbbd63dcb5865493
 function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
-function internal.push_release_held() body=7f353e8da8462541d9296975ad652cb6
+function internal.push_release_held() body=e9200183d5e3b63e99e8cf06468a6752
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=ee43ec8606a73f24639a8ed1af103792
@@ -2237,9 +2249,9 @@ function public.rls_auto_enable() body=6998ea6b4c2480f5d2e34b5dcf3f8d36
 function public.search_lounge(p_query text, p_channel uuid, p_limit integer) body=eb06476586cc9c7ecf2d318c02705a9a
 function public.search_suite(p_query text, p_limit integer) body=4d14749d29aca4c8937a6d64ac672b57
 function public.send_call_sheet_reminders() body=71fca793ad758e7b15271dd6c1b6ed6c
-function public.set_arc_positions(p_ids uuid[], p_positions integer[]) body=069b0a9f62d3ab6920a7c49a8dea2173
-function public.set_my_ui_prefs(p_patch jsonb) body=c1fa628a1c22cf9168a08af0d5e175f4
-function public.set_paper_edit(p_project uuid, p_line_ids uuid[]) body=b5a59a26ef1800855579b43d2ea7bc72
+function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) body=f4e66e2ba04aae8f273a519d18dbd245
+function public.set_my_ui_prefs(p_patch jsonb) body=581fb16df7d3fca285b5fd95ce21727a
+function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) body=2b2a7da5407c1fef8d9d88d2959f6aee
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
 function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) body=87cb7e85fdf3074637c60657def39814
@@ -2259,6 +2271,7 @@ grant function internal.ad_reference_guard() postgres
 grant function internal.ad_touch_updated_at() postgres
 grant function internal.applied_to(p_job uuid) anon,authenticated,postgres
 grant function internal.approval_pending(p_project uuid) postgres
+grant function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) postgres
 grant function internal.audio_refs_guard() postgres
 grant function internal.brief_question_guard() postgres
 grant function internal.budget_check_over(p_project uuid) postgres
@@ -2293,6 +2306,7 @@ grant function internal.casting_notes_keep_author() postgres
 grant function internal.casting_notes_link_character() postgres
 grant function internal.casting_photo_must_be_image() postgres
 grant function internal.casting_tape_must_be_video() postgres
+grant function internal.casting_tapes_link_character() postgres
 grant function internal.castings_link_character() postgres
 grant function internal.channels_default_audience() postgres
 grant function internal.character_arcs_keep_author() postgres
@@ -2308,6 +2322,7 @@ grant function internal.hub_posts_announce_scheduled() postgres
 grant function internal.hub_posts_check_consent() postgres
 grant function internal.hub_posts_touch() postgres
 grant function internal.in_project_audience(pid uuid, aud text) authenticated,postgres
+grant function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) postgres
 grant function internal.is_project_creator(pid uuid) authenticated,postgres,service_role
 grant function internal.is_project_member(pid uuid) authenticated,postgres,service_role
 grant function internal.is_shared_media_object(object_name text) anon,authenticated,postgres,service_role
@@ -2465,9 +2480,9 @@ grant function public.rls_auto_enable() postgres,service_role
 grant function public.search_lounge(p_query text, p_channel uuid, p_limit integer) authenticated,postgres,service_role
 grant function public.search_suite(p_query text, p_limit integer) authenticated,postgres,service_role
 grant function public.send_call_sheet_reminders() postgres,service_role
-grant function public.set_arc_positions(p_ids uuid[], p_positions integer[]) authenticated,postgres,service_role
+grant function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) authenticated,postgres,service_role
 grant function public.set_my_ui_prefs(p_patch jsonb) authenticated,postgres,service_role
-grant function public.set_paper_edit(p_project uuid, p_line_ids uuid[]) authenticated,postgres,service_role
+grant function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) authenticated,postgres,service_role
 grant function public.set_user_admin(p_user uuid, p_admin boolean) authenticated,postgres,service_role
 grant function public.sign_document(p_token text, p_name text, p_agree boolean) anon,authenticated,postgres,service_role
 grant function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) authenticated,postgres,service_role
@@ -2535,8 +2550,10 @@ index CREATE INDEX casting_history_project_id_idx ON public.casting_history USIN
 index CREATE INDEX casting_notes_character_idx ON public.casting_notes USING btree (character_id, project_id)
 index CREATE INDEX casting_notes_created_by_idx ON public.casting_notes USING btree (created_by)
 index CREATE INDEX casting_notes_project_id_idx ON public.casting_notes USING btree (project_id)
+index CREATE INDEX casting_tape_requests_character_idx ON public.casting_tape_requests USING btree (character_id, project_id)
 index CREATE INDEX casting_tape_requests_created_by_idx ON public.casting_tape_requests USING btree (created_by)
 index CREATE INDEX casting_tape_requests_project_idx ON public.casting_tape_requests USING btree (project_id, character_name)
+index CREATE INDEX casting_tape_submissions_character_idx ON public.casting_tape_submissions USING btree (character_id, project_id)
 index CREATE INDEX casting_tape_submissions_project_idx ON public.casting_tape_submissions USING btree (project_id, character_name, status)
 index CREATE INDEX casting_tape_submissions_request_project_idx ON public.casting_tape_submissions USING btree (request_id, project_id)
 index CREATE INDEX casting_tape_submissions_user_idx ON public.casting_tape_submissions USING btree (user_id)
@@ -3616,6 +3633,7 @@ trigger CREATE TRIGGER call_sheets_link_day BEFORE INSERT OR UPDATE OF shoot_day
 trigger CREATE TRIGGER call_sheets_number_frozen BEFORE UPDATE OF shoot_day ON public.call_sheets FOR EACH ROW WHEN (((old.issued_at IS NOT NULL) AND (new.shoot_day IS DISTINCT FROM old.shoot_day))) EXECUTE FUNCTION internal.call_sheets_number_frozen()
 trigger CREATE TRIGGER call_sheets_updated_at BEFORE UPDATE ON public.call_sheets FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER calls_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.call_sheet_calls FOR EACH ROW EXECUTE FUNCTION internal.calls_link_character()
+trigger CREATE TRIGGER campaigns_updated_at BEFORE UPDATE ON public.campaigns FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER casting_audition_days_keep_author BEFORE UPDATE ON public.casting_audition_days FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_days_keep_author()
 trigger CREATE TRIGGER casting_audition_slots_keep_author BEFORE UPDATE ON public.casting_audition_slots FOR EACH ROW EXECUTE FUNCTION internal.casting_audition_slots_keep_author()
 trigger CREATE TRIGGER casting_auditions_keep_author BEFORE UPDATE ON public.casting_auditions FOR EACH ROW EXECUTE FUNCTION internal.casting_auditions_keep_author()
@@ -3626,14 +3644,19 @@ trigger CREATE TRIGGER casting_candidates_link_character BEFORE INSERT OR UPDATE
 trigger CREATE TRIGGER casting_history_link_character BEFORE INSERT ON public.casting_history FOR EACH ROW EXECUTE FUNCTION internal.casting_history_link_character()
 trigger CREATE TRIGGER casting_notes_keep_author BEFORE UPDATE ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_keep_author()
 trigger CREATE TRIGGER casting_notes_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.casting_notes_link_character()
+trigger CREATE TRIGGER casting_tape_requests_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_tape_requests FOR EACH ROW EXECUTE FUNCTION internal.casting_tapes_link_character()
+trigger CREATE TRIGGER casting_tape_submissions_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.casting_tapes_link_character()
 trigger CREATE TRIGGER casting_tape_submissions_touch BEFORE UPDATE ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF character_name ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.castings_link_character()
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()
 trigger CREATE TRIGGER character_arcs_keep_author BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.character_arcs_keep_author()
+trigger CREATE TRIGGER character_arcs_updated_at BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER character_cards_updated_at BEFORE UPDATE ON public.character_cards FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER character_relationships_keep_author BEFORE UPDATE ON public.character_relationships FOR EACH ROW EXECUTE FUNCTION internal.character_relationships_keep_author()
 trigger CREATE TRIGGER characters_rename AFTER UPDATE OF name ON public.characters FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION internal.characters_rename()
 trigger CREATE TRIGGER credit_requests_guard BEFORE UPDATE ON public.credit_requests FOR EACH ROW EXECUTE FUNCTION internal.credit_requests_guard()
 trigger CREATE TRIGGER deliverables_touch_updated_at BEFORE UPDATE ON public.deliverables FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
+trigger CREATE TRIGGER discord_integrations_updated_at BEFORE UPDATE ON public.discord_integrations FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF day_number ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF label ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF name ON public.characters FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
@@ -3664,6 +3687,7 @@ trigger CREATE TRIGGER item_versions_guard BEFORE UPDATE ON public.item_versions
 trigger CREATE TRIGGER item_versions_keep_draft BEFORE DELETE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_keep_draft()
 trigger CREATE TRIGGER item_versions_prepare BEFORE INSERT ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_prepare()
 trigger CREATE TRIGGER jobs_moderation_guard BEFORE INSERT OR UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.jobs_moderation_guard()
+trigger CREATE TRIGGER jobs_updated_at BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER media_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_guard()
 trigger CREATE TRIGGER media_lifecycle_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_lifecycle_guard()
 trigger CREATE TRIGGER media_moderation_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_moderation_guard()
@@ -3723,6 +3747,7 @@ trigger CREATE TRIGGER path_rules_touch_updated_at BEFORE UPDATE ON public.path_
 trigger CREATE TRIGGER portfolio_laurels_guard BEFORE INSERT OR UPDATE ON public.portfolio_laurels FOR EACH ROW EXECUTE FUNCTION internal.portfolio_laurels_guard()
 trigger CREATE TRIGGER portfolio_moderation_guard BEFORE INSERT OR UPDATE ON public.portfolio_projects FOR EACH ROW EXECUTE FUNCTION internal.portfolio_moderation_guard()
 trigger CREATE TRIGGER portfolio_pin_limit BEFORE INSERT OR UPDATE OF pinned ON public.portfolio_projects FOR EACH ROW WHEN (new.pinned) EXECUTE FUNCTION internal.portfolio_pin_limit()
+trigger CREATE TRIGGER portfolio_projects_updated_at BEFORE UPDATE ON public.portfolio_projects FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER post_cuts_lock_guard BEFORE DELETE OR UPDATE ON public.post_cuts FOR EACH ROW EXECUTE FUNCTION internal.post_cuts_lock_guard()
 trigger CREATE TRIGGER post_items_path_guard BEFORE INSERT OR UPDATE ON public.post_items FOR EACH ROW EXECUTE FUNCTION internal.post_items_path_guard()
 trigger CREATE TRIGGER post_items_step_adds AFTER INSERT ON public.post_items REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION internal.post_items_step_adds()
@@ -3735,6 +3760,7 @@ trigger CREATE TRIGGER production_records_links_guard BEFORE INSERT OR UPDATE OF
 trigger CREATE TRIGGER production_records_unlink_scene AFTER DELETE ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.production_records_unlink_scene()
 trigger CREATE TRIGGER profiles_guard BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION internal.profiles_guard()
 trigger CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER project_beats_updated_at BEFORE UPDATE ON public.project_beats FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER project_brief_guard BEFORE INSERT OR UPDATE ON public.project_brief FOR EACH ROW EXECUTE FUNCTION internal.project_brief_guard()
 trigger CREATE TRIGGER project_documents_sync_permit AFTER INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_sync_permit()
 trigger CREATE TRIGGER project_documents_touch BEFORE INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_touch()
@@ -3751,23 +3777,30 @@ trigger CREATE TRIGGER reading_corrections_sync_memory AFTER INSERT ON public.re
 trigger CREATE TRIGGER reading_corrections_sync_memory_update AFTER UPDATE OF kind, name ON public.reading_corrections FOR EACH ROW WHEN (((old.kind IS DISTINCT FROM new.kind) OR (old.name IS DISTINCT FROM new.name))) EXECUTE FUNCTION internal.reading_memory_from_correction()
 trigger CREATE TRIGGER reading_line_overrides_check_script BEFORE INSERT OR UPDATE OF project_id, script_id ON public.reading_line_overrides FOR EACH ROW EXECUTE FUNCTION internal.line_overrides_check_script()
 trigger CREATE TRIGGER reading_line_overrides_set_forced_by BEFORE INSERT OR UPDATE ON public.reading_line_overrides FOR EACH ROW EXECUTE FUNCTION internal.line_overrides_set_forced_by()
+trigger CREATE TRIGGER reading_memory_updated_at BEFORE UPDATE ON public.reading_memory FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER reports_notify_outcome AFTER UPDATE OF status ON public.reports FOR EACH ROW EXECUTE FUNCTION internal.reports_notify_outcome()
 trigger CREATE TRIGGER review_links_check BEFORE INSERT ON public.review_links FOR EACH ROW EXECUTE FUNCTION internal.review_links_check()
 trigger CREATE TRIGGER scene_states_updated_at BEFORE UPDATE ON public.scene_states FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER scenes_link_place_and_day BEFORE INSERT OR UPDATE OF location, shoot_day ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.scenes_link_place_and_day()
 trigger CREATE TRIGGER scenes_updated_at BEFORE UPDATE ON public.scenes FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER schedule_versions_immutable BEFORE UPDATE ON public.schedule_versions FOR EACH ROW EXECUTE FUNCTION internal.schedule_versions_immutable()
+trigger CREATE TRIGGER script_characters_updated_at BEFORE UPDATE ON public.script_characters FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER script_metadata_updated_at BEFORE UPDATE ON public.script_metadata FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER scripts_branch_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.scripts_branch_guard()
 trigger CREATE TRIGGER scripts_share_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.scripts_share_guard()
 trigger CREATE TRIGGER scripts_updated_at BEFORE UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER shoot_days_date_to_call_sheet AFTER UPDATE OF shoot_date ON public.shoot_days FOR EACH ROW WHEN (((pg_trigger_depth() < 1) AND (new.shoot_date IS DISTINCT FROM old.shoot_date))) EXECUTE FUNCTION internal.shoot_days_date_to_call_sheet()
 trigger CREATE TRIGGER shoot_days_number_frozen BEFORE UPDATE OF day_number ON public.shoot_days FOR EACH ROW WHEN ((new.day_number IS DISTINCT FROM old.day_number)) EXECUTE FUNCTION internal.shoot_days_number_frozen()
 trigger CREATE TRIGGER shoot_days_updated_at BEFORE UPDATE ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER spotify_connections_updated_at BEFORE UPDATE ON public.spotify_connections FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER story_interviews_updated_at BEFORE UPDATE ON public.story_interviews FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER support_cases_touch BEFORE INSERT OR UPDATE ON public.support_cases FOR EACH ROW EXECUTE FUNCTION internal.support_cases_touch()
 trigger CREATE TRIGGER support_messages_route AFTER INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.support_messages_route()
 trigger CREATE TRIGGER support_messages_stamp BEFORE INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.support_messages_stamp()
 trigger CREATE TRIGGER timeline_items_updated_at BEFORE UPDATE ON public.timeline_items FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER timesheets_guard BEFORE INSERT OR UPDATE ON public.timesheets FOR EACH ROW EXECUTE FUNCTION internal.timesheets_guard()
 trigger CREATE TRIGGER transcript_lines_touch BEFORE INSERT OR UPDATE ON public.transcript_lines FOR EACH ROW EXECUTE FUNCTION internal.transcript_lines_touch()
+trigger CREATE TRIGGER worlds_updated_at BEFORE UPDATE ON public.worlds FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER writing_days_updated_at BEFORE UPDATE ON public.writing_days FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 view film_graph_ambiguous_names d6fc286d42c1d1eed40ff8046b369728
 view-options film_graph_ambiguous_names {security_invoker=true}

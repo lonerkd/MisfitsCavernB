@@ -18,7 +18,8 @@ function minutesIn(tz: string, now: Date): number {
   return h * 60 + m;
 }
 
-/** Is `now` inside the person's quiet hours? Off, a window that is not valid, or start = end, means never. */
+/** Is `now` inside the person's quiet hours? Off, a window that is not valid, or start = end, means never.
+ *  Its SQL twin, `internal.in_quiet_hours`, lets the held-push worker skip a person still asleep: change both together (push.test.ts compares them). */
 export function inQuietHours(q: QuietHours, now: Date = new Date()): boolean {
   if (!q.on) return false;
   const a = minutes(q.start);

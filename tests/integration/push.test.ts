@@ -3,6 +3,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client as Pg } from 'pg';
 import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
 import { dispatchNotification, type PushSend, type PushTarget } from '@/lib/push/dispatch';
+import { inQuietHours } from '@/lib/notifications/quiet';
 
 // Web Push (20261008010000_web_push): who may hold a device's subscription,
 // what the dispatcher sends (and to whom, and when it doesn't), and that a new
@@ -194,6 +195,62 @@ describe('the notifications trigger', () => {
       for (const role of ['anon', 'authenticated']) {
         const { rows } = await pg.query(`select has_table_privilege($1, 'internal.push_config', 'SELECT') as can`, [role]);
         expect(rows[0].can).toBe(false);
+      }
+    } finally {
+      await pg.end();
+    }
+  });
+});
+
+describe('the held-push worker asks only once quiet hours are over (BACKLOG 3.55)', () => {
+  const SECRET = 'y'.repeat(40);
+  const window = (start: string, end: string, tz = 'UTC') => ({ quiet: { on: true, start, end, tz } });
+  /** What push_release_held() queues for Sam, with his prefs set to `prefs`, inside a rolled-back transaction. */
+  const releasesFor = async (prefs: unknown) => {
+    const pg = new Pg({ connectionString: process.env.SUPABASE_TEST_DB_URL });
+    await pg.connect();
+    try {
+      await pg.query('begin');
+      await pg.query(`insert into internal.push_config (dispatch_url, secret) values ('http://push-release.test/api/push/dispatch', $1)`, [SECRET]);
+      const d = device();
+      await pg.query(`insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)`, [cast.sam.id, d.endpoint, d.p256dh, d.auth]);
+      await pg.query(`insert into public.notifications (user_id, type, title, push_skipped) values ($1, 'reply', 'A reply', 'quiet-hours')`, [cast.sam.id]);
+      await pg.query(`update public.profiles set notification_prefs = $2 where id = $1`, [cast.sam.id, JSON.stringify(prefs)]);
+      await pg.query('select internal.push_release_held()');
+      const { rows } = await pg.query(`select convert_from(body, 'utf8') as body from net.http_request_queue where url like 'http://push-release.test/%'`);
+      return (rows as { body: string }[]).map((r) => JSON.parse(r.body)).filter((b) => 'release_for' in b);
+    } finally {
+      await pg.query('rollback');
+      await pg.end();
+    }
+  };
+  const hhmm = (d: Date) => d.toISOString().slice(11, 16);
+  const shifted = (min: number) => hhmm(new Date(Date.now() + min * 60_000));
+
+  it('a person inside their quiet hours is not asked for; once they end, they are', async () => {
+    expect(await releasesFor(window(shifted(-60), shifted(60)))).toEqual([]);
+    expect(await releasesFor(window(shifted(60), shifted(120)))).toEqual([{ release_for: cast.sam.id }]);
+  });
+
+  it('quiet hours off, or a window it cannot read the way the app does, still asks (the app decides)', async () => {
+    expect(await releasesFor({ quiet: { on: false, start: shifted(-60), end: shifted(60), tz: 'UTC' } })).toHaveLength(1);
+    expect(await releasesFor(window(shifted(-60), shifted(60), 'Nowhere/Real'))).toHaveLength(1);
+    expect(await releasesFor(window('25:00', shifted(60)))).toHaveLength(1);
+    expect(await releasesFor({})).toHaveLength(1);
+  });
+
+  it('reads a window the same way the app does, across zones and midnight', async () => {
+    const pg = new Pg({ connectionString: process.env.SUPABASE_TEST_DB_URL });
+    await pg.connect();
+    try {
+      const windows = [['22:00', '07:00'], ['09:30', '17:00'], ['00:00', '23:59'], ['23:00', '00:30']] as const;
+      const zones = ['UTC', 'America/Edmonton', 'Asia/Kolkata', 'Pacific/Chatham'];
+      const base = Date.UTC(2026, 11, 12, 0, 7);
+      for (const [start, end] of windows) for (const tz of zones) for (let h = 0; h < 48; h++) {
+        const at = new Date(base + h * 31 * 60_000);
+        const q = { on: true, start, end, tz };
+        const { rows } = await pg.query('select internal.in_quiet_hours($1, $2) as quiet', [JSON.stringify({ quiet: q }), at.toISOString()]);
+        expect(rows[0].quiet, `${start}-${end} ${tz} at ${at.toISOString()}`).toBe(inQuietHours(q, at));
       }
     } finally {
       await pg.end();

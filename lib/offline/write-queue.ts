@@ -283,7 +283,7 @@ export async function judge(res: Response, method: string = 'POST'): Promise<Sen
   try { const j = await res.json() as { message?: string; code?: string }; if (j.message) message = j.message; code = j.code ?? ''; } catch { /* no body */ }
   // A duplicate key means it was already written (the reply to an earlier try was lost).
   if (res.status === 409 && code === '23505') return { kind: 'sent' };
-  // A reorder replayed with the moment it was made, refused because a row it moves changed after (20261212000900).
+  // A reorder replayed with the moment it was made, refused because a row it moves changed after (20261212200700).
   if (res.status === 409 && code === 'PT409') return { kind: 'refused', message: STALE_MESSAGE };
   return { kind: 'refused', message };
 }

@@ -9,6 +9,12 @@
 //   guidance       — the guided pass's escapes: off everywhere, muted per project (WF-1, lib/guides/guidance)
 //   theme          — the look of the suite (lib/themes), the same on every device
 //   places         — where they last worked on a phone and on a desk (lib/pocket/places)
+//   island         — which of the island's states are on (lib/island/prefs)
+//   breakdown_mode — the editor's breakdown highlighting on or off
+//   pairs          — the tool kept beside each project (lib/split/pair), newest first
+//   pair_offers    — projects whose "Two panes" offer was answered (lib/split/offer), newest first
+//   seen_phases    — the phase each project was last seen in, so an unlock shows once (PhasePanel), newest first
+// The last five are copies of what each device also keeps for its first paint: lib/os/account-prefs keeps them in step.
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
@@ -17,9 +23,19 @@ import { toGuidancePrefs, DEFAULT_GUIDANCE_PREFS, type GuidancePrefs } from '@/l
 import { toThemeChoice, type ThemeChoice } from '@/lib/themes/themes';
 import { toPlaces, type Places } from '@/lib/pocket/places';
 import type { Json } from '@/lib/supabase/database.types';
+import { toIslandPrefs, type IslandPrefs } from '@/lib/island/prefs';
 
-export interface UiPrefs { show_all_tools: boolean; seen_tools: string[]; dismissed: string[]; guide: GuideProfile | null; guidance: GuidancePrefs; theme: ThemeChoice | null; places: Places }
-export const DEFAULT_UI_PREFS: UiPrefs = { show_all_tools: false, seen_tools: [], dismissed: [], guide: null, guidance: DEFAULT_GUIDANCE_PREFS, theme: null, places: {} };
+export interface PairPref { project: string; path: string }
+export interface SeenPhasePref { project: string; phase: number }
+/** The device-mirrored ones are null while the account has never held them, so a device's own copy can seed them. */
+export interface UiPrefs {
+  show_all_tools: boolean; seen_tools: string[]; dismissed: string[]; guide: GuideProfile | null; guidance: GuidancePrefs; theme: ThemeChoice | null; places: Places;
+  island: IslandPrefs | null; breakdown_mode: boolean | null; pairs: PairPref[] | null; pair_offers: string[] | null; seen_phases: SeenPhasePref[] | null;
+}
+export const DEFAULT_UI_PREFS: UiPrefs = {
+  show_all_tools: false, seen_tools: [], dismissed: [], guide: null, guidance: DEFAULT_GUIDANCE_PREFS, theme: null, places: {},
+  island: null, breakdown_mode: null, pairs: null, pair_offers: null, seen_phases: null,
+};
 
 const EVENT = 'mc:ui-prefs';
 let cache: Promise<UiPrefs> | null = null;
@@ -31,9 +47,23 @@ const withChosen = (p: UiPrefs): UiPrefs => (chosen ? { ...p, theme: chosen } : 
 const announce = (p: UiPrefs) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: withChosen(p) })); };
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-function toPrefs(raw: unknown): UiPrefs {
+const objects = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)) : []);
+const toPairs = (v: unknown): PairPref[] | null => (Array.isArray(v)
+  ? objects(v).filter((e) => typeof e.project === 'string' && typeof e.path === 'string').map((e) => ({ project: e.project as string, path: e.path as string }))
+  : null);
+const toSeenPhases = (v: unknown): SeenPhasePref[] | null => (Array.isArray(v)
+  ? objects(v).filter((e) => typeof e.project === 'string' && Number.isInteger(e.phase)).map((e) => ({ project: e.project as string, phase: e.phase as number }))
+  : null);
+export function toPrefs(raw: unknown): UiPrefs {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  return { show_all_tools: r.show_all_tools === true, seen_tools: strings(r.seen_tools), dismissed: strings(r.dismissed), guide: toGuideProfile(r.guide), guidance: toGuidancePrefs(r.guidance), theme: r.theme ? toThemeChoice(r.theme) : null, places: toPlaces(r.places) };
+  return {
+    show_all_tools: r.show_all_tools === true, seen_tools: strings(r.seen_tools), dismissed: strings(r.dismissed), guide: toGuideProfile(r.guide), guidance: toGuidancePrefs(r.guidance), theme: r.theme ? toThemeChoice(r.theme) : null, places: toPlaces(r.places),
+    island: r.island && typeof r.island === 'object' ? toIslandPrefs(r.island) : null,
+    breakdown_mode: typeof r.breakdown_mode === 'boolean' ? r.breakdown_mode : null,
+    pairs: toPairs(r.pairs),
+    pair_offers: Array.isArray(r.pair_offers) ? strings(r.pair_offers) : null,
+    seen_phases: toSeenPhases(r.seen_phases),
+  };
 }
 
 export function loadUiPrefs(): Promise<UiPrefs> {

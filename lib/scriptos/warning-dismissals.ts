@@ -1,5 +1,6 @@
-// A writer's dismissed character warnings ("this is on purpose"). Kept on THIS device (localStorage, per script): a dismissal is a quiet
-// convenience, not project data, and the project's shared settings are writable by its owner alone, so a co-writer could not use them.
+// A writer's dismissed character warnings ("this is on purpose"), this device's copy (localStorage, per script). For a stored
+// script the truth is kept with the script for every co-writer (script_metadata.warning_dismissals, lib/scriptos/script-shared);
+// a world page's dismissals live here only.
 // Nothing here throws: a full or blocked store just means the warning comes back.
 
 const keyOf = (scriptKey: string) => `mc.charwarn.dismissed.${scriptKey}`;

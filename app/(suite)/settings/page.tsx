@@ -20,7 +20,8 @@ import DeleteAccount from '@/components/settings/DeleteAccount';
 import { CalendarFeed } from '@/components/settings/CalendarFeed';
 import { OfflineChanges, useOfflineChanges } from '@/components/settings/OfflineChanges';
 import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting';
-import { ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
+import { ISLAND_PREFS_EVENT, ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
+import { saveAccountPrefs } from '@/lib/os/account-prefs';
 import { ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, ISLAND_SCALE_STEP, readIslandScale, writeIslandScale } from '@/lib/island/scale';
 import { GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_STEP, GRAIN_SPEED_MAX, GRAIN_SPEED_MIN, GRAIN_SPEED_STEP, readGrainAmount, readGrainSpeed, writeGrainAmount, writeGrainSpeed } from '@/lib/ui/grain';
 import { CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, readCursorColour, readCursorLabels, readCursorSize, readCursorStyle, readCursorTrail, writeCursorColour, writeCursorLabels, writeCursorSize, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorStyle } from '@/lib/ui/cursor';
@@ -123,6 +124,12 @@ export default function SettingsPage() {
        DEPTHS.find((x) => x.id === depthOf(guide))?.label].filter(Boolean).join(' · ')
     : 'Not set yet — every project’s guide asks the first time.';
 
+  // The account's island choice can arrive after this page opened (AccountPrefsSync).
+  useEffect(() => {
+    const read = () => setIslandStates(readIslandPrefs());
+    window.addEventListener(ISLAND_PREFS_EVENT, read);
+    return () => window.removeEventListener(ISLAND_PREFS_EVENT, read);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -408,8 +415,8 @@ export default function SettingsPage() {
             <Toggle on={splitButtonVisible(splitBtnPref, islandSurface === 'compact-dock')} onChange={(v) => setSplitBtnPref(writeSplitButtonPref(v))} />
           } />
           {ISLAND_STATE_LABELS.map(({ key, label, hint }) => (
-            <Row key={key} label={`Island: ${label}`} hint={`${hint} On this device.`} control={
-              <Toggle on={islandStates[key]} onChange={(v) => setIslandStates(writeIslandPrefs({ ...islandStates, [key]: v }))} />
+            <Row key={key} label={`Island: ${label}`} hint={hint} control={
+              <Toggle on={islandStates[key]} onChange={(v) => { const next = writeIslandPrefs({ ...islandStates, [key]: v }); setIslandStates(next); void saveAccountPrefs({ island: next }); }} />
             } />
           ))}
         </Section>

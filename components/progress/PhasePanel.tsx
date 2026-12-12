@@ -27,6 +27,7 @@ import p from './progress.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { rememberSeenPhase } from '@/lib/os/account-prefs';
 
 const SEEN_KEY = (projectId: string) => `mc_seen_phase:${projectId}`;
 
@@ -74,17 +75,20 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
   const style = accentVars(accent);
   const { prefs: uiPrefs, loaded: prefsLoaded, failed: prefsFailed, save: saveUiPrefs } = useUiPrefs();
 
-  // Celebrate phases reached since this device last saw the project
-  // (the first visit only records where it is).
+  // Celebrate phases reached since this person last saw the project, on any device: the account keeps the phase last
+  // seen, this device a copy for when the account cannot answer (the first visit only records where it is).
   const currentIndex = progress?.currentIndex;
   useOnChange(`${projectId}:${currentIndex}`, () => setSelected(null));
   const latestProgress = useEffectEvent(() => progress);
+  const accountSeen = useEffectEvent(() => uiPrefs.seen_phases?.find((e) => e.project === projectId)?.phase ?? null);
+  const prefsSettled = prefsLoaded || prefsFailed;
   useEffect(() => {
     const progress = latestProgress();
-    if (!progress || currentIndex == null) return;
-    let seen: number | null = null;
-    try { const v = localStorage.getItem(SEEN_KEY(projectId)); seen = v == null ? null : Number(v); } catch {}
+    if (!progress || currentIndex == null || !prefsSettled) return;
+    let seen: number | null = accountSeen();
+    if (seen == null) try { const v = localStorage.getItem(SEEN_KEY(projectId)); seen = v == null ? null : Number(v); } catch {}
     try { localStorage.setItem(SEEN_KEY(projectId), String(currentIndex)); } catch {}
+    void rememberSeenPhase(projectId, currentIndex);
     if (seen != null && Number.isFinite(seen) && seen < currentIndex) {
       const tools = progress.phases.slice(seen + 1, currentIndex + 1).flatMap((ph) => toolsOpenedAt(progress, ph.index));
       // Reading and recording what this device last saw is a write, so it
@@ -92,7 +96,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
       // eslint-disable-next-line react-hooks/set-state-in-effect -- follows device storage
       setReveal({ label: progress.current.label, tools });
     }
-  }, [projectId, currentIndex]);
+  }, [projectId, currentIndex, prefsSettled]);
 
   if (loading && !progress) return <Skeleton label="Loading project progress" height={180} radius="lg" />;
   if (!progress || !signals) {

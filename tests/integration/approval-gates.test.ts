@@ -150,7 +150,9 @@ describe('who is and is not gated', () => {
 });
 
 // Companion formats (settings.packs, Project OS slice 4): their gates apply as well as the main format's, in the database
-// as in the UI. The main format here (Feature) has none; the companion Advertising gates pre-production.
+// as in the UI, and each pack's gate asks for its own work (owner left the call to Claude, 2026-12-12): Advertising's
+// is its deliverables, any other pack's the scripts in its own script format; the main format also keeps every script no
+// companion claims. The main format here (Feature) has no gates; the companion Advertising gates pre-production.
 describe('companion formats', () => {
   let pid: string;
   let script: string;
@@ -159,6 +161,21 @@ describe('companion formats', () => {
   const setPacks = async (packs: Json) => {
     expect((await admin().from('projects').update({ settings: { packs } }).eq('id', pid)).error).toBeNull();
   };
+  async function sendAndApprove(scriptId: string, approve = true) {
+    const v = await sam().from('item_versions').insert({ project_id: pid, script_id: scriptId, label: 'Round' }).select('id').single();
+    expect(v.error).toBeNull();
+    expect((await sam().from('item_versions').update({ status: 'sent' }).eq('id', v.data!.id)).error).toBeNull();
+    if (!approve) return v.data!.id as string;
+    const link = (await sam().from('review_links').insert({ project_id: pid, version_ids: [v.data!.id] }).select('token').single()).data!;
+    expect((await guest().rpc('decide_review', { p_token: link.token, p_version: v.data!.id, p_decision: 'approved', p_name: 'Casey' })).data).toBe(true);
+    expect((await sam().from('item_versions').update({ confirmed_at: new Date().toISOString() }).eq('id', v.data!.id)).error).toBeNull();
+    return v.data!.id as string;
+  }
+  async function newScript(format: string) {
+    const id = await createScript(cast, pid, 'INT. D - DAY');
+    expect((await admin().from('scripts').update({ format }).eq('id', id)).error).toBeNull();
+    return id;
+  }
   beforeAll(async () => {
     ({ projectId: pid } = await createCrewedProject(cast, 'Companion gated project'));
     await admin().from('projects').update({ project_type: 'Feature', status: 'pre-production' }).eq('id', pid);
@@ -168,17 +185,21 @@ describe('companion formats', () => {
     await admin().from('projects').delete().eq('id', pid);
   });
 
-  it('a companion that gates pre-production refuses the move to production until the client approves', async () => {
+  it("a companion's gate asks for its own work: the feature's approved script does not pass Advertising's", async () => {
     await setPacks(['Advertising']);
-    expect((await go('production')).error?.message).toMatch(/client has not approved/);
+    expect((await go('production')).error?.message).toMatch(/client has not approved the Advertising work/);
     expect(await st()).toBe('pre-production');
-    const v = await sam().from('item_versions').insert({ project_id: pid, script_id: script, label: 'Round' }).select('id').single();
-    expect(v.error).toBeNull();
-    expect((await sam().from('item_versions').update({ status: 'sent' }).eq('id', v.data!.id)).error).toBeNull();
-    expect((await go('production')).error).not.toBeNull(); // sent, undecided
-    const link = (await sam().from('review_links').insert({ project_id: pid, version_ids: [v.data!.id] }).select('token').single()).data!;
-    expect((await guest().rpc('decide_review', { p_token: link.token, p_version: v.data!.id, p_decision: 'approved', p_name: 'Casey' })).data).toBe(true);
-    expect((await sam().from('item_versions').update({ confirmed_at: new Date().toISOString() }).eq('id', v.data!.id)).error).toBeNull();
+    // the screenplay is the main format's work: approving it passes nothing for the ads
+    await sendAndApprove(script);
+    expect((await go('production')).error?.message).toMatch(/Advertising/);
+    // the ads' own work: a deliverable, sent and undecided, then approved and confirmed
+    const copy = await newScript('copy');
+    expect((await sam().from('deliverables').insert({ project_id: pid, script_id: copy, title: '30s spot', kind: 'spot_30' })).error).toBeNull();
+    const v = await sendAndApprove(copy, false);
+    expect((await go('production')).error).not.toBeNull();
+    const link = (await sam().from('review_links').insert({ project_id: pid, version_ids: [v] }).select('token').single()).data!;
+    expect((await guest().rpc('decide_review', { p_token: link.token, p_version: v, p_decision: 'approved', p_name: 'Casey' })).data).toBe(true);
+    expect((await sam().from('item_versions').update({ confirmed_at: new Date().toISOString() }).eq('id', v)).error).toBeNull();
     expect((await go('production')).error).toBeNull();
     expect(await st()).toBe('production');
   });
@@ -197,5 +218,23 @@ describe('companion formats', () => {
     await admin().from('projects').update({ status: 'pre-production' }).eq('id', pid);
     await setPacks('Advertising');
     expect((await go('production')).error).toBeNull();
+  });
+
+  it("the main format's gate reads its own scripts: a companion's unapproved script does not hold it back", async () => {
+    // a gated main format with a Podcast companion (podcast scripts are the podcast's work, not the main gate's)
+    await admin().from('projects').update({ project_type: FORMAT, status: 'concept' }).eq('id', pid);
+    await admin().from('item_versions').delete().eq('project_id', pid);
+    await setPacks(['Podcast']);
+    expect((await go('pre-production')).error?.message).toMatch(/client has not approved this yet/);
+    const episode = await newScript('podcast');
+    await sendAndApprove(episode, false); // sent and undecided: the podcast has no gate, so it is not asked about
+    expect((await go('pre-production')).error).not.toBeNull(); // the main format's own work has not been sent
+    await sendAndApprove(script);
+    expect((await go('pre-production')).error).toBeNull();
+    expect(await st()).toBe('pre-production');
+    // without the companion, the podcast script is the main format's again, and its open version blocks
+    await admin().from('projects').update({ status: 'concept' }).eq('id', pid);
+    await setPacks([]);
+    expect((await go('pre-production')).error).not.toBeNull();
   });
 });

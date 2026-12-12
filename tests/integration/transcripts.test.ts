@@ -124,4 +124,17 @@ describe('the paper edit', () => {
     expect((await cast.riley.client.rpc('set_paper_edit', { p_project: projectId, p_line_ids: [t['Gulls over the cranes.']] })).error).not.toBeNull();
     expect(await order()).toEqual(['When did you start?']);
   });
+
+  it('an edit made offline before a newer change to a line in it is refused (409 PT409); one made after goes', async () => {
+    const t = await ids();
+    const before = new Date(Date.now() - 60_000).toISOString();
+    await cast.sam.client.from('transcript_lines').update({ speaker: 'MARA' }).eq('id', t['When did you start?']);
+    const stale = await cast.jordan.client.rpc('set_paper_edit', { p_project: projectId, p_line_ids: [t['Gulls over the cranes.']], p_made_at: before });
+    expect(stale.error?.code).toBe('PT409');
+    expect(stale.status).toBe(409);
+    expect(await order()).toEqual(['When did you start?']);
+    const fresh = await cast.jordan.client.rpc('set_paper_edit', { p_project: projectId, p_line_ids: [t['When did you start?'], t['Gulls over the cranes.']], p_made_at: new Date(Date.now() + 1_000).toISOString() });
+    expect(fresh.error).toBeNull();
+    expect(await order()).toEqual(['When did you start?', 'Gulls over the cranes.']);
+  });
 });
