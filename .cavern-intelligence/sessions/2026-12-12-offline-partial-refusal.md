@@ -13,3 +13,10 @@ Tests: `write-queue.test.ts` (an edit and a delete that left newer rows, one tha
 
 Still open in that item: (1) the owner's call on re-applying a refused change, (2) the stale check for multi-row upserts and the two
 queueable RPCs, (3) tables whose `updated_at` no trigger bumps, (5) the device clock.
+
+## Also in this PR: schedule versions for crew (owner said yes, 2026-12-12)
+
+The owner said yes to crew who edit the schedule saving and restoring versions. Checking the database first showed it is already
+so: `schedule.write` is an editing capability, `internal.has_capability` grants an editing one only to a confirmed lead or
+contributor on a project that is not private, and that is exactly who `internal.can_shape_project` (the version write policies)
+allows. The backlog's two lines saying otherwise were stale and are corrected; no migration.
