@@ -1,13 +1,15 @@
 'use client';
 
 // "Check the file": reads a finishing step's attached file for what the library does not know: its picture codec, frame rate and
-// sound, and (for a file small enough to decode here) its loudness. Only the file's header is fetched to probe it; loudness needs the
+// sound, and (for a file small enough to decode here) its loudness and true peak, against what "About this project" says the film is
+// (its frame rate, frame, sound mix and where it is released; the usual numbers where a question is not answered). Only the file's header is fetched to probe it; loudness needs the
 // whole file, so it is measured only up to MAX_DECODE_BYTES and says so above that. It reports, it never blocks the step.
 import React, { useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { probeMedia, type Reader } from '@/lib/media/probe';
 import { measureLoudness, type Loudness } from '@/lib/media/loudness';
-import { checkMasterFile } from '@/lib/os/master-spec';
+import { checkMasterFile, deliveryTargets } from '@/lib/os/master-spec';
+import type { Answers } from '@/lib/brief/core';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 
@@ -40,7 +42,7 @@ async function loudnessOf(url: string): Promise<Loudness | null> {
   } finally { void ctx.close(); }
 }
 
-export function FileCheck({ url, mastering }: { url: string | null; mastering: boolean }) {
+export function FileCheck({ url, mastering, answers }: { url: string | null; mastering: boolean; answers?: Answers | null }) {
   const [state, setState] = useState<{ busy: boolean; notes: string[]; problems: string[]; error: string | null } | null>(null);
   if (!url) return null;
 
@@ -57,7 +59,7 @@ export function FileCheck({ url, mastering }: { url: string | null; mastering: b
         if (src.size > MAX_DECODE_BYTES) extra.push(`Loudness is not measured here: the file is over ${Math.round(MAX_DECODE_BYTES / 1048576)} MB.`);
         else { try { loud = await loudnessOf(url); } catch { extra.push('The sound could not be decoded here, so loudness is not measured.'); } }
       }
-      const r = checkMasterFile(res.probe, loud, { mastering });
+      const r = checkMasterFile(res.probe, loud, { mastering, targets: deliveryTargets(answers) });
       setState({ busy: false, notes: [...r.notes, ...extra], problems: r.problems, error: null });
     } catch (e) {
       setState({ busy: false, notes: [], problems: [], error: e instanceof Error ? e.message : 'The file could not be checked.' });
