@@ -25,12 +25,16 @@ day leading it, and ticks that refresh when someone else ticks.
   step someone else ticked shows without a reload. No realtime subscription:
   Realtime does not filter DELETE events by RLS, so an untick would tell an
   outsider the project id and step key.
+- **Page weight:** the brief and the shoot day's line load only when shown
+  (`next/dynamic`), so the project page and the pitch page are lighter than
+  `main` (local build: 522.8 and 537.2 kB against 525.2 and 539.5 on `main`).
 - `hub-order.test.ts` was never run (vitest only runs `.test.tsx` under
   `app/`); renamed and its stale skeleton patterns fixed. The three browser
   specs that read the guide or the brief open them by address.
 
 ## Verified
 `npm run typecheck`, `npm run lint` (0 errors), `npm run test` (all pass,
-including the design census and primitive ratchets), `npm run build`. Not
+including the design census and primitive ratchets), `npm run build`,
+`npm run budget`. Not
 verified: a browser look and the guide, brief and admin-path specs (a cloud
 container cannot run the local Supabase stack).

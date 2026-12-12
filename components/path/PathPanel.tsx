@@ -10,9 +10,9 @@
 // the brain's fix places) still arrive at what they name.
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { accentVars } from '@/components/progress/Bricks';
 import { Button } from '@/components/ui/Button';
-import { BriefPanel } from '@/components/brief/BriefPanel';
 import { GuidePanel } from '@/components/guides/GuidePanel';
 import { NextCard } from '@/components/guides/NextCard';
 import { useGuideView } from '@/components/guides/useGuideView';
@@ -23,6 +23,9 @@ import type { Phase } from '@/lib/os/phases';
 import { TodayOnSet } from './TodayOnSet';
 import g from '@/components/guides/guides.module.css';
 import p from './path.module.css';
+
+// The brief opens on a tap (or its own address), so its questions load then, not with the page.
+const BriefPanel = dynamic(() => import('@/components/brief/BriefPanel').then((m) => m.BriefPanel), { ssr: false });
 
 /** Which part an address's hash asks for: the map (#guide) or the brief (#brief). */
 export function pathPartFor(hash: string): 'map' | 'brief' | null {
