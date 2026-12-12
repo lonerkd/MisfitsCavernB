@@ -3,7 +3,7 @@ import { Client as Pg } from 'pg';
 import { adminClient, createCast, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject, createScript } from './support/project';
 
-// Which project a notification is about (20261212002000, BACKLOG 3.53 slice 5b): the database fills notifications.project_id
+// Which project a notification is about (20261212210000, BACKLOG 3.53 slice 5b): the database fills notifications.project_id
 // from the link, never from the caller, and only with a project the writer can see. Sam owns the project, Jordan is crew,
 // Riley is an outsider.
 let cast: Cast;
