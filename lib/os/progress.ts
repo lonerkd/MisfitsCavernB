@@ -106,7 +106,7 @@ export type Place =
 
 /**
  * A part of a Studio tab a link can open on (`?section=`): Story's characters,
- * scenes and breakdown, Library's find, boards, sound, pitch and promos, Post's finishing path
+ * scenes (breakdown: old links only, it is a Production view again), Library's find, boards, sound, pitch and promos, Post's finishing path
  * or cut review. (Owner, 2026-12-10: six tabs — Overview, Story, Library,
  * Production, Post, Share — with the rest as sections; the old tab ids live
  * only at the URL boundary, lib/os/studio-tabs.ts.)
@@ -202,22 +202,21 @@ export function isStoryView(v: string | null | undefined): v is StoryToolView {
   return !!v && (STORY_VIEWS as readonly string[]).includes(v);
 }
 /**
- * The Studio tab a tool opens in: Story for the story, world and breakdown
- * (script, scenes, characters and breakdown on one surface, owner
- * 2026-12-10), Post for the post tools, else the tab asked for.
+ * The Studio tab a tool opens in: Story for the story and world, Post for the
+ * post tools, else the tab asked for. The breakdown is a Production view
+ * again, the first tool of Prep (owner, 2026-12-12, the Studio's seven
+ * sections: "Breakdown moves to Prep"); it was a Story section Dec 10–12.
  */
 export function studioTabFor(tab: StudioTab, view: ProductionView | null | undefined): StudioTab {
   if (tab !== 'production' && tab !== 'post' && tab !== 'story') return tab;
   if (isPostView(view)) return 'post';
-  if (isStoryView(view) || view === 'breakdown') return 'story';
+  if (isStoryView(view)) return 'story';
   return tab;
 }
 
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
   if (place.kind === 'studio') {
-    // The breakdown opens as a Story section, so its address names the section, not the Production view.
-    if (place.view === 'breakdown') return '/studio?tab=story&section=breakdown';
     return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}`;
   }
   return place.path;
@@ -323,7 +322,8 @@ export const STUDIO_TAB_TOOL: Partial<Record<StudioTab, ToolId>> = {
 
 /**
  * The tool that owns a section inside a tab (its phase lock and intro): the
- * scenes and breakdown sections of Story, the promos section of Library.
+ * scenes section of Story, the promos section of Library (Release). The
+ * breakdown entry serves only old links; the breakdown is a Production view.
  * Sections not listed are always open, like their tab.
  */
 export const STUDIO_SECTION_TOOL: Partial<Record<StudioSection, ToolId>> = {
