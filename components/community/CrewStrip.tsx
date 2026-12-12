@@ -9,12 +9,14 @@ import Avatar from '@/components/ui/Avatar';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { listDirectory } from '@/lib/supabase/profiles';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const SHOWN = 8;
 
 export function CrewStrip() {
   const loaded = useLoad('community:crew-open', () => listDirectory({ search: '', role: 'All', availability: 'OPEN', limit: SHOWN }));
   const people = (loaded.data ?? []).slice(0, SHOWN);
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
 
   if (loaded.error) {
     return (
@@ -23,7 +25,7 @@ export function CrewStrip() {
       </p>
     );
   }
-  if (loaded.loading && !loaded.data) return <SkeletonList label="Loading the crew" rows={2} height={56} />;
+  if (waiting) return <SkeletonList label="Loading the crew" rows={2} height={56} />;
 
   return (
     <div>

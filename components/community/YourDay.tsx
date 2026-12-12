@@ -33,6 +33,7 @@ import { readable } from '@/lib/util/color';
 import { InstallHint } from '@/components/mobile/InstallHint';
 import t from './yourDay.module.css';
 import { Skeleton, SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type Sheet = TodaySheet;
 type Task = TodayTask;
@@ -63,6 +64,7 @@ function OwnerFlags({ row, today, onMoney }: { row: import('@/lib/today/owner').
 
 export function YourDay() {
   const { isLoading, user } = useOSGate();
+  const waiting = useLoadingHold(isLoading || !user);
   const userId = user?.id ?? null;
   const { user: profile } = useCurrentUser();
   const { projects, setActiveProject } = useProject();
@@ -212,7 +214,7 @@ export function YourDay() {
     if (n.link) router.push(n.link);
   };
 
-  if (isLoading || !user) return <div className={t.page}><SkeletonList label="Loading your day" rows={2} height={76} gap={16} /></div>;
+  if (waiting || !user) return <div className={t.page}><SkeletonList label="Loading your day" rows={2} height={76} gap={16} /></div>;
 
   // Crew see the days that have been issued to them; the owner sees drafts too (marked).
   const days = nextShootDays(sheets.filter((d) => d.issued_at || projectById.get(d.project_id)?.creator_id === user.id), today, 3);
