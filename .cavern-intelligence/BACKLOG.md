@@ -256,5 +256,8 @@ Spec: the owner's ISLAND-SWITCHING (2026-12-11, grounded at `3de019b2`); superse
 ### 3.70 ScriptOS overhaul: preview first, theme truth, design/logic/tools — L (owner, 2026-12-11 22:19: "the preview should be the first one and the whole thing needs optimization and a whole look and overhaul design and logic and tool wise")
 Scoped during Run C, NOT built there. Paper/default theme contrast issues (same class as shot-picker silhouettes invisible on paper, Run C part 4); built-in preview renders dark-mode; preview should be the FIRST surface (today `activeView` defaults write,… _(full text: `backlog-detail.md`, 3.70)_
 
-### 3.71 Speed on a real account: what is left after the Home pass — M (owner, 2026-12-12: the suite felt slow on his own account)
-Measured 2026-12-12 on the owner's account in a real browser (about 20 projects, most of them samples): Home made about 117 requests and finished in about 16 s, the project page about 138 in 14.5 s, split view about 305 across its two panes. _(full text: `backlog-detail.md`, 3.71)_
+### 3.71 Run D lifecycle: idea → massive project — L (owner, 2026-12-11 02:21 vision; approved 2026-12-12 "Okay on em")
+Spec: the owner's LIFECYCLE-RUN-D (audit + stage model + ledger, grounded at `198710f2`). _(full text: `backlog-detail.md`, 3.71)_
+
+### 3.72 Speed on a real account: what is left after the Home pass — M (owner, 2026-12-12: the suite felt slow on his own account)
+Measured 2026-12-12 on the owner's account in a real browser (about 20 projects, most of them samples): Home made about 117 requests and finished in about 16 s, the project page about 138 in 14.5 s, split view about 305 across its two panes. _(full text: `backlog-detail.md`, 3.72)_
