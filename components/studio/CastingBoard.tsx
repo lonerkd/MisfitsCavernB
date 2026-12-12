@@ -41,11 +41,11 @@ function castingCallHref(projectTitle: string, character: string, fp: { sceneNum
   return `/jobs?${new URLSearchParams({ title: `Casting: ${character}`, role: 'Actor', character, description }).toString()}`;
 }
 
-const NOT_IN_HISTORY = 'The decision history is written by the project owner only, so this one is not in it.';
+const NOT_IN_HISTORY = 'The decision history did not keep this one, so it is not in the list below.';
 
 /** Who plays whom: characters from the selected script, cast from the crew. */
 export function CastingBoard({ crew }: { crew: CrewRow[] }) {
-  const { project, userId, isOwner, scriptId, scriptFormat, scenes, mediaById } = useStudio();
+  const { project, userId, scriptId, scriptFormat, scenes, mediaById } = useStudio();
   const projectId = project.id;
   // Everyone on the crew sees who is cast; deciding it is `casting.decide` (the database says so).
   const caps = useMyCapabilities(projectId);
@@ -336,8 +336,8 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
 
                 <CandidateShortlist projectId={projectId} character={sel.name} characterId={sel.id ?? null} userId={userId ?? null} canEdit={decides} crew={crew} onCast={known ? (id) => void assign(id) : undefined} onChanged={() => setSheetTick((t) => t + 1)} />
 
-                {/* Notes, auditions and the history are written by the owner alone (the database's rule today). */}
-                {isOwner && crew.length > 0 && (
+                {/* Notes, auditions and the history follow Decide casting, like the rest of casting (20261212000100). */}
+                {decides && crew.length > 0 && (
                   <div style={{ display: 'flex', gap: 6, marginBottom: 24 }}>
                     <select value={auditionUser} onChange={(e) => setAuditionUser(e.target.value)} aria-label="Candidate" style={{ flex: 1, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 }}>
                       <option value="">Candidate…</option>
@@ -354,7 +354,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   {auditions.map((a) => (
                     <div key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.07)', borderRadius: 8 }}>
                       <span style={{ flex: 1, fontSize: 12 }}>{new Date(a.scheduled_at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                      {isOwner && <button type="button" onClick={() => void cancelAud(a.id)} aria-label="Cancel audition" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>}
+                      {decides && <button type="button" onClick={() => void cancelAud(a.id)} aria-label="Cancel audition" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>}
                     </div>
                   ))}
                 </div>
@@ -392,11 +392,11 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   {notes.map((n) => (
                     <div key={n.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.07)', borderRadius: 8 }}>
                       <span style={{ flex: 1, fontSize: 12 }}>{n.note}</span>
-                      {isOwner && <button onClick={() => void removeNote(n.id)} aria-label="Remove note" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>}
+                      {decides && <button onClick={() => void removeNote(n.id)} aria-label="Remove note" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>}
                     </div>
                   ))}
-                  {!isOwner && <div style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Casting notes and auditions are written by the project owner.</div>}
-                  {isOwner && <div style={{ display: 'flex', gap: 6 }}>
+                  {!caps.loading && !decides && <div style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Casting notes and auditions are written by the people who decide casting.</div>}
+                  {decides && <div style={{ display: 'flex', gap: 6 }}>
                     <input value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} placeholder="Add a note…" style={{ flex: 1, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--line)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg)', fontSize: 12 }} />
                     <button onClick={() => void addNote()} disabled={!noteDraft.trim()} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Add</button>
                   </div>}

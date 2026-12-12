@@ -1,0 +1,36 @@
+# 2026-12-12 — Audit leftovers, the policy half (3.65, 3.64)
+
+Owner Dec 12 01:13: "get working now, work w what u have and has been
+disregarded". One migration, `20261212000100_audit_rls_leftovers.sql`,
+riding solo. **Peter pastes it into the SQL editor (production, then
+staging) after merge, then the drift check.**
+
+## Shipped in this PR
+- **A hidden media item's title no longer reaches crew** (#1058). Its
+  film-graph entity (the label is the media title) is readable exactly
+  when the media row is: `entities read` asks `EXISTS (select 1 from
+  public.media ...)`, which runs under "media view", so no definer
+  function was needed. A first try with `NOT EXISTS (... hidden ...)`
+  did not work: the subquery is itself filtered by RLS, so crew never saw
+  the hidden row and the test failed. `media update` gains the same hidden
+  test as `media view`, so crew cannot rename a hidden item.
+- **A dismissed performer cannot withdraw and resend as new** (#1065,
+  #1068). The sender deletes their own tape only while it is `new`; the
+  team deletes any. The old persona test asserted the opposite; it now
+  asserts this, and the stale session note is corrected in place.
+- **Casting notes, auditions and history follow Decide casting.** They
+  were the owner's alone while every other casting table answers to
+  `casting.decide`, so a crew member who could cast someone had the
+  history line refused. Writers are pinned (`created_by`, `actor_id`).
+  The Casting board shows the note and audition controls to whoever
+  decides casting, and its refusal texts say so.
+
+## Verified
+`supabase db reset` from every migration; `npm run db:drift -- --update`
+twice (stable); the whole persona suite, 161 files / 1,169 tests, against
+the local stack. Unit: typecheck, lint, test, build.
+
+## Not done here (owner call)
+Schedule versions for a crew member holding only `schedule.write`
+(3.51 note marks it an owner decision). The count fixes (omitted scenes
+in role counts, the shoot-soon notice's day number) are the next PR.

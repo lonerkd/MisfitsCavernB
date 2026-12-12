@@ -113,12 +113,22 @@ describe('deciding', () => {
     expect((await cleo.client.rpc('accept_casting_tape', { p_submission: id })).error?.message).toMatch(/already/);
     expect((await send(cast.riley.client, { p_url: 'https://vimeo.com/789' })).error?.message).toMatch(/already looked/);
   });
-  it('a dismissed tape stays dismissed; the performer can still withdraw their own', async () => {
+  it('a dismissed tape stays dismissed: the performer can withdraw only while it is new (20261212000100)', async () => {
     expect((await send(dana.client, { p_name: 'Dana D', p_url: 'https://youtu.be/abc' })).error).toBeNull();
     const id = (await subs(dana.client).select('id').eq('project_id', projectId)).data![0].id;
     expect((await subs(cast.sam.client).update({ status: 'dismissed' }).eq('id', id).select('id')).data).toHaveLength(1);
     expect((await send(dana.client, { p_name: 'Dana D', p_url: 'https://youtu.be/def' })).error?.message).toMatch(/already looked/);
-    expect((await subs(dana.client).delete().eq('id', id).select('id')).data).toHaveLength(1);
+    // Withdrawing a dismissed tape would let it come back as new and tell the team again.
+    expect((await subs(dana.client).delete().eq('id', id).select('id')).data ?? []).toEqual([]);
+    expect((await send(dana.client, { p_name: 'Dana D', p_url: 'https://youtu.be/ghi' })).error?.message).toMatch(/already looked/);
+    // The casting team can remove any tape; once it is gone the performer starts fresh.
+    expect((await subs(cleo.client).delete().eq('id', id).select('id')).data).toHaveLength(1);
+    expect((await send(dana.client, { p_name: 'Dana D', p_url: 'https://youtu.be/jkl' })).error).toBeNull();
+    const fresh = (await subs(dana.client).select('id, status').eq('project_id', projectId)).data![0];
+    expect(fresh.status).toBe('new');
+    // A new tape is still the performer's to withdraw; a crew member without Decide casting removes nothing.
+    expect((await subs(cast.jordan.client).delete().eq('id', fresh.id).select('id')).data ?? []).toEqual([]);
+    expect((await subs(dana.client).delete().eq('id', fresh.id).select('id')).data).toHaveLength(1);
   });
 });
 

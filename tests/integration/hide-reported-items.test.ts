@@ -85,6 +85,14 @@ describe('a hidden media item', () => {
     expect(await seesMedia(morgan.client)).toHaveLength(0);
     expect(await seesMedia(cast.riley.client)).toHaveLength(0);
     for (const c of [cast.sam.client, cast.jordan.client]) expect((await seesMedia(c))[0]?.hidden_reason).toBe('Stolen frame');
+    // Its film-graph entity (whose label is the title) goes with it, and crew cannot edit the hidden row (20261212000100).
+    const entity = async (c: Persona['client']) => ((await c.from('entities').select('id, label').eq('id', mediaId)).data ?? []);
+    expect(await entity(morgan.client)).toHaveLength(0);
+    expect(await entity(cast.riley.client)).toHaveLength(0);
+    for (const c of [cast.sam.client, cast.jordan.client]) expect(await entity(c)).toHaveLength(1);
+    expect((await morgan.client.from('media').update({ title: 'Renamed by crew' }).eq('id', mediaId).select('id')).data ?? []).toEqual([]);
+    expect((await adminClient().from('media').select('title').eq('id', mediaId).single()).data?.title).toBe('Ref still');
+    expect((await cast.jordan.client.from('media').update({ title: 'Ref still' }).eq('id', mediaId).select('id')).data).toHaveLength(1);
     expect(await lookbookIds()).not.toContain(mediaId);
     expect((await anonClient().rpc('get_published_media', { p_media_id: mediaId })).data).toHaveLength(0);
     expect((await morgan.client.storage.from('project-media').download(path)).error).not.toBeNull();

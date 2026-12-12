@@ -94,3 +94,21 @@ describe('a rename by crew carries the notes too', () => {
     expect(cand.data?.character_name).toBe('ORION PRIME');
   });
 });
+
+describe('casting notes follow Decide casting, like the rest of casting (20261212000100)', () => {
+  const grant = async (granted: boolean) => {
+    await cast.sam.client.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id).eq('capability', 'casting.decide');
+    return cast.sam.client.from('crew_capability_overrides').insert({ project_id: projectId, user_id: cast.jordan.id, capability: 'casting.decide', granted });
+  };
+  it('crew granted Decide casting add, change and remove a note under their own name only; revoked, they cannot', async () => {
+    expect((await grant(true)).error).toBeNull();
+    expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', note: 'As Sam', created_by: cast.sam.id })).error).not.toBeNull();
+    const ins = await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', note: 'Bright read', created_by: cast.jordan.id }).select('id').single();
+    expect(ins.error).toBeNull();
+    expect((await table(cast.jordan.client).update({ note: 'Brighter' }).eq('id', ins.data.id).select('id')).data).toHaveLength(1);
+    expect((await table(cast.jordan.client).delete().eq('id', ins.data.id).select('id')).data).toHaveLength(1);
+    expect((await grant(false)).error).toBeNull();
+    expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', note: 'Revoked' })).error).not.toBeNull();
+    await cast.sam.client.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id);
+  });
+});
