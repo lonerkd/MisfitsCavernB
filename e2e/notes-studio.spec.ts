@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProjectNamed } from './support/project';
 
 // BACKLOG 3.54, slice 2: a Notes project's Studio shows only what a notes space needs (Overview, Library, Share); a film keeps every tab;
 // turning Notes into a Feature brings them back. Opt-in: E2E_LOCAL_STACK=1.
@@ -21,7 +22,7 @@ test.describe('The Studio of a Notes project (local Supabase)', () => {
     // The Studio opens the active project: choose it in the project picker.
     const openStudio = async (query: string, title: string) => {
       await page.goto(query ? `/studio?${query}` : '/studio');
-      await page.getByRole('combobox', { name: 'Active project' }).selectOption({ label: title });
+      await chooseProjectNamed(page, title);
     };
 
     // A direct link to a tab a notes project hides lands on the Overview, with no crash and no blank screen.

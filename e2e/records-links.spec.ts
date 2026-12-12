@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject, studioProjectHeader } from './support/project';
 import type { Browser, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -28,9 +29,7 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
 
   const openTool = async (page: Page, tool: string) => {
     await page.goto('/studio?tab=production');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     // The tool list opens on a press (BACKLOG 3.47): open it, then pick the tool.
     const all = page.getByRole('button', { name: /^All tools/ });
     await all.waitFor();
@@ -85,7 +84,7 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
     // not the typed "1".
     await admin.from('scripts').update({ content: 'INT. HALL - DAY\n\nSomeone waits.\n\nINT. KITCHEN - DAY\n\nMAYA\nHi.\n' }).eq('project_id', projectId);
     await page.reload();
-    await page.getByLabel('Active project').waitFor();
+    await studioProjectHeader(page).waitFor();
     await page.getByText('Camera report', { exact: true }).first().click();
     await expect(page.getByText('Sc 2', { exact: true })).toBeVisible();
     const still = await admin.from('production_records').select('scene_ids').eq('project_id', projectId).eq('kind', 'cameraReports').single();
@@ -93,7 +92,7 @@ test.describe('Records linked to the film graph (local Supabase)', () => {
 
     // The scene's card on the Scenes tab counts the record.
     await page.goto('/studio?tab=scenes');
-    await page.getByLabel('Active project').waitFor();
+    await studioProjectHeader(page).waitFor();
     await expect(page.getByTitle(/1 camera report/i).first()).toBeVisible();
   });
 

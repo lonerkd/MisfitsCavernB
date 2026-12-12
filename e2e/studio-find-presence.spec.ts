@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { chooseProject } from './support/project';
 
 // Outside Production: the Studio's tabs name who else is in them, and the header's search narrows a tab's list.
 // Opt-in: E2E_LOCAL_STACK=1.
@@ -20,9 +21,7 @@ test.describe('Studio tabs: search and who is here (local Supabase)', () => {
     test.setTimeout(150_000);
     const open = async (p: typeof page, tab: string) => {
       await p.goto('/studio');
-      const picker = p.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(p, projectId);
       await p.goto(`/studio?tab=${tab}`);
     };
     await stack.signIn(page, owner);

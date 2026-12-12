@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -50,9 +51,7 @@ test.describe('Crew craft (local Supabase)', () => {
     await signInAs(page, { email: owner.email, password: PASSWORD });
 
     await page.goto('/studio?tab=production&view=crew');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     await page.getByRole('button', { name: /Recruit/ }).first().click();
     await page.getByPlaceholder('Search by username...').fill(guest.name);

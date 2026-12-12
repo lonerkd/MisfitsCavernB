@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // BACKLOG 4.8 slice 2: the richer character card (craft fields), the arc timeline, named relationships and the side-by-side compare, all
 // stored (character_cards, character_arcs, character_relationships) and still there after a reload. Opt-in: E2E_LOCAL_STACK=1.
@@ -24,9 +25,7 @@ test.describe('Character cards (local Supabase)', () => {
     await page.setViewportSize({ width: 1400, height: 1000 });
     const open = async () => {
       await page.goto('/studio?tab=production&view=story');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+      await chooseProject(page, project.id);
       // An old Production link to the story lands in the Story & World tab (lib/os/progress.ts, STORY_VIEWS).
       await expect(page.getByRole('navigation', { name: 'Studio sections' }).getByRole('tab', { name: /^Story & World/ })).toHaveAttribute('aria-selected', 'true');
       await expect(page).toHaveURL(/tab=story&view=story/);

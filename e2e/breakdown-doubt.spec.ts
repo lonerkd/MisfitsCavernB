@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // The deep brain, B9: where the reader was unsure of a scene, the breakdown says so on that scene's sheet, so what is tagged there is not trusted blindly.
 // Opt-in: E2E_LOCAL_STACK=1.
@@ -16,9 +17,7 @@ test.describe('A doubtful read shows in the breakdown (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.goto('/studio?tab=production&view=breakdown');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
 
     await page.getByRole('button', { name: 'By scene' }).click();
     const first = page.getByRole('region', { name: 'Scene 1' });

@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { chooseProject } from './support/project';
 
 // Undo and redo in the real editor: typing is grouped into steps by pauses,
 // Ctrl+Z steps back, Ctrl+Shift+Z / Ctrl+Y steps forward. Guards the move of
@@ -23,9 +24,7 @@ test.describe('Editor undo (local Supabase)', () => {
     test.setTimeout(120_000);
     await stack.signIn(page, me);
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toHaveValue(BASE, { timeout: 30_000 });

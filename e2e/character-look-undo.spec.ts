@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // BACKLOG 3.60: taking a look off a character (the little x on its thumbnail) is taken back with Ctrl Z; the library item was never
 // touched. Opt-in: E2E_LOCAL_STACK=1.
@@ -15,9 +16,7 @@ test.describe('Undo of taking a look off a character (local Supabase)', () => {
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
     await page.goto('/studio?tab=story&view=story');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
     await expect(page.getByTestId('character-insights')).toBeVisible({ timeout: 30_000 });
 
     // The card's row (script_characters) is made when the card first needs it; make it, and a library link, then look again.

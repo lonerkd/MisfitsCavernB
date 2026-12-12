@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 
 // BACKLOG 4.8 slices 1 and 3: what the script says about its characters, in the Studio's Character bible. A name spelled two ways and a
@@ -42,9 +43,7 @@ test.describe('Character insights (local Supabase)', () => {
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
     await page.goto('/studio?tab=story&section=characters');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
 
     const insights = page.getByTestId('character-insights');
     await expect(insights).toBeVisible({ timeout: 30_000 });

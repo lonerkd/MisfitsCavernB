@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { linkCast } from './support/cast';
@@ -106,9 +107,7 @@ test.describe('Performer calls and pages (local Supabase)', () => {
     test.setTimeout(120_000);
     await signIn(page, actor);
     await page.goto('/studio?tab=production');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor({ timeout: 30_000 });
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId, { timeout: 30_000 });
     await expect(page.getByRole('link', { name: 'open My calls' })).toBeVisible({ timeout: 30_000 });
   });
 

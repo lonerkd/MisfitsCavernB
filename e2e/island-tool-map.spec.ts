@@ -63,5 +63,17 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
     await expect(map.locator('[data-place="schedule"]')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/view=schedule/, { timeout: 15_000 });
+
+    // Loadout: pin the focused place, save current+focused as a duet,
+    // and the duet opens both panes in split.
+    await capsKey(page, 'W');
+    await expect(map).toBeVisible({ timeout: 15_000 });
+    await map.locator('[data-place="money"]').hover();
+    await map.getByRole('button', { name: 'Pin focused' }).click();
+    await expect(map.locator('[data-pin="money"]')).toBeVisible();
+    await map.getByRole('button', { name: 'Save duet' }).click();
+    await expect(map.locator('[data-duet="schedule+money"]')).toBeVisible();
+    await map.locator('[data-duet="schedule+money"]').click();
+    await expect(page).toHaveURL(/\/split/, { timeout: 15_000 });
   });
 });

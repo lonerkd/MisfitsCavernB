@@ -11,7 +11,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ADJACENT, MAP_COLUMNS, MAP_PLACES, mapPlace, placeCellHref, placeMatches, previousPlace, readMru, type MapPlace } from '@/lib/island/places';
-import { splitHref } from '@/lib/split/pane';
+import { DEFAULT_LAYOUT, layoutToSearch, splitHref } from '@/lib/split/pane';
+import { addDuet, duetLabel, readDuets, readLoadout, removeDuet, togglePin, writeDuets, writeLoadout, type Duet } from '@/lib/island/loadouts';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import s from './tool-map.module.css';
@@ -33,6 +34,8 @@ export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose
   const mru = useMemo(() => readMru(), []);
   const previous = previousPlace(mru, current);
   const [query, setQuery] = useState('');
+  const [loadout, setLoadout] = useState<string[]>(() => readLoadout());
+  const [duets, setDuets] = useState<Duet[]>(() => readDuets());
   const [focusId, setFocusId] = useState<string | null>(previous ?? current ?? 'script');
   const inputRef = useRef<HTMLInputElement>(null);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -49,6 +52,17 @@ export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose
     if (!beside) onGo(href);
     else if (onGoBeside) onGoBeside(href);
     else onGo(splitHref(href));
+  };
+
+  const pinFocused = () => { if (focusId) setLoadout(writeLoadout(togglePin(loadout, focusId))); };
+  const saveDuet = () => {
+    if (current && focusId && current !== focusId) setDuets(writeDuets(addDuet(duets, current, focusId)));
+  };
+  const openDuet = (d: Duet) => {
+    const a = mapPlace(d.a); const b = mapPlace(d.b);
+    if (!a || !b) return;
+    onClose();
+    onGo(`/split${layoutToSearch({ ...DEFAULT_LAYOUT, a: placeCellHref(a, projectId), b: placeCellHref(b, projectId) })}`);
   };
 
   const move = (dc: number, dr: number) => {
@@ -145,6 +159,31 @@ export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose
           </span>
         )}
       </div>
+      <div className={s.loadout} aria-label="Loadout — pinned places and saved duets">
+        <span className={s.title}>Loadout</span>
+        {loadout.map((id) => {
+          const p = mapPlace(id)!;
+          return (
+            <span key={id} className={s.pinWrap}>
+              <Button variant="ghost" size="sm" type="button" className={s.pinChip} data-pin={id} onClick={(e) => go(p, e.shiftKey)}>{p.label}</Button>
+              <Button variant="ghost" size="sm" type="button" className={s.unpin} aria-label={`Unpin ${p.label}`} onClick={() => setLoadout(writeLoadout(togglePin(loadout, id)))}>×</Button>
+            </span>
+          );
+        })}
+        {duets.map((d) => (
+          <span key={`${d.a}+${d.b}`} className={s.pinWrap}>
+            <Button variant="ghost" size="sm" type="button" className={s.duetChip} data-duet={`${d.a}+${d.b}`} onClick={() => openDuet(d)}>{duetLabel(d)}</Button>
+            <Button variant="ghost" size="sm" type="button" className={s.unpin} aria-label={`Remove duet ${duetLabel(d)}`} onClick={() => setDuets(writeDuets(removeDuet(duets, d.a, d.b)))}>×</Button>
+          </span>
+        ))}
+        <Button variant="ghost" size="sm" type="button" className={s.pinAction} onClick={pinFocused} disabled={!focusId}>
+          {focusId && loadout.includes(focusId) ? 'Unpin focused' : 'Pin focused'}
+        </Button>
+        {current && focusId && current !== focusId && (
+          <Button variant="ghost" size="sm" type="button" className={s.pinAction} onClick={saveDuet}>Save duet</Button>
+        )}
+        {loadout.length === 0 && duets.length === 0 && <span className={s.loadoutHint}>Pin your hot set; save a pair as a duet.</span>}
+      </div>
       <div className={s.columns} role="listbox" aria-label="Places">
         {MAP_COLUMNS.map((col) => (
           <div key={col.id} className={s.column}>
@@ -156,7 +195,7 @@ export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose
       <div className={s.foot}>
         {compact
           ? (onGoBeside ? 'Tap goes in the focused pane · long-press in the other' : 'Tap to go · long-press opens beside')
-          : (onGoBeside ? '←→↑↓ move · Enter focused pane · Shift+Enter other pane · Esc close' : '←→↑↓ move · Enter go · Shift+Enter beside · Esc close')}
+          : (onGoBeside ? '←→↑↓ move · Enter focused pane · Shift+Enter other pane · Esc close' : '←→↑↓ move · Enter go · Shift+Enter beside · pin a hot set above · Esc close')}
       </div>
     </motion.div>
   );

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -49,9 +50,7 @@ test.describe('Locations (local Supabase)', () => {
     await signInAs(page, { email: email, password: PASSWORD });
 
     await page.goto('/studio?tab=production&view=locations');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     // Busiest first: CAVE (2 scenes), then RIDGE.
     const cave = page.getByRole('button', { name: /^CAVE/ });
