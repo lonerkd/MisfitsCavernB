@@ -858,12 +858,13 @@ export default function EditorPage() {
     }
     if (msg.noteId) setPendingNote(msg.noteId);
   });
-  // `?panel=script` (a milestone's "Build a character" points at the Script section's Character Report) opens that section of the rail
+  // `?panel=script` (a milestone's "Build a character" points at the character numbers, now in Analytics' Who speaks) opens that section of the rail, Analytics open,
   // once the script is up, in the sheet on a phone and in the side rail on a desk.
-  const panelParam = useRef<RightPanelTab | null>((() => {
+  const [initialPanel] = useState<RightPanelTab | null>(() => {
     const want = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('panel') : null;
     return want === 'scene' || want === 'audio' || want === 'script' || want === 'notes' ? want : null;
-  })());
+  });
+  const panelParam = useRef<RightPanelTab | null>(initialPanel);
   useEffect(() => {
     const want = panelParam.current;
     if (!want || !currentScript?.id) return;
@@ -1027,7 +1028,6 @@ export default function EditorPage() {
       try { localStorage.setItem(`mc_crash_backup_${currentScript?.id || 'draft'}`, content); } catch {}
     }}>
       <EditorRightPanels
-        onRenameCharacter={renameCharacter}
         onRenamePlace={renamePlace}
         loadPlaceNames={() => (currentScript?.project_id ? placeNames(currentScript.project_id) : Promise.resolve([]))}
         showBreakdown={tools.breakdown}
@@ -1040,7 +1040,7 @@ export default function EditorPage() {
         writingPanel={<WritingLoopPanel loop={writing} sprint={sprint} toast={toast} />}
         typewriterMode={typewriterMode} setTypewriterMode={setTypewriterMode}
         nightModePreview={nightModePreview} setNightModePreview={setNightModePreview}
-        charStats={charStats}
+        analyticsInitiallyOpen={initialPanel === 'script'}
         handleLockRevision={handleLockRevision} revisions={revisions}
         onCompare={() => setShowCompare(true)}
         branchesPanel={<ScriptBranches script={currentScript} content={content} onApply={applyWholeText} onOpen={openScriptById} toast={toast} />}
@@ -1060,7 +1060,7 @@ export default function EditorPage() {
             timing={timing} characterTiming={characterTiming} knowledge={knowledge} previousDraft={previousDraftUsed}
             suite={suiteUsed} projectId={currentScript?.project_id ?? null} onCorrected={corrections.upsertLocal}
             format={scriptFormat ?? null}
-            onJumpToScene={jumpToScene}
+            onJumpToScene={jumpToScene} onRenameCharacter={renameCharacter}
             onReadFromScene={(i) => { const at = timing.scenes[i]?.start; if (at != null) { jumpToScene(i); startTableRead(at); } }}
             targetMinutes={typeof targetRuntime === 'number' ? targetRuntime : null}
             briefHref={currentScript?.project_id ? `/projects/${currentScript.project_id}#brief` : undefined}
