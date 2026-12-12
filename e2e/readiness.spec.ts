@@ -69,6 +69,26 @@ test.describe('Scene readiness (local Supabase)', () => {
     await page.getByRole('button', { name: /INT\. CAVE - NIGHT/ }).click();
     expect(await axeViolations(page)).toEqual([]);
 
+    // Long-list navigation (Run C): jump by heading fragment expands and
+    // focuses the scene; grouping by location re-heads the list; density
+    // rides the stepped disc and persists on the device.
+    const jump = page.getByLabel('Jump to scene');
+    await jump.fill('ridge');
+    await jump.press('Enter');
+    const ridgeRow = page.getByRole('button', { name: /EXT\. RIDGE - DAWN/ });
+    await expect(ridgeRow).toHaveAttribute('aria-expanded', 'true');
+    await expect(ridgeRow).toBeFocused();
+    await page.getByRole('group', { name: 'Group' }).getByRole('button', { name: 'Location' }).click();
+    await expect(page.getByRole('heading', { name: /CAVE/ })).toBeVisible();
+    await page.getByRole('group', { name: 'Group' }).getByRole('button', { name: 'Day' }).click();
+    await page.getByRole('slider', { name: 'Density' }).click();
+    await expect(page.getByRole('slider', { name: 'Density' })).toHaveAttribute('aria-valuetext', 'Compact');
+    expect(await page.evaluate(() => localStorage.getItem('mc_longlist_density'))).toBe('compact');
+    // Keyboard traversal: j moves from the focused row to the next scene.
+    await page.getByRole('button', { name: /INT\. CAVE - NIGHT/ }).focus();
+    await page.keyboard.press('j');
+    await expect(ridgeRow).toBeFocused();
+
     // "Cast it" goes where casting happens.
     await todo.getByRole('button', { name: 'Cast it' }).click();
     await expect(page).toHaveURL(/view=cast/);

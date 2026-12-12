@@ -32,6 +32,9 @@ import { ToolHeader } from '../ToolHeader';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
 import { FilterBar } from '@/components/ui/FilterBar';
+import { LongListNav, longListKeyDown, useLongListChoice } from '@/components/ui/LongListNav';
+import { findJumpTarget, groupLongList } from '@/lib/ui/long-list';
+import { placeResolver } from '@/lib/film/places';
 import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 type ReportsMod = typeof import('@/lib/studio/breakdown-reports');
@@ -77,6 +80,10 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
     return () => cancelAnimationFrame(raf);
   }, [followScene]);
   const [status, setStatus] = useState<ElementStatus | 'all'>('all');
+  // Long-list navigation for the scene sheets (Run C): grouping and density
+  // are device-level choices; density is shared with Readiness.
+  const [sheetGroup, setSheetGroup] = useLongListChoice<'order' | 'day' | 'location'>('mc_longlist_breakdown_group', ['order', 'day', 'location'], 'order');
+  const [density, setDensity] = useLongListChoice('mc_longlist_density', ['comfortable', 'compact'], 'comfortable');
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -255,6 +262,31 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
     });
   };
 
+  // The scene sheets as grouped for movement (Run C): script order, shoot
+  // day, or location — sticky headers name the group being scrolled through.
+  const placeOf = placeResolver(places.rows);
+  const sheetGroups = sheetGroup === 'order'
+    ? (scenes.rows.length ? [{ key: 'order', label: 'Script order', items: scenes.rows }] : [])
+    : groupLongList(
+        [...scenes.rows].sort((a, b) => a.scene_number - b.scene_number),
+        (sc) => (sheetGroup === 'day' ? String(sc.shoot_day ?? 1) : placeOf(sc)),
+        (key) => (sheetGroup === 'day' ? `Day ${key}` : key || 'No location'),
+        sheetGroup === 'day' ? (a, b) => Number(a) - Number(b) : (a, b) => a.localeCompare(b),
+      );
+  const jumpToScene = (query: string): boolean => {
+    const at = findJumpTarget(scenes.rows.map((sc) => ({ label: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' })), query);
+    if (at < 0) return false;
+    const sc = scenes.rows[at];
+    setMode('scene');
+    attendScene(sc);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const sheet = document.getElementById(`bd-scene-${sc.id}`);
+      sheet?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      sheet?.focus({ preventScroll: true });
+    }));
+    return true;
+  };
+
   // The group-by tabs stand on their own const: with nothing tagged yet they are also shown over the empty
   // state, because the By scene sheets (and their doubtful-read notes) must stay reachable before anything
   // is tagged — a doubtful scene is exactly the one whose tags may all be missing.
@@ -324,6 +356,22 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
             <Input id="bd-search" size="sm" aria-label="Find an element" className={v.search} placeholder="Find an element…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
 
+          {mode === 'scene' && (
+            <LongListNav
+              className={v.sheetNav}
+              label="Scene sheets"
+              jumpLabel="Jump to scene"
+              jumpPlaceholder="Jump to scene… (12, cave)"
+              onJump={jumpToScene}
+              density={density}
+              onDensity={setDensity}
+              groups={[{ name: 'Group sheets', value: sheetGroup, onChange: (v) => setSheetGroup(v as typeof sheetGroup), options: [
+                { value: 'order', label: 'Script order' },
+                { value: 'day', label: 'Day' },
+                { value: 'location', label: 'Location' },
+              ] }]}
+            />
+          )}
           <div className={cx(v.layout, open && v.layoutOpen)}>
             {mode === 'category' ? (
               <div className={v.cats}>
@@ -392,8 +440,11 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                 ))}
               </div>
             ) : (
-              <div className={v.sheets}>
-                {scenes.rows.map((sc) => {
+              <div className={cx(v.sheets, density === 'compact' && v.compact)} onKeyDown={longListKeyDown}>
+                {sheetGroups.map((group) => (
+                <div key={group.key || 'none'} className={v.sheetGroup}>
+                  <h3 className={v.sheetGroupHead}>{group.label}<span className={v.sheetGroupCount}>{group.items.length} scene{group.items.length === 1 ? '' : 's'}</span></h3>
+                {group.items.map((sc) => {
                   const ids = new Set(bd.tags.rows.filter((t) => t.scene_id === sc.id).map((t) => t.element_id));
                   const cast = castOfScene(sc);
                   const castCat = categories.find((c) => c.key === 'cast');
@@ -402,7 +453,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                     .filter((x) => x.items.length || (x.c.id === castCat?.id && cast.length));
                   const following = followScene?.sceneId === sc.id;
                   return (
-                    <section key={sc.id} id={`bd-scene-${sc.id}`} className={cx(v.sheet, following && v.follow)} aria-label={`Scene ${sceneLabel(sc)}`} aria-current={following ? 'location' : undefined}>
+                    <section key={sc.id} id={`bd-scene-${sc.id}`} tabIndex={-1} data-longlist-row className={cx(v.sheet, following && v.follow)} aria-label={`Scene ${sceneLabel(sc)}`} aria-current={following ? 'location' : undefined} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) attendScene(sc); }}>
                       {/* Selecting the sheet's head attends to the scene: in a linked split the script's caret follows. Inner controls keep their own clicks. */}
                       <div className={v.sheetHead} onClick={(e) => {
                         if ((e.target as HTMLElement).closest('button, a, input, select, textarea, [role="button"]')) return;
@@ -431,6 +482,8 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                     </section>
                   );
                 })}
+                </div>
+                ))}
               </div>
             )}
 
