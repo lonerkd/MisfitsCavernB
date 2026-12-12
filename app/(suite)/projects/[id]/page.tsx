@@ -25,6 +25,7 @@ import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { useProjectBrief, useCanShape } from '@/lib/brief';
 import { PhasePanel } from '@/components/progress/PhasePanel';
 import { PathPanel } from '@/components/path/PathPanel';
+import { NextPress } from '@/components/progress/NextPress';
 import { ViewAsSwitch, ViewAsBanner, OutsiderPreview } from '@/components/projects/ViewAs';
 import { AnnouncementBox } from '@/components/projects/AnnouncementBox';
 import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
@@ -227,6 +228,23 @@ export default function ProjectHubPage() {
           </motion.div>
         )}
 
+        {isRealProject && progressState.signals && progressState.progress && !guidance.state.off && (
+          <div style={{ marginBottom: 16 }}>
+            <NextPress projectId={id} signals={progressState.signals} progress={progressState.progress}
+              accent={project.accent || 'var(--accent)'} />
+          </div>
+        )}
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          style={{ marginBottom: 24 }}
+        >
+          <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
+            onFormatChanged={(type) => { setRealProject(p => p ? { ...p, type } : p); refreshProject(id); }} />
+        </motion.div>
+
         {/* The Path (BACKLOG 3.57): the Brief and the Guide as one panel, led by the one step to take now (the shoot day's own
             when a call sheet is dated today), with the whole path and the brief a tap away. */}
         {isRealProject && progressState.signals && (
@@ -239,16 +257,6 @@ export default function ProjectHubPage() {
               canEdit={canShape} guidanceOff={guidance.state.off} />
           </motion.div>
         )}
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          style={{ marginBottom: 24 }}
-        >
-          <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
-            onFormatChanged={(type) => { setRealProject(p => p ? { ...p, type } : p); refreshProject(id); }} />
-        </motion.div>
 
         {/* The brain's next-ups on the island (Dec 3 2026): the hub can open
             every fix place, so the needs the Studio deck must refuse are

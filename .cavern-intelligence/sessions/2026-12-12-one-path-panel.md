@@ -13,7 +13,7 @@ day leading it, and ticks that refresh when someone else ticks.
   `BriefPanel embedded`). When the guide is not set up, put away or turned
   off, its own part shows unfolded, and it stays open as it turns into the
   map. `#guide` opens the map and `#brief` the brief, so every link that
-  lands on either still arrives. The phase panel follows the Path.
+  lands on either still arrives. Since #1141 the one next press and the phase panel sit above the Path, and the Path holds the Next card below them.
 - **The shoot day leads the Path** (`components/path/TodayOnSet.tsx`): when a
   call sheet is dated today, the Path's first line is that day's own next step
   (call sheet sent and acknowledged, call, scenes shot, wrap, hours, offloads)
