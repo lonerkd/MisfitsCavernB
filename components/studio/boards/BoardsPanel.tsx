@@ -171,7 +171,7 @@ export function BoardsPanel() {
 
   const removeBoard = async (board: MoodBoard) => {
     if (!(await confirm(`Delete "${board.name}" and everything on it? The library items stay. Ctrl/⌘ Z brings the board and its items back (a share link stays closed).`))) return;
-    if (await run(() => undoableDelete({ label: `Deleted the board “${board.name}”`, sources: [{ table: 'mood_boards', column: 'id', value: board.id }, { table: 'mood_board_items', column: 'board_id', value: board.id }], remove: () => studio.deleteMoodBoard(board.id), after: async () => { await Promise.all([boards.reload(), items.reload()]); setActiveId(board.id); } }).then(() => true), 'Could not delete the board')) {
+    if (await run(() => undoableDelete({ label: `Deleted the board “${board.name}”`, sources: [{ table: 'mood_boards', column: 'id', value: board.id }, { table: 'mood_board_items', column: 'board_id', value: board.id }, { table: 'mood_board_pins', column: 'item_id', fromTable: 'mood_board_items' }], remove: () => studio.deleteMoodBoard(board.id), after: async () => { await Promise.all([boards.reload(), items.reload(), pins.reload()]); setActiveId(board.id); } }).then(() => true), 'Could not delete the board')) {
       boards.removeLocal(board.id);
       boardItems.forEach((i) => items.removeLocal(i.id));
       setActiveId(null);
@@ -279,7 +279,7 @@ export function BoardsPanel() {
   };
 
   const removePin = async (id: string) => {
-    if (await run(() => studio.removeBoardPin(id).then(() => true), 'Could not remove the pin')) pins.removeLocal(id);
+    if (await run(() => undoableDelete({ label: 'Removed a pin', sources: [{ table: 'mood_board_pins', column: 'id', value: id }], remove: () => studio.removeBoardPin(id), after: () => pins.reload() }).then(() => true), 'Could not remove the pin')) pins.removeLocal(id);
   };
   const stopSharing = async () => {
     if (!active) return;
@@ -300,8 +300,9 @@ export function BoardsPanel() {
   };
 
   const removeItem = async (item: MoodBoardItem) => {
-    if (!(await confirm('Take this off the board? The library item stays.'))) return;
-    if (await run(() => studio.removeBoardItem(item.id).then(() => true), 'Could not take that off the board')) { items.removeLocal(item.id); setSelectedId(null); }
+    if (!(await confirm('Take this off the board? The library item stays. Ctrl/⌘ Z puts it back with its pins.'))) return;
+    const sources = [{ table: 'mood_board_items', column: 'id', value: item.id }, { table: 'mood_board_pins', column: 'item_id', value: item.id }];
+    if (await run(() => undoableDelete({ label: 'Took an item off the board', sources, remove: () => studio.removeBoardItem(item.id), after: () => Promise.all([items.reload(), pins.reload()]) }).then(() => true), 'Could not take that off the board')) { items.removeLocal(item.id); setSelectedId(null); }
   };
 
   const toFront = (item: MoodBoardItem) => save(item, { z: boardItems.reduce((m, i) => Math.max(m, i.z), 0) + 1 });

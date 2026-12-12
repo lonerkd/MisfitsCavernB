@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { CARD_FIELDS, CARD_LABELS, draftFromCard, filledFields, listCharacterCards, saveCharacterCard, type CardDraft, type CharacterCard } from '@/lib/characters/cards';
 import type { CharacterWeight } from '@/lib/characters/weight';
 import {
@@ -87,8 +88,8 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
   });
 
   const removeBeat = async (b: ArcBeat) => {
-    if (!await confirm(`Remove the beat "${b.label}"?`)) return;
-    await run('remove the beat', () => deleteBeat(b.id));
+    if (!await confirm(`Remove the beat "${b.label}"? Ctrl/⌘ Z brings it back.`)) return;
+    await run('remove the beat', () => undoableDelete({ label: `Removed the beat “${b.label}”`, sources: [{ table: 'character_arcs', column: 'id', value: b.id }], remove: () => deleteBeat(b.id), after: () => depth.reload() }));
   };
 
   const addRel = () => run('save the relationship', async () => {
@@ -100,8 +101,8 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
   });
 
   const removeRel = async (r: NamedRelationship) => {
-    if (!await confirm('Remove this relationship?')) return;
-    await run('remove the relationship', () => deleteRelationship(r.id));
+    if (!await confirm('Remove this relationship? Ctrl/⌘ Z brings it back.')) return;
+    await run('remove the relationship', () => undoableDelete({ label: 'Removed a relationship', sources: [{ table: 'character_relationships', column: 'id', value: r.id }], remove: () => deleteRelationship(r.id), after: () => depth.reload() }));
   };
 
   const filled = filledFields(card);

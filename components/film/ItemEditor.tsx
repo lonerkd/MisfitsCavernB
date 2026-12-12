@@ -9,6 +9,7 @@ import { cleanFields, fieldKeyOf, fieldLabel, type FieldValue, type KindDef } fr
 import { useToast } from '@/components/ui/Toast';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
+import { undoableDelete } from '@/lib/os/undo-rows';
 
 const input: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 8, color: 'var(--fg-strong)', font: 'inherit', width: '100%', boxSizing: 'border-box' };
 const labelStyle: React.CSSProperties = { display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -37,9 +38,15 @@ export function ItemEditor({ item, def, onDone, onRemoved }: { item: ProjectItem
     onDone();
   };
   const remove = async () => {
-    if (!await confirm({ message: `Remove “${item.label}”? Everything attached to it loses the link.`, confirmLabel: 'Remove' })) return;
-    const error = await removeItem(item.id);
-    if (error) { toast(`Could not remove it: ${error}`, 'error'); return; }
+    if (!await confirm({ message: `Remove “${item.label}”? Everything attached to it loses the link. Ctrl/⌘ Z brings it back, links and all.`, confirmLabel: 'Remove' })) return;
+    try {
+      // The item and its links in the film graph go together and come back together.
+      await undoableDelete({ label: `Removed “${item.label}”`, sources: [
+          { table: 'project_items', column: 'id', value: item.id },
+          { table: 'links', column: 'from_entity', value: item.id, orderBy: 'to_entity' },
+          { table: 'links', column: 'to_entity', value: item.id, orderBy: 'from_entity' },
+        ], remove: async () => { const error = await removeItem(item.id); if (error) throw new Error(error); } });
+    } catch (e) { toast(`Could not remove it: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
     onRemoved();
   };
   const addKey = () => {

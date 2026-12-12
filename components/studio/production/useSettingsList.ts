@@ -153,7 +153,7 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
     }
   }, [project.id, key, items, toast, reload, why]);
 
-  /** Asks first (this cannot be undone), then removes the record. */
+  /** Asks first, then removes the record; Ctrl/⌘ Z brings it back. */
   const remove = useCallback(async (id: string, what = 'this entry'): Promise<boolean> => {
     const ok = await confirm({ title: 'Delete?', message: `Delete ${what}? Ctrl/⌘ Z brings it back.`, confirmLabel: 'DELETE', danger: true });
     if (!ok) return false;

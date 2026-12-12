@@ -397,7 +397,7 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
     catch (err) { onError(err instanceof Error ? err.message : 'Could not update'); }
   };
   const remove = async (t: Timesheet) => {
-    try { await studio.deleteTimesheet(t.id); onChange(null, t.id); }
+    try { await undoableDelete({ label: 'Removed a timesheet', sources: [{ table: 'timesheets', column: 'id', value: t.id }], remove: () => studio.deleteTimesheet(t.id), after: () => onChange(t) }); onChange(null, t.id); }
     catch (err) { onError(err instanceof Error ? err.message : 'Could not remove it'); }
   };
 

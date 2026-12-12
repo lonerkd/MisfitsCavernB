@@ -10,6 +10,7 @@ const toast = vi.fn();
 vi.mock('@/lib/os/SpotifyContext', () => ({ useSpotify: () => spotify }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
+vi.mock('@/lib/os/undo-rows', () => ({ undoableDelete: async (o: { remove: () => Promise<unknown> }) => { await o.remove(); } }));
 vi.mock('@/lib/supabase/audio', async (orig) => ({ ...(await orig<typeof import('@/lib/supabase/audio')>()), ...audio }));
 import { SoundLibrary } from './SoundLibrary';
 
@@ -97,7 +98,7 @@ describe('SoundLibrary', () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Remove Slow Radio' }));
     await waitFor(() => expect(audio.deleteAudioRef).toHaveBeenCalledWith('b'));
-    expect(toast).toHaveBeenCalledWith('Removed from the library', 'success');
+    expect(toast).toHaveBeenCalledWith('Removed from the library. Ctrl/⌘ Z brings it back.', 'success');
     audio.deleteAudioRef.mockRejectedValueOnce(new Error('denied'));
     fireEvent.click(screen.getByRole('button', { name: 'Remove Chase Theme' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Could not remove it: denied', 'error'));

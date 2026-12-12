@@ -8,6 +8,7 @@ import { ExternalLink, Copy, Plus, Trash2, GripVertical, Image as ImageIcon, Fil
 import { getProjectRow } from '@/lib/supabase/project-hub';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { logActivity } from '@/lib/supabase/activity';
 import { awaitOSUser } from '@/lib/os';
@@ -189,11 +190,14 @@ export default function PitchBoardPage() {
   }, [portfolioId, blocks.length, toast]);
 
   const removeBlock = useCallback(async (id: string) => {
-    if (!await confirm('Remove this block from the board?')) return;
+    if (!await confirm('Remove this block from the board? Ctrl/⌘ Z brings it back.')) return;
     const prev = blocks;
+    const gone = blocks.find(b => b.id === id);
     setBlocks(p => p.filter(b => b.id !== id));
     try {
-      await deletePortfolioBlock(id);
+      await undoableDelete({ label: 'Removed a pitch board block', sources: [{ table: 'portfolio_blocks', column: 'id', value: id }],
+        remove: () => deletePortfolioBlock(id),
+        after: () => { if (gone) setBlocks(p => p.some(b => b.id === id) ? p : [...p, gone].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))); } });
     } catch (e: any) {
       toast(e.message || 'Could not remove block', 'error');
       setBlocks(prev);
