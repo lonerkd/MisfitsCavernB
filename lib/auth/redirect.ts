@@ -12,7 +12,16 @@
  * the whole address survives the round trip.
  */
 export function safeRedirectTarget(raw: string | null | undefined): string {
-  return raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/auth') ? raw : '/';
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/auth')) return '/';
+  // A browser drops tabs and newlines and reads a backslash as a slash, so '/\\evil.com' or '/\t/evil.com' would
+  // leave the site: refuse both, then let the URL parser confirm the address stays on this origin.
+  if (/[\\\u0000-\u001f\u007f]/.test(raw)) return '/';
+  try {
+    const base = 'https://cavern.invalid';
+    return new URL(raw, base).origin === base ? raw : '/';
+  } catch {
+    return '/';
+  }
 }
 
 /**
