@@ -227,14 +227,19 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
   `email`, `password` and `username`. `npm run typecheck` also type-checks `e2e/`
   (`e2e/tsconfig.json`).
 - **Vercel previews are budgeted** (free plan: 100 deployments a day). `vercel.json`'s
-  `ignoreCommand` runs `scripts/vercel-ignore.sh`: a branch deploys only when a file that
-  goes into the app changed since its last deployment (`VERCEL_GIT_PREVIOUS_SHA`), so
-  tests, e2e, migrations, dev scripts, docs and dependency-bot branches do not cost one;
-  `main` always builds. **When it cannot tell** what a branch changed (a first push has no previous
-  deployment and Vercel's clone has no `origin/main`) **it builds**: judging only the last commit once hid an
-  app change under a notes commit (#662, 2026-11-18). Add a path the app reads to that script's list (and its test) if one
-  is ever skipped wrongly. When the cap is hit anyway the `Vercel` status fails with
-  `api-deployments-free-per-day`; it is not a required check, so merging is unaffected.
+  `ignoreCommand` runs `scripts/vercel-ignore.sh` (it prints why it built or skipped in the build log):
+  tests, e2e, migrations, dev scripts, docs and dependency-bot branches never cost one. `main` builds
+  production when a file that goes into the app changed since the last production deployment. A branch
+  builds when an app file changed since its last deployment (`VERCEL_GIT_PREVIOUS_SHA`) **and that file
+  still differs from main**: a push that only brings main in (a refresh merge or a rebase) is skipped,
+  since its preview would show nothing the branch adds (2026-12-12: about half the preview rebuilds of the
+  day the cap ran out). Vercel's clone is shallow and holds only the branch, so the script fetches main
+  (60 commits) and, after a force-push, the previous deployment's commit from the public repository; before
+  that, every rebased push built. **When it cannot tell** (no previous deployment and no main, or no
+  network) **it builds**: judging only the last commit once hid an app change under a notes commit (#662,
+  2026-11-18). Add a path the app reads to that script's list (and its test) if one is ever skipped
+  wrongly. A skipped preview shows as Ignored on the PR; when the cap is hit anyway the `Vercel` status
+  fails with `api-deployments-free-per-day`. Neither is a required check, so merging is unaffected.
 - **Docs-only PRs** (only `*.md` and `.cavern-intelligence/`) skip `database`
   (the `changes` job decides); `checks` still runs. Pushes to `main` run
   `checks` and `database`.

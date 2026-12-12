@@ -26,7 +26,12 @@ Last audited: 2026-11-23 (every item checked against `main` by file, migration a
   goes into the app changed since the branch's last deployment, never for
   tests, e2e, migrations, dev scripts, docs or dependency-bot branches; the
   habit stays: one push per PR, update a branch only right before it merges.
-  Pro stays open if that is still not enough.
+  **Hit again 2026-12-12** (100 in six hours, nearly all real app pushes from
+  many parallel threads). The owner kept the free plan until launch and chose
+  the skip rule plus fewer pushes: the script now also skips a push that only
+  brings main in (merge or rebase) and fetches what Vercel's shallow clone
+  lacks; RULES 9 adds that a redo is a push to the same branch, never a new one. Pro stays open
+  for launch.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).
@@ -579,7 +584,7 @@ A set of owner specs written 2026-11-26 outside the repo (workspace files, named
 - **B3 — The per-project picture (M).** The project's state at a glance: its cavern — departments as rooms, lit where work is flowing, dark or marked where a need blocks — fed by the same read, on the project hub above the stat sections (owner's placement call), and Home carries the quiet per-project line. **BUILT (checked 2026-12-05): `components/projects/hub/ProjectCavern.tsx`, `sessions/2026-12-04-hub-leads-with-the-brain.md`; done-when not checked.**
 
 **Portfolio redesign** (spec: workspace `PORTFOLIO-REDESIGN.md`; 3.44 is the public person page and directory — a different surface; these bullets are the in-suite portfolio at `app/(suite)/portfolio`):
-- **D1 — Hero + covers (M).** The first screen leads with the work (name + strongest piece), not 56vh of empty gradient; a designed typographic default cover per project (title set large in the project's accent, the mark, a gradient generated from the title) so a project with no still looks intentional. **Owner's condition: the hero direction gets a preview before it merges — it is his public face.**
+- **D1 — Hero + covers (M). Built 2026-12-12, waiting on the owner's preview before it merges** (his condition: it is his public face): the hero puts the name and the first piece side by side, and a piece with no still gets a typographic cover (title in its accent, the mark, a gradient from the title). Done when the owner has looked at the preview and said yes. Left after it: the same typographic cover on `/u/<username>` and `/p/<token>`, and `showcase`'s repeat rule on `/u/<username>` (S).
 - **D3 — Oversized light: carry it to the other lit pages (S).** **Built for the portfolio 2026-12-12** (`components/ui/AmbientLight.tsx`, the rule in design-tokens.md › Lit pages; session `2026-12-12-portfolio-rhythm-light.md`). Left: home and the landing, whose glows still sit in boxes that end. Done when every page with a glow uses `AmbientLight` and paints no background of its own.
 
 **Brief & guide redesign** (spec: workspace `BRIEF-GUIDE-REDESIGN.md`; Slice 0 is built, see the head of this section; owner decisions closed 2026-11-26: stages EXTEND the five-phase spine, both an Animation format and a first-class Japanese anime format, the guided pass is the default path for every role with skip / off / unlock / mute as first-class controls):
