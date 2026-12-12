@@ -22,7 +22,7 @@ import { sceneLabel } from '@/lib/studio/scene-label';
 import { ToolHeader } from '../ToolHeader';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
+import { TabStrip } from '@/components/ui/TabStrip';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 
 function localToday(): string {
@@ -144,13 +144,10 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
         accent={project.accent_color}
         summary={<>Day {sheet.shoot_day} of {days.length}{when === 'today' ? ' · today' : ''} · {progress.scenesDone} of {progress.scenes} scenes wrapped</>} />
       <SyncBanner sync={sync} fromCopy={fromCopy} />
-      <div className={s.chips} role="group" aria-label="Shoot days">
-        {days.map((d) => (
-          <Chip key={d.id} selected={d.id === sheet.id} onClick={() => setDayId(d.id)}>
-            Day {d.shoot_day}{d.shoot_date ? ` · ${fmtDate(d.shoot_date)}` : ''}{d.shoot_date === today ? ' · today' : ''}
-          </Chip>
-        ))}
-      </div>
+      <TabStrip label="Shoot days" value={sheet.id} onChange={setDayId} options={days.map((d) => ({
+        value: d.id,
+        label: `Day ${d.shoot_day}${d.shoot_date ? ` · ${fmtDate(d.shoot_date)}` : ''}${d.shoot_date === today ? ' · today' : ''}`,
+      }))} />
 
       <section className={o.day} aria-labelledby="onset-day">
         <div className={o.dayHead}>

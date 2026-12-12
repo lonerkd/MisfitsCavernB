@@ -11,6 +11,7 @@ import { ToolHeader } from '../ToolHeader';
 import { DEPARTMENT_CATEGORIES, FromTheBreakdown } from './BreakdownByScene';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type CostumeEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; change: string; status: 'fitting' | 'ready' | 'on-set' | 'cleaning' | 'returned' };
@@ -43,13 +44,7 @@ export function CostumeView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Shirt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.costume} title="Costumes / wardrobe" purpose="Costumes by character and scene, with their state." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'ready').length} ready</>} actions={<><div className={s.row} style={{ gap: 6 }}>
-          {(['all', ...STATUSES] as const).map((st) => (
-            <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
-              {st}
-            </button>
-          ))}
-        </div></>} />
+      <ToolHeader icon={<Shirt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.costume} title="Costumes / wardrobe" purpose="Costumes by character and scene, with their state." accent={project.accent_color} summary={<>{items.length} items · {items.filter((i) => i.status === 'ready').length} ready</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       <FromTheBreakdown keys={DEPARTMENT_CATEGORIES.costume} what="Wardrobe" />
 
@@ -75,7 +70,7 @@ export function CostumeView() {
           <li key={c.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{characterName(c, t.characterById)}</span>
-              {sceneChip(c, t.sceneById) && <span className={s.chip}>Sc {sceneChip(c, t.sceneById)}</span>}
+              {sceneChip(c, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(c, t.sceneById)}</span>}
               {c.change && <span className={s.hint}>{c.change}</span>}
               <SteppedDisc compact label={`Status of ${characterName(c, t.characterById)}`} value={c.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(c.id, st)} />

@@ -30,6 +30,7 @@ import { readable } from '@/lib/util/color';
 import { useStudio } from '../StudioContext';
 import { useCanShape } from '@/lib/brief';
 import { cx } from '../ui';
+import { TabStrip } from '@/components/ui/TabStrip';
 import { DoodTable } from './DoodTable';
 import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
 import dynamic from 'next/dynamic';
@@ -340,10 +341,10 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           <div className={b.summary}>{list.length} scenes · {pages(totalEighths)} pages · {board.filter((d) => d.scenes.length).length} shoot days · {wrapped} wrapped</div>
         </div>
         <span className={b.spacer} />
-        <div className={s.chips} role="tablist" aria-label="Schedule view">
-          <button type="button" role="tab" aria-selected={view === 'board'} className={cx(s.chip, view === 'board' && s.chipOn)} onClick={() => setView('board')}>Strips</button>
-          <button type="button" role="tab" aria-selected={view === 'dood'} className={cx(s.chip, view === 'dood' && s.chipOn)} onClick={() => setView('dood')}>Day out of days</button>
-        </div>
+        <TabStrip label="Schedule view" value={view} onChange={setView} options={[
+          { value: 'board', label: 'Strips' },
+          { value: 'dood', label: 'Day out of days' },
+        ]} />
         <div className={b.stepper} role="group" aria-label="Pages per shoot day">
           <button type="button" className={b.stepBtn} aria-label="Shorter day" disabled={!isOwner || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={11} /></button>
           <span className={b.stepValue} title={isOwner ? 'How many pages the crew shoots in a day' : 'Set by the project owner'}>{pages(capacity)} pp / day</span>

@@ -9,6 +9,7 @@ import { ToolHeader } from '../ToolHeader';
 import { RiskFromScript } from './RiskFromScript';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type RiskEntry = { id: string; risk: string; category: string; probability: 'low' | 'medium' | 'high'; impact: 'low' | 'medium' | 'high'; mitigation: string; owner: string; status: 'open' | 'mitigated' | 'closed'; scene_ids?: string[]; scene?: string };
@@ -52,13 +53,7 @@ export function RiskRegisterView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<AlertTriangle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.risk} title="Risk register" purpose="Risks to the production, their likelihood and what is done about them." accent={project.accent_color} summary={<>{items.length} risks · {items.filter((i) => i.status === 'open').length} open</>} actions={<><div className={s.row} style={{ gap: 6 }}>
-          {(['all', ...STATUSES] as const).map((st) => (
-            <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
-              {st}
-            </button>
-          ))}
-        </div></>} />
+      <ToolHeader icon={<AlertTriangle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.risk} title="Risk register" purpose="Risks to the production, their likelihood and what is done about them." accent={project.accent_color} summary={<>{items.length} risks · {items.filter((i) => i.status === 'open').length} open</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite && <RiskFromScript items={items} save={save} />}
 
@@ -105,7 +100,7 @@ export function RiskRegisterView() {
           <li key={r.id} className={s.panel} style={{ padding: 12, borderLeft: `4px solid ${scoreColor(r.probability, r.impact)}` }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{r.risk}</span>
-              <span className={s.chip}>{r.category}</span>
+              <span className={s.tagText}>{r.category}</span>
               <span className={s.hint}>P:{r.probability} I:{r.impact}</span>
               {r.owner && <span className={s.hint}>{r.owner}</span>}
               <SteppedDisc compact label={`Status of ${r.risk}`} value={r.status} disabled={!canWrite}

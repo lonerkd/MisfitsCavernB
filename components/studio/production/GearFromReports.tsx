@@ -70,7 +70,7 @@ export function GearFromReports({ items, save }: { items: GearEntry[]; save: (ne
         {suggestions.map((c) => (
           <li key={keyOf(c.item)} className={s.row} style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 500 }}>{c.item} <span className={s.chip}>{c.category}</span></div>
+              <div style={{ fontSize: 13, fontWeight: 500 }}>{c.item} <span className={s.tagText}>{c.category}</span></div>
               <div className={s.hint} style={{ fontSize: 12 }}>Named in {c.reports} report{c.reports === 1 ? '' : 's'}.</div>
             </div>
             <button type="button" className={s.btn} disabled={busy} onClick={() => void add([c])}><Plus size={11} /> Add</button>

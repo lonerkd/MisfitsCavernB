@@ -763,7 +763,7 @@
     "input": 4
   },
   "components/studio/production/CommsView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 3,
     "select": 1,
     "textarea": 1
@@ -774,14 +774,14 @@
     "select": 3
   },
   "components/studio/production/CostumeView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 1
   },
   "components/studio/production/CrewView.tsx": {
     "button": 2
   },
   "components/studio/production/CuesView.tsx": {
-    "button": 4,
+    "button": 2,
     "input": 5,
     "select": 3
   },
@@ -810,7 +810,7 @@
     "button": 2
   },
   "components/studio/production/GearView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 3
   },
   "components/studio/production/GrantRequestBar.tsx": {
@@ -832,7 +832,7 @@
     "textarea": 1
   },
   "components/studio/production/MediaOffloadView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 6
   },
   "components/studio/production/MoneyView.tsx": {
@@ -863,7 +863,7 @@
     "select": 1
   },
   "components/studio/production/PoView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 4
   },
   "components/studio/production/PrintRecordsButton.tsx": {
@@ -874,7 +874,7 @@
     "textarea": 2
   },
   "components/studio/production/ReadinessView.tsx": {
-    "button": 6
+    "button": 5
   },
   "components/studio/production/RecordLinks.tsx": {
     "button": 3,
@@ -890,7 +890,7 @@
     "button": 2
   },
   "components/studio/production/RiskRegisterView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 3,
     "textarea": 1
   },
@@ -910,7 +910,7 @@
     "button": 2
   },
   "components/studio/production/ScoutView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 4,
     "textarea": 1
   },
@@ -930,7 +930,6 @@
     "textarea": 1
   },
   "components/studio/production/ShotListView.tsx": {
-    "button": 2,
     "select": 1
   },
   "components/studio/production/SoundReportView.tsx": {
@@ -939,7 +938,7 @@
     "textarea": 1
   },
   "components/studio/production/SpottingView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 3,
     "select": 1
   },
@@ -954,7 +953,7 @@
     "textarea": 1
   },
   "components/studio/production/StripboardView.tsx": {
-    "button": 12,
+    "button": 10,
     "input": 1
   },
   "components/studio/production/TaxSection.tsx": {
@@ -967,7 +966,7 @@
     "select": 2
   },
   "components/studio/production/VfxView.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 3
   },
   "components/studio/production/WeatherView.tsx": {
@@ -982,9 +981,6 @@
     "input": 2,
     "textarea": 1
   },
-  "components/studio/tabs/LibraryTab.tsx": {
-    "button": 1
-  },
   "components/studio/tabs/NotesChecklist.tsx": {
     "button": 2,
     "input": 1
@@ -997,13 +993,13 @@
     "button": 1
   },
   "components/studio/tabs/PostTab.tsx": {
-    "button": 20,
+    "button": 14,
     "input": 5,
     "select": 4,
     "textarea": 1
   },
   "components/studio/tabs/ProductionTab.tsx": {
-    "button": 5,
+    "button": 2,
     "input": 1
   },
   "components/studio/tabs/PromosTab.tsx": {

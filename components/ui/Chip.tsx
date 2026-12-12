@@ -5,10 +5,12 @@ import Link from 'next/link';
 import p from './primitives.module.css';
 
 /**
- * The suite's chip/pill (design upgrade Wave 2): a filter, a tag, a toggle
- * with words. With `onClick` it is a toggle button that says whether it is
- * pressed; with `href` a link that can say it is current; with neither, a
- * plain tag. Selected is accent-tinted, never a second primary colour.
+ * The suite's chip/pill, narrowed by Run B part 3 to one job: a filter or
+ * choice token inside a labelled group (FilterBar, or a named choice group).
+ * Not navigation (TabStrip), not state (DiscSwitch / SteppedDisc), not an
+ * action (a verb button), not a tag (plain text). With `onClick` it says
+ * whether it is pressed; with `href` whether it is current. Selected is
+ * accent-tinted, never a second primary colour.
  */
 interface ChipProps {
   children: React.ReactNode;

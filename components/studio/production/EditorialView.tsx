@@ -69,8 +69,8 @@ export function EditorialView() {
           <li key={m.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{m.item}</span>
-              {sceneChip(m, t.sceneById) && <span className={s.chip}>Sc {sceneChip(m, t.sceneById)}</span>}
-              {m.version && <span className={s.chip}>{m.version}</span>}
+              {sceneChip(m, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(m, t.sceneById)}</span>}
+              {m.version && <span className={s.tagText}>{m.version}</span>}
               {m.recipient && <span className={s.hint}>to {m.recipient}</span>}
               {m.due && <span className={s.hint}>due {m.due}</span>}
               <SteppedDisc compact label={`Status of ${m.item}`} value={m.status} disabled={!canWrite}

@@ -9,6 +9,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { todayLocal } from '@/lib/studio/day-path';
 
@@ -44,13 +45,7 @@ export function MediaOffloadView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<HardDrive size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.mediaoffload} title="Media offload log" purpose="Cards offloaded, checksums verified and backups made." accent={project.accent_color} summary={<>{items.length} cards · {items.filter((i) => i.status === 'verified').length} verified</>} actions={<><div className={s.row} style={{ gap: 6 }}>
-          {(['all', ...STATUSES] as const).map((st) => (
-            <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
-              {st}
-            </button>
-          ))}
-        </div></>} />
+      <ToolHeader icon={<HardDrive size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.mediaoffload} title="Media offload log" purpose="Cards offloaded, checksums verified and backups made." accent={project.accent_color} summary={<>{items.length} cards · {items.filter((i) => i.status === 'verified').length} verified</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite && <OffloadsFromReports items={items} save={save} />}
 
@@ -95,7 +90,7 @@ export function MediaOffloadView() {
               <span style={{ fontWeight: 600 }}>{m.card}</span>
               <span className={s.hint}>{m.date ?? 'no date'}</span>
               {m.camera && <span className={s.hint}>{m.camera}</span>}
-              {m.size && <span className={s.chip}>{m.size} GB</span>}
+              {m.size && <span className={s.tagText}>{m.size} GB</span>}
               {m.destination && <span className={s.hint}>{m.destination}</span>}
               <SteppedDisc compact label={`Status of ${m.card ?? m.destination ?? 'card'}`} value={m.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(m.id, st)} />

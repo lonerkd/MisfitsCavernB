@@ -80,7 +80,7 @@ export function BreakdownPanel({ bd, projectId, sceneIdx, heading, speakingCast,
             <div className={b.section}>
               <h3 className={b.sectionTitle}>Speaking cast <span className={b.count}>from the dialogue</span></h3>
               <div className={b.chips}>
-                {speakingCast.map((c) => <span key={c} className={b.chip} style={{ ...catStyle(categories.find((x) => x.key === 'cast')?.color ?? '#e5484d'), cursor: 'default' }}>{c}</span>)}
+                {speakingCast.map((c) => <span key={c} className={b.tagText} style={catStyle(categories.find((x) => x.key === 'cast')?.color ?? '#e5484d')}>{c}</span>)}
               </div>
             </div>
           )}

@@ -5,7 +5,6 @@ import { supabase } from '@/lib/supabase/client';
 import { useOSGate } from '@/lib/os';
 import { Shield, Ban, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
@@ -125,7 +124,7 @@ export default function AdminUsersPage() {
                     </div>
                   </td>
                   <td style={{ padding: 16 }}>
-                    <Chip size="sm" selected={!!user.is_admin}>{user.is_admin ? 'Admin' : 'User'}</Chip>
+                    <span style={{ fontSize: 12, color: user.is_admin ? 'var(--accent)' : 'var(--fg-muted)', fontWeight: user.is_admin ? 600 : 400 }}>{user.is_admin ? 'Admin' : 'User'}</span>
                   </td>
                   <td style={{ padding: 16 }}>
                     <span style={{

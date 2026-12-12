@@ -80,7 +80,7 @@ export function ClaimsView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{m.incident}</span>
               {m.date && <span className={s.hint}>{m.date}</span>}
               {m.policy && <span className={s.hint}>{m.policy}</span>}
-              {m.amount && <span className={s.chip}>{m.amount}</span>}
+              {m.amount && <span className={s.tagText}>{m.amount}</span>}
               <SteppedDisc compact label={`Status of ${m.incident}`} value={m.status} disabled={!runsMoney || !canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
               {runsMoney && canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}

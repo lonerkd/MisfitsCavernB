@@ -9,6 +9,7 @@ import { ToolHeader } from '../ToolHeader';
 import { ScoutsFromLocations, type ScoutEntry } from './ScoutsFromLocations';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 const STATUSES: ScoutEntry['status'][] = ['scouted', 'approved', 'rejected'];
@@ -40,13 +41,7 @@ export function ScoutView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<MapPin size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scout} title="Location scouts" purpose="Location scouts: who saw what and what they found." accent={project.accent_color} summary={<>{items.length} scouted · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<><div className={s.row} style={{ gap: 6 }}>
-          {(['all', ...STATUSES] as const).map((st) => (
-            <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
-              {st}
-            </button>
-          ))}
-        </div></>} />
+      <ToolHeader icon={<MapPin size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scout} title="Location scouts" purpose="Location scouts: who saw what and what they found." accent={project.accent_color} summary={<>{items.length} scouted · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite && <ScoutsFromLocations items={items} save={save} />}
 

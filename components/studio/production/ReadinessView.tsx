@@ -15,6 +15,7 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 import r from './readiness.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { FilterBar } from '@/components/ui/FilterBar';
 
 type Filter = 'all' | 'blocked' | 'ready' | 'done';
 
@@ -173,11 +174,12 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
         </section>
       </div>
 
-      <div className={s.chips} role="group" aria-label="Show scenes">
-        {([['all', `All ${all.length}`], ['blocked', `Blocked ${blocked}`], ['ready', `Ready ${ready}`], ['done', `Shot ${done}`]] as Array<[Filter, string]>).map(([id, label]) => (
-          <button key={id} type="button" className={cx(s.chip, filter === id && s.chipOn)} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
-        ))}
-      </div>
+      <FilterBar label="Show scenes" groups={[{ name: 'Show', value: filter, onChange: setFilter, options: [
+        { value: 'all', label: 'All', count: all.length },
+        { value: 'blocked', label: 'Blocked', count: blocked },
+        { value: 'ready', label: 'Ready', count: ready },
+        { value: 'done', label: 'Shot', count: done },
+      ] }]} />
 
       {shown.length === 0 ? (
         <p className={r.clear}>No scenes here.</p>

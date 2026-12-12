@@ -70,7 +70,7 @@ export function RevisionsView() {
             return (
               <li key={r.id} className={s.panel} style={{ padding: 12 }}>
                 <div className={s.row} style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span className={s.chip} style={{ background: c.bg, color: 'var(--fg-strong)', border: `1px solid ${c.color}` }}>{c.name}</span>
+                  <span className={s.tagText} style={{ color: c.color }}>{c.name}</span>
                   <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{r.label}</span>
                   <span className={s.hint}>{r.date ? new Date(r.date).toLocaleDateString() : ''}</span>
                   <span className={s.hint}>{(() => { const n = linesChanged.get(r.id); return n == null ? 'first lock' : `${n} line${n === 1 ? '' : 's'} changed`; })()}</span>

@@ -10,7 +10,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Chip } from '@/components/ui/Chip';
+import { TabStrip } from '@/components/ui/TabStrip';
 import s from './AdminShell.module.css';
 
 export interface AdminTab {
@@ -52,9 +52,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className={s.home}>Back to community</Link>
       </header>
       <nav aria-label="Admin" className={s.tabs}>
-        {ADMIN_TABS.map((t) => (
-          <Chip key={t.href} href={t.href} selected={t.href === current.href}>{t.label}</Chip>
-        ))}
+        <TabStrip label="Admin sections" value={current.href} options={ADMIN_TABS.map((t) => ({ value: t.href, label: t.label, href: t.href }))} />
       </nav>
       <h1 className={s.title}>{current.title}</h1>
       {children}

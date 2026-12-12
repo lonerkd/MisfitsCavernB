@@ -312,7 +312,7 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
 
         <div className={d.section}>
           <div className={d.sectionHead}>Angle</div>
-          <div className={d.chips}>
+          <div className={d.chips} role="group" aria-label="Angle">
             {ANGLES.map((a) => (
               <button key={a.id} type="button" className={cx(d.chip, shot.angle === a.id && d.chipOn)} aria-pressed={shot.angle === a.id}
                 onClick={() => void onSave({ angle: shot.angle === a.id ? null : a.id })}>{a.label}</button>
@@ -322,7 +322,7 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
 
         <div className={d.section}>
           <div className={d.sectionHead}>Move</div>
-          <div className={d.chips}>
+          <div className={d.chips} role="group" aria-label="Move">
             {MOVEMENTS.map((m) => (
               <button key={m.id} type="button" className={cx(d.chip, shot.movement === m.id && d.chipOn)} aria-pressed={shot.movement === m.id}
                 onClick={() => void onSave({ movement: shot.movement === m.id ? null : m.id })}>{m.label}</button>
@@ -332,7 +332,7 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
 
         <div className={d.section}>
           <label className={d.sectionHead} htmlFor={`lens-${shot.id}`}>Lens</label>
-          <div className={d.chips}>
+          <div className={d.chips} role="group" aria-label="Lens">
             <input id={`lens-${shot.id}`} className={d.lens} value={lens} maxLength={40} placeholder="e.g. 35mm"
               onChange={(e) => setLens(e.target.value)} onBlur={(e) => saveLens(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') saveLens((e.target as HTMLInputElement).value); }} />

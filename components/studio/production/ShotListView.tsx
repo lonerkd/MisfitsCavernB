@@ -6,13 +6,13 @@ import { Camera } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { studio, type SceneRow, type Shot } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { shotListDoc } from '@/lib/studio/shotlist-print';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { FilterBar } from '@/components/ui/FilterBar';
 
 const STATUSES = ['planned', 'shot', 'omitted'] as const;
 
@@ -75,14 +75,10 @@ export function ShotListView() {
           generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
         })} /> : undefined} />
 
-      <div className={s.chips} role="tablist" aria-label="Filter by status">
-        <button type="button" role="tab" aria-selected={statusFilter === 'all'} className={cx(s.chip, statusFilter === 'all' && s.chipOn)} onClick={() => setStatusFilter('all')}>All</button>
-        {STATUSES.map((st) => (
-          <button key={st} type="button" role="tab" aria-selected={statusFilter === st} className={cx(s.chip, statusFilter === st && s.chipOn)} onClick={() => setStatusFilter(st)}>
-            {st} ({counts[st] ?? 0})
-          </button>
-        ))}
-      </div>
+      <FilterBar label="Filter by status" groups={[{ name: 'Status', value: statusFilter, onChange: setStatusFilter, options: [
+        { value: 'all', label: 'All', count: shots.rows.length },
+        ...STATUSES.map((st) => ({ value: st, label: st, count: counts[st] ?? 0 })),
+      ] }]} />
 
       <label className={s.stack}>
         <span className={s.hint}>Scene</span>

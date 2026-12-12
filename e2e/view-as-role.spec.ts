@@ -36,7 +36,7 @@ test.describe('View as a role (local Supabase)', () => {
     await page.goto(`/projects/${projectId}`);
     const group = page.getByRole('group', { name: 'View this project as' });
     await group.waitFor({ timeout: 30_000 });
-    await group.getByRole('button', { name: 'Crew' }).click();
+    await group.getByRole('tab', { name: 'Crew' }).click();
     const pickRole = async (search: string, name: string) => {
       await group.getByRole('button', { name: /^Preview as craft/ }).click();
       await page.getByPlaceholder(/Search — e\.g\./).fill(search);
@@ -54,7 +54,7 @@ test.describe('View as a role (local Supabase)', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Previewing as Production accountant' })).toContainText('run the budget');
     await openMoney();
     await expect(page.locator('#money-spend')).toBeVisible({ timeout: 30_000 });
-    const mine = page.getByRole('group', { name: 'Your tools' });
+    const mine = page.getByRole('tablist', { name: 'Your tools' });
     await expect(mine.getByRole('button')).toHaveText(['Money', 'Purchase orders', 'Paperwork', 'Insurance claims']);
     await expect(page.getByRole('note', { name: /still lacks/ })).toContainText('No invoices, and nothing reads or writes Movie Magic Budgeting files');
 
@@ -69,8 +69,8 @@ test.describe('View as a role (local Supabase)', () => {
     await openMoney();
     await expect(page.getByText('The budget is held by the people who run the money')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(`Camera ${TAG}`)).toHaveCount(0);
-    await expect(page.getByRole('group', { name: 'Your tools' }).getByRole('button', { name: 'Money' })).toHaveCount(0);
-    await expect(page.getByRole('group', { name: 'Your tools' }).getByRole('button', { name: 'Crew' })).toBeVisible();
+    await expect(page.getByRole('tablist', { name: 'Your tools' }).getByRole('tab', { name: 'Money' })).toHaveCount(0);
+    await expect(page.getByRole('tablist', { name: 'Your tools' }).getByRole('tab', { name: 'Crew' })).toBeVisible();
 
     // A gaffer: sees the budget to read (their own spend), runs none of it; their suite is gear, schedule, safety, shots.
     await page.goto(`/projects/${projectId}`);
@@ -79,14 +79,14 @@ test.describe('View as a role (local Supabase)', () => {
     await openMoney();
     await expect(page.getByText(`Camera ${TAG}`).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#money-spend')).toHaveCount(0);
-    await expect(page.getByRole('group', { name: 'Your tools' }).getByRole('button')).toContainText(['Gear', 'Schedule', 'Safety', 'Shot list', 'Location scouts']);
+    await expect(page.getByRole('tablist', { name: 'Your tools' }).getByRole('tab')).toContainText(['Gear', 'Schedule', 'Safety', 'Shot list', 'Location scouts']);
 
     // Back to me, from the project page where the switch lives: the real view has no preview
     // banner and no role row (the owner has no craft on their own project).
     await page.goto(`/projects/${projectId}`);
     await page.getByRole('button', { name: 'Back to me' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Previewing as' })).toHaveCount(0);
-    await expect(page.getByRole('group', { name: 'Your tools' })).toHaveCount(0);
+    await expect(page.getByRole('tablist', { name: 'Your tools' })).toHaveCount(0);
     // Money lives in the Studio: back there as myself, the spend section is mine again.
     await openMoney();
     await expect(page.locator('#money-spend')).toBeVisible({ timeout: 30_000 });

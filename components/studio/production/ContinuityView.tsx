@@ -215,7 +215,7 @@ export function ContinuityView() {
                         </select>
                       </label>
                       {mine.map((e) => (
-                        <span key={e.id} className={s.chip}>
+                        <span key={e.id} className={s.tagText}>
                           {e.name}
                           <button type="button" aria-label={`Remove ${e.name} from ${name}’s look`} className={s.btnGhost} onClick={() => void toggleElement(sc, id, prev, e.id, false)}>×</button>
                         </span>

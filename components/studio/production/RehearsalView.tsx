@@ -74,7 +74,7 @@ export function RehearsalView() {
           <li key={r.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600 }}>{r.date}</span>
-              <span className={s.chip}>{r.time}</span>
+              <span className={s.tagText}>{r.time}</span>
               {r.location && <span className={s.hint}>{r.location}</span>}
               {canWrite && (
               <button className={s.btn} onClick={() => remove(r.id)} title="Delete" style={{ marginLeft: 'auto' }}>

@@ -15,7 +15,7 @@ import { ToolIntro } from '@/components/progress/ToolIntro';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { recordKindOfView } from '@/lib/studio/records-print';
 import { useStudio } from '../StudioContext';
-import { SectionHeader, cx } from '../ui';
+import { SectionHeader } from '../ui';
 import { StaleCopyBanner } from '../StaleCopyBanner';
 import { ToolHeader, ToolActionsContext } from '../ToolHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
@@ -23,6 +23,7 @@ import { usePresence } from '@/lib/os/PresenceContext';
 import type { CrewRow } from '../production/CrewView';
 import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
+import { TabStrip } from '@/components/ui/TabStrip';
 
 // Each view's code loads when it's opened (the stripboard, money and On Set are
 // heavy; a phone on set shouldn't download the budget to see the call sheet).
@@ -232,7 +233,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <input type="search" aria-label="Find a production tool" placeholder="Find a tool…" value={find} onChange={(e) => setFind(e.target.value)}
                   style={{ width: 'min(100%, 280px)', minHeight: 44, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13 }} />
-                <button type="button" aria-expanded={listOpen} aria-controls="production-tool-list" className={s.chip} style={{ minHeight: 44 }} onClick={() => setShowAll((v) => !v)}>
+                <button type="button" aria-expanded={listOpen} aria-controls="production-tool-list" className={s.btn} style={{ minHeight: 44 }} onClick={() => setShowAll((v) => !v)}>
                   <ChevronRight size={12} aria-hidden style={{ transform: listOpen ? 'rotate(90deg)' : 'none', transition: 'transform 120ms' }} /> All tools ({VIEWS.length})
                 </button>
                 <span style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Open now: <strong style={{ color: 'var(--fg)' }}>{PRODUCTION_VIEW_LABELS[view]}</strong></span>
@@ -241,11 +242,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
               {kit && !q && (myViews.length > 0 || kit.home) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', minWidth: 90, flexShrink: 0 }}>Your tools{me.craft ? ` · ${me.craft}` : ''}</span>
-                  <div className={s.chips} role="group" aria-label="Your tools" style={{ marginBottom: 0 }}>
-                    {myViews.map((v) => (
-                      <button key={v} type="button" aria-pressed={view === v} className={cx(s.chip, view === v && s.chipOn)} onClick={() => onView(v)}>{PRODUCTION_VIEW_LABELS[v]}</button>
-                    ))}
-                  </div>
+                  <TabStrip label="Your tools" value={view} onChange={onView} style={{ flex: '1 1 auto' }} options={myViews.map((v) => ({ value: v, label: PRODUCTION_VIEW_LABELS[v] }))} />
                   {kit.home === 'call' && <span style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Your working surface is your calls and pages, not the Studio: <Link href="/call" style={{ color: 'var(--fg)', textDecoration: 'underline' }}>open My calls</Link>.</span>}
                   {kit.home === 'review' && <span style={{ fontSize: 12, color: 'var(--fg-dim)' }}>You work through the review link, not the Studio.</span>}
                 </div>
@@ -261,11 +258,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
               {recentViews.length > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', minWidth: 90, flexShrink: 0 }}>Recently used</span>
-                  <div className={s.chips} role="group" aria-label="Recently used tools" style={{ marginBottom: 0 }}>
-                    {recentViews.map((v) => (
-                      <button key={v.id} type="button" className={s.chip} onClick={() => onView(v.id)}>{v.icon} {v.label}</button>
-                    ))}
-                  </div>
+                  <TabStrip label="Recently used tools" value={view} onChange={onView} style={{ flex: '1 1 auto' }} options={recentViews.map((v) => ({ value: v.id, label: <>{v.icon} {v.label}</> }))} />
                 </div>
               )}
               {listOpen && <div id="production-tool-list" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -278,17 +271,10 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
                     <ChevronRight size={11} aria-hidden style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms' }} />{group}
                     {!open && <span style={{ opacity: 0.7 }}> ({VIEWS.filter((v) => v.group === group).length})</span>}
                   </button>
-                  {open && <div className={s.chips} role="tablist" aria-label={`${group} views`} style={{ marginBottom: 0 }}>
-                    {VIEWS.filter((v) => v.group === group && shown(v)).map((v) => (
-                      <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={cx(s.chip, view === v.id && s.chipOn)} onClick={() => pickFromList(v.id)}>
-                        {v.icon} {v.label}
-                        {isPostView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Post</span>}
-                        {isStoryView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Story &amp; World</span>}
-                        {v.id === 'wrap' && <span style={{ fontStyle: 'italic' }}> · in Production reports</span>}
-                        {lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}
-                      </button>
-                    ))}
-                  </div>}
+                  {open && <TabStrip label={`${group} views`} value={view} onChange={pickFromList} style={{ flex: '1 1 auto' }} options={VIEWS.filter((v) => v.group === group && shown(v)).map((v) => ({
+                    value: v.id,
+                    label: <>{v.icon} {v.label}{isPostView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Post</span>}{isStoryView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Story &amp; World</span>}{v.id === 'wrap' && <span style={{ fontStyle: 'italic' }}> · in Production reports</span>}{lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}</>,
+                  }))} />}
                 </div>
                 );
               })}

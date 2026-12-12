@@ -9,6 +9,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 type GearEntry = { id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned' };
@@ -37,13 +38,7 @@ export function GearView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Wrench size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.gear} title="Equipment / gear" purpose="Equipment needed, booked and on set." accent={project.accent_color} summary={<>{items.length} items · {counts['needed']} needed · {counts['on-set']} on set</>} actions={<><div className={s.row} style={{ gap: 6 }}>
-          {(['all', ...STATUSES] as const).map((st) => (
-            <button key={st} className={s.btn} onClick={() => setFilter(st)} style={filter === st ? { background: 'var(--accent)', color: 'var(--on-accent)' } : {}}>
-              {st}
-            </button>
-          ))}
-        </div></>} />
+      <ToolHeader icon={<Wrench size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.gear} title="Equipment / gear" purpose="Equipment needed, booked and on set." accent={project.accent_color} summary={<>{items.length} items · {counts['needed']} needed · {counts['on-set']} on set</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite && <GearFromReports items={items} save={save} />}
 
@@ -74,7 +69,7 @@ export function GearView() {
           <li key={g.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{g.item}</span>
-              <span className={s.chip}>{g.category}</span>
+              <span className={s.tagText}>{g.category}</span>
               {g.owner && <span className={s.hint}>{g.owner}</span>}
               <SteppedDisc compact label={`Status of ${g.item}`} value={g.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(g.id, st)} />

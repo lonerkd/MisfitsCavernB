@@ -6,7 +6,7 @@ import { getPlatformStats } from '@/lib/supabase/stats';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { cached } from '@/lib/hooks/ttlCache';
 import { TrendingUp, Users, Zap, Clock } from 'lucide-react';
-import { Chip } from '@/components/ui/Chip';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 interface Analytics {
@@ -77,13 +77,7 @@ export default function AdminAnalyticsPage() {
     <>
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 24px', maxWidth: '60ch' }}>How the platform is growing, by week, month or year.</p>
       {loadError && <div role="alert" style={{ color: 'var(--danger)', fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 16 }}>⚠ {loadError}</div>}
-      <div role="group" aria-label="Time range" style={{ marginBottom: 32, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {(['week', 'month', 'year'] as const).map(range => (
-          <Chip key={range} selected={timeRange === range} onClick={() => setTimeRange(range)}>
-            Last {range}
-          </Chip>
-        ))}
-      </div>
+      <FilterBar label="Time range" style={{ marginBottom: 32 }} groups={[{ name: 'Range', value: timeRange, onChange: setTimeRange, options: (['week', 'month', 'year'] as const).map((range) => ({ value: range, label: `Last ${range}` })) }]} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 24, marginBottom: 40 }}>
         {[

@@ -8,8 +8,7 @@ import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { useStudio } from '../StudioContext';
 import { TabHeader } from '../TabHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
-import { cx } from '../ui';
-import { Chip } from '@/components/ui/Chip';
+import { TabStrip } from '@/components/ui/TabStrip';
 import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
 
@@ -55,15 +54,17 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
     <section aria-labelledby="story-title">
       <TabHeader id="story-title" title="Story" tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'The story, its scenes and characters, the breakdown, and the world it obeys. References live in the Library.' }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
-        <div className={s.chips} role="tablist" aria-label="Story sections" style={{ marginBottom: 0 }}>
-          {STORY_SECTIONS.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={open === t.id} className={cx(s.chip, open === t.id && s.chipOn)} onClick={() => pick(t.id)}>{t.icon} {t.label}</button>
-          ))}
-        </div>
+        <TabStrip
+          label="Story sections"
+          value={open}
+          onChange={pick}
+          style={{ flex: '1 1 auto' }}
+          options={STORY_SECTIONS.map((t) => ({ value: t.id, label: <>{t.icon} {t.label}</> }))}
+        />
         {onNavigate && (
-          <Chip onClick={() => onNavigate({ kind: 'studio', tab: 'library' })}>
-            <Archive size={12} aria-hidden /> References in the Library
-          </Chip>
+          <button type="button" className={s.btn} onClick={() => onNavigate({ kind: 'studio', tab: 'library' })}>
+            <Archive size={12} aria-hidden /> Open references in the Library
+          </button>
         )}
       </div>
       <ToolFindProvider key={open}>
