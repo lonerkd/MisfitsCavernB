@@ -82,17 +82,19 @@ export async function loadCharacterProfiles(scriptId: string): Promise<Character
 
 const saveChains = new Map<string, Promise<void>>();
 
-export async function saveCharacterProfiles(scriptId: string, profiles: CharacterProfile[]): Promise<void> {
+/** Save profiles; resolves true only when the database write landed (the cache alone is not "saved"). */
+export async function saveCharacterProfiles(scriptId: string, profiles: CharacterProfile[]): Promise<boolean> {
   if (typeof window !== 'undefined') await setCacheItem(`${PROFILE_KEY}_${scriptId}`, profiles);
   const prior = saveChains.get(scriptId) || Promise.resolve();
-  const next = prior.then(() => doSaveCharacterProfiles(scriptId, profiles)).catch(() => {  });
-  saveChains.set(scriptId, next);
+  const next = prior.then(() => doSaveCharacterProfiles(scriptId, profiles)).then(() => true).catch(() => false);
+  saveChains.set(scriptId, next.then(() => undefined));
   return next;
 }
 
 async function doSaveCharacterProfiles(scriptId: string, profiles: CharacterProfile[]): Promise<void> {
   const user = await awaitOSUser();
-  const { data: existing } = await supabase.from('script_characters').select('id,name').eq('script_id', scriptId);
+  const { data: existing, error: readError } = await supabase.from('script_characters').select('id,name').eq('script_id', scriptId);
+  if (readError) throw readError;
   const existingByName = new Map((existing || []).map((r: any) => [r.name, r.id]));
 
   for (const p of profiles) {
@@ -113,13 +115,19 @@ async function doSaveCharacterProfiles(scriptId: string, profiles: CharacterProf
       updated_at: new Date().toISOString(),
     };
     if (id) {
-      await supabase.from('script_characters').update(payload).eq('id', id);
+      const { error } = await supabase.from('script_characters').update(payload).eq('id', id);
+      if (error) throw error;
     } else {
       const { data: inserted, error } = await supabase.from('script_characters').insert(payload).select('id').single();
 
       if (error && (error as any).code === '23505') {
         const { data: raced } = await supabase.from('script_characters').select('id').eq('script_id', scriptId).eq('name', p.name).maybeSingle();
-        if (raced?.id) await supabase.from('script_characters').update(payload).eq('id', raced.id);
+        if (raced?.id) {
+          const { error: updateError } = await supabase.from('script_characters').update(payload).eq('id', raced.id);
+          if (updateError) throw updateError;
+        } else throw error;
+      } else if (error) {
+        throw error;
       } else if (inserted?.id) {
         existingByName.set(p.name, inserted.id);
       }

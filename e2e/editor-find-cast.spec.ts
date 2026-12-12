@@ -69,7 +69,9 @@ test.describe.serial('Editor find & replace and casting (local Supabase)', () =>
     await expect(script).toBeVisible();
 
     await page.getByTitle('Character Bible').click();
-    await page.getByRole('button', { name: /^MAYA/ }).click();
+    await expect(page.getByRole('button', { name: 'Open MAYA' })).toBeVisible();
+    await page.getByRole('button', { name: 'Open MAYA' }).click();
+    await expect(page.getByRole('button', { name: "Jump to MAYA's first line" })).toBeVisible();
     await page.getByRole('combobox', { name: 'Cast as' }).selectOption({ label: actor.username });
     await expect(page.getByText(`Playing: ${actor.username}`)).toBeVisible({ timeout: 15_000 });
     await expect.poll(async () => (await admin.from('character_castings').select('crew_user_id').eq('project_id', projectId).eq('character_name', 'MAYA')).data?.[0]?.crew_user_id ?? null).toBe(actor.id);
