@@ -40,6 +40,13 @@ export const FLAGS = {
     since: '2026-12-12',
     note: 'Google in Settings (plans/2026-12-12-google-in-the-cavern.md).',
   },
+  google_signin: {
+    local: true,
+    preview: false,
+    production: 'off',
+    since: '2026-12-12',
+    note: 'Continue with Google on sign-in.',
+  },
 } as const satisfies Record<string, FlagDef>;
 
 export type FlagName = keyof typeof FLAGS;
