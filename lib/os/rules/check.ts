@@ -5,7 +5,7 @@
 
 import { EMPTY_SIGNALS, PRODUCTION_VIEWS, type Place, type ProductionView, type StudioSection, type StudioTab } from '../progress';
 import { PHASES, type Phase } from '../phases';
-import { SECTIONS_BY_TAB } from '../studio-tabs';
+import { SECTIONS_BY_TAB } from '../studio-sections';
 import type { Condition, CountFact, FlagFact, WordFact } from './condition';
 import type { MilestoneRule } from './milestones';
 import type { Dept, StepDef } from '../../guides/steps';

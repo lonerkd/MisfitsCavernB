@@ -13,3 +13,7 @@
 ## Verified
 - `lib/os/rules`, `lib/guides` and `components/admin` (100 together) pass: an added milestone joins after the stage's shipped ones, is done when its condition holds, can apply only by the brief, is dropped when off, incomplete, misnamed or pointed outside the suite; every picker choice and every shipped place passes the place check. An added step joins every guide (or only the picked ones, or only the picked departments' crew guide) after its phase's steps, ticks by hand or follows its milestone, and is dropped when off, incomplete or misnamed; the form saves only a step the Guide can read.
 - Not verified: Admin › Path in a browser (needs an admin account and the local stack, which this cloud container cannot start).
+
+## Page weight
+
+The path rules engine runs in the client brain on the project page, the projects list and the Lounge, so reading added milestones and steps there costs about 1.5 kB. `SECTIONS_BY_TAB` moved to a data-only `lib/os/studio-sections.ts` so the checker no longer pulls in the Studio's address logic (that saved about 0.6 kB), and `performance-budget.json` was raised on purpose for the rest: /projects/[id] 528 to 530, /projects 398 to 400, /lounge 436 to 437.
