@@ -3,8 +3,11 @@
 // shape, with a sentence an admin can act on. It runs on the Admin › Path screen before a save and again when the rules
 // are read, so a bad row (a script, the dashboard) is ignored, never shown half-broken. Pure.
 
-import { EMPTY_SIGNALS } from '../progress';
+import { EMPTY_SIGNALS, PRODUCTION_VIEWS, type Place, type ProductionView, type StudioSection, type StudioTab } from '../progress';
+import { PHASES, type Phase } from '../phases';
+import { SECTIONS_BY_TAB } from '../studio-tabs';
 import type { Condition, CountFact, FlagFact, WordFact } from './condition';
+import type { MilestoneRule } from './milestones';
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
@@ -106,7 +109,7 @@ export function checkCondition(x: unknown, known: { questions?: readonly string[
 }
 
 export type RuleKind = 'milestone' | 'need' | 'step';
-export interface MilestonePatch { label?: string; hint?: string; crafts?: string[]; done?: Condition; applies?: Condition | null }
+export interface MilestonePatch { label?: string; hint?: string; crafts?: string[]; done?: Condition; applies?: Condition | null; stage?: Phase; place?: Place }
 export interface NeedPatch { label?: string; capability?: string | null }
 export interface StepTextPatch { do?: string; tip?: string; why?: string; how?: string[]; watch?: string }
 export interface StepPatch { title?: string; hours?: number; text?: StepTextPatch }
@@ -123,9 +126,11 @@ export function checkPatch(kind: RuleKind, raw: unknown, known: { crafts?: reado
   const knownCrafts = known.crafts;
   if (!isObject(raw)) return fail('A change is a set of fields.');
   if (kind === 'milestone') {
-    const bad = only(raw, ['label', 'hint', 'crafts', 'done', 'applies']);
+    const bad = only(raw, ['label', 'hint', 'crafts', 'done', 'applies', 'stage', 'place']);
     if (bad) return fail(`Unknown field “${bad}”.`);
     const out: MilestonePatch = {};
+    if (raw.stage !== undefined) { if (!PHASES.some((p) => p.id === raw.stage)) return fail('The stage is one of the five phases.'); out.stage = raw.stage as Phase; }
+    if (raw.place !== undefined) { const r = checkPlace(raw.place); if (!r.ok) return r; out.place = r.value; }
     if (raw.label !== undefined) { const e = text(raw.label, 'The label', 1, 120); if (e) return fail(e); out.label = (raw.label as string).trim(); }
     if (raw.hint !== undefined) { const e = text(raw.hint, 'The hint', 0, 300); if (e) return fail(e); out.hint = raw.hint as string; }
     if (raw.crafts !== undefined) {
@@ -177,4 +182,55 @@ export function checkPatch(kind: RuleKind, raw: unknown, known: { crafts?: reado
     out.text = o;
   }
   return { ok: true, value: out };
+}
+
+export const HUB_ANCHORS = ['logline', 'production', 'brief', 'guide'] as const;
+export const STUDIO_TABS: readonly StudioTab[] = ['overview', 'story', 'library', 'production', 'post', 'share'];
+
+/** Where a milestone's work is done, as an admin picked it: a part of the project page, a Studio tab, or a page of the suite. */
+export function checkPlace(x: unknown): Checked<Place> {
+  if (!isObject(x)) return fail('Where the work is done is a set of fields.');
+  if (x.kind === 'hub') {
+    const bad = only(x, ['kind', 'anchor']);
+    if (bad) return fail(`Unknown field “${bad}”.`);
+    if (x.anchor !== undefined && !(HUB_ANCHORS as readonly unknown[]).includes(x.anchor)) return fail('That is not a part of the project page.');
+    return { ok: true, value: x.anchor === undefined ? { kind: 'hub' } : { kind: 'hub', anchor: x.anchor as (typeof HUB_ANCHORS)[number] } };
+  }
+  if (x.kind === 'studio') {
+    const bad = only(x, ['kind', 'tab', 'view', 'section']);
+    if (bad) return fail(`Unknown field “${bad}”.`);
+    if (!STUDIO_TABS.includes(x.tab as StudioTab)) return fail('That is not a Studio tab.');
+    if (x.view !== undefined && (x.tab !== 'production' || !(PRODUCTION_VIEWS as readonly unknown[]).includes(x.view))) return fail('That is not a Production view.');
+    if (x.section !== undefined && !(SECTIONS_BY_TAB[x.tab as StudioTab] ?? []).includes(x.section as StudioSection)) return fail('That is not a part of that Studio tab.');
+    return { ok: true, value: { kind: 'studio', tab: x.tab as StudioTab, ...(x.view !== undefined ? { view: x.view as ProductionView } : {}), ...(x.section !== undefined ? { section: x.section as StudioSection } : {}) } };
+  }
+  if (x.kind === 'path') {
+    const bad = only(x, ['kind', 'path']);
+    if (bad) return fail(`Unknown field “${bad}”.`);
+    // A page of the suite only: starts with one slash, no scheme, no host, no "..".
+    if (typeof x.path !== 'string' || x.path.length > 120 || !/^\/(?!\/)[A-Za-z0-9/_-]*(\?[A-Za-z0-9=&_.-]*)?$/.test(x.path) || x.path.includes('..')) return fail('A page of the suite starts with a slash, like /portfolio.');
+    return { ok: true, value: { kind: 'path', path: x.path } };
+  }
+  return fail('Where the work is done is the project page, a Studio tab or a page of the suite.');
+}
+
+/** An added milestone's id: `added-` and a slug, so it can never take a shipped milestone's place. */
+export const isAddedMilestoneId = (id: string): boolean => /^added-[a-z0-9][a-z0-9-]{0,50}$/.test(id);
+
+/**
+ * A whole new milestone an admin added (a `milestone:added-…` row): the same shape as a shipped one, read from the patch. It
+ * needs a stage, a label, where the work is done, when it counts as done and who usually does it; anything less is null and
+ * the row is ignored. What it can read is still the project's facts (a new kind of fact is code).
+ */
+export function addedMilestone(id: string, raw: unknown, known: { crafts?: readonly string[] } = {}): Checked<MilestoneRule> {
+  if (!isAddedMilestoneId(id)) return fail('An added milestone is named added- and a few words.');
+  const r = checkPatch('milestone', raw, known);
+  if (!r.ok) return r;
+  const p = r.value as MilestonePatch;
+  if (!p.stage) return fail('Pick the stage it belongs to.');
+  if (!p.label) return fail('Give it a label.');
+  if (!p.place) return fail('Pick where the work is done.');
+  if (!p.done) return fail('Say when it counts as done.');
+  if (!p.crafts) return fail('Pick who usually does it.');
+  return { ok: true, value: { id, stage: p.stage, label: p.label, hint: p.hint ?? '', place: p.place, done: p.done, crafts: p.crafts, ...(p.applies ? { applies: p.applies } : {}) } };
 }

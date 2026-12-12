@@ -4,7 +4,7 @@ import { WORKFLOW_BY_ID } from '@/lib/guides/workflows';
 import { DEFAULT_PROFILE } from '@/lib/guides/profile';
 import { projectNeeds } from '@/lib/brain/needs';
 import { EMPTY_SIGNALS, MILESTONES } from '../progress';
-import { checkCondition, checkPatch } from './check';
+import { addedMilestone, checkCondition, checkPatch, checkPlace } from './check';
 import { applyRuleRows, MILESTONE_ROLES, needRule } from './live';
 import { MILESTONE_RULES } from './milestones';
 
@@ -81,6 +81,52 @@ describe('an admin’s edits to the rules', () => {
     expect(milestone('characters')!.label).toBe('Build a character');
     applyRuleRows('not a list');
     expect(MILESTONES.length).toBe(MILESTONE_RULES.length);
+  });
+});
+
+describe('a whole new milestone an admin added', () => {
+  const extra = { stage: 'pre-production', label: 'Book the rehearsal', hint: 'A day with the cast before the shoot.', place: { kind: 'studio', tab: 'production', view: 'rehearsal' },
+    done: { op: 'gt', fact: 'shots', value: 4 }, crafts: ['Director'] };
+  it('joins the list after the shipped milestones of its stage, done when its condition holds, with who does it', () => {
+    applyRuleRows([row('milestone:added-book-the-rehearsal', extra)]);
+    const m = milestone('added-book-the-rehearsal')!;
+    expect(m).toMatchObject({ phase: 'pre-production', label: 'Book the rehearsal', place: extra.place, reads: ['shots'] });
+    expect(m.done({ ...EMPTY_SIGNALS, shots: 5 })).toBe(true);
+    expect(m.done({ ...EMPTY_SIGNALS, shots: 4 })).toBe(false);
+    expect(MILESTONE_ROLES['added-book-the-rehearsal']).toEqual(['Director']);
+    expect(MILESTONES.length).toBe(MILESTONE_RULES.length + 1);
+    const ids = MILESTONES.map((x) => x.id);
+    expect(ids.indexOf('added-book-the-rehearsal')).toBe(ids.indexOf('call-sheet') + 1);
+    applyRuleRows([]);
+    expect(milestone('added-book-the-rehearsal')).toBeUndefined();
+  });
+  it('can belong only to the projects whose brief says so', () => {
+    applyRuleRows([row('milestone:added-book-the-rehearsal', { ...extra, applies: { op: 'chose', key: 'goal', values: ['festivals'] } })]);
+    const m = milestone('added-book-the-rehearsal')!;
+    expect(m.applies?.({ ...EMPTY_SIGNALS, answers: { goal: 'portfolio' } } as never)).toBe(false);
+    expect(m.done({ ...EMPTY_SIGNALS, answers: { goal: 'portfolio' } } as never)).toBe(true);
+  });
+  it('is left out when switched off, incomplete or misnamed, and cannot move a shipped milestone', () => {
+    applyRuleRows([
+      row('milestone:added-off', extra, true), row('milestone:added-no-place', { ...extra, place: undefined }),
+      row('milestone:added-no-done', { ...extra, done: undefined }), row('milestone:custom-thing', extra),
+      row('milestone:added-bad-place', { ...extra, place: { kind: 'path', path: 'https://evil.example' } }),
+      row('milestone:logline', { stage: 'delivery' }), row('milestone:script', { place: { kind: 'hub' } }),
+    ]);
+    expect(MILESTONES.length).toBe(MILESTONE_RULES.length);
+    expect(milestone('logline')!.phase).toBe('development');
+    expect(milestone('script')!.place).toEqual({ kind: 'path', path: '/editor' });
+  });
+  it('checks where the work is done: a part of the project page, a Studio tab or view, or a page of the suite', () => {
+    expect(checkPlace({ kind: 'hub', anchor: 'production' })).toMatchObject({ ok: true });
+    expect(checkPlace({ kind: 'studio', tab: 'post', section: 'pipeline' })).toMatchObject({ ok: true });
+    expect(checkPlace({ kind: 'studio', tab: 'story', section: 'pipeline' })).toMatchObject({ ok: false });
+    expect(checkPlace({ kind: 'studio', tab: 'story', view: 'schedule' })).toMatchObject({ ok: false });
+    expect(checkPlace({ kind: 'path', path: '/portfolio' })).toMatchObject({ ok: true });
+    for (const path of ['//evil.example', 'https://x.y', '/a/../b', 'portfolio', '/a b']) expect(checkPlace({ kind: 'path', path }), path).toMatchObject({ ok: false });
+    expect(addedMilestone('added-x', { ...extra, crafts: ['Wizard'] }, { crafts: ['Director'] })).toMatchObject({ ok: false });
+    // Every shipped milestone's place passes, so an admin's picker can offer any of them.
+    for (const r of MILESTONE_RULES) expect(checkPlace(JSON.parse(JSON.stringify(r.place))), r.id).toMatchObject({ ok: true });
   });
 });
 

@@ -15,6 +15,12 @@ import { PHASES } from '@/lib/os/phases';
 import { TOOLKITS } from '@/lib/roles/toolkit';
 import { loadCapabilityCatalog } from '@/lib/roles/capabilities';
 import { PathRuleRow } from '@/components/admin/PathRuleRow';
+import { AddedMilestoneForm, AddedMilestoneRow, addedId } from '@/components/admin/AddedMilestone';
+import { addedMilestone, isAddedMilestoneId } from '@/lib/os/rules/check';
+import { resetRuleEdit, saveRuleEdit } from '@/lib/supabase/admin-path';
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/Toast';
+import type { Phase } from '@/lib/os/phases';
 import { SkeletonList } from '@/components/ui/Skeleton';
 
 type Tab = 'milestone' | 'step' | 'need';
@@ -33,11 +39,34 @@ export default function AdminPathPage() {
   const edits = useMemo(() => new Map<string, RuleEdit>((loaded.data ?? []).map((e) => [e.key, e])), [loaded.data]);
   const edit = (kind: Tab, id: string) => edits.get(`${kind}:${id}`);
   const count = (kind: Tab) => (loaded.data ?? []).filter((e) => e.key.startsWith(`${kind}:`)).length;
+  const { toast } = useToast();
+  // Whole new milestones (`milestone:added-…`): read the same way every project reads them, so an unreadable one shows as such.
+  const added = useMemo(() => (loaded.data ?? []).filter((e) => e.key.startsWith('milestone:') && isAddedMilestoneId(e.key.slice(10)))
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .map((e) => ({ edit: e, rule: addedMilestone(e.key.slice(10), e.patch, { crafts: CRAFTS }) })), [loaded.data]);
+  const [adding, setAdding] = useState<Phase | null>(null);
+  const [busy, setBusy] = useState(false);
+  const add = async (patch: Record<string, unknown>) => {
+    const id = addedId(String(patch.label), [...MILESTONE_RULES.map((r) => r.id), ...added.map((a) => a.edit.key.slice(10))]);
+    setBusy(true);
+    const error = await saveRuleEdit(`milestone:${id}`, patch, false);
+    setBusy(false);
+    if (error) { toast(`Could not add it: ${error}`, 'error'); return; }
+    toast('Added. Every project reads it from the next page load.', 'success');
+    setAdding(null);
+    loaded.reload();
+  };
+  const dropUnreadable = async (key: string) => {
+    const error = await resetRuleEdit(key);
+    if (error) { toast(`Could not delete it: ${error}`, 'error'); return; }
+    toast('Deleted', 'success');
+    loaded.reload();
+  };
 
   return (
     <>
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 16px', maxWidth: '64ch' }}>
-        The rules that decide what a project does next. A change applies to every project on its next page load. A rule you have not edited follows the shipped one, and “Put the shipped rule back” undoes an edit.
+        The rules that decide what a project does next. A change applies to every project on its next page load. A rule you have not edited follows the shipped one, and “Put the shipped rule back” undoes an edit. A milestone you add sits after the shipped ones of its stage and reads the same project facts they do.
       </p>
       <div role="tablist" aria-label="Kinds of rule" style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         {TABS.map((t) => (
@@ -62,7 +91,20 @@ export default function AdminPathPage() {
                 <PathRuleRow key={`${r.id}:${edit('milestone', r.id)?.updated_at ?? 'shipped'}`} kind="milestone" id={r.id} name={edit('milestone', r.id)?.patch.label as string ?? r.label} shipped={{ label: r.label, hint: r.hint, crafts: r.crafts, done: r.done, applies: r.applies }}
                   edit={edit('milestone', r.id)} crafts={CRAFTS} capabilities={capabilities} onChanged={loaded.reload} />
               ))}
+              {added.filter((a) => (a.rule.ok ? a.rule.value.stage : (a.edit.patch.stage ?? 'development')) === p.id).map((a) => a.rule.ok ? (
+                <AddedMilestoneRow key={`${a.edit.key}:${a.edit.updated_at}`} rule={a.rule.value} edit={a.edit} crafts={CRAFTS} onChanged={loaded.reload} />
+              ) : (
+                <li key={a.edit.key} role="alert" style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: 13, color: 'var(--danger)' }}>An added milestone that cannot be read, so projects ignore it: {a.rule.error}</span>
+                  <Button type="button" variant="ghost" onClick={() => void dropUnreadable(a.edit.key)}>Delete</Button>
+                </li>
+              ))}
             </ul>
+            {adding === p.id ? (
+              <AddedMilestoneForm stage={p.id} crafts={CRAFTS} busy={busy} onSave={(patch) => void add(patch)} onCancel={() => setAdding(null)} />
+            ) : (
+              <Button type="button" variant="quiet" size="sm" style={{ marginTop: 8 }} onClick={() => setAdding(p.id)}>+ Add a milestone to {p.label}</Button>
+            )}
           </section>
         ))
       ) : tab === 'step' ? (

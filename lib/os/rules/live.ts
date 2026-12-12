@@ -5,7 +5,8 @@
 // Nothing here imports the Guide's step text or the role model, so a page that only reads facts does not ship them.
 
 import { MILESTONES, compileMilestones } from '../progress';
-import { checkPatch, type MilestonePatch, type NeedPatch, type StepPatch } from './check';
+import { addedMilestone, checkPatch, type MilestonePatch, type NeedPatch, type StepPatch } from './check';
+import { PHASES } from '../phases';
 import { MILESTONE_RULES, type MilestoneRule } from './milestones';
 import { NEED_RULES, type NeedReader, type NeedRule } from './needs';
 
@@ -56,15 +57,26 @@ export function applyRuleRows(rows: unknown): void {
     else steps.set(id, entry as { off: boolean; patch: StepPatch });
   }
 
-  milestoneRules = MILESTONE_RULES.flatMap((r): MilestoneRule[] => {
+  const shippedIds = new Set(MILESTONE_RULES.map((r) => r.id));
+  const shipped = MILESTONE_RULES.flatMap((r): MilestoneRule[] => {
     const p = milestonePatches.get(r.id);
     if (!p) return [r];
     if (p.off) return [];
+    // A shipped milestone keeps its stage and place: an edit that moves one is not readable, so the shipped rule stands.
+    if (p.patch.stage !== undefined || p.patch.place !== undefined) return [r];
     // An edited "done when" no longer matches the shipped "x of y" count, so the count is dropped with it.
     const { progress, applies, ...rest } = r;
     const appliesNow = p.patch.applies === undefined ? applies : p.patch.applies ?? undefined;
     return [{ ...rest, ...(appliesNow ? { applies: appliesNow } : {}), ...(p.patch.done ? {} : progress ? { progress } : {}), label: p.patch.label ?? r.label, hint: p.patch.hint ?? r.hint, crafts: p.patch.crafts ?? r.crafts, done: p.patch.done ?? r.done }];
   });
+  // Whole new milestones an admin added: each goes after the shipped ones of its stage, in the order of their keys.
+  const added: MilestoneRule[] = [];
+  for (const [id, p] of [...milestonePatches].sort(([a], [b]) => a.localeCompare(b))) {
+    if (shippedIds.has(id) || p.off) continue;
+    const r = addedMilestone(id, p.patch);
+    if (r.ok) added.push(r.value);
+  }
+  milestoneRules = PHASES.flatMap((ph) => [...shipped.filter((r) => r.stage === ph.id), ...added.filter((r) => r.stage === ph.id)]);
   MILESTONES.splice(0, MILESTONES.length, ...compileMilestones(milestoneRules));
   fillRoles();
 
