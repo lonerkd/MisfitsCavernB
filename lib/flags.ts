@@ -32,13 +32,16 @@ export const FLAGS = {
     since: '2026-10-25',
     note: 'The Discord sign-in button. Off on previews: Discord sign-in is not set up for the staging project.',
   },
+  // A person's own Google account in the Cavern (plans/2026-12-12-google-in-the-cavern.md):
+  // connect and disconnect in Settings, then Contacts, Meet and Gmail as each slice lands.
+  // Admins only in production until the owner has set up the Google project and tried it.
   google: {
     local: true,
     preview: true,
     production: 'admins',
     routes: ['/api/google'],
     since: '2026-12-12',
-    note: 'A person\'s own Google account in the Cavern (plans/2026-12-12-google-in-the-cavern.md): connect and disconnect in Settings, then Contacts, Meet and Gmail as each slice lands. Admins only in production until the owner has set up the Google project and tried it.',
+    note: 'Your own Google account in the Cavern (Settings).',
   },
 } as const satisfies Record<string, FlagDef>;
 
