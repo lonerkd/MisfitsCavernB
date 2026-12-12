@@ -8,7 +8,6 @@ import { ExternalLink, Copy, Plus, Trash2, GripVertical, Image as ImageIcon, Fil
 import { getProjectRow } from '@/lib/supabase/project-hub';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { undoableDelete } from '@/lib/os/undo-rows';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { logActivity } from '@/lib/supabase/activity';
 import { awaitOSUser } from '@/lib/os';
@@ -195,6 +194,8 @@ export default function PitchBoardPage() {
     const gone = blocks.find(b => b.id === id);
     setBlocks(p => p.filter(b => b.id !== id));
     try {
+      // Loaded on the first remove: the board page sits at its bundle budget.
+      const { undoableDelete } = await import('@/lib/os/undo-rows');
       await undoableDelete({ label: 'Removed a pitch board block', sources: [{ table: 'portfolio_blocks', column: 'id', value: id }],
         remove: () => deletePortfolioBlock(id),
         after: () => { if (gone) setBlocks(p => p.some(b => b.id === id) ? p : [...p, gone].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))); } });
