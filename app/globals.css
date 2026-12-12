@@ -136,6 +136,20 @@
   --page-note: #7a5a00; --page-wash: rgba(20, 22, 27, 0.04);
   --page-night-bg: #111318; --page-night-ink: #e8e6df; --page-night-dim: rgba(232, 230, 223, 0.62);
   --page-night-note: #eab308; --page-night-wash: rgba(232, 230, 223, 0.05);
+  /* ScriptOS Write ink (owner, Dec 12 2026: "the editor's colours look terrible"). A page's hierarchy in the theme's own ink,
+     not syntax colours: action and dialogue are the script, so they are full ink (action was dimmed to --fg-muted); headings
+     are the strongest ink; a speaker's cue takes the theme's accent mixed into that strongest ink (it was one fixed orange
+     on every theme, clashing with green, blue and pink accents); asides (parentheticals, transitions) step back. Every one
+     reads at 4.5:1 or better on every theme's --bg (lib/themes/script-ink.test.ts). */
+  --script-ink: var(--fg);
+  --script-head: var(--fg-strong);
+  --script-cue: color-mix(in srgb, var(--accent) 55%, var(--fg-strong));
+  --script-aside: var(--fg-muted);
+  --script-note: light-dark(#7a5a00, #eab308);
+  --script-slug-wash: rgba(var(--ink-rgb), 0.045);
+  --script-line: rgba(var(--accent-rgb), 0.07);
+  --script-line-edge: rgba(var(--accent-rgb), 0.55);
+  --script-select: rgba(var(--accent-rgb), 0.28);
   --limit:       #e8431a;
   --strip-ext-day:   #f3cf55;
   --strip-int-day:   #f6f3e6;
@@ -304,6 +318,9 @@ body.custom-cursor-active * {
   .main-content-container { padding-bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom)); }
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: 16px !important; }
 }
+
+/* The script's selection in the theme's accent (Write's text is drawn by the layer under the textarea). */
+.mc-script-area::selection { background: var(--script-select); }
 
 @media (max-width: 820px) {
   .mc-editor-header { overflow-x: auto; gap: 10px; scrollbar-width: none; }
