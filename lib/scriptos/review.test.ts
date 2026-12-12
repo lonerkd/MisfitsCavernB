@@ -11,8 +11,8 @@ describe('doubtful reads', () => {
   });
 
   it('a name seen speaking once is offered, with a verdict name', () => {
-    const d = doubts(`${HEAD}MAYA\nHi.\n\nLEO\nHello.\n\nMAYA\nBye.\n\nLEO\nOk.\n\nDARKNESS\nMaya waits.\n`);
-    const hit = d.find((x) => x.name === 'DARKNESS');
+    const d = doubts(`${HEAD}MAYA\nHi.\n\nLEO\nHello.\n\nMAYA\nBye.\n\nLEO\nOk.\n\nKESTREL\nMaya waits.\n`);
+    const hit = d.find((x) => x.name === 'KESTREL');
     expect(hit).toBeTruthy();
     expect(hit!.confidence).toBeLessThan(75);
   });

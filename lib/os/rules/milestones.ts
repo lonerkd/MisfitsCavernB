@@ -138,7 +138,9 @@ export const MILESTONE_RULES: MilestoneRule[] = [
     progress: { value: 'deliverables_done', of: 'deliverables' },
     crafts: ['Post supervisor', 'Producer'] },
   { id: 'share', stage: 'delivery', label: 'Share it', hint: 'Open the project by link or to everyone.',
-    place: { kind: 'studio', tab: 'share' }, done: { op: 'in', fact: 'visibility', values: ['link', 'public'] },
+    place: { kind: 'studio', tab: 'share' },
+    // Out in the world: open by link or to everyone once the project has reached delivery. A link opened earlier, for crew, is not a release.
+    done: { op: 'all', of: [{ op: 'in', fact: 'visibility', values: ['link', 'public'] }, { op: 'in', fact: 'status', values: ['delivery', 'released', 'completed'] }] },
     crafts: ['Producer'] },
   { id: 'festival', stage: 'delivery', label: 'Submit to a festival', hint: 'Track submissions and results on the project page.',
     place: { kind: 'hub', anchor: 'production' }, done: { op: 'gt', fact: 'festivals_submitted', value: 0 },
