@@ -27,6 +27,7 @@ import { BriefPanel } from '@/components/brief/BriefPanel';
 import { PhasePanel } from '@/components/progress/PhasePanel';
 import { GuidePanel } from '@/components/guides/GuidePanel';
 import { NextCard } from '@/components/guides/NextCard';
+import { NextPress } from '@/components/progress/NextPress';
 import { ViewAsSwitch, ViewAsBanner, OutsiderPreview } from '@/components/projects/ViewAs';
 import { AnnouncementBox } from '@/components/projects/AnnouncementBox';
 import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
@@ -229,11 +230,10 @@ export default function ProjectHubPage() {
           </motion.div>
         )}
 
-        {isRealProject && progressState.signals && (
+        {isRealProject && progressState.signals && progressState.progress && !guidance.state.off && (
           <div style={{ marginBottom: 16 }}>
-            <NextCard projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
-              structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
-              accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null} projectOff={projectGuidanceOff} />
+            <NextPress projectId={id} signals={progressState.signals} progress={progressState.progress}
+              accent={project.accent || 'var(--accent)'} />
           </div>
         )}
 
@@ -246,6 +246,14 @@ export default function ProjectHubPage() {
           <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
             onFormatChanged={(type) => { setRealProject(p => p ? { ...p, type } : p); refreshProject(id); }} />
         </motion.div>
+
+        {isRealProject && progressState.signals && (
+          <div style={{ marginBottom: 16 }}>
+            <NextCard projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
+              structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
+              accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null} projectOff={projectGuidanceOff} />
+          </div>
+        )}
 
         {isRealProject && progressState.progress && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
