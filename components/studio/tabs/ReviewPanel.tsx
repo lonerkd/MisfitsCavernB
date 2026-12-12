@@ -19,6 +19,7 @@ import {
 } from '@/lib/review/versions';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 export function ReviewPanel() {
   const { project, isOwner, scripts } = useStudio();
@@ -121,7 +122,7 @@ export function ReviewPanel() {
         <button type="button" className={s.btnPrimary} onClick={() => void save()} disabled={busy || !chosen}>Save version</button>
       </div>
 
-      {versions.data === undefined && !versions.error && <p className={s.hint}>Loading…</p>}
+      {versions.data === undefined && !versions.error && <SkeletonList label="Loading versions" rows={2} height={44} />}
       {versions.error != null && <p className={s.hint} style={{ color: 'var(--danger)' }}>Could not load the versions. <button type="button" className={s.btn} onClick={versions.reload}>Try again</button></p>}
       {versions.data && list.length === 0 && <p className={s.hint}>No versions yet.</p>}
 

@@ -38,6 +38,7 @@ import dynamic from 'next/dynamic';
 const ScheduleVersions = dynamic(() => import('./ScheduleVersions').then((m) => m.ScheduleVersions), { ssr: false });
 import s from '../studio.module.css';
 import b from './stripboard.module.css';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 // Strip colours follow the paper stripboard: white/yellow/blue/green,
 // darkened to sit on the suite's ink background.
@@ -382,7 +383,6 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           <div className={b.board} data-frost="off">
             {board.map((d) => {
               const date = dateOf.get(d.day);
-              const fill = Math.min(100, Math.round((d.eighths / capacity) * 100));
               const fd = film.get(d.day);
               const light = fd?.light;
               const polar = fd?.notes.find((n) => n.kind === 'polar');
@@ -421,9 +421,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                       )))}
                     </div>
                   )}
-                  <div className={b.meter} role="meter" aria-label={`Day ${d.day} pages`} aria-valuemin={0} aria-valuemax={capacity} aria-valuenow={Math.min(d.eighths, capacity)} aria-valuetext={`${pages(d.eighths)} of ${pages(capacity)} pages`}>
-                    <div className={cx(b.meterFill, d.over && b.meterOver)} style={{ width: `${fill}%` }} />
-                  </div>
+                  <ProgressBar meter value={d.eighths} max={capacity} label={`Day ${d.day} pages`} valueText={`${pages(d.eighths)} of ${pages(capacity)} pages`} tone={d.over ? 'danger' : 'violet'} />
                   <div className={b.dayStats}>
                     <span className={d.over ? b.over : undefined}>{pages(d.eighths)} of {pages(capacity)} pp{d.over ? ' — over' : ''}</span>
                     <span>{d.scenes.length} scene{d.scenes.length === 1 ? '' : 's'}</span>

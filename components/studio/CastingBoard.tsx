@@ -25,6 +25,7 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 import { ErrorBar } from './ui';
 import { CandidateShortlist } from './CandidateShortlist';
 import { AuditionDays } from './AuditionDays';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 type CrewRow = { id: string; user_id: string; role: string; craft?: string | null; profiles?: { username?: string | null; avatar_url?: string | null } | null };
 
@@ -227,7 +228,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
       </div>
       {unread.size > 0 && <div style={{ marginBottom: 12 }}><ErrorBar message={`Could not read ${Array.from(unread).join(', ')}. What shows below is incomplete.`} onRetry={() => setAttempt((n) => n + 1)} /></div>}
       <AuditionDays projectId={projectId} projectTitle={project.title} accent={project.accent_color} logo={project.logo_url} userId={userId ?? null} canEdit={decides} refreshKey={sheetTick} />
-      {loading && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Loading…</div>}
+      {loading && <SkeletonList label="Loading the casting board" rows={3} height={56} />}
       {!loading && chars.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Write characters in ScriptOS to populate the casting board.</div>}
       {chars.length > 0 && (
         <div className="mc-collapse" style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 24 }}>

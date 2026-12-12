@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { PenLine, Play, Search, Trash } from 'lucide-react';
 import { editorSceneHref } from '@/lib/audio/links';
 import { Button } from '@/components/ui/Button';
-import { Skeleton } from '@/components/ui/Loading';
+import { LoadingText, Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { usePillStage } from '@/lib/os/PillContext';
@@ -213,7 +213,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
         <div>
           <h2 className={`mc-title ${phone.phone ? "text-xl" : "text-2xl"}`}>{projectTitle} · scenes</h2>
           <p className="mc-text text-sm text-[var(--fg-dim)]">
-            {timeline ? `${timeline.scenes.length} scene${timeline.scenes.length === 1 ? '' : 's'}, ${formatMinutes(timeline.totalMinutes)} · ${timeline.gaps.length} with no music` : 'Loading…'}
+            {timeline ? `${timeline.scenes.length} scene${timeline.scenes.length === 1 ? '' : 's'}, ${formatMinutes(timeline.totalMinutes)} · ${timeline.gaps.length} with no music` : <LoadingText />}
           </p>
         </div>
         <div className="flex items-center gap-3">

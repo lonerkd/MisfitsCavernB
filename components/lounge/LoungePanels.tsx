@@ -9,6 +9,7 @@ import { Pin, PinOff, Search, X } from 'lucide-react';
 import { getPinnedMessages, searchLounge, type LoungeHit } from '@/lib/supabase/messages';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
 import { FadeClamp } from '@/components/ui/fades';
+import { LoadingText } from '@/components/ui/Skeleton';
 
 const panelStyle: React.CSSProperties = {
   position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 400px)', background: 'var(--surface)',
@@ -152,7 +153,7 @@ export function PinnedPanel({ channel, refreshKey, canUnpin, onUnpin, onClose, o
         <button type="button" onClick={onClose} aria-label="Close pinned messages" style={closeStyle}><X size={16} /></button>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {rows === null && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}>Loading…</p>}
+        {rows === null && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}><LoadingText label="Loading pins" /></p>}
         {rows?.length === 0 && (
           <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0, lineHeight: 1.7 }}>
             Nothing pinned yet. {canUnpin ? 'Pin a message (the pin by it) to keep call times, addresses and decisions here.' : 'Whoever runs the channel pins what matters.'}

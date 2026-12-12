@@ -12,6 +12,7 @@ import { autoVersionLabel, createScheduleVersionsApi, VERSION_LABEL_MAX, type Sc
 import { cx } from '../ui';
 import s from '../studio.module.css';
 import b from './stripboard.module.css';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const scheduleVersions = createScheduleVersionsApi(supabase);
 const when = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -134,7 +135,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
           ) : (
             <p className={b.hint}>Saving and restoring versions is for the owner, and for leads and contributors on a project that is not private.</p>
           )}
-          {versions === null && !loadError && <p className={b.hint}>Loading…</p>}
+          {versions === null && !loadError && <SkeletonList label="Loading schedule versions" rows={2} height={44} />}
           {versions === null && loadError && <p className={b.hint} role="alert">{loadError} <button type="button" className={cx(s.btn, s.small)} onClick={() => void load()}>Try again</button></p>}
           {versions && versions.length === 0 && <p className={b.hint}>No versions yet. Save one before you try a different order.</p>}
           {versions && versions.length > 0 && (

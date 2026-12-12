@@ -9,6 +9,7 @@ import { cx } from '../ui';
 import { Chip } from '@/components/ui/Chip';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import s from '../studio.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export type KindFilter = 'all' | Media['kind'];
 
@@ -184,7 +185,7 @@ export function MediaGrid({
 export function GridSkeleton({ count = 8 }: { count?: number }) {
   return (
     <div className={s.grid} aria-busy="true" aria-label="Loading">
-      {Array.from({ length: count }, (_, i) => <div key={i} className={cx('skeleton', s.skeletonCard)} />)}
+      {Array.from({ length: count }, (_, i) => <Skeleton key={i} height="auto" className={s.skeletonCard} />)}
     </div>
   );
 }

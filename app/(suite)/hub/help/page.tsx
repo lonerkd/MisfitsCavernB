@@ -13,6 +13,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { listMyCases, openCase, STATUS_LABEL } from '@/lib/hub/support';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, width: '100%' };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -63,7 +64,7 @@ export default function HelpPage() {
         </form>
 
         <h2 style={{ fontSize: 16, margin: '0 0 12px' }}>Your cases</h2>
-        {state === 'loading' && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
+        {state === 'loading' && <SkeletonList label="Loading your cases" rows={2} height={56} />}
         {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load your cases. <button type="button" onClick={cases.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
         {state === 'ready' && (cases.data ?? []).length === 0 && <p style={{ color: 'var(--fg-muted)' }}>No cases yet.</p>}
         {state === 'ready' && (cases.data ?? []).length > 0 && (

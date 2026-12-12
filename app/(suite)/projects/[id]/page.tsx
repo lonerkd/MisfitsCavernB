@@ -40,6 +40,8 @@ import { useGuideView } from '@/components/guides/useGuideView';
 import { HubTopBar } from '@/components/projects/hub/HubTopBar';
 import { VisibilityPicker } from '@/components/projects/hub/VisibilityPicker';
 import dynamic from 'next/dynamic';
+import { PanelLoading } from '@/components/ui/Loading';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 // The island controls are deck furniture, not first paint (the Studio page
 // loads its brain controls the same way).
@@ -56,10 +58,10 @@ const ProductionManager = dynamic(
   () => import('@/components/projects/hub/ProductionManager').then((m) => m.ProductionManager),
   {
     loading: () => (
-      <div aria-busy="true" style={{ marginTop: 40 }}>
+      <div style={{ marginTop: 40 }}>
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 12 }}>Production Management</div>
-        <div style={{ background: 'var(--glass)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14, padding: 16, minHeight: 160, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span role="status" aria-label="Loading production management" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', animation: 'pulse 1.2s ease-in-out infinite' }}>Loading…</span>
+        <div style={{ background: 'var(--glass)', border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 14 }}>
+          <PanelLoading label="Loading production management" minHeight={160} />
         </div>
       </div>
     ),
@@ -217,7 +219,7 @@ export default function ProjectHubPage() {
 
         {/* The project's cavern leads the page (owner decision, Nov 26 2026: above the stat sections; and Dec 4 2026: above
             the phase, brief and guide panels too): what needs this viewer first, the tracking below it, as Home does. */}
-        {brain.loading && !brain.rooms && <div className="skeleton" aria-hidden style={{ height: phone.phone ? 560 : 296, borderRadius: 20, marginBottom: 24 }} />}
+        {brain.loading && !brain.rooms && <Skeleton height={phone.phone ? 560 : 296} radius="lg" style={{ marginBottom: 24 }} />}
         {brain.rooms && brain.read && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
             <ProjectCavern

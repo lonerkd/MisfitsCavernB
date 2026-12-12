@@ -26,8 +26,6 @@
 .stat { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: var(--r-full); border: 1px solid rgba(var(--fg-rgb), 0.08); background: rgba(var(--fg-rgb), 0.03); }
 .statValue { font-family: var(--mono); font-size: 13px; color: var(--fg); }
 .statLabel { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
-.bar { height: 4px; border-radius: 4px; background: rgba(var(--fg-rgb), 0.08); overflow: hidden; position: relative; }
-.barFill { height: 100%; background: var(--pa); border-radius: 4px; transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .next { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; padding: 8px 12px; border-radius: 10px; background: var(--pa-dim); border: 1px solid var(--pa-line); font-size: 12px; color: var(--fg); }
 .nextTag { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
 .summary { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); margin-top: 6px; }

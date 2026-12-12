@@ -12,6 +12,7 @@ import { checkPreset, PRESET_AUDIENCES, PRESET_PHASES, PRESET_POLICIES, PRESET_T
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 type Row = PresetRow;
 
@@ -81,7 +82,7 @@ export default function AdminChannelPresetsPage() {
       {loaded.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the suggestions. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>
       ) : loaded.loading && !loaded.data ? (
-        <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>
+        <SkeletonList label="Loading channel suggestions" rows={4} height={44} />
       ) : byPhase.map((g) => (
         <section key={g.phase} aria-label={g.phase} style={{ marginBottom: 24 }}>
           <h2 style={{ fontSize: 14, margin: '0 0 8px', color: 'var(--fg-muted)', textTransform: 'capitalize' }}>{g.phase}</h2>

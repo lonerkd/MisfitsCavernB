@@ -10,6 +10,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { listCases, setCaseStatus, CASE_STATUSES, ADMIN_STATUS_LABEL, type CaseStatus } from '@/lib/hub/support';
 import { SupportThread } from '@/components/hub/SupportThread';
 import { useToast } from '@/components/ui/Toast';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const pill = (on: boolean): React.CSSProperties => ({
   padding: '6px 12px', borderRadius: 9999, fontSize: 13, cursor: 'pointer',
@@ -50,7 +51,7 @@ export default function AdminSupportPage() {
         ))}
       </div>
 
-      {state === 'loading' && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
+      {state === 'loading' && <SkeletonList label="Loading support cases" rows={3} height={56} />}
       {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the cases. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
       {state === 'ready' && cases.length === 0 && <p style={{ color: 'var(--fg-muted)' }}>Nothing here.</p>}
       {state === 'ready' && cases.length > 0 && (

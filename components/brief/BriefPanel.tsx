@@ -12,6 +12,7 @@ import {
 } from '@/lib/brief';
 import b from './brief.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const ICON = { warn: AlertTriangle, gap: CircleDashed, tip: Lightbulb, ask: HelpCircle } as const;
 
@@ -162,7 +163,7 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
     if (kind !== 'many') setOpenKey(null);
   };
 
-  if (brief.loading && !brief.questions.length) return <div className="skeleton" style={{ height: 220, borderRadius: 20 }} role="status" aria-busy="true" aria-label="Loading about this project" />;
+  if (brief.loading && !brief.questions.length) return <Skeleton label="Loading about this project" height={220} radius="lg" />;
   if (brief.error) return <div className={b.panel} style={accentVars(accent)}><p className={b.empty} role="alert">{brief.error}</p></div>;
 
   return (

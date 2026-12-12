@@ -8,6 +8,7 @@ import { myPlaylists } from '@/lib/spotify/search';
 import { HOUSE_PLAYLISTS } from '@/lib/spotify/house';
 import { useProject } from '@/lib/os';
 import { listSpotifyRefs } from '@/lib/supabase/audio';
+import { LoadingText } from '@/components/ui/Skeleton';
 
 interface Source { key: string; name: string; from: string; ref: SpotifyRef }
 
@@ -53,7 +54,7 @@ export function ListenWithoutPremium() {
   return (
     <div style={{ padding: '0 16px 16px' }}>
       {sources === null ? (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', padding: '12px 0' }}>Loading…</div>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', padding: '12px 0' }}><LoadingText label="Loading what to play" /></div>
       ) : sources.length === 0 ? (
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, lineHeight: 1.6, color: 'var(--fg-muted)', padding: '8px 0 12px' }}>
           Nothing to play yet. Add Spotify links to the project’s sound (Sound › Project, or the editor’s Audio panel), or make a playlist on Spotify — they show up here.

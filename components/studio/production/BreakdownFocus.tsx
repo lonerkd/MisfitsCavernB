@@ -8,6 +8,7 @@ import type { BreakdownFocus as Focus, FocusAction, FocusItem } from '@/lib/stud
 import { cx } from '../ui';
 import s from '../studio.module.css';
 import v from './breakdownView.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
  * Readiness, the lead of the Breakdown tab: what is blocking the project and what comes next, each with the numbers behind it and a
@@ -21,7 +22,7 @@ export function BreakdownFocus({ focus, projectId, onAction, readinessHref }: {
   readinessHref?: string;
 }) {
   if (focus.state === 'loading') {
-    return <div className="skeleton" style={{ height: 96, borderRadius: 14, marginBottom: 16 }} role="status" aria-busy="true" aria-label="Reading readiness" />;
+    return <Skeleton label="Reading readiness" height={96} radius="md" style={{ marginBottom: 16 }} />;
   }
   const tone = focus.state === 'blocked' ? v.focusBlocked : focus.state === 'clear' ? v.focusClear : '';
   const Icon = focus.state === 'blocked' ? AlertTriangle : focus.state === 'clear' ? CheckCircle2 : ListChecks;

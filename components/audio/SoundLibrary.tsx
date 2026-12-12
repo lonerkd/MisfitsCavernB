@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { editorSceneHref } from '@/lib/audio/links';
 import { Disc, Folder, Music, Play, Tag, Trash, UploadCloud, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Skeleton } from '@/components/ui/Loading';
+import { LoadingText, Skeleton } from '@/components/ui/Skeleton';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { useToast } from '@/components/ui/Toast';
 import { useSpotify } from '@/lib/os/SpotifyContext';
@@ -93,7 +93,7 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
           <Folder size={20} className="opacity-60" aria-hidden />
           <div>
             <h2 className="mc-title text-2xl">{projectTitle} library</h2>
-            <p className="mc-text text-sm text-[var(--fg-dim)]">{ready ? `${items.length} item${items.length === 1 ? '' : 's'}: songs, sound files and effects` : 'Loading…'}</p>
+            <p className="mc-text text-sm text-[var(--fg-dim)]">{ready ? `${items.length} item${items.length === 1 ? '' : 's'}: songs, sound files and effects` : <LoadingText />}</p>
           </div>
         </div>
         <div>

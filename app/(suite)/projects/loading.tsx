@@ -1,4 +1,5 @@
 import { PixelLoader } from '@/components/brand/PixelLoader';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 // The board's frame while it loads: the mark, then the phase columns in the
 // board's own shape (260px columns, a header line and 96px cards — the same
@@ -14,9 +15,9 @@ export default function ProjectsLoading() {
       <div aria-hidden style={{ display: 'flex', gap: 18, padding: '4px 2px' }}>
         {[0, 1, 2, 3].map((c) => (
           <div key={c} style={{ width: 260, flexShrink: 0 }}>
-            <div className="skeleton" style={{ height: 14, width: '50%', borderRadius: 4, marginBottom: 16 }} />
+            <Skeleton height={14} width="50%" radius="xs" style={{ marginBottom: 16 }} />
             {[0, 1].map((r) => (
-              <div key={r} className="skeleton" style={{ height: 96, borderRadius: 14, marginBottom: 12 }} />
+              <Skeleton key={r} height={96} radius="md" style={{ marginBottom: 12 }} />
             ))}
           </div>
         ))}

@@ -25,6 +25,8 @@ import { MediaPicker } from '../media/MediaPicker';
 import { FileCheck } from './FileCheck';
 import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 const STATUS_LABEL: Record<PostStatus, string> = { todo: 'To do', in_progress: 'In progress', review: 'In review', done: 'Done' };
 const STATE_LABEL: Record<StepState, string> = { done: 'Done', lapsed: 'Proof gone', ready: 'Ready to tick', waiting: 'Waiting', needs: 'Work left' };
@@ -116,7 +118,7 @@ export function FinishingPath({ items, people, onNavigate }: {
   };
 
   if (items.status === 'loading' || (!signals && progressCtx?.loading)) {
-    return <div className="skeleton" style={{ minHeight: 160, borderRadius: 14 }} role="status" aria-busy="true" aria-label="Loading the finishing path" />;
+    return <Skeleton label="Loading the finishing path" height={160} radius="md" />;
   }
 
   if (!items.rows.some((r) => r.step_key)) {
@@ -146,9 +148,7 @@ export function FinishingPath({ items, people, onNavigate }: {
     <div className={s.stack} style={{ gap: 18 }}>
       <section className={s.panel} aria-labelledby="path-title">
         <div className={s.panelTitle} id="path-title"><Route size={14} /> Finishing path · {format} · {all.done}/{all.total} done</div>
-        <div className={s.progress} role="progressbar" aria-label="Finishing path progress" aria-valuemin={0} aria-valuemax={all.total} aria-valuenow={all.done}>
-          <div style={{ width: `${all.total ? (all.done / all.total) * 100 : 0}%` }} />
-        </div>
+        <ProgressBar value={all.done} max={all.total} label="Finishing path progress" tone="ok" size="sm" />
         {next ? (
           <p className={s.pathNext}>
             <strong>Next: {next.label}.</strong>{' '}

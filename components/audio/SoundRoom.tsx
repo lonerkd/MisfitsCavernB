@@ -23,7 +23,7 @@ import { addAudioRef, getLatestScript, listSceneChoices } from '@/lib/supabase/a
 import { ProjectMatches } from '@/components/audio/ProjectMatches';
 import { TagToScene, type SceneChoice } from '@/components/audio/TagToScene';
 import { Button } from '@/components/ui/Button';
-import { Skeleton } from '@/components/ui/Loading';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { awaitOSUser, type Project } from '@/lib/os';

@@ -6,6 +6,7 @@ import { createFeed, deleteFeed, getFeedToken, replaceFeedToken } from '@/lib/su
 import { useCurrentUser } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { LoadingText } from '@/components/ui/Skeleton';
 
 const mono: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' };
 const btn: React.CSSProperties = {
@@ -55,7 +56,7 @@ export function CalendarFeed() {
     catch { toast('Could not copy. Select the link and copy it.', 'error'); }
   };
 
-  if (token === undefined) return <p style={hint}>Loading…</p>;
+  if (token === undefined) return <p style={hint}><LoadingText label="Loading your calendar link" /></p>;
   if (token === null) {
     return (
       <div style={{ display: 'grid', gap: 10 }}>

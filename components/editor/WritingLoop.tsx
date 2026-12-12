@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { Award, Check, Flame, Minus, Pause, Pencil, Play, Plus, RotateCcw, Target, X } from 'lucide-react';
 import type { WritingLoop } from '@/lib/writing';
 import { mmss } from '@/lib/writing/clock';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 type Toast = (msg: string, kind?: 'success' | 'error' | 'info') => void;
 
@@ -98,10 +99,7 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
             <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>/ {s.today.goal.toLocaleString()} words typed today</span>
           </p>
         )}
-        <div role="progressbar" aria-label="Progress toward today’s goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-          style={{ height: 4, background: 'var(--fill-strong)', borderRadius: 4, overflow: 'hidden', marginTop: 8 }}>
-          <div style={{ height: '100%', width: `${pct}%`, background: pct >= 100 ? 'var(--ok)' : 'var(--accent)', transition: 'width 0.5s' }} />
-        </div>
+        <ProgressBar value={pct} max={100} label="Progress toward today’s goal" tone={pct >= 100 ? 'ok' : 'accent'} style={{ marginTop: 8 }} />
       </div>
 
       <div style={card}>

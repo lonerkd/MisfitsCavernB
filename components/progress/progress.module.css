@@ -79,8 +79,6 @@
 .mLabel { font-size: 14px; line-height: 1.35; color: var(--fg-strong, var(--fg)); }
 .milestoneDone .mLabel { color: var(--fg-muted); }
 .mHint { font-size: 12px; color: var(--fg-dim); margin-top: 3px; line-height: 1.45; }
-.bar { height: 3px; border-radius: 4px; background: rgba(var(--fg-rgb), 0.08); margin-top: 7px; overflow: hidden; }
-.barFill { height: 100%; background: var(--pa); border-radius: 4px; transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .go {
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
   color: var(--pa); background: transparent; border: 1px solid var(--pa-line); border-radius: 9999px;
@@ -143,7 +141,6 @@
 .switch:focus-visible { outline: 2px solid var(--pa); outline-offset: 3px; border-radius: 4px; }
 
 .error { font-family: var(--mono); font-size: 11px; color: var(--danger); }
-.skeleton { height: 180px; border-radius: 20px; }
 
 /* ── Logline ──────────────────────────────────────────── */
 .logline { max-width: 640px; margin-top: 10px; }

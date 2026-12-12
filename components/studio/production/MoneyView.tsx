@@ -28,6 +28,7 @@ import { LabourSection } from './LabourSection';
 import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type CrewName = { user_id: string; username: string };
 
@@ -97,7 +98,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
       {!caps.loading && !seesBudget && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.read" lead="The budget is held by the people who run the money. Your own hours are below." />
       )}
-      {seesBudget && !mine && <div className="skeleton" style={{ height: 220, borderRadius: 14 }} role="status" aria-busy="true" aria-label="Loading the budget" />}
+      {seesBudget && !mine && <Skeleton label="Loading the budget" height={220} radius="md" />}
       {seesBudget && mine?.failed && <ErrorBar message={mine.failed} onRetry={() => { setRead(null); setAttempt((n) => n + 1); }} />}
       {seesBudget && mine && !mine.failed && (
         <>

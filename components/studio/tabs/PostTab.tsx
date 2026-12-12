@@ -26,6 +26,7 @@ import { ToolActionsContext } from '../ToolHeader';
 import { recordKindOfView } from '@/lib/studio/records-print';
 import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { PRODUCTION_VIEW_LABELS, type Place, type PostToolView } from '@/lib/os/progress';
@@ -466,7 +467,7 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
   return (
     <div className={s.panel}>
       <div className={s.panelTitle}><ListChecks size={14} /> {title} · {done}/{list.length} done</div>
-      <div className={s.progress} aria-hidden><div style={{ width: `${list.length ? (done / list.length) * 100 : 0}%` }} /></div>
+      <ProgressBar value={done} max={list.length} label={`${title} progress`} tone="ok" size="sm" decorative />
       <div className={s.stack} style={{ gap: 4, marginTop: 10 }}>
         {list.map((item) => (
           <div key={item.id} className={cx(s.itemRow, item.status === 'done' && s.noteDone)}>

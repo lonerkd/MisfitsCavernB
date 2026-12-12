@@ -15,6 +15,7 @@ import { checkCraft } from '@/lib/crafts/validate';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 
@@ -75,7 +76,7 @@ export default function AdminCraftsPage() {
         <Button type="submit" disabled={busy}><Plus size={14} aria-hidden /> {busy ? 'Adding…' : 'Add craft'}</Button>
       </form>
 
-      {state === 'loading' && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
+      {state === 'loading' && <SkeletonList label="Loading crafts" rows={5} height={36} />}
       {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the crafts. <button type="button" onClick={reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
       {state === 'ready' && groups.map((g) => (
         <section key={g.department} aria-label={g.department} style={{ marginBottom: 24 }}>

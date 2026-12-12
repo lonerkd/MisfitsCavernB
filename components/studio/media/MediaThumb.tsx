@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { FileText, Film, Image as ImageIcon, Link2, Music, Play, StickyNote } from 'lucide-react';
 import { videoEmbed, type Media } from '@/lib/studio';
 import s from '../studio.module.css';
-import { Skeleton } from '@/components/ui/Loading';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const KIND_LABEL: Record<Media['kind'], string> = { image: 'Image', video: 'Video', audio: 'Audio', document: 'PDF', link: 'Link', note: 'Note' };
 

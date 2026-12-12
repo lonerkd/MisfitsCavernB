@@ -9,6 +9,7 @@ import { ToolHeader } from '../ToolHeader';
 import { BreakdownByScene, DEPARTMENT_CATEGORIES, useDepartmentElements } from './BreakdownByScene';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 /** The props department's checklist: props, set dressing and vehicles from the breakdown, by scene. Wardrobe is in Costumes and
  *  hair and makeup in Makeup (owner, 2026-12-05: each department shows its own). */
@@ -35,7 +36,7 @@ export function PropsView() {
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<ClipboardList size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.props} title="Props" purpose="Props, set dressing and vehicles by scene, and whether each is ready." accent={project.accent_color} summary={<>{dept.ready} of {total} ready</>} />
-      <div className={s.progress} aria-hidden><div style={{ width: total ? (dept.ready / total) * 100 + '%' : '0%' }} /></div>
+      <ProgressBar value={dept.ready} max={total} label="Ready" tone="ok" size="sm" decorative />
       <BreakdownByScene dept={dept} showCategory />
       <p className={s.hint} style={{ fontSize: 11 }}>
         Status is managed in Production › Breakdown. Wardrobe is in Costumes, hair and makeup in Makeup.

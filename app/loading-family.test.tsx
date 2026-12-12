@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
 // Route loaders belong to the pixel loader family (suite polish P1, Dec 3
-// 2026): the mark up top and the shared .skeleton shimmer for every ghost.
+// 2026): the mark up top and the shared .skeleton shimmer for every ghost,
+// composed through the Skeleton primitive (loading system, 3.68 slice 3).
 // The hand-rolled rgba blocks these pins replaced never shimmered — they sat
 // as flat grey slabs while real .skeleton surfaces moved — and Projects and
 // Editor promised nothing but the mark, so the suite's two most structural
@@ -40,13 +41,14 @@ describe('route loaders belong to the family', () => {
     }
   });
 
-  it('every skeleton loader uses the shared .skeleton class', () => {
+  it('every skeleton loader composes the Skeleton primitive (the shared .skeleton shimmer)', () => {
     const skeletonLoaders: LoaderName[] = [
       'studio', 'settings', 'projects', 'portfolio',
       'lounge', 'jobs', 'editor', 'crew', 'profile',
     ];
     for (const name of skeletonLoaders) {
-      expect(sources[name], name).toContain('className="skeleton"');
+      expect(sources[name], name).toContain('<Skeleton ');
+      expect(sources[name], name).not.toContain('className="skeleton"');
     }
   });
 

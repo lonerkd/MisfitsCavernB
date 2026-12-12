@@ -41,6 +41,7 @@ import { cx } from '@/components/studio/ui';
 import s from '@/components/studio/studio.module.css';
 import page from './studio-page.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 // Each tab's code loads when it's opened, so the Studio opens fast on a phone
 // (it used to ship every tab — the stripboard, money, post — up front).
@@ -278,8 +279,8 @@ export default function StudioPage() {
       <div className={page.content}>
         {isLoading || (loading && !activeProject) ? (
           <div className={s.stack} aria-busy="true">
-            <div className="skeleton" style={{ height: 40, width: 280, borderRadius: 8 }} />
-            <div className="skeleton" style={{ height: 180, borderRadius: 14 }} />
+            <Skeleton height={40} width={280} radius="sm" />
+            <Skeleton height={180} radius="md" />
           </div>
         ) : !activeProject || !user ? (
           <div className={page.empty}>

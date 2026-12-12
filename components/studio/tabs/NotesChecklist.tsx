@@ -7,6 +7,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { addTask, deleteTask, listTasks, restoreTask, updateTask, type TaskRow } from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import s from '../studio.module.css';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 /**
  * A checklist inside a Notes project: the project's own tasks (the same rows the project page lists), added, ticked and removed here.
@@ -60,7 +61,7 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
     <div className={s.panel} aria-labelledby="notes-checklist-title">
       <div className={s.panelTitle} id="notes-checklist-title"><CheckSquare size={14} /> Checklist{tasks && tasks.length ? ` · ${done} of ${tasks.length}` : ''}</div>
       <div className={s.stack} style={{ gap: 8 }}>
-        {tasks === null ? <p className={s.hint}>Loading…</p> : tasks.length === 0 ? <p className={s.hint}>Nothing on the list yet.</p> : (
+        {tasks === null ? <SkeletonList label="Loading the list" rows={3} height={36} /> : tasks.length === 0 ? <p className={s.hint}>Nothing on the list yet.</p> : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {tasks.map((t) => (
               <li key={t.id} className={s.row} style={{ justifyContent: 'space-between', gap: 8 }}>

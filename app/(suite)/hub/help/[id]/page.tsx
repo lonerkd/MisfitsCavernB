@@ -10,6 +10,7 @@ import { ProtectedPage, useCurrentUser } from '@/lib/os';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { getCase, STATUS_LABEL } from '@/lib/hub/support';
 import { SupportThread } from '@/components/hub/SupportThread';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 export default function HelpCasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -21,7 +22,7 @@ export default function HelpCasePage({ params }: { params: Promise<{ id: string 
     <ProtectedPage require="signed-in">
       <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 16px 96px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
         <Link href="/hub/help" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fg-muted)', textDecoration: 'none', fontSize: 13 }}><ArrowLeft size={14} aria-hidden /> Help</Link>
-        {loaded.loading && !loaded.data && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
+        {loaded.loading && !loaded.data && <SkeletonList label="Loading this case" rows={2} height={72} style={{ marginTop: 16 }} />}
         {loaded.error != null && (
           <p role="alert" style={{ color: 'var(--danger)' }}>
             Could not load this case. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>

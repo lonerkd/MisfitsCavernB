@@ -21,6 +21,7 @@ import { SearchField } from '@/components/ui/SearchField';
 import { EmptyAction } from '@/components/jobs/EmptyAction';
 import { applicationStatusColor, applicationStatusLabel } from '@/lib/jobs/applicationStatus';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export default function JobsPage() {
   const { activeProject } = useProject();
@@ -108,9 +109,9 @@ export default function JobsPage() {
                   {slow && <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Still loading. The connection may be slow.</p>}
                   {[0, 1, 2].map(i => (
                     <div key={i} style={{ padding: 24, background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, height: 120 }}>
-                      <div className="skeleton" style={{ width: 120, height: 14, borderRadius: 4, marginBottom: 16 }} />
-                      <div className="skeleton" style={{ width: '40%', height: 10, borderRadius: 4, marginBottom: 8 }} />
-                      <div className="skeleton" style={{ width: '30%', height: 10, borderRadius: 4 }} />
+                      <Skeleton height={14} width={120} radius="xs" style={{ marginBottom: 16 }} />
+                      <Skeleton height={10} width="40%" radius="xs" style={{ marginBottom: 8 }} />
+                      <Skeleton height={10} width="30%" radius="xs" />
                     </div>
                   ))}
                 </div>

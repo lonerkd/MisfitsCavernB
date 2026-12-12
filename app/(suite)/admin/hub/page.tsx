@@ -17,6 +17,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SEVERITY_LABEL } from '@/lib/hub/status';
 import { listConsentingProjects } from '@/lib/hub/caseStudies';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, width: '100%' };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -151,7 +152,7 @@ export default function AdminHubPage() {
         </form>
       )}
 
-      {state === 'loading' && <p style={{ color: 'var(--fg-muted)', marginTop: 20 }}>Loading…</p>}
+      {state === 'loading' && <SkeletonList label="Loading posts" rows={3} height={64} style={{ marginTop: 20 }} />}
       {state === 'error' && <p role="alert" style={{ color: 'var(--danger)', marginTop: 20 }}>Could not load the posts. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
       {state === 'ready' && posts.length === 0 && <p style={{ color: 'var(--fg-muted)', marginTop: 20 }}>No posts yet.</p>}
       {state === 'ready' && posts.length > 0 && (

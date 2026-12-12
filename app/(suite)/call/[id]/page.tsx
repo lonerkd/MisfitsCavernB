@@ -23,6 +23,7 @@ import {
 } from '@/lib/studio';
 import c from './call.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type SceneLite = CallSheetScene;
 type Person = CallSheetPerson;
@@ -140,7 +141,7 @@ export default function CallSheetPage() {
   };
 
   if (state === 'loading') {
-    return <div className={c.page}><div className={c.frame}><div className="skeleton" style={{ height: 180, borderRadius: 14 }} /></div></div>;
+    return <div className={c.page}><div className={c.frame}><Skeleton height={180} radius="md" label="Loading the call sheet" /></div></div>;
   }
   if (state === 'error') {
     return (

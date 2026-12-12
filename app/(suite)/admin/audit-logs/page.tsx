@@ -12,6 +12,7 @@ import { getAuditLogs, getActivitySummary, getMostActiveUsers, type AuditAction 
 import { auditLogsToCsv, downloadCsv, fetchAllAuditLogs } from '@/lib/audit/export';
 import { supabase } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const ACTIONS: AuditAction[] = [
   'user_login',
@@ -192,8 +193,8 @@ export default function AuditLogsPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} style={{ padding: 24, textAlign: 'center', opacity: 0.5 }}>
-                  Loading…
+                <td colSpan={5} style={{ padding: 16 }}>
+                  <SkeletonList label="Loading the audit log" rows={6} height={36} />
                 </td>
               </tr>
             ) : logs.length === 0 ? (

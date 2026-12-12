@@ -18,6 +18,7 @@ import { supabase } from '@/lib/supabase/client';
 import { findPeopleByName } from '@/lib/supabase/profiles';
 import { listChannelMembers, addChannelMember, removeChannelMember, updateChannel, deleteChannel, hasDiscordWebhook, setDiscordWebhook, removeDiscordWebhook, setChannelMemberRights, type Channel, type ChannelMember } from '@/lib/supabase/channels';
 import { useConfirm } from '@/components/ui/Confirm';
+import { LoadingText } from '@/components/ui/Skeleton';
 
 const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'var(--fg-muted)', display: 'block', marginBottom: 8 };
 const hint: React.CSSProperties = { display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.35 };
@@ -267,7 +268,7 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
 
       <span style={label}>{channel.is_private ? `Members (${members.length})` : 'Roster'}</span>
       {loading ? (
-        <div style={{ fontSize: 11, color: 'var(--fg-dim)', padding: 12 }}>Loading…</div>
+        <div style={{ fontSize: 11, color: 'var(--fg-dim)', padding: 12 }}><LoadingText label="Loading members" /></div>
       ) : members.length === 0 ? (
         <div style={{ fontSize: 11, color: 'var(--fg-dim)', padding: 12 }}>{channel.is_private ? 'No explicit members yet — add someone above.' : 'Public channel — everyone with project access can see it.'}</div>
       ) : (

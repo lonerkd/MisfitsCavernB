@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 interface UserRow {
   id: string;
@@ -95,8 +96,8 @@ export default function AdminUsersPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} style={{ padding: 24, textAlign: 'center', opacity: 0.5 }}>
-                  Loading…
+                <td colSpan={5} style={{ padding: 16 }}>
+                  <SkeletonList label="Loading users" rows={5} height={40} />
                 </td>
               </tr>
             ) : users.length === 0 ? (

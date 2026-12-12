@@ -18,6 +18,7 @@ import { toPacks } from '@/lib/os/packs';
 import { formatKindsOf } from '@/lib/formats/core';
 import { useFormats } from '@/lib/formats/formats';
 import { kindDefOf, kindsFor } from '@/lib/os/kinds';
+import { SkeletonList } from '@/components/ui/Skeleton';
 const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
 import { useToast } from '@/components/ui/Toast';
@@ -116,7 +117,7 @@ export function EntityCardHost() {
         <button type="button" aria-label="Close card" onClick={closeCard} style={{ marginLeft: 'auto', display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><X size={16} aria-hidden /></button>
       </div>
 
-      {loading && !card && <p style={{ color: 'var(--fg-muted)' }}>Loading…</p>}
+      {loading && !card && <SkeletonList label="Loading this card" rows={3} height={28} radius="xs" />}
       {failed && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load this card. <button type="button" onClick={() => void entities.reload()} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
       {!loading && !failed && !card && <p style={{ color: 'var(--fg-muted)' }}>This isn’t here any more.</p>}
 

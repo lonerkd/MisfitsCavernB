@@ -785,7 +785,12 @@ p {
   border-radius: var(--r-xs);
 }
 
-@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+/* A named skeleton wait (SkeletonList) appears after 150 ms, so an answer that
+   beats it never flashes a placeholder (the loading system's anti-flash rule). */
+.skeleton-wait, .loading-text { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards; }
+@keyframes skeleton-wait-in { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .skeleton-wait, .loading-text { animation: none; opacity: 1; } }
 
 /* Progress bar */
 .progress-bar {

@@ -23,6 +23,7 @@ import { ToolHeader } from '../ToolHeader';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 function localToday(): string {
   const d = new Date();
@@ -238,11 +239,10 @@ function SyncBanner({ sync, fromCopy }: { sync: OnSetSync; fromCopy: string | nu
 }
 
 function Meter({ label, done, total, format = String, note }: { label: string; done: number; total: number; format?: (n: number) => string; note?: string }) {
-  const pct = total ? Math.min(100, (done / total) * 100) : 0;
   return (
     <div className={o.meter}>
       <div className={o.meterHead}><span>{label}</span><span>{format(done)} / {format(total)}{note ? ` · ${note}` : ''}</span></div>
-      <div className={o.bar} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><div style={{ width: `${pct}%` }} /></div>
+      <ProgressBar value={done} max={total} label={label} tone="ok" size="lg" />
     </div>
   );
 }
