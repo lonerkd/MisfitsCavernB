@@ -8,7 +8,7 @@
 // or could not be gathered. The line is the ranking's top answer for this
 // project, linked to where the fix happens.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import Link from 'next/link';
 import { fetchBrainInput } from '@/lib/brain/assemble';
 import { useBrainMemory } from '@/lib/brain/memory';
@@ -16,13 +16,37 @@ import { projectNeeds, type ProjectNeed, type ProjectNeeds } from '@/lib/brain/n
 import { recommend } from '@/lib/brain/rank';
 import { whyNeed } from '@/lib/brain/why';
 import { useGuidance } from '@/lib/guides/useGuidance';
-import { getProjectRow } from '@/lib/supabase/project-hub';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { useCurrentUser } from '@/lib/os/hooks';
 import { placeHref } from '@/lib/os/progress';
 import { useCapabilityLabel, useMyCapabilities } from '@/lib/roles/capabilities';
 
-export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
+/**
+ * The line reads its project only once its card is near the screen and the page around it has finished its own reads
+ * (`ready`): each read is a whole project's assembly (some thirty requests), and Home used to start one for every card at
+ * once, before the day's own data had loaded, which kept the page waiting for many seconds.
+ */
+export function ProjectBrainLine({ projectId, isOwner, ready = true }: { projectId: string; isOwner: boolean; ready?: boolean }) {
+  const { ref, seen } = useNearScreen();
+  if (!seen || !ready) return <span ref={ref} aria-hidden style={{ display: 'block', height: 0 }} />;
+  return <BrainLineRead projectId={projectId} isOwner={isOwner} />;
+}
+
+/** True once the spot has come within a screen of the viewport (or at once where there is no IntersectionObserver). */
+function useNearScreen(): { ref: RefObject<HTMLSpanElement | null>; seen: boolean } {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    const el = ref.current;
+    if (seen || !el) return;
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin: '400px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
+  return { ref, seen };
+}
+
+function BrainLineRead({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
   const caps = useMyCapabilities(projectId);
   const me = useCurrentUser().user;
   const memory = useBrainMemory(projectId, me?.id ?? null);
@@ -33,14 +57,14 @@ export function ProjectBrainLine({ projectId, isOwner }: { projectId: string; is
 
   useEffect(() => {
     let alive = true;
-    getProjectRow(projectId)
-      .then((row) => { if (alive) setProjectOff((row?.settings as ProjectSettings | null)?.guidanceOff === true); })
-      .catch(() => { /* the project's switch unread is the default: on */ });
     fetchBrainInput(projectId, {
       viewer: { userId: me?.id ?? null, isOwner, role: me?.role ?? null },
     }, { shared: true })
       .then((assembly) => {
-        if (alive && assembly) setRead(projectNeeds(assembly.scenes, assembly.input));
+        if (!alive || !assembly) return;
+        // The project's guidance switch rides on the assembly's own read of the row; unread, it is the default: on.
+        setProjectOff((assembly.project?.settings as ProjectSettings | null | undefined)?.guidanceOff === true);
+        setRead(projectNeeds(assembly.scenes, assembly.input));
       })
       .catch(() => { /* a failed read is silence, not a false alarm */ });
     return () => { alive = false; };
