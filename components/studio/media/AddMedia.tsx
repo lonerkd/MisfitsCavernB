@@ -36,12 +36,12 @@ export function UploadButton({ onFiles, primary = true, label = 'Upload' }: { on
  * under its real title (and channel); a public Pinterest board offers to
  * bring in its pins; anything else (an image, a pin, a page) as it is.
  */
-export function AddLinkForm({ projectId, userId, board, initialUrl, onAdded, onCancel }: { projectId: string; userId: string; board?: string | null; initialUrl?: string; onAdded: (m: Media) => void; onCancel: () => void }) {
+export function AddLinkForm({ projectId, userId, board, initialUrl, initialPinboard, onAdded, onCancel }: { projectId: string; userId: string; board?: string | null; initialUrl?: string; initialPinboard?: { board: string | null; pins: Pin[] }; onAdded: (m: Media) => void; onCancel: () => void }) {
   const { toast } = useToast();
   const [url, setUrl] = useState(initialUrl ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pinboard, setPinboard] = useState<{ board: string | null; pins: Pin[] } | null>(null);
+  const [pinboard, setPinboard] = useState<{ board: string | null; pins: Pin[] } | null>(initialPinboard ?? null);
 
   const done = (message: string) => {
     toast(message, 'success');

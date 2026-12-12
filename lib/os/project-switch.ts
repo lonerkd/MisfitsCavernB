@@ -21,7 +21,7 @@ export const SWITCH_PROJECT_EVENT = 'mc-switch-project';
 
 export interface SwitchProjectDetail { id: string }
 
-/** The project an address names: its own pages (/projects/<id>, /projects/<id>/pitch) or ?project=<id>. */
+/** The project an address names: its own page (/projects/<id>) or ?project=<id>. */
 export function projectNamedBy(href: string): string | null {
   const [path, query = ''] = href.split('#')[0].split('?');
   const m = /^\/projects\/([^/?#]+)(?:\/|$)/.exec(path);

@@ -210,7 +210,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
 
       {mode === 'images' && stillsOf && (
         <div className={s.row} style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8 }} aria-label="Stills from a film">
-          <Button variant="ghost" size="sm" onClick={() => { setMode('films'); setStillsOf(null); }}><ArrowLeft size={12} /> Back to films</Button>
+          <Button variant="ghost" size="sm" onClick={() => { setMode('films'); setStillsOf(null); setResults([]); setImageState('idle'); }}><ArrowLeft size={12} /> Back to films</Button>
           <span className={s.hint}>Stills from <strong>{filmLabel(stillsOf)}</strong>. A still you add names its film and lands beside it.</span>
           {!isKept(stillsOf.url) && keepButton(stillsOf.id, stillsOf.url, () => void addFilm(stillsOf), 'Keep the film too')}
         </div>

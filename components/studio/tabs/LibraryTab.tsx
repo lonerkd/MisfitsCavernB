@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { pasteIsForThePage, readPaste } from '@/lib/studio/paste';
 import type { Media } from '@/lib/studio';
+import type { Pin } from '@/lib/integrations/links';
 import type { LibrarySection } from '@/lib/os/studio-tabs';
 import type { StudioSection } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
@@ -17,6 +18,7 @@ import { MediaFilters, MediaGrid, GridSkeleton, useMediaFilters } from '../media
 import { AddLinkForm, AddNoteForm, DropOverlay, UploadButton, UploadQueue, captureLink, useFileDrop } from '../media/AddMedia';
 import { MediaDetail } from '../media/MediaDetail';
 import { useUploader } from '../media/useUploader';
+import { rememberBoard, rememberedBoard } from '../media/libraryMemory';
 import { FindReferences } from '../media/FindReferences';
 import { BoardsPanel } from '../boards/BoardsPanel';
 import { PanelLoading } from '@/components/ui/Loading';
@@ -56,13 +58,18 @@ export function LibraryTab({ section, sections, onSection }: {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [writing, setWriting] = useState(false);
-  /** A pasted Pinterest board waits in the Add link form, so its pins are offered before any is added. */
-  const [pastedLink, setPastedLink] = useState<string | null>(null);
+  /** A pasted Pinterest board waits in the Add link form with its pins, so they are offered before any is added. */
+  const [pastedLink, setPastedLink] = useState<{ url: string; board: string | null; pins: Pin[] } | null>(null);
   const { toast } = useToast();
-  const f = useMediaFilters(media.rows, scenesByMedia);
+  // Each section remounts this tab, so the board filter is remembered per
+  // project: Find keeps to the board References was showing, and coming back
+  // from Find shows the same board.
+  const f = useMediaFilters(media.rows, scenesByMedia, rememberedBoard(project.id));
+  const settled = media.status !== 'loading';
+  useEffect(() => { if (settled) rememberBoard(project.id, f.board); }, [settled, project.id, f.board]);
 
   const onUploaded = useCallback((m: Media) => media.upsertLocal(m), [media]);
-  const uploader = useUploader(project.id, userId, onUploaded, f.board);
+  const uploader = useUploader(project.id, userId, onUploaded, f.board, 'library');
   const open: LibrarySection = section && sections.includes(section as LibrarySection) ? (section as LibrarySection) : 'references';
   const dragging = useFileDrop((files) => void uploader.add(files), open === 'references' && !openId);
 
@@ -71,7 +78,8 @@ export function LibraryTab({ section, sections, onSection }: {
   const capture = useRef({ uploader, board: f.board, onUploaded, toast });
   useEffect(() => { capture.current = { uploader, board: f.board, onUploaded, toast }; });
   useEffect(() => {
-    if (open !== 'references' || openId) return;
+    // Not while a link or note form is open: a paste then belongs to the form.
+    if (open !== 'references' || openId || adding || writing) return;
     const onPaste = (e: ClipboardEvent) => {
       if (!pasteIsForThePage(e.target)) return;
       const got = readPaste(e.clipboardData);
@@ -81,7 +89,7 @@ export function LibraryTab({ section, sections, onSection }: {
       if (got.kind === 'files') { void c.uploader.add(got.files); return; }
       void captureLink(project.id, userId, got.url, c.board)
         .then((r) => {
-          if (r.kind === 'board') { setPastedLink(got.url); setAdding(true); setWriting(false); return; }
+          if (r.kind === 'board') { setPastedLink({ url: got.url, board: r.board, pins: r.pins }); setAdding(true); setWriting(false); return; }
           c.onUploaded(r.media);
           c.toast('Pasted link kept in the library', 'success');
         })
@@ -89,7 +97,7 @@ export function LibraryTab({ section, sections, onSection }: {
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [open, openId, project.id, userId]);
+  }, [open, openId, adding, writing, project.id, userId]);
 
   const count = media.rows.length;
   // The tool header leads the page and the view switch sits under it (owner, Nov 27, 2026):
@@ -177,7 +185,7 @@ export function LibraryTab({ section, sections, onSection }: {
         }
       />
       {sectionChips}
-      {adding && <AddLinkForm key={pastedLink ?? ''} projectId={project.id} userId={userId} board={f.board} initialUrl={pastedLink ?? undefined} onAdded={onUploaded} onCancel={() => { setAdding(false); setPastedLink(null); }} />}
+      {adding && <AddLinkForm key={pastedLink?.url ?? ''} projectId={project.id} userId={userId} board={f.board} initialUrl={pastedLink?.url} initialPinboard={pastedLink ?? undefined} onAdded={onUploaded} onCancel={() => { setAdding(false); setPastedLink(null); }} />}
       {writing && <AddNoteForm projectId={project.id} userId={userId} board={f.board} onAdded={onUploaded} onCancel={() => setWriting(false)} />}
       <UploadQueue queue={uploader.queue} onRetry={uploader.retry} onDismiss={uploader.dismiss} />
       {media.status === 'error' && <ErrorBar message={media.error ?? 'Could not load the library'} onRetry={() => void media.reload()} />}

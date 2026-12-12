@@ -11,7 +11,8 @@ const card = (title: string, patch: Partial<BoardCard> = {}): BoardCard => ({
 
 describe('a card’s readiness', () => {
   it('is the current phase’s milestones and the first step left', () => {
-    expect(readinessOf(signals())).toMatchObject({ phaseLabel: 'Development', done: 0, total: 5, next: 'Write the logline' });
+    expect(readinessOf(signals())).toMatchObject({ phaseLabel: 'Development', stageLabel: 'Spark', done: 0, total: 5, next: 'Write the logline' });
+    expect(readinessOf(signals({ logline: true }))?.stageLabel).toBe('Shaping');
     expect(readinessOf(signals({ logline: true, scripts: 1 }))).toMatchObject({ done: 2, next: 'Build a character' });
   });
 
@@ -30,8 +31,8 @@ describe('a card’s readiness', () => {
 
 describe('sorting the board', () => {
   const a = card('beta', { updatedAt: '2026-03-01T00:00:00Z', createdAt: '2026-01-02T00:00:00Z', deadline: '2026-12-01' });
-  const b = card('Alpha', { updatedAt: '2026-02-01T00:00:00Z', createdAt: '2026-01-03T00:00:00Z', readiness: { phaseLabel: 'Development', done: 3, total: 5, next: null, overall: 0.4 } });
-  const c = card('gamma', { updatedAt: '2026-04-01T00:00:00Z', createdAt: '2026-01-01T00:00:00Z', deadline: '2026-10-01', readiness: { phaseLabel: 'Development', done: 1, total: 5, next: null, overall: 0.1 } });
+  const b = card('Alpha', { updatedAt: '2026-02-01T00:00:00Z', createdAt: '2026-01-03T00:00:00Z', readiness: { phaseLabel: 'Development', stageLabel: 'Shaping', done: 3, total: 5, next: null, overall: 0.4 } });
+  const c = card('gamma', { updatedAt: '2026-04-01T00:00:00Z', createdAt: '2026-01-01T00:00:00Z', deadline: '2026-10-01', readiness: { phaseLabel: 'Development', stageLabel: 'Shaping', done: 1, total: 5, next: null, overall: 0.1 } });
   const titles = (list: BoardCard[]) => list.map((x) => x.title);
 
   it('by activity, age, title, end date and progress', () => {

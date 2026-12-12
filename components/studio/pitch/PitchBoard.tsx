@@ -122,8 +122,13 @@ export function PitchBoard() {
         setBoardId(existing.id);
         setShareToken(existing.share_token);
         setVisibility(visibilityOf(existing.visibility));
-        const rows = await getPortfolioBlocks(existing.id);
+        let rows = await getPortfolioBlocks(existing.id);
         if (!alive) return;
+        // A board with no blocks gets its title page back, as the old pitch page did.
+        if (rows.length === 0) {
+          rows = [await addPortfolioBlock({ portfolio_project_id: existing.id, block_type: 'cover', position: 0, title: project.title, body: project.description || null })];
+          if (!alive) return;
+        }
         setBlocks(rows);
         setState('ready');
       } catch (e) {
@@ -131,6 +136,8 @@ export function PitchBoard() {
       }
     })();
     return () => { alive = false; };
+    // The project's title and description only seed a missing cover; a rename should not reload the board.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, userId]);
 
   // The material the board is built from, once there is a board to build.
@@ -204,12 +211,13 @@ export function PitchBoard() {
   const addBlock = useCallback(async (payload: NewBlock) => {
     if (!boardId) return;
     try {
-      const created = await addPortfolioBlock({ ...payload, portfolio_project_id: boardId, position: blocks.length });
+      const position = blocks.reduce((max, b) => Math.max(max, (b.position ?? 0) + 1), 0);
+      const created = await addPortfolioBlock({ ...payload, portfolio_project_id: boardId, position });
       setBlocks((prev) => [...prev, created]);
     } catch (e) {
       toast(message(e, 'Could not add that block'), 'error');
     }
-  }, [boardId, blocks.length, toast]);
+  }, [boardId, blocks, toast]);
 
   const removeBlock = useCallback(async (id: string) => {
     if (!await confirm('Remove this block from the board? Ctrl/⌘ Z brings it back.')) return;
@@ -247,9 +255,11 @@ export function PitchBoard() {
     const next = [...blocks];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
-    setBlocks(next);
+    // Keep each block's position in step with the order on screen, so an undo puts a block back where it was seen.
+    const renumbered = next.map((b, i) => ({ ...b, position: i }));
+    setBlocks(renumbered);
     try {
-      await reorderPortfolioBlocks(next.map((b) => b.id));
+      await reorderPortfolioBlocks(renumbered.map((b) => b.id));
     } catch (e) {
       setBlocks(before);
       toast(message(e, 'Could not save the new order'), 'error');

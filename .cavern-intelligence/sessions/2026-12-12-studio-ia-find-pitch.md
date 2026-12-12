@@ -25,3 +25,9 @@ BACKLOG 3.66 (owner, 2026-12-10: "Spec it, then build it"). Slices (b) and (d) i
 
 - No browser pass: the cloud container cannot run the local Supabase stack, so the Find section, paste, and the embedded board were not looked at on a screen, and the three e2e specs above were edited but not run.
 - Drag and drop between the material list and the deck in the Studio's layout, and the stacked layout on a phone.
+
+## Review fixes (before merge)
+
+A code review of the branch found that Find, now a section, remounted the Library tab (the Studio keys each tool by section), which dropped the References board filter and the upload queue. Fixed: `components/studio/media/libraryMemory.ts` remembers the board per project, so Find keeps to it and References shows it again on the way back; `useUploader` keeps its queue in a module store when given a name (`'library'`), so an upload still running when Find opens keeps its place and a failure keeps its Retry. Also: a pasted Pinterest board offers its pins at once; a paste while the Add link or Note form is open is left to the form; "Back to films" clears the stills; an existing pitch board with no blocks gets its cover back (as the old page did); block positions follow the order on screen, so an undone remove lands where it was.
+
+Left (backlog 3.66): a notes project (`phased === false`) hides Library › Pitch, so its EDIT BOARD link and the old address land on References; `lib/island/routes.ts` still names `/projects/<id>/pitch` (dead behind the redirect; its tests pin it).
