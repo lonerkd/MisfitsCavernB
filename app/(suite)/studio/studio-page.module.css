@@ -4,28 +4,15 @@
   min-height: 100dvh;
 }
 
-/* The bar and the tab strip stick as ONE unit. They used to be two separate
-   sticky elements (top: 0 and top: 58px); on the owner's phone the tab pill
-   rode up over the project picker (Nov 26, 2026) — two independent sticky
-   offsets can drift apart in some scroll/zoom states, one wrapper cannot. */
+/* The tab strip sticks alone: the project bar above it was removed
+   (owner, 2026-12-12 — project switching lives in the island/Map, the
+   bar only ate workspace). */
 .stickyHead {
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
-.bar {
-  height: 58px;
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: var(--surface);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--border);
-}
-.barLeft { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .logo {
   font-family: var(--display);
   font-size: 0.95rem;
@@ -44,27 +31,6 @@
   text-transform: var(--caps);
   color: var(--violet);
 }
-.projectPicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 280px;
-  height: 30px;
-  padding: 0 10px 0 12px;
-  border-radius: var(--r-full);
-  background: rgba(var(--fg-rgb), 0.04);
-  border: 1px solid var(--border-2);
-  color: var(--fg);
-  font-size: 12px;
-  font-weight: 600;
-  outline: none;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.projectPicker:hover { border-color: var(--studio-color, var(--violet)); }
-.projectPicker:focus-visible { border-color: var(--studio-color, var(--violet)); }
 
 .tabs {
   display: flex;
@@ -135,11 +101,9 @@
 }
 
 @media (max-width: 640px) {
-  .bar { padding: 0 14px; }
-  /* 16px is iOS Safari's focus-zoom floor: a smaller font on a focusable
+    /* 16px is iOS Safari's focus-zoom floor: a smaller font on a focusable
      control zooms the page when tapped, which then breaks every sticky and
      100dvh measurement on the screen. */
-  .projectPicker { max-width: min(56vw, 240px); height: 36px; }
-  .tabs { justify-content: flex-start; }
+    .tabs { justify-content: flex-start; }
 }
 .tabLoading { min-height: 40dvh; display: grid; place-items: center; }
