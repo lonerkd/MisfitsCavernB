@@ -1,11 +1,12 @@
 'use client';
 
 import { moveTarget, focusMoved } from '@/lib/util/reorderKeys';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, FileUp, Book } from 'lucide-react';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import type { StoredScript, ScriptChoice } from '@/lib/scriptos/storage';
 import { readable } from '@/lib/util/color';
+import { Input } from '@/components/ui/Input';
 
 export interface EditorLeftNavProps {
   scripts: StoredScript[];
@@ -47,6 +48,20 @@ export function EditorLeftNav({
   jumpToScene, reorderScenes, dragSceneIdx, setDragSceneIdx, dropSceneIdx, setDropSceneIdx,
 }: EditorLeftNavProps) {
   const openImport = () => fileInputRef.current?.click();
+  // Long-script jump (S4): type a scene number or a piece of the heading;
+  // the map narrows, Enter jumps to the first match. 184 scenes is a list
+  // you search, not a list you scroll.
+  const [sceneJump, setSceneJump] = useState('');
+  const jumpQ = sceneJump.trim().toLowerCase();
+  const sceneMatches = (scene: ScriptLine, i: number) =>
+    !jumpQ || String(i + 1) === jumpQ || scene.text.toLowerCase().includes(jumpQ);
+  // The map follows the caret: the current scene stays in view as writing
+  // crosses scenes (block: 'nearest' — no jump while it is already visible).
+  const mapRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (jumpQ) return;
+    mapRef.current?.querySelector('[data-current-scene="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [currentSceneIdx, jumpQ]);
   const toggleTitleEditor = () => setShowTitleEditor(!showTitleEditor);
   return (
     <>
@@ -142,7 +157,7 @@ export function EditorLeftNav({
                 </nav>
               )}
 
-              <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px 20px' }}>
+              <div ref={mapRef} style={{ flex: 1, overflowY: 'auto', padding: '10px 10px 20px' }}>
                 <div style={{
                   fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)',
                   textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 10, paddingLeft: 4,
@@ -151,6 +166,24 @@ export function EditorLeftNav({
                   <span>Story Map</span>
                   <span style={{ color: 'var(--fg-dim)' }}>{scenesList.length} sc</span>
                 </div>
+
+                {scenesList.length > 12 && (
+                  <Input
+                    size="sm"
+                    aria-label="Jump to scene"
+                    value={sceneJump}
+                    onChange={(e) => setSceneJump(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        const i = scenesList.findIndex((sc, idx) => sceneMatches(sc, idx));
+                        if (i >= 0) { jumpToScene(i); setSceneJump(''); }
+                      }
+                      if (e.key === 'Escape') setSceneJump('');
+                    }}
+                    placeholder="Jump to scene… (number or place)"
+                    style={{ marginBottom: 10 }}
+                  />
+                )}
 
                 {scenesList.length === 0 && (
                   <div style={{ fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--serif)', fontStyle: 'italic', padding: '8px 4px' }}>
@@ -161,6 +194,7 @@ export function EditorLeftNav({
                 {(() => {
                   const maxWc = Math.max(...sceneWordCounts, 1);
                   return scenesList.map((scene, i) => {
+                    if (!sceneMatches(scene, i)) return null;
                     const isActive = i === currentSceneIdx;
                     const wc = sceneWordCounts[i] || 0;
                     const barPct = Math.max(8, Math.round((wc / maxWc) * 100));
@@ -188,6 +222,7 @@ export function EditorLeftNav({
                         )}
 
                         <button
+                          data-current-scene={isActive ? 'true' : undefined}
                           onClick={() => jumpToScene(i)}
                           draggable
                           data-reorder="nav" data-index={i}
@@ -207,6 +242,7 @@ export function EditorLeftNav({
                             borderLeft: `3px solid ${isActive ? color : dropSceneIdx === i && dragSceneIdx !== i ? color : 'transparent'}`,
                             boxShadow: isActive ? '0 4px 12px rgba(var(--scrim-rgb), 0.2)' : 'none',
                             opacity: dragSceneIdx === i ? 0.4 : 1,
+                            contentVisibility: 'auto', containIntrinsicSize: 'auto 72px',
                             transition: 'border-color 0.25s, background 0.18s, opacity 0.2s, box-shadow 0.2s',
                           }}
                           onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'; }}

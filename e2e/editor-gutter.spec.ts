@@ -43,6 +43,9 @@ test.describe('Editor gutter (local Supabase)', () => {
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
 
+    // Sticky scene context (S4): the Write strip always names the scene.
+    await expect(page.getByText(/Sc 1 \/ 2 · INT\. KITCHEN - NIGHT/)).toBeVisible();
+
     // Read from the headings: a morning after a night is the next story day.
     await expect(page.getByRole('note', { name: 'story day 1, night (read from the script)' })).toBeVisible();
     await expect(page.getByRole('note', { name: 'story day 2, morning (read from the script)' })).toBeVisible();

@@ -185,11 +185,6 @@
       "count": 121
     }
   },
-  "components/editor/WriteView.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 4
-    }
-  },
   "components/editor/editorCtx.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 51
