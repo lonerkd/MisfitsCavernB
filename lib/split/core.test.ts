@@ -106,6 +106,7 @@ describe('surfaces', () => {
     expect(surfaceOf('/studio?tab=story&section=characters')?.id).toBe('characters');
     expect(surfaceOf('/studio?tab=story&section=scenes')?.id).toBe('scenes');
     expect(surfaceOf('/studio?tab=story&section=breakdown')?.id).toBe('breakdown');
+    expect(surfaceOf('/studio?tab=production&view=breakdown')?.id).toBe('breakdown');
   });
   it('crew is a surface of the suite, wherever jobs is offered', () => {
     expect(SURFACES.find((s) => s.id === 'crew')).toMatchObject({ label: 'Crew', group: 'Suite', href: '/crew' });
@@ -286,12 +287,12 @@ describe('the project in two panes', () => {
   it('pairs a project page with the script, and each production tool with its partner', () => {
     expect(companionOf('/projects/abc')).toBe('/editor');
     expect(companionOf('/studio?tab=production&view=breakdown')).toBe('/studio?tab=production&view=schedule');
-    expect(companionOf('/studio?tab=production&view=schedule')).toBe('/studio?tab=story&section=breakdown');
+    expect(companionOf('/studio?tab=production&view=schedule')).toBe('/studio?tab=production&view=breakdown');
     expect(companionOf('/studio?tab=library&section=sound')).toBe('/editor');
   });
   it('opens the tool the phase works in beside the project', () => {
     expect(phasePartner('development')).toBe('/editor');
-    expect(phasePartner('pre-production')).toBe('/studio?tab=story&section=breakdown');
+    expect(phasePartner('pre-production')).toBe('/studio?tab=production&view=breakdown');
     expect(phasePartner('production')).toBe('/studio?tab=production&view=onset');
     const l = layoutFromSearch(projectPairSearch('p1', 'post-production'));
     expect(l.a).toBe('/projects/p1');

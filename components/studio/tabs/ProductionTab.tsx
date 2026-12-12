@@ -129,7 +129,7 @@ const TAB_HEADED: Partial<Record<View, string>> = {
 export const GROUPS: readonly ProductionGroup[] = PRODUCTION_GROUPS;
 
 /** Story, schedule and people. The view is the Studio's (?view=), so milestones can link straight to it. */
-export function ProductionTab({ view, onView, onNavigate }: { view: View; onView: (view: View) => void; onNavigate?: (place: Place) => boolean }) {
+export function ProductionTab({ view, onView, onNavigate, title = 'Production' }: { view: View; onView: (view: View) => void; onNavigate?: (place: Place) => boolean; /** The Studio section the tool is in (Prep, Shoot, Office, Write). */ title?: string }) {
   const { project, userId } = useStudio();
   const progressCtx = useProgressContext();
   const progress = progressCtx?.progress ?? null;
@@ -179,7 +179,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
 
   return (
     <section aria-labelledby="production-title">
-      <SectionHeader id="production-title" title="Production" />
+      <SectionHeader id="production-title" title={title} />
       <StaleCopyBanner />
       <ToolHereContext.Provider value={`production:${view}`}>
       <ToolFindProvider key={view}>
@@ -273,7 +273,7 @@ export function ProductionTab({ view, onView, onNavigate }: { view: View; onView
                   </button>
                   {open && <TabStrip label={`${group} views`} value={view} onChange={pickFromList} style={{ flex: '1 1 auto' }} options={VIEWS.filter((v) => v.group === group && shown(v)).map((v) => ({
                     value: v.id,
-                    label: <>{v.icon} {v.label}{isPostView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Post</span>}{isStoryView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Story &amp; World</span>}{v.id === 'wrap' && <span style={{ fontStyle: 'italic' }}> · in Production reports</span>}{lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}</>,
+                    label: <>{v.icon} {v.label}{isPostView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Post</span>}{isStoryView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Write</span>}{v.id === 'wrap' && <span style={{ fontStyle: 'italic' }}> · in Production reports</span>}{lockOf(v.id) && <><Lock size={9} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}</>,
                   }))} />}
                 </div>
                 );

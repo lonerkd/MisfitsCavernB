@@ -17,7 +17,7 @@
 | `app/(suite)/jobs/page.tsx` | stage | (computed) | `Open` · `Shown (conditional)` · `Mine (conditional)` | — | — | — |
 | `app/(suite)/portfolio/page.tsx` | stage | (computed) | `Works` | — | — | — |
 | `app/(suite)/projects/page.tsx` | stage | Projects | `Total` | — | — | — |
-| `app/(suite)/studio/page.tsx` | stage | Studio | `Tab` | `(computed)` (computed) | — | — |
+| `app/(suite)/studio/page.tsx` | stage | Studio | `Section` | `(computed)` (computed) | — | — |
 | `components/audio/SceneTimeline.tsx` | stage | Sound | `Scenes` · `No music` · `Playing (conditional)` | — | — | — |
 | `components/editor/EditorCenterViews.tsx` | zone | (computed) | `Cast` · `Words` | — | — | **Q** `jump-scene` → Jump to Scene |
 | `components/lounge/useLounge.ts` | stage | (computed) | `Online` · `Msgs` · `Unread (conditional)` | — | — | — |

@@ -114,7 +114,7 @@ export const SURFACES: Surface[] = [
   { id: 'story', label: 'Story', group: 'Studio', href: '/studio?tab=story' },
   { id: 'characters', label: 'Characters', group: 'Studio', href: '/studio?tab=story&section=characters' },
   { id: 'scenes', label: 'Scenes', group: 'Studio', href: '/studio?tab=story&section=scenes' },
-  { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=story&section=breakdown' },
+  { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=production&view=breakdown' },
   { id: 'library', label: 'Library', group: 'Studio', href: '/studio?tab=library' },
   { id: 'soundtrack', label: 'Sound', group: 'Studio', href: '/studio?tab=library&section=sound' },
   { id: 'production', label: 'Production', group: 'Studio', href: '/studio?tab=production' },
@@ -165,7 +165,8 @@ export function surfaceOf(href: string): Surface | null {
     // Old links: the Scenes tab is Story § Scenes now; story/world in Production is the Story tab.
     if (!ok && s.id === 'story' && q.get('tab') === 'production' && (q.get('view') === 'story' || q.get('view') === 'world')) { ok = true; score += 3; }
     if (!ok && s.id === 'scenes' && q.get('tab') === 'scenes') { ok = true; score += 3; }
-    if (!ok && s.id === 'breakdown' && q.get('view') === 'breakdown') { ok = true; score += 3; }
+    // The breakdown was a Story section Dec 10–12; a pane kept from then still names it.
+    if (!ok && s.id === 'breakdown' && q.get('tab') === 'story' && q.get('section') === 'breakdown') { ok = true; score += 3; }
     // A bare Production tab is the Production surface (it opens on Readiness,
     // but the tab — and the pane bar — name it Production).
     if (ok && score > bestScore) { best = s; bestScore = score; }
@@ -183,7 +184,7 @@ export function companionOf(href: string): string {
   switch (s.id) {
     case 'script': return '/studio?tab=story&section=scenes';
     case 'breakdown': return '/studio?tab=production&view=schedule';
-    case 'schedule': return '/studio?tab=story&section=breakdown';
+    case 'schedule': return '/studio?tab=production&view=breakdown';
     case 'readiness': return '/studio?tab=production&view=schedule';
     case 'onset': return '/studio?tab=production&view=schedule';
     case 'soundtrack': return '/editor';
@@ -194,7 +195,7 @@ export function companionOf(href: string): string {
 /** The tool a project's phase works in most, to open beside the project page ("Two panes"). */
 export function phasePartner(phase: string): string {
   switch (phase) {
-    case 'pre-production': return '/studio?tab=story&section=breakdown';
+    case 'pre-production': return '/studio?tab=production&view=breakdown';
     case 'production': return '/studio?tab=production&view=onset';
     case 'post-production': return '/studio?tab=post';
     case 'delivery': return '/studio?tab=post';

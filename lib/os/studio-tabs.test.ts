@@ -45,9 +45,10 @@ describe('resolveStudioAddress', () => {
     expect(resolveStudioAddress('pitch', null, null)).toEqual({ tab: 'library', view: null, section: 'pitch' });
     expect(resolveStudioAddress('promos', null, null)).toEqual({ tab: 'library', view: null, section: 'promos' });
   });
-  it('opens the breakdown on the Story surface, whichever tab asked', () => {
-    expect(resolveStudioAddress('production', 'breakdown', null)).toEqual({ tab: 'story', view: null, section: 'breakdown' });
-    expect(resolveStudioAddress('story', 'breakdown', null)).toEqual({ tab: 'story', view: null, section: 'breakdown' });
+  it('opens the breakdown in Production (Prep), including links from when it was a Story section', () => {
+    expect(resolveStudioAddress('production', 'breakdown', null)).toEqual({ tab: 'production', view: 'breakdown', section: null });
+    expect(resolveStudioAddress('story', 'breakdown', null)).toEqual({ tab: 'production', view: 'breakdown', section: null });
+    expect(resolveStudioAddress('story', null, 'breakdown')).toEqual({ tab: 'production', view: 'breakdown', section: null });
   });
   it('opens Find as a Library section (it used to be a pop-up)', () => {
     expect(resolveStudioAddress('library', null, 'find')).toEqual({ tab: 'library', view: null, section: 'find' });
