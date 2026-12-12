@@ -18,6 +18,9 @@ import { usePillStage } from '@/lib/os/PillContext';
 import { awaitOSUser } from '@/lib/os';
 import { videoEmbed } from '@/lib/studio/media-kind';
 import { usePhoneLayout } from '@/lib/os/usePhone';
+import { arrange } from '@/lib/portfolio/curation';
+import { desktopRhythm, phoneRhythm, desktopPlacement, DESKTOP_COLUMNS } from '@/lib/portfolio/rhythm';
+import AmbientLight from '@/components/ui/AmbientLight';
 
 interface Video {
   id: string;
@@ -35,10 +38,9 @@ interface Video {
 
 const isImageUrl = (url: string | null) => !!url && /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(url);
 
-function VideoCard({ video, onClick, span }: { video: Video; onClick: (v: Video) => void; span?: 'wide' | 'tall' }) {
+/** A piece's card. With a ratio it sizes itself; without one (a tall piece) it fills the grid cell it is placed in. */
+function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { video: Video; onClick: (v: Video) => void; aspectRatio?: string | null; large?: boolean }) {
   const [hover, setHover] = useState(false);
-
-  const aspectRatio = span === 'wide' ? '21/9' : span === 'tall' ? '9/14' : '16/9';
 
   return (
     <motion.div
@@ -47,12 +49,12 @@ function VideoCard({ video, onClick, span }: { video: Video; onClick: (v: Video)
       style={{
         position: 'relative',
         overflow: 'hidden',
-        aspectRatio,
+        aspectRatio: aspectRatio ?? undefined,
+        height: aspectRatio ? undefined : '100%',
+        minHeight: aspectRatio ? undefined : 240,
         background: 'var(--media-bg)',
         border: '1px solid rgba(var(--ink-rgb), 0.04)',
         cursor: 'none',
-        gridColumn: span === 'wide' ? '1 / -1' : undefined,
-        gridRow: span === 'tall' ? 'span 2' : undefined,
       }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -134,7 +136,7 @@ function VideoCard({ video, onClick, span }: { video: Video; onClick: (v: Video)
         {/* The card is a video frame, dark in every theme, so its words are light in every theme (not the theme's ink). */}
         <h2 style={{
           fontFamily: 'var(--display)',
-          fontSize: 'clamp(1rem, 2vw, 1.5rem)',
+          fontSize: large ? 'clamp(1.25rem, 3vw, 2.4rem)' : 'clamp(1rem, 2vw, 1.5rem)',
           letterSpacing: '-0.02em',
           lineHeight: 1,
           marginBottom: 4,
@@ -302,7 +304,8 @@ export default function PortfolioPage() {
 
         const [data, profile] = await Promise.all([getPortfolioProjects(user.id), getPortfolioOwner(user.id).catch(() => null)]);
         setOwner(profile);
-        const fetchedVideos: Video[] = (data || []).map((p: any) => {
+        // The order the person chose in Manage (pins first, then their order): the first piece leads the page.
+        const fetchedVideos: Video[] = arrange(data || []).map((p: any) => {
           const media = p.portfolio_media?.[0];
           const url: string | null = media?.url || null;
           const embed = videoEmbed(url);
@@ -328,9 +331,8 @@ export default function PortfolioPage() {
     })();
   }, []);
 
-  // The first two pieces lead in a wider row; the rest follow in threes.
-  const lead = videosList.slice(0, 2);
-  const rest = videosList.slice(2);
+  const desktopSpans = desktopRhythm(videosList.length);
+  const phoneSpans = phoneRhythm(videosList.length);
   const header = headerOf(owner);
 
   usePillStage(
@@ -346,15 +348,14 @@ export default function PortfolioPage() {
 
   return (
     <ProtectedPage require="signed-in">
-      <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100dvh' }}>
+      {/* No background here: the root carries the dark (or the paper), and the light runs past every edge (D3). */}
+      <div style={{ color: 'var(--fg)', minHeight: '100dvh' }}>
+      <AmbientLight />
       <GrainOverlay />
 
-      <div style={{ position: 'relative', minHeight: '56dvh', width: '100%', overflow: 'hidden', display: 'flex', alignItems: 'flex-end', padding: '0 20px 64px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
-        <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-           <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--bg)' }} />
-           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, var(--bg) 10%, transparent 80%)' }} />
-        </div>
-        <div style={{ position: 'relative', zIndex: 1, maxWidth: 'var(--w-content)', margin: '0 auto', width: '100%' }}>
+      <div style={{ position: 'relative', zIndex: 1 }}>
+      <div style={{ minHeight: '56dvh', width: '100%', display: 'flex', alignItems: 'flex-end', padding: '0 20px 64px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
+        <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto', width: '100%' }}>
            <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, delay: 0.2 }}>
              <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20 }}>
                {header.avatarUrl && (
@@ -461,24 +462,35 @@ export default function PortfolioPage() {
           </div>
         ) : (
           <>
-            <AnimatedSection>
-              <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : '1fr 1fr', gap: 4, marginBottom: 4 }}>
-                {lead.map(v => <VideoCard key={v.id} video={v} onClick={setActiveVideo} />)}
-              </div>
-            </AnimatedSection>
-
-            <div style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', gap: 4 }}>
-              {rest.map((v, i) => (
-                <AnimatedSection key={v.id} delay={i * 0.08}>
-                  <VideoCard video={v} onClick={setActiveVideo} />
-                </AnimatedSection>
-              ))}
+            {/* The editorial rhythm (lib/portfolio/rhythm.ts): the first piece leads full width, then tall, paired,
+                three-up and wide pieces in turn on a desk; the lead full width and the rest two-up on a phone. */}
+            <div data-portfolio-grid style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, 1fr)' : `repeat(${DESKTOP_COLUMNS}, 1fr)`, gridAutoFlow: 'row dense', gap: 4 }}>
+              {videosList.map((v, i) => {
+                if (phone) {
+                  const full = phoneSpans[i] === 'full';
+                  return (
+                    <AnimatedSection key={v.id} delay={Math.min(i, 6) * 0.06} style={{ gridColumn: full ? '1 / -1' : undefined }}>
+                      <VideoCard video={v} onClick={setActiveVideo} large={full} />
+                    </AnimatedSection>
+                  );
+                }
+                const span = desktopSpans[i];
+                const { aspectRatio, ...placement } = desktopPlacement(span);
+                return (
+                  <AnimatedSection key={v.id} delay={Math.min(i, 6) * 0.06} style={{ ...placement, minWidth: 0 }}>
+                    <div data-span={span} style={{ height: aspectRatio ? undefined : '100%' }}>
+                      <VideoCard video={v} onClick={setActiveVideo} aspectRatio={aspectRatio ?? null} large={span === 'wide' || span === 'half' || span.startsWith('tall')} />
+                    </div>
+                  </AnimatedSection>
+                );
+              })}
             </div>
           </>
         )}
       </section>
 
       </>)}
+      </div>
 
       <ProjectBible project={activeVideo} onClose={() => setActiveVideo(null)} />
       </div>
