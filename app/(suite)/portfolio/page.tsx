@@ -18,7 +18,7 @@ import { usePillStage } from '@/lib/os/PillContext';
 import { awaitOSUser } from '@/lib/os';
 import { videoEmbed } from '@/lib/studio/media-kind';
 import { usePhoneLayout } from '@/lib/os/usePhone';
-import { arrange } from '@/lib/portfolio/curation';
+import { showcase } from '@/lib/portfolio/curation';
 import { desktopRhythm, phoneRhythm, desktopPlacement, DESKTOP_COLUMNS } from '@/lib/portfolio/rhythm';
 import AmbientLight from '@/components/ui/AmbientLight';
 import { TypeCover } from '@/components/portfolio/TypeCover';
@@ -267,6 +267,7 @@ export default function PortfolioPage() {
   const [activeVideo, setActiveVideo] = useState<Video | null>(null);
   const [videosList, setVideosList] = useState<Video[]>([]);
   const [owner, setOwner] = useState<OwnerProfile | null>(null);
+  const [repeats, setRepeats] = useState(0);
   const [uid, setUid] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -309,7 +310,10 @@ export default function PortfolioPage() {
         const [data, profile] = await Promise.all([getPortfolioProjects(user.id), getPortfolioOwner(user.id).catch(() => null)]);
         setOwner(profile);
         // The order the person chose in Manage (pins first, then their order): the first piece leads the page.
-        const fetchedVideos: Video[] = arrange(data || []).map((p: any) => {
+        // A project that reached the portfolio twice (a pitch board and a credit, say) shows once.
+        const shown = showcase(data || []);
+        setRepeats(shown.repeats);
+        const fetchedVideos: Video[] = shown.pieces.map((p: any) => {
           const media = p.portfolio_media?.[0];
           const url: string | null = media?.url || null;
           const embed = videoEmbed(url);
@@ -381,7 +385,6 @@ export default function PortfolioPage() {
              {header.line && <p style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)', marginBottom: 12 }}>{header.line}</p>}
              {header.bio && <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--fg-muted)', maxWidth: 'var(--w-form)', lineHeight: 1.6 }}>{header.bio}</p>}
              {uid && <PortfolioLinks userId={uid} />}
-             <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', marginTop: 12 }}><Link href="/portfolios" style={{ color: 'var(--accent)' }}>Browse other filmmakers’ portfolios</Link></p>
              {header.sparse && !loading && (
                <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', marginTop: 12 }}>
                  Say what you do and where, in your <Link href="/profile" style={{ color: 'var(--accent)' }}>profile</Link>, and it shows here.
@@ -485,8 +488,8 @@ export default function PortfolioPage() {
           </div>
         ) : (
           <>
-            {/* The editorial rhythm (lib/portfolio/rhythm.ts): the first piece leads full width, then tall, paired,
-                three-up and wide pieces in turn on a desk; the lead full width and the rest two-up on a phone. */}
+            {/* The editorial rhythm (lib/portfolio/rhythm.ts, lead: false since the hero carries the first piece): tall,
+                paired, three-up and wide pieces in turn on a desk; two-up on a phone. */}
             {rest.length === 0 && (
               <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)' }}>
                 Your other pieces show here as you <Link href="/portfolio/manage" style={{ color: 'var(--accent)' }}>add them</Link>.
@@ -513,6 +516,12 @@ export default function PortfolioPage() {
                 );
               })}
             </div>
+            {repeats > 0 && (
+              <p data-portfolio-repeats style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', marginTop: 16 }}>
+                {repeats === 1 ? 'One piece is in your portfolio twice and shows once.' : `${repeats} pieces are in your portfolio twice and show once.`}{' '}
+                <Link href="/portfolio/manage" style={{ color: 'var(--accent)' }}>Remove the extra copy in Manage</Link>.
+              </p>
+            )}
           </>
         )}
       </section>

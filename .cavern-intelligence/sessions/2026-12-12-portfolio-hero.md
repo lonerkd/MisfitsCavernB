@@ -25,10 +25,24 @@ waits on his look at the preview before it merges.
   card's own title line is then screen-reader only, so the title is not
   printed twice.
 
+- **Findings from a live pass on a real account**, folded in: (1) a film
+  showed twice. A project can reach a portfolio as two rows (its pitch board
+  and a credit added from the crew page, or a piece made by hand and the same
+  film added from its credit). `showcase()` in `lib/portfolio/curation.ts`
+  (tested) shows a piece once when two share a source project, or a title, year
+  and kind; the one placed first keeps its place, a later copy with a picture
+  shows in its place, and a line under the grid says how many repeats were left
+  out and links to Manage, which still lists every row. (2) Blank covers: the
+  typographic cover above. (3) Two links said the same thing ("Browse
+  portfolios" and "Browse other filmmakers' portfolios"): the second is gone.
+  (4) A test project on a real account is that account's data: the page cannot
+  tell a test from a film by its name, so the owner removes it in Manage.
+
 ## Verified
 typecheck, lint, the unit suite, build. No Chromium in this container, so the
 owner's preview is the look; the mobile-audit run photographs /portfolio on a
 phone.
 
 ## Left
-The same cover on `/u/<username>` and `/p/<token>` (3.58, S).
+The same cover on `/u/<username>` and `/p/<token>`, and the same repeat rule
+on `/u/<username>` (3.58, S).
