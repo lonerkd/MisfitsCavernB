@@ -126,6 +126,10 @@ The `verify` skill can drive this end-to-end.
   that are already merged — never ad-hoc SQL.
 - Never drop columns / alter definer-fn signatures / truncate on prod without
   explicit consent and a tested rollback path.
+- A table with an `updated_at` that signed-in people can update gets the
+  `BEFORE UPDATE` trigger `public.update_updated_at()` in the same migration:
+  the offline queue's stale guard compares against it, and
+  `tests/integration/updated-at-triggers.test.ts` fails without it.
 
 ---
 
