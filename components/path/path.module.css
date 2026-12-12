@@ -1,0 +1,7 @@
+/* The Path panel: the Brief and the Guide as one (BACKLOG 3.57). The frame is the guide panel's; these are its own parts. */
+.path { display: flex; flex-direction: column; gap: 4px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* A shoot day dated today leads the Path. */
+.today { padding: 0 0 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.todayTitle { font-family: var(--display); font-size: clamp(1.1rem, 2vw, 1.35rem); letter-spacing: -0.02em; line-height: 1.15; color: var(--fg); margin: 4px 0 0; }
