@@ -15,8 +15,10 @@ const SIDEWAYS = { ...PHONE, viewport: { width: 852, height: 393 }, screen: { wi
 
 async function fakeKeyboard(page: Page) {
   await page.addInitScript(() => {
-    (window as unknown as { __kb: number }).__kb = 0;
-    Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => ({ get height() { return window.innerHeight - (window as unknown as { __kb: number }).__kb; }, offsetTop: 0, addEventListener() {}, removeEventListener() {} }) });
+    const w = window as unknown as { __kb: number; __pan: boolean };
+    w.__kb = 0; w.__pan = false;
+    // __pan: iOS has scrolled the visual viewport down to the caret, so the keyboard covers none of the layout viewport.
+    Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => ({ get height() { return window.innerHeight - w.__kb; }, get offsetTop() { return w.__pan ? w.__kb : 0; }, addEventListener() {}, removeEventListener() {} }) });
     (window as unknown as { __setKb: (n: number) => void }).__setKb = (n) => { (window as unknown as { __kb: number }).__kb = n; window.dispatchEvent(new Event('resize')); };
   });
 }
@@ -77,9 +79,19 @@ test.describe('The editor on a phone (local Supabase)', () => {
       const stripBox = (await strip.boundingBox())!;
       const innerH = page.viewportSize()!.height;
       expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(innerH - (name === 'portrait' ? 336 : 200) + 1);
+      // It rides the keyboard's top edge, not somewhere above it.
+      const barBox = (await page.getByTestId('phone-writing-bar').boundingBox())!;
+      expect(Math.abs(barBox.y + barBox.height - (innerH - (name === 'portrait' ? 336 : 200)))).toBeLessThanOrEqual(2);
+      // iOS scrolls the page to the caret: the keyboard then covers none of the layout viewport, and the bar used to vanish
+      // until a drag scrolled it back (owner, Dec 12 2026). It stays.
+      await page.evaluate(() => { (window as unknown as { __pan: boolean }).__pan = true; window.dispatchEvent(new Event('resize')); });
+      await expect(strip).toBeVisible();
+      await page.evaluate(() => { (window as unknown as { __pan: boolean }).__pan = false; window.dispatchEvent(new Event('resize')); });
       await expect(page.locator('[data-taskbar]')).toBeHidden();
-      await strip.getByRole('button', { name: 'Action' }).click();
+      // On an empty line an element word starts that element; the bar says what the caret's line is.
+      await strip.getByRole('button', { name: 'Action', exact: true }).click();
       await expect(script).toHaveValue(/Action description here\./);
+      await expect(strip.getByRole('button', { name: 'Action', exact: true })).toHaveAttribute('aria-pressed', 'true');
       // What a phone keyboard lacks is on the strip: undo takes the insert back, redo restores it, the type button changes a line,
       // and the keyboard can be put away without losing the text.
       await strip.getByRole('button', { name: 'Undo' }).click();
@@ -90,6 +102,11 @@ test.describe('The editor on a phone (local Supabase)', () => {
       const before = await script.inputValue();
       await strip.getByRole('button', { name: 'Change element type' }).click();
       await expect(script).not.toHaveValue(before);
+      // On a written line an element word turns the line into that element.
+      await script.evaluate((el: HTMLTextAreaElement) => { const i = el.value.indexOf('Still up.'); el.focus(); el.setSelectionRange(i + 2, i + 2); });
+      await strip.getByRole('button', { name: 'Scene', exact: true }).click();
+      await expect(script).toHaveValue(/INT\. STILL UP\./);
+      await expect(strip.getByRole('button', { name: 'Scene', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await strip.getByRole('button', { name: 'Put the keyboard away' }).click();
       await expect(script).not.toBeFocused();
       await ctx.close();

@@ -5,7 +5,6 @@ import { HardDrive, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { OffloadsFromReports } from './OffloadsFromReports';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -18,7 +17,6 @@ type MediaEntry = { id: string; date?: string; card: string; camera: string; siz
 const STATUSES: MediaEntry['status'][] = ['pending', 'verified', 'archived'];
 
 export function MediaOffloadView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('mediaOffloads');
   const [draft, setDraft] = useState<Omit<MediaEntry, 'id'>>({
     date: todayLocal(),
@@ -45,7 +43,7 @@ export function MediaOffloadView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<HardDrive size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.mediaoffload} title="Media offload log" purpose="Cards offloaded, checksums verified and backups made." accent={project.accent_color} summary={<>{items.length} cards · {items.filter((i) => i.status === 'verified').length} verified</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
+      <ToolHeader icon={<HardDrive size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.mediaoffload} title="Media offload log" purpose="Cards offloaded, checksums verified and backups made." summary={<>{items.length} cards · {items.filter((i) => i.status === 'verified').length} verified</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite && <OffloadsFromReports items={items} save={save} />}
 

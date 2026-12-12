@@ -9,8 +9,8 @@ import { castOfScene } from './support/cast';
 // and it can be taken back. Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
-// The Fountain rule: an ALL-CAPS line over prose is a cue. DARKNESS is not a person.
-const SCRIPT = 'INT. ROOM - DAY\n\nDARKNESS\nMaya waits.\n\nMAYA\nHello.\n';
+// The Fountain rule: an ALL-CAPS line over prose is a cue. KESTREL here is not a person.
+const SCRIPT = 'INT. ROOM - DAY\n\nKESTREL\nMaya waits.\n\nMAYA\nHello.\n';
 
 test.describe.serial('Telling the reader what a name is (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
@@ -46,32 +46,32 @@ test.describe.serial('Telling the reader what a name is (local Supabase)', () =>
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
 
-    // As written, the reader takes DARKNESS for a speaker, and the scene says so.
-    await expect.poll(castList, { timeout: 30_000 }).toContain('DARKNESS');
+    // As written, the reader takes KESTREL for a speaker, and the scene says so.
+    await expect.poll(castList, { timeout: 30_000 }).toContain('KESTREL');
     await page.getByTitle('Character Bible').click();
-    await page.getByRole('button', { name: /^DARKNESS/ }).click();
+    await page.getByRole('button', { name: /^KESTREL/ }).click();
     await page.getByRole('button', { name: 'Not a character' }).click();
 
     // Obeyed at once: gone from the Bible's list, listed as not read as a character, scene cast corrected.
-    await expect(page.getByRole('button', { name: /^DARKNESS/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^KESTREL/ })).toHaveCount(0);
     const rejected = page.getByLabel('Names not read as characters');
-    await expect(rejected).toContainText('DARKNESS');
+    await expect(rejected).toContainText('KESTREL');
     await expect.poll(castList, { timeout: 30_000 }).toBe('MAYA');
-    expect((await admin.from('reading_corrections').select('kind, name').eq('project_id', projectId)).data).toEqual([{ kind: 'not_character', name: 'DARKNESS' }]);
+    expect((await admin.from('reading_corrections').select('kind, name').eq('project_id', projectId)).data).toEqual([{ kind: 'not_character', name: 'KESTREL' }]);
     await expect(script).toHaveValue(SCRIPT); // the script itself is never touched
 
     // Remembered: a fresh load of the editor reads it the same way.
     await page.reload();
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
     await page.getByTitle('Character Bible').click();
-    await expect(page.getByLabel('Names not read as characters')).toContainText('DARKNESS');
-    await expect(page.getByRole('button', { name: /^DARKNESS/ })).toHaveCount(0);
+    await expect(page.getByLabel('Names not read as characters')).toContainText('KESTREL');
+    await expect(page.getByRole('button', { name: /^KESTREL/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^MAYA/ })).toBeVisible();
 
     // Taken back: read as before.
-    await page.getByRole('button', { name: 'Read DARKNESS as a character again' }).click();
-    await expect(page.getByRole('button', { name: /^DARKNESS/ })).toBeVisible();
-    await expect.poll(castList, { timeout: 30_000 }).toContain('DARKNESS');
+    await page.getByRole('button', { name: 'Read KESTREL as a character again' }).click();
+    await expect(page.getByRole('button', { name: /^KESTREL/ })).toBeVisible();
+    await expect.poll(castList, { timeout: 30_000 }).toContain('KESTREL');
     expect((await admin.from('reading_corrections').select('id').eq('project_id', projectId)).data).toEqual([]);
   });
 });

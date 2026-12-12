@@ -6,7 +6,6 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { CharacterLinkField, NotInSceneNote, SceneLinkField, useRecordTargets } from './RecordLinks';
 import { characterName, sceneChip } from '@/lib/studio/record-links';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { DEPARTMENT_CATEGORIES, FromTheBreakdown } from './BreakdownByScene';
 import s from '../studio.module.css';
@@ -15,7 +14,6 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 type MakeupEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; look: string; artist: string; notes: string; photo: string };
 
 export function MakeupView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('makeup');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<MakeupEntry, 'id'>>({
@@ -35,7 +33,7 @@ export function MakeupView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Palette size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.makeup} title="Makeup / hair" purpose="Makeup and hair looks by character and scene." accent={project.accent_color} summary={<>{items.length} looks</>} />
+      <ToolHeader icon={<Palette size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.makeup} title="Makeup / hair" purpose="Makeup and hair looks by character and scene." summary={<>{items.length} looks</>} />
 
       <FromTheBreakdown keys={DEPARTMENT_CATEGORIES.makeup} what="Hair and makeup" />
 

@@ -47,6 +47,15 @@ export const KNOWLEDGE = {
     'QUICK CUT', 'HARD CUT TO', 'CROSSFADE TO'
   ]),
 
+  // Words that describe the screen, not a person: a line that is only one of these ("DARKNESS", "BLACK") is the picture,
+  // never a speaker, unless a person has said it is a character (a cast, a confirmed name) or it carries an extension.
+  STAGE_WORDS: new Set([
+    'BLACK', 'BLACKNESS', 'DARKNESS', 'PITCH BLACK', 'TOTAL DARKNESS', 'SILENCE', 'TOTAL SILENCE', 'STATIC', 'WHITE',
+    'WHITENESS', 'NOTHING', 'NOTHINGNESS', 'VOID', 'EMPTINESS', 'FOG', 'MIST', 'SMOKE', 'RAIN', 'SNOW',
+    'MONTAGE', 'END MONTAGE', 'END OF MONTAGE', 'SERIES OF SHOTS', 'END SERIES OF SHOTS', 'END FLASHBACK', 'BACK TO PRESENT',
+    'BACK TO SCENE', 'TITLE CARD', 'TITLES', 'THE END', 'END CREDITS', 'BEGIN CREDITS', 'OPENING CREDITS',
+  ]),
+
   CAMERA_ANGLES: new Set([
     'ANGLE ON', 'CLOSE UP', 'C.U.', 'ECU', 'XCU', 'MCU', 'POV', 'PAN TO',
     'TILT UP', 'TILT DOWN', 'ZOOM IN', 'ZOOM OUT', 'DOLLY IN', 'DOLLY OUT',
@@ -200,6 +209,8 @@ export class ScriptParser {
   private format: ScriptFormat;
 
   private learnedNames: Set<string>;
+  /** The learned names a person vouches for (not the previous draft's own read): a stage word in here is a character. */
+  private vouchedNames: Set<string> = new Set();
   /** Names this script writes as plain title-case head lines ("Maya") rather than in capitals, found by preScanTitleCaseCues. */
   private titleCaseCues: Set<string> = new Set();
 
@@ -278,6 +289,8 @@ export class ScriptParser {
     if (this.writerMemory?.confirmedNames) {
       for (const n of this.writerMemory.confirmedNames) this.learnedNames.add(this.clean(n).toUpperCase());
     }
+    // Names a person vouches for (passed in, cast, or confirmed), before the previous draft's own read joins them.
+    this.vouchedNames = new Set(this.learnedNames);
     // Add previous draft cues to learned names
     if (this.previousDraftCues) {
       for (const cue of this.previousDraftCues) this.learnedNames.add(this.clean(cue.name).toUpperCase());
@@ -524,6 +537,7 @@ export class ScriptParser {
 
     this.learnedNames.forEach(name => {
       const cleanName = this.clean(name);
+      if (this.isStageWord(cleanName)) return; // only the previous draft's read: not evidence of a person
       if (cleanName && !this.characterStats.has(cleanName)) this.characterStats.set(cleanName, 1);
     });
     this.rawLines.forEach((line, idx) => {
@@ -540,6 +554,7 @@ export class ScriptParser {
       if ((cleanName.match(/\p{L}/gu) ?? []).length < 1) return;
       if (this.isSceneHeading(trim)) return;
       if (KNOWLEDGE.SCENE_PREFIXES.has(cleanName) || this.isTransitionText(cleanName) || KNOWLEDGE.CAMERA_ANGLES.has(cleanName) || KNOWLEDGE.TIME_OF_DAY.has(cleanName)) return;
+      if (this.isStageWord(cleanName)) return;
       const next = (this.rawLines[idx + 1] || '').trim();
       const followedBySpeech = next.length > 0 && (next.startsWith('(') || !this.isCaps(next));
       if (!followedBySpeech) return;
@@ -857,7 +872,7 @@ export class ScriptParser {
         _looksUncasedName: (() => { const np = trim.replace(/\s*\([^)]*\)\s*$/, '').trim(); return this.looksLikeUncasedName(np, prevBlank, next) || (prevBlank && !!next && this.titleCaseCues.has(this.clean(np).toUpperCase())); })(),
         _isKnownName: (() => { const np = trim.replace(/\s*\([^)]*\)\s*$/, '').trim(); return this.characterStats.has(this.clean(np)) || this.characterStats.has(this.clean(np).toUpperCase()) || (this.writerMemory?.confirmedNames?.includes(this.clean(np).toUpperCase()) ?? false); })(),
         _isRejectedName: (() => { const np = trim.replace(/\s*\([^)]*\)\s*$/, '').trim(); return this.rejectedNames.has(this.clean(np)) || (this.writerMemory?.rejectedNames?.includes(this.clean(np).toUpperCase()) ?? false); })(),
-        _isKnownThing: this.thingOf.size > 0 && this.isKnownThing(trim.replace(/\s*\([^)]*\)\s*$/, '').trim()),
+        _isKnownThing: this.isKnownThing(trim.replace(/\s*\([^)]*\)\s*$/, '').trim()),
         _hasExtension: [...KNOWLEDGE.EXTENSIONS].some((e) => trim.toUpperCase().includes(e)),
         _opensWithKnownName: this.opensWithKnownName(trim),
         _isHeadingNext: next ? this.isSceneHeading(next) : false,
@@ -880,7 +895,9 @@ export class ScriptParser {
       const forced = this.preClassify(trim);
       if (forced) { obs.push({ ...base, kind: 'fixed', fixed: forced.type }); continue; }
       if (i < THRESHOLDS.titlePageScanLines.value && this.isTitlePageContent(trim)) { obs.push({ ...base, kind: 'fixed', fixed: 'title' }); continue; }
-      obs.push({ ...base, kind: 'free', prior: this.priorAt[i] });
+      // The previous draft read a stage word ("DARKNESS") as a cue: that was this reader's mistake, so it carries no weight.
+      const prior = this.priorAt[i] === 'character' && this.isStageWord(trim.replace(/\s*\([^)]*\)\s*$/, '').trim()) ? undefined : this.priorAt[i];
+      obs.push({ ...base, kind: 'free', prior });
     }
     return decodeLabels(obs, {
       isCaps: (t) => this.isCaps(t),
@@ -897,7 +914,19 @@ export class ScriptParser {
 
   /** The line (its name part) is only the name of a thing the production named (suite-priors.ts). */
   private isKnownThing(namePart: string): boolean {
-    return this.thingOf.size > 0 && this.thingKey(namePart) !== null;
+    return this.isStageWord(namePart) || (this.thingOf.size > 0 && this.thingKey(namePart) !== null);
+  }
+
+  /**
+   * The line is only a word for what is on screen ("DARKNESS", "BLACK.", "SILENCE"), and nobody has said it is a person.
+   * Read like a thing the production named: a bounded prior against a cue, so a script that gives it an extension or a
+   * run of speech can still make it speak.
+   */
+  private isStageWord(namePart: string): boolean {
+    const key = this.clean(namePart).toUpperCase().replace(/[.!…]+$/, '').trim();
+    if (!key || !KNOWLEDGE.STAGE_WORDS.has(key)) return false;
+    // The previous draft's cue is not enough: that is this reader's own earlier mistake, not a person's word.
+    return !this.vouchedNames.has(key) && !this.personSources.has(key);
   }
 
   /** The thing a line names, as the breakdown keeps it ("THE BRIEFCASE" is the element "Briefcase"), or null. */
@@ -1275,7 +1304,7 @@ export class ScriptParser {
     // A cue the pre-scan never saw (a forced Fountain `@mc`) is still a cue the reader read.
     if (decoded) for (const name of first.keys()) if (!stats.has(name) && !this.rejectedNames.has(name)) stats.set(name, this.lines.filter(l => l.type === 'character' && ((l.meta?.characterName as string | undefined) ?? this.clean(l.text)) === name).length);
     return Array.from(stats.entries())
-      .filter(([name]) => !decoded || first.has(name) || (this.learnedNames.has(name) && !this.suiteOnlyNames.has(name)))
+      .filter(([name]) => !decoded || first.has(name) || (this.learnedNames.has(name) && !this.suiteOnlyNames.has(name) && !this.isStageWord(name)))
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, lines: count, firstLineIndex: first.get(name) ?? -1 }));
   }

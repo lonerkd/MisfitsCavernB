@@ -47,6 +47,18 @@ const caps = (held: string[]) => ({ caps: new Set(held), loading: false, error: 
 const settle = async () => { await act(async () => { await Promise.resolve(); }); await act(async () => { await Promise.resolve(); }); };
 
 describe('ProjectBrainLine — the brain on Home, quiet by decision', () => {
+  it('reads nothing until the page around it has finished its own reads', async () => {
+    fetchMock.mockResolvedValue(assembly(new Set()));
+    capsMock.mockReturnValue(caps(['casting.decide']));
+    const { rerender } = render(<ProjectBrainLine projectId="p1" isOwner={false} ready={false} />);
+    await settle();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(capsMock).not.toHaveBeenCalled();
+    rerender(<ProjectBrainLine projectId="p1" isOwner={false} ready />);
+    await settle();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('a project with nothing blocked shows no line', async () => {
     fetchMock.mockResolvedValue(assembly(new Set(['MAYA'])));
     capsMock.mockReturnValue(caps(['casting.decide']));

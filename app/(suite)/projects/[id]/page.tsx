@@ -23,10 +23,8 @@ import { useOnlinePresence } from '@/lib/hooks/usePresence';
 import { HereLine } from '@/components/studio/HereLine';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { useProjectBrief, useCanShape } from '@/lib/brief';
-import { BriefPanel } from '@/components/brief/BriefPanel';
 import { PhasePanel } from '@/components/progress/PhasePanel';
-import { GuidePanel } from '@/components/guides/GuidePanel';
-import { NextCard } from '@/components/guides/NextCard';
+import { PathPanel } from '@/components/path/PathPanel';
 import { NextPress } from '@/components/progress/NextPress';
 import { ViewAsSwitch, ViewAsBanner, OutsiderPreview } from '@/components/projects/ViewAs';
 import { AnnouncementBox } from '@/components/projects/AnnouncementBox';
@@ -92,7 +90,7 @@ export default function ProjectHubPage() {
   const project = realProject;
   const phone = usePhoneLayout();
 
-  // The project brain (B3): the guide computed the same way the GuidePanel
+  // The project brain (B3): the guide computed the same way the Path panel
   // computes it, and the one needs-read over the project — the cavern above
   // the stat sections is drawn from it, so the hub's picture and the brain's
   // other surfaces can never disagree.
@@ -240,34 +238,23 @@ export default function ProjectHubPage() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           style={{ marginBottom: 24 }}
         >
           <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
             onFormatChanged={(type) => { setRealProject(p => p ? { ...p, type } : p); refreshProject(id); }} />
         </motion.div>
 
+        {/* The Path (BACKLOG 3.57): the Brief and the Guide as one panel, led by the one step to take now (the shoot day's own
+            when a call sheet is dated today), with the whole path and the brief a tap away. */}
         {isRealProject && progressState.signals && (
-          <div style={{ marginBottom: 16 }}>
-            <NextCard projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
-              structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
-              accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null} projectOff={projectGuidanceOff} />
-          </div>
-        )}
-
-        {isRealProject && progressState.progress && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
-            <BriefPanel brief={brief} projectTitle={project.title} format={briefFormat} phase={progressState.progress.current.id}
-              canEdit={canShape} accent={project.accent || 'var(--accent)'} guidanceOff={guidance.state.off} />
-          </motion.div>
-        )}
-
-        {isRealProject && progressState.signals && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
-            <GuidePanel projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
+            <PathPanel projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
               structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
               accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null}
-              projectOff={projectGuidanceOff} onProjectOff={ownerView ? flipProjectGuidance : undefined} />
+              projectOff={projectGuidanceOff} onProjectOff={ownerView ? flipProjectGuidance : undefined}
+              brief={brief} projectTitle={project.title} phase={progressState.progress?.current.id ?? null}
+              canEdit={canShape} guidanceOff={guidance.state.off} />
           </motion.div>
         )}
 

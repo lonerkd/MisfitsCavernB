@@ -12,7 +12,8 @@ import { Hero } from '@/components/landing/Hero';
 import { StatsSection } from '@/components/landing/StatsSection';
 import { ModuleGrid } from '@/components/landing/ModuleGrid';
 import { HomeHead } from '@/components/home/HomeHead';
-import { useHomeData } from '@/components/home/useHomeData';
+import { NO_LIVE, useHomeData, useLivePreview, type HomeWork } from '@/components/home/useHomeData';
+import { WhenNear } from '@/components/community/WhenNear';
 import dynamic from 'next/dynamic';
 // Your day and the rest of the signed-in home load only for a signed-in person (a guest never downloads them).
 const SignedInHome = dynamic(() => import('@/components/home/SignedInHome').then((m) => m.SignedInHome), { loading: () => null });
@@ -29,7 +30,7 @@ import { usePhoneLayout } from '@/lib/os/usePhone';
    session is still resolving neither surface flashes. */
 
 export default function Home() {
-  const { loggedIn, stats, live, ticker, works } = useHomeData();
+  const { loggedIn, stats, ticker, works } = useHomeData();
   const { activeProject } = useProject();
   const { phone } = usePhoneLayout();
 
@@ -55,7 +56,8 @@ export default function Home() {
           <HomeHead activeProjectTitle={activeProject?.title ?? null} />
         </div>
         <SignedInHome />
-        <ModuleGrid loggedIn phone={phone} live={live} works={works} />
+        {/* The grid's live previews (the latest script among them) load as it comes near, after the day above. */}
+        <WhenNear minHeight={480}><SignedInModules phone={phone} works={works} /></WhenNear>
       </>)}
 
       {loggedIn === false && (<>
@@ -88,7 +90,7 @@ export default function Home() {
 
         <StatsTicker items={ticker} />
 
-        <ModuleGrid loggedIn={false} phone={phone} live={live} works={works} />
+        <ModuleGrid loggedIn={false} phone={phone} live={NO_LIVE} works={works} />
       </>)}
 
       {/* Resolving: padded clear of the fixed top bar, sr-only heading included. */}
@@ -114,4 +116,10 @@ export default function Home() {
       </footer>
     </div>
   );
+}
+
+/** The signed-in module grid with its live previews, read when it mounts (inside WhenNear, so when it is about to be seen). */
+function SignedInModules({ phone, works }: { phone: boolean; works: HomeWork[] }) {
+  const live = useLivePreview();
+  return <ModuleGrid loggedIn phone={phone} live={live} works={works} />;
 }

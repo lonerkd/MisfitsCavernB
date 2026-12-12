@@ -1,0 +1,10 @@
+/* A wide view (WideView.tsx): the "turn your phone" note upright, the screen's whole width sideways. */
+.wide { min-width: 0; }
+.hint {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 12px; padding: 8px 12px;
+  border: 1px solid var(--border-2); border-radius: var(--r-md); background: var(--panel);
+  font-family: var(--ui); font-size: var(--text-sm); color: var(--fg-muted);
+}
+.icon { flex: none; width: var(--icon-md); height: var(--icon-md); color: var(--accent); }
+.text { flex: 1 1 auto; min-width: 0; }

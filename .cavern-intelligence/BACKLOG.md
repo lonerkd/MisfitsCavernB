@@ -25,7 +25,12 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   goes into the app changed since the branch's last deployment, never for
   tests, e2e, migrations, dev scripts, docs or dependency-bot branches; the
   habit stays: one push per PR, update a branch only right before it merges.
-  Pro stays open if that is still not enough.
+  **Hit again 2026-12-12** (100 in six hours, nearly all real app pushes from
+  many parallel threads). The owner kept the free plan until launch and chose
+  the skip rule plus fewer pushes: the script now also skips a push that only
+  brings main in (merge or rebase) and fetches what Vercel's shallow clone
+  lacks; RULES 9 adds that a redo is a push to the same branch, never a new one. Pro stays open
+  for launch.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).
@@ -47,8 +52,8 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 3. Upgrades (scoped — in suggested order)
 
-### 3.66 Design upgrade — the waves after primitives — L (owner, 2026-12-10)
-Suite-wide design degradation audit and wave plan live outside the repo with the owner; Wave 1 is foundation (tokens, lint, census, docs), **Wave 2 primitives built 2026-12-10** (this PR: Button/Input/Textarea/Select/Chip/Card/Modal/Sheet/SegmentedControl… _(full text: `backlog-detail.md`, 3.66)_
+### 3.72 Design upgrade — the waves after primitives — L (owner, 2026-12-10)
+_Numbered 3.66 until 2026-12-12 (the number was also Studio IA's). _(full text: `backlog-detail.md`, 3.72)_
 
 ### 3.42 Information architecture and the sound desk — L (owner, 2026-11-07)
 Plan, inventory and order of work: [plans/2026-11-07-information-architecture-and-sound.md](plans/2026-11-07-information-architecture-and-sound.md). _(full text: `backlog-detail.md`, 3.42)_
@@ -167,6 +172,9 @@ Notifications are in-app only; auth mail uses Supabase's default sender (low hou
 ### 3.16 Launch-grade repository practice — S each, start now
 The owner will open a new repository at launch and wants it to stand up to investor and acquirer due diligence (`restructure-proposal.md` › *Launch repository*). _(full text: `backlog-detail.md`, 3.16)_
 
+### 3.75 The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
+The direction (a Claude Doc the owner approved, written from four parallel reviews of the whole Studio plus a walk of the live suite): **seven sections** Home, Write, Library, Prep, Shoot, Post and Release, plus an Office drawer for the business tools;… _(full text: `backlog-detail.md`, 3.75)_
+
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 ### 4.1 The island: live activities
@@ -241,8 +249,8 @@ The repository is already public (license: proprietary `LICENSE`, all rights res
 ### 3.58 The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 A set of owner specs written 2026-11-26 outside the repo (workspace files, named per bullet) was never recorded here, so sessions that only read this list could not see it; this section is that set, one bullet per open slice. _(full text: `backlog-detail.md`, 3.58)_
 
-### 3.65 The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
-Wave 1a (tokens, lint holes, census ratchet, docs, display/weight sweep) is built; the census in `design-census.json` is the scoreboard every later wave burns down. _(full text: `backlog-detail.md`, 3.65)_
+### 3.73 The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
+_Numbered 3.65 until 2026-12-12 (the number was also the 2026-12-10 audit's). _(full text: `backlog-detail.md`, 3.73)_
 
 ### 3.67 Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
 Audit + spec: the owner's SPLIT-LINKED-SWITCHING (2026-12-10, grounded at `961b06e7`). _(full text: `backlog-detail.md`, 3.67)_
@@ -258,3 +266,9 @@ Scoped during Run C, NOT built there. Paper/default theme contrast issues (same 
 
 ### 3.71 Run D lifecycle: idea → massive project — L (owner, 2026-12-11 02:21 vision; approved 2026-12-12 "Okay on em")
 Spec: the owner's LIFECYCLE-RUN-D (audit + stage model + ledger, grounded at `198710f2`). _(full text: `backlog-detail.md`, 3.71)_
+
+### 3.72 Speed on a real account: what is left after the Home pass — M (owner, 2026-12-12: the suite felt slow on his own account)
+Measured 2026-12-12 on the owner's account in a real browser (about 20 projects, most of them samples): Home made about 117 requests and finished in about 16 s, the project page about 138 in 14.5 s, split view about 305 across its two panes. _(full text: `backlog-detail.md`, 3.72)_
+
+### 3.73 Google inside the Cavern: Maps, Contacts, Meet and Gmail — L (owner, 2026-12-12: "all the g suite stuff like Gmail, maps, contacts, meet maybe"; inside the suite, not Workspace on the domain)
+Plan: [plans/2026-12-12-google-in-the-cavern.md](plans/2026-12-12-google-in-the-cavern.md). _(full text: `backlog-detail.md`, 3.73)_

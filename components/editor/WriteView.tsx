@@ -99,14 +99,17 @@ export const HighlightLine = React.memo(function HighlightLine({
   annotations: lineAnnotations, marks, draft: annotationDraft,
   onRemoveAnnotation: removeAnnotation, setAnnotationDraft, submitAnnotation,
 }: HighlightLineProps) {
-  const color = (type && TYPE_COLORS[type]) || (revisionMode ? 'var(--info)' : 'var(--fg)');
-  const bold = type === 'slug' || type === 'character' || type === 'transition';
+  const color = (type && TYPE_COLORS[type]) || (revisionMode ? 'var(--info)' : 'var(--script-ink)');
+  // Headings and cues carry the weight; a transition is an aside, so it keeps its capitals but not the bold.
+  const bold = type === 'slug' || type === 'character';
   return (
     <div style={{
       position: 'relative',
       color, fontWeight: bold ? 700 : 400,
-      background: isReadingLine ? 'rgba(var(--accent-rgb), 0.14)' : isCurrentLine ? 'rgba(var(--ink-rgb), 0.035)' : undefined,
-      boxShadow: isReadingLine ? 'inset 3px 0 0 var(--accent)' : isCurrentLine ? 'inset 2px 0 0 rgba(var(--ink-rgb), 0.25)' : undefined,
+      fontStyle: type === 'parenthetical' ? 'italic' : undefined,
+      // A scene heading sits on a faint band so scenes are found at a glance; the caret's line is lit in the theme's accent.
+      background: isReadingLine ? 'rgba(var(--accent-rgb), 0.14)' : isCurrentLine ? 'var(--script-line)' : type === 'slug' ? 'var(--script-slug-wash)' : undefined,
+      boxShadow: isReadingLine ? 'inset 3px 0 0 var(--accent)' : isCurrentLine ? 'inset 2px 0 0 var(--script-line-edge)' : undefined,
     }}>
       <LineText text={lineText} marks={marks} />
       {lineAnnotations.map((a, ai) => {
@@ -311,7 +314,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                 style={{
                   position: 'absolute', inset: 0,
                   padding: focusMode ? '100px 10%' : PAGE_PADDING, paddingBottom: typewriterMode ? '60dvh' : '60px', width: '100%',
-                  background: 'transparent', border: 'none', color: 'transparent', caretColor: revisionMode ? 'var(--accent)' : 'var(--fg)',
+                  background: 'transparent', border: 'none', color: 'transparent', caretColor: revisionMode ? 'var(--info)' : 'var(--accent)',
                   fontFamily: 'var(--script)', fontSize: 16, lineHeight: 1.6,
                   resize: 'none', outline: 'none',
                 }}

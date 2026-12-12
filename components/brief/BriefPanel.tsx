@@ -111,7 +111,7 @@ function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit, quest
  * phase — beside what would move it forward now, read from the brief and
  * everything the suite already knows about the project.
  */
-export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent, guidanceOff = false }: {
+export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent, guidanceOff = false, embedded = false }: {
   brief: ProjectBrief;
   projectTitle: string;
   format: string | null;
@@ -120,6 +120,8 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
   accent?: string | null;
   /** WF-1: guidance is off for this viewer — the "what moves it forward" nudges go quiet; the brief itself stays. */
   guidanceOff?: boolean;
+  /** Drawn as the Path panel's "About this project" drawer (BACKLOG 3.57): the panel gives the frame. */
+  embedded?: boolean;
 }) {
   const { toast } = useToast();
   const [tab, setTab] = useState<Phase>(phase);
@@ -167,7 +169,7 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
   if (brief.error) return <div className={b.panel} style={accentVars(accent)}><p className={b.empty} role="alert">{brief.error}</p></div>;
 
   return (
-    <section id="brief" className={b.panel} style={accentVars(accent)} aria-labelledby="brief-title">
+    <section id="brief" className={`${b.panel} ${embedded ? b.embedded : ''}`} style={accentVars(accent)} aria-labelledby="brief-title">
       <div className={b.head}>
         <div>
           <div className={b.eyebrow}>What the Path knows</div>

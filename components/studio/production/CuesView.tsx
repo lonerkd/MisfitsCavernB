@@ -10,7 +10,6 @@ import {
   CUE_KINDS, CUE_USES, LICENCE_LABEL, LICENCE_STATUSES, cueProblems, cueSeconds, fmtDuration, summarize,
   type Cue, type LicenceStatus,
 } from '@/lib/studio/cues';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
@@ -28,7 +27,6 @@ const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDi
  * a performing-rights society expects.
  */
 export function CuesView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('cues');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<Cue, 'id'>>(BLANK);
@@ -46,7 +44,7 @@ export function CuesView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 1000 }}>
-      <ToolHeader icon={<Music2 size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cues} title="Music cues & licensing" accent={project.accent_color}
+      <ToolHeader icon={<Music2 size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.cues} title="Music cues & licensing"
         purpose="Every piece of music: where it plays, who owns it, whether you may use it, and what it costs."
         summary={<>{sum.count} cues · {fmtDuration(sum.seconds)} of music{sum.open ? ` · ${sum.open} without a licence` : ''}{sum.denied ? ` · ${sum.denied} denied` : ''}{sum.fees ? ` · ${money(sum.fees)} agreed` : ''}{sum.unpriced ? ` · ${sum.unpriced} unpriced` : ''}</>}
         next={sum.denied ? { text: `${sum.denied} cue${sum.denied === 1 ? ' was' : 's were'} denied a licence: replace or cut ${sum.denied === 1 ? 'it' : 'them'} before the picture locks.` } : sum.open ? { text: `${sum.open} cue${sum.open === 1 ? ' has' : 's have'} no licence yet. Clear ${sum.open === 1 ? 'it' : 'them'} or commission replacements.` } : null}
