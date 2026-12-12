@@ -228,7 +228,7 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
   (`e2e/tsconfig.json`).
 - **Vercel previews are budgeted** (free plan: 100 deployments a day). `vercel.json`'s
   `ignoreCommand` runs `scripts/vercel-ignore.sh` (it prints why it built or skipped in the build log):
-  tests, e2e, migrations, dev scripts, docs and dependency-bot branches never cost one. `main` builds
+  tests, e2e, migrations, dev scripts, docs, dependency-bot branches and the merge queue's `gh-readonly-queue/*` branches never cost one. `main` builds
   production when a file that goes into the app changed since the last production deployment. A branch
   builds when an app file changed since its last deployment (`VERCEL_GIT_PREVIOUS_SHA`) **and that file
   still differs from main**: a push that only brings main in (a refresh merge or a rebase) is skipped,
@@ -243,6 +243,10 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
 - **Docs-only PRs** (only `*.md` and `.cavern-intelligence/`) skip `database`
   (the `changes` job decides); `checks` still runs. Pushes to `main` run
   `checks` and `database`.
+- **The merge queue** (`merge_group` events): `ci.yml`, `gate.yml` and `pr-title.yml` also run on the
+  queue's temporary branch, because a required check must report there. `ci.yml` applies the PR's
+  path filters against the queue's base (no journeys); `gate` and `conventional` judged the PR before
+  it could enter the queue, so in the queue they only report success.
 - **What to run locally before pushing** (CI runs the rest in parallel,
   ~5 min): `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`,
   plus the e2e specs for the surfaces you changed (and `npm run
@@ -328,7 +332,7 @@ checked by a program is. Both run for **every** pull request whoever wrote it
   `npm run lint:ratchet`.
 - **Limit, stated plainly:** the `gate` job lives in `ci.yml`, which a PR can edit, and until `gate` is a *required* status check in the ruleset a PR that deletes the job is not stopped by it. The base-branch script closes the script hole, not the workflow hole; only the ruleset closes that. (The bootstrap PR that introduced the gate ran its own copy, as there was no base copy yet.)
 - **Claude review, bound to the commit** (`claude-review.yml`, `scripts/claude-review.mjs`, tests in `lib/ci/claude-review.test.ts`). A **high-risk** PR (`pr-risk`) gets a `claude-review` commit status that is *pending* until a trusted comment carries `<!-- claude-review:v1 sha=<head> verdict=approved -->` for the **current head SHA**. A new push changes the SHA, so an earlier approval goes stale on its own; a later `changes` verdict beats an earlier `approved`. Trusted = the repository owner, a member or collaborator (never a bot such as Copilot, never the PR description) or a login in the repository variable `CLAUDE_REVIEW_LOGINS` (the worker). Post a review with `node scripts/claude-review.mjs --pr <n> --post approved|changes --summary "<what was read and found>"` after a real review (the `code-review` skill, plus persona tests where data or access is touched). Low and medium risk need no marker. The marker must open the comment (a quoted or fenced one is not a verdict). Renames count under both the old and the new path. **What it proves, and what it does not:** that someone trusted recorded a review against this commit; it cannot prove the review was independent or good (in a one-owner repository the author and the reviewer are the same account, so excluding the author would make every PR unmergeable), which is why the review itself is the code-review skill plus persona tests, and the summary says what was read. The workflow runs on `pull_request_target`/`issue_comment`, so **both the workflow file and the script are the base branch's**: a PR cannot edit the job that judges it (and nothing from the PR is checked out or run). Edits to a comment count by `updated_at`. The enforcement scripts, the lint config and its baseline, and the workflows are classified high risk, so changing them needs this review itself.
-- **The ruleset (applied by the owner, 2026-11-07):** `main-2` requires `conventional`, `checks`, `database` and `gate` (strict up-to-date), requires a pull request (no approvals needed, squash only) and has **no bypass actors**: the owner's own credentials are bound too. `main-1` blocks deleting `main` and non-fast-forward pushes. A session cannot change rulesets (the cloud proxy refuses the write); the owner does it in Settings › Rules or with `gh api -X PUT repos/lonerkd/MisfitsCavernB/rulesets/<id>`.
+- **The ruleset (applied by the owner, 2026-11-07):** `main-2` requires `conventional`, `checks`, `database` and `gate` (strict up-to-date until the merge queue is on: the queue tests each PR on top of the ones ahead of it, so PRs stop racing to be up to date), requires a pull request (no approvals needed, squash only) and has **no bypass actors**: the owner's own credentials are bound too. `main-1` blocks deleting `main` and non-fast-forward pushes. A session cannot change rulesets (the cloud proxy refuses the write); the owner does it in Settings › Rules or with `gh api -X PUT repos/lonerkd/MisfitsCavernB/rulesets/<id>`.
 - **Not yet enforced** (BACKLOG 3.40): `claude-review` as a required check (wait for its first green run on a real PR), and a PR-level browser job.
 
 ## 10. The demo world (sample projects and people for an account)
