@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { readPrefs, typeEnabled } from '@/lib/notifications/prefs';
 import { holdPush, isUrgent } from '@/lib/notifications/quiet';
 import { pushPacing } from '@/lib/notifications/timing';
+import { unreadCount } from '@/lib/pwa/badge';
 
 export interface PushTarget { endpoint: string; p256dh: string; auth: string }
 export type PushSend = (target: PushTarget, payload: string) => Promise<{ statusCode: number }>;
@@ -18,6 +19,8 @@ export interface PushPayload {
   link: string;
   /** Same tag replaces an earlier notification of the kind on the device. */
   tag: string;
+  /** The person's unread count, for the installed app's icon badge (lib/pwa/badge.ts); left out when it could not be read. */
+  badge?: number;
 }
 
 export interface DispatchResult { sent: number; removed: number; failed: number; skipped?: 'not-found' | 'switched-off' | 'quiet-hours' | 'no-devices' | 'capped' | 'gap' }
@@ -27,6 +30,11 @@ export function toPayload(n: { id: string; type: string; title: string; body: st
   const link = n.link && n.link.startsWith('/') && !n.link.startsWith('//') ? n.link : '/';
   return { id: n.id, title: n.title.slice(0, 120), body: (n.body ?? '').slice(0, 300), link, tag: n.type };
 }
+
+export { unreadCount } from '@/lib/pwa/badge';
+
+/** The payload with the badge count when there is one (JSON leaves an undefined key out). */
+const withBadge = (p: PushPayload, badge: number | undefined): PushPayload => (badge === undefined ? p : { ...p, badge });
 
 /** A push service saying the subscription is gone for good. */
 const gone = (status: number) => status === 404 || status === 410;
@@ -76,7 +84,7 @@ export async function dispatchNotification(db: SupabaseClient, notificationId: s
   if (sErr) throw sErr;
   if (!subs?.length) return await skip(db, n.id, 'no-devices');
 
-  const payload = JSON.stringify(toPayload(n));
+  const payload = JSON.stringify(withBadge(toPayload(n), await unreadCount(db, n.user_id)));
   const result: DispatchResult = { sent: 0, removed: 0, failed: 0 };
   await Promise.all(subs.map(async (s) => {
     try {
@@ -136,7 +144,7 @@ export async function releaseHeld(db: SupabaseClient, userId: string, send: Push
     return none('no-devices');
   }
 
-  const payload = JSON.stringify(toBatchPayload(wanted));
+  const payload = JSON.stringify(withBadge(toBatchPayload(wanted), await unreadCount(db, userId)));
   const result: ReleaseResult = { released: 0, sent: 0, removed: 0, failed: 0 };
   await Promise.all(subs.map(async (s) => {
     try {
