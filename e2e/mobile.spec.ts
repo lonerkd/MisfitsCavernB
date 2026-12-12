@@ -102,7 +102,7 @@ test.describe('The suite on a phone (local Supabase)', () => {
     await admin.from('projects').update({ title: longTitle }).eq('id', projectId);
     const scriptId = (await admin.from('scripts').insert({ title: longTitle, content: 'INT. PIER - NIGHT\n\n', project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single()).data!.id;
     await page.reload();
-    for (const path of ['/community', '/projects', `/projects/${projectId}`, '/studio?tab=overview', '/studio?tab=production&view=schedule', '/lounge', '/jobs', '/crew', '/settings', `/editor?script=${scriptId}`]) {
+    for (const path of ['/community', '/projects', `/projects/${projectId}`, '/studio?tab=overview', '/studio?tab=production&view=schedule', '/lounge', '/jobs', '/crew', '/settings', `/editor?view=write&script=${scriptId}`]) {
       await page.goto(path);
       await page.waitForTimeout(1500);
       expect(await overflow(page), path).toEqual([]);

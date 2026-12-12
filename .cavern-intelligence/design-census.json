@@ -1,5 +1,5 @@
 {
-  "literalColoursTsx": 262,
+  "literalColoursTsx": 235,
   "literalColoursCss": 155,
   "literalColoursLib": 219,
   "accentLiterals": 39,
@@ -21,6 +21,6 @@
   "adHocLoaders": 0,
   "textOnlyLoading": 0,
   "adHocSkeletons": 0,
-  "designSuppressions": 41,
-  "suppressionsTotal": 762
+  "designSuppressions": 38,
+  "suppressionsTotal": 645
 }

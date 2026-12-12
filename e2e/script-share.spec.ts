@@ -32,7 +32,7 @@ test.describe('Script share links (local Supabase)', () => {
   test('on, read signed out, new link closes the old, off closes it', async ({ page, browser }) => {
     await signInAs(page, { email: email, password: PASSWORD });
 
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
 
     const share = page.getByRole('button', { name: 'Share' });

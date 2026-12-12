@@ -263,7 +263,16 @@ export default function EditorPage() {
   const [showFormatMenu, setShowFormatMenu] = useState(false);
   // Autosave, Save now, and the on-device-only sync state (components/editor/useScriptSaving).
   const { saving, syncPending, handleSave } = useScriptSaving({ currentScript, content, setCurrentScript, toast, toastRef });
-  const [activeView, setActiveView] = useState<'write' | 'preview' | 'board' | 'outline'>('write');
+  // Preview first (owner, Dec 11 2026): the page is the primary surface, editing
+  // serves it. A deep link that names a line/scene/note is an editing intent, so
+  // it lands in Write where the caret can go.
+  const [activeView, setActiveView] = useState<'write' | 'preview' | 'board' | 'outline'>(() => {
+    if (typeof window === 'undefined') return 'preview';
+    const q = new URLSearchParams(window.location.search);
+    const view = q.get('view');
+    if (view === 'write' || view === 'preview' || view === 'board' || view === 'outline') return view;
+    return q.has('line') || q.has('scene') || q.has('note') ? 'write' : 'preview';
+  });
   const [focusMode, setFocusMode] = useState(false);
   const [sceneFilter, setSceneFilter] = useState<'all' | 'int' | 'ext' | 'day' | 'night'>('all');
 

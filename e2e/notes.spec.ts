@@ -41,7 +41,7 @@ test.describe('Notes (local Supabase)', () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await signInAs(page, { email: who.email, password: PASSWORD });
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toBeVisible({ timeout: 30_000 });
     await page.getByTitle('Notes', { exact: true }).click();
     // The first list has settled: anything Jordan sees afterwards arrived live, not through that first fetch.
@@ -111,7 +111,7 @@ test.describe('Notes (local Supabase)', () => {
     await expect(card).toBeVisible({ timeout: 30_000 });
     await expect(card.getByText('Writers', { exact: true })).toBeVisible();
     const told = await admin.from('notifications').select('title, link').eq('user_id', jordan.id).eq('type', 'note');
-    expect(told.data?.some((n) => n.link === `/editor?script=${scriptId}` && /writer note/.test(n.title))).toBe(true);
+    expect(told.data?.some((n) => n.link === `/editor?view=write&script=${scriptId}` && /writer note/.test(n.title))).toBe(true);
 
     // The Studio overview: Caps Lock then U focuses its note box.
     await a.page.goto(`/studio?project=${projectId}`);

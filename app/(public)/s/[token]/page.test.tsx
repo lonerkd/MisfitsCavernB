@@ -53,7 +53,7 @@ async function render(token = 'tok-1') {
 }
 // The sheet of paper: the cream box holding the script lines.
 const paper = (root: HTMLElement) =>
-  Array.from(root.querySelectorAll<HTMLElement>('div')).find(d => d.style.background === 'rgb(253, 252, 248)')!;
+  Array.from(root.querySelectorAll<HTMLElement>('div')).find(d => d.style.background === 'var(--page-bg)')!;
 const lineEls = (root: HTMLElement) => Array.from(paper(root).children) as HTMLElement[];
 const lineWith = (root: HTMLElement, text: string) =>
   lineEls(root).find(e => e.textContent?.includes(text)) as HTMLElement;
@@ -136,7 +136,7 @@ describe('/s/[token] — a shared script', () => {
       serveRows([row()]);
       const el = lineWith(await render(), '(tired)');
       expect(el.style.fontStyle).toBe('italic');
-      expect(el.style.color).toBe('rgb(68, 68, 68)');
+      expect(el.style.color).toBe('var(--page-dim)');
       expect(el.style.marginLeft).toBe('16ch');
     });
 

@@ -16,7 +16,7 @@ test.describe('A margin note in the graph (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(SCRIPT, { timeout: 30_000 });
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('script_id', script).is('removed_at', null)).data?.length ?? 0, { timeout: 30_000 }).toBe(2);

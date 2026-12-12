@@ -42,7 +42,7 @@ test.describe('Writing loop (local Supabase)', () => {
   test('typed words count, pastes don’t; goal, sprint and the saved day', async ({ page }) => {
     await signInAs(page, { email: email, password: PASSWORD });
 
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     const ta = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(ta).toHaveCount(1, { timeout: 20_000 });
     const loop = page.getByRole('region', { name: 'Writing loop' });

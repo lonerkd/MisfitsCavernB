@@ -34,7 +34,7 @@ test.describe('What the reader knows (local Supabase)', () => {
     const picker = page.getByLabel('Active project');
     await picker.waitFor();
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(SCRIPT, { timeout: 30_000 });
     await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByText('What the reader knows').click();

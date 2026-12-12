@@ -127,6 +127,15 @@
   --on-paper:    #14161b;
   --paper-faint: rgba(20, 22, 27, 0.68);
   --paper-rule:  rgba(20, 22, 27, 0.85);
+  /* ScriptOS preview page (S1 theme truth, Dec 11 2026): the page is its own
+     surface in every theme — print paper by day, a dark page by night — so
+     its ink/dim/note colours are page tokens, never theme --fg tokens (light
+     --fg-dim on a white page was invisible in dark themes, dark --fg-dim on
+     the night page was invisible in paper). */
+  --page-bg: #fdfcf8; --page-ink: #14161b; --page-dim: rgba(20, 22, 27, 0.62);
+  --page-note: #7a5a00; --page-wash: rgba(20, 22, 27, 0.04);
+  --page-night-bg: #111318; --page-night-ink: #e8e6df; --page-night-dim: rgba(232, 230, 223, 0.62);
+  --page-night-note: #eab308; --page-night-wash: rgba(232, 230, 223, 0.05);
   --limit:       #e8431a;
   --strip-ext-day:   #f3cf55;
   --strip-int-day:   #f6f3e6;

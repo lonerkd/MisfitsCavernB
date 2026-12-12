@@ -26,7 +26,7 @@ test.describe('Editor undo (local Supabase)', () => {
     const picker = page.getByLabel('Active project');
     await picker.waitFor();
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toHaveValue(BASE, { timeout: 30_000 });
 

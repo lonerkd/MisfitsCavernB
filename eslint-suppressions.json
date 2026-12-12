@@ -9,11 +9,6 @@
       "count": 4
     }
   },
-  "app/(public)/s/[token]/page.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "app/(suite)/admin/analytics/page.tsx": {
     "no-restricted-syntax": {
       "count": 1
@@ -180,11 +175,6 @@
     },
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "components/editor/PreviewView.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 114
     }
   },
   "components/editor/SceneReferencesPanel.tsx": {

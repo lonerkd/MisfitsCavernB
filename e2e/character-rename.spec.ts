@@ -17,7 +17,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(SCRIPT, { timeout: 30_000 });
 
@@ -63,7 +63,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     const a = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(a).toHaveValue(SCRIPT, { timeout: 30_000 });
 
@@ -71,7 +71,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
     const other = await ctx.newPage();
     try {
       await signInAs(other, owner);
-      await other.goto(`/editor?script=${script}`);
+      await other.goto(`/editor?view=write&script=${script}`);
       const b = other.getByRole('textbox', { name: 'Script', exact: true });
       await expect(b).toHaveValue(SCRIPT, { timeout: 30_000 });
 
@@ -107,7 +107,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(text, { timeout: 30_000 });
 

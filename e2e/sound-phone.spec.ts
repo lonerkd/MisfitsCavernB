@@ -53,7 +53,7 @@ test.describe('The Sound room on a phone (local Supabase)', () => {
       // The editor indexes the script's scenes into the scenes table; the Sound room reads them from there.
       async function openScenes(page: Page) {
         await signInAs(page, { email: owner.email, password: PASSWORD });
-        await page.goto(`/editor?script=${scriptId}`);
+        await page.goto(`/editor?view=write&script=${scriptId}`);
         await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
         await expect.poll(async () => (await admin.from('scenes').select('id').eq('script_id', scriptId).is('removed_at', null)).data?.length, { timeout: 20_000 }).toBe(3);
         await page.goto(`/studio?project=${projectId}&tab=library&section=sound&sound=scenes`);
@@ -111,7 +111,7 @@ test.describe('The Sound room on a phone (local Supabase)', () => {
         const longId = (await admin.from('scripts').insert({ title: 'Long', content: LONG_SCRIPT, project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single()).data!.id;
         try {
           await signInAs(page, { email: owner.email, password: PASSWORD });
-          await page.goto(`/editor?script=${longId}`);
+          await page.goto(`/editor?view=write&script=${longId}`);
           await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
           await expect.poll(async () => (await admin.from('scenes').select('id').eq('script_id', longId).is('removed_at', null)).data?.length, { timeout: 30_000 }).toBe(MANY);
           await page.goto(`/studio?project=${projectId}&tab=library&section=sound&sound=scenes`);

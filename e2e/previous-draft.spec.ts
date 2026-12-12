@@ -47,7 +47,7 @@ test.describe('The previous draft as evidence (local Supabase)', () => {
     await picker.waitFor();
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
 
-    await page.goto(`/editor?script=${withDraft}`);
+    await page.goto(`/editor?view=write&script=${withDraft}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(PASTED, { timeout: 30_000 });
     await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByText('What the reader knows').click();
@@ -57,7 +57,7 @@ test.describe('The previous draft as evidence (local Supabase)', () => {
     const same = Number((await section.getByText(/^\d+$/).first().textContent()) ?? 0);
     expect(same).toBeGreaterThanOrEqual(15);
 
-    await page.goto(`/editor?script=${withoutDraft}`);
+    await page.goto(`/editor?view=write&script=${withoutDraft}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(PASTED, { timeout: 30_000 });
     await page.getByRole('button', { name: 'Script', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Previous draft' })).toHaveCount(0);

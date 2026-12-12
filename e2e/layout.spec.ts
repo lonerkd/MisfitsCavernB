@@ -82,7 +82,7 @@ test.describe('Layout guard at desk size (local Supabase)', () => {
     expect(listGap, 'Lounge channel list stops short of the foot of the screen').toBeLessThanOrEqual(1);
 
     // Editor: its footer (the line-type hint) is above the dock.
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByText('Night', { exact: false }).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-taskbar] .mc-taskbar')).toBeVisible({ timeout: 30_000 });
     const footerCovered = await page.evaluate(() => {

@@ -32,7 +32,7 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(V1, { timeout: 30_000 });
 
@@ -112,7 +112,7 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(draft, { timeout: 30_000 });
     await page.getByRole('button', { name: 'Script', exact: true }).click();
@@ -162,7 +162,7 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
 
     await signInAs(page, reader);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Compare', exact: true }).click();

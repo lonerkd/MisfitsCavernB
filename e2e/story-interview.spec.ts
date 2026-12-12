@@ -28,7 +28,7 @@ test.describe('Story interview (local Supabase)', () => {
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
 
     const openInterview = async () => {
-      await page.goto(`/editor?script=${scriptId}`);
+      await page.goto(`/editor?view=write&script=${scriptId}`);
       await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(BASE, { timeout: 30_000 });
       await page.getByRole('button', { name: 'Outline' }).first().click();
       await page.getByRole('button', { name: 'Interview' }).click();
