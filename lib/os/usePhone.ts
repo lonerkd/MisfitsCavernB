@@ -20,19 +20,30 @@ export interface PhoneState {
   height: number;
   /** How far the visible part has scrolled down inside the page (iOS scrolls it when the keyboard opens). */
   offset: number;
+  /**
+   * How much shorter the visible area is than the screen at rest, in px: the keyboard's height as the person sees it.
+   * `keyboard` is what the keyboard covers of the layout viewport, and iOS pans the visible area down inside the layout
+   * viewport to keep the caret in view; panned all the way, `keyboard` reads 0 with the keyboard fully up (the writing
+   * strip vanished until a drag panned it back, the owner's report, Dec 12 2026). `shown` does not move when iOS pans,
+   * and it also sees a keyboard that resizes the window (an in-app browser, the installed app), where `keyboard` reads 0.
+   */
+  shown: number;
 }
 
 export const PHONE_QUERY = '(max-width: 820px), (pointer: coarse) and (max-height: 500px)';
 const KEYBOARD_MIN = 120;
 
 /** Pure: the numbers a `visualViewport` and a window give, as a PhoneState (tested without a browser). */
-export function phoneState(inner: { width: number; height: number }, visual: { height: number; offsetTop: number } | null, matchesPhone: boolean): PhoneState {
+export function phoneState(inner: { width: number; height: number }, visual: { height: number; offsetTop: number } | null, matchesPhone: boolean, rest: number = inner.height): PhoneState {
   const height = visual ? visual.height : inner.height;
   const covered = visual ? Math.max(0, inner.height - visual.height - visual.offsetTop) : 0;
-  return { phone: matchesPhone, landscape: inner.width > inner.height, keyboard: covered, typing: matchesPhone && covered > KEYBOARD_MIN, height, offset: visual ? visual.offsetTop : 0 };
+  return { phone: matchesPhone, landscape: inner.width > inner.height, keyboard: covered, typing: matchesPhone && covered > KEYBOARD_MIN, height, offset: visual ? visual.offsetTop : 0, shown: Math.max(0, Math.round(Math.max(rest, inner.height) - height)) };
 }
 
-const SERVER: PhoneState = { phone: false, landscape: false, keyboard: 0, typing: false, height: 0, offset: 0 };
+/** The keyboard's height for the step-aside machine: whichever of the two measures sees it (see `shown`). */
+export const keyboardSeen = (p: Pick<PhoneState, 'keyboard' | 'shown'>): number => Math.max(p.keyboard, p.shown || 0); // a mock or an older state without `shown` reads as none, never NaN
+
+const SERVER: PhoneState = { phone: false, landscape: false, keyboard: 0, typing: false, height: 0, offset: 0, shown: 0 };
 
 export function usePhoneLayout(): PhoneState {
   const [state, setState] = useState<PhoneState>(SERVER);
@@ -41,17 +52,37 @@ export function usePhoneLayout(): PhoneState {
     if (typeof window.matchMedia !== 'function') return;
     const mq = window.matchMedia(PHONE_QUERY);
     const vv = window.visualViewport;
+    // The screen's height at rest, per way the phone is held: the tallest the window has been (a keyboard that resizes
+    // the window, or the browser's bars, only ever make it shorter).
+    const rest = { portrait: 0, landscape: 0 };
     const read = () => setState((prev) => {
-      const next = phoneState({ width: window.innerWidth, height: window.innerHeight }, vv ? { height: vv.height, offsetTop: vv.offsetTop } : null, mq.matches);
-      return prev.phone === next.phone && prev.landscape === next.landscape && prev.keyboard === next.keyboard && prev.height === next.height && prev.offset === next.offset ? prev : next;
+      const inner = { width: window.innerWidth, height: window.innerHeight };
+      const way = inner.width > inner.height ? 'landscape' : 'portrait';
+      rest[way] = Math.max(rest[way], inner.height);
+      const next = phoneState(inner, vv ? { height: vv.height, offsetTop: vv.offsetTop } : null, mq.matches, rest[way]);
+      return prev.phone === next.phone && prev.landscape === next.landscape && prev.keyboard === next.keyboard && prev.height === next.height && prev.offset === next.offset && prev.shown === next.shown ? prev : next;
     });
+    // The keyboard rises over about a third of a second and iOS does not always send a resize at the end of it (a page
+    // that cannot scroll is the usual case). So for a second after a field takes or loses focus, read every frame.
+    let frame = 0, until = 0;
+    const follow = () => {
+      cancelAnimationFrame(frame);
+      until = performance.now() + 1000;
+      const tick = () => { read(); if (performance.now() < until) frame = requestAnimationFrame(tick); };
+      frame = requestAnimationFrame(tick);
+    };
     read();
     mq.addEventListener?.('change', read);
     vv?.addEventListener('resize', read);
     vv?.addEventListener('scroll', read);
     window.addEventListener('orientationchange', read);
     window.addEventListener('resize', read);
+    document.addEventListener('focusin', follow);
+    document.addEventListener('focusout', follow);
     return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('focusin', follow);
+      document.removeEventListener('focusout', follow);
       mq.removeEventListener?.('change', read);
       vv?.removeEventListener('resize', read);
       vv?.removeEventListener('scroll', read);

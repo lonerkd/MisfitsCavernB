@@ -74,6 +74,23 @@ export function cycleLine(
   return { next: content.substring(0, start) + transformed + content.substring(end), caret: start + transformed.length };
 }
 
+/**
+ * Make the caret's line a given element (the phone strip's element buttons; a phone keyboard has no Tab). A line with
+ * words is rewritten as that element; an empty line returns 'empty', and the caller starts a fresh element there.
+ */
+export function setLineType(
+  content: string,
+  cursor: number,
+  type: LineType,
+  transform: (text: string, type: LineType) => string,
+): Edit | 'empty' {
+  const { start, end } = lineBounds(content, cursor);
+  const line = content.substring(start, end);
+  if (!line.trim()) return 'empty';
+  const transformed = transform(line, type);
+  return { next: content.substring(0, start) + transformed + content.substring(end), caret: start + transformed.length };
+}
+
 export interface Suggestions { items: string[]; start: number; end: number }
 
 /**
