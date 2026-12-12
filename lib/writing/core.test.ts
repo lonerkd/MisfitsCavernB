@@ -40,3 +40,22 @@ describe('summarize', () => {
     expect(localDay(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
 });
+
+describe('typedWords changed-span counting (3.70 perf)', () => {
+  it('a word split by a space counts the new word', () => {
+    expect(typedWords('hello world', 'hello wor ld')).toBe(1);
+  });
+  it('joining two words is not typing', () => {
+    expect(typedWords('hello wor ld', 'hello world')).toBe(0);
+  });
+  it('typing mid-script counts only the growth there', () => {
+    const before = `${'word '.repeat(500)}end`;
+    const after = `${'word '.repeat(250)}new words here ${'word '.repeat(250)}end`;
+    expect(typedWords(before, after)).toBe(3);
+  });
+  it('a paste in the middle is still a paste', () => {
+    const before = `${'word '.repeat(500)}end`;
+    const after = `${'word '.repeat(250)}${'paste '.repeat(100)}${'word '.repeat(250)}end`;
+    expect(typedWords(before, after)).toBe(0);
+  });
+});

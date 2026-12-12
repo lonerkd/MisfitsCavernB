@@ -25,7 +25,7 @@ function Harness() {
     <>
       <div ref={highlightRef}><div>EXT. BOARDING HOUSE - DUSK</div></div>
       <textarea ref={textareaRef} defaultValue="EXT. BOARDING HOUSE - DUSK" />
-      <SceneGutter items={[item]} highlightRef={highlightRef} textareaRef={textareaRef} content="EXT. BOARDING HOUSE - DUSK" />
+      <SceneGutter items={[item]} highlightRef={highlightRef} textareaRef={textareaRef} lineCount={1} />
     </>
   );
 }

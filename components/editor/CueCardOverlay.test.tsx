@@ -19,7 +19,7 @@ function overlay(width: number) {
     <CueCardOverlay
       card={{ name: 'MAYA', actor: 'sam', look: null, speeches: 3, scenes: 2 }}
       line={0} onOpenBible={onOpenBible} onFirstLine={onFirstLine}
-      highlightRef={{ current: layer }} textareaRef={{ current: ta }} content="MAYA"
+      highlightRef={{ current: layer }} textareaRef={{ current: ta }} lineCount={1}
     />,
   );
   return { onOpenBible, onFirstLine };

@@ -15,14 +15,15 @@ const MIN_WIDTH = 720;
  * over the caret line. Positions come from the highlight layer, as for the
  * gutter and the cut-note markers.
  */
-export function CueCardOverlay({ card, line, onOpenBible, onFirstLine, highlightRef, textareaRef, content }: {
+export function CueCardOverlay({ card, line, onOpenBible, onFirstLine, highlightRef, textareaRef, lineCount }: {
   card: CueCard | null;
   line: number;
   onOpenBible: (name: string) => void;
   onFirstLine: (name: string) => void;
   highlightRef: React.RefObject<HTMLDivElement | null>;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
-  content: string;
+  /** Re-measure when lines are added/removed or the surface resizes — not on every keystroke's layout read. */
+  lineCount: number;
 }) {
   const [top, setTop] = useState<number | null>(null);
   const [scroll, setScroll] = useState(0);
@@ -36,7 +37,7 @@ export function CueCardOverlay({ card, line, onOpenBible, onFirstLine, highlight
     setSize({ width: layer.clientWidth, height: layer.clientHeight });
   }, [highlightRef, line]);
 
-  useLayoutEffect(() => { measure(); }, [measure, content, card]);
+  useLayoutEffect(() => { measure(); }, [measure, lineCount, card]);
   useEffect(() => {
     const ta = textareaRef.current;
     const layer = highlightRef.current;

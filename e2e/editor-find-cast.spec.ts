@@ -91,4 +91,11 @@ test.describe.serial('Editor find & replace and casting (local Supabase)', () =>
     await page.getByRole('button', { name: 'Open MAYA in the Character Bible' }).click();
     await expect(page.getByRole('combobox', { name: 'Cast as' })).toBeVisible();
   });
+  test('preview lines carry jump anchors, so a jump can stay in Preview (3.70)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openEditor(page);
+    await page.goto(`/editor?script=${scriptId}`);
+    await expect(page.locator('[data-preview-line="2"]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Preview' }).first()).toBeVisible();
+  });
 });
