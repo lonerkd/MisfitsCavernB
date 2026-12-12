@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -49,9 +50,7 @@ test.describe('Scene readiness (local Supabase)', () => {
 
     await page.goto('/studio?tab=story&section=scenes');
     await expect(page.getByRole('tab', { name: /Scenes/ })).toHaveAttribute('aria-selected', 'true');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     // The Studio reads the script into scenes.
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', projectId).is('removed_at', null)).data?.length, { timeout: 20_000 }).toBe(2);
     const scenes = (await admin.from('scenes').select('id, scene_number').eq('project_id', projectId).order('scene_number')).data!;

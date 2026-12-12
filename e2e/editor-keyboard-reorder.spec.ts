@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Reordering scenes without a mouse: Alt + arrow on a scene in the editor's list.
@@ -32,9 +33,7 @@ test.describe('Editor keyboard reorder (local Supabase)', () => {
     test.setTimeout(120_000);
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });

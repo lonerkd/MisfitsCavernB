@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Browser } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -64,9 +65,7 @@ test.describe('Beat → script (local Supabase)', () => {
     // A crew member adds the beat to the script from the beat board.
     const jo = await signIn(browser, crew);
     await jo.goto('/studio');
-    const picker = jo.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(jo, projectId);
     await jo.goto('/studio?tab=production&view=story');
     await jo.getByRole('button', { name: 'Add to script' }).click();
     await expect(jo.getByRole('link', { name: /In the script/ })).toBeVisible({ timeout: 20_000 });

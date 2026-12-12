@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject, studioProjectHeader } from './support/project';
 import type { Browser, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -28,9 +29,7 @@ test.describe('Crew records (local Supabase)', () => {
   // Choosing the project resets the Production tab to its first tool, so pick the tool after the project.
   const openView = async (page: Page, tool: string) => {
     await page.goto('/studio?tab=production');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     // The tool list opens on a press (BACKLOG 3.47): open it, then pick the tool.
     const all = page.getByRole('button', { name: /^All tools/ });
     await all.waitFor();
@@ -66,7 +65,7 @@ test.describe('Crew records (local Supabase)', () => {
     await page.getByRole('button', { name: /^log/i }).click();
     await expect(page.getByText('Pier 9')).toBeVisible();
     await page.reload();
-    await page.getByLabel('Active project').waitFor();
+    await studioProjectHeader(page).waitFor();
     await expect(page.getByText('Pier 9')).toBeVisible();
 
     const ownerPage = await signIn(browser, owner);

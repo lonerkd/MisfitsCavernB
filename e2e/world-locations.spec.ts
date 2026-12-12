@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 
 // BACKLOG 4.11 slice 1: the Locations view says where each place appears in the script (scene, INT/EXT, time, story day, shoot day, pages)
@@ -41,9 +42,7 @@ test.describe('World: where a place appears and the checks across places (local 
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
     await page.goto('/studio?tab=production&view=locations');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
     // The studio reads the script into scenes and a record for each place the script names.
     await expect(page.getByRole('button', { name: /^LIGHTHOUSE/ })).toContainText('2 scenes', { timeout: 40_000 });
 
@@ -64,8 +63,7 @@ test.describe('World: where a place appears and the checks across places (local 
     expect(gone.error).toBeNull();
 
     await page.reload();
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
 
     // Where it appears: the scenes at the lighthouse, in order, with what each says.
     await page.getByRole('button', { name: /^LIGHTHOUSE/ }).click({ timeout: 40_000 });

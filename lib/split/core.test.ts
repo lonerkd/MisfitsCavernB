@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_LAYOUT, SPLIT_KEY, companionOf, projectOf, surfacesFor, phasePartner, projectPairSearch, isEcho, isSplitMessage, layoutFromSearch, layoutToSearch, safePanePath, SURFACES, surfaceOf } from './core';
+import { DEFAULT_LAYOUT, SPLIT_KEY, companionOf, followsActiveProject, projectOf, surfacesFor, phasePartner, projectPairSearch, isEcho, isSplitMessage, layoutFromSearch, layoutToSearch, safePanePath, SURFACES, surfaceOf } from './core';
 
 describe('safePanePath', () => {
   it('keeps this site’s pages', () => {
@@ -320,5 +320,16 @@ describe('the project-aware pane picker', () => {
     expect(surfacesFor(null)).toBe(SURFACES);
     expect(surfacesFor('abc')[0]).toEqual({ id: 'project', label: 'This project', group: 'Project', href: '/projects/abc' });
     expect(surfacesFor('abc')).toHaveLength(SURFACES.length + 1);
+  });
+});
+
+describe('followsActiveProject', () => {
+  it('names the surfaces that work in the active project without naming it', () => {
+    expect(followsActiveProject('/editor')).toBe(true);
+    expect(followsActiveProject('/studio?tab=production&view=schedule')).toBe(true);
+    expect(followsActiveProject('/lounge')).toBe(true);
+    expect(followsActiveProject('/jobs')).toBe(false);
+    expect(followsActiveProject('/projects')).toBe(false);
+    expect(followsActiveProject('/settings')).toBe(false);
   });
 });

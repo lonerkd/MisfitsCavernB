@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Browser, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describeRange } from '../lib/availability/core';
@@ -39,9 +40,7 @@ test.describe('Crew availability (local Supabase)', () => {
 
   const openStudio = async (page: Page, view: string) => {
     await page.goto(`/studio?tab=production&view=${view}`);
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
   };
 
   test.beforeAll(async ({ stack }) => {

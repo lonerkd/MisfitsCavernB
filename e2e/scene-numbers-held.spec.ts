@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // Scene numbers that hold, in the Studio: a locked script's numbers (12, 12A) show on the scene cards, and a numbered scene
 // cut from the script is listed as OMITTED, out of the scene list, with its number kept. Real browser, real local Supabase.
@@ -19,9 +20,8 @@ test.describe('Scene numbers that hold (local Supabase)', () => {
     await signInAs(page, owner);
     const open = async () => {
       await page.goto('/studio?tab=scenes');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== project.id) { await picker.selectOption(project.id); await page.goto('/studio?tab=scenes'); }
+      await chooseProject(page, project.id);
+      await page.goto('/studio?tab=scenes');
     };
     await open();
     await expect.poll(async () => (await admin.from('scenes').select('scene_label').eq('project_id', project.id).is('removed_at', null).order('ordinal')).data?.map((r) => r.scene_label), { timeout: 30_000 }).toEqual(['12', '12A', '13']);

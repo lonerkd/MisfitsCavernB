@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProjectNamed } from './support/project';
 
 // BACKLOG 3.54, slice 3: a Notes project's Overview opens on notes (a capture box, the documents, Library counts, people); a film's
 // Overview is unchanged. Opt-in: E2E_LOCAL_STACK=1.
@@ -19,7 +20,7 @@ test.describe('The Overview of a Notes project (local Supabase)', () => {
     await page.setViewportSize({ width: 1400, height: 1000 });
     const openStudio = async (title: string) => {
       await page.goto('/studio');
-      await page.getByRole('combobox', { name: 'Active project' }).selectOption({ label: title });
+      await chooseProjectNamed(page, title);
     };
 
     await openStudio(notesTitle);
