@@ -38,11 +38,16 @@ describe('WideView (BACKLOG 3.41: a "turn your phone" view)', () => {
 });
 
 describe('edgeMargins', () => {
-  it('reaches from the parent\'s edges to the screen\'s, keeping the safe areas', () => {
-    // An 852 pt screen, the page padded 16 pt inside a 59 pt rail on the left and a 34 pt inset on the right.
-    expect(edgeMargins({ left: 75, right: 802 }, 852, { left: 59, right: 34 })).toEqual({ marginLeft: -16, marginRight: -16 });
+  const none = { marginLeft: 0, marginRight: 0 };
+  it('reaches from the box\'s edges to the screen\'s, keeping the safe areas', () => {
+    // An 852 pt screen, the box inside a panel padded 21 pt (padding and border), the page inside a 59 pt rail and a 34 pt inset.
+    expect(edgeMargins({ left: 80, right: 797 }, none, 852, { left: 59, right: 34 })).toEqual({ marginLeft: -21, marginRight: -21 });
+  });
+  it('holds once the margins apply (it reads the box with the margins it has)', () => {
+    const applied = { marginLeft: -21, marginRight: -21 };
+    expect(edgeMargins({ left: 59, right: 818 }, applied, 852, { left: 59, right: 34 })).toEqual(applied);
   });
   it('never pushes a box outward past an edge it already touches', () => {
-    expect(edgeMargins({ left: 0, right: 852 }, 852, { left: 10, right: 10 })).toEqual({ marginLeft: 0, marginRight: 0 });
+    expect(edgeMargins({ left: 0, right: 852 }, none, 852, { left: 10, right: 10 })).toEqual(none);
   });
 });

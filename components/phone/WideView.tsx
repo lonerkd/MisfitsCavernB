@@ -10,9 +10,18 @@ import w from './WideView.module.css';
 /** The device remembers that the hint was read (a device-level fact, so localStorage: RULES 3). */
 const hintKey = (id: string) => `mc-wide-hint:${id}`;
 
-/** Pure: the margins that take a box from its parent's edges to the screen's, keeping the safe areas (a notch held sideways). */
-export function edgeMargins(parent: { left: number; right: number }, viewport: number, inset = { left: 0, right: 0 }): { marginLeft: number; marginRight: number } {
-  return { marginLeft: Math.min(0, inset.left - parent.left), marginRight: Math.min(0, inset.right - (viewport - parent.right)) };
+type Margins = { marginLeft: number; marginRight: number };
+
+/**
+ * Pure: the margins that take a box to the screen's edges, keeping the safe areas (a notch held sideways). It reads the box
+ * itself with the margins it has now, so it holds whatever the parent is (a padded panel, a centred column): at the edges
+ * already, it returns the margins it was given.
+ */
+export function edgeMargins(box: { left: number; right: number }, current: Margins, viewport: number, inset = { left: 0, right: 0 }): Margins {
+  return {
+    marginLeft: Math.min(0, current.marginLeft + inset.left - box.left),
+    marginRight: Math.min(0, current.marginRight - (viewport - inset.right - box.right)),
+  };
 }
 
 /** The body's own side padding, which on a phone held sideways is the notch / Dynamic Island rail and the far safe area (globals.css). */
@@ -30,17 +39,24 @@ export function WideView({ id, what, children }: { id: string; what: string; chi
   const { phone, landscape } = usePhoneLayout();
   const ref = useRef<HTMLDivElement>(null);
   const seen = useDeviceValue(hintKey(id)) === '1';
-  const [edges, setEdges] = useState<{ marginLeft: number; marginRight: number } | null>(null);
+  const [edges, setEdges] = useState<Margins | null>(null);
   const sideways = phone && landscape;
 
   useLayoutEffect(() => {
-    const parent = ref.current?.parentElement;
-    if (!sideways || !parent) return;
-    const measure = () => setEdges(edgeMargins(parent.getBoundingClientRect(), document.documentElement.clientWidth, safeInsets()));
-    // The observer reports the parent's size as soon as it starts watching, so the first measure needs no call of its own.
+    const el = ref.current;
+    if (!sideways || !el) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const next = edgeMargins(el.getBoundingClientRect(), { marginLeft: parseFloat(cs.marginLeft) || 0, marginRight: parseFloat(cs.marginRight) || 0 },
+        document.documentElement.clientWidth, safeInsets());
+      setEdges((was) => (was && Math.abs(was.marginLeft - next.marginLeft) < 0.5 && Math.abs(was.marginRight - next.marginRight) < 0.5 ? was : next));
+    };
+    // The observer reports a size as soon as it starts watching, so the first measure needs no call of its own. The box itself
+    // (its width changes once the margins apply, which settles it) and its parent (the page around it moving) are both watched.
     if (typeof ResizeObserver === 'undefined') { requestAnimationFrame(measure); return; }
     const ro = new ResizeObserver(measure);
-    ro.observe(parent);
+    ro.observe(el);
+    if (el.parentElement) ro.observe(el.parentElement);
     window.addEventListener('resize', measure);
     return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
   }, [sideways]);
