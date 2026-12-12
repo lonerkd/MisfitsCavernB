@@ -12,6 +12,11 @@ describe('permitAsDocument', () => {
     expect(permitAsDocument({ location: 'Rooftop', permitType: '', issuedBy: ' ', expiry: 'soon', status: 'pending' }, places))
       .toEqual({ kind: 'permit', title: 'Permit — Rooftop', status: 'pending', location_id: null, party: null, expires_on: null });
   });
+  it('an entry for a room links to its place, unless the room is a place of its own', () => {
+    const rooms = [{ id: 'loc-2', name: 'MILL' }, { id: 'loc-3', name: 'MILL - CELLAR' }];
+    expect(permitAsDocument({ location: 'Mill - Loft', permitType: '', issuedBy: '', expiry: '', status: 'pending' }, rooms).location_id).toBe('loc-2');
+    expect(permitAsDocument({ location: 'Mill - Cellar', permitType: '', issuedBy: '', expiry: '', status: 'pending' }, rooms).location_id).toBe('loc-3');
+  });
   it('an expired entry counts as granted; its end date shows that it has run out', () => {
     expect(permitAsDocument({ location: 'Pier 9', permitType: 'Film permit', issuedBy: '', expiry: '2025-01-01', status: 'expired' }, places).status).toBe('done');
   });
