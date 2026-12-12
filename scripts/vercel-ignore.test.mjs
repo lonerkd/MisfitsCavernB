@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll , vi } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -95,5 +95,77 @@ describe('vercel-ignore: a push builds only when it can change the app', () => {
     commit('README.md');
     expect(ask()).toBe(0);                                                  // nothing since the fork reaches the app
     git('update-ref', '-d', 'refs/remotes/origin/main');
+  });
+});
+
+// Vercel's clone holds only the pushed branch: main, and after a rebase the previous deployment's commit, are fetched from
+// the repository. Here the repository is a bare one on disk (`origin`), the clone a separate working copy.
+describe('vercel-ignore: a branch is judged by what it adds to main, fetched from the repository', () => {
+  let root, work, other;
+  const run = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', env: { ...cleanEnv(), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } }).trim();
+  const put = (cwd, ...files) => {
+    for (const f of files) { mkdirSync(join(cwd, f, '..'), { recursive: true }); writeFileSync(join(cwd, f), f + Math.random()); }
+    run(cwd, 'add', '-A'); run(cwd, 'commit', '-qm', 'c'); return run(cwd, 'rev-parse', 'HEAD');
+  };
+  const askIn = (cwd, env = {}) => spawnSync('bash', [SCRIPT], { cwd, env: { ...cleanEnv(), VERCEL_GIT_COMMIT_REF: 'claude/x', VERCEL_GIT_PREVIOUS_SHA: '', ...env } }).status;
+  /** Main moves on in another clone: a commit pushed to origin's main that `work` does not have yet. */
+  const mainMoves = (...files) => { run(other, 'pull', '-q', '--no-rebase', 'origin', 'main'); const c = put(other, ...files); run(other, 'push', '-q', 'origin', 'HEAD:main'); return c; };
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'vi-origin-'));
+    run(root, 'init', '-q', '--bare', '-b', 'main', 'origin.git');
+    run(join(root, 'origin.git'), 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+    run(root, 'clone', '-q', join(root, 'origin.git'), 'other');
+    other = join(root, 'other');
+    put(other, 'app/page.tsx', 'components/shared.tsx');
+    run(other, 'push', '-q', 'origin', 'HEAD:main');
+    run(root, 'clone', '-q', join(root, 'origin.git'), 'work');
+    work = join(root, 'work');
+    run(work, 'checkout', '-q', '-b', 'claude/x');
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it('skips a push that only merges main in, and builds the next change of its own', () => {
+    const deployed = put(work, 'components/mine.tsx');      // the branch's own change, deployed
+    mainMoves('lib/from-main.ts');                           // main changes the app elsewhere
+    run(work, 'pull', '-q', '--no-rebase', '--no-edit', 'origin', 'main');   // the refresh
+    expect(askIn(work, { VERCEL_GIT_PREVIOUS_SHA: deployed })).toBe(0);
+    put(work, 'components/mine.tsx');                        // then the branch changes its own file again
+    expect(askIn(work, { VERCEL_GIT_PREVIOUS_SHA: deployed })).toBe(1);
+  });
+  it('builds a merge of main that touches a file the branch also changes', () => {
+    const deployed = put(work, 'components/shared.tsx');
+    mainMoves('components/shared.tsx');                      // a conflict, resolved below in favour of the branch's line
+    try { run(work, 'pull', '-q', '--no-rebase', '--no-edit', 'origin', 'main'); } catch { /* the conflict */ }
+    writeFileSync(join(work, 'components/shared.tsx'), 'resolved' + Math.random());
+    run(work, 'add', '-A'); run(work, 'commit', '-qm', 'merge');
+    expect(askIn(work, { VERCEL_GIT_PREVIOUS_SHA: deployed })).toBe(1);
+  });
+  it('fetches the previous deployment when a rebase left it out of the clone, and skips when the app is as deployed', () => {
+    // The deployed tip lives only in origin (the branch was force-pushed since): the clone has never seen it.
+    run(other, 'pull', '-q', '--no-rebase', 'origin', 'main');
+    run(other, 'checkout', '-q', '-b', 'claude/z');
+    const deployed = put(other, 'components/z.tsx');
+    const content = readFileSync(join(other, 'components/z.tsx'), 'utf8');
+    run(other, 'push', '-q', 'origin', 'HEAD:refs/heads/claude/z');
+    run(other, 'checkout', '-q', 'main');
+    // The pushed branch, rebuilt on main's tip: the same app change, plus a note.
+    run(work, 'fetch', '-q', 'origin', 'main');
+    run(work, 'checkout', '-q', '-B', 'claude/z', 'origin/main');
+    mkdirSync(join(work, 'components'), { recursive: true });
+    writeFileSync(join(work, 'components/z.tsx'), content);
+    put(work, 'NOTES.md');
+    expect(spawnSync('git', ['cat-file', '-e', `${deployed}^{commit}`], { cwd: work, env: cleanEnv() }).status).not.toBe(0);
+    expect(askIn(work, { VERCEL_GIT_COMMIT_REF: 'claude/z', VERCEL_GIT_PREVIOUS_SHA: deployed })).toBe(0);
+    // A change of its own after that still builds.
+    put(work, 'components/z.tsx');
+    expect(askIn(work, { VERCEL_GIT_COMMIT_REF: 'claude/z', VERCEL_GIT_PREVIOUS_SHA: deployed })).toBe(1);
+  });
+  it('builds when the repository cannot be reached and the previous deployment is missing', () => {
+    const url = run(work, 'remote', 'get-url', 'origin');
+    run(work, 'remote', 'remove', 'origin');
+    try {
+      expect(askIn(work, { VERCEL_GIT_PREVIOUS_SHA: 'deadbeef'.repeat(5) })).toBe(1);
+    } finally { run(work, 'remote', 'add', 'origin', url); }
   });
 });

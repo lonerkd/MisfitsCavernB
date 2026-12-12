@@ -25,7 +25,12 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   goes into the app changed since the branch's last deployment, never for
   tests, e2e, migrations, dev scripts, docs or dependency-bot branches; the
   habit stays: one push per PR, update a branch only right before it merges.
-  Pro stays open if that is still not enough.
+  **Hit again 2026-12-12** (100 in six hours, nearly all real app pushes from
+  many parallel threads). The owner kept the free plan until launch and chose
+  the skip rule plus fewer pushes: the script now also skips a push that only
+  brings main in (merge or rebase) and fetches what Vercel's shallow clone
+  lacks; RULES 9 adds "a retry is a push to the same branch". Pro stays open
+  for launch.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).
