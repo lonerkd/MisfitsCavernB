@@ -38,7 +38,7 @@ or the CI log before it was touched.
   to production and staging 2026-12-12 09:54Z, read from both projects'
   migration lists); Known issues now name the red e2e (#1091) and smoke
   (#1099). Backlog duplicates renumbered: the two design-wave items that
-  shared 3.65 and 3.66 with the audit and Studio IA are now 3.71 and 3.72,
+  shared 3.65 and 3.66 with the audit and Studio IA are now 3.73 and 3.72 (3.71 went to Run D in #1141),
   each with a line saying its old number.
 
 ## Not done, left where it was

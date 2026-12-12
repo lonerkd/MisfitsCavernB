@@ -2,10 +2,16 @@
 // search. Pure — the page supplies the rows.
 
 import { computeProgress, type ProjectSignals } from './progress';
+import { lifecycleOf } from './lifecycle';
 import { PHASES, PHASE_STATUS, phasesFor, type Phase } from './phases';
+
+const localDay = (d = new Date()): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export interface Readiness {
   phaseLabel: string;
+  /** Lifecycle stage (Spark/Shaping/Writing/…), null when unphased. Batch signals may lack brief answers, so a card can read one stage behind the hub for an answers-only project. */
+  stageLabel: string | null;
   done: number;
   total: number;
   next: string | null;
@@ -24,6 +30,7 @@ export function readinessOf(s: ProjectSignals | undefined | null, phase?: Phase)
   if (!p.phased) return null;
   return {
     phaseLabel: p.current.label,
+    stageLabel: lifecycleOf(s, p, localDay())?.stageLabel ?? null,
     done: p.current.done,
     total: p.current.total,
     next: p.nextSteps[0]?.label ?? null,

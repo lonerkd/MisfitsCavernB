@@ -241,8 +241,8 @@ The repository is already public (license: proprietary `LICENSE`, all rights res
 ### 3.58 The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 A set of owner specs written 2026-11-26 outside the repo (workspace files, named per bullet) was never recorded here, so sessions that only read this list could not see it; this section is that set, one bullet per open slice. _(full text: `backlog-detail.md`, 3.58)_
 
-### 3.71 The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
-_Numbered 3.65 until 2026-12-12 (the number was also the 2026-12-10 audit's). _(full text: `backlog-detail.md`, 3.71)_
+### 3.73 The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
+_Numbered 3.65 until 2026-12-12 (the number was also the 2026-12-10 audit's). _(full text: `backlog-detail.md`, 3.73)_
 
 ### 3.67 Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
 Audit + spec: the owner's SPLIT-LINKED-SWITCHING (2026-12-10, grounded at `961b06e7`). _(full text: `backlog-detail.md`, 3.67)_
@@ -255,3 +255,6 @@ Spec: the owner's ISLAND-SWITCHING (2026-12-11, grounded at `3de019b2`); superse
 
 ### 3.70 ScriptOS overhaul: preview first, theme truth, design/logic/tools — L (owner, 2026-12-11 22:19: "the preview should be the first one and the whole thing needs optimization and a whole look and overhaul design and logic and tool wise")
 Scoped during Run C, NOT built there. Paper/default theme contrast issues (same class as shot-picker silhouettes invisible on paper, Run C part 4); built-in preview renders dark-mode; preview should be the FIRST surface (today `activeView` defaults write,… _(full text: `backlog-detail.md`, 3.70)_
+
+### 3.71 Run D lifecycle: idea → massive project — L (owner, 2026-12-11 02:21 vision; approved 2026-12-12 "Okay on em")
+Spec: the owner's LIFECYCLE-RUN-D (audit + stage model + ledger, grounded at `198710f2`). _(full text: `backlog-detail.md`, 3.71)_

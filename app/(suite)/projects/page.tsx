@@ -241,7 +241,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
         {r && pct !== null && (
         <div style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 5 }}>
-            <span>{r.phaseLabel}</span>
+            <span>{r.phaseLabel}{r.stageLabel && r.stageLabel !== r.phaseLabel ? ` · ${r.stageLabel}` : ''}</span>
             <span>{r.done === r.total ? 'Ready for the next phase' : `${r.done} of ${r.total} done`}</span>
           </div>
           <div role="progressbar" aria-label={`${r.phaseLabel} progress`} aria-valuemin={0} aria-valuemax={r.total} aria-valuenow={r.done}
