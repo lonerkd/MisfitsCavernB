@@ -53,3 +53,31 @@ These need the owner's Google account and accept Google's terms, so no agent doe
 6. **Vercel › Project › Settings › Environment Variables** (Production, and Preview if wanted): `GOOGLE_CLIENT_ID`,
    `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` (generate with `openssl rand -base64 32`; keep it, a new one disconnects
    everyone), `GOOGLE_MAPS_API_KEY`. Redeploy.
+
+## Sign in with Google (owner, 2026-12-12: "We need sign in too")
+
+A second way to sign in, beside email and Discord, through Supabase Auth's Google provider. It uses the same
+Google project and the same OAuth client as the connection above, but only the basic scopes (`openid`, `email`,
+`profile`): signing in never grants Contacts, Meet or Gmail; those stay the separate, per-feature connection in
+Settings. Built: the **Continue with Google** button on `/auth` (flag `google_signin`, on locally only),
+`lib/auth/oauth.ts` (one starter for every provider; Google always asks which account, so a shared computer never
+signs the next person in as the last one), and the profile a Google account starts with (its name and picture,
+`buildProfileFields`). An existing account with the same verified email is linked by Supabase, not duplicated.
+
+The owner's project (checked 2026-12-12, look only): **MisfitsCavern** (`gen-lang-client-0450805223`, made through
+Google AI Studio) is fit to use: no OAuth clients yet, consent screen in Testing with no test users, no
+service-account keys, no Google key anywhere in the repository or its history. One risk: "API key 2" is enabled
+for 35 Maps APIs with no application restriction (restrict it, or replace it with the step-5 key above).
+
+Owner steps, in that project:
+
+1. **Branding:** as step 3 above; authorized domains `misfitscavern.com`, `fxsryglwpwcqkfjljbrm.supabase.co`
+   (production) and `srltiosyxvvtlsitiqqy.supabase.co` (staging).
+2. **Client:** the step-4 Web client, plus the redirect URIs
+   `https://fxsryglwpwcqkfjljbrm.supabase.co/auth/v1/callback` and
+   `https://srltiosyxvvtlsitiqqy.supabase.co/auth/v1/callback`, and the JavaScript origins
+   `https://misfitscavern.com` and `http://localhost:3000`.
+3. **Supabase › Authentication › Sign In / Providers › Google**, on production and on staging: turn it on and
+   paste the client ID and secret (the owner types them; no agent sees the secret).
+4. **Audience:** publish the app once Branding is complete; with only the basic scopes no verification is needed.
+5. Then flip `google_signin` on (preview and production) in a small PR, and try it on a real account.

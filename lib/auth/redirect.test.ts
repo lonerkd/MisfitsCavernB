@@ -24,6 +24,18 @@ describe('safeRedirectTarget', () => {
     expect(safeRedirectTarget('studio')).toBe('/');
   });
 
+  it('refuses a backslash or a control character, which a browser would turn into another site', () => {
+    expect(safeRedirectTarget('/\\evil.example')).toBe('/');
+    expect(safeRedirectTarget('/\\/evil.example')).toBe('/');
+    expect(safeRedirectTarget('/\t/evil.example')).toBe('/');
+    expect(safeRedirectTarget('/\n/evil.example')).toBe('/');
+    expect(safeRedirectTarget('/studio\u0000')).toBe('/');
+  });
+
+  it('keeps a path with an encoded slash, which stays on this site', () => {
+    expect(safeRedirectTarget('/studio%2Fnotes')).toBe('/studio%2Fnotes');
+  });
+
   it('refuses to loop back into the auth pages', () => {
     expect(safeRedirectTarget('/auth')).toBe('/');
     expect(safeRedirectTarget('/auth?redirect=/studio')).toBe('/');
