@@ -48,7 +48,7 @@ describe('Script branches', () => {
     render(<ScriptBranches script={SCRIPT} content={MINE} onApply={onApply} onOpen={() => {}} toast={toast} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Merge Rooftops (branch 1) into this script' }));
     expect(await screen.findByRole('dialog', { name: /Merge “Rooftops \(branch 1\)” into this script/ })).toBeTruthy();
-    expect(screen.getByRole('checkbox', { name: 'Take this change in EXT. ROOF - NIGHT' })).toHaveProperty('checked', true);
+    expect(screen.getByRole('switch', { name: 'Take this change in EXT. ROOF - NIGHT' }).getAttribute('aria-checked')).toBe('true');
     const merge = screen.getByRole('button', { name: 'Merge' });
     expect(merge).toHaveProperty('disabled', true);
     expect(screen.getByText(/Pick a side in 1 clash/)).toBeTruthy();
@@ -68,7 +68,7 @@ describe('Script branches', () => {
     const onApply = vi.fn();
     render(<ScriptBranches script={SCRIPT} content={MINE} onApply={onApply} onOpen={() => {}} toast={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Merge Rooftops (branch 1) into this script' }));
-    fireEvent.click(await screen.findByRole('checkbox', { name: /Take this change/ }));
+    fireEvent.click(await screen.findByRole('switch', { name: /Take this change/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Take theirs' }));
     fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
     await waitFor(() => expect(onApply).toHaveBeenCalled());

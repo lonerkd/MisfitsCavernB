@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
 // Every on/off in the suite is the disc (components/ui/DiscSwitch): the owner found pill switches sitting
@@ -27,6 +27,26 @@ describe('every switch is the disc', () => {
   it('the editor’s pill is gone', () => {
     expect(sidePanels).not.toContain('width: 44, height: 28');
     expect(sidePanels).not.toContain('borderRadius: 14, position: \'relative\'');
+  });
+
+  it('no tool checkbox survives the disc sweep (Run B)', () => {
+    // Census at the sweep: 32 checkbox sites; 31 became discs (compact in
+    // dense rows, full-size standalone). The one survivor is the signing
+    // consent — a legal agree-to-sign tick, not an on/off state. A new
+    // checkbox anywhere else is a regression: use DiscSwitch.
+    const found: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
+        const rel = join(dir, e.name);
+        if (e.isDirectory()) walk(rel);
+        else if (e.name.endsWith('.tsx') && !e.name.includes('.test.')) {
+          const src = readFileSync(join(process.cwd(), rel), 'utf8');
+          if (/<input[^>]*type="checkbox"/.test(src)) found.push(relative(process.cwd(), join(process.cwd(), rel)));
+        }
+      }
+    };
+    walk('app'); walk('components');
+    expect(found).toEqual(['app/(public)/sign/[token]/SignClient.tsx']);
   });
 
   it('the hand-copied discs stay deleted', () => {

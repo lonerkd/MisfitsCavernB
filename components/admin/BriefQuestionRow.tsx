@@ -15,6 +15,7 @@ import {
   type AskWhenDraft, type OptionRulesDraft, type RuleVocab,
 } from '@/lib/brief/rules';
 import { Button } from '@/components/ui/Button';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
@@ -161,9 +162,9 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
                 <label style={labelStyle}>A character younger than
                   <input value={d.agesUnder} onChange={(e) => setRule(o.id, { agesUnder: e.target.value })} inputMode="numeric" style={{ ...field, width: 90 }} />
                 </label>
-                <label style={{ ...labelStyle, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <input type="checkbox" checked={d.nightExteriors} onChange={(e) => setRule(o.id, { nightExteriors: e.target.checked })} /> Night exteriors
-                </label>
+                <span style={{ ...labelStyle, flexDirection: 'row', alignItems: 'center' }}>
+                  <DiscSwitch compact hideState label="Night exteriors" text="Night exteriors" on={d.nightExteriors} onChange={(next) => setRule(o.id, { nightExteriors: next })} />
+                </span>
                 <Button type="button" variant="ghost" disabled={q.options.length <= 2 || removing !== null || saving} onClick={() => void removeSaved(o)} aria-label={`Remove option ${o.label}`}>
                   <Trash2 size={14} aria-hidden /> Remove option
                 </Button>

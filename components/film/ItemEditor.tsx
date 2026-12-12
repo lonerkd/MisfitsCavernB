@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { saveItem, removeItem, type ProjectItem } from '@/lib/film/items';
 import { cleanFields, fieldKeyOf, fieldLabel, type FieldValue, type KindDef } from '@/lib/os/kinds';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 
 const input: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 8, color: 'var(--fg-strong)', font: 'inherit', width: '100%', boxSizing: 'border-box' };
@@ -57,7 +58,7 @@ export function ItemEditor({ item, def, onDone, onRemoved }: { item: ProjectItem
       {def.fields.map((f) => {
         const v = values[f.key];
         if (f.type === 'check') {
-          return <label key={f.key} style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 8 }}><input type="checkbox" checked={v === true} onChange={(e) => set(f.key, e.target.checked)} />{f.label}</label>;
+          return <span key={f.key} style={{ ...labelStyle, display: 'flex', alignItems: 'center' }}><DiscSwitch compact hideState label={f.label} text={f.label} on={v === true} onChange={(next) => set(f.key, next)} /></span>;
         }
         return (
           <label key={f.key} style={labelStyle}>{f.label}

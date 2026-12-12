@@ -376,15 +376,9 @@ export function EditorRightPanels({
                       {lintOpen && (
                         <>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 4px' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>
-                              <span>Scene Numbers</span>
-                              <input type="checkbox" checked={showSceneNumbers} onChange={e => setShowSceneNumbers(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
-                            </label>
+                            <ViewToggle label="Scene Numbers" on={showSceneNumbers} set={setShowSceneNumbers} />
                             {sceneNumberPanel}
-                            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>
-                              <span>DRAFT Watermark</span>
-                              <input type="checkbox" checked={showWatermark} onChange={e => setShowWatermark(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
-                            </label>
+                            <ViewToggle label="DRAFT Watermark" on={showWatermark} set={setShowWatermark} />
                           </div>
                           <div style={{ display: 'flex', gap: 8 }}>
                             <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(var(--danger-rgb), 0.1)', color: 'var(--danger)' }}>{errorCount} errors</span>

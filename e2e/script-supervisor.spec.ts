@@ -70,7 +70,7 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await page.getByPlaceholder('1A').fill(take);
     await page.getByLabel('From line', { exact: true }).fill(from);
     await page.getByLabel('To line', { exact: true }).fill(to);
-    if (opts.circle) await page.getByLabel('Circle', { exact: true }).check();
+    if (opts.circle) await page.getByRole('switch', { name: 'Circle', exact: true }).click();
     await page.getByRole('button', { name: 'Log', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Takes' }).getByText(take, { exact: true })).toBeVisible({ timeout: 20_000 });
   };
@@ -100,7 +100,7 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await expect(table.getByLabel('Take T1 covers line 3')).toBeVisible();
 
     // A take for the rest of the scene, no shot, off camera: every line is now covered.
-    await page.getByLabel('Off camera').check();
+    await page.getByRole('switch', { name: 'Off camera' }).click();
     await log(page, 'T3', '4', '7', { circle: true });
     await expect(page.getByRole('status').filter({ hasText: 'Every line is covered by a selected take.' })).toBeVisible();
     await expect(table.getByLabel(/Take T3 covers line 5, off camera/)).toBeVisible();

@@ -72,7 +72,7 @@ test.describe('A director\'s change reaches the departments (local Supabase)', (
     await expect(addScene.locator('option')).not.toHaveCount(1, { timeout: 30_000 });
     await addScene.selectOption({ index: 1 });
     await page.getByPlaceholder('Vision note').fill(TITLE);
-    await page.getByLabel('Changes the plan').check();
+    await page.getByRole('switch', { name: 'Changes the plan' }).click();
     await page.getByRole('button', { name: 'Add' }).click();
 
     await page.getByRole('button', { name: new RegExp(`Who does this touch\\? .${TITLE}.`) }).click();

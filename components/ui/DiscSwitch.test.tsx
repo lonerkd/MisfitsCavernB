@@ -34,6 +34,18 @@ describe('DiscSwitch', () => {
   });
 });
 
+describe('DiscSwitch at row scale (Run B disc sweep)', () => {
+  it('compact draws the small lamp and carries its words inside the target', () => {
+    const onChange = vi.fn();
+    const { container } = render(<DiscSwitch compact hideState on={false} onChange={onChange} label="Compare Ana Reyes" text="Compare" />);
+    const s = screen.getByRole('switch', { name: 'Compare Ana Reyes' });
+    expect(s.textContent).toContain('Compare');
+    expect(container.querySelector('[data-state]')?.getAttribute('style')).toContain('width: 18px');
+    fireEvent.click(screen.getByText('Compare'));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+});
+
 describe('Lamp (the disc without a button, for chips that carry their own words)', () => {
   it('is hidden from assistive tech and the lamp travels from seven o’clock to twelve', () => {
     const { container, rerender } = render(<Lamp on={false} small />);
@@ -80,5 +92,19 @@ describe('SteppedDisc (the dial with more than two stops)', () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.keyDown(dial, { key: 'ArrowLeft' });
     expect(onChange).toHaveBeenCalledWith('draft');
+  });
+  it('stepping skips a disabled stop and never lands on it', () => {
+    const onChange = vi.fn();
+    const gated = [
+      { value: 'todo', label: 'To do' },
+      { value: 'review', label: 'In review' },
+      { value: 'done', label: 'Done', disabled: true },
+    ] as const;
+    render(<SteppedDisc compact value="review" options={gated} onChange={onChange} label="Status" />);
+    const dial = screen.getByRole('slider', { name: 'Status' });
+    fireEvent.keyDown(dial, { key: 'ArrowRight' });
+    expect(onChange).not.toHaveBeenCalled(); // done is gated; no reachable stop past review
+    fireEvent.click(dial); // click wraps, skipping the gated stop
+    expect(onChange).toHaveBeenCalledWith('todo');
   });
 });

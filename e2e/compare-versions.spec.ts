@@ -123,9 +123,9 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     const review = page.getByRole('dialog', { name: 'Review “Blue Revision” into the draft' });
     await expect(review).toBeVisible();
     await expect(review.getByRole('button', { name: 'Take changes' })).toBeDisabled();
-    await expect(review.getByRole('checkbox')).toHaveCount(2);
+    await expect(review.getByRole('switch', { name: /Take change/ })).toHaveCount(2);
     // The attic scene the draft added: the revision has nothing there, so taking that change cuts it.
-    await review.getByRole('listitem').filter({ hasText: 'Dust drifts' }).getByRole('checkbox').check();
+    await review.getByRole('listitem').filter({ hasText: 'Dust drifts' }).getByRole('switch', { name: /Take change/ }).click();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/compare-review-1400.png` });
     // On a phone the review is a sheet, each change stacked, nothing wider than the screen.
     await page.setViewportSize({ width: 390, height: 844 });

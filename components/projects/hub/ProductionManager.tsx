@@ -631,7 +631,7 @@ function DealPanel({ kind, list, onChange, confirmRemove, accent, rawAccent }: {
               <div style={{ ...small, marginBottom: 4 }} data-testid="delivery-summary" role="status">Deliveries owed{sum ? <> · <span style={{ color: sum.warn ? 'var(--warn)' : 'var(--fg-dim)' }}>{sum.text}</span></> : ' · none listed yet'}</div>
               {(d.deliveries ?? []).map(x => (
                 <Row key={x.id}>
-                  <input type="checkbox" checked={x.done} aria-label={`${x.item} delivered`} onChange={e => setDeliveries((d.deliveries ?? []).map(y => y.id === x.id ? { ...y, done: e.target.checked } : y))} />
+                  <DiscSwitch compact hideState label={`${x.item} delivered`} on={x.done} onChange={next => setDeliveries((d.deliveries ?? []).map(y => y.id === x.id ? { ...y, done: next } : y))} />
                   <span style={{ flex: 1, fontSize: 11, textDecoration: x.done ? 'line-through' : undefined, color: x.done ? 'var(--fg-dim)' : undefined }}>{x.item}</span>
                   {x.due && <span style={small}>{new Date(`${x.due}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
                   <DelBtn onClick={() => setDeliveries((d.deliveries ?? []).filter(y => y.id !== x.id))} />

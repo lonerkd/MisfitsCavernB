@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Settings2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { accentVars } from '@/components/progress/Bricks';
 import { placeHref, type ProjectSignals } from '@/lib/os/progress';
 import {
@@ -38,14 +39,15 @@ function StepItem({ step, projectId, open, busy, onTick }: {
   const deep = !!(t.why || t.how?.length || t.watch);
   return (
     <li className={`${g.step} ${step.done ? g.done : ''}`}>
-      <input id={id} type="checkbox" className={g.check} checked={step.done} disabled={step.auto || busy}
-        onChange={(e) => onTick(e.target.checked)} aria-describedby={step.auto ? `${id}-auto` : undefined} />
+      {/* Done is state, so it is the disc (Run B); auto steps show it lit and locked. */}
+      <DiscSwitch compact hideState label={step.title} on={step.done} disabled={step.auto || busy}
+        onChange={onTick} describedBy={step.auto ? `${id}-auto` : undefined} accent="var(--pa)" />
       <div>
-        <label htmlFor={id} className={g.stepTitle}>
+        <span className={g.stepTitle}>
           {step.title}
           {step.learn && <span className={`${g.meta} ${g.learn}`}>Basics</span>}
           {!step.done && <span className={g.meta}>{step.progress ? `${step.progress.value}/${step.progress.of} · ` : ''}~{hrs(step.hours)}</span>}
-        </label>
+        </span>
         <p className={g.do}>{t.do}</p>
         {t.tip && <p className={g.tip}>{t.tip}</p>}
         {deep && (

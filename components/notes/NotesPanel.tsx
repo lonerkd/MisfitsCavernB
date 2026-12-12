@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2, Pencil, Lock, Users, PenLine } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { supabase } from '@/lib/supabase/client';
 import { NOTE_FOCUS_EVENT, noteFocusDone, noteFocusWanted } from '@/lib/notes/focus';
@@ -107,10 +108,10 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
             </button>
           </div>
           {projectId && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--fg-muted)' }}>
-              <input type="checkbox" checked={scope === 'private'} onChange={(e) => setScope(e.target.checked ? 'private' : 'project')} />
-              Only me ({scope === 'private' ? NOTE_SCOPES.private.who : `otherwise ${NOTE_SCOPES.project.who}, and they are told`})
-            </label>
+            <span style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--fg-muted)' }}>
+              <DiscSwitch compact hideState label="Only me" on={scope === 'private'} onChange={(next) => setScope(next ? 'private' : 'project')}
+                text={`Only me (${scope === 'private' ? NOTE_SCOPES.private.who : `otherwise ${NOTE_SCOPES.project.who}, and they are told`})`} />
+            </span>
           )}
         </div>
       ) : (<>

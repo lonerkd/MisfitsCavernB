@@ -144,7 +144,6 @@ textarea.captureInput { resize: vertical; line-height: 1.45; }
 .captureGhost { border: 1px solid var(--border-2); background: none; color: var(--fg); }
 .captureHint { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--fg-muted); }
 .captureCheck { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--fg); }
-.captureCheck input { width: 22px; height: 22px; accent-color: var(--accent); }
 .captureDone { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--accent-dim); font-size: 14px; }
 .captureLink { margin-left: auto; min-height: 40px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .captureWaitName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -36,20 +36,20 @@
   },
   "app/(suite)/admin/crafts/page.tsx": {
     "button": 1,
-    "input": 4
+    "input": 3
   },
   "app/(suite)/admin/errors/page.tsx": {
     "button": 3
   },
   "app/(suite)/admin/formats/page.tsx": {
     "button": 2,
-    "input": 7,
+    "input": 3,
     "select": 2,
     "textarea": 1
   },
   "app/(suite)/admin/hub/page.tsx": {
     "button": 4,
-    "input": 4,
+    "input": 2,
     "select": 4,
     "textarea": 1
   },
@@ -71,8 +71,7 @@
     "button": 4
   },
   "app/(suite)/call/[id]/page.tsx": {
-    "button": 6,
-    "input": 1
+    "button": 6
   },
   "app/(suite)/cast/[token]/page.tsx": {
     "button": 1,
@@ -106,8 +105,7 @@
     "textarea": 1
   },
   "app/(suite)/jobs/[id]/page.tsx": {
-    "button": 4,
-    "input": 1
+    "button": 4
   },
   "app/(suite)/jobs/page.tsx": {
     "button": 2
@@ -149,7 +147,7 @@
     "select": 2
   },
   "app/(suite)/split/page.tsx": {
-    "button": 8
+    "button": 7
   },
   "app/(suite)/studio/error.tsx": {
     "button": 1
@@ -173,7 +171,6 @@
     "textarea": 1
   },
   "components/ad/CopyEditor.tsx": {
-    "input": 1,
     "textarea": 1
   },
   "components/ad/DeliverablesPanel.tsx": {
@@ -183,7 +180,7 @@
   },
   "components/admin/BriefQuestionRow.tsx": {
     "button": 4,
-    "input": 13,
+    "input": 12,
     "select": 1,
     "textarea": 1
   },
@@ -194,7 +191,7 @@
     "textarea": 1
   },
   "components/admin/PathRuleRow.tsx": {
-    "input": 6,
+    "input": 4,
     "select": 1,
     "textarea": 5
   },
@@ -230,7 +227,7 @@
   },
   "components/audio/TrackTagger.tsx": {
     "button": 2,
-    "input": 2,
+    "input": 1,
     "select": 2
   },
   "components/availability/AwayEditor.tsx": {
@@ -334,14 +331,13 @@
   },
   "components/editor/EditorSidePanels.tsx": {
     "button": 17,
-    "input": 4
+    "input": 2
   },
   "components/editor/LineOverrideButton.tsx": {
     "button": 3
   },
   "components/editor/MergeChunks.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "components/editor/PhoneEditorBar.tsx": {
     "button": 4
@@ -407,7 +403,7 @@
   },
   "components/film/ItemEditor.tsx": {
     "button": 5,
-    "input": 5,
+    "input": 4,
     "select": 1,
     "textarea": 1
   },
@@ -423,7 +419,6 @@
   },
   "components/guides/GuidePanel.tsx": {
     "button": 9,
-    "input": 1,
     "select": 1
   },
   "components/guides/GuideSetup.tsx": {
@@ -496,7 +491,7 @@
   },
   "components/mobile/Capture.tsx": {
     "button": 17,
-    "input": 6,
+    "input": 5,
     "select": 1,
     "textarea": 1
   },
@@ -511,7 +506,7 @@
   },
   "components/notes/NotesPanel.tsx": {
     "button": 8,
-    "input": 2,
+    "input": 1,
     "textarea": 2
   },
   "components/phone/BottomSheet.tsx": {
@@ -556,7 +551,7 @@
   },
   "components/projects/hub/ProductionManager.tsx": {
     "button": 7,
-    "input": 7,
+    "input": 6,
     "select": 4
   },
   "components/projects/hub/ProjectCavern.tsx": {
@@ -645,7 +640,7 @@
   },
   "components/studio/CandidateShortlist.tsx": {
     "button": 7,
-    "input": 4,
+    "input": 3,
     "select": 3
   },
   "components/studio/CastingBoard.tsx": {
@@ -670,8 +665,7 @@
     "select": 1
   },
   "components/studio/CrewRights.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "components/studio/media/AddMedia.tsx": {
     "button": 8,
@@ -733,7 +727,7 @@
   },
   "components/studio/production/BudgetLines.tsx": {
     "button": 8,
-    "input": 12,
+    "input": 10,
     "select": 1
   },
   "components/studio/production/CallSheetsPanel.tsx": {
@@ -800,7 +794,7 @@
   },
   "components/studio/production/DirectorNotebookView.tsx": {
     "button": 2,
-    "input": 4,
+    "input": 3,
     "textarea": 1
   },
   "components/studio/production/EditorialView.tsx": {
@@ -937,7 +931,7 @@
   },
   "components/studio/production/ScriptSupView.tsx": {
     "button": 3,
-    "input": 8,
+    "input": 6,
     "select": 3,
     "textarea": 1
   },
@@ -1007,7 +1001,7 @@
   },
   "components/studio/tabs/NotesChecklist.tsx": {
     "button": 2,
-    "input": 2
+    "input": 1
   },
   "components/studio/tabs/NotesOverview.tsx": {
     "button": 2,
@@ -1032,7 +1026,7 @@
   },
   "components/studio/tabs/ReviewPanel.tsx": {
     "button": 9,
-    "input": 4,
+    "input": 3,
     "select": 2
   },
   "components/studio/tabs/ScenesTab.tsx": {

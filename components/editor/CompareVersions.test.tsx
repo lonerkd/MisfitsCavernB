@@ -26,7 +26,7 @@ describe('Compare versions', () => {
     open([rev('r1', 'First draft', '2026-10-01T10:00:00Z', V1)], V2, { onTake });
     fireEvent.click(screen.getByRole('button', { name: 'Review into draft…' }));
     const review = screen.getByRole('dialog', { name: 'Review “First draft” into the draft' });
-    fireEvent.click(within(review).getByRole('checkbox', { name: 'Take change 1, in INT. KITCHEN - DAY' }));
+    fireEvent.click(within(review).getByRole('switch', { name: 'Take change 1, in INT. KITCHEN - DAY' }));
     fireEvent.click(within(review).getByRole('button', { name: 'Take 1 change' }));
     expect(onTake).toHaveBeenCalledWith(V2.replace('Hi there, again.', 'Hi there.'));
   });

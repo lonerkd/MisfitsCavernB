@@ -45,8 +45,8 @@ test.describe('Casting candidates (local Supabase)', () => {
     await page.getByLabel('Reel link').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     await page.getByRole('button', { name: 'Shortlist' }).click();
     await expect(page.getByTestId('candidate')).toHaveCount(2);
-    await page.getByLabel('Compare Ana Reyes').check();
-    await page.getByLabel('Compare Bo Lin').check();
+    await page.getByRole('switch', { name: 'Compare Ana Reyes' }).click();
+    await page.getByRole('switch', { name: 'Compare Bo Lin' }).click();
     await page.getByRole('button', { name: 'Compare 2' }).click();
     const compare = page.getByRole('region', { name: 'Comparing candidates for MAYA' });
     await expect(compare.getByTestId('compare-column')).toHaveCount(2);

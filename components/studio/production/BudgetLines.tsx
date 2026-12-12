@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Briefcase, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { breakdown, costByCategory } from '@/lib/breakdown';
 import { addBudgetItem, deleteBudgetItem } from '@/lib/supabase/project-hub';
@@ -223,10 +224,9 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
                     </span>
                   )}
                 </span>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>
-                  <input type="checkbox" checked={line.above_the_line} onChange={(e) => void setAbove(line, e.target.checked)} aria-label={`${line.category} is above the line`} />
-                  Above the line
-                </label>
+                <span style={{ display: 'flex', alignItems: 'center', fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>
+                  <DiscSwitch compact hideState label={`${line.category} is above the line`} text="Above the line" on={line.above_the_line} onChange={(next) => void setAbove(line, next)} />
+                </span>
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-muted)' }}
                   title={Number(line.fringe_amount) ? `${money(Number(line.amount) || 0)} + ${money(Number(line.fringe_amount))} fringe` : undefined}>{money(line.currency && line.currency.toUpperCase() !== projectCurrency.toUpperCase() ? plannedInProject(line, projectCurrency) : lineCost(line))}</span>
                 <button type="button" className={s.iconBtn} disabled={isPosted || posting === line.id} onClick={() => void postJob(line)}
@@ -239,10 +239,10 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
                 {fringes.length > 0 && (
                   <div role="group" aria-label={`Fringes on ${line.category}`} style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>
                     {fringes.map((f) => (
-                      <label key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>
-                        <input type="checkbox" checked={applied.has(`${line.id}:${f.id}`)} onChange={(e) => void toggleFringe(line, f, e.target.checked)} aria-label={`Apply ${f.name} to ${line.category}`} />
-                        {f.name} {Number(f.percent)}%
-                      </label>
+                      <span key={f.id} style={{ display: 'flex', alignItems: 'center', fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>
+                        <DiscSwitch compact hideState label={`Apply ${f.name} to ${line.category}`} text={`${f.name} ${Number(f.percent)}%`}
+                          on={applied.has(`${line.id}:${f.id}`)} onChange={(next) => void toggleFringe(line, f, next)} />
+                      </span>
                     ))}
                     {Number(line.fringe_amount) > 0 && <span className={s.hint} style={{ margin: 0, fontSize: 11 }}>{money(Number(line.amount) || 0)} + {money(Number(line.fringe_amount))} fringe</span>}
                   </div>

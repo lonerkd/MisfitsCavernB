@@ -97,7 +97,7 @@ test.describe('Production Management (local Supabase)', () => {
     await sam.getByPlaceholder('Master, subtitles, key art…').fill('Subtitles');
     await sam.getByPlaceholder('Master, subtitles, key art…').press('Enter');
     await expect(sam.getByTestId('delivery-summary')).toContainText('0 of 1 delivered');
-    await sam.getByLabel('Subtitles delivered').check();
+    await sam.getByRole('switch', { name: 'Subtitles delivered' }).click();
     await expect(sam.getByTestId('delivery-summary')).toContainText('all 1 delivered');
     await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
       .toMatchObject({ deals: { distribution: [{ party: `Mongrel ${TAG}`, status: 'signed', deliveries: [{ item: 'Subtitles', done: true }] }] } });

@@ -24,6 +24,7 @@ import {
 import c from './call.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 
 type SceneLite = CallSheetScene;
 type Person = CallSheetPerson;
@@ -274,10 +275,9 @@ export default function CallSheetPage() {
             {sides.status === 'ready' && sides.rows.length === 0 && <p className={c.dim}>You have no lines in the scenes scheduled for this day.</p>}
             {sides.status === 'ready' && sides.rows.length > 0 && (
               <div className={c.confirmRow} style={{ marginTop: 0 }}>
-                <label className={c.dim} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
-                  <input type="checkbox" checked={learn} onChange={(e) => { setLearn(e.target.checked); setShown(new Set()); }} />
-                  Learn my lines: hide them, tap to check
-                </label>
+                <span className={c.dim} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+                  <DiscSwitch hideState label="Learn my lines: hide them, tap to check" text="Learn my lines: hide them, tap to check" on={learn} onChange={(next) => { setLearn(next); setShown(new Set()); }} />
+                </span>
               </div>
             )}
             {sides.status === 'ready' && sides.rows.map((side) => (

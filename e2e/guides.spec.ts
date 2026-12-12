@@ -73,8 +73,8 @@ test.describe('Guides (local Supabase)', () => {
     await expect(guide.getByRole('heading', { name: 'Answer the brief' })).toBeVisible();
     const week = guide.getByRole('list', { name: 'This week' });
     await expect(week.getByText('Walk me through it').first()).toBeVisible();
-    const logline = guide.getByRole('checkbox', { name: /^Write the logline/ });
-    await expect(logline).toBeChecked();
+    const logline = guide.getByRole('switch', { name: /^Write the logline/ });
+    await expect(logline).toHaveAttribute('aria-checked', 'true');
     await expect(logline).toBeDisabled();
     // A step that ticks itself says what it read (the Path's rules, BACKLOG 3.63).
     await expect(guide.getByText(/^Read from: A logline of at least ten characters is written: yes$/).first()).toBeVisible();
@@ -83,7 +83,7 @@ test.describe('Guides (local Supabase)', () => {
     expect(violations, violations.join('\n')).toEqual([]);
 
     // Ticked by hand, kept.
-    await guide.getByRole('checkbox', { name: /^Answer the brief/ }).check();
+    await guide.getByRole('switch', { name: /^Answer the brief/ }).click();
     await expect(guide.getByRole('heading', { name: 'Gather five references' })).toBeVisible();
     // The tick is the project's (shared), credited to the person who made it.
     await expect.poll(async () => (await admin.from('project_guide_ticks').select('step_key, ticked_by').eq('project_id', projectId)).data)
@@ -115,13 +115,13 @@ test.describe('Guides (local Supabase)', () => {
     await page.goto(`/projects/${projectId}`);
     const guide = page.locator('#guide');
     await expect(guide.getByText('Your guide · On the crew')).toBeVisible({ timeout: 30_000 });
-    await expect(guide.getByRole('list', { name: 'This week' }).getByRole('checkbox', { name: /^Know your scenes/ })).toBeVisible();
+    await expect(guide.getByRole('list', { name: 'This week' }).getByRole('switch', { name: /^Know your scenes/ })).toBeVisible();
     // A phase's steps are rendered once it is opened.
     const pre = guide.getByRole('button', { name: /Pre-Production/ });
     if ((await pre.getAttribute('aria-expanded')) !== 'true') await pre.click();
-    await expect(guide.getByRole('checkbox', { name: /^Learn your lines/, includeHidden: true }).first()).toBeAttached();
-    await expect(guide.getByRole('checkbox', { name: /^Walk the shot list/ })).toHaveCount(0);
+    await expect(guide.getByRole('switch', { name: /^Learn your lines/, includeHidden: true }).first()).toBeAttached();
+    await expect(guide.getByRole('switch', { name: /^Walk the shot list/ })).toHaveCount(0);
     // Nothing of the owner's guide leaks across.
-    await expect(guide.getByRole('checkbox', { name: /^Answer the brief/ })).toHaveCount(0);
+    await expect(guide.getByRole('switch', { name: /^Answer the brief/ })).toHaveCount(0);
   });
 });

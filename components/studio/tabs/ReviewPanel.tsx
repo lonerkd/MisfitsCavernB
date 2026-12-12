@@ -9,6 +9,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, Copy, Link2, Send, Trash2 } from 'lucide-react';
 import { audienceOf, REVIEW_AUDIENCES, REVIEW_LAYERS, type ReviewLayer } from '@/lib/review/audiences';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import { useLoad } from '@/lib/hooks/useLoad';
@@ -149,9 +150,10 @@ export function ReviewPanel() {
                 {v.status === 'draft' && canShape && <button type="button" className={s.btnPrimary} onClick={() => void send(v)} disabled={busy}><Send size={12} aria-hidden /> Send</button>}
                 {v.status === 'draft' && canShape && <button type="button" className={s.btn} aria-label={`Delete draft of version ${v.number}`} onClick={() => void remove(v)} disabled={busy}><Trash2 size={12} aria-hidden /></button>}
                 {v.status === 'sent' && canShape && (
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                    <input type="checkbox" checked={picked.has(v.id)} onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(v.id); else n.delete(v.id); return n; })} /> For the link
-                  </label>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: 13 }}>
+                    <DiscSwitch compact hideState label={`For the link: ${v.label ?? 'version'}`} text="For the link" on={picked.has(v.id)}
+                      onChange={(next) => setPicked((p) => { const n = new Set(p); if (next) n.add(v.id); else n.delete(v.id); return n; })} />
+                  </span>
                 )}
                 {state === 'approved' || state === 'changes-requested'
                   ? (canShape && <button type="button" className={s.btn} onClick={() => void run(() => confirmVersion(v.id), 'Confirmed', 'Could not confirm it')} disabled={busy}><Check size={12} aria-hidden /> Confirm</button>)
