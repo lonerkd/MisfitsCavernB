@@ -59,13 +59,20 @@ describe('dispatchNotification', () => {
   it('sends the notification to each of the person’s devices, and nobody else’s', async () => {
     const a = device(), b = device(), other = device();
     await admin().from('push_subscriptions').insert([{ user_id: cast.jordan.id, ...a }, { user_id: cast.jordan.id, ...b }, { user_id: cast.riley.id, ...other }]);
-    sent.length = 0;
-    const id = await notify(cast.jordan.id);
-    expect(await dispatchNotification(admin(), id, ok)).toEqual({ sent: 2, removed: 0, failed: 0 });
-    expect(sent.map((s) => s.target.endpoint).sort()).toEqual([a.endpoint, b.endpoint].sort());
-    expect(sent[0].payload).toEqual({ id, title: 'Harbor — call sheet · Day 1', body: 'Your call 07:15.', link: '/call/abc', tag: 'call_sheet' });
-    expect((await admin().from('push_subscriptions').select('last_used_at').eq('endpoint', a.endpoint).single()).data?.last_used_at).not.toBeNull();
-    await admin().from('push_subscriptions').delete().in('endpoint', [a.endpoint, b.endpoint, other.endpoint]);
+    try {
+      sent.length = 0;
+      const id = await notify(cast.jordan.id);
+      // The installed app's icon badge rides along: Jordan's unread count, this notification included (lib/pwa/badge.ts).
+      const { count: unread } = await admin().from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', cast.jordan.id).eq('read', false);
+      expect(unread).toBeGreaterThanOrEqual(1);
+      expect(await dispatchNotification(admin(), id, ok)).toEqual({ sent: 2, removed: 0, failed: 0 });
+      expect(sent.map((s) => s.target.endpoint).sort()).toEqual([a.endpoint, b.endpoint].sort());
+      expect(sent[0].payload).toEqual({ id, title: 'Harbor — call sheet · Day 1', body: 'Your call 07:15.', link: '/call/abc', tag: 'call_sheet', badge: unread });
+      expect((await admin().from('push_subscriptions').select('last_used_at').eq('endpoint', a.endpoint).single()).data?.last_used_at).not.toBeNull();
+    } finally {
+      // Always clean up, so one failed check here cannot leave devices behind for the tests after it.
+      await admin().from('push_subscriptions').delete().in('endpoint', [a.endpoint, b.endpoint, other.endpoint]);
+    }
   });
 
   it('honours the person’s settings: a kind switched off isn’t pushed', async () => {
