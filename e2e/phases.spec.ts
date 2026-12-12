@@ -58,6 +58,16 @@ test.describe('Phases v2 (local Supabase)', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Looks like Production' })).toHaveCount(0);
   });
 
+  test('the hub names the lifecycle stage and the one next press', async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page);
+    await page.goto(`/projects/${draftId}`);
+    // A script with no beats/characters/references: Writing, next press is
+    // the first undone ladder milestone, whole card is the link.
+    await expect(page.getByText(/Next press · Writing/)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('link', { name: /Next press:/ })).toBeVisible();
+  });
+
   test('a tool’s first visit gets one line, once', async ({ page }) => {
     test.setTimeout(90_000);
     await signIn(page);
