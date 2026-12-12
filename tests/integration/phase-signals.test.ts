@@ -74,6 +74,20 @@ describe('project_progress: the new signals', () => {
     expect(outsider.data ?? null).toBeNull();
   });
 
+  it('a character only in an omitted or removed scene is not a role (20261212000200)', async () => {
+    const admin = adminClient();
+    const before = await progress();
+    const gone = (await admin.from('scenes').insert([
+      { project_id: projectId, scene_number: 90, title: 'CUT', heading: 'INT. CUT - DAY', omitted: true },
+      { project_id: projectId, scene_number: 91, title: 'GONE', heading: 'INT. GONE - DAY', removed_at: new Date().toISOString() },
+    ]).select('id')).data ?? [];
+    const ghosts = (await admin.from('characters').insert([{ project_id: projectId, name: 'CUTMAN' }, { project_id: projectId, name: 'GONER' }]).select('id')).data ?? [];
+    await admin.from('scene_characters').insert(gone.map((s, i) => ({ scene_id: s.id, character_id: ghosts[i].id, project_id: projectId })));
+    const after = await progress();
+    expect(after.cast_roles).toBe(before.cast_roles);
+    expect(after.cast_roles_cast).toBe(before.cast_roles_cast);
+  });
+
   it('formats without a shoot skip the new pre-production milestones', async () => {
     const rows = (await adminClient().from('project_formats').select('name, skip_milestones').in('name', ['Podcast', 'Copywriting', 'Blog / Newsletter', 'Video Game', 'Documentary', 'Short Film', 'Advertising', 'YouTube', 'Commercial'])).data ?? [];
     const skips = new Map(rows.map((r: { name: string; skip_milestones: string[] }) => [r.name, r.skip_milestones]));
