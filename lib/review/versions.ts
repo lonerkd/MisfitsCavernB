@@ -49,7 +49,8 @@ export const reviewUrl = (origin: string, token: string) => `${origin.replace(/\
 /** A link a client can still use. */
 /**
  * Why a phase that needs the client's approval cannot be left yet, or null when
- * it can. Mirrors internal.approval_pending: at least one version has been sent,
+ * it can, for one pack's work (pass that pack's versions). Mirrors
+ * internal.approval_pending_for: at least one version has been sent,
  * and for every script that has been sent, its latest sent version is approved
  * by the client and confirmed by the team.
  */
