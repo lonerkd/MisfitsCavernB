@@ -7,12 +7,18 @@ budget-changed and milestone-near notices, and for mentions, tasks, notes,
 reviews, signing, auditions and announcements.
 
 ## Shipped (no migration)
-- `lib/notifications/prefs.ts`: `KIND_SWITCHES` (13 kinds, each with a label,
-  a hint and a group) stored as `notification_prefs.kinds = { type: false }`;
+- `lib/notifications/prefs.ts`: `SWITCHABLE_KINDS` (13 kinds) stored as `notification_prefs.kinds = { type: false }`;
   `typeEnabled` reads it, so the bell, the live bell and the push sender
   (single and held release) all obey it with no other change. `readPrefs`
   keeps only a real `false` for a kind that has a switch.
-- `ALWAYS_ON`: call sheet, crew, support and report have no switch, each
+- `lib/notifications/kinds.ts`: each kind's label, hint and group
+  (`KIND_SWITCHES`) and the always-on reasons, kept out of `prefs.ts`
+  because the bell loads `prefs.ts` on every page (the first push put five
+  pages 0.3 to 1.8 kB over `performance-budget.json`). A test keeps the
+  two lists equal. The bell now loads "Why this?" text only when it is
+  opened (a one-line `Skeleton` while it comes), which took every page back
+  under budget with room to spare.
+- `ALWAYS_ON_KINDS`: call sheet, crew, support and report have no switch, each
   with its reason, which "Why this?" now shows instead of "No switch".
   Decided here (not by the owner): each says where the person works or waits
   on their answer, so switching it off loses work, not noise.

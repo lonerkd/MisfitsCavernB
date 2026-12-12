@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALWAYS_ON, KIND_SWITCHES, typeSwitch } from './prefs';
+import { ALWAYS_ON, KIND_SWITCHES } from './kinds';
+import { typeSwitch } from './prefs';
 import { whyThis } from './why';
 
 // Every kind the app itself sends has an explanation under "Why this?". A new kind added without one fails here.

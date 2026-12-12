@@ -1,7 +1,8 @@
 // "Why this?" under a notification (BACKLOG 3.53): what sends that kind, and which setting controls it. Built from the row's type and
 // from what the writers of each type really do (the database triggers and functions, and lib/supabase). Nothing is guessed about the
 // person: a type this file does not know is said to be unknown. The switches are the ones in lib/notifications/prefs.ts.
-import { ALWAYS_ON, kindSwitch, typeSwitch } from './prefs';
+import { ALWAYS_ON, kindSwitch } from './kinds';
+import { typeSwitch } from './prefs';
 import { isUrgent } from './quiet';
 
 const SENT_WHEN: Record<string, string> = {

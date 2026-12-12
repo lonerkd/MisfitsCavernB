@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALWAYS_ON, DEFAULT_NOTIFICATION_PREFS, KIND_SWITCHES, readPrefs, typeEnabled } from './prefs';
+import { ALWAYS_ON_KINDS, DEFAULT_NOTIFICATION_PREFS, SWITCHABLE_KINDS, readPrefs, typeEnabled } from './prefs';
+import { ALWAYS_ON, KIND_SWITCHES } from './kinds';
 import { holdPush, inQuietHours } from './quiet';
 
 describe('readPrefs', () => {
@@ -79,6 +80,10 @@ describe('a switch for each kind (3.53 slice 5)', () => {
     const types = KIND_SWITCHES.map((k) => k.type);
     expect(new Set(types).size).toBe(types.length);
     for (const t of types) expect(ALWAYS_ON[t]).toBeUndefined();
+  });
+  it('the words in kinds.ts cover exactly the kinds prefs.ts switches and keeps on', () => {
+    expect(KIND_SWITCHES.map((k) => k.type).sort()).toEqual([...SWITCHABLE_KINDS].sort());
+    expect(Object.keys(ALWAYS_ON).sort()).toEqual([...ALWAYS_ON_KINDS].sort());
   });
 });
 
