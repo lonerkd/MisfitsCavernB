@@ -111,7 +111,12 @@ Client (safe, inlined into the browser bundle — `NEXT_PUBLIC_*`):
 
 Server-only (**never** `NEXT_PUBLIC_`): `SUPABASE_SERVICE_ROLE_KEY` — used by
 `app/api/discord/notify` to read `discord_integrations.webhook_url` (a table
-with no client-readable RLS policy by design).
+with no client-readable RLS policy by design). Also server-only: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+`GOOGLE_TOKEN_KEY` (seals people's Google tokens; changing it disconnects everyone) and
+`GOOGLE_MAPS_API_KEY` (Places, through a server route): `lib/google/config.ts` reads them,
+and with any of the first three missing Google stays off (Settings says it is not set up).
+The service role also reaches `google_tokens` for `app/api/google/*`
+(`plans/2026-12-12-google-in-the-cavern.md`).
 
 CI (`.github/workflows/ci.yml`) reads `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Actions **variables** (`vars.*`) — they are
@@ -153,7 +158,7 @@ What guards `main`, and the commands behind each guard:
 | The STATE.md handoff date is within 3 days of the newest session note | CI `checks` | `node scripts/check-state-freshness.mjs` (tests: `scripts/check-state-freshness.test.mjs`) |
 | Page weight (first-load JS per page, gzipped) | CI `checks` | `npm run budget` (after a build); `-- --update` rewrites `performance-budget.json` (+10%) — raise a number only on purpose |
 | Schema = migrations; types = schema; persona tests | CI `database` | `npm run db:drift`, `npm run db:types:check`, `npm run test:integration` |
-| Every e2e spec (the public smoke specs too) against a fresh local stack, in 5 parts balanced by time | `e2e-scheduled.yml` (smoke core `e2e/smoke.txt` every 6 hours, full suite nightly 03:47 UTC, + `workflow_dispatch`; not a PR gate; **a red run opens or adds to its tier's issue** — `smoke-red` alarm-grade, `e2e-red` tracking — naming the failing specs and deduped by signature, and a green run comments and closes it) | `npm run stack:up [-- build]`, then `E2E_LOCAL_STACK=1 E2E_LIVE_AUTH=1 PLAYWRIGHT_BASE_URL=http://localhost:3000 npx playwright test e2e/<spec>` |
+| Every e2e spec (the public smoke specs too) against a fresh local stack, in 5 parts balanced by time | `e2e-scheduled.yml` (smoke core `e2e/smoke.txt` every 6 hours, full suite nightly 03:47 UTC, + `workflow_dispatch`, whose `specs` input runs named spec files on any branch: `gh api -X POST repos/lonerkd/MisfitsCavernB/actions/workflows/e2e-scheduled.yml/dispatches -f ref=<branch> -f 'inputs[suite]=smoke' -f 'inputs[specs]=<a.spec.ts b.spec.ts>'`; not a PR gate; **a red run opens or adds to its tier's issue** — `smoke-red` alarm-grade, `e2e-red` tracking — naming the failing specs and deduped by signature, and a green run comments and closes it) | `npm run stack:up [-- build]`, then `E2E_LOCAL_STACK=1 E2E_LIVE_AUTH=1 PLAYWRIGHT_BASE_URL=http://localhost:3000 npx playwright test e2e/<spec>` |
 | The phone audit: an iPhone 15 Pro, portrait and landscape, over 29 routes of the built app (58 views) on the local stack; fails when a route is worse than `scripts/mobile-audit-baseline.json` (sideways scroll, controls under a thumb, text too small, controls under a fixed bar, a field or its button hidden by the keyboard). The numbers only shrink | `mobile-audit.yml` (pull requests that touch `app/`, `components/`, `lib/os/`, `lib/island/` or the audit; `workflow_dispatch`; **not yet a required check**: make it required after it has run green on a few real PRs) | `npm run stack:up -- build`, then `node scripts/mobile-audit.mjs <outDir> --check` (`--update` rewrites the baseline from a run: fix something, run it, commit the smaller numbers). The comparison is `scripts/mobile-audit-ratchet.mjs`, tested in `lib/ci/mobile-audit-ratchet.test.ts` |
 | Production = committed schema | `production-drift.yml`: nightly and after schema changes land on main. Needs the `PRODUCTION_DB_URL` secret (a read-only role) and **fails without it** | `DRIFT_TARGET_DB_URL=… npm run db:drift -- --target` |
 | Hand-written facts match the repo | CI `checks` (`node scripts/check-state-facts.mjs`, tests in `scripts/check-state-facts.test.mjs`; the SessionStart hook runs it too) | Fails when a workflow in `.github/workflows/` is not described here. **Warns** (never fails: a migration is applied by hand after merge) when STATE.md's "production and staging match `main` through <version>" is older than the newest migration file, or the phone-audit route count written here differs from `mobile-audit-baseline.json`. `check-state-freshness.mjs` only compares dates, so it cannot see content that aged; this can |
@@ -222,14 +227,19 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
   `email`, `password` and `username`. `npm run typecheck` also type-checks `e2e/`
   (`e2e/tsconfig.json`).
 - **Vercel previews are budgeted** (free plan: 100 deployments a day). `vercel.json`'s
-  `ignoreCommand` runs `scripts/vercel-ignore.sh`: a branch deploys only when a file that
-  goes into the app changed since its last deployment (`VERCEL_GIT_PREVIOUS_SHA`), so
-  tests, e2e, migrations, dev scripts, docs and dependency-bot branches do not cost one;
-  `main` always builds. **When it cannot tell** what a branch changed (a first push has no previous
-  deployment and Vercel's clone has no `origin/main`) **it builds**: judging only the last commit once hid an
-  app change under a notes commit (#662, 2026-11-18). Add a path the app reads to that script's list (and its test) if one
-  is ever skipped wrongly. When the cap is hit anyway the `Vercel` status fails with
-  `api-deployments-free-per-day`; it is not a required check, so merging is unaffected.
+  `ignoreCommand` runs `scripts/vercel-ignore.sh` (it prints why it built or skipped in the build log):
+  tests, e2e, migrations, dev scripts, docs and dependency-bot branches never cost one. `main` builds
+  production when a file that goes into the app changed since the last production deployment. A branch
+  builds when an app file changed since its last deployment (`VERCEL_GIT_PREVIOUS_SHA`) **and that file
+  still differs from main**: a push that only brings main in (a refresh merge or a rebase) is skipped,
+  since its preview would show nothing the branch adds (2026-12-12: about half the preview rebuilds of the
+  day the cap ran out). Vercel's clone is shallow and holds only the branch, so the script fetches main
+  (60 commits) and, after a force-push, the previous deployment's commit from the public repository; before
+  that, every rebased push built. **When it cannot tell** (no previous deployment and no main, or no
+  network) **it builds**: judging only the last commit once hid an app change under a notes commit (#662,
+  2026-11-18). Add a path the app reads to that script's list (and its test) if one is ever skipped
+  wrongly. A skipped preview shows as Ignored on the PR; when the cap is hit anyway the `Vercel` status
+  fails with `api-deployments-free-per-day`. Neither is a required check, so merging is unaffected.
 - **Docs-only PRs** (only `*.md` and `.cavern-intelligence/`) skip `database`
   (the `changes` job decides); `checks` still runs. Pushes to `main` run
   `checks` and `database`.
@@ -330,3 +340,13 @@ checked by a program is. Both run for **every** pull request whoever wrote it
 - **`--no-notifications`:** leaves out the seed's own notification inserts. Use it for an account with a phone registered for Web Push: the `notifications_push` trigger pushes every insert, and demo notices would sit in the person's real inbox. Triggers can still make a couple (an over-budget alert, a call sheet issued to a crew member), which are the app behaving normally.
 - **`--seed`:** what the project ids derive from (default: the email, else the username), so the same flags later replace the same projects. The extra sets were built with `--seed <username>`.
 - **Validate first:** `DB_URL=... npm run demo:validate` reads the crafts, brief options and post departments from the database and fails on a value the database would reject (found the hard way: "Colourist" for "Colorist", a tone of "wry", "tiktok" as a platform, a post department of "production", a call row with both a person and a character). Then **rehearse on a throwaway local account** (`npm run db:start`, make a user, set its profile username, apply the SQL twice: the second run must leave the same counts) before it goes anywhere near a real account.
+
+### The staging demo account (for checking Vercel previews)
+
+Vercel previews talk to staging (`adr/0006`), so a build thread that wants to look at a preview signed in needs an account there. One exists: **`cavern-demo`** on staging (`srltiosyxvvtlsitiqqy`), email `cavern-demo@staging.misfitscavern.invalid`, every project and person in it made up. **It is never created on production.**
+
+- **Make it (once, idempotent):** `node scripts/demo/account.mjs account` prints the SQL; run it on staging only (the Supabase SQL tool with the staging project id). It makes the `auth.users` row with no password, its email identity and the profile.
+- **Fill it:** `npm run demo:sql -- --username cavern-demo --seed cavern-demo --no-notifications`, then run the blocks on staging (split on `-- @@block` when one call is too large). Seeded 2026-12-12: the 19 sample people, Salt Lines, Harbor Lights (with its portfolio entry), Late Checkout, Wolf Moon (archived) and the writing streak; the other base blocks and the `more` set can be added the same way.
+- **Sign in:** no password is kept anywhere (not in the repo, not in notes, not in memory, not in this script). Each session sets a fresh one: `node scripts/demo/account.mjs password` prints SQL that makes a random password inside Postgres and returns it as the query's one row; run it on staging, sign in at the preview's `/auth` with what it returned, and let the password go. Setting a new one does not sign out other sessions.
+- **Limits found 2026-12-12:** the cloud browser fails Vercel's security checkpoint on preview links (share link or not), so a cloud thread cannot open a preview yet; the container has no Chromium (downloads are blocked), so a local build cannot be photographed either. A preview look needs the owner's own browser or a Vercel Sandbox desktop (billed to the team: the owner's call). Never sign in to the owner's Chrome as the demo account.
+- **Never** put anything from the owner's real account, or from the owner's Femme Fatale retake project, into the demo data or into a screenshot in the repo.

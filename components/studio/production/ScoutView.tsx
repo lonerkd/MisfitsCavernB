@@ -4,7 +4,6 @@ import React, { useMemo, useState } from 'react';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { ScoutsFromLocations, type ScoutEntry } from './ScoutsFromLocations';
 import s from '../studio.module.css';
@@ -15,7 +14,6 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 const STATUSES: ScoutEntry['status'][] = ['scouted', 'approved', 'rejected'];
 
 export function ScoutView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('scouts');
   const [draft, setDraft] = useState<Omit<ScoutEntry, 'id'>>({
     locationName: '',
@@ -41,7 +39,7 @@ export function ScoutView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<MapPin size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scout} title="Location scouts" purpose="Location scouts: who saw what and what they found." accent={project.accent_color} summary={<>{items.length} scouted · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
+      <ToolHeader icon={<MapPin size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scout} title="Location scouts" purpose="Location scouts: who saw what and what they found." summary={<>{items.length} scouted · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite && <ScoutsFromLocations items={items} save={save} />}
 

@@ -79,7 +79,7 @@ export function TaxSection({ lines, projectCurrency, onCurrency, onChange }: {
 
   return (
     <section aria-label="Currency and tax" className={s.stack} style={{ gap: 12 }}>
-      <ToolHeader icon={<Landmark size={16} />} eyebrow="Money" title="Currency & tax" accent={project.accent_color}
+      <ToolHeader icon={<Landmark size={16} />} eyebrow="Money" title="Currency & tax"
         purpose="The currency the budget is kept in, and the jurisdiction rates that apply to it." />
       <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <label htmlFor="project-currency" style={{ fontSize: 12 }}>Project currency</label>

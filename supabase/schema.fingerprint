@@ -423,6 +423,16 @@ column film_graph_ambiguous_names.entity_type text
 column film_graph_ambiguous_names.name_a text
 column film_graph_ambiguous_names.name_b text
 column film_graph_ambiguous_names.project_id uuid
+column google_accounts.connected_at timestamp with time zone default now() not null
+column google_accounts.google_email text not null
+column google_accounts.scopes text[] default '{}'::text[] not null
+column google_accounts.updated_at timestamp with time zone default now() not null
+column google_accounts.user_id uuid not null
+column google_tokens.access_expires_at timestamp with time zone
+column google_tokens.access_token text
+column google_tokens.refresh_token text not null
+column google_tokens.updated_at timestamp with time zone default now() not null
+column google_tokens.user_id uuid not null
 column guide_progress.done text[] default '{}'::text[] not null
 column guide_progress.hidden boolean default false not null
 column guide_progress.project_id uuid not null
@@ -1494,6 +1504,12 @@ constraint expenses.expenses_project_id_fkey FOREIGN KEY (project_id) REFERENCES
 constraint expenses.expenses_receipt_fkey FOREIGN KEY (receipt_media_id) REFERENCES media(id) ON DELETE SET NULL
 constraint expenses.expenses_status_check CHECK ((status = ANY (ARRAY['committed'::text, 'paid'::text])))
 constraint expenses.expenses_vendor_fkey FOREIGN KEY (vendor_id, project_id) REFERENCES vendors(id, project_id) ON DELETE SET NULL (vendor_id)
+constraint google_accounts.google_accounts_google_email_check CHECK (((char_length(google_email) >= 3) AND (char_length(google_email) <= 320)))
+constraint google_accounts.google_accounts_pkey PRIMARY KEY (user_id)
+constraint google_accounts.google_accounts_scopes_check CHECK ((cardinality(scopes) <= 20))
+constraint google_accounts.google_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint google_tokens.google_tokens_pkey PRIMARY KEY (user_id)
+constraint google_tokens.google_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint guide_progress.guide_progress_done_check CHECK (((cardinality(done) <= 200) AND (char_length(array_to_string(done, ','::text)) <= 8000)))
 constraint guide_progress.guide_progress_pkey PRIMARY KEY (user_id, project_id)
 constraint guide_progress.guide_progress_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -2098,7 +2114,7 @@ function internal.media_moderation_guard() body=cee35b4f7a86acef8a71a34014794229
 function internal.media_object_hidden_from_me(object_name text) body=015e836afea61fc524b6c1957102e5c9
 function internal.messages_delete_guard() body=0daf185c8fe7170640c124fd694841d1
 function internal.messages_insert_guard() body=a199ce816b7e724611389a9fd7731c13
-function internal.moderation_write_guard() body=8e8fdfe96bd4fc8687aa7192a1fe87cb
+function internal.moderation_write_guard() body=26df82ce85c49e34f0e42174464af10d
 function internal.mood_board_pins_keep_author() body=98d60fe389301b9520ac31888ba89a43
 function internal.mood_boards_touch() body=494194b90977a002843336ed8dec9f7f
 function internal.notes_guard() body=82d05cc6e3308cb72b8594b19c7b1f03
@@ -2129,7 +2145,7 @@ function internal.profiles_guard() body=fafcaa92335c9a977106f2e782030c28
 function internal.project_brief_guard() body=446c06f877347d3cb988f20f008791d8
 function internal.project_documents_sync_permit() body=ae611c574302739b9cffdb17726137b5
 function internal.project_documents_touch() body=edc00bfccf2d67d29293659e88c48d94
-function internal.project_locations_link_scenes() body=186aef8f6705ead04c78162099d57672
+function internal.project_locations_link_scenes() body=42c19954b24b0178b6d9e95605f0b0e4
 function internal.project_locations_touch() body=a646052b252d8724a465c8bc3567d1e3
 function internal.projects_approval_gate() body=8b15610ddd9de0ba54fb76e0a6e44754
 function internal.projects_budget_approval() body=f40ed6c5b95f6ab30c3456cb772a7f2a
@@ -2141,7 +2157,7 @@ function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=ee43ec8606a73f24639a8ed1af103792
 function internal.review_links_check() body=d2baf09f6943b7bb93c0d71868d648b3
-function internal.scenes_link_place_and_day() body=13a789c7c76cc0876cc528998c76daa2
+function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
 function internal.scripts_branch_guard() body=965a0424b5e8325f20d1e4320f800304
 function internal.scripts_share_guard() body=4844904f6f907f6451ef0a5b80e1bc3d
@@ -2883,6 +2899,8 @@ index CREATE UNIQUE INDEX discord_integrations_pkey ON public.discord_integratio
 index CREATE UNIQUE INDEX entities_id_project_id_key ON public.entities USING btree (id, project_id)
 index CREATE UNIQUE INDEX entities_pkey ON public.entities USING btree (id)
 index CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)
+index CREATE UNIQUE INDEX google_accounts_pkey ON public.google_accounts USING btree (user_id)
+index CREATE UNIQUE INDEX google_tokens_pkey ON public.google_tokens USING btree (user_id)
 index CREATE UNIQUE INDEX guide_progress_pkey ON public.guide_progress USING btree (user_id, project_id)
 index CREATE UNIQUE INDEX hidden_messages_pkey ON public.hidden_messages USING btree (message_id)
 index CREATE UNIQUE INDEX hub_incident_updates_pkey ON public.hub_incident_updates USING btree (id)
@@ -3158,6 +3176,7 @@ policy public.expenses "expenses add" PERMISSIVE INSERT to authenticated using -
 policy public.expenses "expenses change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check internal.has_capability(project_id, 'budget.write'::text)
 policy public.expenses "expenses read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
 policy public.expenses "expenses remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check -
+policy public.google_accounts "google_accounts_owner_read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.guide_progress "guide_progress delete own" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.guide_progress "guide_progress insert own" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.guide_progress "guide_progress own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
@@ -3508,6 +3527,8 @@ rls deliverables enabled=true forced=false
 rls discord_integrations enabled=true forced=false
 rls entities enabled=true forced=false
 rls expenses enabled=true forced=false
+rls google_accounts enabled=true forced=false
+rls google_tokens enabled=true forced=false
 rls guide_progress enabled=true forced=false
 rls hidden_messages enabled=true forced=false
 rls hub_incident_updates enabled=true forced=false
@@ -3671,16 +3692,41 @@ trigger CREATE TRIGGER messages_delete_guard BEFORE DELETE ON public.messages FO
 trigger CREATE TRIGGER messages_insert_guard BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.messages_insert_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.job_applications FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
-trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.reports FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.signing_requests FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_audition_days FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_audition_slots FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_auditions FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_candidate_photos FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_candidate_tapes FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_candidates FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_history FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_notes FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_tape_requests FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.channel_members FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.credit_requests FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.hub_incident_updates FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_shares FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_boards FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.notes FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.portfolio_projects FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.production_record_departments FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.project_crew FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.project_tasks FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.projects FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.review_comments FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.review_links FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.script_annotations FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.support_cases FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()

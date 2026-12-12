@@ -4,7 +4,6 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import { RiskFromScript } from './RiskFromScript';
 import s from '../studio.module.css';
@@ -19,7 +18,6 @@ const LEVELS: Level[] = ['low', 'medium', 'high'];
 const STATUSES: RiskEntry['status'][] = ['open', 'mitigated', 'closed'];
 
 export function RiskRegisterView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('risks');
   const [draft, setDraft] = useState<Omit<RiskEntry, 'id'>>({
     risk: '',
@@ -53,7 +51,7 @@ export function RiskRegisterView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<AlertTriangle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.risk} title="Risk register" purpose="Risks to the production, their likelihood and what is done about them." accent={project.accent_color} summary={<>{items.length} risks · {items.filter((i) => i.status === 'open').length} open</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
+      <ToolHeader icon={<AlertTriangle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.risk} title="Risk register" purpose="Risks to the production, their likelihood and what is done about them." summary={<>{items.length} risks · {items.filter((i) => i.status === 'open').length} open</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite && <RiskFromScript items={items} save={save} />}
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  NOTHING_CHANGED, STALE_MESSAGE, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
+  MAX_RETRY_BYTES, NOTHING_CHANGED, chainKeys, STALE_MESSAGE, WRITES_RETRY_EVENT, reapplyRefused, partlyStale, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
   type QueueLock, type QueuedWrite, type ReplayFetch, type SendOutcome,
 } from './write-queue';
 
@@ -315,6 +315,98 @@ describe('a stale replay does not overwrite a newer online change', () => {
   });
 });
 
+describe('a multi-row change that is partly stale (BACKLOG 3.65, offline queue (4))', () => {
+  const AT = '2026-12-10T01:00:00.000Z';
+  const OLDER = '2026-12-09T23:00:00.000Z';
+  const NEWER = '2026-12-10T02:00:00.000Z';
+  /** PostgREST over one table, filtered by script_id=eq. and updated_at=lte. */
+  const server = (rows: { id: string; script_id: string; updated_at: string | null; done: boolean }[]) => {
+    const call: ReplayFetch = async (url, method, _headers, body) => {
+      const q = new URL(url).searchParams;
+      const script = (q.get('script_id') ?? '').replace(/^eq\./, '');
+      const lte = q.get('updated_at')?.replace(/^lte\./, '');
+      const hit = rows.filter((r) => r.script_id === script && (!lte || (r.updated_at !== null && r.updated_at <= lte)));
+      if (method === 'GET') return new Response(JSON.stringify(hit.map((r) => ({ id: r.id, updated_at: r.updated_at }))), { status: 200 });
+      if (method === 'DELETE') {
+        for (const r of hit) rows.splice(rows.indexOf(r), 1);
+        return new Response(JSON.stringify(hit), { status: 200 });
+      }
+      for (const r of hit) Object.assign(r, JSON.parse(body ?? '{}'), { updated_at: '2026-12-10T03:00:00.000Z' });
+      return new Response(JSON.stringify(hit), { status: 200 });
+    };
+    return call;
+  };
+  const many = (method: 'PATCH' | 'DELETE') => mk({ method, url: `${BASE}/tasks?script_id=eq.s1`, at: AT, body: method === 'PATCH' ? '{"done":true}' : null });
+
+  it('an edit that left a newer row alone is sent, and says how many it left', async () => {
+    const rows = [
+      { id: 't1', script_id: 's1', updated_at: OLDER, done: false },
+      { id: 't2', script_id: 's1', updated_at: NEWER, done: false },
+    ];
+    expect(await replayWrite(many('PATCH'), server(rows))).toEqual({ kind: 'sent', skipped: partlyStale(1) });
+    expect(rows.find((r) => r.id === 't1')!.done).toBe(true);
+    expect(rows.find((r) => r.id === 't2')!.done).toBe(false);
+  });
+
+  it('a delete that left newer rows says so; one that reached every row says nothing more', async () => {
+    const rows = [
+      { id: 't1', script_id: 's1', updated_at: OLDER, done: false },
+      { id: 't2', script_id: 's1', updated_at: NEWER, done: false },
+      { id: 't3', script_id: 's1', updated_at: NEWER, done: false },
+    ];
+    expect(await replayWrite(many('DELETE'), server(rows))).toEqual({ kind: 'sent', skipped: partlyStale(2) });
+    expect(rows.map((r) => r.id)).toEqual(['t2', 't3']);
+    const fresh = [{ id: 'a', script_id: 's1', updated_at: OLDER, done: false }, { id: 'b', script_id: 's1', updated_at: OLDER, done: false }];
+    expect(await replayWrite(many('DELETE'), server(fresh))).toEqual({ kind: 'sent' });
+  });
+
+  it('a multi-row upsert leaves out the rows changed online and sends the rest; all of them newer is refused', async () => {
+    const rows: Record<string, { updated_at: string | null; order: number }> = {
+      b1: { updated_at: OLDER, order: 1 }, b2: { updated_at: NEWER, order: 2 }, b3: { updated_at: null, order: 3 },
+    };
+    const sent: unknown[] = [];
+    const call: ReplayFetch = async (url, method, _headers, body) => {
+      const q = new URL(url).searchParams;
+      if (method === 'GET') {
+        const ids = (q.get('id') ?? '').replace(/^in\.\(|\)$/g, '').split(',');
+        return new Response(JSON.stringify(ids.filter((id) => rows[id]).map((id) => ({ id, updated_at: rows[id].updated_at }))), { status: 200 });
+      }
+      const list = JSON.parse(body ?? '[]') as { id: string; order: number }[];
+      sent.push(list.map((r) => r.id));
+      for (const r of list) rows[r.id] = { updated_at: '2026-12-10T03:00:00.000Z', order: r.order };
+      return new Response(null, { status: 201 });
+    };
+    const reorder = mk({
+      method: 'POST', url: `${BASE}/beats`, at: AT, headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([{ id: 'b1', order: 3 }, { id: 'b2', order: 1 }, { id: 'b3', order: 2 }, { id: 'b4', order: 4 }]),
+    });
+    expect(await replayWrite(reorder, call)).toEqual({ kind: 'sent', skipped: partlyStale(1) });
+    expect(sent).toEqual([['b1', 'b3', 'b4']]);
+    expect(rows.b2.order).toBe(2);
+    const later = mk({ ...reorder, at: OLDER, body: JSON.stringify([{ id: 'b1', order: 9 }, { id: 'b2', order: 9 }]) });
+    expect(await replayWrite(later, call)).toEqual({ kind: 'refused', message: STALE_MESSAGE });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('a multi-row upsert keyed on another column is sent as before', async () => {
+    const calls: string[] = [];
+    const call: ReplayFetch = async (url, method) => { calls.push(method); return new Response(null, { status: 201 }); };
+    const e = mk({
+      method: 'POST', url: `${BASE}/beats?on_conflict=project_id,slot`, at: AT, headers: { prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify([{ id: 'b1', slot: 1 }, { id: 'b2', slot: 2 }]),
+    });
+    expect(await replayWrite(e, call)).toEqual({ kind: 'sent' });
+    expect(calls).toEqual(['POST']);
+  });
+
+  it('a partly stale change counts as sent and is recorded with its words', async () => {
+    enqueueWrite(many('PATCH'));
+    const r = await flushWrites('u1', async () => ({ kind: 'sent', skipped: partlyStale(3) }));
+    expect(r.sent).toBe(1);
+    expect(r.refused.map((x) => [x.message, x.partial])).toEqual([[partlyStale(3), true]]);
+  });
+});
+
 describe('two tabs, one queue', () => {
   /** A shared mutex standing in for the Web Lock both tabs would contend for. */
   const sharedLock = (): QueueLock => {
@@ -358,5 +450,99 @@ describe('two tabs, one queue', () => {
     const lock = sharedLock();
     await Promise.all([enqueueWriteLocked(mk({ id: 'a' }), lock), enqueueWriteLocked(mk({ id: 'b' }), lock)]);
     expect(loadWrites('u1').map((w) => w.id).sort()).toEqual(['a', 'b']);
+  });
+});
+
+describe('"Apply mine" on a change refused because a newer one was kept (owner call, 2026-12-12)', () => {
+  const direct: QueueLock = (_name, fn) => fn();
+  const edit = mk({ id: 'e1', at: '2026-12-12T09:00:00Z', method: 'PATCH', url: `${BASE}/notes?id=eq.n1`, body: '{"title":"Mine"}' });
+
+  it('a stale refusal keeps what it would have sent; any other refusal keeps nothing', async () => {
+    enqueueWrite(edit);
+    enqueueWrite(mk({ id: 'e2', method: 'DELETE', url: `${BASE}/notes?id=eq.n2`, body: null }));
+    let i = 0;
+    await flushWrites('u1', async () => (i++ === 0 ? { kind: 'refused', message: STALE_MESSAGE } : { kind: 'refused', message: 'Locked' }), direct);
+    const [stale, locked] = loadRefused('u1');
+    expect(stale.retry).toEqual({ method: 'PATCH', url: edit.url, headers: {}, body: '{"title":"Mine"}' });
+    expect(locked.retry).toBeUndefined();
+  });
+
+  it('a change too big to keep is refused with no copy', async () => {
+    enqueueWrite(mk({ ...edit, body: JSON.stringify({ t: 'x'.repeat(MAX_RETRY_BYTES) }) }));
+    await flushWrites('u1', async () => ({ kind: 'refused', message: STALE_MESSAGE }), direct);
+    expect(loadRefused('u1')[0].retry).toBeUndefined();
+  });
+
+  it('puts the change back in the queue guarded from now, leaves the refused list and asks for a send', async () => {
+    enqueueWrite(edit);
+    await flushWrites('u1', async () => ({ kind: 'refused', message: STALE_MESSAGE }), direct);
+    const asked = vi.fn();
+    window.addEventListener(WRITES_RETRY_EVENT, asked);
+    const before = Date.now();
+    expect(await reapplyRefused('u1', edit.at, 'notes', direct)).toBe(true);
+    window.removeEventListener(WRITES_RETRY_EVENT, asked);
+    const [back] = loadWrites('u1');
+    expect(back).toMatchObject({ userId: 'u1', at: edit.at, method: 'PATCH', url: edit.url, body: '{"title":"Mine"}', table: 'notes' });
+    expect(Date.parse(back.guardAt!)).toBeGreaterThanOrEqual(before);
+    expect(guardedUrl(back)).toContain(`updated_at=lte.${encodeURIComponent(back.guardAt!)}`);
+    expect(loadRefused('u1')).toEqual([]);
+    expect(asked).toHaveBeenCalledOnce();
+  });
+
+  it('does nothing for a refusal that kept no copy', async () => {
+    enqueueWrite(edit);
+    await flushWrites('u1', async () => ({ kind: 'refused', message: 'Locked' }), direct);
+    expect(await reapplyRefused('u1', edit.at, 'notes', direct)).toBe(false);
+    expect(loadWrites('u1')).toEqual([]);
+    expect(loadRefused('u1')).toHaveLength(1);
+  });
+});
+
+describe('reorders and batches replayed from the queue (BACKLOG 3.65, offline queue (2))', () => {
+  const AT = '2026-12-10T01:00:00.000Z';
+  const rpc = (name: string, args: Record<string, unknown>, over: Partial<QueuedWrite> = {}) =>
+    mk({ method: 'POST', url: `${BASE}/rpc/${name}`, table: `rpc/${name}`, at: AT, body: JSON.stringify(args), ...over });
+
+  it('a reorder RPC is sent with the moment it was made; refused with PT409 it is stale', async () => {
+    const bodies: unknown[] = [];
+    const call: ReplayFetch = async (_url, _method, _headers, body) => {
+      bodies.push(JSON.parse(body ?? 'null'));
+      return new Response(JSON.stringify({ code: 'PT409', message: 'A newer change' }), { status: 409 });
+    };
+    expect(await replayWrite(rpc('set_paper_edit', { p_project: 'p1', p_line_ids: ['l1'] }), call)).toEqual({ kind: 'refused', message: STALE_MESSAGE });
+    expect(bodies).toEqual([{ p_project: 'p1', p_line_ids: ['l1'], p_made_at: AT }]);
+  });
+
+  it('a database without p_made_at yet gets the call as it was made', async () => {
+    const bodies: unknown[] = [];
+    const call: ReplayFetch = async (_url, _method, _headers, body) => {
+      bodies.push(JSON.parse(body ?? 'null'));
+      return bodies.length === 1
+        ? new Response(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function' }), { status: 404 })
+        : new Response(null, { status: 204 });
+    };
+    expect(await replayWrite(rpc('set_arc_positions', { p_ids: ['a1'], p_positions: [0] }), call)).toEqual({ kind: 'sent' });
+    expect(bodies).toEqual([{ p_ids: ['a1'], p_positions: [0], p_made_at: AT }, { p_ids: ['a1'], p_positions: [0] }]);
+  });
+
+  it('names the keys a send bumps, so a chain of offline changes is not stale against itself', () => {
+    expect(chainKeys(rpc('set_arc_positions', { p_ids: ['a1', 'a2'], p_positions: [1, 0] }))).toEqual(['character_arcs:a1', 'character_arcs:a2']);
+    expect(chainKeys(rpc('set_paper_edit', { p_project: 'p1', p_line_ids: [] }))).toEqual(['rpc/set_paper_edit:p1']);
+    expect(chainKeys(mk({ method: 'POST', url: `${BASE}/beats`, table: 'beats', body: '[{"id":"b1"},{"id":"b2"}]' }))).toEqual(['beats:b1', 'beats:b2']);
+    expect(chainKeys(mk({ method: 'PATCH', url: `${BASE}/tasks?select=id&script_id=eq.s1&done=eq.false`, table: 'tasks' })))
+      .toEqual(['tasks?done=eq.false&script_id=eq.s1']);
+    expect(chainKeys(mk({ method: 'PATCH', url: `${BASE}/character_arcs?id=eq.a2`, table: 'character_arcs' }))).toEqual(['character_arcs:a2']);
+    expect(chainKeys(mk({ method: 'POST', url: `${BASE}/notes`, body: '{"title":"x"}' }))).toEqual([]);
+  });
+
+  it('a send moves the guard of every later change in its chain, and only those', async () => {
+    enqueueWrite(rpc('set_arc_positions', { p_ids: ['a1', 'a2'], p_positions: [1, 0] }, { id: 'm1' }));
+    enqueueWrite(mk({ id: 'e1', method: 'PATCH', url: `${BASE}/character_arcs?id=eq.a2`, table: 'character_arcs', at: AT, body: '{"label":"x"}' }));
+    enqueueWrite(mk({ id: 'e2', method: 'PATCH', url: `${BASE}/character_arcs?id=eq.a9`, table: 'character_arcs', at: AT, body: '{"label":"y"}' }));
+    const guards: Record<string, string | undefined> = {};
+    await flushWrites('u1', async (e) => { guards[e.id] = e.guardAt; return { kind: 'sent' }; });
+    expect(guards.m1).toBeUndefined();
+    expect(Date.parse(guards.e1!)).toBeGreaterThan(Date.parse(AT));
+    expect(guards.e2).toBeUndefined();
   });
 });

@@ -28,6 +28,19 @@ const SURFACES: { name: string; path: (project: string) => string }[] = [
   { name: 'Lounge', path: () => '/lounge' },
   { name: 'Editor', path: () => '/editor' },
   { name: 'Settings', path: () => '/settings' },
+  // Added 2026-12-12 (BACKLOG 3.41: a spec per surface the phone audit opens, in both orientations).
+  { name: 'Studio: library', path: (p) => `/studio?project=${p}&tab=library` },
+  { name: 'Studio: sound', path: (p) => `/studio?project=${p}&tab=library&section=sound` },
+  { name: 'Studio: share', path: (p) => `/studio?project=${p}&tab=share` },
+  { name: 'Studio: schedule', path: (p) => `/studio?project=${p}&tab=production&view=schedule` },
+  { name: 'Studio: call sheets', path: (p) => `/studio?project=${p}&tab=production&view=callsheets` },
+  { name: 'Call', path: () => '/call' },
+  { name: 'Crew', path: () => '/crew' },
+  { name: 'Jobs', path: () => '/jobs' },
+  { name: 'Profile', path: () => '/profile' },
+  { name: 'Portfolio', path: () => '/portfolio' },
+  { name: 'Portfolios', path: () => '/portfolios' },
+  { name: 'Showcase', path: () => '/showcase' },
 ];
 
 test.describe('Core surfaces on a phone (local Supabase)', () => {
@@ -53,7 +66,7 @@ test.describe('Core surfaces on a phone (local Supabase)', () => {
 
   for (const size of SIZES) {
     test(`every core surface opens and fits at ${size.name}`, async ({ browser }) => {
-      test.setTimeout(240_000);
+      test.setTimeout(480_000);
       const ctx = await browser.newContext({ viewport: size.viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
       const page = await ctx.newPage();
       const errors: string[] = [];
@@ -65,9 +78,11 @@ test.describe('Core surfaces on a phone (local Supabase)', () => {
           errors.length = 0;
           await page.goto(surface.path(projectId));
           await page.waitForLoadState('networkidle').catch(() => undefined);
-          await expect(page.locator('main').first(), `${surface.name}: a screen, not a blank page`).toBeVisible({ timeout: 40_000 });
+          const root = page.locator('main').first();
+          await expect(root, `${surface.name}: a screen, not a blank page`).toBeVisible({ timeout: 40_000 });
           await expect(page.getByText(/something broke|unexpected error/i), `${surface.name}: no error screen`).toHaveCount(0);
-          expect((await page.locator('main').first().innerText()).trim().length, `${surface.name}: has content`).toBeGreaterThan(10);
+          // The page settles before its text is judged (a list still loading reads as empty).
+          await expect.poll(async () => (await root.innerText()).trim().length, { message: `${surface.name}: has content`, timeout: 20_000 }).toBeGreaterThan(10);
           const over = await sidewaysScroll(page);
           if (over > 1) problems.push(`${surface.name}: scrolls sideways by ${over}px`);
           if (errors.length) problems.push(`${surface.name}: page error ${errors[0]}`);

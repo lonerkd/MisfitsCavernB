@@ -67,7 +67,7 @@ test.describe('Accessibility (WCAG 2.2 AA, local Supabase)', () => {
     await chooseProject(page, p!.id);
 
     const routes = [
-      '/', '/welcome', '/projects', `/projects/${p!.id}`, `/projects/${p!.id}/pitch`,
+      '/', '/welcome', '/projects', `/projects/${p!.id}`,
       ...['overview', 'library', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'].map((t) => `/studio?tab=${t}`),
       '/studio?tab=production&view=readiness',
       '/editor', '/lounge', '/studio?tab=library&section=sound', '/jobs', `/jobs/${job!.id}`, '/crew', `/crew/${uid}`,

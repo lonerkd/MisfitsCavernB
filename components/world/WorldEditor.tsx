@@ -1,9 +1,12 @@
 'use client';
+import { Button } from '@/components/ui/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { emptyWorld, addLocation, type World, type WorldLocation, type WorldLore, type WorldRule, type WorldTimelineEvent } from '@/lib/world/world';
 import { getWorld, saveWorld } from '@/lib/supabase/world';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { worldNotesDoc } from '@/lib/world/print';
+import { useToast } from '@/components/ui/Toast';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const MAP_W = 720;
 const MAP_H = 360;
@@ -12,36 +15,96 @@ const project = (lat: number, lng: number) => ({
   y: ((90 - lat) / 180) * MAP_H,
 });
 
-export function WorldEditor({ projectId, projectTitle, accent = null, logo = null }: { projectId: string; projectTitle?: string; accent?: string | null; logo?: string | null }) {
+/**
+ * The world (places on a map, lore, rules, a timeline), saved on its own 800 ms after a change.
+ * Only the project's creator may write a world (migration 20261110000200), so everyone else reads it.
+ * A failed load never autosaves (that would write an empty world over the real one), and a refused save says so.
+ */
+export function WorldEditor({ projectId, projectTitle, accent = null, logo = null, canEdit = true }: { projectId: string; projectTitle?: string; accent?: string | null; logo?: string | null; canEdit?: boolean }) {
   const [world, setWorld] = useState<World>(() => emptyWorld(projectId));
   const [name, setName] = useState('');
   const [loreTitle, setLoreTitle] = useState('');
   const [rule, setRule] = useState('');
   const [when, setWhen] = useState('');
   const [what, setWhat] = useState('');
-  const [loaded, setLoaded] = useState(false);
+  const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadTry, setLoadTry] = useState(0);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveTry, setSaveTry] = useState(0);
+  const { toast } = useToast();
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // What the database holds, as JSON: only a world that differs from it is saved (opening the tab writes nothing).
+  const stored = useRef<string | null>(null);
+  // One toast per run of failures, not one per keystroke; the inline line stays until a save lands.
+  const failing = useRef(false);
 
   useEffect(() => {
     let active = true;
-    getWorld(projectId).then((w) => { if (active && w) setWorld(w); setLoaded(true); }, () => setLoaded(true));
+    getWorld(projectId).then((w) => {
+      if (!active) return;
+      const next = w ?? emptyWorld(projectId);
+      stored.current = JSON.stringify(next);
+      setWorld(next);
+      setLoad('ready');
+    }, (e) => {
+      if (!active) return;
+      setLoadError((e as { message?: string } | null)?.message || 'The world could not be loaded.');
+      setLoad('error');
+    });
     return () => { active = false; };
-  }, [projectId]);
+  }, [projectId, loadTry]);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (load !== 'ready' || !canEdit) return;
+    const json = JSON.stringify(world);
+    if (json === stored.current) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => { void saveWorld(world).catch(() => {}); }, 800);
+    saveTimer.current = setTimeout(() => {
+      saveWorld(world).then(() => {
+        stored.current = json;
+        failing.current = false;
+        setSaveError(null);
+      }, (e) => {
+        const message = (e as { message?: string } | null)?.message || 'The world could not be saved.';
+        if (!failing.current) toast(`The world wasn’t saved: ${message}`, 'error');
+        failing.current = true;
+        setSaveError(message);
+      });
+    }, 800);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [world, loaded]);
+  }, [world, load, canEdit, saveTry, toast]);
+
+  if (load === 'loading') return <SkeletonList label="Loading the world" rows={3} height={40} />;
+  if (load === 'error') {
+    return (
+      <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13, color: 'var(--warn)', margin: 0 }}>
+        The world didn’t load, so it can’t be edited yet. Nothing was changed. {loadError}
+        <Button variant="quiet" size="sm" onClick={() => { setLoad('loading'); setLoadTry((n) => n + 1); }}>Try again</Button>
+      </p>
+    );
+  }
 
   const located = world.locations.filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number');
   const patch = (id: string, p: Partial<WorldLocation>) => setWorld((w) => ({ ...w, locations: w.locations.map((l) => (l.id === id ? { ...l, ...p } : l)) }));
   return (
     <div style={{ display: 'grid', gap: 12 }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        {!canEdit && <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Only the project owner can change the world. You can read and print it.</span>}
+        {saveError && (
+          <span role="alert" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--warn)' }}>
+            Not saved: {saveError}
+            <Button variant="quiet" size="sm" onClick={() => setSaveTry((n) => n + 1)}>Try again</Button>
+          </span>
+        )}
+        <span style={{ marginLeft: 'auto' }}>
+          <PrintButton label="the world notes" build={() => worldNotesDoc({ world, project: projectTitle, accent, logo, generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) })} />
+        </span>
+      </div>
+      <fieldset disabled={!canEdit} aria-label="World" style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
+      <div style={{ display: 'grid', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8 }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Location name" style={{ flex: 1, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 8 }} />
-        <PrintButton label="the world notes" build={() => worldNotesDoc({ world, project: projectTitle, accent, logo, generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) })} />
         <button type="button" onClick={() => { if (!name.trim()) return; setWorld((w) => addLocation(w, { id: crypto.randomUUID(), name: name.trim(), description: '', mood: '' })); setName(''); }} style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
       </div>
 
@@ -116,6 +179,8 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           <button type="button" onClick={() => { if (!what.trim()) return; setWorld((w) => ({ ...w, timeline: [...w.timeline, { id: crypto.randomUUID(), when: when.trim(), what: what.trim() }] })); setWhen(''); setWhat(''); }} style={{ padding: '4px 10px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
         </div>
       </section>
+      </div>
+      </fieldset>
     </div>
   );
 }
