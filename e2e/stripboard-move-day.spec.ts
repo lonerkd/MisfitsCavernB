@@ -4,7 +4,8 @@ import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Moving a whole shoot day on the stripboard, in a real browser against a local stack: the owner swaps Day 3 with Day 2
-// (its scenes go, the dates stay with the numbers), undoes it with Ctrl+Z, and a day with a sent call sheet offers no move.
+// (its scenes go, the dates stay with the numbers), undoes it with Ctrl+Z, and a day with a sent call sheet offers no move;
+// then moves Day 4 to Day 2 from its "Move to" picker and puts an empty day before Day 2.
 // Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
@@ -70,5 +71,30 @@ test.describe('Move a shoot day (local Supabase)', () => {
     await expect.poll(() => dayOf(3)).toBe(3);
     expect(await dayOf(2)).toBe(2);
     await expect(page.getByRole('list', { name: 'Day 2 scenes' })).toContainText('ROOF');
+  });
+
+  test('move Day 4 to Day 2 from the picker, then put an empty day before Day 2', async ({ page }) => {
+    test.setTimeout(150_000);
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/studio?tab=production&view=schedule');
+    await chooseProject(page, projectId);
+
+    const picker = page.getByRole('combobox', { name: 'Move Day 4 to' });
+    await expect(picker).toBeEnabled({ timeout: 30_000 });
+    // Day 1 is sent: it moves nowhere, and no day can be put before it.
+    await expect(page.getByRole('combobox', { name: 'Move Day 1 to' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Add an empty day before Day 1' })).toBeDisabled();
+
+    await picker.selectOption('2');
+    await expect.poll(() => dayOf(4)).toBe(2);
+    expect(await dayOf(2)).toBe(3);
+    expect(await dayOf(3)).toBe(4);
+
+    await page.getByRole('button', { name: 'Add an empty day before Day 2' }).click();
+    await expect.poll(() => dayOf(4)).toBe(3);
+    expect(await dayOf(2)).toBe(4);
+    expect(await dayOf(3)).toBe(5);
+    expect(await dayOf(1)).toBe(1);
+    await expect(page.getByRole('list', { name: 'Day 2 scenes' })).not.toContainText(/KITCHEN|ROOF|HALL|PARK/);
   });
 });
