@@ -3,7 +3,7 @@ import { useFake } from '@/tests/unit-support/fakeSupabase';
 
 vi.mock('./client', async () => ({ supabase: (await import('@/tests/unit-support/fakeSupabase')).supabaseProxy }));
 
-import { getTodayWork, nameUnread, getOwnerData } from './today';
+import { getTodayWork, nameUnread, getOwnerData, getUnackedSheets } from './today';
 
 const boom = { message: 'nope' };
 
@@ -90,5 +90,36 @@ describe('getOwnerData', () => {
     const d = await getOwnerData(['p1'], '2026-10-10');
     expect(d.failed).toEqual(['call sheet acknowledgements']);
     expect(d.sheets).toHaveLength(1);
+  });
+});
+
+describe('getUnackedSheets (BACKLOG 3.62: reads only what lies ahead)', () => {
+  const sheet = { id: 'c1', project_id: 'p1', shoot_day: 3, shoot_date: '2026-10-12', version: 1, issued_at: '2026-10-01' };
+  it('asks for the shoot days from today, then the issued sheets on those days or dated from today', async () => {
+    const f = useFake({
+      shoot_days: { data: [{ project_id: 'p1', day_number: 3, shoot_date: '2026-10-12' }] },
+      call_sheets: { data: [sheet] },
+      project_crew: { data: [{ project_id: 'p1', user_id: 'u1' }] },
+      call_sheet_acks: { data: [] },
+    });
+    const rows = await getUnackedSheets(['p1'], '2026-10-10');
+    expect(f.argsOf('shoot_days', 'gte')).toEqual([['shoot_date', '2026-10-10']]);
+    expect(f.argsOf('call_sheets', 'or')).toEqual([['shoot_day.in.(3),shoot_date.gte.2026-10-10']]);
+    expect(rows).toEqual([{ id: 'c1', project_id: 'p1', shoot_day: 3, date: '2026-10-12', waiting: 1, of: 1 }]);
+  });
+  it('with no days ahead, asks only for sheets dated from today', async () => {
+    const f = useFake({ shoot_days: { data: [] }, call_sheets: { data: [] } });
+    expect(await getUnackedSheets(['p1'], '2026-10-10')).toEqual([]);
+    expect(f.argsOf('call_sheets', 'gte')).toEqual([['shoot_date', '2026-10-10']]);
+    expect(f.calls.some((c) => c.table === 'project_crew' || c.table === 'call_sheet_acks')).toBe(false);
+  });
+  it('drops a sheet dated ahead whose day the schedule has since dated earlier', async () => {
+    const f = useFake({
+      shoot_days: [{ data: [] }, { data: [{ project_id: 'p1', day_number: 3, shoot_date: '2026-10-01' }] }],
+      call_sheets: { data: [sheet] },
+    });
+    expect(await getUnackedSheets(['p1'], '2026-10-10')).toEqual([]);
+    expect(f.argsOf('shoot_days', 'in')).toEqual([['day_number', [3]]]);
+    expect(f.calls.some((c) => c.table === 'call_sheet_acks')).toBe(false);
   });
 });

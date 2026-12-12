@@ -12,6 +12,7 @@ import {
   mergeScriptTexts,
   mergeServerIntoLocal,
   rebaseSeededDoc,
+  reconcileOpenedScript,
   reconcileScriptText,
   REMOTE_EDIT_ORIGIN,
   restoreScriptTextState,
@@ -303,6 +304,39 @@ describe('reconcileScriptText', () => {
     expect(reconcileScriptText(opened, saved.baseContent, opened.getText(SCRIPT_TEXT_FIELD).toString())).toBe(false);
     expect(opened.getText(SCRIPT_TEXT_FIELD).toString()).toContain('From the device.');
     opened.destroy();
+  });
+});
+
+describe('reconcileOpenedScript (BACKLOG 3.55: the base advances)', () => {
+  const BASE = 'INT. KITCHEN - NIGHT\n\nMAYA\nStill up.\n';
+  const APPENDED = '\nINT. ROOF - DAY\n\nA beat pushed from the board.\n';
+
+  it('returns the column as the next base, so a beat the writer then deleted is not folded back in on the next open', () => {
+    const doc = new Y.Doc();
+    seedScriptText(doc, BASE);
+    // First open: the column gained a beat while no editor was open.
+    const nextBase = reconcileOpenedScript(doc, BASE, BASE + APPENDED);
+    expect(nextBase).toBe(BASE + APPENDED);
+    const text = doc.getText(SCRIPT_TEXT_FIELD);
+    expect(text.toString()).toBe(BASE + APPENDED);
+    // The writer deletes the beat; the device closes before the save lands, so the column still has it.
+    applyScriptText(text, BASE, LOCAL_EDIT_ORIGIN);
+    const saved = encodeScriptTextState(doc, nextBase);
+    doc.destroy();
+    const reopened = new Y.Doc();
+    restoreScriptTextState(reopened, saved);
+    reconcileOpenedScript(reopened, saved.baseContent, BASE + APPENDED);
+    expect(reopened.getText(SCRIPT_TEXT_FIELD).toString()).toBe(BASE);
+    reopened.destroy();
+  });
+
+  it('the old stale base brought the deleted beat back (the defect this guards)', () => {
+    const doc = new Y.Doc();
+    seedScriptText(doc, BASE + APPENDED);
+    applyScriptText(doc.getText(SCRIPT_TEXT_FIELD), BASE, LOCAL_EDIT_ORIGIN);
+    reconcileScriptText(doc, BASE, BASE + APPENDED);
+    expect(doc.getText(SCRIPT_TEXT_FIELD).toString()).toBe(BASE + APPENDED);
+    doc.destroy();
   });
 });
 

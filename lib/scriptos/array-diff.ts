@@ -13,10 +13,12 @@ export function diffArrays(a: readonly string[], b: readonly string[], maxEdit: 
   const max = Math.min(n + m, maxEdit);
   const off = max + 1;
   const v = new Int32Array(2 * max + 3);
+  // Before step d only diagonals -d-1 … d+1 can have been written, so each saved frontier keeps just that window
+  // (2d + 3 numbers) instead of the whole array: a whole-draft rewrite no longer holds tens of megabytes (BACKLOG 3.55).
   const trace: Int32Array[] = [];
   let found = -1;
   for (let d = 0; d <= max && found < 0; d++) {
-    trace.push(v.slice(0)); // the frontier before step d, for walking back
+    trace.push(v.slice(off - d - 1, off + d + 2)); // the frontier before step d (its window), for walking back
     for (let k = -d; k <= d; k += 2) {
       let x = k === -d || (k !== d && v[off + k - 1] < v[off + k + 1]) ? v[off + k + 1] : v[off + k - 1] + 1;
       let y = x - k;
@@ -32,11 +34,12 @@ export function diffArrays(a: readonly string[], b: readonly string[], maxEdit: 
   let x = n;
   let y = m;
   for (let d = found; d > 0; d--) {
-    const prev = trace[d];
+    const window = trace[d];
+    const prev = (diagonal: number) => window[diagonal + d + 1];
     const k = x - y;
-    const down = k === -d || (k !== d && prev[off + k - 1] < prev[off + k + 1]);
+    const down = k === -d || (k !== d && prev(k - 1) < prev(k + 1));
     const pk = down ? k + 1 : k - 1;
-    const px = prev[off + pk];
+    const px = prev(pk);
     const py = px - pk;
     // This step ended at (endX, endY) after one edit from (px, py); anything diagonal beyond that was a run of equal lines.
     const endX = down ? px : px + 1;

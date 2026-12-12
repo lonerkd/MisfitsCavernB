@@ -319,6 +319,16 @@ export function reconcileScriptText(doc: Y.Doc, baseContent: string, serverConte
   return true;
 }
 
+/**
+ * Reconcile a restored shared document with the server's column when the editor opens, and return the
+ * base the next open should reconcile against: the column's words, which the document now holds. Keeping
+ * the old base instead made every later open fold in the same stale difference again (BACKLOG 3.55).
+ */
+export function reconcileOpenedScript(doc: Y.Doc, baseContent: string, serverContent: string): string {
+  reconcileScriptText(doc, baseContent, serverContent);
+  return serverContent;
+}
+
 const liveScripts = new Map<string, number>();
 
 /**
