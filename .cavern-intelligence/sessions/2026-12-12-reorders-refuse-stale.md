@@ -5,7 +5,7 @@ sends `p_made_at` with `set_arc_positions` and `set_paper_edit` (PR for the
 offline queue); this is the database half.
 
 ## Shipped
-- Migration `20261212000900_reorders_refuse_stale_offline.sql`:
+- Migration `20261212200700_reorders_refuse_stale_offline.sql`:
   `character_arcs` gains `updated_at` (default `now()`, the shared
   `update_updated_at` trigger). Both RPCs take an optional
   `p_made_at timestamptz`; when it is set and any row the call would move
@@ -21,6 +21,6 @@ Integration (local stack): those two files, 17 passed. `tsc` clean.
 Not verified: a real offline replay on a device against production.
 
 ## Apply
-Paste `20261212000900` into production, then staging, then dispatch the
+Paste `20261212200700` into production, then staging, then dispatch the
 drift check. Order with the offline-queue PR does not matter: an old app
 sends no `p_made_at`, and a new app falls back to the old call on 404.

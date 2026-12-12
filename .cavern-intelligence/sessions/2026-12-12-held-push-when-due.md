@@ -7,7 +7,7 @@ person per night, each answered "still quiet" (RULES 9: function invocations
 are budget).
 
 ## Shipped
-- Migration `20261212000700_push_release_held_when_due.sql`:
+- Migration `20261212200500_push_release_held_when_due.sql`:
   `internal.in_quiet_hours(prefs jsonb, at timestamptz)` (invoker, no grants),
   the SQL twin of `lib/notifications/quiet.ts`; the worker skips anyone it
   says is still quiet. About one call per person per night now.
@@ -24,5 +24,5 @@ are budget).
 - `quiet.ts` says to change both together.
 
 ## For the owner
-Paste `20261212000700` into the SQL editor, production then staging, then
+Paste `20261212200500` into the SQL editor, production then staging, then
 dispatch the drift check.

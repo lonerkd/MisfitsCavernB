@@ -6,7 +6,7 @@ location and date (`distinct on`), so when two shoot days use the same place
 on the same date (a second unit, a split day) only the lowest day was named.
 
 ## Shipped
-- Migration `20261212000600_permit_notice_names_every_day.sql`: the worker
+- Migration `20261212200400_permit_notice_names_every_day.sql`: the worker
   groups by project, location and date and names every day ("Day 3",
   "Days 3 and 4", "Days 3, 4 and 5"). Same signature, definer, search_path
   and grants; body only.
@@ -20,5 +20,5 @@ on the same date (a second unit, a split day) only the lowest day was named.
 - Fingerprint: the function's body line only.
 
 ## For the owner
-Paste `20261212000600` into the SQL editor, production then staging, then
+Paste `20261212200400` into the SQL editor, production then staging, then
 dispatch the drift check.

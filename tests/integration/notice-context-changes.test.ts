@@ -138,7 +138,7 @@ describe('budget changed since approved', () => {
 });
 
 describe('the permit notice with two shoot days on one date', () => {
-  it('names both days in one notice, lowest first (20261212000600)', async () => {
+  it('names both days in one notice, lowest first (20261212200400)', async () => {
     const admin = adminClient();
     must(await admin.from('project_locations').insert({ project_id: projectId, name: 'PIER', status: 'option', permit: 'needed' }));
     // Day 6 is written first, so row order alone would not put the lowest first.

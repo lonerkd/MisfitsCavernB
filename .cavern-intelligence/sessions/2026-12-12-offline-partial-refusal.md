@@ -12,7 +12,7 @@ Tests: `write-queue.test.ts` (an edit and a delete that left newer rows, one tha
 `OfflineChanges.test.tsx` (the partly-saved line).
 
 Still open in that item: (2) the stale check for upserts keyed on another column, (3) tables whose `updated_at` no trigger bumps
-(its own migration PR, `20261212000800`), (5) the device clock.
+(its own migration PR, `20261212200600`), (5) the device clock.
 
 ## Also in this PR: schedule versions for crew (owner said yes, 2026-12-12)
 
@@ -42,7 +42,7 @@ An upsert keyed on another column is sent as before.
 Tests: `write-queue.test.ts` (one row of four left out, then a fully stale batch refused; another key sent as before).
 
 The two queueable RPCs (`set_arc_positions`, `set_paper_edit`) are replayed with `p_made_at` (the guard moment) and a `PT409`
-answer is recorded as stale, with Apply mine. The database half is migration `20261212000900` in its own PR; a database without it
+answer is recorded as stale, with Apply mine. The database half is migration `20261212200700` in its own PR; a database without it
 answers `PGRST202` and the call is sent again as it was made, so the order the two land in does not matter.
 
 Found while building it: a send moved the guard only of later writes aimed at the same single row, so two offline reorders, two

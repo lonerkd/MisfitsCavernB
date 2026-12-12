@@ -6,7 +6,7 @@ newer online change wins. 3.65 (offline point 3) found tables whose
 `updated_at` never moved on update, where the guard saw nothing.
 
 ## Shipped
-- Migration `20261212000800_updated_at_on_every_update.sql`: the standard
+- Migration `20261212200600_updated_at_on_every_update.sql`: the standard
   `BEFORE UPDATE` trigger (`public.update_updated_at()`) on the thirteen
   tables a signed-in person can update that had the column and no trigger:
   campaigns, character_cards, discord_integrations, jobs, portfolio_projects,
@@ -22,5 +22,5 @@ newer online change wins. 3.65 (offline point 3) found tables whose
 - `conventions.md` §8 names the rule.
 
 ## For the owner
-Paste `20261212000800` into the SQL editor, production then staging, then
+Paste `20261212200600` into the SQL editor, production then staging, then
 dispatch the drift check.

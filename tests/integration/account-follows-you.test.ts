@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
 
-// What follows a person from device to device (migration 20261212000300): the new ui_prefs keys, private to their owner,
+// What follows a person from device to device (migration 20261212200100): the new ui_prefs keys, private to their owner,
 // and the two things kept with a script for every member (script_metadata.warning_dismissals and scene_marks).
 let cast: Cast;
 let projectId: string;

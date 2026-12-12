@@ -4,7 +4,7 @@ import { createCast, destroyCast, type Cast } from './support/personas';
 import { createCrewedProject } from './support/project';
 
 // BACKLOG 3.65 (offline queue, point 3): the offline queue's stale guard compares a row's updated_at with when the queued change was made,
-// so every table a signed-in person can update must move updated_at on every update (20261212000800).
+// so every table a signed-in person can update must move updated_at on every update (20261212200600).
 let cast: Cast;
 let projectId: string;
 
