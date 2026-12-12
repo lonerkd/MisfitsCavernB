@@ -31,10 +31,10 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             position: 'relative',
             overflow: 'hidden',
             background: 'var(--bg-2)',
-            border: `1px solid ${hovered ? color + '30' : 'rgba(var(--ink-rgb), 0.05)'}`,
+            border: `1px solid ${hovered ? `color-mix(in srgb, ${color} 19%, transparent)` : 'rgba(var(--ink-rgb), 0.05)'}`,
             borderRadius: 14,
-            transition: 'border-color 0.45s var(--ease-expo)',
-            boxShadow: hovered ? `0 24px 60px rgba(var(--scrim-rgb), 0.6), 0 0 0 1px ${color}18` : 'none',
+            transition: 'border-color 0.45s var(--ease-expo), box-shadow 0.45s var(--ease-expo)',
+            boxShadow: hovered ? `0 24px 60px rgba(var(--scrim-rgb), 0.6), 0 0 0 1px color-mix(in srgb, ${color} 9%, transparent)` : '0 0 0 1px transparent',
             display: 'flex',
             flexDirection: 'column',
             ...style,
@@ -45,7 +45,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             top: -60, right: -60,
             width: 180, height: 180,
             borderRadius: '50%',
-            background: `radial-gradient(circle, ${color}14 0%, transparent 65%)`,
+            background: `radial-gradient(circle, color-mix(in srgb, ${color} 8%, transparent) 0%, transparent 65%)`,
             pointerEvents: 'none',
             transition: 'opacity 0.5s',
             opacity: hovered ? 1 : 0.4,
@@ -54,7 +54,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
           <div style={{
             flex: 1,
             overflow: 'hidden',
-            borderBottom: `1px solid ${hovered ? color + '20' : 'rgba(var(--ink-rgb), 0.04)'}`,
+            borderBottom: `1px solid ${hovered ? `color-mix(in srgb, ${color} 13%, transparent)` : 'rgba(var(--ink-rgb), 0.04)'}`,
             transition: 'border-color 0.4s',
           }}>
             {preview}
