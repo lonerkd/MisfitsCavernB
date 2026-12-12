@@ -7,7 +7,6 @@ import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
 import { SPOT_KINDS, SPOT_STATUSES, spotSummary, type Spot } from '@/lib/studio/spotting';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -18,7 +17,6 @@ const BLANK: Omit<Spot, 'id'> = { scene: '', tc: '', kind: 'effect', note: '', s
 
 /** The sound spotting list: what the sound department must create, find or fix, scene by scene, and how far along each item is. */
 export function SpottingView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('spotting');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<Spot, 'id'>>(BLANK);
@@ -36,7 +34,7 @@ export function SpottingView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<AudioWaveform size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.spotting} title="Sound spotting" accent={project.accent_color}
+      <ToolHeader icon={<AudioWaveform size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.spotting} title="Sound spotting"
         purpose="What sound must create, find or fix, scene by scene."
         summary={<>{sum.total} items · {sum.done} done{sum.scenes ? ` · ${sum.scenes} scenes` : ''}{sum.byKind.length ? ` · ${sum.byKind.map(([k, n]) => `${n} ${k}`).join(', ')}` : ''}</>}
         progress={sum.total ? { value: sum.done, of: sum.total, label: 'approved' } : null} />

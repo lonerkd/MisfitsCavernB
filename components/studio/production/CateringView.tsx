@@ -88,7 +88,7 @@ export function CateringView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<ChefHat size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.catering} title="Catering & meals" purpose="Meals and dietary needs for each shoot day." accent={project.accent_color} summary={<>{Object.keys(catering).length} of {datedDays.length} planned</>} />
+      <ToolHeader icon={<ChefHat size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.catering} title="Catering & meals" purpose="Meals and dietary needs for each shoot day." summary={<>{Object.keys(catering).length} of {datedDays.length} planned</>} />
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {datedDays.map((day) => {
