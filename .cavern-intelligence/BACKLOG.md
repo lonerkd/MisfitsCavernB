@@ -269,3 +269,6 @@ Spec: the owner's LIFECYCLE-RUN-D (audit + stage model + ledger, grounded at `19
 
 ### 3.72 Speed on a real account: what is left after the Home pass — M (owner, 2026-12-12: the suite felt slow on his own account)
 Measured 2026-12-12 on the owner's account in a real browser (about 20 projects, most of them samples): Home made about 117 requests and finished in about 16 s, the project page about 138 in 14.5 s, split view about 305 across its two panes. _(full text: `backlog-detail.md`, 3.72)_
+
+### 3.73 Google inside the Cavern: Maps, Contacts, Meet and Gmail — L (owner, 2026-12-12: "all the g suite stuff like Gmail, maps, contacts, meet maybe"; inside the suite, not Workspace on the domain)
+Plan: [plans/2026-12-12-google-in-the-cavern.md](plans/2026-12-12-google-in-the-cavern.md). _(full text: `backlog-detail.md`, 3.73)_

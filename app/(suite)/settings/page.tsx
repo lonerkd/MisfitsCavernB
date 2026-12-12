@@ -2,7 +2,7 @@
 
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import React, { useState, useEffect } from 'react';
-import { User, Bell, Palette, ShieldCheck, LogOut, Check, Download, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays } from 'lucide-react';
+import { User, Bell, Palette, ShieldCheck, LogOut, Check, Download, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
@@ -18,6 +18,8 @@ import { GuideSetup } from '@/components/guides/GuideSetup';
 import { DEPTHS, EXPERIENCES, TEAMS, depthOf } from '@/lib/guides/profile';
 import DeleteAccount from '@/components/settings/DeleteAccount';
 import { CalendarFeed } from '@/components/settings/CalendarFeed';
+import dynamic from 'next/dynamic';
+import styles from './settings.module.css';
 import { OfflineChanges, useOfflineChanges } from '@/components/settings/OfflineChanges';
 import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting';
 import { ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
@@ -45,11 +47,14 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
   return <DiscSwitch on={on} onChange={onChange} label={label || 'Toggle'} />;
 }
 
+// Lazy, with its flag check inside: the flag and the Google code stay out of the chunks other pages share.
+const GoogleSection = dynamic(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection), { ssr: false });
+
 function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
     <section style={{ marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, color: 'var(--accent)' }}>
-        {icon}
+        <span className={styles.sectionIcon} aria-hidden>{icon}</span>
         <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)' }}>{title}</h2>
       </div>
       <div style={{ background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, overflow: 'hidden' }}>
@@ -255,7 +260,7 @@ export default function SettingsPage() {
 
       <div style={{ maxWidth: 'var(--w-form)', margin: '8px auto 0', padding: '20px 24px calc(var(--taskbar-height, 94px) + 20px)' }}>
 
-        <Section icon={<User size={15} />} title="Account">
+        <Section icon={<User />} title="Account">
           <Row label="Email address" hint="Changing this sends a confirmation link to the new address." control={
             <div style={{ display: 'flex', gap: 8 }}>
               <input type="email" aria-label="New email address" autoComplete="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} style={inputStyle} />
@@ -273,7 +278,7 @@ export default function SettingsPage() {
           } />
         </Section>
 
-        <Section icon={<LayoutGrid size={15} />} title="Workspace">
+        <Section icon={<LayoutGrid />} title="Workspace">
           <Row label="Show every tool" hint="Open every tool in every project at once, instead of each arriving with its phase. You can also open everything in a single project from its phase panel." control={
             <Toggle on={uiPrefs.show_all_tools} onChange={(v) => { void saveUiPrefs({ show_all_tools: v }).catch((e: any) => flash(e?.message || 'Could not save that setting', false)); }} />
           } />
@@ -294,7 +299,7 @@ export default function SettingsPage() {
           )}
         </Section>
 
-        <Section icon={<Palette size={15} />} title="Appearance">
+        <Section icon={<Palette />} title="Appearance">
           <Row label="Custom cursor" hint="The adaptive Cavern cursor on mouse/trackpad devices." control={<Toggle on={cursor} onChange={setCursorPref} />} />
           <Row label="Cursor style" hint="The cursor's shape, on this device. It changes as you pick — the pixel mark is the Cavern's own." control={
             <select
@@ -414,7 +419,7 @@ export default function SettingsPage() {
           ))}
         </Section>
 
-        <Section icon={<Bell size={15} />} title="Notifications">
+        <Section icon={<Bell />} title="Notifications">
           <Row label="Push on this device" hint={PUSH_HINT[push.state]} control={push.switchable ? <Toggle on={push.state === 'on'} onChange={(v) => void push.toggle(v)} /> : null} />
           <Row label="Comment replies" hint="When someone replies to your notes or reviews." control={<Toggle on={notifyReplies} onChange={v => setNotifyPref('replies', v)} />} />
           <Row label="Job & casting alerts" hint="New roles matching your profile." control={<Toggle on={notifyJobs} onChange={v => setNotifyPref('jobs', v)} />} />
@@ -432,16 +437,18 @@ export default function SettingsPage() {
         </Section>
 
         {(offline.waiting > 0 || offline.refused.length > 0) && (
-          <Section icon={<MonitorSmartphone size={15} />} title="Offline changes">
+          <Section icon={<MonitorSmartphone />} title="Offline changes">
             <OfflineChanges userId={user.id} />
           </Section>
         )}
 
-        <Section icon={<CalendarDays size={15} />} title="Calendar">
+        <Section icon={<CalendarDays />} title="Calendar">
           <CalendarFeed />
         </Section>
 
-        <Section icon={<ShieldCheck size={15} />} title="Data & Privacy">
+        <GoogleSection frame={(body) => <Section icon={<Link2 />} title="Google">{body}</Section>} />
+
+        <Section icon={<ShieldCheck />} title="Data & Privacy">
               <Row label="Leaked-password detection" hint="Checks passwords against known data breaches (k-anonymity — only a hash prefix leaves your device)." control={<Toggle on={leakCheck} onChange={v => savePrefs({ leak_check: v }, setLeakCheck, v)} />} />
           <Row label="Export my data" hint="Download your profile, projects, scripts and jobs as JSON." control={
             <button style={{ ...ghostBtn, display: 'flex', alignItems: 'center', gap: 6 }} onClick={exportData} disabled={busy === 'export'}>
@@ -450,7 +457,7 @@ export default function SettingsPage() {
           } />
         </Section>
 
-        <Section icon={<MonitorSmartphone size={15} />} title="Sessions">
+        <Section icon={<MonitorSmartphone />} title="Sessions">
           <Row label="Sign out" hint="Sign out of this device only." control={
             <button style={{ ...ghostBtn, display: 'flex', alignItems: 'center', gap: 6 }} onClick={signOut}><LogOut size={12} /> SIGN OUT</button>
           } />
@@ -462,14 +469,14 @@ export default function SettingsPage() {
         </Section>
 
         {isAdmin && (
-          <Section icon={<ShieldCheck size={15} />} title="Admin">
+          <Section icon={<ShieldCheck />} title="Admin">
             <Row label="Admin area" hint="People, reports, support, errors and the catalogues. Only admins see this." control={
               <Link href="/admin" style={{ ...ghostBtn, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>OPEN ADMIN</Link>
             } />
           </Section>
         )}
 
-        <Section icon={<AlertTriangle size={15} />} title="Delete account">
+        <Section icon={<AlertTriangle />} title="Delete account">
           <DeleteAccount userId={user.id} />
         </Section>
 
