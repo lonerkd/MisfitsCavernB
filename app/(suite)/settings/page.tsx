@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { collectMyData } from '@/lib/supabase/profiles';
 import { getNotificationPrefs, saveNotificationPrefs, DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from '@/lib/supabase/notifications';
-import { DEFAULT_QUIET_HOURS, type QuietHours } from '@/lib/notifications/prefs';
+import { DEFAULT_QUIET_HOURS, KIND_SWITCHES, type KindSwitch, type QuietHours } from '@/lib/notifications/prefs';
 import { checkHibpBreach, checkPasswordComplexity, checkPasswordWeakness, PASSWORD_RULES_HINT } from '@/lib/account/password-strength';
 import { MOTION_PREF_EVENT } from '@/components/ui/MotionPreference';
 import { useUiPrefs } from '@/lib/os/uiPrefs';
@@ -71,6 +71,21 @@ function Row({ label, hint, control }: { label: string; hint?: string; control: 
   );
 }
 
+// A heading between groups of notification switches.
+function KindGroup({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div style={{ padding: '12px 16px 4px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
+      <h3 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)', fontWeight: 'inherit' }}>{title}</h3>
+      {hint && <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, lineHeight: 1.4 }}>{hint}</div>}
+    </div>
+  );
+}
+
+const kindRows = (group: KindSwitch['group'], kinds: Record<string, boolean>, set: (type: string, v: boolean) => void) =>
+  KIND_SWITCHES.filter((k) => k.group === group).map((k) => (
+    <Row key={k.type} label={k.label} hint={k.hint} control={<Toggle on={kinds[k.type] !== false} onChange={(v) => set(k.type, v)} />} />
+  ));
+
 const inputStyle: React.CSSProperties = {
   padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)',
   color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, borderRadius: 8, outline: 'none', width: 200,
@@ -115,6 +130,7 @@ export default function SettingsPage() {
   const [notifyProduct, setNotifyProduct] = useState(false);
   const [leakCheck, setLeakCheck] = useState(true);
   const [quiet, setQuiet] = useState<QuietHours>(DEFAULT_QUIET_HOURS);
+  const [kinds, setKinds] = useState<Record<string, boolean>>({});
   const { prefs: uiPrefs, save: saveUiPrefs } = useUiPrefs();
   const [editingGuide, setEditingGuide] = useState(false);
   const guide = uiPrefs.guide;
@@ -135,6 +151,7 @@ export default function SettingsPage() {
       setNotifyJobs(prefs.jobs);
       setNotifyProduct(prefs.product);
       setLeakCheck(prefs.leak_check);
+      setKinds(prefs.kinds);
       // A window never saved has no zone yet: use this device's, so "22:00" means the person's own night.
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || prefs.quiet.tz;
       setQuiet({ ...prefs.quiet, tz: prefs.quiet.on ? prefs.quiet.tz : zone });
@@ -154,6 +171,15 @@ export default function SettingsPage() {
   const setNotifyPref = (key: 'replies' | 'jobs' | 'product', v: boolean) => {
     const apply = key === 'replies' ? setNotifyReplies : key === 'jobs' ? setNotifyJobs : setNotifyProduct;
     savePrefs({ [key]: v }, apply, v);
+  };
+  // A kind's own switch (3.53): the whole map is saved, so two quick flips cannot drop each other.
+  const setKindPref = (type: string, v: boolean) => {
+    if (!user) return;
+    const before = kinds;
+    const next = { ...kinds };
+    if (v) delete next[type]; else next[type] = false;
+    setKinds(next);
+    saveNotificationPrefs(user.id, { kinds: next }).catch((e: unknown) => { setKinds(before); flash(e instanceof Error ? e.message : 'Could not save that setting', false); });
   };
   // Quiet hours: show the change, put it back if the save fails (the zone is this device's whenever it is changed).
   const saveQuiet = (patch: Partial<QuietHours>) => {
@@ -415,10 +441,21 @@ export default function SettingsPage() {
         </Section>
 
         <Section icon={<Bell size={15} />} title="Notifications">
+          <KindGroup title="What reaches you" hint="A kind switched off stays out of the bell and never buzzes your phone." />
+          <KindGroup title="People" />
+          <Row label="Replies" hint="Someone sends you a direct message, or replies in a Lounge thread you started." control={<Toggle on={notifyReplies} onChange={v => setNotifyPref('replies', v)} />} />
+          {kindRows('people', kinds, setKindPref)}
+          <Row label="Jobs" hint="About a job application: one sent to your posting, or an answer to yours." control={<Toggle on={notifyJobs} onChange={v => setNotifyPref('jobs', v)} />} />
+          <KindGroup title="Your projects" />
+          {kindRows('project', kinds, setKindPref)}
+          <KindGroup title="Project alerts" hint="Sent to a project's owner and leads when something needs doing before a date." />
+          {kindRows('alerts', kinds, setKindPref)}
+          <KindGroup title="From Misfits Cavern" />
+          {kindRows('account', kinds, setKindPref)}
+          <Row label="Product news" hint="Occasional news about new tools and features." control={<Toggle on={notifyProduct} onChange={v => setNotifyPref('product', v)} />} />
+          <Row label="Always on" hint="Call sheets, crew invitations, your support cases and the outcome of a report have no switch: each says where you work or waits on your answer." control={null} />
+          <KindGroup title="Delivery" />
           <Row label="Push on this device" hint={PUSH_HINT[push.state]} control={push.switchable ? <Toggle on={push.state === 'on'} onChange={(v) => void push.toggle(v)} /> : null} />
-          <Row label="Comment replies" hint="When someone replies to your notes or reviews." control={<Toggle on={notifyReplies} onChange={v => setNotifyPref('replies', v)} />} />
-          <Row label="Job & casting alerts" hint="New roles matching your profile." control={<Toggle on={notifyJobs} onChange={v => setNotifyPref('jobs', v)} />} />
-          <Row label="Product updates" hint="Occasional news about new tools and features." control={<Toggle on={notifyProduct} onChange={v => setNotifyPref('product', v)} />} />
           <Row label="Quiet hours" hint={quiet.on ? `No pushes to your phone from ${quiet.start} to ${quiet.end} (${quiet.tz}). They wait in the bell. A call sheet for a shoot always gets through.` : 'Pause pushes to your phone overnight. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={quiet.on} onChange={v => saveQuiet({ on: v })} />} />
           {quiet.on && (
             <Row label="Quiet from / until" hint="Your own night, in this device’s time zone." control={

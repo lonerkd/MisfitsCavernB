@@ -1,7 +1,7 @@
 // "Why this?" under a notification (BACKLOG 3.53): what sends that kind, and which setting controls it. Built from the row's type and
 // from what the writers of each type really do (the database triggers and functions, and lib/supabase). Nothing is guessed about the
 // person: a type this file does not know is said to be unknown. The switches are the ones in lib/notifications/prefs.ts.
-import { typeSwitch } from './prefs';
+import { ALWAYS_ON, kindSwitch, typeSwitch } from './prefs';
 import { isUrgent } from './quiet';
 
 const SENT_WHEN: Record<string, string> = {
@@ -31,9 +31,12 @@ const SWITCH_NAME = { replies: 'Replies', jobs: 'Jobs', product: 'Product news' 
 export function whyThis(type: string): string {
   const sent = SENT_WHEN[type] ?? `This is a "${type}" notification.`;
   const key = typeSwitch(type);
+  const own = kindSwitch(type);
   const control = key
     ? `The "${SWITCH_NAME[key]}" switch in Settings, under Notifications, controls it.`
-    : 'No switch in Settings turns this kind off.';
+    : own
+      ? `The "${own.label}" switch in Settings, under Notifications, turns it off.`
+      : ALWAYS_ON[type] ?? 'No switch in Settings turns this kind off.';
   const quiet = isUrgent(type) ? 'Quiet hours, the daily limit and the gap between pushes never hold its push.' : 'Quiet hours, if you set them, hold its push to your phone, and so do the daily limit and the gap between pushes.';
   return `${sent} ${control} ${quiet}`;
 }

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ALWAYS_ON, KIND_SWITCHES, typeSwitch } from './prefs';
 import { whyThis } from './why';
 
 // Every kind the app itself sends has an explanation under "Why this?". A new kind added without one fails here.
@@ -23,5 +24,13 @@ describe('"Why this?" covers every kind the app sends', () => {
   });
   it.each([...sent])('%s', (type) => {
     expect(whyThis(type)).not.toContain('This is a "');
+  });
+});
+
+// Every kind the app sends can be switched off in Settings, or is on the short always-on list with its reason.
+describe('every kind the app sends has a switch or a reason it has none', () => {
+  const switched = new Set(KIND_SWITCHES.map((k) => k.type));
+  it.each([...sent])('%s', (type) => {
+    expect(Boolean(typeSwitch(type)) || switched.has(type) || type in ALWAYS_ON).toBe(true);
   });
 });
