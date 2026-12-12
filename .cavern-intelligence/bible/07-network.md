@@ -57,7 +57,7 @@ A cinematic page of the person's pieces (the work, a project bible per piece,
 festival circuit, campaigns): embeds for YouTube / Vimeo / Drive, images,
 links. **The header is the person** (name, role and location, bio, avatar and
 "Open to work" from their profile, `lib/portfolio/header.ts`); a bare profile
-says what to add. A piece can carry a **cover image** (`portfolio_projects.cover_url`,
+says what to add. **The pieces come in the order the person set** in Manage (pins first, `arrange` in `lib/portfolio/curation.ts`), and the first one leads. **They sit in an editorial rhythm**, not one size (`lib/portfolio/rhythm.ts`): on a desk a six-column grid where the lead runs full width, then a tall piece beside four, a pair, a tall piece on the other side, a row of three and a wide one, in turn, and the last pieces always finish in full rows; on a phone the lead and an odd last piece run full width and the rest two-up. **The light runs past the page's edges** (`AmbientLight`, design-tokens.md › Lit pages), so scrolling never meets a seam. A piece can carry a **cover image** (`portfolio_projects.cover_url`,
 an https link, checked by the database; shown on the cards here and on the
 crew page). The cover is picked from the person's Library, never pasted as a
 raw link (`components/portfolio/CoverPicker.tsx`, rules in
