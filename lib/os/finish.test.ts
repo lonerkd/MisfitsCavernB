@@ -215,6 +215,11 @@ describe('the path in the phase engine', () => {
     const podcast = computeProgress({ ...s, project_type: 'Podcast', format: { phase_labels: {}, skip_phases: ['pre-production'], skip_milestones: [] } });
     expect(pathBadges(podcast, [], 'Podcast').some((b) => b.id === 'graded')).toBe(false);
     expect(pathBadges(progress, [], 'Music Video').some((b) => b.id === 'mixed')).toBe(false);
+    // A festival the brief does not aim at, and a link opened for crew before delivery, put nothing out in the world.
+    const early = computeProgress({ ...EMPTY_SIGNALS, status: 'pre-production', visibility: 'link', answers: { goal: ['online'] } });
+    expect(pathBadges(early, [], 'Feature').find((b) => b.id === 'out')?.earned).toBe(false);
+    const released = computeProgress({ ...EMPTY_SIGNALS, status: 'completed', visibility: 'public', answers: { goal: ['online'] } });
+    expect(pathBadges(released, [], 'Feature').find((b) => b.id === 'out')?.earned).toBe(true);
     // Without the path set up, the locked cut alone earns the picture lock.
     const locked = computeProgress({ ...EMPTY_SIGNALS, cuts_locked: 1 });
     expect(pathBadges(locked, [], 'Feature').find((b) => b.id === 'locked')?.earned).toBe(true);

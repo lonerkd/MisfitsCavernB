@@ -29,6 +29,7 @@ policy on an explicit "published" flag. Security model:
 | `/p/[token]` | server metadata (link preview) + client view | a portfolio piece as a press kit: media, blocks from the pitch board, credits; a signed-in visitor who is not the owner can Report the piece | a piece is public, link-only or private (`get_shared_portfolio`; private opens for nobody by link) |
 | `/review/[token]` | server + client | a client reads the versions sent on the link, comments, approves or asks for changes; never indexed | `get_review(token)` — the exact token while the link is live (an unknown, revoked and expired link look the same); writes only through `add_review_comment` / `decide_review`, capped at 200 comments per link |
 | `/s/[token]` | server | a screenplay, read-only, formatted, with its author; link previews (title, writer); never indexed | `get_shared_script(token)` — the exact token while sharing is on; nobody can list shared scripts or read one by id |
+| `/sign/[token]` | **server**, `force-dynamic`, never indexed | a document the production sent a person: they read it, type their name, agree and sign, with no account | `get_signing(token)` — the exact token; a withdrawn (void) or unknown link shows the same "This link isn't available" |
 | `/privacy`, `/terms` | static | the policies; operator, province, contact and effective date from `lib/legal/legal.ts` | — |
 
 Framing: every page sends `frame-ancestors 'self'` except the share pages

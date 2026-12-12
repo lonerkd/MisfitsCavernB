@@ -2,7 +2,6 @@
 
 import React, { createContext, useContext } from 'react';
 import { Search } from 'lucide-react';
-import { readable } from '@/lib/util/color';
 import { usePresence } from '@/lib/os/PresenceContext';
 import { useCurrentUser } from '@/lib/os';
 import { hereLine, othersInTool } from '@/lib/studio/tool-presence';
@@ -12,6 +11,9 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 
 /** Actions a parent supplies to the header of whatever tool it is showing (the Production tab's Print / CSV for a record tool), so the tool need not know. */
 export const ToolActionsContext = createContext<React.ReactNode>(null);
+
+/** True inside a tab that already opened with its own header (Story, Post): a tool's header there is the second level, so it renders smaller and as an h3, never a second header of the same weight (owner, Dec 12). */
+export const UnderTabHeaderContext = createContext(false);
 
 export interface ToolHeaderProps {
   icon?: React.ReactNode;
@@ -25,7 +27,7 @@ export interface ToolHeaderProps {
   purpose?: React.ReactNode;
   /** Live counts in one line ("3 of 8 ready · 2 pending"). */
   summary?: React.ReactNode;
-  /** The project's colour. */
+  /** @deprecated Ignored: the Studio has one accent, the theme's Studio colour (owner, Dec 12). Kept so callers need not change at once. */
   accent?: string | null;
   /** How far along the tool's data is. Shown as a bar and "n of m". */
   progress?: { value: number; of: number; label?: string } | null;
@@ -36,9 +38,10 @@ export interface ToolHeaderProps {
   actions?: React.ReactNode;
 }
 
-/** The one header every Studio tool opens with: what it is, where it stands, what is next, and its actions. The project page's phase panel, scaled to a tool. */
-export function ToolHeader({ icon, id, as: Heading = 'h3', eyebrow, title, purpose, summary, accent, progress, stats, next, actions }: ToolHeaderProps) {
-  const pa = accent ? readable(accent) : undefined;
+/** The one header every Studio tool opens with: what it is, where it stands, what is next, and its actions. Flat type over a hairline, in the Studio's one accent. */
+export function ToolHeader({ icon, id, as = 'h3', eyebrow, title, purpose, summary, progress, stats, next, actions }: ToolHeaderProps) {
+  const nested = useContext(UnderTabHeaderContext);
+  const Heading = nested ? 'h3' : as;
   const extra = useContext(ToolActionsContext);
   const find = useToolFind();
   const tool = useContext(ToolHereContext);
@@ -48,11 +51,11 @@ export function ToolHeader({ icon, id, as: Heading = 'h3', eyebrow, title, purpo
   const here = hereLine(others);
   const pct = progress && progress.of > 0 ? Math.min(100, Math.round((progress.value / progress.of) * 100)) : null;
   return (
-    <header className={h.head} style={pa ? ({ '--pa': pa } as React.CSSProperties) : undefined}>
+    <header className={nested ? `${h.head} ${h.nested}` : h.head}>
       <div className={h.top}>
-        {icon && <span className={h.icon} aria-hidden>{icon}</span>}
+        {icon && !nested && <span className={h.icon} aria-hidden>{icon}</span>}
         <div className={h.text}>
-          {eyebrow && <div className={h.eyebrow}>{eyebrow}</div>}
+          {eyebrow && !nested && <div className={h.eyebrow}>{eyebrow}</div>}
           <Heading id={id} className={h.title}>{title}</Heading>
           {purpose && <p className={h.purpose}>{purpose}</p>}
           {summary != null && <div className={h.summary}>{summary}</div>}

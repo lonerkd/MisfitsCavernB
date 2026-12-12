@@ -31,7 +31,7 @@ const STUDIO_TABS: Record<string, string> = {
   overview: 'Overview', story: 'Story', library: 'Library', production: 'Production', post: 'Post', share: 'Share',
 };
 const SECTION_LABELS: Record<string, string> = {
-  scenes: 'Scenes', breakdown: 'Breakdown', boards: 'Mood boards', sound: 'Sound', pitch: 'Pitch', promos: 'Promos',
+  scenes: 'Scenes', breakdown: 'Breakdown', find: 'Find references', boards: 'Mood boards', sound: 'Sound', pitch: 'Pitch', promos: 'Promos',
 };
 // Typed by the one list of views (lib/os/progress): a view added there without a label here is a compile error.
 const PRODUCTION_VIEW_LABELS: Record<ProductionView, string> = {
@@ -71,10 +71,11 @@ export function placeFor(pathname: string, search: URLSearchParams, project: { i
     const label = section ? SECTION_LABELS[section] : openView ? PRODUCTION_VIEW_LABELS[openView as ProductionView] : `Studio › ${STUDIO_TABS[tab]}`;
     return keep(path, withProject(project.title, label), project.id);
   }
-  const proj = pathname.match(/^\/projects\/([0-9a-f-]{36})(\/pitch)?$/);
+  // (The pitch board's own page folded into Library § Pitch, 2026-12-12: its old address redirects.)
+  const proj = pathname.match(/^\/projects\/([0-9a-f-]{36})$/);
   if (proj && UUID.test(proj[1])) {
     const title = project?.id === proj[1] ? project.title : null;
-    return keep(pathname, withProject(title, proj[2] ? 'pitch' : 'project page'), proj[1]);
+    return keep(pathname, withProject(title, 'project page'), proj[1]);
   }
   if (pathname === '/lounge') {
     const channel = search.get('channel'), dm = search.get('dm');

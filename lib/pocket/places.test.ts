@@ -18,7 +18,10 @@ describe('placeFor', () => {
     expect(placeFor('/studio', q('tab=story'), P)?.path).toBe('/studio?tab=story&view=story');
     expect(placeFor('/studio', q('tab=production&view=world'), P)?.path).toBe('/studio?tab=story&view=world');
     expect(placeFor(`/projects/${P.id}`, q(''), P)?.label).toBe('Night Shift — project page');
-    expect(placeFor(`/projects/${P.id}/pitch`, q(''), null)?.label).toBe('pitch');
+    expect(placeFor('/studio', q('tab=library&section=find'), P)?.label).toBe('Night Shift — Find references');
+    expect(placeFor('/studio', q('tab=library&section=pitch'), P)?.label).toBe('Night Shift — Pitch');
+    // The pitch board's old page redirects into Library § Pitch: never a place of its own.
+    expect(placeFor(`/projects/${P.id}/pitch`, q(''), null)).toBeNull();
     expect(placeFor('/lounge', q(`channel=${S}`), null)?.path).toBe(`/lounge?channel=${S}`);
   });
 

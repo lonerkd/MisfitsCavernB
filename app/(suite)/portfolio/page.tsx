@@ -18,9 +18,10 @@ import { usePillStage } from '@/lib/os/PillContext';
 import { awaitOSUser } from '@/lib/os';
 import { videoEmbed } from '@/lib/studio/media-kind';
 import { usePhoneLayout } from '@/lib/os/usePhone';
-import { arrange } from '@/lib/portfolio/curation';
+import { showcase } from '@/lib/portfolio/curation';
 import { desktopRhythm, phoneRhythm, desktopPlacement, DESKTOP_COLUMNS } from '@/lib/portfolio/rhythm';
 import AmbientLight from '@/components/ui/AmbientLight';
+import { TypeCover } from '@/components/portfolio/TypeCover';
 
 interface Video {
   id: string;
@@ -34,6 +35,8 @@ interface Video {
   thumb: string | null;
   embedSrc: string | null;
   sourceProjectId: string | null;
+  /** The piece's own colour, for its designed cover. */
+  accent: string | null;
 }
 
 const isImageUrl = (url: string | null) => !!url && /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(url);
@@ -69,7 +72,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.7s var(--ease-expo)', transform: hover ? 'scale(1.05)' : 'scale(1)' }}
         />
       ) : (
-        <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 30% 30%, rgba(var(--warn-rgb), 0.18), transparent 60%), var(--media-bg)' }} />
+        <TypeCover title={video.title} accent={video.accent} />
       )}
 
       <div style={{
@@ -134,7 +137,8 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
         }}
       >
         {/* The card is a video frame, dark in every theme, so its words are light in every theme (not the theme's ink). */}
-        <h2 style={{
+        {/* With a designed cover the title is already set large on the card: here it stays for screen readers only. */}
+        <h2 className={video.thumb ? undefined : 'sr-only'} style={{
           fontFamily: 'var(--display)',
           fontSize: large ? 'clamp(1.25rem, 3vw, 2.4rem)' : 'clamp(1rem, 2vw, 1.5rem)',
           letterSpacing: '-0.02em',
@@ -263,6 +267,7 @@ export default function PortfolioPage() {
   const [activeVideo, setActiveVideo] = useState<Video | null>(null);
   const [videosList, setVideosList] = useState<Video[]>([]);
   const [owner, setOwner] = useState<OwnerProfile | null>(null);
+  const [repeats, setRepeats] = useState(0);
   const [uid, setUid] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -305,7 +310,10 @@ export default function PortfolioPage() {
         const [data, profile] = await Promise.all([getPortfolioProjects(user.id), getPortfolioOwner(user.id).catch(() => null)]);
         setOwner(profile);
         // The order the person chose in Manage (pins first, then their order): the first piece leads the page.
-        const fetchedVideos: Video[] = arrange(data || []).map((p: any) => {
+        // A project that reached the portfolio twice (a pitch board and a credit, say) shows once.
+        const shown = showcase(data || []);
+        setRepeats(shown.repeats);
+        const fetchedVideos: Video[] = shown.pieces.map((p: any) => {
           const media = p.portfolio_media?.[0];
           const url: string | null = media?.url || null;
           const embed = videoEmbed(url);
@@ -320,6 +328,7 @@ export default function PortfolioPage() {
             thumb: p.cover_url || media?.thumbnail_url || embed?.thumbnail || (isImageUrl(url) ? url : null),
             embedSrc: embed?.src ?? null,
             sourceProjectId: p.source_project_id ?? null,
+            accent: p.accent_color ?? null,
           };
         });
         setVideosList(fetchedVideos);
@@ -331,8 +340,11 @@ export default function PortfolioPage() {
     })();
   }, []);
 
-  const desktopSpans = desktopRhythm(videosList.length);
-  const phoneSpans = phoneRhythm(videosList.length);
+  // The first piece leads in the hero; the grid holds the rest, in its rhythm.
+  const featured = videosList[0] ?? null;
+  const rest = videosList.slice(1);
+  const desktopSpans = desktopRhythm(rest.length, { lead: false });
+  const phoneSpans = phoneRhythm(rest.length, { lead: false });
   const header = headerOf(owner);
 
   usePillStage(
@@ -354,9 +366,14 @@ export default function PortfolioPage() {
       <GrainOverlay />
 
       <div style={{ position: 'relative', zIndex: 1 }}>
-      <div style={{ minHeight: '56dvh', width: '100%', display: 'flex', alignItems: 'flex-end', padding: '0 20px 64px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
-        <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto', width: '100%' }}>
-           <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, delay: 0.2 }}>
+      {/* The first screen is the person and their strongest piece (3.58 D1): the name, what they do, and the piece they
+          put first in Manage, big enough to play from here. No tall empty band above it. */}
+      <header data-portfolio-hero style={{
+        maxWidth: 'var(--w-content)', margin: '0 auto', padding: phone ? '28px 20px 36px' : '56px 20px 56px',
+        display: 'grid', gap: phone ? 28 : 48, alignItems: 'end',
+        gridTemplateColumns: phone || (!featured && !loading) ? 'minmax(0, 1fr)' : 'minmax(0, 5fr) minmax(0, 7fr)',
+      }}>
+           <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, delay: 0.1 }}>
              <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20 }}>
                {header.avatarUrl && (
                  // eslint-disable-next-line @next/next/no-img-element -- the person's own avatar, from their profile
@@ -364,19 +381,28 @@ export default function PortfolioPage() {
                )}
                <SectionLabel text={header.openToWork ? 'Open to work' : 'Portfolio'} />
              </div>
-             <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(3rem, 7vw, 5.5rem)', letterSpacing: '-0.02em', lineHeight: 1, marginBottom: 16, textTransform: 'uppercase', overflowWrap: 'anywhere' }}>{header.name}</h1>
+             <h1 style={{ fontFamily: 'var(--display)', fontSize: phone ? 'clamp(2.6rem, 13vw, 4.2rem)' : 'clamp(2.8rem, 4.6vw, 5.2rem)', letterSpacing: '-0.02em', lineHeight: 1, marginBottom: 16, textTransform: 'uppercase', overflowWrap: 'anywhere' }}>{header.name}</h1>
              {header.line && <p style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)', marginBottom: 12 }}>{header.line}</p>}
              {header.bio && <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--fg-muted)', maxWidth: 'var(--w-form)', lineHeight: 1.6 }}>{header.bio}</p>}
              {uid && <PortfolioLinks userId={uid} />}
-             <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', marginTop: 12 }}><Link href="/portfolios" style={{ color: 'var(--accent)' }}>Browse other filmmakers’ portfolios</Link></p>
              {header.sparse && !loading && (
                <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', marginTop: 12 }}>
                  Say what you do and where, in your <Link href="/profile" style={{ color: 'var(--accent)' }}>profile</Link>, and it shows here.
                </p>
              )}
            </motion.div>
-        </div>
-      </div>
+           {featured ? (
+             <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}>
+               <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 10 }}>
+                 Featured
+               </div>
+               <VideoCard video={featured} onClick={setActiveVideo} aspectRatio="16/9" large />
+             </motion.div>
+           ) : loading && !phone ? (
+             <div aria-hidden style={{ aspectRatio: '16/9', background: 'var(--media-bg)', opacity: 0.5 }} />
+           ) : null}
+      </header>
+      <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }} />
 
       <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '0 20px', display: 'flex', gap: 4, borderBottom: '1px solid var(--hairline)' }}>
         {([['showcase', 'Showcase'], ['distribution', 'Distribution']] as const).map(([key, label]) => {
@@ -446,7 +472,7 @@ export default function PortfolioPage() {
       {view === 'showcase' && (<>
       <section style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '80px 20px 80px' }}>
         <AnimatedSection>
-          <SectionLabel text={`The Work — ${videosList.length} Projects`} />
+          <SectionLabel text={`The Work — ${videosList.length} ${videosList.length === 1 ? 'Project' : 'Projects'}`} />
         </AnimatedSection>
 
         {videosList.length === 0 ? (
@@ -462,10 +488,15 @@ export default function PortfolioPage() {
           </div>
         ) : (
           <>
-            {/* The editorial rhythm (lib/portfolio/rhythm.ts): the first piece leads full width, then tall, paired,
-                three-up and wide pieces in turn on a desk; the lead full width and the rest two-up on a phone. */}
+            {/* The editorial rhythm (lib/portfolio/rhythm.ts, lead: false since the hero carries the first piece): tall,
+                paired, three-up and wide pieces in turn on a desk; two-up on a phone. */}
+            {rest.length === 0 && (
+              <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)' }}>
+                Your other pieces show here as you <Link href="/portfolio/manage" style={{ color: 'var(--accent)' }}>add them</Link>.
+              </p>
+            )}
             <div data-portfolio-grid style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, 1fr)' : `repeat(${DESKTOP_COLUMNS}, 1fr)`, gridAutoFlow: 'row dense', gap: 4 }}>
-              {videosList.map((v, i) => {
+              {rest.map((v, i) => {
                 if (phone) {
                   const full = phoneSpans[i] === 'full';
                   return (
@@ -485,6 +516,12 @@ export default function PortfolioPage() {
                 );
               })}
             </div>
+            {repeats > 0 && (
+              <p data-portfolio-repeats style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', marginTop: 16 }}>
+                {repeats === 1 ? 'One piece is in your portfolio twice and shows once.' : `${repeats} pieces are in your portfolio twice and show once.`}{' '}
+                <Link href="/portfolio/manage" style={{ color: 'var(--accent)' }}>Remove the extra copy in Manage</Link>.
+              </p>
+            )}
           </>
         )}
       </section>
