@@ -14,9 +14,8 @@ import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } 
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Archive, BookOpen, ChevronDown, Film, Globe, LayoutGrid, Lock, Video } from 'lucide-react';
+import { Archive, BookOpen, Film, Globe, LayoutGrid, Lock, Video } from 'lucide-react';
 import GrainOverlay from '@/components/ui/GrainOverlay';
-import { Button } from '@/components/ui/Button';
 import { PanelLoading } from '@/components/ui/Loading';
 import { useOSGate, useProject } from '@/lib/os';
 import { getProjectModules } from '@/lib/types/settings';
@@ -230,28 +229,6 @@ export default function StudioPage() {
       <h1 className="sr-only">Studio{activeProject ? ` — ${activeProject.title}` : ''}</h1>
       <GrainOverlay />
       <div className={page.stickyHead}>
-      <header className={page.bar}>
-        <div className={page.barLeft}>
-          {projects.length > 0 && (
-            // One project verb (owner, 2026-12-11): the native select dies.
-            // The header names the project; pressing it opens the island's
-            // project switcher — the same switcher as Caps+P, everywhere.
-            <Button
-              variant="quiet"
-              size="sm"
-              type="button"
-              className={page.projectPicker}
-              aria-label={activeProject ? `Active project: ${activeProject.title}. Switch project` : 'Choose a project'}
-              aria-haspopup="true"
-              onClick={() => window.dispatchEvent(new Event('mc-open-projects'))}
-            >
-              <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: activeProject?.accent_color || 'var(--accent)' }} aria-hidden />
-              <span>{activeProject?.title ?? 'Choose a project'}</span>
-              <ChevronDown size={13} aria-hidden />
-            </Button>
-          )}
-        </div>
-      </header>
 
       {activeProject && (
         <nav className={page.tabs} aria-label="Studio sections">
