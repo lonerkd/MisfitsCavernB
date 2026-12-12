@@ -45,3 +45,42 @@ export function togglePin<T extends Arrangeable>(list: readonly T[], id: string)
   const next = changed.pinned ? [...pinned, changed, ...rest] : [...pinned, changed, ...rest];
   return next.map((p, k) => ({ ...p, position: k }));
 }
+
+export interface Showable extends Arrangeable {
+  title?: string | null;
+  category?: string | null;
+  source_project_id?: string | null;
+  cover_url?: string | null;
+  portfolio_media?: readonly unknown[] | null;
+}
+
+const sameKey = (p: Showable) => `${(p.title ?? '').trim().toLowerCase()}|${p.year ?? ''}|${(p.category ?? '').trim().toLowerCase()}`;
+const hasPicture = (p: Showable) => !!p.cover_url || (p.portfolio_media?.length ?? 0) > 0;
+
+/**
+ * The showcase: the arranged pieces with repeats left out. A project can reach a portfolio twice (a pitch board and a
+ * credit, or a piece made by hand and the same film added from its credit), so two pieces from the same source project,
+ * or with the same title, year and kind, are one piece on the page. The one placed first keeps its place, but if only a
+ * later copy has a picture, that copy shows in its place. `repeats` counts what was left out, so the page can say so;
+ * Manage still lists every row.
+ */
+export function showcase<T extends Showable>(list: readonly T[]): { pieces: T[]; repeats: number } {
+  const pieces: T[] = [];
+  const bySource = new Map<string, number>();
+  const byKey = new Map<string, number>();
+  let repeats = 0;
+  for (const p of arrange(list)) {
+    const key = sameKey(p);
+    const at = (p.source_project_id ? bySource.get(p.source_project_id) : undefined) ?? (p.title?.trim() ? byKey.get(key) : undefined);
+    if (at !== undefined) {
+      repeats++;
+      if (!hasPicture(pieces[at]) && hasPicture(p)) pieces[at] = p;
+      if (p.source_project_id) bySource.set(p.source_project_id, at);
+      continue;
+    }
+    const i = pieces.push(p) - 1;
+    if (p.source_project_id) bySource.set(p.source_project_id, i);
+    if (p.title?.trim()) byKey.set(key, i);
+  }
+  return { pieces, repeats };
+}
