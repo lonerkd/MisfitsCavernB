@@ -71,7 +71,7 @@ export default function JobsPage() {
   const postedRateTypes = RATE_TYPE_OPTIONS.filter((o) => rateCounts[o.value] > 0);
 
   return (
-    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100dvh' }}>
       <h1 className="sr-only">Jobs</h1>
       <GrainOverlay />
 
@@ -90,7 +90,7 @@ export default function JobsPage() {
         </div>
       </nav>
 
-      <div className="mc-jobs-body" style={{ paddingTop: 0, display: 'flex', minHeight: '100vh' }}>
+      <div className="mc-jobs-body" style={{ paddingTop: 0, display: 'flex', minHeight: '100dvh' }}>
 
         <JobsFilter
           loading={loading} total={jobs.length}

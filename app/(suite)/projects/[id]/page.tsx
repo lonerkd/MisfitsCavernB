@@ -126,7 +126,7 @@ export default function ProjectHubPage() {
 
   if (loading || !project) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING</div>
       </div>
     );
@@ -171,11 +171,11 @@ export default function ProjectHubPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', overflow: 'hidden' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', overflow: 'hidden' }}>
       <GrainOverlay />
 
       <div style={{
-        position: 'fixed', top: 0, left: 0, right: 0, height: '50vh', pointerEvents: 'none', zIndex: 0,
+        position: 'fixed', top: 0, left: 0, right: 0, height: '50dvh', pointerEvents: 'none', zIndex: 0,
         background: `radial-gradient(ellipse at 50% -20%, ${tint(project.accent || 'var(--accent)', 4)} 0%, transparent 65%)`,
       }} />
 

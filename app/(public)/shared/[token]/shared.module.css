@@ -1,6 +1,6 @@
 .main {
   --share-accent: #e8431a;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--fg);
   position: relative;
@@ -9,7 +9,7 @@
 .glow {
   position: fixed;
   inset: 0 0 auto 0;
-  height: 60vh;
+  height: 60dvh;
   pointer-events: none;
   background: radial-gradient(ellipse at 50% -20%, color-mix(in srgb, var(--share-accent) 14%, transparent) 0%, transparent 65%);
 }
@@ -132,7 +132,7 @@
   color: var(--bg); background: var(--share-accent); border-radius: 9999px; padding: 11px 22px; text-decoration: none;
 }
 .missing {
-  min-height: 100vh; background: var(--bg); color: var(--fg);
+  min-height: 100dvh; background: var(--bg); color: var(--fg);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 40px; text-align: center;
 }
 .wordmark { font-family: var(--display); font-size: var(--display-2); letter-spacing: -0.02em; font-weight: 800; }

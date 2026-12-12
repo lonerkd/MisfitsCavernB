@@ -97,7 +97,7 @@ export default function CrewMemberPage() {
   // ── Loading state ────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING...</div>
       </div>
     );
@@ -106,10 +106,10 @@ export default function CrewMemberPage() {
   // ── Not found state ──────────────────────────────────────────────────────────
   if (notFound || !profile) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
         <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
         </header>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100vh - 60px)', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100dvh - 60px)', gap: 16 }}>
           <User size={40} style={{ opacity: 0.2 }} />
           <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--fg-dim)' }}>PROFILE NOT FOUND</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, marginTop: 4, color: 'var(--fg-dim)' }}>This crew member doesn&apos;t exist or has been removed.</div>
@@ -128,7 +128,7 @@ export default function CrewMemberPage() {
 
   // ── Full profile ─────────────────────────────────────────────────────────────
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
 
       {/* ── Fixed Header ───────────────────────────────────────────────────────── */}
       <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>

@@ -86,7 +86,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
   // it ran off the left edge whenever the button sat left of centre (the owner's shots, Nov 26, 2026).
   // --island-room is the island's own measure of the space over it; the bottom lands just above its top.
   const fit: React.CSSProperties = compact
-    ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70vh) - 14px)', width: 'auto', marginBottom: 0 }
+    ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto', marginBottom: 0 }
     : { position: 'absolute', bottom: '100%', left: '50%', width: 220, marginBottom: 14 };
   return (
     <motion.div
@@ -102,7 +102,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
         backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)',
         borderRadius: 14,
         padding: 10,
-        maxHeight: 'min(60vh, 420px, var(--island-room, 60vh))',
+        maxHeight: 'min(60dvh, 420px, var(--island-room, 60dvh))',
         overflowY: 'auto',
         zIndex: 10,
       }}

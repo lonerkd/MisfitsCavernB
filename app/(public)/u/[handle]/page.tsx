@@ -43,7 +43,7 @@ export default async function PersonPortfolioPage({ params }: Params) {
   const films = groupPageCredits(data.credits);
 
   return (
-    <main style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: 'clamp(24px, 5vw, 64px)' }}>
+    <main style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', padding: 'clamp(24px, 5vw, 64px)' }}>
       <header style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap', maxWidth: 960, margin: '0 auto 40px' }}>
         {head.avatarUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- a person's own avatar link, not a next/image host

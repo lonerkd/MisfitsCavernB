@@ -263,7 +263,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
           transition={{ type: 'spring', stiffness: 380, damping: 30 }}
           style={{
             background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
-            borderRadius: 14, width: '100%', maxWidth: 960, maxHeight: '90vh',
+            borderRadius: 14, width: '100%', maxWidth: 960, maxHeight: '90dvh',
             display: 'flex', flexDirection: 'column',
             boxShadow: '0 40px 100px rgba(var(--scrim-rgb), 0.9)',
           }}

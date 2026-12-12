@@ -42,7 +42,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const compact = useIslandSurface() === 'compact-dock';
   const panelFit: React.CSSProperties = compact
     ? placement === 'up'
-      ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70vh) - 14px)', width: 'auto', maxWidth: 'none' }
+      ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto', maxWidth: 'none' }
       : { position: 'fixed', left: 12, right: 12, top: 'calc(58px + env(safe-area-inset-top, 0px))', width: 'auto', maxWidth: 'none' }
     : placement === 'up'
       ? { position: 'absolute', bottom: '100%', right: 0, marginBottom: 12, width: 320, maxWidth: '92vw' }
@@ -151,7 +151,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className="notif-panel"
             data-island-popover="notifications"
-            style={{ ...panelFit, maxHeight: 'min(380px, var(--island-room, 70vh))', borderRadius: 14, overflow: 'hidden', zIndex: 20 }}
+            style={{ ...panelFit, maxHeight: 'min(380px, var(--island-room, 70dvh))', borderRadius: 14, overflow: 'hidden', zIndex: 20 }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '1px solid var(--hairline)' }}>
               <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>

@@ -5,12 +5,12 @@
   --pa-dim: color-mix(in srgb, var(--pa) 14%, transparent);
   --pa-line: color-mix(in srgb, var(--pa) 45%, transparent);
   --line: rgba(var(--fg-rgb), 0.08);
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--fg);
   display: flex;
   justify-content: center;
-  padding: clamp(40px, 10vh, 96px) 16px calc(var(--taskbar-height, 94px) + 32px);
+  padding: clamp(40px, 10dvh, 96px) 16px calc(var(--taskbar-height, 94px) + 32px);
 }
 
 .frame { width: 100%; max-width: 640px; }

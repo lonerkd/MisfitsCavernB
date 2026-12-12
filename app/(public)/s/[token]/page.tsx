@@ -102,7 +102,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
   if (!script) {
     return (
       <div data-theme="default" style={{
-        minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)',
+        minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)',
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         gap: 24, fontFamily: 'var(--mono)',
       }}>
@@ -122,7 +122,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
   }
 
   return (
-    <div data-theme="default" style={{ minHeight: '100vh', background: '#1a1a1a' }}>
+    <div data-theme="default" style={{ minHeight: '100dvh', background: '#1a1a1a' }}>
       <header style={{
         position: 'sticky', top: 0, zIndex: 10,
         background: 'var(--surface)', backdropFilter: 'blur(10px)',

@@ -188,6 +188,48 @@ test.describe('The suite on a phone (local Supabase)', () => {
     await ctx.close();
   });
 
+  // Apple scale (Run C): rotation re-derives anchors in the same frame — the
+  // island stays docked and visible both ways up, nothing scrolls sideways,
+  // and the Lounge composer rides the keyboard (visualViewport stubbed the
+  // way scripts/mobile-audit.mjs does: Chromium has no iOS keyboard).
+  test('rotation and keyboard: anchors hold both ways up', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const ctx = await browser.newContext(PHONE);
+    await ctx.addInitScript(() => {
+      (window as any).__kb = 0;
+      Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => ({ get height() { return window.innerHeight - (window as any).__kb; }, offsetTop: 0, addEventListener() {}, removeEventListener() {} }) });
+      (window as any).__setKb = (n: number) => { (window as any).__kb = n; window.dispatchEvent(new Event('resize')); };
+    });
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/community');
+    const dock = page.locator('nav.mc-dock');
+    await expect(dock).toBeVisible({ timeout: 30_000 });
+    // Rotate to landscape and back: docked, on screen, no sideways scroll.
+    for (const vp of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(vp);
+      await page.waitForTimeout(600);
+      await expect(dock).toBeVisible();
+      const box = (await dock.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1);
+      expect(box.x).toBeGreaterThanOrEqual(-1);
+      expect(await overflow(page), `${vp.width}x${vp.height}`).toEqual([]);
+    }
+    // Keyboard up in the Lounge: the room ends where the keyboard starts, so
+    // the composer sits above it and the island steps aside (data-typing).
+    await page.goto(`/lounge?channel=${channelId}`);
+    const composer = page.getByPlaceholder(`Message #harbour-${TAG}...`);
+    await expect(composer).toBeVisible({ timeout: 30_000 });
+    await composer.focus();
+    await page.evaluate(() => (window as any).__setKb(336));
+    await page.waitForTimeout(1200);
+    await expect(page.locator('html[data-typing="true"]')).toHaveCount(1);
+    const cbox = (await composer.boundingBox())!;
+    expect(cbox.y + cbox.height).toBeLessThanOrEqual(844 - 336 + 1);
+    await page.evaluate(() => (window as any).__setKb(0));
+    await ctx.close();
+  });
+
   test('on a desk the dock stays and the tab bar does not show', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();

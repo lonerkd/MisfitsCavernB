@@ -19,7 +19,7 @@
 .miniTally { font-size: 11px; opacity: 0.65; font-variant-numeric: tabular-nums; }
 /* On a phone the card is wide enough to read, and the bar is two rows: the title across the full width, the 44 pt buttons under it. */
 @media (max-width: 760px) {
-  .mini { bottom: calc(76px + env(safe-area-inset-bottom) + 12px); right: 12px; width: min(92vw, 360px); aspect-ratio: auto; height: 132px; }
+  .mini { bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom) + 12px); right: max(12px, var(--mc-safe-right)); width: min(92vw, 360px); aspect-ratio: auto; height: 132px; }
   .miniBar { flex-wrap: wrap; padding: 10px 10px 8px; gap: 4px 8px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.8) 35%); }
   .miniTitle { order: -1; flex: 1 0 100%; font-size: 14px; white-space: normal; }
   .miniBtn { width: 44px; height: 44px; border-radius: 22px; }

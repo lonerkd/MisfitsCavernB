@@ -228,7 +228,7 @@ export default function AuthPage() {
   const heading = authHeading(mode);
 
   return (
-    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, position: 'relative' }}>
+    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, position: 'relative' }}>
       <GrainOverlay />
 
       <div style={{

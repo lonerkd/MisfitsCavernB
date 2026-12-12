@@ -31,7 +31,7 @@ export default function ShowcasePage() {
   }, []);
 
   return (
-    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh' }}>
+    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100dvh' }}>
       <GrainOverlay />
 
       <nav

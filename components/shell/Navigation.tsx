@@ -62,9 +62,9 @@ export default function Navigation() {
           // from the inset, never from growing the bar. Desktop keeps its airier
           // pads, where the inset is 0.
           paddingTop: phone ? 'calc(6px + var(--mc-safe-top, 0px))' : `calc(${scrolled ? 12 : 18}px + var(--mc-safe-top, 0px))`,
-          paddingRight: 28,
+          paddingRight: 'max(28px, var(--mc-safe-right))',
           paddingBottom: phone ? (scrolled ? 6 : 8) : (scrolled ? 12 : 18),
-          paddingLeft: 28,
+          paddingLeft: 'max(28px, var(--mc-safe-left))',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -254,7 +254,7 @@ export default function Navigation() {
               backdropFilter: 'blur(24px)',
               borderLeft: '1px solid var(--hairline)',
               zIndex: 'calc(var(--z-modal) + 1)',
-              padding: '72px 28px 36px',
+              padding: 'calc(72px + var(--mc-safe-top)) max(28px, var(--mc-safe-right)) calc(36px + var(--mc-safe-bottom)) 28px',
               display: 'flex',
               flexDirection: 'column',
               gap: 4,

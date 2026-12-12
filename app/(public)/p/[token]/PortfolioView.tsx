@@ -85,7 +85,7 @@ export function PortfolioView({ token }: { token: string }) {
   if (loading) {
     return (
       <div data-theme="default" style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         background: 'var(--bg)',
         display: 'flex',
         alignItems: 'center',
@@ -109,7 +109,7 @@ export function PortfolioView({ token }: { token: string }) {
   if (notFound || !project) {
     return (
       <div data-theme="default" style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         background: 'var(--bg)',
         color: 'var(--fg)',
         display: 'flex',
@@ -175,7 +175,7 @@ export function PortfolioView({ token }: { token: string }) {
 
   // ── Main Page ─────────────────────────────────────────────────────────────────
   return (
-    <div data-theme="default" style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)' }}>
+    <div data-theme="default" style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
 
       <header style={{
         position: 'relative',

@@ -79,7 +79,7 @@ export default async function PortfoliosPage({ searchParams }: Props) {
   const more = rows.length > DIRECTORY_PAGE_SIZE;
 
   return (
-    <main style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: 'clamp(24px, 5vw, 64px)' }}>
+    <main style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', padding: 'clamp(24px, 5vw, 64px)' }}>
       <div style={{ maxWidth: 960, margin: '0 auto' }}>
         <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2rem, 6vw, 3.5rem)', lineHeight: 1, margin: '0 0 8px' }}>Portfolios</h1>
         <p style={{ color: 'var(--fg-dim)', margin: '0 0 24px', maxWidth: 560 }}>Filmmakers who have chosen to be found, and the work they have made public.</p>

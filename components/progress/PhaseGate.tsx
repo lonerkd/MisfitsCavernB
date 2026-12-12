@@ -41,7 +41,7 @@ export function PhaseGate({ fromPhase, fromLabel, toLabel, items, busy, onCancel
         <button type="button" className={s.btn} onClick={() => setAll('archive')}>Archive all</button>
         <span className={s.hint}>{sum.carried} carry · {sum.archived} archive{sum.unpublished ? ` · ${sum.unpublished} come off the share link` : ''}</span>
       </div>
-      <div className={s.stack} style={{ gap: 6, maxHeight: '50vh', overflowY: 'auto' }}>
+      <div className={s.stack} style={{ gap: 6, maxHeight: '50dvh', overflowY: 'auto' }}>
         {items.map((m) => (
           <div key={m.id} className={s.publishRow}>
             <div style={{ minWidth: 0 }}>

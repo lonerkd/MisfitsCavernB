@@ -354,7 +354,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
           if (pid) onDropProject(pid, phase.id);
         }}
         style={{
-          display: 'flex', flexDirection: 'column', gap: 10, minHeight: '60vh',
+          display: 'flex', flexDirection: 'column', gap: 10, minHeight: '60dvh',
           background: dragOver ? 'rgba(var(--ink-rgb), 0.015)' : 'transparent',
           border: dragOver ? `1px dashed ${color}33` : '1px solid transparent',
           borderRadius: 14,
@@ -545,7 +545,7 @@ export default function ProjectsPage() {
   const inFlight = active.filter(p => p.phase !== 'delivery').length;
 
   return (
-    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh', overflow: 'hidden' }}>
+    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100dvh', overflow: 'hidden' }}>
       <GrainOverlay />
       <NewProjectModal open={showNew} initialType={newType} onClose={() => { setShowNew(false); setNewType('Feature'); }} onCreate={createFromModal} />
 
@@ -590,7 +590,7 @@ export default function ProjectsPage() {
         paddingLeft: 24,
         paddingRight: 24,
         overflowX: 'auto',
-        minHeight: '100vh',
+        minHeight: '100dvh',
       }} className="mc-board mc-edge-fade" data-has-shown={shown.length > 0 || undefined}>
         {!loaded ? (
           <div style={{ display: 'flex', gap: 18, padding: '4px 2px' }}>
@@ -603,7 +603,7 @@ export default function ProjectsPage() {
           </div>
         ) : loaded && user && projectsList.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-            style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 20 }}>
+            style={{ minHeight: '60dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 20 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>Welcome to the cavern</div>
             <h2 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2.4rem, 6vw, 4rem)', letterSpacing: '-0.02em', lineHeight: 1, margin: 0, fontWeight: 400 }}>Start your first<br />production</h2>
             <p style={{ fontFamily: 'var(--serif)', fontSize: '1.05rem', color: 'var(--fg-muted)', maxWidth: 460, lineHeight: 1.6 }}>

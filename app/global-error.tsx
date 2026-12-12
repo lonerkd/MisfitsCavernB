@@ -20,7 +20,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
 
   return (
     <html lang="en">
-      <body style={{ margin: 0, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#040710', color: '#e8e4d8', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', padding: 24, textAlign: 'center' }}>
+      <body style={{ margin: 0, minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#040710', color: '#e8e4d8', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', padding: 24, textAlign: 'center' }}>
         <main style={{ maxWidth: 440 }}>
           <p style={{ fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)', margin: '0 0 12px' }}>Something broke</p>
           <h1 style={{ fontSize: 22, margin: '0 0 12px', fontWeight: 600 }}>The Cavern couldn’t load.</h1>

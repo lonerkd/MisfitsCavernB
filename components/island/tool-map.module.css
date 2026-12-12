@@ -6,10 +6,20 @@
 .map {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--island-height, 70px) + 26px);
+  /* Above the island as it stands: its measured height, the dock gap under
+     it and the home-indicator inset below that, then 12 px of air. The
+     inset was missing — on a home-indicator phone the Map sat an inset
+     (34 pt) too low, over the island it rises from. */
+  bottom: calc(var(--island-height, 70px) + var(--mc-dock-gap) + var(--mc-safe-bottom) + 12px);
+  /* Never off the top: landscape (393 pt) and keyboard-up leave less room
+     than the floorplan wants, so the Map caps at the visible height and
+     scrolls inside itself only then — at rest it still fits whole. */
+  max-height: calc(100dvh - var(--mc-safe-top) - var(--island-height, 70px) - var(--mc-dock-gap) - var(--mc-safe-bottom) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transform: translateX(-50%);
   z-index: var(--z-modal, 90);
-  max-width: min(1180px, calc(100vw - 24px));
+  max-width: min(1180px, calc(100vw - 24px - var(--mc-safe-left) - var(--mc-safe-right)));
   padding: 14px 16px 10px;
   border-radius: 20px;
   border: 1px solid rgba(var(--ink-rgb), 0.1);
@@ -20,8 +30,8 @@
 }
 
 .map[data-compact='true'] {
-  left: 12px;
-  right: 12px;
+  left: max(12px, var(--mc-safe-left));
+  right: max(12px, var(--mc-safe-right));
   transform: none;
   max-width: none;
 }
