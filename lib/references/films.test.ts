@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFilmsQuery, filmNotes, isEntityId, parseFilms } from './films';
+import { buildFilmsQuery, filmLabel, filmNotes, isEntityId, parseFilms, stillNotes, stillsQuery } from './films';
 
 const row = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
 
@@ -54,5 +54,22 @@ describe('parseFilms', () => {
     expect(notes).toContain('Directed by Denis Villeneuve');
     expect(notes).toContain('Cinematography by Roger Deakins');
     expect(notes).toContain('Wikidata (CC0)');
+  });
+});
+
+describe('stills from a film', () => {
+  const film = { title: 'Blade Runner 2049', year: 2017 };
+  it('searches for stills by title and year, and copes with no year', () => {
+    expect(stillsQuery(film)).toBe('Blade Runner 2049 2017 film still');
+    expect(stillsQuery({ title: '  Stalker ', year: null })).toBe('Stalker film still');
+  });
+  it('labels a film the way the library does', () => {
+    expect(filmLabel(film)).toBe('Blade Runner 2049 (2017)');
+    expect(filmLabel({ title: 'Stalker', year: null })).toBe('Stalker');
+  });
+  it('keeps the credit, and names the film a still came from', () => {
+    const ref = { creator: 'Ana', source: 'Openverse', sourceUrl: 'https://example.org/x' };
+    expect(stillNotes(ref)).toBe('By Ana · via Openverse · https://example.org/x');
+    expect(stillNotes({ source: 'Openverse', sourceUrl: 'https://example.org/x' }, film)).toBe('Still from Blade Runner 2049 (2017)\nvia Openverse · https://example.org/x');
   });
 });

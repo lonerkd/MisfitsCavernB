@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
@@ -37,12 +38,17 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
 }) {
   const { toast } = useToast();
   const [catalog, setCatalog] = useState<CapabilityCatalog | null>(null);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogTry, setCatalogTry] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
-    loadCapabilityCatalog().then((c) => { if (alive) setCatalog(c); }).catch(() => {});
+    loadCapabilityCatalog().then((c) => { if (alive) { setCatalog(c); setCatalogError(null); } }).catch((e) => {
+      // A failed load says so; a skeleton that never resolves reads as "still loading" forever.
+      if (alive) setCatalogError((e as { message?: string } | null)?.message || 'The list of rights could not be loaded.');
+    });
     return () => { alive = false; };
-  }, []);
+  }, [catalogTry]);
 
   const confirmed = status == null || status === 'confirmed';
   const crafts = [...(primaryCraft ? [primaryCraft] : []), ...extraCrafts];
@@ -74,7 +80,12 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
             {status === 'declined' ? 'They declined the invitation, so they can do none of this.' : 'They have not accepted the invitation yet, so they can do none of this until they do.'}
           </p>
         )}
-        {!catalog ? <SkeletonList label="Loading what they can do" rows={3} height={32} style={{ marginTop: 8 }} /> : (
+        {!catalog && catalogError ? (
+          <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12, color: 'var(--warn)', margin: '8px 0 0' }}>
+            What {name} can do didn’t load. {catalogError}
+            <Button variant="quiet" size="sm" onClick={() => { setCatalogError(null); setCatalogTry((n) => n + 1); }}>Try again</Button>
+          </p>
+        ) : !catalog ? <SkeletonList label="Loading what they can do" rows={3} height={32} style={{ marginTop: 8 }} /> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
             {groupByArea(catalog.defs).map((g) => (
               <fieldset key={g.area} style={{ border: 'none', margin: 0, padding: 0 }}>

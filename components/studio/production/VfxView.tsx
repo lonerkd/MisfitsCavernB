@@ -6,7 +6,6 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -18,7 +17,6 @@ type VfxEntry = { id: string; scene_ids?: string[]; character_id?: string | null
 const STATUSES: VfxEntry['status'][] = ['identified', 'shot', 'delivered', 'approved'];
 
 export function VfxView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('vfxShots');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Omit<VfxEntry, 'id'>>({
@@ -44,7 +42,7 @@ export function VfxView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Sparkles size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.vfx} title="VFX shots" purpose="Visual-effects shots, their vendors and status." accent={project.accent_color} summary={<>{items.length} shots · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
+      <ToolHeader icon={<Sparkles size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.vfx} title="VFX shots" purpose="Visual-effects shots, their vendors and status." summary={<>{items.length} shots · {items.filter((i) => i.status === 'approved').length} approved</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>

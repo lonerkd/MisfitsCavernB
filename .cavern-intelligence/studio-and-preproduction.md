@@ -63,8 +63,15 @@ position.
   (`pinterest.<tld>/<user>/<board>/`) offers its latest pins (its RSS feed, up
   to 50, `i.pinimg.com` images at 564px, the pin page in the notes) as image
   items on a board named after it. Anything else, or no answer, adds as before.
-- Find references: Openverse search; results are added as links with creator
-  and source kept in the notes for credit.
+- Find references (Library § Find, `?section=find`): Openverse image search,
+  and film search (Wikidata) with the film's stills as a step of its own;
+  results are added as links with creator and source kept in the notes for
+  credit, a still also naming its film, on the film's board.
+- Paste: an image or a single link pasted on References (not into a field or
+  a dialog) is kept like a dropped file or an added link (`lib/studio/paste.ts`).
+- Pitch board: Library § Pitch holds the deck and the pitch board editor
+  (`components/studio/pitch/PitchBoard.tsx`), a portfolio piece per person;
+  `/projects/[id]/pitch` redirects there.
 - Crew can add, edit titles/boards/notes, and delete what they added; only the
   owner deletes others' items or decides what is published.
 

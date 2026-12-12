@@ -52,7 +52,7 @@ function useSceneLines(scene: { id: string; script_id: string | null; heading: s
 }
 
 export function ScriptSupView() {
-  const { project, shots, media } = useStudio();
+  const { shots, media } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('scriptNotes');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -88,7 +88,7 @@ export function ScriptSupView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 960 }}>
-      <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scriptsup} title="Script supervisor" purpose="Takes by scene and shot, the lined script, and the takes the editor should use." accent={project.accent_color} summary={<>{takes.length} takes · {takes.filter((i) => i.circle).length} circled</>} />
+      <ToolHeader icon={<FileText size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.scriptsup} title="Script supervisor" purpose="Takes by scene and shot, the lined script, and the takes the editor should use." summary={<>{takes.length} takes · {takes.filter((i) => i.circle).length} circled</>} />
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>

@@ -89,6 +89,25 @@ export function filmNotes(f: FilmResult): string {
   ].filter(Boolean).join('\n');
 }
 
+/** A film's name as the library shows it: "Title (Year)". */
+export const filmLabel = (f: Pick<FilmResult, 'title' | 'year'>): string => (f.year ? `${f.title} (${f.year})` : f.title);
+
+/** The image search that finds stills from a film (the stills step of Find, after a film is found). */
+export function stillsQuery(f: Pick<FilmResult, 'title' | 'year'>): string {
+  return `${f.title} ${f.year ?? ''} film still`.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The notes a found image keeps: its credit (creator, source, where it came
+ * from), and, when it was found as a still of a film, which film. The credit
+ * line is what open licences ask for; the film line ties the still to its film
+ * in the library.
+ */
+export function stillNotes(ref: { creator?: string; source: string; sourceUrl: string }, film?: Pick<FilmResult, 'title' | 'year'> | null): string {
+  const credit = [ref.creator && `By ${ref.creator}`, `via ${ref.source}`, ref.sourceUrl].filter(Boolean).join(' · ');
+  return film ? `Still from ${filmLabel(film)}\n${credit}` : credit;
+}
+
 export interface FilmSearchResponse { films: FilmResult[]; by: FilmSearchBy; unavailable?: boolean }
 
 export async function searchFilms(query: string, by: FilmSearchBy): Promise<FilmSearchResponse> {
