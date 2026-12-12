@@ -15,6 +15,10 @@
 // (it is no longer allowed, the row is gone, a rule changed), the change is dropped, recorded and the person is told
 // what it was and why. A write already made (a lost reply) counts as sent.
 //
+// A change refused because a newer one was kept keeps what it would have sent (when it is small), so the person can
+// choose "Apply mine": it goes back in the queue guarded from that moment, so it replaces the newer change they saw,
+// and is refused again only if the item changes once more before it lands (owner call delegated, 2026-12-12).
+//
 // Several tabs: the queue lives in localStorage, shared by every tab, so sending and adding run under a Web Lock
 // (`navigator.locks`, one per account) — two tabs cannot send the same change twice or overwrite each other's queue.
 // Where Web Locks are missing the old behaviour stands (no worse than before); adding waits only a few seconds for
@@ -48,7 +52,21 @@ export interface QueuedWrite {
   guardAt?: string;
 }
 
-export interface RefusedWrite { at: string; table: string; method: string; message: string; /** Sent to some rows, not others. */ partial?: boolean }
+/** What a refused change would have sent, kept so the person can apply it anyway. */
+export type RetryWrite = Pick<QueuedWrite, 'method' | 'url' | 'headers' | 'body'>;
+
+export interface RefusedWrite {
+  at: string; table: string; method: string; message: string;
+  /** Sent to some rows, not others. */
+  partial?: boolean;
+  /** Present only on a change refused because a newer one was kept, and only when small enough to keep. */
+  retry?: RetryWrite;
+}
+
+/** A refused change bigger than this keeps no copy to apply again (localStorage is small; twenty are kept). */
+export const MAX_RETRY_BYTES = 50_000;
+/** Asks the sender to try the queue now (after "Apply mine"). */
+export const WRITES_RETRY_EVENT = 'mc:writes-retry';
 
 const KEEP_HEADERS = new Set(['content-type', 'prefer', 'accept', 'accept-profile', 'content-profile']);
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
@@ -175,6 +193,20 @@ const announce = () => { if (typeof window !== 'undefined') window.dispatchEvent
 export const loadWrites = (userId: string): QueuedWrite[] => readList<QueuedWrite>(KEY(userId));
 export const loadRefused = (userId: string): RefusedWrite[] => readList<RefusedWrite>(REFUSED_KEY(userId));
 export const clearRefused = (userId: string) => { writeList(REFUSED_KEY(userId), []); announce(); };
+/**
+ * "Apply mine": put a change refused as stale back in the queue, its guard moved to now, so it replaces the newer
+ * change the person was told about (and is refused again only if the item changes once more before it lands).
+ * Returns false when there is nothing to apply (no copy was kept, or it is gone).
+ */
+export async function reapplyRefused(userId: string, at: string, table: string, lock: QueueLock = withQueueLock): Promise<boolean> {
+  const r = loadRefused(userId).find((x) => x.at === at && x.table === table);
+  if (!r?.retry) return false;
+  const entry: QueuedWrite = { id: newId(), userId, at: r.at, guardAt: new Date().toISOString(), table: r.table, ...r.retry };
+  if (!(await enqueueWriteLocked(entry, lock))) return false;
+  dismissRefused(userId, at, table);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(WRITES_RETRY_EVENT));
+  return true;
+}
 /** Remove one refused change from the list (the person has read it). */
 export const dismissRefused = (userId: string, at: string, table: string) => { writeList(REFUSED_KEY(userId), loadRefused(userId).filter((r) => !(r.at === at && r.table === table))); announce(); };
 
@@ -408,7 +440,13 @@ export async function flushWrites(
       if (outcome.kind === 'sent') {
         sent++;
         if (outcome.skipped) refused.push({ at: next.at, table: next.table, method: next.method, message: outcome.skipped, partial: true });
-      } else refused.push({ at: next.at, table: next.table, method: next.method, message: outcome.message });
+      } else {
+        const keep = outcome.message === STALE_MESSAGE && (next.body?.length ?? 0) <= MAX_RETRY_BYTES;
+        refused.push({
+          at: next.at, table: next.table, method: next.method, message: outcome.message,
+          ...(keep ? { retry: { method: next.method, url: next.url, headers: next.headers, body: next.body } } : {}),
+        });
+      }
     }
     if (refused.length) writeList(REFUSED_KEY(userId), [...loadRefused(userId), ...refused].slice(-MAX_REFUSED));
     announce();

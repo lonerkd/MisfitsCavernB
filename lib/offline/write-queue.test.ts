@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  NOTHING_CHANGED, STALE_MESSAGE, partlyStale, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
+  MAX_RETRY_BYTES, NOTHING_CHANGED, STALE_MESSAGE, WRITES_RETRY_EVENT, reapplyRefused, partlyStale, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
   type QueueLock, type QueuedWrite, type ReplayFetch, type SendOutcome,
 } from './write-queue';
 
@@ -411,5 +411,50 @@ describe('two tabs, one queue', () => {
     const lock = sharedLock();
     await Promise.all([enqueueWriteLocked(mk({ id: 'a' }), lock), enqueueWriteLocked(mk({ id: 'b' }), lock)]);
     expect(loadWrites('u1').map((w) => w.id).sort()).toEqual(['a', 'b']);
+  });
+});
+
+describe('"Apply mine" on a change refused because a newer one was kept (owner call, 2026-12-12)', () => {
+  const direct: QueueLock = (_name, fn) => fn();
+  const edit = mk({ id: 'e1', at: '2026-12-12T09:00:00Z', method: 'PATCH', url: `${BASE}/notes?id=eq.n1`, body: '{"title":"Mine"}' });
+
+  it('a stale refusal keeps what it would have sent; any other refusal keeps nothing', async () => {
+    enqueueWrite(edit);
+    enqueueWrite(mk({ id: 'e2', method: 'DELETE', url: `${BASE}/notes?id=eq.n2`, body: null }));
+    let i = 0;
+    await flushWrites('u1', async () => (i++ === 0 ? { kind: 'refused', message: STALE_MESSAGE } : { kind: 'refused', message: 'Locked' }), direct);
+    const [stale, locked] = loadRefused('u1');
+    expect(stale.retry).toEqual({ method: 'PATCH', url: edit.url, headers: {}, body: '{"title":"Mine"}' });
+    expect(locked.retry).toBeUndefined();
+  });
+
+  it('a change too big to keep is refused with no copy', async () => {
+    enqueueWrite(mk({ ...edit, body: JSON.stringify({ t: 'x'.repeat(MAX_RETRY_BYTES) }) }));
+    await flushWrites('u1', async () => ({ kind: 'refused', message: STALE_MESSAGE }), direct);
+    expect(loadRefused('u1')[0].retry).toBeUndefined();
+  });
+
+  it('puts the change back in the queue guarded from now, leaves the refused list and asks for a send', async () => {
+    enqueueWrite(edit);
+    await flushWrites('u1', async () => ({ kind: 'refused', message: STALE_MESSAGE }), direct);
+    const asked = vi.fn();
+    window.addEventListener(WRITES_RETRY_EVENT, asked);
+    const before = Date.now();
+    expect(await reapplyRefused('u1', edit.at, 'notes', direct)).toBe(true);
+    window.removeEventListener(WRITES_RETRY_EVENT, asked);
+    const [back] = loadWrites('u1');
+    expect(back).toMatchObject({ userId: 'u1', at: edit.at, method: 'PATCH', url: edit.url, body: '{"title":"Mine"}', table: 'notes' });
+    expect(Date.parse(back.guardAt!)).toBeGreaterThanOrEqual(before);
+    expect(guardedUrl(back)).toContain(`updated_at=lte.${encodeURIComponent(back.guardAt!)}`);
+    expect(loadRefused('u1')).toEqual([]);
+    expect(asked).toHaveBeenCalledOnce();
+  });
+
+  it('does nothing for a refusal that kept no copy', async () => {
+    enqueueWrite(edit);
+    await flushWrites('u1', async () => ({ kind: 'refused', message: 'Locked' }), direct);
+    expect(await reapplyRefused('u1', edit.at, 'notes', direct)).toBe(false);
+    expect(loadWrites('u1')).toEqual([]);
+    expect(loadRefused('u1')).toHaveLength(1);
   });
 });
