@@ -36,12 +36,12 @@ export function UploadButton({ onFiles, primary = true, label = 'Upload' }: { on
  * under its real title (and channel); a public Pinterest board offers to
  * bring in its pins; anything else (an image, a pin, a page) as it is.
  */
-export function AddLinkForm({ projectId, userId, board, onAdded, onCancel }: { projectId: string; userId: string; board?: string | null; onAdded: (m: Media) => void; onCancel: () => void }) {
+export function AddLinkForm({ projectId, userId, board, initialUrl, initialPinboard, onAdded, onCancel }: { projectId: string; userId: string; board?: string | null; initialUrl?: string; initialPinboard?: { board: string | null; pins: Pin[] }; onAdded: (m: Media) => void; onCancel: () => void }) {
   const { toast } = useToast();
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(initialUrl ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pinboard, setPinboard] = useState<{ board: string | null; pins: Pin[] } | null>(null);
+  const [pinboard, setPinboard] = useState<{ board: string | null; pins: Pin[] } | null>(initialPinboard ?? null);
 
   const done = (message: string) => {
     toast(message, 'success');
@@ -56,15 +56,12 @@ export function AddLinkForm({ projectId, userId, board, onAdded, onCancel }: { p
     setBusy(true);
     setError(null);
     try {
-      const found = await lookupLink(url);
-      if (found.type === 'board') {
-        if (!found.pins.length) throw new Error(found.error ?? 'That board has no pins we can see — is it public?');
-        setPinboard({ board: found.board, pins: found.pins });
+      const result = await captureLink(projectId, userId, url, board);
+      if (result.kind === 'board') {
+        setPinboard({ board: result.board, pins: result.pins });
         return;
       }
-      const details = found.type === 'video' ? found.details : null;
-      const m = await studio.addLink(projectId, userId, { url, board, title: details?.title, notes: details?.author ? `By ${details.author}` : null });
-      onAdded(m);
+      onAdded(result.media);
       done('Added to the library');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add the link');
@@ -108,6 +105,23 @@ export function AddLinkForm({ projectId, userId, board, onAdded, onCancel }: { p
       {error && <div className={cx(s.hint, s.queueError)} style={{ marginTop: 8 }} role="alert">{error}</div>}
     </form>
   );
+}
+
+/**
+ * Keep one web address in the library, as the Add link form does: a YouTube
+ * or Vimeo video under its real title (and channel), anything else as it is.
+ * A public Pinterest board is not added here: its pins are offered first,
+ * so the answer is the board for the form to show.
+ */
+export async function captureLink(projectId: string, userId: string, url: string, board?: string | null): Promise<{ kind: 'media'; media: Media } | { kind: 'board'; board: string | null; pins: Pin[] }> {
+  const found = await lookupLink(url);
+  if (found.type === 'board') {
+    if (!found.pins.length) throw new Error(found.error ?? 'That board has no pins we can see — is it public?');
+    return { kind: 'board', board: found.board, pins: found.pins };
+  }
+  const details = found.type === 'video' ? found.details : null;
+  const media = await studio.addLink(projectId, userId, { url, board, title: details?.title, notes: details?.author ? `By ${details.author}` : null });
+  return { kind: 'media', media };
 }
 
 /** Write a note into the library — the same kind of note a phone captures on the go. */
