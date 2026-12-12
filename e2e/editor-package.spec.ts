@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -57,9 +58,7 @@ test.describe('Package for the editor (local Supabase)', () => {
   };
   const open = async (page: Page) => {
     await page.goto('/studio?tab=post&view=editorial');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor({ timeout: 30_000 });
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId, { timeout: 30_000 });
     return page.getByRole('region', { name: 'Package for the editor' });
   };
 

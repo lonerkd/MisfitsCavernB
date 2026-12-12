@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { chooseProject } from './support/project';
 
 // Mood boards, the slice of 2026-11-27, end to end with a real browser and the local stack: pin a note to a card,
 // choose who may edit a board, share the board with an expiry, read it as a stranger (pins included), and watch an
@@ -26,9 +27,7 @@ test.describe('Mood board pins, access and expiry (local Supabase)', () => {
     try {
       await stack.signIn(page, me);
       await page.goto('/studio?tab=library&view=boards');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
       await page.goto('/studio?tab=library&view=boards');
 
       // Pin a note to the card.

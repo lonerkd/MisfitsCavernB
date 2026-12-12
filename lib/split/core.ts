@@ -137,6 +137,12 @@ export function projectOf(href: string): string | null {
   return new URLSearchParams(query).get('project');
 }
 
+/** Surfaces that work inside the active project without naming it in their address (they follow the project switch by themselves). */
+export function followsActiveProject(href: string): boolean {
+  const s = surfaceOf(href);
+  return !!s && (s.group === 'Write' || s.group === 'Studio' || s.id === 'lounge');
+}
+
 /** The surfaces a pane can show: the suite's, plus this project's own page when either pane is on a project. */
 export function surfacesFor(projectId: string | null): Surface[] {
   return projectId ? [{ id: 'project', label: 'This project', group: 'Project', href: `/projects/${projectId}` }, ...SURFACES] : SURFACES;

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // The deep brain, the suite's context as priors (BACKLOG 3.21): what the rest of the suite knows about a project is evidence
@@ -39,9 +40,7 @@ test.describe('The suite as priors (local Supabase)', () => {
     test.setTimeout(150_000);
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     // The Studio has synced the shared scene rows by now, read with what the suite knows: the prop is not a character there, the cast name is.
     await expect.poll(async () => ((await admin.from('characters').select('name').eq('project_id', projectId)).data ?? []).map((c: { name: string }) => c.name).sort(), { timeout: 30_000 }).toEqual(['MAYA']);

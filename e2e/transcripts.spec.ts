@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -22,9 +23,7 @@ async function axeViolations(page: Page, selector: string): Promise<string[]> {
 
 async function openStudio(page: Page, projectId: string, tab: string) {
   await page.goto(`/studio?tab=${tab}`);
-  const picker = page.getByLabel('Active project');
-  await expect(picker).toBeVisible({ timeout: 30_000 });
-  if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+  await chooseProject(page, projectId, { timeout: 30_000 });
 }
 
 test.describe('Transcripts and the paper edit (local Supabase)', () => {

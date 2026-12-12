@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 
 // Every page, signed out and signed in, against WCAG 2.0/2.1/2.2 A + AA (the
@@ -63,9 +64,7 @@ test.describe('Accessibility (WCAG 2.2 AA, local Supabase)', () => {
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((x) => !x.pathname.startsWith('/auth'), { timeout: 30_000 });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== p!.id) await picker.selectOption(p!.id);
+    await chooseProject(page, p!.id);
 
     const routes = [
       '/', '/welcome', '/projects', `/projects/${p!.id}`, `/projects/${p!.id}/pitch`,

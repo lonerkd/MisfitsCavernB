@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Campaign deliverables, Export: the buttons hand the browser real files — the piece's working text and a PDF —
@@ -43,9 +44,7 @@ test.describe('Ad export (local Supabase)', () => {
     try {
     await signInAs(page, { email: email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await page.goto(`/studio?project=${projectId}&tab=share`);
     await expect(page.getByText('Campaign deliverables')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('group', { name: 'Export Radio 30' })).toBeVisible();

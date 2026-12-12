@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -98,9 +99,7 @@ test.describe('Breakdown in the script (local Supabase)', () => {
 
     // ── The Studio: the breakdown by category, rates, the budget ──
     await page.goto('/studio?tab=production&view=breakdown');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await page.goto('/studio?tab=production&view=breakdown');
     const props = page.getByRole('region', { name: 'Props' });
     await expect(props.getByRole('button', { name: /old revolver/ })).toBeVisible();

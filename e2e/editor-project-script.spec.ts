@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // The editor opens the active project's script. When looking that script up
@@ -36,9 +37,7 @@ test.describe('Editor and the project script (local Supabase)', () => {
 
     // Make the project active.
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     // The lookup of the project's latest script fails.
     await page.route((u) => u.pathname.endsWith('/rest/v1/scripts') && u.searchParams.get('select') === 'id' && u.searchParams.get('project_id') === `eq.${projectId}`, (r) => r.abort());

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Role model, step 6 in a real browser against a local stack: the owner previews the project as a specific role (a craft at an
@@ -44,9 +45,7 @@ test.describe('View as a role (local Supabase)', () => {
     };
     const openMoney = async () => {
       await page.goto('/studio?tab=production&view=money');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
     };
 
     // An accountant: runs the budget, so the whole budget screen, and a suite of money tools first.
