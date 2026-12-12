@@ -8,13 +8,14 @@
 #   - a branch builds when a file that goes into the app changed since its last deployment AND that file still differs
 #     from main. A push that only brings main in (a "merge main into the branch" refresh, or a rebase onto main) changes
 #     nothing the branch itself adds, so its preview would show nothing new: it is skipped. That was about half of the
-#     preview rebuilds on 2026-12-12, the day the 100 ran out.
+#     preview rebuilds on 2026-12-12, the day the 100 ran out. A file the branch changed as last deployed counts as its
+#     own too, so putting it back to main's version (a revert, a new file deleted) still builds.
 #   - when it cannot tell, it builds: one deployment is the cost of never hiding a change from its preview.
 # It looks at everything since the last deployment (VERCEL_GIT_PREVIOUS_SHA), not only the tip commit.
 #
 # Vercel's clone is shallow and holds only this branch. After a force-push (a rebase) the previous deployment's commit is
-# not in it, and main never is, so both are fetched, one commit of the previous deployment and the last 60 of main, from
-# the public repository (about a second). Without them every rebased push used to build.
+# not in it, and main never is, so both are fetched (the last 60 commits of each) from the public repository (about a
+# second). Without them every rebased push used to build.
 #
 # Never goes into the app: docs and notes, the agent's own files, CI and hooks, tests and e2e, the database
 # migrations and their snapshot (the app does not import them), the dev scripts (one, preview-env-guard, is
@@ -41,12 +42,12 @@ t() { if command -v timeout >/dev/null 2>&1; then timeout 45 "$@"; else "$@"; fi
 # Only a clone that is already shallow (Vercel's) is fetched shallow: --depth would make a full clone shallow.
 fetch() {
   [ -n "$src" ] || return 1
-  local depth=()
-  [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ] && depth=(--depth="$2")
+  local depth="--depth=$2"   # a plain word, not an array: bash before 4.4 calls an empty array unbound under set -u
+  [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ] || depth="--no-tags"
   if [ -n "${3:-}" ]; then
-    t git fetch -q --no-tags "${depth[@]}" "$src" "+$1:$3" >/dev/null 2>&1
+    t git fetch -q --no-tags "$depth" "$src" "+$1:$3" >/dev/null 2>&1
   else
-    t git fetch -q --no-tags "${depth[@]}" "$src" "$1" >/dev/null 2>&1
+    t git fetch -q --no-tags "$depth" "$src" "$1" >/dev/null 2>&1
   fi
 }
 have() { git cat-file -e "${1}^{commit}" 2>/dev/null; }
@@ -75,7 +76,7 @@ changed() {
 
 # The commit of the last deployment of this branch (for `main`: of production), fetched if the clone lacks it.
 prev="${VERCEL_GIT_PREVIOUS_SHA:-}"
-if [ -n "$prev" ] && ! have "$prev"; then fetch "$prev" 1 || true; fi
+if [ -n "$prev" ] && ! have "$prev"; then fetch "$prev" 60 || true; fi
 [ -n "$prev" ] && ! have "$prev" && prev=""
 
 if [ "$ref" = "main" ]; then
@@ -110,6 +111,13 @@ fi
 since="$(changed "$prev" HEAD)" || build "git cannot compare with ${prev}"
 [ -n "$since" ] || skip "nothing that goes into the app changed since ${prev}"
 [ -n "$main" ] || build "main is unknown, and the app changed since ${prev}: $(echo "$since" | head -3 | tr '\n' ' ')…"
-both="$(comm -12 <(printf '%s\n' "$since") <(printf '%s\n' "$own") | grep . || true)"
+# What the branch changed as last deployed counts too, so a file it has since put back to main's version (a revert, a new
+# file deleted) still builds. That needs the deployed commit's fork point: fetch more of its history if the clone stops short.
+pfork="$(git merge-base "$main" "$prev" 2>/dev/null)" || pfork=""
+if [ -z "$pfork" ] && fetch "$prev" 60; then pfork="$(git merge-base "$main" "$prev" 2>/dev/null)" || pfork=""; fi
+own_prev=""
+if [ -n "$pfork" ]; then own_prev="$(changed "$pfork" "$prev")" || own_prev=""; fi
+mine="$(printf '%s\n%s\n' "$own" "$own_prev" | grep . | sort -u || true)"
+both="$(comm -12 <(printf '%s\n' "$since") <(printf '%s\n' "$mine") | grep . || true)"
 [ -n "$both" ] || skip "what changed since ${prev} only came from main (a merge or a rebase); the branch's own app changes are as last deployed"
 build "$(echo "$both" | head -3 | tr '\n' ' ')…"

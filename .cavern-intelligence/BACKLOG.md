@@ -29,7 +29,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   many parallel threads). The owner kept the free plan until launch and chose
   the skip rule plus fewer pushes: the script now also skips a push that only
   brings main in (merge or rebase) and fetches what Vercel's shallow clone
-  lacks; RULES 9 adds "a retry is a push to the same branch". Pro stays open
+  lacks; RULES 9 adds that a redo is a push to the same branch, never a new one. Pro stays open
   for launch.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›

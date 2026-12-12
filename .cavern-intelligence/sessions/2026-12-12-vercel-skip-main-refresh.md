@@ -17,14 +17,23 @@ work under a new name (`…-pr`, `-v2`, `-v3`, `-v4`), and one commit was pushed
 - `RULES.md` 9: a redo is a push to the same branch, never a new branch; fix-ups go up together.
 - Docs: `tools-and-access.md` §7 (said "`main` always builds", stale since 2026-11-18), BACKLOG §1's Vercel item.
 
-**Trade-off, accepted.** A branch that reverts its own change back to main's version is skipped, so its preview keeps the old
-version until the next push of its own. A merge of main whose changes interact with the branch's files is not previewed; the
-production build after the squash-merge is the integrated one.
+**Reviewed (RULES 11; the risk bot rated the PR high).** The `code-review` skill on the diff found six nits, all fixed: a
+revert of the branch's own change (or a new file deleted) was skipped and left a stale preview, so the files the branch changed
+as last deployed now count as its own (`merge-base(main, previous)` to previous; the previous commit is fetched 60 deep so the
+fork point is reachable); an empty array under `set -u` broke on bash before 4.4; two tests passed without reaching the code they
+were named for (the merge test now leaves the branch's line untouched, the rebase test moves main first); the new cases shared a
+branch and now each start their own; the backlog quoted the rule wrongly. Mutating the script (dropping the deployed-own files,
+or dropping the main intersection) fails three of the new tests.
 
-Verified: `npx vitest run scripts/vercel-ignore.test.mjs` (15 tests; 4 new ones run against a bare repository on disk: a
-refresh merge skips and the next own change builds, a merge that touches the branch's own file builds, a previous deployment
-missing from the clone is fetched and a rebase with the app as deployed skips, no repository reachable builds). Replayed six of
-today's real pushes in a Vercel-like shallow clone (depth 10, the branch commit only) fetching from GitHub: the rebased
+**Left as is.** A merge of main whose changes interact with the branch's files without touching them is not previewed; the
+production build after the squash-merge is the integrated one. When the deployed commit's fork point cannot be reached even after
+the fetch, a revert is judged as before (skipped).
+
+Verified: `npx vitest run scripts/vercel-ignore.test.mjs` (16 tests; 5 new ones run against a bare repository on disk: a
+refresh merge skips and the next own change builds, a clean merge into a file the branch also changes builds, a revert builds,
+a previous deployment missing from the clone is fetched and a rebase after main moved skips, no repository reachable builds). Replayed all 41
+of today's preview rebuilds with a known previous deployment in a Vercel-like shallow clone (depth 10, the branch commit only)
+fetching from GitHub: 19 skip, 22 build. Among them: the rebased
 `scriptos-s4-long-script` push, the `m20gop` and `is2r7q` main refreshes and production `ba0b549` skip; `43dxlo` (editor page) and
 `run-d-next-press` (`lib/os/board.ts`) build. Not verified: on Vercel itself, which shows the script's line in the build log of
 the first push after this merges.
