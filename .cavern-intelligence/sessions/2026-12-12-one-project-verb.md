@@ -16,3 +16,7 @@ The other places that set the active project and then go somewhere (Your Day, Co
 ## Verification
 
 See the PR's Verified line.
+
+## Also fixed: a hydration error on /editor?view=write
+
+The `mobile-audit` page-error spec failed on every PR since #1113 (#1113, #1117–#1121 heads): `/editor?view=write` threw React #418. #1113 read the address in `activeView`'s state initializer, so the server rendered Preview and the client's first render Write. The editor now starts on Preview in both and reads the address once, in the first render after hydration (`useHydrated`).

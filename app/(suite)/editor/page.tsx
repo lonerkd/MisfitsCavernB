@@ -40,6 +40,7 @@ import { postToSplit, useSplitMessages } from '@/lib/split/pane';
 import { timeCharacters, timeScript, lineAtPage } from '@/lib/scriptos/timing';
 import { useBriefAnswer, useCanShape } from '@/lib/brief';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
+import { useHydrated } from '@/lib/hooks/useSearchParam';
 import { toolState, type ToolId } from '@/lib/os/progress';
 import { usePillStage } from '@/lib/os/PillContext';
 import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
@@ -266,13 +267,20 @@ export default function EditorPage() {
   // Preview first (owner, Dec 11 2026): the page is the primary surface, editing
   // serves it. A deep link that names a line/scene/note is an editing intent, so
   // it lands in Write where the caret can go.
-  const [activeView, setActiveView] = useState<'write' | 'preview' | 'board' | 'outline'>(() => {
-    if (typeof window === 'undefined') return 'preview';
+  // The server has no address to read, so both renders start on Preview and the
+  // address is read once, in the first render after hydration: reading it in the
+  // state initializer rendered Write on the client against Preview from the
+  // server, a hydration error (React error 418) on every /editor?view=write.
+  const [activeView, setActiveView] = useState<'write' | 'preview' | 'board' | 'outline'>('preview');
+  const hydrated = useHydrated();
+  const [readAddress, setReadAddress] = useState(false);
+  if (hydrated && !readAddress) {
+    setReadAddress(true);
     const q = new URLSearchParams(window.location.search);
     const view = q.get('view');
-    if (view === 'write' || view === 'preview' || view === 'board' || view === 'outline') return view;
-    return q.has('line') || q.has('scene') || q.has('note') ? 'write' : 'preview';
-  });
+    if (view === 'write' || view === 'preview' || view === 'board' || view === 'outline') setActiveView(view);
+    else if (q.has('line') || q.has('scene') || q.has('note')) setActiveView('write');
+  }
   const [focusMode, setFocusMode] = useState(false);
   const [sceneFilter, setSceneFilter] = useState<'all' | 'int' | 'ext' | 'day' | 'night'>('all');
 
