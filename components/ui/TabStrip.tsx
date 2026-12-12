@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import p from './primitives.module.css';
 
@@ -27,8 +27,15 @@ export function TabStrip<T extends string>({ label, value, onChange, options, cl
   className?: string;
   style?: React.CSSProperties;
 }) {
+  // On a phone the strip scrolls sideways; the open tab is kept in view, so a
+  // deep link to a later section never lands with its tab off-screen.
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const open = stripRef.current?.querySelector('[aria-selected="true"]');
+    if (open && 'scrollIntoView' in open) open.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [value]);
   return (
-    <div role="tablist" aria-label={label} className={`${p.tabStrip} ${className}`.trim()} style={style}>
+    <div ref={stripRef} role="tablist" aria-label={label} className={`${p.tabStrip} ${className}`.trim()} style={style}>
       {options.map((option) => {
         const on = option.value === value;
         const classes = `${p.tab} ${on ? p.tabOn : ''}`.trim();

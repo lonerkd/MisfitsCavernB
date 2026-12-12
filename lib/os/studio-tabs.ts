@@ -60,7 +60,7 @@ export interface StudioAddress {
 }
 
 const SECTIONS_BY_TAB: Partial<Record<StudioTab, readonly StudioSection[]>> = {
-  story: ['scenes', 'breakdown'],
+  story: ['characters', 'scenes', 'breakdown'],
   library: ['boards', 'sound', 'pitch', 'promos'],
   post: ['pipeline', 'review', 'paper'],
 };
@@ -94,8 +94,8 @@ export function resolveStudioAddress(
   // Tools open in their home tab (the post tools in Post, the story and world in Story).
   if ((t === 'production' || t === 'post' || t === 'story') && isPostView(v)) return { tab: 'post', view: v, section: null };
   if ((t === 'production' || t === 'post' || t === 'story') && isStoryView(v)) {
-    // A scenes/breakdown section asked for beside a story view wins: it is the more specific address.
-    if (section === 'scenes' || section === 'breakdown') return { tab: 'story', view: null, section };
+    // A characters/scenes/breakdown section asked for beside a story view wins: it is the more specific address.
+    if (section === 'characters' || section === 'scenes' || section === 'breakdown') return { tab: 'story', view: null, section };
     return { tab: 'story', view: v, section: null };
   }
   const allowed = SECTIONS_BY_TAB[t] ?? [];

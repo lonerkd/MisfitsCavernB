@@ -86,7 +86,10 @@ function useTab(valid: TabId[]): [TabId, ProductionView | null, StudioSection | 
       // tab's finishing path); the tab reads it from the address.
       if (section) url.searchParams.set('section', section); else url.searchParams.delete('section');
     }
-    window.history.replaceState(null, '', url);
+    // A move the person made is a history entry, so back/forward walk the
+    // Studio's places (useLocationSearch re-reads on popstate). Address
+    // rewrites below stay replaceState: they correct a link, they are not a move.
+    if (url.href !== window.location.href) window.history.pushState(null, '', url);
     rerender();
   }, []);
   // An old link (?tab=scenes, ?tab=pitch, ?tab=production&view=breakdown, …)
@@ -316,7 +319,7 @@ export default function StudioPage() {
                     <ToolHereContext.Provider value={`studio:${tab}`}>
                     <ToolFindProvider key={`${tab}:${section ?? ''}:${view ?? ''}`}>
                     {tab === 'overview' && <OverviewTab onOpen={setTab} onNavigate={navigate} />}
-                    {tab === 'story' && <StoryTab view={storyView} section={section === 'scenes' || section === 'breakdown' ? section : null} onView={(v) => setTabRaw('story', v)} onSection={(s) => setTabRaw('story', undefined, s ?? undefined)} onNavigate={navigate} />}
+                    {tab === 'story' && <StoryTab view={storyView} section={section === 'characters' || section === 'scenes' || section === 'breakdown' ? section : null} onView={(v) => setTabRaw('story', v)} onSection={(s) => setTabRaw('story', undefined, s ?? undefined)} onNavigate={navigate} />}
                     {tab === 'library' && <LibraryTab section={section} sections={librarySections(progress, { distribution: modules.distribution })} onSection={(s) => setTabRaw('library', undefined, s)} />}
                     {tab === 'production' && <ProductionTab view={view ?? 'readiness'} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
                     {tab === 'post' && <PostTab onNavigate={navigate} tool={isPostView(view) ? view : null} onTool={(v) => setTabRaw('post', v ?? undefined)} />}

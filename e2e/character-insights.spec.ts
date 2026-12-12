@@ -41,7 +41,7 @@ test.describe('Character insights (local Supabase)', () => {
     const script = (await stack.insert('scripts', { title: 'Ferry', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id })).id;
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
-    await page.goto('/studio?tab=production&view=story');
+    await page.goto('/studio?tab=story&section=characters');
     const picker = page.getByLabel('Active project');
     await picker.waitFor();
     if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
@@ -93,7 +93,7 @@ test.describe('Character insights (local Supabase)', () => {
     await expect.poll(() => editor.evaluate((el: HTMLTextAreaElement) => el.selectionStart), { timeout: 10_000 }).toBe(lineOffset);
 
     // A dismissal is kept on this device.
-    await page.goto('/studio?tab=production&view=story');
+    await page.goto('/studio?tab=story&section=characters');
     await expect(spelling).toBeVisible({ timeout: 30_000 });
     await spelling.getByRole('button', { name: /^It is on purpose:/ }).click();
     await expect(page.getByText(/Dismissed · 1/)).toBeVisible();
@@ -109,7 +109,7 @@ test.describe('Character insights (local Supabase)', () => {
     const project = await stack.createProject(sam, { title: `Private ${stack.tag}`, status: 'pre-production' });
     await stack.insert('scripts', { title: 'Ferry', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
     await signInAs(page, riley);
-    await page.goto('/studio?tab=production&view=story');
+    await page.goto('/studio?tab=story&section=characters');
     await page.waitForTimeout(4000);
     await expect(page.getByTestId('character-insights')).toHaveCount(0);
     await expect(page.getByText('DOCK WORKER')).toHaveCount(0);

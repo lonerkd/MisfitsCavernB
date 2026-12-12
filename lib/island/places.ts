@@ -21,7 +21,7 @@ export interface MapColumn {
   places: MapPlace[];
 }
 
-const studio = (tab: 'overview' | 'story' | 'library' | 'production' | 'post' | 'share', extra: { view?: ProductionView; section?: 'scenes' | 'breakdown' | 'boards' | 'sound' | 'pitch' | 'promos' | 'pipeline' | 'review' } = {}): Place =>
+const studio = (tab: 'overview' | 'story' | 'library' | 'production' | 'post' | 'share', extra: { view?: ProductionView; section?: 'characters' | 'scenes' | 'breakdown' | 'boards' | 'sound' | 'pitch' | 'promos' | 'pipeline' | 'review' } = {}): Place =>
   ({ kind: 'studio', tab, ...extra });
 const view = (v: ProductionView): MapPlace => ({ id: v, label: PRODUCTION_VIEW_LABELS[v], place: studio('production', { view: v }) });
 
@@ -39,6 +39,7 @@ export const MAP_COLUMNS: readonly MapColumn[] = [
     id: 'write', label: 'Write', places: [
       { id: 'script', label: 'Script', place: { kind: 'path', path: '/editor' }, aliases: 'scriptos editor write pages' },
       { id: 'story', label: PRODUCTION_VIEW_LABELS.story, place: studio('story', { view: 'story' }), aliases: 'beats outline treatment' },
+      { id: 'characters', label: 'Characters', place: studio('story', { section: 'characters' }), aliases: 'character bible cast people who' },
       { id: 'scenes', label: 'Scenes', place: studio('story', { section: 'scenes' }) },
       { id: 'breakdown', label: PRODUCTION_VIEW_LABELS.breakdown, place: studio('story', { section: 'breakdown' }), aliases: 'elements tags' },
       { id: 'world', label: PRODUCTION_VIEW_LABELS.world, place: studio('story', { view: 'world' }), aliases: 'canon lore' },
@@ -101,7 +102,7 @@ export function currentPlaceId(pathname: string, search: string): string | null 
   const section = q.get('section');
   const v = q.get('view');
   if (tab === 'story') {
-    if (section === 'scenes' || section === 'breakdown') return section;
+    if (section === 'characters' || section === 'scenes' || section === 'breakdown') return section;
     return v === 'world' ? 'world' : 'story';
   }
   if (tab === 'library') return section === 'sound' ? 'soundtrack' : section && BY_ID.has(section) ? section : 'references';
@@ -125,14 +126,15 @@ export const ADJACENT: Readonly<Record<string, readonly string[]>> = {
   script: ['breakdown', 'scenes', 'story'],
   breakdown: ['script', 'schedule', 'money', 'cast'],
   scenes: ['script', 'breakdown'],
-  story: ['script', 'world', 'boards'],
+  story: ['script', 'characters', 'world', 'boards'],
+  characters: ['story', 'scenes', 'cast', 'world'],
   world: ['story', 'references'],
   boards: ['pitch', 'references'],
   pitch: ['boards', 'share'],
   soundtrack: ['script', 'cues'],
   schedule: ['breakdown', 'dood', 'onset', 'money'],
   money: ['schedule', 'po', 'paperwork'],
-  cast: ['breakdown', 'crew', 'rehearsal'],
+  cast: ['characters', 'breakdown', 'crew', 'rehearsal'],
   crew: ['cast', 'comms'],
   locations: ['scout', 'permit', 'schedule'],
   onset: ['schedule', 'scriptsup', 'reports'],
