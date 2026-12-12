@@ -32,8 +32,8 @@ The path is not a form and not a checklist you tick afterwards. It is **one smal
 
 1. **Steps that prove themselves.** Extend `phase_signals` with the facts the manual steps need (script pages, brief answered, table read ran, pitch deck exists, version approved, consents signed, media on set, permits cleared) and give each a data rule in `steps.ts`. A migration, solo; engine tests per rule; `phase_signals` is the one place a signal is computed.
 2. **Project-level ticks.** `guide_progress` for steps with no data, shared across the project.
-3. **The Next card and questions in context.** One step at a time on the hub, island and editor; the Brief's questions move out of the panel into event-triggered, one-tap cards (`ask_after`); the Brief and Guide panels become one Path map; the brain's Next up reads the path.
-4. **Production day.** The shoot-day path from the call sheet, wrap and hours. **Built 2026-12-06:** `lib/studio/day-path.ts` and the card on On set (`DayPath`); left: the Guide's `crew-call`, `crew-hours` and `backup` steps still read ticks, and offloads need a date to prove a day's backup.
+3. **The Next card and questions in context.** One step at a time on the hub, island and editor; the Brief's questions move out of the panel into event-triggered, one-tap cards (`ask_after`); the Brief and Guide panels become one Path map; the brain's Next up reads the path. **Built 2026-12-12:** the Brief and Guide as one Path panel on the project page (`components/path/PathPanel.tsx`); left: the island and editor card, questions in context (`ask_after`).
+4. **Production day.** The shoot-day path from the call sheet, wrap and hours. **Built 2026-12-06:** `lib/studio/day-path.ts` and the card on On set (`DayPath`); the Guide's `crew-call`, `crew-hours` and `backup` steps read the day's data (2026-12-06), and a shoot day dated today leads the Path (2026-12-12, `useDayPath`).
 5. **Support.** Each step's help (why, how, what to watch) stays at the depth the person chose; add the hint's place link and a short "why this now" from the dependency it unblocks.
 
 ## Not decided here
