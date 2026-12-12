@@ -317,10 +317,10 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                 }}
               />
               {ctx.multi.active && <MultiCaretLayer textareaRef={textareaRef} text={content} ranges={ctx.multi.ranges} />}
-              <SceneGutter items={ctx.gutter} highlightRef={highlightRef} textareaRef={textareaRef} content={content} />
-              <CueCardOverlay card={ctx.cue.card} line={ctx.cue.line} highlightRef={highlightRef} textareaRef={textareaRef} content={content} />
+              <SceneGutter items={ctx.gutter} highlightRef={highlightRef} textareaRef={textareaRef} lineCount={lines.length} />
+              <CueCardOverlay card={ctx.cue.card} line={ctx.cue.line} onOpenBible={ctx.cue.onOpenBible} onFirstLine={ctx.cue.onFirstLine} highlightRef={highlightRef} textareaRef={textareaRef} lineCount={lines.length} />
               <CutNoteMarkers
-                byLine={ctx.cutNotes.byLine} highlightRef={highlightRef} textareaRef={textareaRef} content={content}
+                byLine={ctx.cutNotes.byLine} highlightRef={highlightRef} textareaRef={textareaRef} lineCount={lines.length}
                 openLine={ctx.cutNotes.openLine} setOpenLine={ctx.cutNotes.setOpenLine}
                 onResolve={ctx.cutNotes.resolve} canResolve={ctx.cutNotes.canResolve}
               />

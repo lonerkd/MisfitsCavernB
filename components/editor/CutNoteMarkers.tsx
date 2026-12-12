@@ -15,11 +15,12 @@ export const cutNoteHref = (n: Pick<LineCutNote, 'project_id' | 'cut_id' | 'at_s
  * above the textarea (so it can be clicked) and follows its scroll; positions
  * come from the highlight layer, which lays the lines out identically.
  */
-export function CutNoteMarkers({ byLine, highlightRef, textareaRef, content, openLine, setOpenLine, onResolve, canResolve }: {
+export function CutNoteMarkers({ byLine, highlightRef, textareaRef, lineCount, openLine, setOpenLine, onResolve, canResolve }: {
   byLine: Map<number, PlacedNote<LineCutNote>[]>;
   highlightRef: React.RefObject<HTMLDivElement | null>;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
-  content: string;
+  /** Re-measure when lines are added/removed or the surface resizes — not on every keystroke's layout read. */
+  lineCount: number;
   openLine: number | null;
   setOpenLine: (line: number | null) => void;
   onResolve: (note: LineCutNote, resolved: boolean) => void;
@@ -41,7 +42,7 @@ export function CutNoteMarkers({ byLine, highlightRef, textareaRef, content, ope
     setHeight(layer.clientHeight);
   }, [byLine, highlightRef]);
 
-  useLayoutEffect(() => { measure(); }, [measure, content]);
+  useLayoutEffect(() => { measure(); }, [measure, lineCount]);
   useEffect(() => {
     const ta = textareaRef.current;
     const layer = highlightRef.current;
