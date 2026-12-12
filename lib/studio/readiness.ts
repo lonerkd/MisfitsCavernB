@@ -3,7 +3,7 @@
 // the references — never ticked by hand. Pure, so the board, tests and any
 // future report compute it the same way.
 
-import { locationKey, locationReadiness } from './locations';
+import { locationReadiness, placeName } from './locations';
 
 export type CheckId = 'cast' | 'location' | 'elements' | 'shots' | 'date' | 'refs' | 'script';
 export type CheckState = 'done' | 'todo' | 'none';
@@ -63,7 +63,7 @@ const list = (names: string[], max = 3) =>
   names.length <= max ? names.join(', ') : `${names.slice(0, max).join(', ')} +${names.length - max}`;
 
 function locationCheck(scene: ReadinessScene, input: ReadinessInput): ReadinessCheck {
-  const name = input.placeOf ? input.placeOf(scene) : locationKey(scene.location);
+  const name = input.placeOf ? input.placeOf(scene) : placeName(scene.location);
   if (!name || !input.locations) return { id: 'location', label: 'Location', state: 'none', detail: '' };
   const r = locationReadiness(name, input.locations.get(name));
   return { id: 'location', label: 'Location', state: r.ready ? 'done' : 'todo', detail: r.detail };

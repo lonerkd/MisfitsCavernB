@@ -15,6 +15,7 @@
 
 import { eighthsOf } from './shoot-days';
 import { stripKind, type StripScene } from './stripboard';
+import { placeLabel, placeName } from './locations';
 
 export interface ProposedDay {
   /** 1-based, in shooting order. */
@@ -32,8 +33,9 @@ export interface ProposedDay {
 /** A standard indie day: seven pages. */
 export const DEFAULT_DAY_CAPACITY_EIGHTHS = 56;
 
-const locationKey = (s: StripScene) => (s.location ?? '').trim().toUpperCase();
-const locationLabel = (s: StripScene) => (s.location ?? '').trim();
+// Grouped by place, not room: a house's kitchen and bedroom shoot on the same days.
+const locationKey = (s: StripScene) => placeName(s.location);
+const locationLabel = (s: StripScene) => placeLabel(s.location);
 
 export function proposeBoard(scenes: StripScene[], capacityEighths: number = DEFAULT_DAY_CAPACITY_EIGHTHS): ProposedDay[] {
   const ordered = [...scenes].sort((a, b) => a.scene_number - b.scene_number);
@@ -67,7 +69,7 @@ export function proposeBoard(scenes: StripScene[], capacityEighths: number = DEF
     current.eighths += e;
     if (night) { current.night = true; currentEndsNight = true; }
     const label = locationLabel(s);
-    if (!current.locations.includes(label)) current.locations.push(label);
+    if (!current.locations.some((l) => placeName(l) === placeName(label))) current.locations.push(label);
     if (current.eighths > capacityEighths) current.over = true;
   }
   return days;

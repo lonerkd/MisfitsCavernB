@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeKeyOf, placeResolver } from './places';
+import { placeKeyOf, placeResolver, placeWithSet } from './places';
 import { buildBoard } from '../studio/stripboard';
 import { locationRows } from '../studio/locations';
 import { sceneReadiness, type ReadinessScene } from '../studio/readiness';
@@ -63,5 +63,21 @@ describe('the auto-scheduler groups by place', () => {
     const dayOf = (plan: ReturnType<typeof packShootDays>, id: string) => plan.updates.find((u) => u.id === id)?.shoot_day;
     expect(dayOf(byPlace, 'a')).toBe(dayOf(byPlace, 'c')); // the dock and the harbor are one place
     expect(dayOf(byText, 'a')).not.toBe(dayOf(byText, 'c')); // by text they are two
+  });
+});
+
+describe('rooms of one place', () => {
+  it('an unlinked room is in its place, and a line can still name the room', () => {
+    const placeOf = placeResolver(places);
+    expect(placeOf({ location: 'Dock Office - Back Room' })).toBe('DOCK OFFICE');
+    expect(placeWithSet({ location: 'Dock Office - Back Room' }, placeOf)).toBe('DOCK OFFICE - BACK ROOM');
+    expect(placeWithSet({ location: 'DOCK OFFICE - BACK ROOM', location_id: 'p2' }, placeOf)).toBe('OLD PIER - BACK ROOM');
+    expect(placeWithSet({ location: 'DOCK OFFICE' }, placeOf)).toBe('DOCK OFFICE');
+  });
+
+  it('two rooms of one place on one day are not a company move', () => {
+    const strip = (n: number, location: string) => ({ id: `s${n}`, scene_number: n, location, location_id: null, time_of_day: 'DAY', shoot_day: 1, est_duration: '1/8' });
+    const [day] = buildBoard([strip(1, 'DOCK OFFICE - BACK ROOM'), strip(2, 'DOCK OFFICE - DESK')], 56);
+    expect(day.locations).toEqual(['DOCK OFFICE']);
   });
 });

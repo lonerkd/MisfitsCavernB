@@ -3,6 +3,7 @@
 // locations (company moves), who's called — and the Day-out-of-Days grid.
 
 import { eighthsOf } from './shoot-days';
+import { placeName } from './locations';
 
 export interface StripScene {
   id: string;
@@ -34,7 +35,8 @@ export const STRIP_LABEL: Record<StripKind, string> = {
 };
 
 
-const locationKey = (s: StripScene) => (s.location ?? '').trim().toUpperCase();
+/** The place, not the room: moving between rooms of one place is not a company move. */
+const locationKey = (s: StripScene) => placeName(s.location);
 
 export interface BoardDay {
   day: number;
