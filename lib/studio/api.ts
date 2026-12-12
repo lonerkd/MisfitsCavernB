@@ -12,7 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Tables } from '@/lib/supabase/database.types';
 import { logActivity } from '@/lib/supabase/activity';
 import { callFor, toSnapshot } from './call-sheet';
-import { placeResolver } from '@/lib/film/places';
+import { placeResolver, placeWithSet } from '@/lib/film/places';
 import { planSceneSync, type ParsedSceneInput } from './scene-sync';
 import type { TranscriptLineDraft } from './transcript';
 import type { SharedBoard } from './boards';
@@ -655,7 +655,7 @@ export function createStudioApi(db: Client) {
       db.from('project_locations').select('id, name').eq('project_id', sheet.project_id),
     ]);
     for (const r of [p, cl, sc, crew, cast, ack, places]) if (r.error) fail(r.error, 'Could not load the call sheet');
-    // A scene's place is its linked location's current name; the heading's own text is the fallback (placeResolver semantics).
+    // A scene's place is its linked location's current name (the heading's own place is the fallback), with the room it shoots in.
     const placeOf = placeResolver(places.data ?? []);
     const people = new Map<string, CallSheetPerson>();
     for (const m of crew.data ?? []) people.set(m.user_id, { id: m.user_id, username: m.profiles?.username ?? 'Crew', craft: m.craft });
@@ -668,7 +668,7 @@ export function createStudioApi(db: Client) {
       sheet,
       calls: cl.data ?? [],
       project: p.data ?? null,
-      scenes: (sc.data ?? []).map(({ scene_characters, location_id, ...scene }) => ({ ...scene, location: placeOf({ location: scene.location, location_id }), cast: sceneCast(scene_characters) })),
+      scenes: (sc.data ?? []).map(({ scene_characters, location_id, ...scene }) => ({ ...scene, location: placeWithSet({ location: scene.location, location_id }, placeOf), cast: sceneCast(scene_characters) })),
       people,
       castAs: (cast.data ?? []).map((r) => (r.characters?.name ?? r.character_name).trim().toUpperCase()),
       castIds: (cast.data ?? []).map((r) => r.character_id ?? ''),

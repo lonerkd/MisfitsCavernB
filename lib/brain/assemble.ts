@@ -55,6 +55,8 @@ export interface BrainAssembly {
    * proposal is only ever offered while no board has started.
    */
   strip: { scenes: StripScene[]; started: boolean };
+  /** The project's own row, when it loaded (the budget's approval reads it): a surface that needs its settings takes them from here instead of reading the row again. */
+  project?: { settings: unknown } | null;
 }
 
 /**
@@ -296,5 +298,5 @@ async function assemble(
     started: new Set(scenes.map((s) => s.shoot_day ?? 1)).size > 1 || sheets.some((sh) => sh.issued_at != null),
   };
 
-  return { scenes, input, strip };
+  return { scenes, input, strip, project: projectRow };
 }

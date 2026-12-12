@@ -61,6 +61,23 @@ describe('desktopRhythm', () => {
   });
 });
 
+describe('the rest, when the hero leads with the first piece', () => {
+  it('starts straight into the cycle and still never leaves a hole', () => {
+    expect(desktopRhythm(5, { lead: false })).toEqual(['tall-left', 'third', 'third', 'third', 'third']);
+    expect(desktopRhythm(1, { lead: false })).toEqual(['wide']);
+    for (let n = 1; n <= 40; n++) {
+      const spans = desktopRhythm(n, { lead: false });
+      expect(spans).toHaveLength(n);
+      pack(spans).forEach((row, r) => expect(row.every(Boolean), `count ${n}, row ${r}`).toBe(true));
+    }
+  });
+
+  it('runs two-up on a phone, an odd last one full', () => {
+    expect(phoneRhythm(3, { lead: false })).toEqual(['half', 'half', 'full']);
+    expect(phoneRhythm(2, { lead: false })).toEqual(['half', 'half']);
+  });
+});
+
 describe('phoneRhythm', () => {
   it('leads full width, runs the rest two-up, and an odd last one full', () => {
     expect(phoneRhythm(0)).toEqual([]);

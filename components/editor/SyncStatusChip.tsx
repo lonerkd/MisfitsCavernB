@@ -79,11 +79,12 @@ export function SyncStatusChip() {
  * The same queue on a phone while the keyboard is up (the status bar is hidden then, to give the page its room): a one-line strip
  * on top of the tool strip, only when there is something to say, so a stuck save is not invisible while you type.
  */
-export function PhoneSyncLine({ bottom }: { bottom: number }) {
+export function PhoneSyncLine({ bottom = 0, inline }: { bottom?: number; inline?: boolean }) {
   const view = useSyncView();
   if (!view) return null;
   return (
-    <div data-testid="phone-sync-line" style={{ position: 'fixed', left: 0, right: 0, bottom, zIndex: 149, padding: '4px 12px', background: 'var(--surface)', borderTop: '1px solid rgba(var(--ink-rgb), 0.08)', fontFamily: 'var(--mono)', fontSize: 12, display: 'flex', justifyContent: 'center' }}>
+    // `inline`: a row inside the writing strip, which rides the keyboard itself (no second anchor to drift from it).
+    <div data-testid="phone-sync-line" style={{ ...(inline ? {} : { position: 'fixed', left: 0, right: 0, bottom, zIndex: 149 }), padding: '4px 12px', background: 'var(--surface)', borderTop: '1px solid rgba(var(--ink-rgb), 0.08)', fontFamily: 'var(--mono)', fontSize: 12, display: 'flex', justifyContent: 'center' }}>
       <ChipBody view={view} />
     </div>
   );

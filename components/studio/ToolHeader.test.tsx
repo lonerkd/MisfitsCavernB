@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { ToolHeader, ToolActionsContext } from './ToolHeader';
+import { ToolHeader, ToolActionsContext, UnderTabHeaderContext } from './ToolHeader';
 import { SectionHeader } from './ui';
 import { TabHeader } from './TabHeader';
 
@@ -34,5 +34,23 @@ describe('ToolHeader', () => {
     expect(container.querySelector('header')).not.toBeNull();
     rerender(<SectionHeader id="x" title="Notes" />);
     expect(container.querySelector('header')).toBeNull();
+  });
+  it('under a tab that already has its header, a tool header is the second level: an h3 with no icon or eyebrow (owner, Dec 12)', () => {
+    const { container } = render(
+      <UnderTabHeaderContext.Provider value>
+        <TabHeader id="scenes" title="Scenes" tool={{ icon: <i data-testid="icon" />, eyebrow: 'Studio' }} />
+      </UnderTabHeaderContext.Provider>,
+    );
+    expect(screen.getByRole('heading', { level: 3, name: 'Scenes' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(screen.queryByTestId('icon')).toBeNull();
+    expect(screen.queryByText('Studio')).toBeNull();
+    expect(container.querySelector('header')?.className).toMatch(/nested/);
+  });
+  it('outside such a tab it keeps its own level, icon and eyebrow', () => {
+    render(<ToolHeader as="h2" icon={<i data-testid="icon" />} eyebrow="Studio" title="Story" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Story' })).toBeTruthy();
+    expect(screen.getByTestId('icon')).toBeTruthy();
+    expect(screen.getByText('Studio')).toBeTruthy();
   });
 });

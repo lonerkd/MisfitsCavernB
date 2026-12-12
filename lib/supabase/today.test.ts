@@ -81,6 +81,13 @@ describe('getOwnerData', () => {
     expect(f.calls.filter((c) => c.table === 'rpc:projects_over_budget')).toHaveLength(1);
     expect(f.calls.some((c) => c.table === 'budget_items' || c.table === 'expenses')).toBe(false);
   });
+  it('reads the days ahead once for every project, and keeps the next three per project', async () => {
+    const day = (p: string, n: number, d: string) => ({ project_id: p, day_number: n, shoot_date: d });
+    const f = useFake({ shoot_days: { data: [day('p1', 1, '2026-10-11'), day('p1', 2, '2026-10-12'), day('p1', 3, '2026-10-13'), day('p1', 4, '2026-10-14'), day('p2', 1, '2026-10-20')] } });
+    const d = await getOwnerData(['p1', 'p2'], '2026-10-10');
+    expect(f.calls.filter((c) => c.table === 'shoot_days' && c.method === 'select')).toHaveLength(1);
+    expect(d.sheets.map((s) => `${s.project_id}:${s.shoot_day}`).sort()).toEqual(['p1:1', 'p1:2', 'p1:3', 'p2:1']);
+  });
   it('names the acknowledgement alert when its read fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     useFake({
@@ -94,6 +101,21 @@ describe('getOwnerData', () => {
 });
 
 describe('getUnackedSheets (BACKLOG 3.62: reads only what lies ahead)', () => {
+  it('reads every project at once, and a sheet counts only on its own project\'s day', async () => {
+    const f = useFake({
+      shoot_days: { data: [{ project_id: 'p1', day_number: 3, shoot_date: '2026-10-12' }] },
+      // p2 has no day 3 ahead and its sheet is dated in the past: the shared day number must not carry it.
+      call_sheets: { data: [sheet, { ...sheet, id: 'c2', project_id: 'p2', shoot_date: '2026-09-01' }] },
+      project_crew: { data: [{ project_id: 'p1', user_id: 'u1' }, { project_id: 'p2', user_id: 'u2' }] },
+      call_sheet_acks: { data: [] },
+    });
+    const rows = await getUnackedSheets(['p1', 'p2', 'p3'], '2026-10-10');
+    expect(rows.map((r) => r.id)).toEqual(['c1']);
+    expect(f.calls.filter((c) => c.table === 'shoot_days' && c.method === 'select')).toHaveLength(1);
+    expect(f.calls.filter((c) => c.table === 'call_sheets' && c.method === 'select')).toHaveLength(1);
+    expect(f.argsOf('project_crew', 'in')).toEqual([['project_id', ['p1']]]);
+  });
+
   const sheet = { id: 'c1', project_id: 'p1', shoot_day: 3, shoot_date: '2026-10-12', version: 1, issued_at: '2026-10-01' };
   it('asks for the shoot days from today, then the issued sheets on those days or dated from today', async () => {
     const f = useFake({
@@ -119,7 +141,7 @@ describe('getUnackedSheets (BACKLOG 3.62: reads only what lies ahead)', () => {
       call_sheets: { data: [sheet] },
     });
     expect(await getUnackedSheets(['p1'], '2026-10-10')).toEqual([]);
-    expect(f.argsOf('shoot_days', 'in')).toEqual([['day_number', [3]]]);
+    expect(f.argsOf('shoot_days', 'in')).toEqual([['project_id', ['p1']], ['project_id', ['p1']], ['day_number', [3]]]);
     expect(f.calls.some((c) => c.table === 'call_sheet_acks')).toBe(false);
   });
 });
