@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import { devices } from '@playwright/test';
 
 // The "Categories & rates" sheet on an iPhone 15 Pro, both ways up: every category row reads swatch, name, rate, count, reorder, delete,
@@ -20,9 +21,7 @@ test.describe('Categories & rates on a phone (local Supabase)', () => {
       const page = await ctx.newPage();
       await signInAs(page, owner);
       await page.goto('/studio?tab=production&view=breakdown');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+      await chooseProject(page, project.id);
       await page.getByRole('button', { name: /Categories & rates/ }).click();
       const dialog = page.getByRole('dialog', { name: 'Categories & rates' });
       await expect(dialog).toBeVisible();
@@ -66,9 +65,7 @@ test.describe('Categories & rates on a phone (local Supabase)', () => {
     await stack.insert('scripts', { title: 'Focus', content: SCRIPT, project_id: project.id, created_by: owner.id, last_edited_by: owner.id });
     await signInAs(page, owner);
     await page.goto('/studio?tab=production&view=breakdown');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
     const panel = page.getByTestId('breakdown-focus');
     // Nothing tagged yet: the panel says so and points at the script.
     await expect(panel.getByText('Break the script down')).toBeVisible({ timeout: 30_000 });

@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { chooseProject } from './support/project';
 
 // The Production tools that start from the script, in a real browser: the tool list is shut until asked for, and Safety, Permits
 // and Weather read the script's scenes. Opt-in: E2E_LOCAL_STACK=1.
@@ -24,9 +25,7 @@ test.describe('Production tools that read the script (local Supabase)', () => {
     test.setTimeout(180_000);
     await stack.signIn(page, me);
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     // Opening the script reads it into scenes.
     await page.goto(`/editor?view=write&script=${scriptId}`);

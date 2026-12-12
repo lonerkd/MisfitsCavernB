@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import { devices } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -40,9 +41,7 @@ test.describe('On set on a phone (local Supabase)', () => {
     const page = await ctx.newPage();
     await signInAs(page, { email: email, password: PASSWORD });
     await page.goto('/studio?tab=production&view=onset');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', projectId).is('removed_at', null)).data?.length, { timeout: 30_000 }).toBe(2);
     const scene = (await admin.from('scenes').select('id').eq('project_id', projectId).order('scene_number').limit(1).single()).data!.id;
     await admin.from('scenes').update({ shoot_day: 1 }).eq('id', scene);

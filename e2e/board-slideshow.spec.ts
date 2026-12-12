@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { chromium, type Page } from '@playwright/test';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { chooseProject } from './support/project';
 
 // The slides fade in over a quarter of a second; axe measures contrast on what is on screen, so scan only once the slide has finished fading in (other animations on the page, such as a spinner, never end).
 const settled = (page: Page) => expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && String((a as CSSAnimation).animationName ?? '').includes('slideIn')).length)).toBe(0);
@@ -76,9 +77,7 @@ test.describe('Board search and slideshow (local Supabase)', () => {
       const { signInAs } = await import('./support/stack');
       await signInAs(page, me);
       await page.goto('/studio?tab=library&view=boards');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
       await page.goto('/studio?tab=library&view=boards');
 
       const board = page.getByRole('listbox', { name: 'Board: Look book' });

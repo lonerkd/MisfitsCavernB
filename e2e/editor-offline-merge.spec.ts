@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as Y from 'yjs';
@@ -48,9 +49,7 @@ test.describe.serial('Offline writer and online collaborator (local Supabase)', 
     const page = await ctx.newPage();
     await signInAs(page, { email: people[who].email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toBeVisible({ timeout: 30_000 });

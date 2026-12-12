@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // A document's card opens from its row in Production › Paperwork (BACKLOG 3.18, the card's entry points): the same card the
 // stripboard and the library open, found by the document's own id (a document is an entity under its id). Opt-in: E2E_LOCAL_STACK=1.
@@ -14,9 +15,7 @@ test.describe('The card opens from a document (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.goto('/studio?tab=production&view=paperwork');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
 
     const open = page.getByRole('button', { name: `Open the card for ${title}` });
     await expect(open).toBeVisible({ timeout: 30_000 });
@@ -39,9 +38,7 @@ test.describe('The card opens from a document (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.goto('/studio?tab=production&view=paperwork');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
 
     await page.getByRole('button', { name: `Edit Release A ${stack.tag}` }).click({ timeout: 30_000 });
     const notes = page.getByRole('combobox', { name: `Notes for Release A ${stack.tag}` });

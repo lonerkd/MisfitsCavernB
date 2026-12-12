@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import { chromium } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -38,9 +39,7 @@ test.describe('Cost by scene and day (local Supabase)', () => {
     try {
       await signInAs(page, { email: email, password: PASSWORD });
       await page.goto('/studio?tab=production&view=money');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
 
       // The Studio reads the script into scenes on opening; then the breakdown and the schedule are filled in.
       let scenes: Array<{ id: string; ordinal: number | null }> = [];

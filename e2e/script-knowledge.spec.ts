@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // The deep brain, shown (BACKLOG 3.21): the editor's Script tab says what the reader learned about the script: the languages spoken and by
@@ -31,9 +32,7 @@ test.describe('What the reader knows (local Supabase)', () => {
     test.setTimeout(120_000);
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(SCRIPT, { timeout: 30_000 });
     await page.getByRole('button', { name: 'Script', exact: true }).click();

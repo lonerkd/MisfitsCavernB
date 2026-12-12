@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Moving a whole shoot day on the stripboard, in a real browser against a local stack: the owner swaps Day 3 with Day 2
@@ -49,9 +50,7 @@ test.describe('Move a shoot day (local Supabase)', () => {
     test.setTimeout(150_000);
     await signInAs(page, { email: owner.email, password: PASSWORD });
     await page.goto('/studio?tab=production&view=schedule');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     await expect(page.getByRole('button', { name: 'Move Day 3 earlier' })).toBeEnabled({ timeout: 30_000 });
     // Day 1 is sent, so neither it nor Day 2 (whose earlier neighbour is Day 1) can move across it.

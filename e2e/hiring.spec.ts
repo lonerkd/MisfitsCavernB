@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Browser } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -44,9 +45,7 @@ test.describe('Hiring loop (local Supabase)', () => {
     const sam = await signIn(browser, owner);
     // Make the project active, then open a casting call as the Casting board links it.
     await sam.goto('/studio');
-    const picker = sam.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(sam, projectId);
     await sam.goto(`/jobs?${new URLSearchParams({ title: 'Casting: Maya', role: 'Actor', character: 'Maya', description: 'Casting Maya.' })}`);
     await expect(sam.getByText(/casting call for/)).toBeVisible({ timeout: 20_000 });
     await sam.getByRole('button', { name: 'Post Position' }).click();

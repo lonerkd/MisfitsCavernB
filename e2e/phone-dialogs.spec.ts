@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // Dialogs on a phone (BACKLOG 3.41): the Studio's "Storyboard frame for shot" picker stacks its header (the title on its own line(s),
 // the buttons in one wrapping row under it, all inside the dialog), the search field has the width and a short placeholder, nothing
@@ -30,9 +31,7 @@ test.describe('Dialogs on a phone (local Supabase)', () => {
       try {
         await signInAs(page, owner);
         await page.goto('/studio?tab=scenes');
-        const picker = page.getByLabel('Active project');
-        await picker.waitFor();
-        if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+        await chooseProject(page, project.id);
         await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', project.id).is('removed_at', null)).data?.length, { timeout: 30_000 }).toBe(1);
         const scene = (await admin.from('scenes').select('id').eq('project_id', project.id).single()).data!;
         expect((await admin.from('shots').insert({ project_id: project.id, scene_id: scene.id, shot_number: '1.1', created_by: owner.id })).error).toBeNull();

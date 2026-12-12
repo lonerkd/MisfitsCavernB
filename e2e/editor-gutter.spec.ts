@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // The film graph reaches the editor: each scene heading has its story day and
@@ -35,9 +36,7 @@ test.describe('Editor gutter (local Supabase)', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     await page.goto(`/editor?view=write&panel=script&script=${scriptId}`);
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
@@ -84,9 +83,7 @@ test.describe('Editor gutter (local Supabase)', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     // The scene index (and so MAYA, from the cast list) exists once the editor has synced it.
     await page.goto(`/editor?view=write&script=${scriptId}`);
@@ -119,9 +116,7 @@ test.describe('Editor gutter (local Supabase)', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await signInAs(page, { email: me.email, password: PASSWORD });
     await page.goto('/studio');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
