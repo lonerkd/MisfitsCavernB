@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { Play } from 'lucide-react';
 import { formatEighths, formatRuntime, type CharacterTiming, type ScriptTiming } from '@/lib/scriptos/timing';
 import type { CharacterStats } from '@/lib/scriptos/characters';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 const head: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', margin: '0 0 12px', fontWeight: 400 };
 const cell: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(var(--fg-rgb), 0.06)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg)', textAlign: 'right', whiteSpace: 'nowrap' };
@@ -139,10 +141,10 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
                     <tr>
                       <th scope="row" style={{ ...cell, textAlign: 'left', fontWeight: 500 }}>
                         {stat ? (
-                          <button type="button" aria-expanded={open} aria-label={`${c.name} details`} onClick={() => setOpenChar(open ? null : c.name)}
-                            style={{ background: 'none', border: 'none', padding: '4px 0', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, cursor: 'pointer', textAlign: 'left', minHeight: 24 }}>
+                          <Button variant="ghost" size="sm" aria-expanded={open} aria-label={`${c.name} details`} onClick={() => setOpenChar(open ? null : c.name)}
+                            style={{ padding: '4px 0', height: 'auto', minHeight: 24, color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, justifyContent: 'flex-start' }}>
                             {open ? '▾' : '▸'} {c.name}
-                          </button>
+                          </Button>
                         ) : c.name}
                       </th>
                       <td style={cell}>{c.speeches}</td>
@@ -174,16 +176,15 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
                               }}>
                               <label style={{ flex: 1, minWidth: 120 }}>
                                 <span className="sr-only">New name for {c.name}</span>
-                                <input autoFocus value={renaming.value} maxLength={60} onChange={(e) => setRenaming({ ...renaming, value: e.target.value, error: null })}
-                                  style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', fontSize: 12 }} />
+                                <Input autoFocus value={renaming.value} maxLength={60} onChange={(e) => setRenaming({ ...renaming, value: e.target.value, error: null })} />
                               </label>
-                              <button type="submit" disabled={renaming.busy} style={{ minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', fontSize: 12, cursor: 'pointer' }}>{renaming.busy ? 'Renaming…' : 'Rename'}</button>
-                              <button type="button" onClick={() => setRenaming(null)} style={{ minHeight: 32, padding: '0 10px', borderRadius: 8, border: 'none', background: 'transparent', color: 'var(--fg-muted)', fontSize: 12, cursor: 'pointer' }}>Cancel</button>
+                              <Button type="submit" variant="quiet" size="sm" disabled={renaming.busy}>{renaming.busy ? 'Renaming…' : 'Rename'}</Button>
+                              <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)}>Cancel</Button>
                               {renaming.error && <div role="alert" style={{ flexBasis: '100%', fontSize: 11, color: 'var(--danger)' }}>{renaming.error}</div>}
                             </form>
                           ) : (
-                            <button type="button" aria-label={`Rename ${c.name}`} onClick={() => setRenaming({ name: c.name, value: c.name, error: null, busy: false })}
-                              style={{ padding: 0, border: 'none', background: 'transparent', color: 'var(--violet)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Rename…</button>
+                            <Button type="button" variant="ghost" size="sm" aria-label={`Rename ${c.name}`} onClick={() => setRenaming({ name: c.name, value: c.name, error: null, busy: false })}
+                              style={{ padding: 0, height: 'auto', minHeight: 24, color: 'var(--violet)', fontSize: 11, textDecoration: 'underline' }}>Rename…</Button>
                           ))}
                         </td>
                       </tr>

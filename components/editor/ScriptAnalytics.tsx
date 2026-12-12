@@ -188,7 +188,8 @@ export function ScriptAnalytics({
                         };
                         // A lit cell is a verb: jump to that scene (S5 language). An unlit cell is just absence.
                         return appearsHere ? (
-                          <button
+                          <Button
+                            variant="ghost" size="sm"
                             key={si} type="button"
                             aria-label={`Jump to scene ${si + 1}: ${cs.name} appears`}
                             title={`${cs.name} in Scene ${si + 1}`}
