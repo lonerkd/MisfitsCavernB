@@ -56,7 +56,8 @@ export function FileCheck({ url, mastering, answers }: { url: string | null; mas
       let loud: Loudness | null = null;
       const extra: string[] = [];
       if (res.probe.audio) {
-        if (src.size > MAX_DECODE_BYTES) extra.push(`Loudness is not measured here: the file is over ${Math.round(MAX_DECODE_BYTES / 1048576)} MB.`);
+        if (res.probe.container === 'mxf') extra.push('Loudness is not measured here for an MXF file: browsers cannot decode its sound.');
+        else if (src.size > MAX_DECODE_BYTES) extra.push(`Loudness is not measured here: the file is over ${Math.round(MAX_DECODE_BYTES / 1048576)} MB.`);
         else { try { loud = await loudnessOf(url); } catch { extra.push('The sound could not be decoded here, so loudness is not measured.'); } }
       }
       const r = checkMasterFile(res.probe, loud, { mastering, targets: deliveryTargets(answers) });
