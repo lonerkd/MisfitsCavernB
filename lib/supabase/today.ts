@@ -60,12 +60,16 @@ export async function getOwnerData(projectIds: string[], fromDay: string): Promi
   const failed: string[] = [];
   // The two newer alerts fail on their own: the rest of the flags still show.
   const alone = <T,>(read: Promise<T[]>, name: string) => read.catch((e): T[] => { console.error(`Could not load ${name}:`, e); failed.push(name); return []; });
+  // The days ahead are read once and shared by the next-days flags and the acknowledgement check.
+  const ahead = shootDaysAhead(projectIds, fromDay);
+  // Read now so a failure is not left unhandled while the other reads run; the acknowledgement check sees it through its own catch.
+  ahead.catch(() => {});
   const [crew, tasks, sheets, days, unacked, overBudget] = await Promise.all([
     supabase.from('project_crew').select('project_id').in('project_id', projectIds).eq('status', 'pending'),
     supabase.from('project_tasks').select('project_id, due_date').in('project_id', projectIds).eq('completed', false).limit(500),
     supabase.from('call_sheets').select('project_id, shoot_date, shoot_day, issued_at').in('project_id', projectIds).gte('shoot_date', fromDay).order('shoot_date').limit(60),
-    nextScheduledDays(projectIds, fromDay),
-    alone(getUnackedSheets(projectIds, fromDay), 'call sheet acknowledgements'),
+    ahead.then((d) => nextScheduledDays(d)),
+    alone(getUnackedSheets(projectIds, fromDay, ahead), 'call sheet acknowledgements'),
     alone(getOverBudget(projectIds), 'budget alerts'),
   ]);
   for (const r of [crew, tasks, sheets]) if (r.error) throw r.error;
@@ -104,36 +108,72 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
   }
 }
 
+/** Ids in groups small enough for one `in.(…)` filter in a request's address. */
+const ID_BATCH = 100;
+function chunks<T>(list: T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += ID_BATCH) out.push(list.slice(i, i + ID_BATCH));
+  return out;
+}
+
 /**
- * Issued call sheets from `today` on that confirmed crew have not all acknowledged, read per project. Reads only what lies
- * ahead (BACKLOG 3.62): the shoot days dated from today, then the issued sheets for those days or dated from today themselves,
- * so a long production's past days and sheets are never paged to the browser. A sheet's day date wins over its own date, as
- * in `unackedSheets`; the few sheets matched by their own date are checked against their day's row.
+ * Every shoot day dated from `today` on these projects, in one read for all of them (paged, so a long schedule is never cut off).
+ * Home used to ask once per project, twice over (the next days and the acknowledgements), which on an owner of twenty
+ * projects was forty requests before anything else could load.
  */
-export async function getUnackedSheets(projectIds: string[], today: string): Promise<UnackedSheet[]> {
-  const perProject = await Promise.all(projectIds.map(async (id) => {
-    const aheadDays = await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date').eq('project_id', id).gte('shoot_date', today).order('day_number').range(a, b));
-    const aheadNumbers = aheadDays.map((d) => d.day_number);
-    const sheets = await allRows<IssuedSheet>((a, b) => {
-      const q = supabase.from('call_sheets').select('id, project_id, shoot_day, shoot_date, version, issued_at').eq('project_id', id).not('issued_at', 'is', null);
-      return (aheadNumbers.length ? q.or(`shoot_day.in.(${aheadNumbers.join(',')}),shoot_date.gte.${today}`) : q.gte('shoot_date', today)).order('id').range(a, b);
-    });
-    if (!sheets.length) return [];
-    // A sheet found by its own date may sit on a day the schedule has since dated earlier: read just those days.
-    const elsewhere = Array.from(new Set(sheets.map((s) => s.shoot_day).filter((n) => n != null && !aheadNumbers.includes(n))));
-    const otherDays = elsewhere.length
-      ? await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date').eq('project_id', id).in('day_number', elsewhere).order('day_number').range(a, b))
-      : [];
-    const days = [...aheadDays, ...otherDays];
-    const ahead = sheets.filter((s) => (days.find((d) => d.day_number === s.shoot_day)?.shoot_date ?? s.shoot_date ?? '') >= today);
-    if (!ahead.length) return [];
-    const [crew, acks] = await Promise.all([
-      allRows<{ project_id: string; user_id: string | null }>((a, b) => supabase.from('project_crew').select('project_id, user_id').eq('project_id', id).eq('status', 'confirmed').order('user_id').range(a, b)),
-      allRows<{ call_sheet_id: string; user_id: string; version: number }>((a, b) => supabase.from('call_sheet_acks').select('call_sheet_id, user_id, version').in('call_sheet_id', ahead.map((s) => s.id)).order('call_sheet_id').order('user_id').range(a, b)),
-    ]);
-    return unackedSheets(ahead, days, crew, acks, today);
-  }));
-  return perProject.flat();
+export async function shootDaysAhead(projectIds: string[], today: string): Promise<ScheduledDay[]> {
+  if (!projectIds.length) return [];
+  const parts = await Promise.all(chunks(projectIds).map((ids) => allRows<ScheduledDay>((a, b) => supabase.from('shoot_days')
+    .select('project_id, day_number, shoot_date').in('project_id', ids).gte('shoot_date', today)
+    .order('project_id').order('day_number').range(a, b))));
+  return parts.flat();
+}
+
+/**
+ * Issued call sheets from `today` on that confirmed crew have not all acknowledged. Reads only what lies ahead (BACKLOG 3.62):
+ * the shoot days dated from today, then the issued sheets for those days or dated from today themselves, so a long
+ * production's past days and sheets are never paged to the browser. A sheet's day date wins over its own date, as in
+ * `unackedSheets`; the few sheets matched by their own date are checked against their day's row. Every read covers all the
+ * projects at once (the days ahead can be passed in when the caller already holds them): a project's own days decide which of
+ * its sheets count, so a day number shared by two projects never lets one project's sheet ride on the other's day.
+ */
+export async function getUnackedSheets(projectIds: string[], today: string, ahead?: Promise<ScheduledDay[]>): Promise<UnackedSheet[]> {
+  if (!projectIds.length) return [];
+  const aheadDays = await (ahead ?? shootDaysAhead(projectIds, today));
+  const aheadOf = new Map<string, Set<number>>();
+  for (const d of aheadDays) {
+    const set = aheadOf.get(d.project_id) ?? new Set<number>();
+    set.add(d.day_number);
+    aheadOf.set(d.project_id, set);
+  }
+  const numbers = Array.from(new Set(aheadDays.map((d) => d.day_number))).sort((a, b) => a - b);
+  const found = (await Promise.all(chunks(projectIds).map((ids) => allRows<IssuedSheet>((a, b) => {
+    const q = supabase.from('call_sheets').select('id, project_id, shoot_day, shoot_date, version, issued_at').in('project_id', ids).not('issued_at', 'is', null);
+    return (numbers.length ? q.or(`shoot_day.in.(${numbers.join(',')}),shoot_date.gte.${today}`) : q.gte('shoot_date', today)).order('id').range(a, b);
+  })))).flat();
+  const onOwnDay = (s: IssuedSheet) => s.shoot_day != null && !!aheadOf.get(s.project_id)?.has(s.shoot_day);
+  const sheets = found.filter((s) => onOwnDay(s) || (s.shoot_date ?? '') >= today);
+  if (!sheets.length) return [];
+  // A sheet found by its own date may sit on a day the schedule has since dated earlier: read just those days.
+  const elsewhere = sheets.filter((s) => !onOwnDay(s) && s.shoot_day != null);
+  const otherDays = elsewhere.length
+    ? (await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date')
+      .in('project_id', Array.from(new Set(elsewhere.map((s) => s.project_id))))
+      .in('day_number', Array.from(new Set(elsewhere.map((s) => s.shoot_day))))
+      .order('project_id').order('day_number').range(a, b)))
+      .filter((d) => elsewhere.some((s) => s.project_id === d.project_id && s.shoot_day === d.day_number))
+    : [];
+  const days = [...aheadDays, ...otherDays];
+  const dateOf = new Map(days.map((d) => [`${d.project_id}:${d.day_number}`, d.shoot_date]));
+  const due = sheets.filter((s) => (dateOf.get(`${s.project_id}:${s.shoot_day}`) ?? s.shoot_date ?? '') >= today);
+  if (!due.length) return [];
+  const [crew, acks] = await Promise.all([
+    allRows<{ project_id: string; user_id: string | null }>((a, b) => supabase.from('project_crew').select('project_id, user_id')
+      .in('project_id', Array.from(new Set(due.map((s) => s.project_id)))).eq('status', 'confirmed').order('project_id').order('user_id').range(a, b)),
+    Promise.all(chunks(due.map((s) => s.id)).map((ids) => allRows<{ call_sheet_id: string; user_id: string; version: number }>((a, b) => supabase.from('call_sheet_acks')
+      .select('call_sheet_id, user_id, version').in('call_sheet_id', ids).order('call_sheet_id').order('user_id').range(a, b)))).then((p) => p.flat()),
+  ]);
+  return unackedSheets(due, days, crew, acks, today);
 }
 
 /** Which of these projects have spent past the plan, added up by the database (`projects_over_budget`, invoker: the caller's RLS decides what counts). Only ever asked about projects the person runs. */
@@ -145,16 +185,20 @@ async function getOverBudget(projectIds: string[]): Promise<string[]> {
 }
 
 /**
- * The next few dated shoot days of each project, read one project at a time: a single capped query across every project
- * would let one production with many days crowd another's next day out of the result.
+ * The next few dated shoot days of each project, from the days ahead read once for every project: counted per project, so a
+ * production with many days never crowds another's next day out.
  */
-async function nextScheduledDays(projectIds: string[], fromDay: string): Promise<ScheduledDay[]> {
-  const perProject = await Promise.all(projectIds.map((id) =>
-    supabase.from('shoot_days').select('project_id, day_number, shoot_date').eq('project_id', id).gte('shoot_date', fromDay).order('shoot_date').limit(3),
-  ));
-  const failed = perProject.find((r) => r.error);
-  if (failed?.error) throw failed.error;
-  return perProject.flatMap((r) => (r.data ?? []) as ScheduledDay[]);
+export function nextScheduledDays(ahead: ScheduledDay[], per = 3): ScheduledDay[] {
+  const byProject = new Map<string, ScheduledDay[]>();
+  for (const d of ahead) {
+    if (!d.shoot_date) continue;
+    const list = byProject.get(d.project_id) ?? [];
+    list.push(d);
+    byProject.set(d.project_id, list);
+  }
+  return Array.from(byProject.values()).flatMap((list) => list
+    .sort((a, b) => ((a.shoot_date as string) < (b.shoot_date as string) ? -1 : (a.shoot_date as string) > (b.shoot_date as string) ? 1 : a.day_number - b.day_number))
+    .slice(0, per));
 }
 
 /**

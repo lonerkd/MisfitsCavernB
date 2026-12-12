@@ -477,7 +477,7 @@ export function YourDay() {
                     </span>
                   </Link>
                   {/* The brain's one quiet line: only when this project needs something this viewer can act on. */}
-                  <ProjectBrainLine projectId={p.id} isOwner={p.creator_id === user.id} />
+                  <ProjectBrainLine projectId={p.id} isOwner={p.creator_id === user.id} ready={loaded} />
                   {ownerById.get(p.id) && <OwnerFlags row={ownerById.get(p.id)!} today={today} onMoney={() => void goTo(p.id, `/studio?project=${p.id}&tab=production&view=money`)} />}
                   <div className={t.jump}>
                     <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/editor')}><FileText size={17} aria-hidden /> Script</button>
