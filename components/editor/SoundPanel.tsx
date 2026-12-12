@@ -11,6 +11,8 @@ import { soundHref } from '@/lib/audio/links';
 import { sceneMood } from '@/lib/spotify/moods';
 import { searchSpotify } from '@/lib/spotify/search';
 import { TrackTagger } from '@/components/audio/TrackTagger';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import { AUDIO_ROLES, addAudioRef, listAudioRefs, tagAudioRef, type AudioRole } from '@/lib/supabase/audio';
 
 interface Track { id: string; uri: string; name: string; artist: string }
@@ -60,7 +62,13 @@ export function SoundPanel(p: SoundPanelProps) {
   const [tagging, setTagging] = useState<string | null>(null);
 
   const { isAuthenticated } = spotify;
-  const query = mood.query;
+  const [ownQuery, setOwnQuery] = useState('');
+  const [submittedQuery, setSubmittedQuery] = useState('');
+  const query = submittedQuery.trim() || mood.query;
+  // De-duplication: a suggestion already saved to the project is not a
+  // suggestion, and Spotify's own repeats collapse to one row.
+  const savedUris = new Set(p.refs.map((r) => r.uri).filter(Boolean));
+  const suggestions = (tracks ?? []).filter((t, i, all) => !savedUris.has(t.uri) && all.findIndex((x) => x.uri === t.uri) === i);
   useEffect(() => {
     if (!isAuthenticated) return;
     let alive = true;
@@ -157,14 +165,22 @@ export function SoundPanel(p: SoundPanelProps) {
             )}
           </div>
         )}
+        {isAuthenticated && (
+          <form style={{ display: 'flex', gap: 8, marginBottom: 10 }} onSubmit={(e) => { e.preventDefault(); setSubmittedQuery(ownQuery); }}>
+            <Input aria-label="Search Spotify your way" placeholder={`Your own search — mood says ${mood.mood.toLowerCase()}`}
+              value={ownQuery} onChange={(e) => setOwnQuery(e.target.value)} style={{ flex: 1 }} />
+            <Button type="submit" variant="quiet" size="sm">Search</Button>
+            {submittedQuery && <Button type="button" variant="ghost" size="sm" onClick={() => { setSubmittedQuery(''); setOwnQuery(''); }}>Mood</Button>}
+          </form>
+        )}
         {!isAuthenticated ? (
           <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Connect Spotify to get music for each scene. <Link href={soundHref('search')} style={{ color: 'var(--accent)' }}>Connect in Sound</Link></p>
-        ) : tracks === null ? <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Looking for {mood.mood.toLowerCase()} music…</p>
+        ) : tracks === null ? <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Looking for {submittedQuery ? `“${submittedQuery}”` : `${mood.mood.toLowerCase()} music`}…</p>
           : error ? <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--danger)' }}>{error}</p>
-          : tracks.length === 0 ? <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Nothing found for this mood.</p>
+          : suggestions.length === 0 ? <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>{tracks.length > 0 ? 'Everything found is already saved to this project.' : submittedQuery ? `Nothing found for “${submittedQuery}”.` : 'Nothing found for this mood.'}</p>
           : (
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {tracks.map((t) => (
+              {suggestions.map((t) => (
                 <li key={t.id}>
                   <SpotifyPreview id={t.id} label={t.name}>{(previewButton, previewFrame) => (<>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

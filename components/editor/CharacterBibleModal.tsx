@@ -25,7 +25,7 @@ const CharacterWarnings = dynamic(() => import('@/components/editor/CharacterWar
 // The Character Bible modal (restructure phase 7 — moved out of the editor
 // page unchanged). Always mounted, like the page's block was, so the
 // selection and the relationship map survive closing and reopening it.
-export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, nameToId, onCastCharacter, currentScript, corrections, onRefreshWriterMemory, lines, scenes, onJumpToLine }: {
+export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, nameToId, onCastCharacter, currentScript, corrections, onRefreshWriterMemory, lines, scenes, onJumpToLine, initialSelected = null }: {
   open: boolean;
   onClose: () => void;
   chars: string[];
@@ -42,8 +42,14 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
   lines: ScriptLine[];
   scenes: ParsedScene[];
   onJumpToLine: (line: number) => void;
+  /** Open with this character's profile expanded (the cue card's Bible verb). */
+  initialSelected?: string | null;
 }) {
-  const [selectedCharProfile, setSelectedCharProfile] = useState<string | null>(null);
+  // The cue card's Bible verb names a character; a manual pick overrides it
+  // until the verb names someone else.
+  const [pickedProfile, setPickedProfile] = useState<{ name: string | null; forInitial: string | null } | null>(null);
+  const selectedCharProfile = pickedProfile && pickedProfile.forInitial === initialSelected ? pickedProfile.name : initialSelected;
+  const setSelectedCharProfile = (name: string | null) => setPickedProfile({ name, forInitial: initialSelected });
   const [profileSave, setProfileSave] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   const saveSeq = useRef(0);
   /** The character's first spoken line (the dialogue after their first cue), for the jump. */
