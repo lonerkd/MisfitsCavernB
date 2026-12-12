@@ -2482,6 +2482,56 @@ export type Database = {
           },
         ];
       };
+      google_accounts: {
+        Row: {
+          connected_at: string;
+          google_email: string;
+          scopes: string[];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          connected_at?: string;
+          google_email: string;
+          scopes?: string[];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          connected_at?: string;
+          google_email?: string;
+          scopes?: string[];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      google_tokens: {
+        Row: {
+          access_expires_at: string | null;
+          access_token: string | null;
+          refresh_token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          access_expires_at?: string | null;
+          access_token?: string | null;
+          refresh_token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          access_expires_at?: string | null;
+          access_token?: string | null;
+          refresh_token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       guide_progress: {
         Row: {
           done: string[];

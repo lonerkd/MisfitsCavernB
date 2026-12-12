@@ -423,6 +423,16 @@ column film_graph_ambiguous_names.entity_type text
 column film_graph_ambiguous_names.name_a text
 column film_graph_ambiguous_names.name_b text
 column film_graph_ambiguous_names.project_id uuid
+column google_accounts.connected_at timestamp with time zone default now() not null
+column google_accounts.google_email text not null
+column google_accounts.scopes text[] default '{}'::text[] not null
+column google_accounts.updated_at timestamp with time zone default now() not null
+column google_accounts.user_id uuid not null
+column google_tokens.access_expires_at timestamp with time zone
+column google_tokens.access_token text
+column google_tokens.refresh_token text not null
+column google_tokens.updated_at timestamp with time zone default now() not null
+column google_tokens.user_id uuid not null
 column guide_progress.done text[] default '{}'::text[] not null
 column guide_progress.hidden boolean default false not null
 column guide_progress.project_id uuid not null
@@ -1494,6 +1504,12 @@ constraint expenses.expenses_project_id_fkey FOREIGN KEY (project_id) REFERENCES
 constraint expenses.expenses_receipt_fkey FOREIGN KEY (receipt_media_id) REFERENCES media(id) ON DELETE SET NULL
 constraint expenses.expenses_status_check CHECK ((status = ANY (ARRAY['committed'::text, 'paid'::text])))
 constraint expenses.expenses_vendor_fkey FOREIGN KEY (vendor_id, project_id) REFERENCES vendors(id, project_id) ON DELETE SET NULL (vendor_id)
+constraint google_accounts.google_accounts_google_email_check CHECK (((char_length(google_email) >= 3) AND (char_length(google_email) <= 320)))
+constraint google_accounts.google_accounts_pkey PRIMARY KEY (user_id)
+constraint google_accounts.google_accounts_scopes_check CHECK ((cardinality(scopes) <= 20))
+constraint google_accounts.google_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint google_tokens.google_tokens_pkey PRIMARY KEY (user_id)
+constraint google_tokens.google_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint guide_progress.guide_progress_done_check CHECK (((cardinality(done) <= 200) AND (char_length(array_to_string(done, ','::text)) <= 8000)))
 constraint guide_progress.guide_progress_pkey PRIMARY KEY (user_id, project_id)
 constraint guide_progress.guide_progress_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -2883,6 +2899,8 @@ index CREATE UNIQUE INDEX discord_integrations_pkey ON public.discord_integratio
 index CREATE UNIQUE INDEX entities_id_project_id_key ON public.entities USING btree (id, project_id)
 index CREATE UNIQUE INDEX entities_pkey ON public.entities USING btree (id)
 index CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)
+index CREATE UNIQUE INDEX google_accounts_pkey ON public.google_accounts USING btree (user_id)
+index CREATE UNIQUE INDEX google_tokens_pkey ON public.google_tokens USING btree (user_id)
 index CREATE UNIQUE INDEX guide_progress_pkey ON public.guide_progress USING btree (user_id, project_id)
 index CREATE UNIQUE INDEX hidden_messages_pkey ON public.hidden_messages USING btree (message_id)
 index CREATE UNIQUE INDEX hub_incident_updates_pkey ON public.hub_incident_updates USING btree (id)
@@ -3158,6 +3176,7 @@ policy public.expenses "expenses add" PERMISSIVE INSERT to authenticated using -
 policy public.expenses "expenses change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check internal.has_capability(project_id, 'budget.write'::text)
 policy public.expenses "expenses read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
 policy public.expenses "expenses remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check -
+policy public.google_accounts "google_accounts_owner_read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.guide_progress "guide_progress delete own" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.guide_progress "guide_progress insert own" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.guide_progress "guide_progress own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
@@ -3508,6 +3527,8 @@ rls deliverables enabled=true forced=false
 rls discord_integrations enabled=true forced=false
 rls entities enabled=true forced=false
 rls expenses enabled=true forced=false
+rls google_accounts enabled=true forced=false
+rls google_tokens enabled=true forced=false
 rls guide_progress enabled=true forced=false
 rls hidden_messages enabled=true forced=false
 rls hub_incident_updates enabled=true forced=false

@@ -111,7 +111,12 @@ Client (safe, inlined into the browser bundle — `NEXT_PUBLIC_*`):
 
 Server-only (**never** `NEXT_PUBLIC_`): `SUPABASE_SERVICE_ROLE_KEY` — used by
 `app/api/discord/notify` to read `discord_integrations.webhook_url` (a table
-with no client-readable RLS policy by design).
+with no client-readable RLS policy by design). Also server-only: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+`GOOGLE_TOKEN_KEY` (seals people's Google tokens; changing it disconnects everyone) and
+`GOOGLE_MAPS_API_KEY` (Places, through a server route): `lib/google/config.ts` reads them,
+and with any of the first three missing Google stays off (Settings says it is not set up).
+The service role also reaches `google_tokens` for `app/api/google/*`
+(`plans/2026-12-12-google-in-the-cavern.md`).
 
 CI (`.github/workflows/ci.yml`) reads `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Actions **variables** (`vars.*`) — they are

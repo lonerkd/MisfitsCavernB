@@ -258,3 +258,6 @@ Scoped during Run C, NOT built there. Paper/default theme contrast issues (same 
 
 ### 3.71 Run D lifecycle: idea → massive project — L (owner, 2026-12-11 02:21 vision; approved 2026-12-12 "Okay on em")
 Spec: the owner's LIFECYCLE-RUN-D (audit + stage model + ledger, grounded at `198710f2`). _(full text: `backlog-detail.md`, 3.71)_
+
+### 3.72 Google inside the Cavern: Maps, Contacts, Meet and Gmail — L (owner, 2026-12-12: "all the g suite stuff like Gmail, maps, contacts, meet maybe"; inside the suite, not Workspace on the domain)
+Plan: [plans/2026-12-12-google-in-the-cavern.md](plans/2026-12-12-google-in-the-cavern.md). _(full text: `backlog-detail.md`, 3.72)_
