@@ -16,7 +16,9 @@ import { TOOLKITS } from '@/lib/roles/toolkit';
 import { loadCapabilityCatalog } from '@/lib/roles/capabilities';
 import { PathRuleRow } from '@/components/admin/PathRuleRow';
 import { AddedMilestoneForm, AddedMilestoneRow, addedId } from '@/components/admin/AddedMilestone';
-import { addedMilestone, isAddedMilestoneId } from '@/lib/os/rules/check';
+import { addedMilestone, addedStep, isAddedMilestoneId, isAddedStepId } from '@/lib/os/rules/check';
+import { AddedStepForm, AddedStepRow, type StepChoices } from '@/components/admin/AddedStep';
+import { WORKFLOWS } from '@/lib/guides/workflows';
 import { resetRuleEdit, saveRuleEdit } from '@/lib/supabase/admin-path';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
@@ -26,7 +28,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 type Tab = 'milestone' | 'step' | 'need';
 const TABS: { id: Tab; label: string; blurb: string }[] = [
   { id: 'milestone', label: 'Milestones', blurb: 'What proves a project has got somewhere: when it counts as done, the words, and who usually does it.' },
-  { id: 'step', label: 'Guide steps', blurb: 'The steps of every guide: the title, the hours, the words at each depth. A step that ticks itself follows its milestone.' },
+  { id: 'step', label: 'Guide steps', blurb: 'The steps of every guide: the title, the hours, the words at each depth. A step that ticks itself follows its milestone. Add a step to put new work in every guide, or only in some.' },
   { id: 'need', label: 'What the project needs', blurb: 'How the island and the project page word what is missing, and who can act on it.' },
 ];
 const CRAFTS = Object.keys(TOOLKITS).filter((c) => !['Client', 'Investor', 'Distributor or festival guest', 'Press', 'Multi-hyphenate', 'Other'].includes(c));
@@ -44,6 +46,25 @@ export default function AdminPathPage() {
   const added = useMemo(() => (loaded.data ?? []).filter((e) => e.key.startsWith('milestone:') && isAddedMilestoneId(e.key.slice(10)))
     .sort((a, b) => a.key.localeCompare(b.key))
     .map((e) => ({ edit: e, rule: addedMilestone(e.key.slice(10), e.patch, { crafts: CRAFTS }) })), [loaded.data]);
+  // Whole new Guide steps (`step:added-…`), read the same way.
+  const addedSteps = useMemo(() => (loaded.data ?? []).filter((e) => e.key.startsWith('step:') && isAddedStepId(e.key.slice(5)))
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .map((e) => ({ edit: e, step: addedStep(e.key.slice(5), e.patch) })), [loaded.data]);
+  const stepChoices = useMemo<StepChoices>(() => ({
+    milestones: [...MILESTONE_RULES.map((r) => ({ id: r.id, label: r.label })), ...added.flatMap((a) => a.rule.ok ? [{ id: a.rule.value.id, label: a.rule.value.label }] : [])],
+    workflows: WORKFLOWS.map((w) => ({ id: w.id, label: w.label })),
+  }), [added]);
+  const [addingStep, setAddingStep] = useState<Phase | null>(null);
+  const addStep = async (patch: Record<string, unknown>) => {
+    const id = addedId(String(patch.title), [...Object.keys(STEPS), ...addedSteps.map((a) => a.edit.key.slice(5))]);
+    setBusy(true);
+    const error = await saveRuleEdit(`step:${id}`, patch, false);
+    setBusy(false);
+    if (error) { toast(`Could not add it: ${error}`, 'error'); return; }
+    toast('Added. Every guide reads it from the next page load.', 'success');
+    setAddingStep(null);
+    loaded.reload();
+  };
   const [adding, setAdding] = useState<Phase | null>(null);
   const [busy, setBusy] = useState(false);
   const add = async (patch: Record<string, unknown>) => {
@@ -66,7 +87,7 @@ export default function AdminPathPage() {
   return (
     <>
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 16px', maxWidth: '64ch' }}>
-        The rules that decide what a project does next. A change applies to every project on its next page load. A rule you have not edited follows the shipped one, and “Put the shipped rule back” undoes an edit. A milestone you add sits after the shipped ones of its stage and reads the same project facts they do.
+        The rules that decide what a project does next. A change applies to every project on its next page load. A rule you have not edited follows the shipped one, and “Put the shipped rule back” undoes an edit. A milestone or Guide step you add sits after the shipped ones of its phase; a milestone reads the same project facts they do, and a step ticks itself when the milestone it follows is done or is ticked by hand.
       </p>
       <div role="tablist" aria-label="Kinds of rule" style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         {TABS.map((t) => (
@@ -116,7 +137,20 @@ export default function AdminPathPage() {
                 <PathRuleRow key={`${s.id}:${edit('step', s.id)?.updated_at ?? 'shipped'}`} kind="step" id={s.id} name={edit('step', s.id)?.patch.title as string ?? s.title} shipped={{ title: s.title, hours: s.hours, text: s.text }}
                   edit={edit('step', s.id)} crafts={CRAFTS} capabilities={capabilities} onChanged={loaded.reload} />
               ))}
+              {addedSteps.filter((a) => (a.step.ok ? a.step.value.phase : (a.edit.patch.phase ?? 'development')) === p.id).map((a) => a.step.ok ? (
+                <AddedStepRow key={`${a.edit.key}:${a.edit.updated_at}`} step={a.step.value} edit={a.edit} choices={stepChoices} onChanged={loaded.reload} />
+              ) : (
+                <li key={a.edit.key} role="alert" style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: 13, color: 'var(--danger)' }}>An added step that cannot be read, so guides ignore it: {a.step.error}</span>
+                  <Button type="button" variant="ghost" onClick={() => void dropUnreadable(a.edit.key)}>Delete</Button>
+                </li>
+              ))}
             </ul>
+            {addingStep === p.id ? (
+              <AddedStepForm phase={p.id} choices={stepChoices} busy={busy} onSave={(patch) => void addStep(patch)} onCancel={() => setAddingStep(null)} />
+            ) : (
+              <Button type="button" variant="quiet" size="sm" style={{ marginTop: 8 }} onClick={() => setAddingStep(p.id)}>+ Add a step to {p.label}</Button>
+            )}
           </section>
         ))
       ) : (

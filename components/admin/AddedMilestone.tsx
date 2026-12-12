@@ -34,7 +34,7 @@ export const PLACE_CHOICES: { label: string; place: Place }[] = [
   ...PRODUCTION_VIEWS.map((v) => ({ label: `Studio › Production › ${cap(v)}`, place: { kind: 'studio', tab: 'production', view: v } as Place })),
   ...STUDIO_TABS.flatMap((t) => (SECTIONS_BY_TAB[t] ?? []).map((s) => ({ label: `Studio › ${cap(t)} › ${cap(s)}`, place: { kind: 'studio', tab: t, section: s } as Place }))),
 ];
-const keyOf = (p: Place) => JSON.stringify(p);
+export const keyOf = (p: Place) => JSON.stringify(p);
 
 /** A slug from the label, for the row's key: `added-` and the first few words. */
 export function addedId(label: string, taken: readonly string[]): string {

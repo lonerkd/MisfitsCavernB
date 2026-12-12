@@ -4,8 +4,8 @@ import { WORKFLOW_BY_ID } from '@/lib/guides/workflows';
 import { DEFAULT_PROFILE } from '@/lib/guides/profile';
 import { projectNeeds } from '@/lib/brain/needs';
 import { EMPTY_SIGNALS, MILESTONES } from '../progress';
-import { addedMilestone, checkCondition, checkPatch, checkPlace } from './check';
-import { applyRuleRows, MILESTONE_ROLES, needRule } from './live';
+import { addedMilestone, addedStep, checkCondition, checkPatch, checkPlace } from './check';
+import { addedStepRules, applyRuleRows, MILESTONE_ROLES, needRule } from './live';
 import { MILESTONE_RULES } from './milestones';
 
 afterEach(() => applyRuleRows([]));
@@ -127,6 +127,47 @@ describe('a whole new milestone an admin added', () => {
     expect(addedMilestone('added-x', { ...extra, crafts: ['Wizard'] }, { crafts: ['Director'] })).toMatchObject({ ok: false });
     // Every shipped milestone's place passes, so an admin's picker can offer any of them.
     for (const r of MILESTONE_RULES) expect(checkPlace(JSON.parse(JSON.stringify(r.place))), r.id).toMatchObject({ ok: true });
+  });
+});
+
+describe('a whole new Guide step an admin added', () => {
+  const step = { phase: 'pre-production', title: 'Walk the set with the DP', hours: 3, place: { kind: 'studio', tab: 'production', view: 'locations' },
+    text: { do: 'Walk each set with the DP and agree the first shot.' } };
+  const guideOf = (wf = 'short', o: Record<string, unknown> = {}) => computeGuide({ workflow: WORKFLOW_BY_ID[wf], profile: { ...DEFAULT_PROFILE, team: 'small', experience: 'some' }, signals: { ...EMPTY_SIGNALS, status: 'pre-production' }, ticked: [], ...o });
+  const ids = (g: ReturnType<typeof guideOf>) => g.phases.flatMap((p) => p.steps.map((x) => x.id));
+  it('joins every guide after the steps of its phase, ticked by hand', () => {
+    applyRuleRows([row('step:added-walk-the-set', step)]);
+    const g = guideOf();
+    const pre = g.phases.find((p) => p.id === 'pre-production')!.steps;
+    expect(pre.at(-1)).toMatchObject({ id: 'added-walk-the-set', title: 'Walk the set with the DP', auto: false, done: false, text: { do: step.text.do } });
+    expect(ids(guideOf('feature'))).toContain('added-walk-the-set');
+    expect(ids(guideOf('short', { ticked: ['added-walk-the-set'] }))).toContain('added-walk-the-set');
+    expect(guideOf('short', { ticked: ['added-walk-the-set'] }).phases.flatMap((p) => p.steps).find((x) => x.id === 'added-walk-the-set')!.done).toBe(true);
+    applyRuleRows([]);
+    expect(ids(guideOf())).not.toContain('added-walk-the-set');
+  });
+  it('can follow a milestone, keep to some guides or departments, and be switched off', () => {
+    applyRuleRows([row('step:added-walk-the-set', { ...step, milestone: 'call-sheet', workflows: ['feature'] })]);
+    expect(ids(guideOf('short'))).not.toContain('added-walk-the-set');
+    const s = guideOf('feature').phases.flatMap((p) => p.steps).find((x) => x.id === 'added-walk-the-set')!;
+    expect(s.auto).toBe(true);
+    applyRuleRows([row('step:added-walk-the-set', { ...step, depts: ['camera'] })]);
+    expect(ids(guideOf('on-the-crew', { dept: 'camera' }))).toContain('added-walk-the-set');
+    expect(ids(guideOf('on-the-crew', { dept: 'sound' }))).not.toContain('added-walk-the-set');
+    applyRuleRows([row('step:added-walk-the-set', step, true)]);
+    expect(addedStepRules()).toEqual([]);
+  });
+  it('is left out when incomplete or misnamed, and cannot move a shipped step', () => {
+    applyRuleRows([
+      row('step:added-no-line', { ...step, text: {} }), row('step:added-no-place', { ...step, place: undefined }),
+      row('step:walk-the-set', step), row('step:added-bad-dept', { ...step, depts: ['wizardry'] }),
+      row('step:logline', { phase: 'delivery', place: { kind: 'hub' }, title: 'Write the logline again' }),
+    ]);
+    expect(addedStepRules()).toEqual([]);
+    const logline = guideOf('short', { signals: { ...EMPTY_SIGNALS, status: 'concept' } }).phases.flatMap((p) => p.steps).find((x) => x.id === 'logline');
+    expect(logline).toMatchObject({ phase: 'development', title: 'Write the logline again' });
+    expect(addedStep('added-x', { ...step, workflows: [] })).toMatchObject({ ok: false });
+    expect(addedStep('added-x', step)).toMatchObject({ ok: true, value: { text: { tip: '', why: '', how: [] } } });
   });
 });
 
