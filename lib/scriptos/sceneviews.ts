@@ -3,6 +3,7 @@
 // editor page passes in its parsed lines and text.
 
 import type { ScriptLine } from './types';
+import { cueName, nameKey } from './character-checks';
 
 export type SceneFilter = 'all' | 'int' | 'ext' | 'day' | 'night';
 
@@ -52,9 +53,21 @@ export function sceneWordCounts(lines: ScriptLine[], headings: ScriptLine[]): nu
   return sceneSlices(lines, headings).map((slice) => slice.reduce((sum, l) => sum + l.text.split(/\s+/).filter(Boolean).length, 0));
 }
 
-/** For each heading: the distinct names that speak in the scene. */
+/**
+ * For each heading: the distinct names that speak in the scene, as first written.
+ * "MAYA", "MAYA (CONT'D)" and "MAYA (V.O.)" are one speaker, not three.
+ */
 export function sceneCharacters(lines: ScriptLine[], headings: ScriptLine[]): string[][] {
-  return sceneSlices(lines, headings).map((slice) => [...new Set(slice.filter((l) => l.type === 'character').map((l) => l.text.trim()))]);
+  return sceneSlices(lines, headings).map((slice) => {
+    const seen = new Map<string, string>();
+    for (const l of slice) {
+      if (l.type !== 'character') continue;
+      const name = cueName(l);
+      const key = nameKey(name);
+      if (key && !seen.has(key)) seen.set(key, name);
+    }
+    return [...seen.values()];
+  });
 }
 
 /** The index (among `headings`) of the scene the caret line is in; -1 before the first heading. */
