@@ -191,6 +191,19 @@ doesn't flicker (a `next/dynamic` loader can't hold). The census counts
 `Loading…` literals, ad-hoc spinners and hand-rolled `.skeleton` blocks;
 all three are zero and can only stay there.
 
+### Lit pages: light that runs past the edges (owner's standing rule, 3.58 D3)
+
+A page with an ambient glow (the portfolio first; home and the landing next)
+never paints that glow inside a box that ends, because a box that ends is a
+seam the moment the page scrolls, bounces or its address bar resizes. Use
+`components/ui/AmbientLight.tsx`: a fixed layer 30% of the screen past every
+edge, with `closest-side` radial glows that finish fading well inside it. The
+page paints **no background of its own**: the dark (or the paper) is the
+root's (`body` in `globals.css`), so the canvas past the page is the same
+colour. The page's content sits above the light (`position: relative;
+z-index: 1`), and a full-screen dialog stays outside that wrapper so its
+`--z-modal` is not trapped under the dock.
+
 ## Themes
 
 Settings › Appearance (`components/ui/ThemePicker.tsx`) picks the look of the
