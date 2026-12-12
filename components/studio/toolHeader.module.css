@@ -1,44 +1,41 @@
-/* The tool header: the project page's phase panel, scaled to one tool. --pa is the project accent (already contrast-checked by readable()). */
+/* The tool header: one flat line of type over a hairline, no card (owner, Dec 12: one header style across the Studio).
+   Five sizes only: 11 (labels), 13 (body), 20 (the title). --pa is the Studio's one accent (studio.module.css .page). */
 .head {
   --pa: var(--accent);
   --pa-dim: color-mix(in srgb, var(--pa) 14%, transparent);
   --pa-line: color-mix(in srgb, var(--pa) 38%, transparent);
-  position: relative; overflow: hidden;
-  background: linear-gradient(180deg, var(--surface), var(--surface-2));
-  border: 1px solid rgba(var(--fg-rgb), 0.08);
-  border-radius: var(--r-lg, 16px);
-  padding: 16px 18px;
-  display: flex; flex-direction: column; gap: 12px;
-  backdrop-filter: var(--frost, none); -webkit-backdrop-filter: var(--frost, none);
+  position: relative;
+  padding: 0 0 12px;
+  border-bottom: 1px solid rgba(var(--fg-rgb), 0.08);
+  display: flex; flex-direction: column; gap: 10px;
 }
-.head::before {
-  content: ''; position: absolute; inset: -90px -60px auto auto; width: 240px; height: 240px;
-  background: radial-gradient(circle, var(--pa-dim), transparent 65%); pointer-events: none;
-}
-.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: relative; }
-.icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; color: var(--pa); background: var(--pa-dim); border: 1px solid var(--pa-line); }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: relative; }
+.icon { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; color: var(--pa); background: var(--pa-dim); }
 .text { flex: 1; min-width: 160px; }
 .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
-.title { font-family: var(--display); font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -0.02em; line-height: 1.05; color: var(--fg); margin: 2px 0 0; font-weight: 400; }
-.purpose { font-size: 12px; color: var(--fg-muted); margin: 4px 0 0; max-width: 60ch; }
+.title { font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; color: var(--fg); margin: 2px 0 0; font-weight: 700; }
+.purpose { font-size: 13px; line-height: 1.5; color: var(--fg-muted); margin: 2px 0 0; max-width: 64ch; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.stats { display: flex; gap: 8px; flex-wrap: wrap; position: relative; }
-.stat { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: var(--r-full); border: 1px solid rgba(var(--fg-rgb), 0.08); background: rgba(var(--fg-rgb), 0.03); }
+.stats { display: flex; gap: 4px 16px; flex-wrap: wrap; position: relative; }
+.stat { display: inline-flex; align-items: baseline; gap: 6px; }
 .statValue { font-family: var(--mono); font-size: 13px; color: var(--fg); }
 .statLabel { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
-.next { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; padding: 8px 12px; border-radius: 10px; background: var(--pa-dim); border: 1px solid var(--pa-line); font-size: 12px; color: var(--fg); }
-.nextTag { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
+.next { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; padding: 2px 0 2px 10px; border-left: 2px solid var(--pa); font-size: 13px; color: var(--fg); }
+.nextTag { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--pa); }
+/* A tool's header under its tab's header (Story › Scenes, Post › a tool): the second level, 16 px, no icon or eyebrow, no rule. */
+.nested { padding-bottom: 0; border-bottom: none; }
+.nested .title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
 .summary { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); margin-top: 6px; }
 
 .tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; position: relative; }
 .find { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: var(--r-full); border: 1px solid rgba(var(--fg-rgb), 0.12); color: var(--fg-dim); max-width: 100%; min-width: 0; box-sizing: border-box; }
-.find input { background: transparent; border: none; outline: none; color: var(--fg); font-size: 12px; width: 180px; max-width: 100%; flex: 1 1 auto; min-width: 0; -webkit-appearance: none; appearance: none; }
+.find input { background: transparent; border: none; outline: none; color: var(--fg); font-size: 13px; width: 180px; max-width: 100%; flex: 1 1 auto; min-width: 0; -webkit-appearance: none; appearance: none; }
 /* The pill carries the focus state (:focus-within below): the global ring on the input itself is a second frame
    that sits outside the pill — the "highlight doesn't fit its frame" the owner photographed (Nov 26 2026). */
 .find input:focus-visible { outline: none !important; outline-offset: 0; }
 .find:focus-within { border-color: var(--pa); box-shadow: 0 0 0 1px var(--pa); }
 .findCount { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); white-space: nowrap; }
-.here { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-muted); }
+.here { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-muted); }
 .dots { display: inline-flex; }
 .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg-2, #000); margin-left: -4px; }
 .dot:first-child { margin-left: 0; }

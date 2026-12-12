@@ -125,7 +125,7 @@ export function ContinuityView() {
           <p className={s.hint}>{loadError}</p>
         </div>
       )}
-      <ToolHeader icon={<Eye size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.continuity} title="Continuity" purpose="Scenes by story day, with each character's look and the changes to check." accent={project.accent_color}
+      <ToolHeader icon={<Eye size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.continuity} title="Continuity" purpose="Scenes by story day, with each character's look and the changes to check."
         progress={null} stats={warnings.length ? [{ label: 'look changes to check', value: warnings.length }] : []}
         actions={<><PrintButton label="the continuity sheet" build={() => continuityDoc({
           project: project.title, accent: project.accent_color, logo: project.logo_url,
