@@ -6,6 +6,7 @@
 
 import React, { useSyncExternalStore } from 'react';
 import { WRITES_EVENT, dismissRefused, loadRefused, loadWrites, reapplyRefused, type RefusedWrite } from '@/lib/offline/write-queue';
+import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useToast } from '@/components/ui/Toast';
 
@@ -45,7 +46,6 @@ export function OfflineChanges({ userId }: { userId: string }) {
     if (await reapplyRefused(userId, r.at, r.table)) toast(navigator.onLine ? 'Applying your change.' : 'Your change will be applied when the connection is back.', 'info');
     else toast('Could not apply that change again. Try once more in a moment.', 'error');
   };
-  const link: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', fontSize: 12, textDecoration: 'underline' };
   const line: React.CSSProperties = { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 13 };
   return (
     <div>
@@ -59,8 +59,8 @@ export function OfflineChanges({ userId }: { userId: string }) {
             <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)' }}>Made offline {new Date(r.at).toLocaleString()}</span>
           </span>
           <span style={{ display: 'flex', gap: 12, flexShrink: 0 }}>
-            {r.retry && <button type="button" onClick={() => void applyMine(r)} style={link}>Apply mine</button>}
-            <button type="button" onClick={() => dismissRefused(userId, r.at, r.table)} aria-label="Dismiss" style={link}>Dismiss</button>
+            {r.retry && <Button variant="ghost" size="sm" onClick={() => void applyMine(r)}>Apply mine</Button>}
+            <Button variant="ghost" size="sm" onClick={() => dismissRefused(userId, r.at, r.table)}>Dismiss</Button>
           </span>
         </div>
       ))}
