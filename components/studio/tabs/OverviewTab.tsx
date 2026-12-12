@@ -7,6 +7,8 @@ import Avatar from '@/components/ui/Avatar';
 import { supabase } from '@/lib/supabase/client';
 import { getProjectActivities, type Activity } from '@/lib/supabase/activity';
 import { PhasePanel } from '@/components/progress/PhasePanel';
+import { NextPress } from '@/components/progress/NextPress';
+import { useGuidance } from '@/lib/guides/useGuidance';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
@@ -23,6 +25,7 @@ type TabId = 'library' | 'production' | 'share';
 export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => void; onNavigate: (place: Place) => boolean }) {
   const { project, media, scenes, links, scripts, isOwner, userId } = useStudio();
   const progressState = useProgressContext();
+  const guidance = useGuidance(project.id, project.settings?.guidanceOff === true);
   const [activity, setActivity] = useState<Activity[]>([]);
 
   useEffect(() => {
@@ -98,6 +101,9 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
         tool={{ icon: <ActivityIcon size={16} />, eyebrow: 'Overview', accent: project.accent_color }}
         subtitle={project.description || undefined}
       />
+      {progressState?.signals && progressState.progress && !guidance.state.off && (
+        <NextPress projectId={project.id} signals={progressState.signals} progress={progressState.progress} accent={project.accent_color} onNavigate={onNavigate} />
+      )}
       {progressState && (
         <PhasePanel projectId={project.id} state={progressState} isOwner={isOwner} accent={project.accent_color} onNavigate={onNavigate} />
       )}

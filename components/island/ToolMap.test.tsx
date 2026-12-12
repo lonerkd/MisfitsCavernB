@@ -43,6 +43,30 @@ describe('the Map', () => {
     expect(onGo).not.toHaveBeenCalled();
   });
 
+  it('pins the focused place to the loadout and persists it', () => {
+    window.localStorage.clear();
+    render(<ToolMap current="overview" projectId="p1" compact={false} onGo={() => {}} onClose={() => {}} />);
+    fireEvent.mouseEnter(screen.getByRole('option', { name: /Money/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pin focused' }));
+    expect(screen.getByRole('button', { name: 'Money' })).toBeTruthy();
+    expect(JSON.parse(window.localStorage.getItem('mc_place_loadout') ?? '[]')).toEqual(['money']);
+    fireEvent.click(screen.getByRole('button', { name: 'Unpin Money' }));
+    expect(JSON.parse(window.localStorage.getItem('mc_place_loadout') ?? '[]')).toEqual([]);
+  });
+
+  it('saves current + focused as a duet and opens it as a split pair', () => {
+    window.localStorage.clear();
+    const onGo = vi.fn();
+    render(<ToolMap current="script" projectId="p1" compact={false} onGo={onGo} onClose={() => {}} />);
+    fireEvent.mouseEnter(screen.getByRole('option', { name: /Breakdown/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save duet' }));
+    const chip = screen.getByRole('button', { name: 'Script + Breakdown' });
+    fireEvent.click(chip);
+    expect(onGo.mock.calls[0][0]).toContain('/split');
+    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('/editor'));
+    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('section=breakdown'));
+  });
+
   it('arrows move spatially across columns', () => {
     window.localStorage.removeItem('mc_place_mru');
     render(<ToolMap current="overview" projectId="p1" compact={false} onGo={() => {}} onClose={() => {}} />);
