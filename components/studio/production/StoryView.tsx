@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import { BookOpen, Plus } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useProject } from '@/lib/os';
@@ -11,13 +12,12 @@ import { createProjectBeat, deleteProjectBeat, restoreProjectBeat } from '@/lib/
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { pushBeatToScript } from '@/lib/scriptos/beats';
 import { BeatCard } from '../CrewBoards';
-import { CharacterBible } from '../CharacterBible';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 
-/** The story outline (beats) and the character bible. */
-export function StoryView() {
+/** The story outline (beats). The character bible is its own Story section now; this keeps only the door to it. */
+export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void }) {
   const { project, userId } = useStudio();
   const { refreshProject } = useProject();
   const { toast } = useToast();
@@ -108,7 +108,14 @@ export function StoryView() {
           <EmptyState icon={<BookOpen size={26} />} title="No beats yet" subtitle="Break the story into beats." />
         )}
       </div>
-      <CharacterBible />
+      {onOpenCharacters && (
+        <Card onClick={onOpenCharacters} style={{ padding: 16 }}>
+          <span style={{ display: 'block', fontWeight: 600 }}>Characters</span>
+          <span className={s.hint} style={{ display: 'block', marginTop: 4 }}>
+            The character bible — everyone who speaks, their arcs, looks and relationships — has its own place beside Scenes and World.
+          </span>
+        </Card>
+      )}
     </div>
   );
 }

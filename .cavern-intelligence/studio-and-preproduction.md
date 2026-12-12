@@ -105,8 +105,10 @@ pitch boards and portfolios.
   the board shows each day's call-sheet date.
 - **Shot list**: per scene in Scenes (`shots`); also created by "Shot" margin
   notes in ScriptOS (`add_script_annotation`).
-- **Story**: beat board; character bible with a look-board per character
-  (`character_media`).
+- **Story**: beat board. **Characters** is its own Story section
+  (`?tab=story&section=characters`, owner 2026-12-11): the character bible
+  with a look-board per character (`character_media`), a jump filter for a
+  long cast, compare and insights; the Story landing keeps only the door.
 - **Crew** (`CrewView`): who is on the project, crafts and rights, presence,
   recruiting. Casting left it 2026-12-05 (owner: Cast is casting, Crew is people).
 - **Cast** (`CastBreakdownView`, titled Cast): casting's one home: each character with who

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Archive, BookOpen, Clapperboard, Globe, Tags } from 'lucide-react';
+import { Archive, BookOpen, Clapperboard, Globe, Tags, Users } from 'lucide-react';
 import { PRODUCTION_VIEW_LABELS, type Place, type StoryToolView } from '@/lib/os/progress';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { useStudio } from '../StudioContext';
@@ -21,11 +21,13 @@ const StoryView = dynamic(() => import('../production/StoryView').then((m) => m.
 const WorldView = dynamic(() => import('../production/WorldView').then((m) => m.WorldView), { loading: toolLoading });
 const ScenesSection = dynamic(() => import('./ScenesTab').then((m) => m.ScenesTab), { loading: toolLoading });
 const BreakdownView = dynamic(() => import('../production/BreakdownView').then((m) => m.BreakdownView), { loading: toolLoading });
+const CharacterBible = dynamic(() => import('../CharacterBible').then((m) => m.CharacterBible), { loading: toolLoading });
 
-/** The parts of the Story surface, in the order the work flows: story, scenes, breakdown, world. */
-export type StorySection = 'story' | 'scenes' | 'breakdown' | 'world';
+/** The parts of the Story surface, in the order the work flows: story, characters, scenes, breakdown, world. Characters is its own place (owner, 2026-12-11: "like world n scenes"), not a panel buried under the beat board. */
+export type StorySection = 'story' | 'characters' | 'scenes' | 'breakdown' | 'world';
 export const STORY_SECTIONS: Array<{ id: StorySection; label: string; icon: React.ReactNode }> = [
   { id: 'story', label: PRODUCTION_VIEW_LABELS.story, icon: <BookOpen size={12} /> },
+  { id: 'characters', label: 'Characters', icon: <Users size={12} /> },
   { id: 'scenes', label: 'Scenes', icon: <Clapperboard size={12} /> },
   { id: 'breakdown', label: PRODUCTION_VIEW_LABELS.breakdown, icon: <Tags size={12} /> },
   { id: 'world', label: PRODUCTION_VIEW_LABELS.world, icon: <Globe size={12} /> },
@@ -38,21 +40,21 @@ export const STORY_SECTIONS: Array<{ id: StorySection; label: string; icon: Reac
  */
 export function StoryTab({ view, section, onView, onSection, onNavigate }: {
   view: StoryToolView;
-  section: 'scenes' | 'breakdown' | null;
+  section: 'characters' | 'scenes' | 'breakdown' | null;
   onView: (view: StoryToolView) => void;
-  onSection: (section: 'scenes' | 'breakdown' | null) => void;
+  onSection: (section: 'characters' | 'scenes' | 'breakdown' | null) => void;
   onNavigate?: (place: Place) => boolean;
 }) {
   const { project } = useStudio();
   const open: StorySection = section ?? view;
   const pick = (id: StorySection) => {
-    if (id === 'scenes' || id === 'breakdown') onSection(id);
+    if (id === 'characters' || id === 'scenes' || id === 'breakdown') onSection(id);
     else { onSection(null); onView(id); }
   };
   return (
     <ToolHereContext.Provider value={section ? `studio:story:${section}` : `production:${view}`}>
     <section aria-labelledby="story-title">
-      <TabHeader id="story-title" title="Story" tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'The story, its scenes and characters, the breakdown, and the world it obeys. References live in the Library.' }} />
+      <TabHeader id="story-title" title="Story" tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'The story, its characters and scenes, the breakdown, and the world it obeys. References live in the Library.' }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
         <TabStrip
           label="Story sections"
@@ -68,7 +70,8 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
         )}
       </div>
       <ToolFindProvider key={open}>
-        {open === 'story' && <StoryView />}
+        {open === 'story' && <StoryView onOpenCharacters={() => pick('characters')} />}
+        {open === 'characters' && <CharacterBible />}
         {open === 'scenes' && <ScenesSection />}
         {open === 'breakdown' && <BreakdownSection onNavigate={onNavigate} />}
         {open === 'world' && (

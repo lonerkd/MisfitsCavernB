@@ -55,6 +55,11 @@ describe('resolveStudioAddress', () => {
   it('reads the Library boards switch as a section', () => {
     expect(resolveStudioAddress('library', 'boards', null)).toEqual({ tab: 'library', view: null, section: 'boards' });
   });
+  it('opens Characters as its own Story section, beside Scenes and World', () => {
+    expect(resolveStudioAddress('story', null, 'characters')).toEqual({ tab: 'story', view: null, section: 'characters' });
+    expect(resolveStudioAddress('story', 'story', 'characters')).toEqual({ tab: 'story', view: null, section: 'characters' });
+    expect(resolveStudioAddress('library', null, 'characters')).toEqual({ tab: 'library', view: null, section: null });
+  });
   it('keeps the story and world views, and lets a section beside them win', () => {
     expect(resolveStudioAddress('story', 'world', null)).toEqual({ tab: 'story', view: 'world', section: null });
     expect(resolveStudioAddress('production', 'world', null)).toEqual({ tab: 'story', view: 'world', section: null });

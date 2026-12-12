@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Pencil, Plus, Users, X } from 'lucide-react';
+import { Pencil, Plus, Users } from 'lucide-react';
+import { SearchField } from '@/components/ui/SearchField';
 import { useToast } from '@/components/ui/Toast';
 import { studio, useCharacterMedia, useSignedUrls, mediaSrc, characterMediaKey, type Media } from '@/lib/studio';
 import { useStudio } from './StudioContext';
@@ -47,6 +48,12 @@ export function CharacterBible() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pickFor, setPickFor] = useState<ScriptCharacter | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  // A long cast (77 on the owner's series) is jumped to, not scrolled through:
+  // one filter over name, full name, age, arc and description. It narrows the
+  // cards only — compare/insights below still read the whole cast.
+  const [jump, setJump] = useState('');
+  const jumpQ = jump.trim().toLowerCase();
+  const visible = chars.filter((c) => shownNames.has(c.name) && (!jumpQ || [c.name, c.row?.full_name, c.row?.age, c.row?.arc, c.row?.description].some((v) => v?.toLowerCase().includes(jumpQ))));
 
   const looksByChar = useMemo(() => {
     const m = new Map<string, Media[]>();
@@ -93,11 +100,18 @@ export function CharacterBible() {
   return (
     <div className={s.panel}>
       <div className={s.panelTitle}><Users size={14} /> Character bible · {chars.length} <span className={s.dim} style={{ letterSpacing: 'var(--caps-track)', textTransform: 'none' }}>from the screenplay</span></div>
+      {status === 'ready' && chars.length > 8 && (
+        <div className={s.row} style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+          <SearchField value={jump} onChange={setJump} label="Find a character" placeholder="Jump to a character…" style={{ flex: '1 1 220px', maxWidth: 360 }} />
+          <span className={s.hint} role="status">{visible.length} of {chars.length}</span>
+        </div>
+      )}
+      {status === 'ready' && chars.length > 0 && visible.length === 0 && <p className={s.hint}>No character matches “{jump.trim()}”.</p>}
       {status === 'loading' && <SkeletonList label="Loading characters" rows={3} height={56} />}
       {status === 'error' && <p className={s.hint}>Couldn’t read the script’s characters.</p>}
       {status === 'ready' && chars.length === 0 && <p className={s.hint}>Characters appear here once they speak in the screenplay.</p>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 12 }}>
-        {chars.filter((c) => shownNames.has(c.name)).map((c) => {
+        {visible.map((c) => {
           const isEditing = editing === c.name && draft;
           const charLooks = c.row ? looksByChar.get(c.row.id) ?? [] : [];
           return (
@@ -133,7 +147,7 @@ export function CharacterBible() {
                     <button type="button" className={s.refOpen} onClick={() => setOpenId(m.id)} aria-label={`Open ${m.title || 'look'}`}>
                       <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
                     </button>
-                    <button type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id)} aria-label={`Unlink ${m.title || 'look'}`}><X size={10} /></button>
+                    <button type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id)} aria-label={`Unlink ${m.title || 'look'}`}><span aria-hidden>×</span></button>
                   </div>
                 ))}
                 <button type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</button>

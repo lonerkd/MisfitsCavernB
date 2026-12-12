@@ -44,6 +44,16 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
     await expect(page.getByRole('tab', { name: /Pitch/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('link', { name: /Build the pitch board/ })).toBeVisible();
 
+    // Characters is its own Story section, a peer of Scenes and World.
+    await page.goto('/studio?tab=story&section=characters');
+    await expect(page).toHaveURL(/tab=story&section=characters/);
+    await expect(page.getByRole('tab', { name: /Characters/ })).toHaveAttribute('aria-selected', 'true');
+    // The Story landing keeps only the door to it, not the full bible.
+    await page.getByRole('tab', { name: /^Story$/ }).last().click();
+    await expect(page.getByRole('button', { name: /Characters/ })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('tab', { name: /Characters/ })).toHaveAttribute('aria-selected', 'true');
+
     await page.goto('/studio?tab=production&view=breakdown');
     await expect(page).toHaveURL(/tab=story&section=breakdown/);
 

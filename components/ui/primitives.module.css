@@ -148,11 +148,13 @@ button.chip:disabled { opacity: 0.45; cursor: not-allowed; }
 /* ── TabStrip: navigation, underlined — never pills (Run B part 3) ── */
 .tabStrip {
   display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none;
+  scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
   border-bottom: 1px solid var(--border);
 }
 .tabStrip::-webkit-scrollbar { display: none; }
 .tab {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  scroll-snap-align: start; flex-shrink: 0;
   border: none; border-bottom: 2px solid transparent; border-radius: var(--r-sm) var(--r-sm) 0 0;
   background: transparent; color: var(--fg-muted); cursor: pointer; white-space: nowrap;
   font-family: var(--ui); font-size: 13px; font-weight: 600; text-decoration: none;

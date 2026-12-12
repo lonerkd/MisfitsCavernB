@@ -112,6 +112,7 @@ export const SURFACES: Surface[] = [
   { id: 'script', label: 'Script', group: 'Write', href: '/editor' },
   { id: 'overview', label: 'Overview', group: 'Studio', href: '/studio?tab=overview' },
   { id: 'story', label: 'Story', group: 'Studio', href: '/studio?tab=story' },
+  { id: 'characters', label: 'Characters', group: 'Studio', href: '/studio?tab=story&section=characters' },
   { id: 'scenes', label: 'Scenes', group: 'Studio', href: '/studio?tab=story&section=scenes' },
   { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=story&section=breakdown' },
   { id: 'library', label: 'Library', group: 'Studio', href: '/studio?tab=library' },

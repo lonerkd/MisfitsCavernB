@@ -97,12 +97,13 @@ describe('surfaces', () => {
   });
   it('every Studio tab is a pane surface, in six-tab order', () => {
     const studio = SURFACES.filter((s) => s.group === 'Studio').map((s) => s.id);
-    expect(studio).toEqual(['overview', 'story', 'scenes', 'breakdown', 'library', 'soundtrack', 'production', 'readiness', 'schedule', 'onset', 'post', 'share']);
+    expect(studio).toEqual(['overview', 'story', 'characters', 'scenes', 'breakdown', 'library', 'soundtrack', 'production', 'readiness', 'schedule', 'onset', 'post', 'share']);
     for (const tab of ['overview', 'story', 'library', 'production', 'post', 'share']) {
       expect(surfaceOf(`/studio?tab=${tab}`)?.id).toBe(tab);
       expect(surfacesFor(null).map((s) => s.id)).toContain(tab);
     }
     // The scene tools inside Story still name themselves, not the tab.
+    expect(surfaceOf('/studio?tab=story&section=characters')?.id).toBe('characters');
     expect(surfaceOf('/studio?tab=story&section=scenes')?.id).toBe('scenes');
     expect(surfaceOf('/studio?tab=story&section=breakdown')?.id).toBe('breakdown');
   });
