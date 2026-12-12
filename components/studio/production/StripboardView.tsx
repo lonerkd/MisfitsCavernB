@@ -30,6 +30,7 @@ import { readable } from '@/lib/util/color';
 import { useStudio } from '../StudioContext';
 import { useCanShape } from '@/lib/brief';
 import { cx } from '../ui';
+import { WideView } from '@/components/phone/WideView';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { DoodTable } from './DoodTable';
 import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
@@ -381,6 +382,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       {view === 'board' ? (
         <>
           <p className={b.hint} id="strip-help" style={{ margin: '0 0 12px' }}>Drag a strip to another day, or focus it and press Alt+← / Alt+→. The dot marks planned → shot → wrapped.</p>
+          <WideView id="stripboard" what="more shoot days at once">
           <div className={b.board} data-frost="off">
             {board.map((d) => {
               const date = dateOf.get(d.day);
@@ -515,6 +517,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
               <p className={b.hint} style={{ margin: 0 }}>Drop a scene here to add a shoot day.</p>
             </section>
           </div>
+          </WideView>
           <div className={b.legend} aria-label="Strip colours">
             {(Object.keys(KIND_COLOR) as StripKind[]).map((k) => (
               <span key={k} className={b.legendItem}><span className={b.swatch} style={{ background: KIND_COLOR[k] }} aria-hidden />{STRIP_LABEL[k]}</span>

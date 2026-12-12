@@ -218,7 +218,15 @@ export function YourDay() {
   };
 
   const openUpdate = async (n: Notification) => {
-    if (!n.read) { setUpdates((l) => l.map((x) => (x.id === n.id ? { ...x, read: true } : x))); void markRead(n.id); }
+    if (!n.read) {
+      setUpdates((l) => l.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      // The same handling as the bell: a refused save puts it back to unread and says so.
+      void markRead(n.id).then((error) => {
+        if (!error) return;
+        setUpdates((l) => l.map((x) => (x.id === n.id ? { ...x, read: false } : x)));
+        toast('Could not mark that update as read.', 'error');
+      });
+    }
     if (n.link) router.push(n.link);
   };
 

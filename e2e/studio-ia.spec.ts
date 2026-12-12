@@ -41,7 +41,15 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
     await page.goto('/studio?tab=pitch');
     await expect(page).toHaveURL(/tab=library&section=pitch/);
     await expect(page.getByRole('tab', { name: /Pitch/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('link', { name: /Build the pitch board/ })).toBeVisible();
+    // The pitch board editor lives here now; the old page redirects to it.
+    await expect(page.getByRole('heading', { name: 'Pitch board' })).toBeVisible({ timeout: 30_000 });
+    await page.goto(`/projects/${projectId}/pitch`);
+    await expect(page).toHaveURL(new RegExp(`project=${projectId}&tab=library&section=pitch`));
+
+    // Find is a Library section of its own, with an address.
+    await page.goto('/studio?tab=library&section=find');
+    await expect(page.getByRole('tab', { name: /Find/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('search', { name: 'Find references' })).toBeVisible();
 
     // Characters is its own Story section, a peer of Scenes and World.
     await page.goto('/studio?tab=story&section=characters');

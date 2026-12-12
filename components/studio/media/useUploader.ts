@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useId, useSyncExternalStore } from 'react';
 import { studio, uploadProblem, type Media, type MediaMeta } from '@/lib/studio';
 
 export interface UploadItem {
@@ -46,13 +46,35 @@ async function readMeta(file: File): Promise<MediaMeta> {
   return {};
 }
 
+// The queues live outside React, keyed per uploader, so an upload that is
+// still running when its screen remounts (the Library's sections each remount
+// the tab) keeps its place, and a failure keeps its Retry.
+const queues = new Map<string, UploadItem[]>();
+const listeners = new Set<() => void>();
+const EMPTY: UploadItem[] = [];
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+function update(key: string, fn: (q: UploadItem[]) => UploadItem[]) {
+  const next = fn(queues.get(key) ?? EMPTY);
+  if (next.length) queues.set(key, next); else queues.delete(key);
+  listeners.forEach((l) => l());
+}
+
 /**
  * Upload queue for the project library. Files upload one at a time (steady on
  * weak connections); each shows until it succeeds, and a failure stays listed
- * with its reason and a retry.
+ * with its reason and a retry. With `keep`, the queue outlives the component
+ * for that name and project (the Library passes 'library').
  */
-export function useUploader(projectId: string | null, userId: string | null, onUploaded: (m: Media) => void, board?: string | null) {
-  const [queue, setQueue] = useState<UploadItem[]>([]);
+export function useUploader(projectId: string | null, userId: string | null, onUploaded: (m: Media) => void, board?: string | null, keep?: string) {
+  const ownId = useId();
+  const key = keep ? `${keep}:${projectId ?? ''}` : ownId;
+  const queue = useSyncExternalStore(subscribe, () => queues.get(key) ?? EMPTY, () => EMPTY);
+  const setQueue = useCallback((fn: (q: UploadItem[]) => UploadItem[]) => update(key, fn), [key]);
+  // A queue that belongs to this component alone goes with it.
+  useEffect(() => (keep ? undefined : () => { queues.delete(key); }), [keep, key]);
 
   const runOne = useCallback(async (item: UploadItem) => {
     if (!projectId || !userId) return;
@@ -65,7 +87,7 @@ export function useUploader(projectId: string | null, userId: string | null, onU
     } catch (e) {
       setQueue((q) => q.map((x) => (x.key === item.key ? { ...x, state: 'failed', error: e instanceof Error ? e.message : 'Upload failed' } : x)));
     }
-  }, [projectId, userId, onUploaded, board]);
+  }, [projectId, userId, onUploaded, board, setQueue]);
 
   const add = useCallback(async (files: FileList | File[]) => {
     const items: UploadItem[] = Array.from(files).map((file) => {
@@ -74,14 +96,14 @@ export function useUploader(projectId: string | null, userId: string | null, onU
     });
     setQueue((q) => [...q, ...items]);
     for (const item of items) if (item.state === 'uploading') await runOne(item);
-  }, [runOne]);
+  }, [runOne, setQueue]);
 
-  const retry = useCallback((key: string) => {
-    const item = queue.find((x) => x.key === key);
+  const retry = useCallback((itemKey: string) => {
+    const item = queue.find((x) => x.key === itemKey);
     if (item && !uploadProblem(item.file)) void runOne(item);
   }, [queue, runOne]);
 
-  const dismiss = useCallback((key: string) => setQueue((q) => q.filter((x) => x.key !== key)), []);
+  const dismiss = useCallback((itemKey: string) => setQueue((q) => q.filter((x) => x.key !== itemKey)), [setQueue]);
 
   return { queue, add, retry, dismiss, busy: queue.some((x) => x.state === 'uploading') };
 }

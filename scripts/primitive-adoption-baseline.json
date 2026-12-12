@@ -128,11 +128,6 @@
     "input": 4,
     "textarea": 1
   },
-  "app/(suite)/projects/[id]/pitch/page.tsx": {
-    "button": 9,
-    "input": 3,
-    "textarea": 2
-  },
   "app/(suite)/projects/error.tsx": {
     "button": 1
   },
@@ -329,8 +324,8 @@
     "input": 3
   },
   "components/editor/EditorSidePanels.tsx": {
-    "button": 16,
-    "input": 2
+    "button": 13,
+    "input": 1
   },
   "components/editor/LineOverrideButton.tsx": {
     "button": 3
@@ -357,7 +352,7 @@
     "button": 2
   },
   "components/editor/SceneReferencesPanel.tsx": {
-    "button": 4,
+    "button": 3,
     "textarea": 1
   },
   "components/editor/ScriptBranches.tsx": {
@@ -670,11 +665,6 @@
     "button": 8,
     "input": 3,
     "textarea": 1
-  },
-  "components/studio/media/FindReferences.tsx": {
-    "button": 6,
-    "input": 1,
-    "select": 1
   },
   "components/studio/media/MediaDetail.tsx": {
     "button": 4,
