@@ -26,12 +26,12 @@ export async function fetchProjectSignals(projectId: string): Promise<ProjectSig
 /** The signals through the one state read (lib/os/facts): one request per project at a time, briefly reused, shared with the Brief and the brain. */
 export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<ProjectSignals | null> {
   return sharedFactRead(`${projectId}|signals`, async () => {
-    const [state, own] = await Promise.all([readState(projectId, opts), readOwnPath(projectId, opts)]);
+    const [state, own, development] = await Promise.all([readState(projectId, opts), readOwnPath(projectId, opts), readDevelopmentFacts(projectId)]);
     const signals = state ? toSignals(state.signals) : null;
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
     const companions = await companionRules(own.packs, signals.project_type);
-    return { ...signals, items: state.graph?.items ?? 0, ...own.work, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
+    return { ...signals, items: state.graph?.items ?? 0, ...own.work, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
   }, !!opts.fresh);
 }
 
@@ -52,6 +52,28 @@ function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: St
     const s = data?.settings as { stages?: unknown; packs?: unknown; mediaOffloads?: unknown } | null;
     return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs), work };
   }, !!opts.fresh);
+}
+
+type DevelopmentFacts = Pick<ProjectSignals, 'boards' | 'world_entries' | 'pitch_boards'>;
+
+/**
+ * The fleshing-out the progress count cannot see (Run D D2): mood boards, the
+ * world's entries and pitch boards. Each read that fails counts as nothing, so
+ * the lifecycle never claims material it could not read.
+ */
+async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts> {
+  const [boards, world, pitch] = await Promise.all([
+    supabase.from('mood_boards').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
+    supabase.from('worlds').select('locations, lore, rules, timeline').eq('project_id', projectId).maybeSingle(),
+    supabase.from('portfolio_projects').select('id', { count: 'exact', head: true }).eq('source_project_id', projectId),
+  ]);
+  const rows = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+  return {
+    boards: boards.error ? 0 : boards.count ?? 0,
+    world_entries: world.error || !world.data ? 0
+      : rows(world.data.locations) + rows(world.data.lore) + rows(world.data.rules) + rows(world.data.timeline),
+    pitch_boards: pitch.error ? 0 : pitch.count ?? 0,
+  };
 }
 
 type WorkFacts = Pick<ProjectSignals, 'offloads' | 'offloads_pending' | 'my_sheets_seen' | 'my_hours'>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeProgress, EMPTY_SIGNALS, type ProjectSignals } from './progress';
-import { lifecycleOf } from './lifecycle';
+import { lifecycleOf, stageEmptyLine } from './lifecycle';
 
 const signals = (patch: Partial<ProjectSignals> = {}): ProjectSignals =>
   ({ ...EMPTY_SIGNALS, status: 'concept', project_type: 'Short Film', ...patch });
@@ -79,5 +79,25 @@ describe('lifecycleOf', () => {
     const patch = { logline: true, beats: 2, characters: 3, media: 12 };
     expect(life(patch)).toEqual(life(patch));
     expect(life(patch).evidence.join(' ')).toContain('12 references');
+  });
+
+  it('D2: world, boards and pitch are Shaping material with rungs, not milestones', () => {
+    expect(life({ world_entries: 3 }).stage).toBe('shaping');
+    expect(life({ boards: 1 }).stage).toBe('shaping');
+    const l = life({ logline: true, world_entries: 3, boards: 2 });
+    expect(l.rungs.map((r) => [r.id, r.done])).toEqual([['world', true], ['boards', true], ['pitch', false]]);
+    expect(l.rungs[0].evidence).toContain('3 entries');
+    expect(l.evidence.join(' ')).toContain('3 world entries');
+    expect(l.tracks.find((x) => x.id === 'story')!.evidence).toContain('2 boards');
+    // Rungs never enter the milestone totals.
+    const s = signals({ world_entries: 3, boards: 2, pitch_boards: 1 });
+    expect(computeProgress(s).totals).toEqual(computeProgress(signals()).totals);
+  });
+
+  it('D2: stage empty lines name the stage early and go quiet later', () => {
+    expect(stageEmptyLine('shaping', 'story')).toContain('shaping');
+    expect(stageEmptyLine('spark', 'pitch')).toContain('can wait');
+    expect(stageEmptyLine('prep', 'story')).toBeNull();
+    expect(stageEmptyLine('release', 'boards')).toBeNull();
   });
 });
