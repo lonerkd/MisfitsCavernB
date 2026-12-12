@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  NOTHING_CHANGED, STALE_MESSAGE, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
+  NOTHING_CHANGED, STALE_MESSAGE, partlyStale, createQueuedFetch, dismissRefused, enqueueWrite, enqueueWriteLocked, flushWrites, guardedUrl, judge, keptHeaders, loadRefused, loadWrites, makeEntry, queuedResponse, queueableTable, replayWrite, sendHeaders,
   type QueueLock, type QueuedWrite, type ReplayFetch, type SendOutcome,
 } from './write-queue';
 
@@ -312,6 +312,59 @@ describe('a stale replay does not overwrite a newer online change', () => {
     const [left] = loadWrites('u1');
     expect(left.id).toBe('b');
     expect(Date.parse(left.guardAt!)).toBeGreaterThan(Date.parse(AT));
+  });
+});
+
+describe('a multi-row change that is partly stale (BACKLOG 3.65, offline queue (4))', () => {
+  const AT = '2026-12-10T01:00:00.000Z';
+  const OLDER = '2026-12-09T23:00:00.000Z';
+  const NEWER = '2026-12-10T02:00:00.000Z';
+  /** PostgREST over one table, filtered by script_id=eq. and updated_at=lte. */
+  const server = (rows: { id: string; script_id: string; updated_at: string | null; done: boolean }[]) => {
+    const call: ReplayFetch = async (url, method, _headers, body) => {
+      const q = new URL(url).searchParams;
+      const script = (q.get('script_id') ?? '').replace(/^eq\./, '');
+      const lte = q.get('updated_at')?.replace(/^lte\./, '');
+      const hit = rows.filter((r) => r.script_id === script && (!lte || (r.updated_at !== null && r.updated_at <= lte)));
+      if (method === 'GET') return new Response(JSON.stringify(hit.map((r) => ({ id: r.id, updated_at: r.updated_at }))), { status: 200 });
+      if (method === 'DELETE') {
+        for (const r of hit) rows.splice(rows.indexOf(r), 1);
+        return new Response(JSON.stringify(hit), { status: 200 });
+      }
+      for (const r of hit) Object.assign(r, JSON.parse(body ?? '{}'), { updated_at: '2026-12-10T03:00:00.000Z' });
+      return new Response(JSON.stringify(hit), { status: 200 });
+    };
+    return call;
+  };
+  const many = (method: 'PATCH' | 'DELETE') => mk({ method, url: `${BASE}/tasks?script_id=eq.s1`, at: AT, body: method === 'PATCH' ? '{"done":true}' : null });
+
+  it('an edit that left a newer row alone is sent, and says how many it left', async () => {
+    const rows = [
+      { id: 't1', script_id: 's1', updated_at: OLDER, done: false },
+      { id: 't2', script_id: 's1', updated_at: NEWER, done: false },
+    ];
+    expect(await replayWrite(many('PATCH'), server(rows))).toEqual({ kind: 'sent', skipped: partlyStale(1) });
+    expect(rows.find((r) => r.id === 't1')!.done).toBe(true);
+    expect(rows.find((r) => r.id === 't2')!.done).toBe(false);
+  });
+
+  it('a delete that left newer rows says so; one that reached every row says nothing more', async () => {
+    const rows = [
+      { id: 't1', script_id: 's1', updated_at: OLDER, done: false },
+      { id: 't2', script_id: 's1', updated_at: NEWER, done: false },
+      { id: 't3', script_id: 's1', updated_at: NEWER, done: false },
+    ];
+    expect(await replayWrite(many('DELETE'), server(rows))).toEqual({ kind: 'sent', skipped: partlyStale(2) });
+    expect(rows.map((r) => r.id)).toEqual(['t2', 't3']);
+    const fresh = [{ id: 'a', script_id: 's1', updated_at: OLDER, done: false }, { id: 'b', script_id: 's1', updated_at: OLDER, done: false }];
+    expect(await replayWrite(many('DELETE'), server(fresh))).toEqual({ kind: 'sent' });
+  });
+
+  it('a partly stale change counts as sent and is recorded with its words', async () => {
+    enqueueWrite(many('PATCH'));
+    const r = await flushWrites('u1', async () => ({ kind: 'sent', skipped: partlyStale(3) }));
+    expect(r.sent).toBe(1);
+    expect(r.refused.map((x) => [x.message, x.partial])).toEqual([[partlyStale(3), true]]);
   });
 });
 

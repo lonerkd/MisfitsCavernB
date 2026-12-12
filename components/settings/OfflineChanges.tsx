@@ -37,7 +37,7 @@ export function OfflineChanges({ userId }: { userId: string }) {
       {refused.map((r) => (
         <div key={`${r.at}-${r.table}-${r.message}`} style={line}>
           <span>
-            <strong style={{ fontWeight: 600 }}>{what(r)} in {place(r.table)}</strong> couldn’t be saved. <span style={{ color: 'var(--fg-muted)' }}>{r.message}</span>
+            <strong style={{ fontWeight: 600 }}>{what(r)} in {place(r.table)}</strong> {r.partial ? 'was only partly saved.' : 'couldn’t be saved.'} <span style={{ color: 'var(--fg-muted)' }}>{r.message}</span>
             <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)' }}>Made offline {new Date(r.at).toLocaleString()}</span>
           </span>
           <button type="button" onClick={() => dismissRefused(userId, r.at, r.table)} aria-label="Dismiss" style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', fontSize: 12, textDecoration: 'underline' }}>Dismiss</button>

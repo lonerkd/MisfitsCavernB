@@ -48,7 +48,7 @@ export interface QueuedWrite {
   guardAt?: string;
 }
 
-export interface RefusedWrite { at: string; table: string; method: string; message: string }
+export interface RefusedWrite { at: string; table: string; method: string; message: string; /** Sent to some rows, not others. */ partial?: boolean }
 
 const KEEP_HEADERS = new Set(['content-type', 'prefer', 'accept', 'accept-profile', 'content-profile']);
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
@@ -218,7 +218,8 @@ export const enqueueWriteLocked = (e: QueuedWrite, lock: QueueLock = withQueueLo
 
 // ── Sending ──────────────────────────────────────────────────────
 
-export type SendOutcome = { kind: 'sent' } | { kind: 'network' } | { kind: 'auth' } | { kind: 'refused'; message: string };
+/** `skipped`, on a sent write: part of it was refused (a multi-row edit or delete that left newer rows alone), said in words. */
+export type SendOutcome = { kind: 'sent'; skipped?: string } | { kind: 'network' } | { kind: 'auth' } | { kind: 'refused'; message: string };
 
 /**
  * The headers a queued write is sent with. An update or a delete asks for the rows it touched, so a write that changed
@@ -254,6 +255,10 @@ export async function judge(res: Response, method: string = 'POST'): Promise<Sen
 }
 
 export const STALE_MESSAGE = 'A newer change to this was saved after this one was made offline, so the newer change was kept.';
+
+/** Said when a multi-row change went to some rows and left others because they were changed online after it was made. */
+export const partlyStale = (n: number) =>
+  `Part of this change was not made: ${n} ${n === 1 ? 'item was' : 'items were'} changed online after it was made offline, so the newer ${n === 1 ? 'change was' : 'changes were'} kept.`;
 
 /** The row a write is aimed at (`table:id`), when it names one: by its address, or by the id in a single-row body. */
 export function rowKey(e: QueuedWrite): string | null {
@@ -300,6 +305,26 @@ const noUpdatedAtColumn = async (res: Response): Promise<boolean> => {
 };
 
 /**
+ * How many rows a sent multi-row edit or delete left alone because they are newer than the change: the rows the write
+ * still matches, not among those it touched, changed after its guard moment. Zero when that cannot be read (the touched
+ * rows carry no id, or the read fails): the write went through, and an unreadable count is not a refusal.
+ */
+async function skippedRows(res: Response, probeUrl: string, guardAt: string, call: ReplayFetch): Promise<number> {
+  let touched: Set<string>;
+  try {
+    const rows = await res.json() as { id?: unknown }[];
+    if (!Array.isArray(rows) || rows.some((r) => typeof r?.id !== 'string')) return 0;
+    touched = new Set(rows.map((r) => r.id as string));
+  } catch { return 0; }
+  const probe = await call(probeUrl, 'GET', { accept: 'application/json' }, null).catch(() => null);
+  if (!probe?.ok) return 0;
+  const left = await probe.json().catch(() => []) as { id?: string; updated_at?: string | null }[];
+  if (!Array.isArray(left)) return 0;
+  const at = Date.parse(guardAt);
+  return left.filter((r) => r.id && !touched.has(r.id) && r.updated_at && Date.parse(r.updated_at) > at).length;
+}
+
+/**
  * Send one queued write, refusing to overwrite a row changed online after the change was made offline.
  * An edit or delete carries the guard in its address, so the check and the write are one step on the server;
  * if it touches nothing, the row is read back to tell "changed since" (refused, newer kept) from "gone"
@@ -332,11 +357,16 @@ export async function replayWrite(e: QueuedWrite, call: ReplayFetch): Promise<Se
   const res = await call(guarded, e.method, guardedHeaders, e.body);
   if (await noUpdatedAtColumn(res)) return judge(await call(e.url, e.method, headers, e.body), e.method);
   const outcome = await judge(res, e.method);
+  const base = e.url.split('?')[0];
+  const filters = (e.url.split('?')[1] ?? '').split('&').filter((pair) => pair && !/^(select|order|limit|offset)=/.test(pair)).join('&');
+  // A change aimed at several rows can go to some and leave the newer ones: count what it left and say so.
+  if (outcome.kind === 'sent' && !aimedId(e.url)) {
+    const skipped = await skippedRows(res, `${base}?${filters ? `${filters}&` : ''}select=id,updated_at`, e.guardAt ?? e.at, call);
+    return skipped ? { kind: 'sent', skipped: partlyStale(skipped) } : outcome;
+  }
   if (outcome.kind !== 'refused' || outcome.message !== NOTHING_CHANGED) return outcome;
 
   // Touched nothing: read the row(s) the write was aimed at to say why.
-  const base = e.url.split('?')[0];
-  const filters = (e.url.split('?')[1] ?? '').split('&').filter((pair) => pair && !/^(select|order|limit|offset)=/.test(pair)).join('&');
   const probe = await call(`${base}?${filters ? `${filters}&` : ''}select=updated_at`, 'GET', { accept: 'application/json' }, null);
   if (!probe.ok) return outcome;
   const rows = await probe.json().catch(() => []) as { updated_at?: string | null }[];
@@ -375,8 +405,10 @@ export async function flushWrites(
       writeList(KEY(userId), loadWrites(userId)
         .filter((w) => w.id !== next.id)
         .map((w) => (key && rowKey(w) === key ? { ...w, guardAt: now } : w)));
-      if (outcome.kind === 'sent') sent++;
-      else refused.push({ at: next.at, table: next.table, method: next.method, message: outcome.message });
+      if (outcome.kind === 'sent') {
+        sent++;
+        if (outcome.skipped) refused.push({ at: next.at, table: next.table, method: next.method, message: outcome.skipped, partial: true });
+      } else refused.push({ at: next.at, table: next.table, method: next.method, message: outcome.message });
     }
     if (refused.length) writeList(REFUSED_KEY(userId), [...loadRefused(userId), ...refused].slice(-MAX_REFUSED));
     announce();

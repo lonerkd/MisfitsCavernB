@@ -27,4 +27,13 @@ describe('OfflineChanges', () => {
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'Dismiss' })); });
     expect(screen.queryByText('Locked for the shoot')).toBeNull();
   });
+
+  it('says a change that reached only some rows was partly saved, with why', async () => {
+    enqueueWrite(entry('a'));
+    await flushWrites('u1', async () => ({ kind: 'sent', skipped: 'Part of this change was not made.' }));
+    render(<OfflineChanges userId="u1" />);
+    expect(screen.getByText(/was only partly saved/)).toBeTruthy();
+    expect(screen.queryByText(/couldn’t be saved/)).toBeNull();
+    expect(screen.getByText('Part of this change was not made.')).toBeTruthy();
+  });
 });
