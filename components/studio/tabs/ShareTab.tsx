@@ -86,7 +86,7 @@ export function ShareTab() {
       <TabHeader
         id="share-title"
         title="Share"
-        tool={{ icon: <Globe size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'Who can see the project, its share link and the lookbook. The pitch lives in the Library.' }}
+        tool={{ icon: <Globe size={16} />, eyebrow: 'Studio', purpose: 'Who can see the project, its share link and the lookbook. The pitch lives in the Library.' }}
       />
 
       <div className={s.panel}>

@@ -5,7 +5,6 @@ import { Wrench, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { GearFromReports } from './GearFromReports';
-import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -17,7 +16,6 @@ type GearEntry = { id: string; item: string; category: string; owner: string; st
 const STATUSES: GearEntry['status'][] = ['needed', 'packed', 'on-set', 'returned'];
 
 export function GearView() {
-  const { project } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('gear');
   const [draft, setDraft] = useState<Omit<GearEntry, 'id'>>({ item: '', category: 'camera', owner: '', status: 'needed' });
   const [filter, setFilter] = useState<'all' | GearEntry['status']>('all');
@@ -38,7 +36,7 @@ export function GearView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Wrench size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.gear} title="Equipment / gear" purpose="Equipment needed, booked and on set." accent={project.accent_color} summary={<>{items.length} items · {counts['needed']} needed · {counts['on-set']} on set</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
+      <ToolHeader icon={<Wrench size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.gear} title="Equipment / gear" purpose="Equipment needed, booked and on set." summary={<>{items.length} items · {counts['needed']} needed · {counts['on-set']} on set</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite && <GearFromReports items={items} save={save} />}
 

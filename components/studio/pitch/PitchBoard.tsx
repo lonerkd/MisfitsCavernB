@@ -324,11 +324,10 @@ export function PitchBoard() {
     );
   }
 
-  const accentStyle = project.accent_color ? ({ '--board-accent': project.accent_color } as React.CSSProperties) : undefined;
   const live = hasLiveLink(visibility);
 
   return (
-    <section className={s.board} style={accentStyle} aria-labelledby="pitch-board-title">
+    <section className={s.board} aria-labelledby="pitch-board-title">
       <div className={s.head}>
         <h3 id="pitch-board-title" className={s.title}>Pitch board</h3>
         <div className={s.actions}>
