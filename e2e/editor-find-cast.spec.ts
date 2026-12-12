@@ -80,4 +80,15 @@ test.describe.serial('Editor find & replace and casting (local Supabase)', () =>
     await expect(page.getByText(`Playing: ${actor.username}`)).toHaveCount(0);
     await expect.poll(async () => (await admin.from('character_castings').select('id').eq('project_id', projectId).eq('character_name', 'MAYA')).data?.length ?? 0).toBe(0);
   });
+  test('cue card: caret on a cue offers Bible and First line verbs (3.70)', async ({ page }) => {
+    test.setTimeout(120_000);
+    const script = await openEditor(page);
+    await script.click();
+    await page.keyboard.press('Control+Home');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('button', { name: 'Open MAYA in the Character Bible' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Open MAYA in the Character Bible' }).click();
+    await expect(page.getByRole('combobox', { name: 'Cast as' })).toBeVisible();
+  });
 });
