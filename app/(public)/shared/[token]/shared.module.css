@@ -127,6 +127,7 @@
   display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); color: var(--fg-dim);
 }
+.footerEnd { display: inline-flex; align-items: center; gap: 12px; }
 .cta {
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
   color: var(--bg); background: var(--share-accent); border-radius: 9999px; padding: 11px 22px; text-decoration: none;

@@ -7177,6 +7177,7 @@ export type Database = {
       };
       get_review: { Args: { p_token: string }; Returns: Json };
       get_shared_board: { Args: { p_token: string }; Returns: Json };
+      get_shared_board_id: { Args: { p_token: string }; Returns: string };
       get_shared_lookbook: { Args: { p_token: string }; Returns: Json };
       get_shared_portfolio: { Args: { p_token: string }; Returns: Json };
       get_shared_project: {
