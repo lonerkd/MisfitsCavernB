@@ -66,7 +66,7 @@ export function CommsView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<MessageCircle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.comms} title="Communications" purpose="Communications logged with cast, crew and vendors." accent={project.accent_color} summary={<>{items.length} logged · {items.filter((i) => i.status === 'pending').length} pending</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
+      <ToolHeader icon={<MessageCircle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.comms} title="Communications" purpose="Communications logged with cast, crew and vendors." summary={<>{items.length} logged · {items.filter((i) => i.status === 'pending').length} pending</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>

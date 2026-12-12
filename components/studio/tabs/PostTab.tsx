@@ -22,7 +22,7 @@ import { PaperEdit } from '../post/PaperEdit';
 import { ErrorBar, cx } from '../ui';
 import { TabHeader } from '../TabHeader';
 import { ToolFindProvider, ToolHereContext, useRecordFind } from '../toolFind';
-import { ToolActionsContext } from '../ToolHeader';
+import { ToolActionsContext, UnderTabHeaderContext } from '../ToolHeader';
 import { recordKindOfView } from '@/lib/studio/records-print';
 import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
@@ -79,7 +79,6 @@ function useProjectPeople(projectId: string, ownerId: string | undefined) {
  * departments, and run the post pipeline and deliverables to delivery.
  */
 export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (place: Place) => boolean; tool?: PostToolView | null; onTool?: (tool: PostToolView | null) => void } = {}) {
-  const { project } = useStudio();
   // A link can open the tab on the finishing path (?section=pipeline, from a milestone's Go).
   const section = useSearchParam('section');
   const [view, setViewRaw] = useState<View>(section === 'pipeline' ? 'pipeline' : section === 'paper' ? 'paper' : 'review');
@@ -101,7 +100,7 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
   });
   return (
     <section aria-labelledby="post-title">
-      <TabHeader id="post-title" title="Post" tool={{ icon: <Film size={16} />, eyebrow: 'Studio', accent: project.accent_color, purpose: 'Review cuts with timecoded notes, run the post pipeline to delivery, and the tools that feed it: the editor\'s handoff, sound spotting, music cues and VFX.' }} />
+      <TabHeader id="post-title" title="Post" tool={{ icon: <Film size={16} />, eyebrow: 'Studio', purpose: 'Review cuts with timecoded notes, run the post pipeline to delivery, and the tools that feed it: the editor\'s handoff, sound spotting, music cues and VFX.' }} />
       <TabStrip
         label="Post views"
         value={tool ?? view}
@@ -117,6 +116,7 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
           ...(onTool ? POST_TOOLS.map((t) => ({ value: t.id, label: <>{t.icon} {PRODUCTION_VIEW_LABELS[t.id]}</> })) : []),
         ]}
       />
+      <UnderTabHeaderContext.Provider value>
       {tool ? (
         <ToolHereContext.Provider value={`production:${tool}`}>
           <ToolFindProvider key={tool}>
@@ -131,6 +131,7 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
           </ToolFindProvider>
         </ToolHereContext.Provider>
       ) : view === 'review' ? <ReviewView deepLink={deepLink} /> : view === 'paper' ? <PaperEdit /> : <PipelineView onNavigate={onNavigate} />}
+      </UnderTabHeaderContext.Provider>
     </section>
   );
 }

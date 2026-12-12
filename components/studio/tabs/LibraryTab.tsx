@@ -76,7 +76,7 @@ export function LibraryTab({ section, sections, onSection }: {
   if (open === 'boards') {
     return (
       <section aria-labelledby="library-title">
-        <TabHeader id="library-title" title="Mood boards" tool={{ icon: <LayoutGrid size={16} />, eyebrow: 'Library', accent: project.accent_color, purpose: 'Boards for a character, a place, a tone or a palette — pulled from the library.' }} />
+        <TabHeader id="library-title" title="Mood boards" tool={{ icon: <LayoutGrid size={16} />, eyebrow: 'Library', purpose: 'Boards for a character, a place, a tone or a palette — pulled from the library.' }} />
         {sectionChips}
         <BoardsPanel />
       </section>
@@ -85,7 +85,7 @@ export function LibraryTab({ section, sections, onSection }: {
   if (open === 'sound') {
     return (
       <section aria-labelledby="library-title">
-        <TabHeader id="library-title" title="Sound" tool={{ icon: <Music size={16} />, eyebrow: 'Library', accent: project.accent_color, purpose: 'Find music, place it in scenes, and keep the project’s sound.' }} />
+        <TabHeader id="library-title" title="Sound" tool={{ icon: <Music size={16} />, eyebrow: 'Library', purpose: 'Find music, place it in scenes, and keep the project’s sound.' }} />
         {sectionChips}
         <SoundSection project={project} userId={userId} />
       </section>
@@ -94,7 +94,7 @@ export function LibraryTab({ section, sections, onSection }: {
   if (open === 'pitch') {
     return (
       <section aria-labelledby="library-title">
-        <TabHeader id="library-title" title="Pitch" tool={{ icon: <Maximize2 size={16} />, eyebrow: 'Library', accent: project.accent_color, purpose: 'Present the idea in the room. The share link is the send-ahead version; the pitch board is where its pages are built.' }} />
+        <TabHeader id="library-title" title="Pitch" tool={{ icon: <Maximize2 size={16} />, eyebrow: 'Library', purpose: 'Present the idea in the room. The share link is the send-ahead version; the pitch board is where its pages are built.' }} />
         {sectionChips}
         <PitchSection />
         <Link href={`/projects/${project.id}/pitch`} className={s.panel} style={{ display: 'block', textDecoration: 'none', color: 'inherit', marginTop: 16, padding: 16 }}>
@@ -116,7 +116,7 @@ export function LibraryTab({ section, sections, onSection }: {
       <TabHeader
         id="library-title"
         title="References & Media"
-        tool={{ icon: <Archive size={16} />, eyebrow: 'Library', accent: project.accent_color, purpose: count ? `${count} item${count === 1 ? '' : 's'}: images, clips, audio, links and notes for the look.` : 'Images, clips, audio, links and notes for the look and feel.' }}
+        tool={{ icon: <Archive size={16} />, eyebrow: 'Library', purpose: count ? `${count} item${count === 1 ? '' : 's'}: images, clips, audio, links and notes for the look.` : 'Images, clips, audio, links and notes for the look and feel.' }}
         actions={
           <>
             <Button variant="quiet" size="sm" onClick={() => setFinding(true)}>
