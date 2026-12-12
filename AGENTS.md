@@ -92,13 +92,17 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    before the first push (typecheck, lint, tests, bible), so a PR takes **one
    push to open and at most one refresh push, right before it merges**; keep
    **2–3 PRs open** at a time and never chase a moving `main` with refresh
-   pushes — refresh once, at merge time. **A migration, an auth change or
+   pushes — refresh once, at merge time. **A redo is a push to the same
+   branch, never a new branch** (`-v2`, `-v3`: a branch's first push always
+   builds), and fix-ups found while CI runs are held and go up together, not
+   one push per fix. **A migration, an auth change or
    anything risk-high rides solo, never in a pool** (one bad item stalls the
    whole pool). Never push a change that cannot affect the app, and do not add
    a workflow, job, shard or dependency without removing one. When a limit is
    hit, the fix is fewer deployments or fewer runs — not a bigger plan. (The
-   cap was hit on 2026-11-15 and again on 2026-11-26, both times by many
-   parallel PRs pushed repeatedly.)
+   cap was hit on 2026-11-15, 2026-11-26 and 2026-12-12, each time by many
+   parallel PRs pushed repeatedly; `scripts/vercel-ignore.sh` skips what
+   cannot change a preview, `tools-and-access.md` §7.)
 10. **The governance is part of the system.** The rules, the CI checks, the
     hooks and the agent workflows are not furniture: when one is wasteful,
     wrong for the owner's setup, or behind the tools, improve it in the same PR
