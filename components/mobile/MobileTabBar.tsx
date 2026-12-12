@@ -264,17 +264,35 @@ export default function MobileTabBar() {
     setHandledShare(''); // the address is tidied: the same share can come again
   }
   useEffect(() => { if (sharedKey) history.replaceState(history.state, '', '/'); }, [sharedKey]);
+  const reloadUnread = useRef<(() => void) | null>(null);
+  // The Lounge's unread count: read once signed in, then each minute while the app is on screen, and on coming back to it
+  // (not within 15 s of the last read). A hidden tab or a phone in a pocket reads nothing: the count was the database's most
+  // called function, read every minute by every open tab and again on every page change.
   useEffect(() => {
     if (!authed) return;
     let live = true;
-    const load = () => getLoungeUnread().then((u) => {
-      if (live) setUnread([...Object.values(u.channels), ...Object.values(u.people)].reduce((a, b) => a + b, 0));
-    }).catch(() => {});
+    let last = 0;
+    const load = (force?: unknown) => {
+      if (document.visibilityState === 'hidden' || (force !== true && Date.now() - last < 15_000)) return;
+      last = Date.now();
+      getLoungeUnread().then((u) => {
+        if (live) setUnread([...Object.values(u.channels), ...Object.values(u.people)].reduce((a, b) => a + b, 0));
+      }).catch(() => {});
+    };
     load();
+    reloadUnread.current = () => load(true);
     window.addEventListener('focus', load);
+    document.addEventListener('visibilitychange', load);
     const t = setInterval(load, 60_000);
-    return () => { live = false; window.removeEventListener('focus', load); clearInterval(t); };
-  }, [authed, pathname]);
+    return () => { live = false; reloadUnread.current = null; window.removeEventListener('focus', load); document.removeEventListener('visibilitychange', load); clearInterval(t); };
+  }, [authed]);
+  // Reading in the Lounge changes the count: leaving it reads the count again at once.
+  const wasLounge = useRef(false);
+  useEffect(() => {
+    const inLounge = pathname === '/lounge' || pathname.startsWith('/lounge/');
+    if (wasLounge.current && !inLounge) reloadUnread.current?.();
+    wasLounge.current = inLounge;
+  }, [pathname]);
 
   const condition = useIslandCondition();
   const onSet = useOnSet();
