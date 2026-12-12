@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { MapPin, Plus } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { locationKey, locationRows, useProjectLocations } from '@/lib/studio';
+import { locationKey, locationRows, placeName, useProjectLocations } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
@@ -21,7 +21,8 @@ export function ScoutsFromLocations({ items, save }: { items: ScoutEntry[]; save
   const [busy, setBusy] = useState(false);
 
   const suggestions = useMemo(() => {
-    const logged = new Set(items.map((i) => locationKey(i.locationName)));
+    // A scout logged for a room ("HOUSE - KITCHEN") counts for its place too.
+    const logged = new Set(items.flatMap((i) => [locationKey(i.locationName), placeName(i.locationName)]));
     return locationRows(scenes.rows, records.rows)
       .filter((r) => r.scenes.length > 0 && !logged.has(locationKey(r.name)))
       .sort((a, b) => Number(b.exterior) - Number(a.exterior));
