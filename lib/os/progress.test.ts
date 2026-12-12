@@ -214,12 +214,18 @@ describe('computeProgress edge cases', () => {
     });
 
     it('per-phase and total counts add up to the done milestones', () => {
-      const p = computeProgress(signals({ logline: true, scripts: 1, crew: 2, crew_confirmed: 2, budget_lines: 1, visibility: 'public' }));
+      const p = computeProgress(signals({ status: 'completed', logline: true, scripts: 1, crew: 2, crew_confirmed: 2, budget_lines: 1, visibility: 'public' }));
       const done = p.phases.flatMap((ph) => ph.milestones).filter((m) => m.done).map((m) => m.id);
       expect([...done].sort()).toEqual(['budget', 'crew', 'logline', 'script', 'share']);
       expect(p.totals.done).toBe(done.length);
       expect(p.phases.map((ph) => ph.done)).toEqual([2, 2, 0, 0, 1]);
       expect(p.ready).toBe(false);
+    });
+
+    it('a project opened by link before delivery has not shared its film yet', () => {
+      const early = computeProgress(signals({ status: 'pre-production', visibility: 'link' }));
+      expect(milestone(early, 'share')!.done).toBe(false);
+      expect(milestone(computeProgress(signals({ status: 'completed', visibility: 'link' })), 'share')!.done).toBe(true);
     });
 
     it('a finished phase is ready and leaves no next steps behind', () => {
