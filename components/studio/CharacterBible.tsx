@@ -7,6 +7,7 @@ import { SearchField } from '@/components/ui/SearchField';
 import { useToast } from '@/components/ui/Toast';
 import { studio, useCharacterMedia, useSignedUrls, mediaSrc, characterMediaKey, type Media } from '@/lib/studio';
 import { useStudio } from './StudioContext';
+import { StageHint } from '@/components/progress/StageHint';
 import { useRecordFind } from './toolFind';
 import { useScriptCharacters, type ScriptCharacter } from './production/useScriptCharacters';
 import { weightsByName } from '@/lib/characters/weight';
@@ -109,7 +110,7 @@ export function CharacterBible() {
       {status === 'ready' && chars.length > 0 && visible.length === 0 && <p className={s.hint}>No character matches “{jump.trim()}”.</p>}
       {status === 'loading' && <SkeletonList label="Loading characters" rows={3} height={56} />}
       {status === 'error' && <p className={s.hint}>Couldn’t read the script’s characters.</p>}
-      {status === 'ready' && chars.length === 0 && <p className={s.hint}>Characters appear here once they speak in the screenplay.</p>}
+      {status === 'ready' && chars.length === 0 && <><p className={s.hint}>Characters appear here once they speak in the screenplay.</p><StageHint surface="characters" /></>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 12 }}>
         {visible.map((c) => {
           const isEditing = editing === c.name && draft;

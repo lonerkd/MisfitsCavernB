@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { useSignedUrls, mediaSrc } from '@/lib/studio';
 import { ProjectPitchDeck, type PitchImage } from '../PitchDeck';
 import { useStudio } from '../StudioContext';
+import { StageHint } from '@/components/progress/StageHint';
 
 /** In-app pitch deck for presenting in the room. (The share link is the send-ahead version.) */
 export function PitchTab() {
@@ -18,5 +19,5 @@ export function PitchTab() {
     .map((m) => ({ id: m.id, image_url: mediaSrc(m, signed) ?? '', title: m.title }))
     .filter((c) => c.image_url);
 
-  return <ProjectPitchDeck project={project} concepts={concepts} beats={project.beats ?? []} scriptId={scriptId} />;
+  return <><StageHint surface="pitch" /><ProjectPitchDeck project={project} concepts={concepts} beats={project.beats ?? []} scriptId={scriptId} /></>;
 }

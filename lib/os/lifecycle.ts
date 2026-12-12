@@ -27,6 +27,15 @@ export interface LifecycleTrack {
   evidence: string;
 }
 
+/** A fleshing-out rung (Run D D2): visible progress that is deliberately not a milestone, so phase totals never churn. */
+export interface LifecycleRung {
+  id: 'world' | 'boards' | 'pitch';
+  label: string;
+  done: boolean;
+  evidence: string;
+  place: Place;
+}
+
 export interface Lifecycle {
   stage: LifecycleStageId;
   stageLabel: string;
@@ -36,6 +45,8 @@ export interface Lifecycle {
   next: NextPress | null;
   then: NextPress[];
   tracks: LifecycleTrack[];
+  /** World / boards / pitch: the development ladder beside the spine. */
+  rungs: LifecycleRung[];
 }
 
 const STAGES: Array<{ id: LifecycleStageId; label: string; ladder: string[] }> = [
@@ -63,7 +74,7 @@ function stageIndexOf(s: ProjectSignals, today: string): number {
   if (s.scenes_wrapped > 0 || (s.shoot_start !== null && s.shoot_start <= today)) return 4;
   if (prepEvidence >= 2) return 3;
   if (s.scripts > 0 || s.beats >= 3 || s.characters > 0) return 2;
-  if (s.logline || answers > 0 || s.media > 0) return 1;
+  if (s.logline || answers > 0 || s.media > 0 || s.boards > 0 || s.world_entries > 0 || s.pitch_boards > 0) return 1;
   return 0;
 }
 
@@ -75,6 +86,9 @@ function evidenceOf(s: ProjectSignals): string[] {
   if (s.beats > 0) out.push(`${s.beats} beat${s.beats === 1 ? '' : 's'}`);
   if (s.characters > 0) out.push(`${s.characters} character${s.characters === 1 ? '' : 's'}`);
   if (s.media > 0) out.push(`${s.media} reference${s.media === 1 ? '' : 's'}`);
+  if (s.world_entries > 0) out.push(`${s.world_entries} world entr${s.world_entries === 1 ? 'y' : 'ies'}`);
+  if (s.boards > 0) out.push(`${s.boards} board${s.boards === 1 ? '' : 's'}`);
+  if (s.pitch_boards > 0) out.push('a pitch board');
   if (s.breakdown_elements > 0) out.push(`${s.breakdown_elements} breakdown elements`);
   if (s.crew_confirmed > 0) out.push(`${s.crew_confirmed} crew confirmed`);
   if (s.cast_roles > 0) out.push(`${s.cast_roles_cast} of ${s.cast_roles} roles cast`);
@@ -91,8 +105,10 @@ function tracksOf(s: ProjectSignals): LifecycleTrack[] {
   const story: LifecycleTrack = {
     id: 'story', label: 'Story',
     state: s.scripts > 0 && s.characters > 0 && s.beats >= 3 ? 'ready'
-      : s.beats > 0 || s.characters > 0 || s.scripts > 0 || s.media > 0 || s.logline ? 'started' : 'not-started',
-    evidence: [s.logline && 'logline', s.beats > 0 && `${s.beats} beats`, s.characters > 0 && `${s.characters} characters`, s.scripts > 0 && `${s.scripts} script${s.scripts === 1 ? '' : 's'}`]
+      : s.beats > 0 || s.characters > 0 || s.scripts > 0 || s.media > 0 || s.logline || s.world_entries > 0 || s.boards > 0 ? 'started' : 'not-started',
+    evidence: [s.logline && 'logline', s.beats > 0 && `${s.beats} beats`, s.characters > 0 && `${s.characters} characters`,
+      s.world_entries > 0 && `${s.world_entries} world entries`, s.boards > 0 && `${s.boards} boards`,
+      s.scripts > 0 && `${s.scripts} script${s.scripts === 1 ? '' : 's'}`]
       .filter(Boolean).join(', ') || 'nothing yet',
   };
   const people: LifecycleTrack = {
@@ -151,5 +167,61 @@ export function lifecycleOf(signals: ProjectSignals, progress: ProjectProgress, 
     next: presses[0] ?? null,
     then: presses.slice(1),
     tracks: tracksOf(signals),
+    rungs: rungsOf(signals),
   };
+}
+
+function rungsOf(s: ProjectSignals): LifecycleRung[] {
+  return [
+    { id: 'world', label: 'World', done: s.world_entries > 0,
+      evidence: s.world_entries > 0 ? `${s.world_entries} entr${s.world_entries === 1 ? 'y' : 'ies'}` : 'not started',
+      place: { kind: 'studio', tab: 'story', view: 'world' } },
+    { id: 'boards', label: 'Boards', done: s.boards > 0,
+      evidence: s.boards > 0 ? `${s.boards} board${s.boards === 1 ? '' : 's'}` : 'not started',
+      place: { kind: 'studio', tab: 'library', section: 'boards' } },
+    { id: 'pitch', label: 'Pitch', done: s.pitch_boards > 0,
+      evidence: s.pitch_boards > 0 ? `${s.pitch_boards} pitch board${s.pitch_boards === 1 ? '' : 's'}` : 'not started',
+      place: { kind: 'studio', tab: 'library', section: 'pitch' } },
+  ];
+}
+
+/** The surfaces whose empty state can name the stage (Run D D2). */
+export type StageSurface = 'story' | 'characters' | 'world' | 'boards' | 'pitch';
+
+/**
+ * One stage-aware line for an empty surface: where the work is, and whether
+ * this surface is the press that matters now or one that can wait. Null once
+ * the project is past Writing — by then the surface speaks for itself.
+ */
+export function stageEmptyLine(stage: LifecycleStageId, surface: StageSurface): string | null {
+  if (stage !== 'spark' && stage !== 'shaping' && stage !== 'writing') return null;
+  const label = STAGES.find((st) => st.id === stage)!.label;
+  const lines: Record<StageSurface, Record<string, string>> = {
+    story: {
+      spark: 'You are at Spark: the logline comes first, then the beats live here.',
+      shaping: 'You are shaping: beats are the spine everything else hangs on.',
+      writing: 'You are writing: beats keep the pages honest.',
+    },
+    characters: {
+      spark: 'You are at Spark: characters arrive once the idea has a logline and beats.',
+      shaping: 'You are shaping: name who is in it before the pages — they can start here, ahead of the script.',
+      writing: 'You are writing: characters appear here as they speak in the screenplay.',
+    },
+    world: {
+      spark: 'You are at Spark: the world can wait for the logline, or start as one rule the story obeys.',
+      shaping: 'You are shaping: one place, rule or piece of lore makes the world real.',
+      writing: 'You are writing: canon here keeps the pages consistent.',
+    },
+    boards: {
+      spark: 'You are at Spark: a board is a fine first material — tone before pages.',
+      shaping: 'You are shaping: boards carry the look while the story finds its spine.',
+      writing: 'You are writing: boards hold the look the script is reaching for.',
+    },
+    pitch: {
+      spark: 'You are at Spark: the pitch can wait — logline and beats first.',
+      shaping: 'You are shaping: a pitch board can grow from the logline, beats and references you already have.',
+      writing: 'You are writing: the pitch board sells what the pages are becoming.',
+    },
+  };
+  return lines[surface][stage] ?? `You are at ${label}.`;
 }
