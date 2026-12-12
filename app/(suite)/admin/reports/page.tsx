@@ -1,7 +1,7 @@
 'use client';
 
 // /admin/reports — what people have reported (messages, jobs, profiles, portfolio
-// pieces, media items), newest
+// pieces, media items, shared mood boards and shared projects), newest
 // first. A report hides nothing by itself: an admin looks, then hides the thing,
 // suspends its author (each with a reason, confirmed, audit-logged by the
 // database), or dismisses the report; a settled report says what was done and
@@ -11,7 +11,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useLoad } from '@/lib/hooks/useLoad';
-import { closeReportedJob, getReportTarget, KIND_NOUN, listReports, moderateReport, readReportedItem, readReportedMessage, reinstateUser, restoreContent, settleReport, targetHref, type ReportRow, type ReportStatus } from '@/lib/supabase/reports';
+import { closeReportedJob, getReportTarget, KIND_NOUN, listReports, moderateReport, readReportedItem, readReportedMessage, reinstateUser, restoreContent, settleReport, sharedHref, targetHref, type ReportRow, type ReportStatus } from '@/lib/supabase/reports';
 import { cleanReason, outcomeLabel, REASON_MAX } from '@/lib/moderation/moderation';
 import { useCurrentUser } from '@/lib/os';
 import { Button } from '@/components/ui/Button';
@@ -36,17 +36,26 @@ function ReportedMessage({ reportId, hidden }: { reportId: string; hidden: boole
 
 const MEDIA_FILE: Record<string, string> = { image: 'An image', video: 'A video', audio: 'An audio file', document: 'A document' };
 
-/** The reported portfolio piece or media item: its name, and the way to it when a link can open it. */
+/** The reported portfolio piece, media item, shared board or shared project: its name, and the way to it when a link can open it. */
 function ReportedItem({ reportId, kind }: { reportId: string; kind: ReportRow['kind'] }) {
   const item = useLoad(`item:${reportId}`, () => readReportedItem(reportId));
   if (item.error) return <p role="alert" style={MUTED}>Could not read it; it may be gone.</p>;
   if (!item.data) return item.loading ? <p style={MUTED}>Loading it…</p> : null;
   const { title, detail, share_token, external_url } = item.data;
   const link = { color: 'var(--accent)' };
+  const shared = share_token ? sharedHref(kind, share_token) : null;
+  if (kind === 'board' || kind === 'project') {
+    return (
+      <p style={{ ...MUTED, overflowWrap: 'anywhere' }}>
+        “{title || 'Untitled'}”{kind === 'board' ? ` (a board in “${detail}”)` : ''}.{' '}
+        {shared ? <Link href={shared} style={link}>Open the shared page</Link> : 'Its link is closed, so nobody outside the project can open it.'}
+      </p>
+    );
+  }
   return (
     <p style={{ ...MUTED, overflowWrap: 'anywhere' }}>
       “{title || 'Untitled'}” ({detail}).{' '}
-      {share_token ? <Link href={`/p/${share_token}`} style={link}>Open the piece</Link>
+      {shared ? <Link href={shared} style={link}>Open the piece</Link>
         : external_url && /^https?:\/\//i.test(external_url) ? <a href={external_url} target="_blank" rel="noopener noreferrer" style={link}>Open its link</a>
         : kind === 'portfolio' ? 'It is private now, so only its owner can see it.'
         : detail === 'note' ? 'A text note inside a project: its words are not shown here.'
@@ -67,6 +76,7 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
   const href = targetHref(r.kind, r.target_id);
   const open = r.status === 'open';
   const thing = r.kind === 'profile' ? 'public page' : KIND_NOUN[r.kind];
+  const linkKind = r.kind === 'board' || r.kind === 'project';
 
   const run = async (work: () => Promise<string | null>, done: string, failed: string) => {
     setBusy(true);
@@ -85,9 +95,11 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
       : r.kind === 'job' ? 'It leaves the board and its poster reads that moderators removed it, with your reason. You can bring it back.'
       : r.kind === 'portfolio' ? 'It leaves their public page, the directory and its share link, and its owner reads that moderators removed it, with your reason. You can bring it back.'
       : r.kind === 'media' ? 'It leaves the library for the crew, the share link and the file itself. The person who added it and the project owner still see it, with your reason. You can bring it back.'
+      : r.kind === 'board' ? 'Its share link stops working at once. The board stays in its project for the crew. Its owner can share it again unless you also suspend them.'
+      : r.kind === 'project' ? 'Its share link stops working at once and the project goes back to its crew only. Its owner can share it again unless you also suspend them.'
       : 'Their public portfolio page comes down and they cannot turn it back on until you restore it.';
-    if (!(await confirm({ title: `Hide this ${thing}?`, message: `${message} Recorded in the audit log, and the person who reported it is told it was resolved.`, confirmLabel: 'Hide it' }))) return;
-    await run(() => moderateReport(r.id, 'hide', why), 'Hidden, and the report is resolved', 'Could not hide it');
+    if (!(await confirm({ title: linkKind ? `Close the link to this ${thing}?` : `Hide this ${thing}?`, message: `${message} Recorded in the audit log, and the person who reported it is told it was resolved.`, confirmLabel: linkKind ? 'Close the link' : 'Hide it' }))) return;
+    await run(() => moderateReport(r.id, 'hide', why), linkKind ? 'Link closed, and the report is resolved' : 'Hidden, and the report is resolved', linkKind ? 'Could not close the link' : 'Could not hide it');
   };
   const suspend = async () => {
     const why = cleanReason(reason);
@@ -128,10 +140,10 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
       </div>
       <p style={{ margin: 0, fontSize: 15, overflowWrap: 'anywhere' }}>{r.reason}</p>
       {r.kind === 'message' && <ReportedMessage reportId={r.id} hidden={t?.hidden ?? false} />}
-      {(r.kind === 'portfolio' || r.kind === 'media') && <ReportedItem reportId={r.id} kind={r.kind} />}
+      {(r.kind === 'portfolio' || r.kind === 'media' || linkKind) && <ReportedItem reportId={r.id} kind={r.kind} />}
       {t && (
         <p style={MUTED}>
-          By {t.author_name}{t.suspended ? ` (suspended${t.suspended_reason ? `: ${t.suspended_reason}` : ''})` : ''}. {t.hidden ? `The ${thing} is hidden.` : `The ${thing} is visible.`}
+          By {t.author_name}{t.suspended ? ` (suspended${t.suspended_reason ? `: ${t.suspended_reason}` : ''})` : ''}. {linkKind ? (t.hidden ? 'Its link is closed.' : 'Its link is open.') : t.hidden ? `The ${thing} is hidden.` : `The ${thing} is visible.`}
         </p>
       )}
       {r.kind === 'media' && !t && !target.loading && !target.error ? <p style={MUTED}>The author’s account is gone (or the item is), so there is nobody to suspend.</p> : null}
@@ -144,12 +156,12 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
         </label>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {open && !t?.hidden && <Button variant="danger" disabled={busy} onClick={() => void hide()}>{r.kind === 'profile' ? 'Take the page down' : `Hide the ${thing}`}</Button>}
+        {open && !t?.hidden && <Button variant="danger" disabled={busy} onClick={() => void hide()}>{r.kind === 'profile' ? 'Take the page down' : linkKind ? 'Close the link' : `Hide the ${thing}`}</Button>}
         {open && !t?.suspended && !(r.kind === 'media' && !t && !target.loading) && <Button variant="danger" disabled={busy || !t} onClick={() => void suspend()}>Suspend the author</Button>}
         {open && r.kind === 'job' && <Button variant="ghost" disabled={busy} onClick={() => void closeJob()}>Close the job</Button>}
         {open && <Button variant="ghost" disabled={busy} onClick={() => void markResolved()}>Mark resolved</Button>}
         {open && <Button variant="ghost" disabled={busy} onClick={() => void dismiss()}>Dismiss</Button>}
-        {t?.hidden && <Button variant="ghost" disabled={busy} onClick={() => void restore()}>Bring it back</Button>}
+        {t?.hidden && !linkKind && <Button variant="ghost" disabled={busy} onClick={() => void restore()}>Bring it back</Button>}
         {t?.suspended && <Button variant="ghost" disabled={busy} onClick={() => void reinstate()}>Reinstate {t.author_name}</Button>}
       </div>
     </li>
@@ -178,7 +190,7 @@ export default function AdminReportsPage() {
       ) : reports.loading && !reports.data ? (
         <SkeletonList label="Loading reports" rows={3} height={72} />
       ) : rows.length === 0 ? (
-        <p style={{ color: 'var(--fg-muted)' }}>{tab === 'open' ? 'Nothing waiting. When someone flags a message, a job, a profile, a portfolio piece or a media item it shows here.' : `Nothing ${tab} yet.`}</p>
+        <p style={{ color: 'var(--fg-muted)' }}>{tab === 'open' ? 'Nothing waiting. When someone flags a message, a job, a profile, a portfolio piece, a media item or a shared board or project it shows here.' : `Nothing ${tab} yet.`}</p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {rows.map((r) => <ReportCard key={r.id} report={r} adminId={user?.id} onChanged={reports.reload} />)}

@@ -19,7 +19,8 @@
 #
 # Never goes into the app: docs and notes, the agent's own files, CI and hooks, tests and e2e, the database
 # migrations and their snapshot (the app does not import them), the dev scripts (one, preview-env-guard, is
-# required by next.config.js and does count), lint and size baselines, and dependency-bot branches (CI judges those).
+# required by next.config.js and does count), lint and size baselines, dependency-bot branches and the merge queue's
+# temporary gh-readonly-queue/* branches (CI judges those).
 set -u
 export LC_ALL=C   # sort and comm must agree on order
 
@@ -28,7 +29,10 @@ build() { say "build: $*"; exit 1; }
 skip() { say "skip: $*"; exit 0; }
 
 ref="${VERCEL_GIT_COMMIT_REF:-}"
-case "$ref" in dependabot/*) skip "dependency bot branch" ;; esac
+case "$ref" in
+  dependabot/*) skip "dependency bot branch" ;;
+  gh-readonly-queue/*) skip "merge queue branch (CI tests it; the PR already had its preview)" ;;
+esac
 
 # Where to fetch what the shallow clone lacks: the repository Vercel cloned (public), else `origin`.
 src=""

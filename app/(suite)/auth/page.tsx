@@ -17,9 +17,11 @@ import { withTimeout } from '@/lib/supabase/withTimeout';
 import { checkPasswordWeakness, checkHibpBreach } from '@/lib/account/password-strength';
 import { logPasswordBreach } from '@/lib/logging';
 import { RECOVERY_PATH, recoveryErrorMessage } from '@/lib/auth/recovery';
-import { authNextCookie, safeRedirectTarget } from '@/lib/auth/redirect';
+import { safeRedirectTarget } from '@/lib/auth/redirect';
+import { startOAuthSignIn } from '@/lib/auth/oauth';
 import { supabase } from '@/lib/supabase/client';
-import { Flag } from '@/components/Flag';
+import { useFlag } from '@/components/Flag';
+import { GoogleMark } from '@/components/auth/GoogleMark';
 
 type Mode = AuthMode;
 
@@ -76,6 +78,8 @@ export default function AuthPage() {
   // Everything else requires at least one project and will bounce.
   // Existing accounts honour the redirect param (e.g. /studio after a gated visit).
   const redirectTo = safeRedirectTarget(raw);
+  const googleOn = useFlag('google_signin');
+  const discordOn = useFlag('discord_signin_preview');
   const isNewSurface = redirectTo === '/welcome' || redirectTo === '/' || redirectTo === '/community' || redirectTo === '/hub';
 
   // Navigate when the session is actually established in the OS store — not on a
@@ -444,7 +448,8 @@ export default function AuthPage() {
             )}
           </form>
 
-          <Flag name="discord_signin_preview">
+          {(googleOn || discordOn) && (
+          <>
           <div style={{ marginTop: 28, display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.05)' }} />
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-subtle)' }}>
@@ -453,28 +458,39 @@ export default function AuthPage() {
             <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.05)' }} />
           </div>
 
+          <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {googleOn && (
+            <Button
+              type="button"
+              variant="quiet"
+              fullWidth
+              leftIcon={<GoogleMark />}
+              onClick={async () => {
+                const failed = await startOAuthSignIn('google', redirectTo);
+                if (failed) toast(failed, 'error');
+              }}
+            >
+              Continue with Google
+            </Button>
+          )}
+
+          {discordOn && (
           <button
             type="button"
             onClick={async () => {
-
-              // The destination rides across the provider hop in a cookie the
-              // callback recalls — the redirect address itself stays the bare
-              // /auth/callback that has always worked, so a gated visit's
-              // target is no longer dropped at the provider.
-              if (redirectTo !== '/') document.cookie = authNextCookie(redirectTo);
-              const { error } = await supabase.auth.signInWithOAuth({
-                provider: 'discord',
-                options: { redirectTo: `${window.location.origin}/auth/callback` }
-              });
-              if (error) toast(error.message || 'Could not start Discord sign-in.', 'error');
+              const failed = await startOAuthSignIn('discord', redirectTo);
+              if (failed) toast(failed, 'error');
             }}
-            style={{ width: '100%', padding: '14px', background: 'rgba(88,101,242,0.12)', border: '1px solid rgba(88,101,242,0.4)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, transition: 'all 0.2s', marginTop: 24, borderRadius: 'var(--radius-sm)' }}
+            style={{ width: '100%', padding: '14px', background: 'rgba(88,101,242,0.12)', border: '1px solid rgba(88,101,242,0.4)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, transition: 'all 0.2s', borderRadius: 'var(--radius-sm)' }}
             onMouseEnter={e => e.currentTarget.style.background = 'rgba(88,101,242,0.22)'}
             onMouseLeave={e => e.currentTarget.style.background = 'rgba(88,101,242,0.12)'}>
             <svg width="16" height="12" viewBox="0 0 71 55" fill="#5865f2"><path d="M60.1 4.9A58.5 58.5 0 0045.6 0a40 40 0 00-1.8 3.7 54.1 54.1 0 00-16.2 0A38.5 38.5 0 0025.9 0 58.3 58.3 0 0011.3 5C1.6 19.6-1 33.8.3 47.9a58.8 58.8 0 0017.9 9 44 44 0 003.8-6.2 38.3 38.3 0 01-6-2.9l1.5-1.2a41.9 41.9 0 0036.2 0l1.5 1.2a38.3 38.3 0 01-6 2.9 44 44 0 003.8 6.2 58.6 58.6 0 0017.9-9C72 31.6 68.3 17.5 60.1 4.9zM23.7 39.4c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.2 6.4 7.2c0 4-2.8 7.2-6.4 7.2zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.2 6.4 7.2c0 4-2.9 7.2-6.4 7.2z"/></svg>
             CONTINUE WITH DISCORD
           </button>
-          </Flag>
+          )}
+          </div>
+          </>
+          )}
 
           <p style={{
             marginTop: 20,
