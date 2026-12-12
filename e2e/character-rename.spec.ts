@@ -31,6 +31,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
 
     await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Analytics', exact: true }).click();
+    await expect(page.getByText('Who speaks')).toBeVisible();
     await page.getByRole('button', { name: 'MAYA details' }).click();
     await page.getByRole('button', { name: 'Rename MAYA' }).click();
     await page.getByLabel('New name for MAYA').fill('Mia');
