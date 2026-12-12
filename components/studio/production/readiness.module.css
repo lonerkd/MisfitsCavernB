@@ -1,6 +1,6 @@
 /* Scene readiness: can we shoot it? */
 
-.wrap { display: flex; flex-direction: column; gap: 18px; }
+.wrap { display: flex; flex-direction: column; gap: 16px; }
 .eyebrow { margin: 0 0 8px; font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 28px; border-radius: 14px; border: 1px dashed rgba(var(--fg-rgb), 0.14); color: var(--fg-muted); font-size: 13px; }
 .empty p { margin: 0; max-width: 520px; line-height: 1.6; }
@@ -39,13 +39,43 @@
 .todoItem:first-child { border-top: none; }
 .todoText { font-size: 13px; color: var(--fg); min-width: 0; }
 
+.list { display: flex; flex-direction: column; gap: 16px; }
 .day { display: flex; flex-direction: column; gap: 6px; }
-.dayHead { margin: 6px 0 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg); }
+/* Sticky group context (Run C): the day/location a person is scrolling
+   through stays named, frosted, under the long-list bar. The top offset
+   clears that bar (one wrapped line on desktop, two on a phone). */
+.dayHead {
+  position: sticky; top: calc(var(--mc-safe-top, 0px) + 66px); z-index: 5;
+  margin: 6px 0 0; padding: 6px 10px; border-radius: 8px;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg);
+  background: var(--glass);
+  backdrop-filter: var(--frost, blur(14px) saturate(1.4));
+  -webkit-backdrop-filter: var(--frost, blur(14px) saturate(1.4));
+}
+@media (max-width: 760px) { .dayHead { top: calc(var(--mc-safe-top, 0px) + 104px); padding: 6px 8px; } }
 .dayDate { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: none; color: var(--fg-muted); }
 .dayCount { font-size: 11px; letter-spacing: var(--caps-track); text-transform: none; color: var(--fg-muted); }
 
 .rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.row { border-radius: 8px; border: 1px solid rgba(var(--fg-rgb), 0.08); background: rgba(var(--fg-rgb), 0.02); border-left-width: 3px; }
+/* Every row stays in the DOM (jump, follow, find-in-page and focus order
+   stay honest at 184+ scenes); content-visibility skips layout/paint of
+   off-screen rows instead of windowing them away. The expanded row opts
+   out so its checks are never size-guessed. */
+.row {
+  border-radius: 8px; border: 1px solid rgba(var(--fg-rgb), 0.08); background: rgba(var(--fg-rgb), 0.02); border-left-width: 3px;
+  content-visibility: auto; contain-intrinsic-size: auto 50px;
+  scroll-margin-top: calc(var(--mc-safe-top, 0px) + 116px);
+}
+.rowOpen { content-visibility: visible; }
+@media (max-width: 760px) { .row { scroll-margin-top: calc(var(--mc-safe-top, 0px) + 150px); } }
+/* Compact density: one line per scene, the why-line folds away (it returns
+   on expand, in the checks). */
+.compact .row { contain-intrinsic-size: auto 38px; }
+.compact .rowBtn { min-height: 36px; padding: 4px 12px; }
+.compact .why { display: none; }
+.compact .num { font-size: 0.95rem; }
+.compact .rows { gap: 2px; }
 .row_ready { border-left-color: #34c77b; }
 .row_blocked { border-left-color: var(--warn); }
 .row_shot, .row_wrapped { border-left-color: rgba(var(--fg-rgb), 0.3); opacity: 0.8; }

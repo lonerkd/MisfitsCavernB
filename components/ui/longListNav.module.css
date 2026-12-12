@@ -1,0 +1,51 @@
+/* Long-list navigation bar (Run C): one slim frosted strip that sticks
+   under the top chrome while a few hundred rows scroll beneath it, so the
+   jump box, grouping and density stay reachable mid-list. Group headers in
+   adopting views stick below it (their top offset clears this bar). */
+
+.bar {
+  position: sticky;
+  top: calc(var(--mc-safe-top, 0px) + 8px);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--fg-rgb), 0.1);
+  background: var(--glass);
+  backdrop-filter: var(--frost, blur(14px) saturate(1.4));
+  -webkit-backdrop-filter: var(--frost, blur(14px) saturate(1.4));
+}
+
+.jump { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 220px; min-width: 150px; }
+.jumpInput {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  background: rgba(var(--ink-rgb), 0.03);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 12px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.jumpInput:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.jumpMiss { font-family: var(--mono); font-size: 11px; color: var(--warn); white-space: nowrap; }
+
+.density { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.densityName { font-family: var(--ui); font-size: 11px; font-weight: 600; color: var(--fg-dim); }
+
+.hint { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); white-space: nowrap; }
+@media (max-width: 760px) {
+  /* Slim on a phone: the jump box takes the first line with density, the
+     filter groups wrap under it; the key hint is desktop furniture. */
+  .bar { top: calc(var(--mc-safe-top, 0px) + 6px); padding: 6px 8px; gap: 6px 10px; }
+  .jump { flex: 1 1 140px; }
+  .jumpInput { min-height: 34px; }
+  .hint { display: none; }
+}

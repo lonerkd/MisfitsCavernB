@@ -15,9 +15,12 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 import r from './readiness.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
-import { FilterBar } from '@/components/ui/FilterBar';
+import { LongListNav, longListKeyDown, useLongListChoice } from '@/components/ui/LongListNav';
+import { findJumpTarget, groupLongList } from '@/lib/ui/long-list';
+import { sceneLabel } from '@/lib/studio/scene-label';
 
 type Filter = 'all' | 'blocked' | 'ready' | 'done';
+type GroupBy = 'day' | 'location' | 'order';
 
 /** The brain's scene needs, in this board's words for the door each one opens. */
 const TODO_ACTION: Record<string, string> = {
@@ -62,6 +65,10 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
   const locations = useProjectLocations(project.id);
   const shootDays = useShootDays(project.id);
   const [filter, setFilter] = useState<Filter>('all');
+  // Long-list navigation (Run C): how 184 scenes are grouped and how dense
+  // the rows sit are device-level choices, kept on this device.
+  const [groupBy, setGroupBy] = useLongListChoice<GroupBy>('mc_longlist_readiness_group', ['day', 'location', 'order'], 'day');
+  const [density, setDensity] = useLongListChoice('mc_longlist_density', ['comfortable', 'compact'], 'comfortable');
   const [open, setOpen] = useState<string | null>(() => followScene?.sceneId ?? null);
 
   // Linked split screen: open the scene the script's caret is in. A scene
@@ -120,7 +127,50 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
 
   const matches = (x: SceneReadiness) =>
     filter === 'all' || (filter === 'blocked' && x.state === 'blocked') || (filter === 'ready' && x.state === 'ready') || (filter === 'done' && (x.state === 'shot' || x.state === 'wrapped'));
-  const shown = days.map((d) => ({ ...d, scenes: d.scenes.filter(matches) })).filter((d) => d.scenes.length > 0);
+  // The list as grouped for movement: by shoot day (the board's home
+  // grouping), by location, or in script order. There is no act field on a
+  // scene, so act grouping is not invented here.
+  const placeOf = useMemo(() => placeResolver(locations.rows), [locations.rows]);
+  const groups = useMemo(() => {
+    if (groupBy === 'day') {
+      return days
+        .map((d) => ({ key: `day-${d.day}`, label: d.day ? `Day ${d.day}` : 'Not scheduled', meta: d.day > 0 ? (d.date ? fmtDate(d.date) : 'no date') : '', blocked: d.blocked, scenes: d.scenes.filter(matches) }))
+        .filter((g) => g.scenes.length > 0);
+    }
+    const visible = all.filter(matches);
+    if (groupBy === 'order') {
+      const scenes = [...visible].sort((a, b) => (headingOf.get(a.sceneId)?.scene_number ?? 0) - (headingOf.get(b.sceneId)?.scene_number ?? 0));
+      return scenes.length ? [{ key: 'order', label: 'Script order', meta: '', blocked: scenes.filter((x) => x.state === 'blocked').length, scenes }] : [];
+    }
+    const byPlace = groupLongList(
+      [...visible].sort((a, b) => (headingOf.get(a.sceneId)?.scene_number ?? 0) - (headingOf.get(b.sceneId)?.scene_number ?? 0)),
+      (x) => { const sc = headingOf.get(x.sceneId); return sc ? placeOf(sc) : ''; },
+      (key) => key || 'No location',
+      (a, b) => a.localeCompare(b),
+    );
+    return byPlace.map((g) => ({ key: `loc-${g.key || 'none'}`, label: g.label, meta: '', blocked: g.items.filter((x) => x.state === 'blocked').length, scenes: g.items }));
+    // matches closes over `filter`; the deps below name everything it reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupBy, days, all, filter, headingOf, placeOf]);
+
+  // Jump to a scene by number/label or heading fragment: clear the filter so
+  // the row exists, expand it, attend to it, then scroll and focus it.
+  const jumpToScene = (query: string): boolean => {
+    const candidates = scenes.rows.map((sc) => ({ id: sc.id, label: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' }));
+    const at = findJumpTarget(candidates, query);
+    if (at < 0) return false;
+    const sc = scenes.rows[at];
+    setFilter('all');
+    setOpen(sc.id);
+    attendedRef.current = sc.id;
+    attendScene(sc);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const row = document.getElementById(`rd-row-${sc.id}`);
+      row?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      row?.querySelector<HTMLElement>('[data-longlist-row]')?.focus({ preventScroll: true });
+    }));
+    return true;
+  };
   const loading = scenes.status === 'loading' || bd.status === 'loading' || castings.status === 'loading' || sheets.status === 'loading' || shootDays.status === 'loading';
 
   if (!loading && scenes.rows.length === 0) {
@@ -174,20 +224,36 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
         </section>
       </div>
 
-      <FilterBar label="Show scenes" groups={[{ name: 'Show', value: filter, onChange: setFilter, options: [
-        { value: 'all', label: 'All', count: all.length },
-        { value: 'blocked', label: 'Blocked', count: blocked },
-        { value: 'ready', label: 'Ready', count: ready },
-        { value: 'done', label: 'Shot', count: done },
-      ] }]} />
+      <LongListNav
+        label="Scene list"
+        jumpLabel="Jump to scene"
+        jumpPlaceholder="Jump to scene… (12, cave)"
+        onJump={jumpToScene}
+        density={density}
+        onDensity={setDensity}
+        groups={[
+          { name: 'Show', value: filter, onChange: (v) => setFilter(v as Filter), options: [
+            { value: 'all', label: 'All', count: all.length },
+            { value: 'blocked', label: 'Blocked', count: blocked },
+            { value: 'ready', label: 'Ready', count: ready },
+            { value: 'done', label: 'Shot', count: done },
+          ] },
+          { name: 'Group', value: groupBy, onChange: (v) => setGroupBy(v as GroupBy), options: [
+            { value: 'day', label: 'Day' },
+            { value: 'location', label: 'Location' },
+            { value: 'order', label: 'Script order' },
+          ] },
+        ]}
+      />
 
-      {shown.length === 0 ? (
+      <div className={cx(r.list, density === 'compact' && r.compact)} onKeyDown={longListKeyDown}>
+      {groups.length === 0 ? (
         <p className={r.clear}>No scenes here.</p>
-      ) : shown.map((d) => (
-        <section key={d.day} className={r.day} aria-labelledby={`rd-day-${d.day}`}>
-          <h3 id={`rd-day-${d.day}`} className={r.dayHead}>
-            {d.day ? `Day ${d.day}` : 'Not scheduled'}
-            {d.day > 0 && <span className={r.dayDate}>{d.date ? fmtDate(d.date) : 'no date'}</span>}
+      ) : groups.map((d) => (
+        <section key={d.key} className={r.day} aria-labelledby={`rd-group-${d.key}`}>
+          <h3 id={`rd-group-${d.key}`} className={r.dayHead}>
+            {d.label}
+            {d.meta && <span className={r.dayDate}>{d.meta}</span>}
             <span className={r.dayCount}>{d.scenes.length} scene{d.scenes.length === 1 ? '' : 's'}{d.blocked ? ` · ${d.blocked} blocked` : ''}</span>
           </h3>
           <ul className={r.rows}>
@@ -195,8 +261,8 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
               const sc = headingOf.get(x.sceneId);
               const expanded = open === x.sceneId;
               return (
-                <li key={x.sceneId} id={`rd-row-${x.sceneId}`} className={cx(r.row, r[`row_${x.state}`], followScene?.sceneId === x.sceneId && r.rowFollow)}>
-                  <button type="button" className={r.rowBtn} aria-expanded={expanded} aria-controls={`rd-${x.sceneId}`} onClick={() => {
+                <li key={x.sceneId} id={`rd-row-${x.sceneId}`} className={cx(r.row, r[`row_${x.state}`], expanded && r.rowOpen, followScene?.sceneId === x.sceneId && r.rowFollow)}>
+                  <button type="button" data-longlist-row className={r.rowBtn} aria-expanded={expanded} aria-controls={`rd-${x.sceneId}`} onClick={() => {
                     if (expanded) { setOpen(null); return; }
                     setOpen(x.sceneId);
                     // Expanding attends to the scene (the linked script follows); closing attends to nothing.
@@ -242,6 +308,7 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
           </ul>
         </section>
       ))}
+      </div>
     </div>
   );
 }
