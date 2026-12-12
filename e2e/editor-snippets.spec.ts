@@ -16,7 +16,7 @@ test.describe('Snippet expansion in the editor (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(start, { timeout: 30_000 });
 

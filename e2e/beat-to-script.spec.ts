@@ -47,7 +47,7 @@ test.describe('Beat → script (local Supabase)', () => {
 
     // The owner is writing.
     const sam = await signIn(browser, owner);
-    await sam.goto(`/editor?script=${scriptId}`);
+    await sam.goto(`/editor?view=write&script=${scriptId}`);
     const ta = sam.getByRole('textbox', { name: 'Script', exact: true });
     await expect(ta).toHaveValue(/LIGHTHOUSE/, { timeout: 20_000 });
     await sam.waitForTimeout(2500); // the live channel is joined

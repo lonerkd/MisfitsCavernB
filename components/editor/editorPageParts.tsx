@@ -3,16 +3,17 @@
 import { withoutNumber } from '@/lib/scriptos/scene-numbers';
 import React from 'react';
 import type { ScriptLine, LineType } from '@/lib/scriptos/types';
-import { TYPE_COLORS } from '@/components/editor/editorConstants';
 
+/* Print ink on the preview page: page tokens, not literals or theme --fg
+   (S1 theme truth, Dec 11 2026 — see --page-* in globals.css). */
 export const PRINT_COLORS: Record<string, string> = {
-  slug: '#000',
-  character: '#000',
-  dialogue: '#000',
-  parenthetical: '#000',
-  transition: '#000',
-  action: '#000',
-  note: '#888'
+  slug: 'var(--page-ink)',
+  character: 'var(--page-ink)',
+  dialogue: 'var(--page-ink)',
+  parenthetical: 'var(--page-ink)',
+  transition: 'var(--page-ink)',
+  action: 'var(--page-ink)',
+  note: 'var(--page-note)'
 };
 
 export const TEMPLATES: Record<string, string> = {
@@ -127,8 +128,8 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
     fontSize: 14,
     lineHeight: '1.7',
     color: nightModePreview
-      ? (line.type === 'slug' || line.type === 'character' ? '#fff' : '#ccc')
-      : (PRINT_COLORS[line.type] || '#000'),
+      ? (line.type === 'note' ? 'var(--page-night-note)' : 'var(--page-night-ink)')
+      : (PRINT_COLORS[line.type] || 'var(--page-ink)'),
     fontWeight: (line.type === 'slug' || line.type === 'character') ? 700 : 400,
     textTransform: (line.type === 'slug' || line.type === 'character' || line.type === 'transition') ? 'uppercase' : 'none',
     marginBottom: 2,
@@ -139,22 +140,22 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
   let displayContent = line.text;
 
   if (displayContent.includes('[[') && displayContent.includes(']]')) {
-    style.color = TYPE_COLORS.note;
+    style.color = nightModePreview ? 'var(--page-night-note)' : 'var(--page-note)';
     style.background = 'rgba(var(--warn-rgb), 0.1)';
     style.padding = '4px 8px';
     style.borderRadius = '4px';
-    style.borderLeft = '2px solid #eab308';
+    style.borderLeft = `2px solid ${nightModePreview ? 'var(--page-night-note)' : 'var(--page-note)'}`;
   }
 
   const contd = line.meta?.isContinued;
 
   if (line.type === 'slug') {
     return (
-      <div data-scene-number={sceneNumber} style={{ ...style, position: 'relative', fontWeight: 700, textTransform: 'uppercase', marginTop: index > 0 ? 24 : 0, marginBottom: 8, background: 'rgba(var(--ink-rgb), 0.02)', padding: '4px 8px', borderRadius: 4 }}>
+      <div data-scene-number={sceneNumber} style={{ ...style, position: 'relative', fontWeight: 700, textTransform: 'uppercase', marginTop: index > 0 ? 24 : 0, marginBottom: 8, background: nightModePreview ? 'var(--page-night-wash)' : 'var(--page-wash)', padding: '4px 8px', borderRadius: 4 }}>
         {showSceneNumbers && !compact && sceneNumber != null && (
           <>
-            <span style={{ position: 'absolute', left: -44, fontSize: 12, fontWeight: 400, color: nightModePreview ? 'var(--fg-dim)' : '#555' }}>{sceneNumber}</span>
-            <span style={{ position: 'absolute', right: -44, fontSize: 12, fontWeight: 400, color: nightModePreview ? 'var(--fg-dim)' : '#555' }}>{sceneNumber}</span>
+            <span style={{ position: 'absolute', left: -44, fontSize: 12, fontWeight: 400, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)' }}>{sceneNumber}</span>
+            <span style={{ position: 'absolute', right: -44, fontSize: 12, fontWeight: 400, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)' }}>{sceneNumber}</span>
           </>
         )}
         {withoutNumber(displayContent)}
@@ -176,16 +177,16 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
   }
   if (line.type === 'note') {
     const clean = displayContent.replace(/^\[\[\s*/, '').replace(/\s*\]\]$/, '');
-    return <div style={{ ...style, color: 'var(--fg-muted)', background: 'rgba(var(--warn-rgb), 0.08)', borderLeft: '2px solid var(--warn)', padding: '4px 8px', borderRadius: 4, fontStyle: 'italic', opacity: 0.75 }}>{clean}</div>;
+    return <div style={{ ...style, color: nightModePreview ? 'var(--page-night-note)' : 'var(--page-note)', background: 'rgba(var(--warn-rgb), 0.08)', borderLeft: `2px solid ${nightModePreview ? 'var(--page-night-note)' : 'var(--page-note)'}`, padding: '4px 8px', borderRadius: 4, fontStyle: 'italic', opacity: 0.75 }}>{clean}</div>;
   }
   if (line.type === 'boneyard') {
-    return <div style={{ ...style, color: 'var(--fg-dim)', opacity: 0.35, textDecoration: 'line-through' }}>{displayContent}</div>;
+    return <div style={{ ...style, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', opacity: 0.55, textDecoration: 'line-through' }}>{displayContent}</div>;
   }
   if (line.type === 'dual') {
     return null; // the caret is a marker, not content
   }
   if (line.type === 'pagebreak') {
-    return <div style={{ ...style, textAlign: 'center', color: 'var(--fg-dim)', fontSize: 11, letterSpacing: 4, margin: '12px 0' }}>· · ·</div>;
+    return <div style={{ ...style, textAlign: 'center', color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', fontSize: 11, letterSpacing: 4, margin: '12px 0' }}>· · ·</div>;
   }
   if (line.type === 'centered') {
     const clean = displayContent.replace(/^>\s*/, '').replace(/\s*<$/, '');

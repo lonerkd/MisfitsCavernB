@@ -30,7 +30,7 @@ test.describe('Emphasis in the editor (local Supabase)', () => {
     test.setTimeout(120_000);
     await signInAs(page, { email: me.email, password: PASSWORD });
 
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     const ta = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(ta).toHaveValue(/HARBOUR/, { timeout: 20_000 });
     await ta.click();

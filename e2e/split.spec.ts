@@ -62,7 +62,7 @@ test.describe('Split screen (local Supabase)', () => {
     const scenes = (await admin.from('scenes').select('id, scene_number').eq('project_id', projectId).order('scene_number')).data!;
 
     // Ctrl+\ from the script opens it beside its companion, the Studio's scenes.
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     // The editor's view transition briefly shows two; wait for it to settle.
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
     await page.keyboard.press('Control+Backslash');
@@ -141,7 +141,7 @@ test.describe('Split screen (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', projectId).is('removed_at', null)).data?.length, { timeout: 20_000 }).toBe(2);
     const scenes = (await admin.from('scenes').select('id, scene_number').eq('project_id', projectId).order('scene_number')).data!;
 
-    const a = encodeURIComponent(`/editor?script=${scriptId}`);
+    const a = encodeURIComponent(`/editor?view=write&script=${scriptId}`);
     const b = encodeURIComponent('/studio?tab=story&section=breakdown');
     await page.goto(`/split?a=${a}&b=${b}&link=1`);
     const first = page.frameLocator('iframe[title^="First pane"]');

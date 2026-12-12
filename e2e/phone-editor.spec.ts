@@ -46,7 +46,7 @@ test.describe('The editor on a phone (local Supabase)', () => {
       const page = await ctx.newPage();
       await fakeKeyboard(page);
       await signInAs(page, { email: me.email, password: PASSWORD });
-      await page.goto(`/editor?script=${scriptId}`);
+      await page.goto(`/editor?view=write&script=${scriptId}`);
       const script = page.getByRole('textbox', { name: 'Script', exact: true });
       await expect(script).toHaveValue(BASE, { timeout: 30_000 });
 

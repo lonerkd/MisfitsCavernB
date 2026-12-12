@@ -50,7 +50,7 @@ test.describe('Table read & runtime (local Supabase)', () => {
   test('runtime per scene, a timed scene calibrates the rest, rows jump to the scene', async ({ page }) => {
     await signInAs(page, { email: email, password: PASSWORD });
 
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
 
     // The editor indexes the scenes; record a table-read time on the first.

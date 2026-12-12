@@ -136,7 +136,7 @@ export function ScenesTab() {
           icon={<Clapperboard size={28} />}
           title="This script has no scene headings yet"
           subtitle="Start a scene with INT. or EXT."
-          action={scriptId ? <Link href={`/editor?script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Write a scene</Link> : undefined}
+          action={scriptId ? <Link href={`/editor?view=write&script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Write a scene</Link> : undefined}
         />
       ) : (
         <div className={s.sceneList}>

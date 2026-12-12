@@ -29,7 +29,7 @@ test.describe('Production tools that read the script (local Supabase)', () => {
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
 
     // Opening the script reads it into scenes.
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(SCRIPT, { timeout: 30_000 });
 
     // The tool list opens on a press.

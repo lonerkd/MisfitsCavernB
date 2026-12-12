@@ -39,7 +39,7 @@ test.describe.serial('The island holds activities (local Supabase)', () => {
     const picker = page.getByLabel('Active project');
     await picker.waitFor();
     if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toBeVisible({ timeout: 30_000 });
   }
   const island = (page: Page) => page.getByRole('navigation', { name: 'Suite' });

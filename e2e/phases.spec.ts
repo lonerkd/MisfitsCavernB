@@ -77,7 +77,7 @@ test.describe('Phases v2 (local Supabase)', () => {
   test('the editor keeps revisions and the breakdown for later — or shows everything, by choice', async ({ page }) => {
     test.setTimeout(120_000);
     await signIn(page);
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
     await expect(page.getByRole('button', { name: 'Character Bible' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Lock Revision' })).toHaveCount(0);
@@ -88,7 +88,7 @@ test.describe('Phases v2 (local Supabase)', () => {
     await page.getByRole('switch', { name: 'Show every tool' }).click({ timeout: 20_000 });
     await expect.poll(async () => (await admin.from('profiles').select('ui_prefs').eq('id', userId).single()).data?.ui_prefs?.show_all_tools).toBe(true);
 
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('button', { name: 'Lock Revision' })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('button', { name: 'Breakdown', exact: true })).toBeVisible();
   });

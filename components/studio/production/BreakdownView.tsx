@@ -341,7 +341,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
             icon={<Tags size={26} />}
             title="Nothing broken down yet"
             subtitle="Tag what each scene needs in the script (Ctrl+Shift+B)."
-            action={scriptId ? <Link href={`/editor?script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Break down the script</Link> : undefined}
+            action={scriptId ? <Link href={`/editor?view=write&script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Break down the script</Link> : undefined}
           />
         </>
       ) : (

@@ -143,10 +143,10 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--hairline)', borderRadius: 9999, padding: '3px 4px' }}>
             {([
+              { id: 'preview', icon: FileText,        label: 'Preview' },
               { id: 'write',   icon: Type,            label: 'Write'   },
               { id: 'board',   icon: LayoutDashboard, label: 'Board'   },
               { id: 'outline', icon: List,            label: 'Outline' },
-              { id: 'preview', icon: FileText,        label: 'Preview' },
             ] as const).map(({ id, icon: Icon, label }) => (
               <button
                 key={id}

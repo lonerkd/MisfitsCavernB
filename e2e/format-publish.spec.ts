@@ -46,7 +46,7 @@ test.describe('Format publish exports (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(VIDEO, { timeout: 30_000 });
 
     await page.getByRole('button', { name: /^Export/ }).click();
@@ -71,7 +71,7 @@ test.describe('Format publish exports (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(PROSE, { timeout: 30_000 });
 
     await page.getByRole('button', { name: /^Export/ }).click();
@@ -95,7 +95,7 @@ test.describe('Format publish exports (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(GAME, { timeout: 30_000 });
 
     await page.getByRole('button', { name: /^Export/ }).click();

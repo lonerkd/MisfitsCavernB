@@ -55,13 +55,15 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   };
 }
 
+/* Page tokens (S1 theme truth): the shared page is print paper in the dark
+   house theme, so its ink is --page-ink, never theme --fg. */
 const PRINT_COLORS: Record<string, string> = {
-  slug: '#000',
-  character: '#000',
-  dialogue: '#000',
-  parenthetical: '#444',
-  transition: '#000',
-  action: '#000',
+  slug: 'var(--page-ink)',
+  character: 'var(--page-ink)',
+  dialogue: 'var(--page-ink)',
+  parenthetical: 'var(--page-dim)',
+  transition: 'var(--page-ink)',
+  action: 'var(--page-ink)',
 };
 
 function ScriptLineView({ line, index }: { line: ScriptLine; index: number }) {
@@ -69,7 +71,7 @@ function ScriptLineView({ line, index }: { line: ScriptLine; index: number }) {
     fontFamily: 'var(--script)',
     fontSize: 14,
     lineHeight: '1.7',
-    color: PRINT_COLORS[line.type] || '#000',
+    color: PRINT_COLORS[line.type] || 'var(--page-ink)',
     fontWeight: (line.type === 'slug' || line.type === 'character') ? 700 : 400,
     textTransform: (line.type === 'slug' || line.type === 'character' || line.type === 'transition') ? 'uppercase' : 'none',
     whiteSpace: 'pre-wrap',
@@ -122,7 +124,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
   }
 
   return (
-    <div data-theme="default" style={{ minHeight: '100dvh', background: '#1a1a1a' }}>
+    <div data-theme="default" style={{ minHeight: '100dvh', background: 'var(--bg)' }}>
       <header style={{
         position: 'sticky', top: 0, zIndex: 10,
         background: 'var(--surface)', backdropFilter: 'blur(10px)',
@@ -146,13 +148,13 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
 
       <div style={{ maxWidth: 'var(--w-reading)', margin: '40px auto 80px', padding: '0 16px' }}>
         <div style={{
-          background: '#fdfcf8', color: '#000',
+          background: 'var(--page-bg)', color: 'var(--page-ink)',
           padding: 'clamp(32px, 6vw, 72px) clamp(24px, 6vw, 64px)',
           boxShadow: '0 24px 60px rgba(var(--scrim-rgb), 0.4)',
           borderRadius: 4,
         }}>
           {lines.every((l) => l.type === 'empty') ? (
-            <div style={{ fontFamily: 'var(--script)', fontSize: 13, textAlign: 'center', padding: 40, color: 'var(--fg-dim)' }}>
+            <div style={{ fontFamily: 'var(--script)', fontSize: 13, textAlign: 'center', padding: 40, color: 'var(--page-dim)' }}>
               This script is empty.
             </div>
           ) : (

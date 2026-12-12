@@ -29,7 +29,7 @@ test.describe('Keep a project offline (local Supabase)', () => {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/keep-offline.png` });
 
     await context.setOffline(true);
-    await page.goto(`/editor?script=${second}`);
+    await page.goto(`/editor?view=write&script=${second}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(SECOND, { timeout: 30_000 });
     const EDITED = `${SECOND}\nThe pilot climbs in.\n`;

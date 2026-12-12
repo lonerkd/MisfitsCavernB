@@ -14,7 +14,7 @@ import { PreviewView } from './PreviewView';
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const mk = (n: number) => Array.from({ length: n }, (_, i) => ({ id: String(i), index: i, text: i % 10 === 0 ? `INT. PLACE ${i} - DAY` : `line ${i}`, type: i % 10 === 0 ? 'slug' : 'action', confidence: 1 }));
-const ctx = (lines: unknown[]) => ({ lines, nightModePreview: false, showSceneNumbers: true, showWatermark: false, titlePage: {}, scenesList: [] }) as never;
+const ctx = (lines: unknown[], night = false) => ({ lines, nightModePreview: night, showSceneNumbers: true, showWatermark: false, titlePage: {}, scenesList: [] }) as never;
 
 describe('PreviewView', () => {
   it('numbers scenes in order across pages without a per-line search', () => {
@@ -43,5 +43,17 @@ describe('PreviewView', () => {
     const flagged = lines.map((l, i) => (i === 3 ? { ...l, meta: { isContinued: true } } : { ...l }));
     rerender(<PreviewView ctx={ctx(flagged)} />);
     expect(linePreview.mock.calls.length - first).toBeGreaterThan(0);
+  });
+
+  it('the page carries page tokens in both modes, never theme fg on print paper (S1)', () => {
+    const day = render(<PreviewView ctx={ctx(mk(3))} />);
+    const dayPage = day.container.querySelector('[data-preview-page="day"]') as HTMLElement;
+    expect(dayPage.style.background).toContain('var(--page-bg)');
+    expect(dayPage.style.color).toContain('var(--page-ink)');
+    cleanup();
+    const night = render(<PreviewView ctx={ctx(mk(3), true)} />);
+    const nightPage = night.container.querySelector('[data-preview-page="night"]') as HTMLElement;
+    expect(nightPage.style.background).toContain('var(--page-night-bg)');
+    expect(nightPage.style.color).toContain('var(--page-night-ink)');
   });
 });

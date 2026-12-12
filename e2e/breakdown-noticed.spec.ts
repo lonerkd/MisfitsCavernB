@@ -21,7 +21,7 @@ test.describe('Breakdown suggestions from plain words (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(SCRIPT, { timeout: 30_000 });
     await editor.evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(25, 25); el.dispatchEvent(new Event('select', { bubbles: true })); });

@@ -57,7 +57,7 @@ test.describe('Breakdown in the script (local Supabase)', () => {
   test('tag in the script → price it in the Studio → push to budget → schedule on the stripboard', async ({ page }) => {
     await signInAs(page, { email: email, password: PASSWORD });
 
-    await page.goto(`/editor?script=${scriptId}`);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toBeVisible();
     // Put the caret in scene 1, the Breakdown section is open on the Scene tab, turn on tag mode.
     await page.getByRole('textbox', { name: 'Script', exact: true }).evaluate((el) => { const ta = el as HTMLTextAreaElement; ta.focus(); ta.setSelectionRange(25, 25); ta.dispatchEvent(new Event('select', { bubbles: true })); });

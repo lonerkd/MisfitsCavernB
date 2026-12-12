@@ -1,52 +1,18 @@
 'use client';
-import { sceneNumbers } from '@/lib/scriptos/scene-numbers';
 import React, { useDeferredValue, useMemo } from 'react';
-import {
-  ArrowLeft, Save, Download, FileText, Plus, ChevronDown, Loader, Wand2,
-  Book, Clock, Users, AlertCircle, FileUp, Settings, HelpCircle, History,
-  Maximize, Minimize, LayoutDashboard, Type, List, Target, Play, Pause,
-  Tags, Bookmark, MessageSquare, SplitSquareHorizontal, Edit3,
-  Search, Replace, X, BarChart3, Lock, ClipboardList, Archive
-} from 'lucide-react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { parseScript } from '@/lib/scriptos/parser';
-import { saveScript, getAllScripts, createNewScript, importScriptFromText, type StoredScript } from '@/lib/scriptos/storage';
-import { exportScriptAsText, exportScriptAsFdx, exportScriptAsPdf } from '@/lib/scriptos/export';
-import { REVISION_COLORS, getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
-import { analyzeCharacters, type CharacterStats } from '@/lib/scriptos/characters';
-import { loadTitlePage, saveTitlePage, getDefaultTitlePage, type TitlePage } from '@/lib/scriptos/titlepage';
-import { loadCharacterProfiles, saveCharacterProfiles, mergeProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
-import type { ScriptLine, LineType } from '@/lib/scriptos/types';
-import { useToast } from '@/components/ui/Toast';
+import { sceneNumbers } from '@/lib/scriptos/scene-numbers';
+import type { ScriptLine } from '@/lib/scriptos/types';
 import { usePhoneLayout } from '@/lib/os/usePhone';
-import { useScriptSync } from '@/lib/scriptos/sync';
-import { useProject } from '@/lib/os';
-import { useSpotify } from '@/lib/os/SpotifyContext';
-import { supabase } from '@/lib/supabase/client';
-import { useOSGate } from '@/lib/os';
-import { getCastingsForProject, setCasting, removeCasting, type Casting } from '@/lib/supabase/casting';
-import { listAnnotations, addAnnotation, deleteAnnotation, ANNOTATION_META, ANNOTATION_TYPES, type ScriptAnnotation, type AnnotationType } from '@/lib/supabase/annotations';
-import { logAuditAction } from '@/lib/supabase/audit';
-import { getProjectCrew, type CrewMember } from '@/lib/supabase/crew-management';
-import { getTableReadEngine, isTableReadSupported, type TableReadEngine } from '@/lib/scriptos/tableRead';
-import { usePillStage } from '@/lib/os/PillContext';
-import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
-import { Input } from '@/components/ui/Input';
-import { Textarea } from '@/components/ui/Textarea';
-import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
-import { TYPE_COLORS } from '@/components/editor/editorConstants';
-import { CARD_COLORS, getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
-import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
-import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
-import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
-import { awaitOSUser } from '@/lib/os';
-import {
-  PRINT_COLORS, TEMPLATES, PLACEHOLDER, TRANSITIONS, ELEMENT_STATUS,
-  MAX_HISTORY, TAB_TYPE_CYCLE, stripLineDecoration, toSentenceCase,
-  transformLineForType, LinePreview,
-} from '@/components/editor/editorPageParts';
+import { LinePreview } from '@/components/editor/editorPageParts';
 import type { EditorCtx } from './editorCtx';
+
+/**
+ * The preview page — ScriptOS's primary surface (owner, Dec 11 2026: "the
+ * preview should be the first one"). The page carries its own ink tokens
+ * (--page-* / --page-night-*) in every theme: theme --fg colours on a print
+ * page were the paper/default contrast bug (light text on white in dark
+ * themes, dark text on the night page in paper).
+ */
 
 const PAGE_LINES = 55;
 
@@ -60,8 +26,8 @@ const PreviewPage = React.memo(function PreviewPage({ lines, start, sceneNumbers
     // margins (-44px) still show (a phone shows none).
     <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 900px', ...(compact ? {} : { margin: '0 -56px', padding: '0 56px' }) }}>
       {start > 0 && (
-        <div style={{ borderTop: '1px dashed color-mix(in srgb, var(--on-paper) 20%, var(--paper))', margin: '24px 0', position: 'relative' }}>
-          <span style={{ position: 'absolute', right: 0, top: -10, fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--script)', background: 'var(--paper)', padding: '0 8px' }}>Page {Math.floor(start / PAGE_LINES) + 1}</span>
+        <div style={{ borderTop: `1px dashed ${nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)'}`, margin: '24px 0', position: 'relative' }}>
+          <span style={{ position: 'absolute', right: 0, top: -10, fontSize: 11, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', fontFamily: 'var(--script)', background: nightModePreview ? 'var(--page-night-bg)' : 'var(--page-bg)', padding: '0 8px' }}>Page {Math.floor(start / PAGE_LINES) + 1}</span>
         </div>
       )}
       {lines.map((line, k) => (
@@ -91,8 +57,8 @@ export function PreviewView({ ctx }: { ctx: EditorCtx }) {
     return out;
   }, [lines]);
   return (
-            <div style={{ flex: 1, overflowY: 'auto', padding: phone ? '32px 20px' : '60px 80px', width: '100%', maxWidth: 850, margin: '20px auto', background: nightModePreview ? '#111' : '#fff', color: nightModePreview ? '#ddd' : '#000', boxShadow: '0 0 40px rgba(var(--scrim-rgb), 0.5)', borderRadius: 4, position: 'relative' }}>
-              <div style={{ position: 'absolute', top: 24, right: 40, fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--script)' }}>Page 1</div>
+            <div data-preview-page={nightModePreview ? 'night' : 'day'} style={{ flex: 1, overflowY: 'auto', padding: phone ? '32px 20px' : '60px 80px', width: '100%', maxWidth: 850, margin: '20px auto', background: nightModePreview ? 'var(--page-night-bg)' : 'var(--page-bg)', color: nightModePreview ? 'var(--page-night-ink)' : 'var(--page-ink)', boxShadow: '0 0 40px rgba(var(--scrim-rgb), 0.5)', borderRadius: 4, position: 'relative' }}>
+              <div style={{ position: 'absolute', top: 24, right: 40, fontSize: 11, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', fontFamily: 'var(--script)' }}>Page 1</div>
               {showWatermark && (
                 <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-30deg)', fontSize: 80, fontWeight: 900, color: 'rgba(var(--scrim-rgb), 0.04)', textTransform: 'uppercase', fontFamily: 'var(--script)', pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 0 }}>DRAFT</div>
               )}
@@ -101,12 +67,12 @@ export function PreviewView({ ctx }: { ctx: EditorCtx }) {
                   <div style={{ fontSize: 20, fontWeight: 700, textTransform: 'uppercase', fontFamily: 'var(--script)', marginBottom: 24 }}>{titlePage.title}</div>
                   {titlePage.credit && <div style={{ fontSize: 12, fontFamily: 'var(--script)', marginBottom: 4 }}>{titlePage.credit}</div>}
                   {titlePage.author && <div style={{ fontSize: 12, fontFamily: 'var(--script)', marginBottom: 16 }}>{titlePage.author}</div>}
-                  {titlePage.draftDate && <div style={{ fontSize: 11, fontFamily: 'var(--script)', color: 'var(--fg-dim)' }}>{titlePage.draftDate}</div>}
-                  <hr style={{ margin: '32px auto', width: 120, border: 'none', borderTop: '1px solid color-mix(in srgb, var(--on-paper) 20%, var(--paper))' }} />
+                  {titlePage.draftDate && <div style={{ fontSize: 11, fontFamily: 'var(--script)', color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)' }}>{titlePage.draftDate}</div>}
+                  <hr style={{ margin: '32px auto', width: 120, border: 'none', borderTop: `1px solid ${nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)'}` }} />
                 </div>
               )}
               {lines.length === 0 ? (
-                <div style={{ textAlign: 'center', color: 'var(--fg-dim)', marginTop: 100, fontStyle: 'italic' }}>Start writing to see preview</div>
+                <div style={{ textAlign: 'center', color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', marginTop: 100, fontStyle: 'italic' }}>Start writing to see preview</div>
               ) : (
                 pages.map((pg) => (
                   <PreviewPage key={pg.start} lines={pg.lines} start={pg.start} sceneNumbers={pg.sceneNumbers} nightModePreview={nightModePreview} showSceneNumbers={showSceneNumbers} compact={phone} />

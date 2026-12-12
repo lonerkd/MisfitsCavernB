@@ -20,7 +20,7 @@ test.describe('Final Draft export (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto(`/editor?script=${script}`);
+    await page.goto(`/editor?view=write&script=${script}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(SCRIPT, { timeout: 30_000 });
 
     await page.getByRole('button', { name: /^Export/ }).click();
