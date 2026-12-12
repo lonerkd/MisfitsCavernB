@@ -93,3 +93,24 @@ describe('casting auditions follow the character (20261127000800)', () => {
     expect(data.character_id).toBeNull();
   });
 });
+
+describe('casting auditions follow Decide casting (20261212000100)', () => {
+  const grant = async (granted: boolean) => {
+    await cast.sam.client.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id).eq('capability', 'casting.decide');
+    return cast.sam.client.from('crew_capability_overrides').insert({ project_id: projectId, user_id: cast.jordan.id, capability: 'casting.decide', granted });
+  };
+  it('crew granted Decide casting schedule, move and cancel an audition under their own name; revoked, they cannot', async () => {
+    expect((await grant(true)).error).toBeNull();
+    const at = '2026-12-20T10:00:00Z';
+    expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', crew_user_id: cast.jordan.id, scheduled_at: at, created_by: cast.sam.id })).error).not.toBeNull();
+    const ins = await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', crew_user_id: cast.jordan.id, scheduled_at: at, created_by: cast.jordan.id }).select('id').single();
+    expect(ins.error).toBeNull();
+    expect((await table(cast.jordan.client).update({ scheduled_at: '2026-12-20T11:00:00Z' }).eq('id', ins.data.id).select('id')).data).toHaveLength(1);
+    await table(cast.jordan.client).update({ created_by: cast.sam.id }).eq('id', ins.data.id);
+    expect((await table(cast.sam.client).select('created_by').eq('id', ins.data.id).single()).data?.created_by).toBe(cast.jordan.id);
+    expect((await table(cast.jordan.client).delete().eq('id', ins.data.id).select('id')).data).toHaveLength(1);
+    expect((await grant(false)).error).toBeNull();
+    expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', crew_user_id: cast.jordan.id, scheduled_at: at })).error).not.toBeNull();
+    await cast.sam.client.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id);
+  });
+});

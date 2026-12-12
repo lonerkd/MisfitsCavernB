@@ -95,3 +95,18 @@ describe('casting history is linked to the character and keeps its name (2026112
     expect(data.character_id).toBeNull();
   });
 });
+
+describe('casting history follows Decide casting (20261212000100)', () => {
+  const grant = async (granted: boolean) => {
+    await cast.sam.client.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id).eq('capability', 'casting.decide');
+    return cast.sam.client.from('crew_capability_overrides').insert({ project_id: projectId, user_id: cast.jordan.id, capability: 'casting.decide', granted });
+  };
+  it('crew who decide casting record a decision as themselves, never as someone else; revoked, they cannot', async () => {
+    expect((await grant(true)).error).toBeNull();
+    expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', action: 'cast', actor_id: cast.sam.id })).error).not.toBeNull();
+    expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', action: 'cast', actor_id: cast.jordan.id })).error).toBeNull();
+    expect((await grant(false)).error).toBeNull();
+    expect((await table(cast.jordan.client).insert({ project_id: projectId, character_name: 'LUX', action: 'cast', actor_id: cast.jordan.id })).error).not.toBeNull();
+    await cast.sam.client.from('crew_capability_overrides').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id);
+  });
+});
