@@ -11,4 +11,4 @@ The owner's walk of the editor (as himself, look only) found the editor opening 
 - Census: rawButton 973→972, offScaleSpacing 852→849, offScaleIcons 479→478. Budget: /editor 597.7 of 598 kB.
 - Fixture title in `EditorHeader.test.tsx` changed to a neutral one.
 
-Not verified: not looked at in a browser, and the e2e specs touched (`phases`, `reading-corrections`, `editor-find-cast`) not run (no local Supabase stack in this container).
+Not verified on a real phone or by the owner on a real screen (Chrome was not connected; the Vercel preview asks for sign-in). The three e2e specs touched (`phases`, `reading-corrections`, `editor-find-cast`) need the local Supabase stack, which this container cannot start; they are in `backlog-detail.md` 3.70.
