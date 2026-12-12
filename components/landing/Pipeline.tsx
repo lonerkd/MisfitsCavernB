@@ -38,11 +38,11 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: hovered ? `${stage.color}18` : 'rgba(var(--ink-rgb), 0.03)',
-            border: `1px solid ${hovered ? stage.color + '45' : 'rgba(var(--ink-rgb), 0.07)'}`,
+            background: hovered ? `color-mix(in srgb, ${stage.color} 9%, transparent)` : 'rgba(var(--ink-rgb), 0.03)',
+            border: `1px solid ${hovered ? `color-mix(in srgb, ${stage.color} 27%, transparent)` : 'rgba(var(--ink-rgb), 0.07)'}`,
             color: hovered ? stage.color : 'var(--fg-dim)',
             transition: 'all 0.35s cubic-bezier(0.16,1,0.3,1)',
-            boxShadow: hovered ? `0 8px 28px ${stage.color}22` : 'none',
+            boxShadow: hovered ? `0 8px 28px color-mix(in srgb, ${stage.color} 13%, transparent)` : '0 0 0 transparent',
             position: 'relative',
           }}
         >
@@ -55,7 +55,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
                 position: 'absolute',
                 inset: -1,
                 borderRadius: 20,
-                border: `1px solid ${stage.color}30`,
+                border: `1px solid color-mix(in srgb, ${stage.color} 19%, transparent)`,
                 pointerEvents: 'none',
               }}
             />
