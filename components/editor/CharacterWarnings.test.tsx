@@ -54,9 +54,17 @@ describe('CharacterWarnings', () => {
     try {
       render(<CharacterWarnings lines={r.lines} scenes={r.scenes} rejectedNames={[]} storageKey="s3" onJump={() => {}} />);
       fireEvent.click(screen.getByRole('button', { name: /It is on purpose: MAYAH and MAYA/ }));
-      expect(toast).toHaveBeenCalledWith(expect.stringMatching(/would not keep/), 'error');
+      expect(toast).toHaveBeenCalledWith(expect.stringMatching(/could not keep that change/), 'error');
       expect(screen.getByText(/Dismissed · /)).toBeTruthy();
     } finally { spy.mockRestore(); }
+  });
+
+  it('says nothing when there is no script to keep a dismissal under', () => {
+    toast.mockClear();
+    render(<CharacterWarnings lines={r.lines} scenes={r.scenes} rejectedNames={[]} storageKey="" onJump={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /It is on purpose: MAYAH and MAYA/ }));
+    expect(toast).not.toHaveBeenCalled();
+    expect(screen.getByText(/Dismissed · /)).toBeTruthy();
   });
 
   it('obeys the rejected names', () => {

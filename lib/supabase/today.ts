@@ -120,7 +120,7 @@ export async function getUnackedSheets(projectIds: string[], today: string): Pro
     });
     if (!sheets.length) return [];
     // A sheet found by its own date may sit on a day the schedule has since dated earlier: read just those days.
-    const elsewhere = Array.from(new Set(sheets.map((s) => s.shoot_day).filter((n) => !aheadNumbers.includes(n))));
+    const elsewhere = Array.from(new Set(sheets.map((s) => s.shoot_day).filter((n) => n != null && !aheadNumbers.includes(n))));
     const otherDays = elsewhere.length
       ? await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date').eq('project_id', id).in('day_number', elsewhere).order('day_number').range(a, b))
       : [];
