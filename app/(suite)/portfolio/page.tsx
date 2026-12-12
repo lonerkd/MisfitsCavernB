@@ -346,10 +346,10 @@ export default function PortfolioPage() {
 
   return (
     <ProtectedPage require="signed-in">
-      <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh' }}>
+      <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100dvh' }}>
       <GrainOverlay />
 
-      <div style={{ position: 'relative', minHeight: '56vh', width: '100%', overflow: 'hidden', display: 'flex', alignItems: 'flex-end', padding: '0 20px 64px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
+      <div style={{ position: 'relative', minHeight: '56dvh', width: '100%', overflow: 'hidden', display: 'flex', alignItems: 'flex-end', padding: '0 20px 64px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
         <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
            <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--bg)' }} />
            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, var(--bg) 10%, transparent 80%)' }} />

@@ -3,7 +3,7 @@
 .island {
   position: absolute;
   left: 50%;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--mc-dock-gap) + var(--mc-safe-bottom));
   transform: translateX(-50%);
   z-index: 30;
   display: flex;
@@ -14,7 +14,7 @@
   /* Paint (background, border, shadow) is the shared .island-popover recipe in globals.css. */
   backdrop-filter: var(--frost, none);
   -webkit-backdrop-filter: var(--frost, none);
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 24px - var(--mc-safe-left) - var(--mc-safe-right));
 }
 
 .verb {
@@ -52,7 +52,7 @@
   left: 50%;
   transform: translateX(-50%);
   width: min(280px, 86vw);
-  max-height: 46vh;
+  max-height: calc(46dvh - var(--mc-safe-top));
   overflow-y: auto;
   padding: 6px;
   display: flex;

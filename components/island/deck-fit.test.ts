@@ -13,7 +13,7 @@ const nav = readFileSync(join(process.cwd(), 'components', 'shell', 'Navigation.
 const audio = readFileSync(join(process.cwd(), 'components', 'shell', 'GlobalAudioWidget.tsx'), 'utf8');
 const taskbar = readFileSync(join(process.cwd(), 'components', 'shell', 'EcosystemTaskbar.tsx'), 'utf8');
 
-const FIT = 'calc(100dvh - var(--island-room, 70vh) - 14px)';
+const FIT = 'calc(100dvh - var(--island-room, 70dvh) - 14px)';
 
 describe('the deck fits a phone', () => {
   it('each panel takes the screen-spanning fit on the compact surface', () => {

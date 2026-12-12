@@ -105,8 +105,8 @@ export function EntityCardHost() {
       role="dialog"
       aria-label={card ? `${kindName(card.kind)}: ${card.title}` : 'Card'}
       style={{
-        position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(420px, 100vw)', zIndex: 120, overflowY: 'auto',
-        background: 'var(--bg-2)', color: 'var(--fg)', borderLeft: '1px solid var(--border-2)', padding: '16px 16px 96px', outline: 'none',
+        position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(420px, calc(100vw - var(--mc-safe-left)))', zIndex: 120, overflowY: 'auto',
+        background: 'var(--bg-2)', color: 'var(--fg)', borderLeft: '1px solid var(--border-2)', padding: 'calc(16px + var(--mc-safe-top)) max(16px, var(--mc-safe-right)) calc(96px + var(--mc-safe-bottom)) 16px', outline: 'none',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

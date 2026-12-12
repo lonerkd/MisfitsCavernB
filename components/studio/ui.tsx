@@ -84,7 +84,7 @@ export function Modal({ title, onClose, children, actions, narrow, compact }: { 
 
   const titleId = `modal-${title.replace(/\W+/g, '-').toLowerCase()}`;
   // While the phone keyboard is up the dialog lives in what is still visible: iOS does not shrink the layout viewport for it, so a
-  // modal sized to 100vh and centred ran under the keyboard and hid the field being typed in (worst in landscape, where it covers most of the screen).
+  // modal sized to 100dvh and centred ran under the keyboard and hid the field being typed in (worst in landscape, where it covers most of the screen).
   const phone = usePhoneLayout();
   const typing = phone.typing;
   useEffect(() => {

@@ -30,7 +30,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
 
   return (
     <main id="main-content" tabIndex={-1} style={{
-      minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       background: 'var(--bg)', color: 'var(--fg)', padding: 24, textAlign: 'center', gap: 18,
     }}>
       <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--accent)', textTransform: 'var(--caps)' }}>

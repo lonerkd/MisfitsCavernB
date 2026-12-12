@@ -2,7 +2,7 @@ import { PixelLoader } from '@/components/brand/PixelLoader';
 import { Skeleton } from '@/components/ui/Skeleton';
 export default function StudioLoading() {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '80px 24px 40px' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', padding: '80px 24px 40px' }}>
       <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}><PixelLoader variant="twinkle" size={36} /></div>
         {/* The header wraps: on a narrow frame the pill drops under the title instead of colliding with it. */}

@@ -96,7 +96,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, position: 'relative' }}>
+    <div style={{ background: 'var(--bg)', color: 'var(--fg)', minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, position: 'relative' }}>
       <GrainOverlay />
       <div style={{ position: 'absolute', top: 28, left: 32 }}>
         <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', textDecoration: 'none' }}>

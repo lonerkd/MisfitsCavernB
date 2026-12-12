@@ -47,8 +47,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div style={{
         position: 'fixed',
-        bottom: 32,
-        right: 32,
+        // Above the chrome, never under it: the island's resting reserve on a
+        // desk, the phone's chrome room, and the keyboard when it is up
+        // (--kb, PhoneKeyboard) — bottom:32 sat under the pill/island and
+        // inside the home indicator on every phone (Apple scale audit).
+        bottom: 'calc(max(var(--taskbar-height, 0px), var(--mc-chrome-room)) + var(--mc-safe-bottom) + var(--kb, 0px))',
+        right: 'max(16px, var(--mc-safe-right))',
+        left: 'max(16px, var(--mc-safe-left))',
+        alignItems: 'flex-end',
         zIndex: 99997,
         display: 'flex',
         flexDirection: 'column',
@@ -79,7 +85,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 letterSpacing: 'var(--caps-track)',
                 color: 'var(--fg)',
                 pointerEvents: 'auto',
-                maxWidth: 320,
+                maxWidth: 'min(320px, 100%)',
               }}
             >
               <span style={{ color: colors[t.type], flexShrink: 0 }}>{icons[t.type]}</span>

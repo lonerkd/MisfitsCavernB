@@ -6,7 +6,7 @@ import { useChunkReload } from '@/lib/errors/useChunkReload';
 export default function LoungeError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useChunkReload(error);
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 }}>
       <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--accent)' }}>LOUNGE ERROR</div>
       <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-muted)', maxWidth: 'var(--w-form)', textAlign: 'center', lineHeight: 1.6 }}>
         {error.message || 'The lounge hit an unexpected error. Your messages and channels are safe.'}

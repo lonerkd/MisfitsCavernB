@@ -255,3 +255,6 @@ Audit + spec: the owner's LOADING-SYSTEM (2026-12-11, grounded at `3de019b2`). _
 
 ### 3.69 Island switching: the island switches, workflows control — M (owner, 2026-12-11: "the islands never really recovered since trying to put the tools in there, maybe we just add tool switching much like project switching controls instead of direct tool controls")
 Spec: the owner's ISLAND-SWITCHING (2026-12-11, grounded at `3de019b2`); supersedes the caps-deck-as-tool-controls direction where they conflict. _(full text: `backlog-detail.md`, 3.69)_
+
+### 3.70 ScriptOS overhaul: preview first, theme truth, design/logic/tools — L (owner, 2026-12-11 22:19: "the preview should be the first one and the whole thing needs optimization and a whole look and overhaul design and logic and tool wise")
+Scoped during Run C, NOT built there. Paper/default theme contrast issues (same class as shot-picker silhouettes invisible on paper, Run C part 4); built-in preview renders dark-mode; preview should be the FIRST surface (today `activeView` defaults write,… _(full text: `backlog-detail.md`, 3.70)_

@@ -231,6 +231,23 @@ html {
   /* The status bar / Dynamic Island: the installed app runs under it (viewport-fit=cover, black-translucent), so nothing may start
      above this line. 0 on a desk. Full-height pages subtract it from their 100dvh. */
   --mc-safe-top: env(safe-area-inset-top, 0px);
+  /* The rest of the geometry, read never assumed (Apple scale audit, Run C):
+     every generation — Dynamic Island, notch, home indicator, none — differs
+     only in these insets, so chrome derives from them, never device tables. */
+  --mc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mc-safe-left: env(safe-area-inset-left, 0px);
+  --mc-safe-right: env(safe-area-inset-right, 0px);
+  /* One chrome scale. The dock gap is the air under the island (lib/island/
+     scale.ts GAP_BELOW, kept equal by apple-scale.test.ts); the pill gap is
+     the phone tab pill's; the room is what a page leaves at its foot for
+     that chrome — pill 58 + gap 10 + air 8 = 76 portrait, the slimmer
+     landscape island 64. Clearance comes from the inset added to these,
+     never from growing a bar. --mc-touch is Apple's 44 pt target. */
+  --mc-dock-gap: 14px;
+  --mc-pill-gap: 10px;
+  --mc-chrome-room: 76px;
+  --mc-chrome-room-landscape: 64px;
+  --mc-touch: 44px;
   /* On a phone held sideways the Dynamic Island (and its live activity, e.g. the music one) sits in a rail down the left edge, about
      49 pt wide. env(safe-area-inset-left) normally covers it; this is the floor for when the installed app reports less. */
   --mc-rail: 0px;
@@ -275,7 +292,7 @@ body.custom-cursor-active * {
   /* A control the phone gets elsewhere (the island's sheet): not repeated on the page. */
   .mc-desk-only { display: none !important; }
   html, body { overflow-x: clip; }
-  .main-content-container { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .main-content-container { padding-bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom)); }
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: 16px !important; }
 }
 
@@ -373,7 +390,7 @@ body.custom-cursor-active * {
    the same panes: the three desk columns left it a message column about 300 px wide and 150 px tall. */
 @media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
   .mc-lounge-back { display: inline-flex !important; }
-  .mc-lounge { padding-bottom: 0 !important; min-height: 0 !important; height: calc(var(--vvh, 100dvh) - var(--mc-safe-top) - 76px - env(safe-area-inset-bottom)) !important; }
+  .mc-lounge { padding-bottom: 0 !important; min-height: 0 !important; height: calc(var(--vvh, 100dvh) - var(--mc-safe-top) - var(--mc-chrome-room) - var(--mc-safe-bottom)) !important; }
   .mc-lounge-top { padding: 0 12px !important; gap: 8px; }
   .mc-lounge-online { display: none !important; }
   .mc-lounge-body { flex: 1 1 auto !important; min-height: 0; height: auto; }
@@ -433,7 +450,7 @@ body.custom-cursor-active * {
      column already pads itself by the island's own height (--taskbar-height), and the list pane scrolls under the island,
      so it gets that room as scroll space at its end. */
   .mc-lounge { height: calc(var(--vvh, 100dvh) - var(--mc-safe-top) - env(safe-area-inset-bottom)) !important; }
-  /* The room is exactly one screen tall, so the page's own 76 px foot (every other page's room for the island) would only make the
+  /* The room is exactly one screen tall, so the page's own chrome-room foot (every other page's room for the island) would only make the
      window scroll, and scrolling the latest message into view then took the chat header off the top. */
   .main-content-container:has(.mc-lounge) { padding-bottom: 0; }
   .mc-lounge-body[data-pane='list']::after { content: ''; flex: none; height: 72px; }
@@ -546,7 +563,7 @@ p {
 }
 
 .mc-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--fg);
 }
@@ -1022,7 +1039,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* ── Legal pages (app/privacy, app/terms) ─────────────────────────────── */
-.mc-legal { min-height: 100vh; background: var(--bg); color: var(--fg); padding: 32px 16px 80px; }
+.mc-legal { min-height: 100dvh; background: var(--bg); color: var(--fg); padding: 32px 16px 80px; }
 .mc-legal-nav { max-width: 680px; margin: 0 auto 40px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .mc-legal-nav a { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); text-decoration: none; }
 .mc-legal-nav a:hover, .mc-legal-nav a:focus-visible { color: var(--accent); }
@@ -1046,8 +1063,8 @@ html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
    win on a phone), fields are 16 px so iOS does not zoom the page into them, and a link's tappable area grows past its text
    without moving anything. scripts/mobile-audit.mjs measures this. */
 @media (pointer: coarse) {
-  button, select, summary, [role='button'], [role='tab'], [role='menuitem'], input[type='button'], input[type='submit'], input[type='reset'] { min-height: 44px !important; }
-  button, [role='button'], [role='tab'] { min-width: 44px !important; }
+  button, select, summary, [role='button'], [role='tab'], [role='menuitem'], input[type='button'], input[type='submit'], input[type='reset'] { min-height: var(--mc-touch) !important; }
+  button, [role='button'], [role='tab'] { min-width: var(--mc-touch) !important; }
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea { font-size: max(16px, 1em) !important; }
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select { min-height: 44px; }
   input[type='checkbox'], input[type='radio'] { min-width: 24px; min-height: 24px; }
@@ -1063,11 +1080,11 @@ html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
    lines of every page. (Under 760 px wide the tab pill and its own padding apply; this is the wider-than-760 landscape phone.) */
 @media (pointer: coarse) and (max-height: 500px) {
   body { padding-left: max(env(safe-area-inset-left), var(--mc-rail)); padding-right: env(safe-area-inset-right); }
-  .main-content-container { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .main-content-container { padding-bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom)); }
 }
 
-/* The editor is exactly one screen tall (100dvh) and leaves its own room for the island, so the page's 76 px foot (every other page's room for the
-   tab pill and the island) only made the whole window scroll: 76 px taller than the screen in both orientations, caught by measuring the document
+/* The editor is exactly one screen tall (100dvh) and leaves its own room for the island, so the page's chrome-room foot (every other page's room for the
+   tab pill and the island) only made the whole window scroll: a chrome-room taller than the screen in both orientations, caught by measuring the document
    against the window. Same rule as the Lounge's. */
 .main-content-container:has(.mc-editor-center) { padding-bottom: 0; }
 
@@ -1107,7 +1124,6 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
     radial-gradient(60vw 50vw at 40% 110%, hsl(calc(var(--mc-hue) + 240) 90% 55% / 0.3), transparent 62%);
   background-attachment: fixed;
 }
-[data-theme="rainbow"] [style*="min-height: 100vh"][style*="background: var(--bg)"],
 [data-theme="rainbow"] [style*="min-height: 100dvh"][style*="background: var(--bg)"] { background: transparent !important; }
 [data-theme="rainbow"] [style*="background: var(--surface)"],
 [data-theme="rainbow"] [style*="background: var(--surface-2)"],
@@ -1150,7 +1166,6 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
   background-attachment: fixed;
 }
 /* Most pages are a full-height wrapper painted with --bg inline, which would hide the wash: under the mode those (and only those: full height, painted with --bg) let it through. */
-[data-frosted] [style*="min-height: 100vh"][style*="background: var(--bg)"],
 [data-frosted] [style*="min-height: 100dvh"][style*="background: var(--bg)"] { background: transparent !important; }
 /* Surfaces painted inline with the glass or surface token (Settings' cards, most panels in the pages) get the blur too. */
 [data-frosted] [style*="background: var(--surface)"],

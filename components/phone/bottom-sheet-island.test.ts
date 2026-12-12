@@ -12,7 +12,7 @@ const taskbar = read('components/shell/EcosystemTaskbar.tsx');
 
 describe('the bottom sheet clears the island as it stands', () => {
   it('the sheet reserves the taller of the resting reserve and the current island height', () => {
-    expect(sheet).toContain('max(var(--taskbar-height, 0px), var(--island-height, 0px) + 14px)');
+    expect(sheet).toContain('max(var(--taskbar-height, 0px), var(--island-height, 0px) + var(--mc-dock-gap))');
   });
 
   it('the island publishes its current height, open deck included, from the measured rect', () => {

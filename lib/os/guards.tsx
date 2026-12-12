@@ -25,7 +25,7 @@ export function ProtectedPage({ require, children, fallback }: ProtectedPageProp
     // family's full wait (LD2) — the pixel cavern mark with the star on its orbit,
     // the same face as the root loading surface — never a bare text placeholder.
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--bg)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', background: 'var(--bg)' }}>
         <PixelLoader variant="orbit" size={84} />
       </div>
     );
@@ -38,7 +38,7 @@ export function ProtectedPage({ require, children, fallback }: ProtectedPageProp
       fallback || (
         <div style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          minHeight: '100vh', fontFamily: 'var(--mono)', color: 'var(--fg)',
+          minHeight: '100dvh', fontFamily: 'var(--mono)', color: 'var(--fg)',
         }}>
           <h1 style={{ fontSize: 'var(--display-3)', letterSpacing: 2, marginBottom: 16 }}>ACCESS DENIED</h1>
           <p style={{ fontSize: 11, opacity: 0.6 }}>

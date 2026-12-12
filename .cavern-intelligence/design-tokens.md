@@ -141,6 +141,19 @@ the census counts the distinct ones left.
   `backdrop-filter: var(--frost, none)`; ambient washes are oversized past
   the page edges so scrolling never hits a seam.
 
+- **Geometry (Apple scale, Run C):** read, never assumed. Insets are tokens —
+  `--mc-safe-top/bottom/left/right` (`env(safe-area-inset-*)`, 0 on a desk);
+  Dynamic Island, notch and home-indicator generations differ only in these.
+  Chrome is one scale: `--mc-dock-gap` 14 (air under the island, equal to
+  `GAP_BELOW` in `lib/island/scale.ts`), `--mc-pill-gap` 10,
+  `--mc-chrome-room` 76 (page foot reserve portrait) /
+  `--mc-chrome-room-landscape` 64, `--mc-touch` 44. Clearance is inset +
+  token, never a taller bar; bars stay slim and frosted. Viewport height is
+  `dvh`, never `vh`; keyboard geometry is `--kb`/`--vvh`/`data-typing` from
+  `visualViewport` (PhoneKeyboard), and floating surfaces anchor per state
+  (rest / keyboard / rotation / split). Census + ratchet:
+  `scripts/apple-scale-census.mjs`, `lib/os/apple-scale.test.ts`.
+
 ## Components
 
 There are no global component classes to build from — the old `.btn-primary`

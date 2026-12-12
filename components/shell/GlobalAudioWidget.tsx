@@ -26,7 +26,7 @@ export default function GlobalAudioWidget() {
   // button it ran off the left edge (the owner's shots, Nov 26, 2026). See NotificationBell's panelFit.
   const compact = useIslandSurface() === 'compact-dock';
   const panelFit: React.CSSProperties = compact
-    ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70vh) - 14px)', width: 'auto' }
+    ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto' }
     : { position: 'absolute', bottom: 'calc(100% + 14px)', right: 0, width: 300 };
 
   if (!isAuthenticated) {
@@ -71,7 +71,7 @@ export default function GlobalAudioWidget() {
             style={{
               ...panelFit,
               borderRadius: 14,
-              overflow: 'hidden auto', maxHeight: 'var(--island-room, 70vh)', backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)',
+              overflow: 'hidden auto', maxHeight: 'var(--island-room, 70dvh)', backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)',
               zIndex: 9000
             }}
           >

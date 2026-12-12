@@ -78,7 +78,7 @@ export function ViewAsBanner({ projectId }: { projectId: string }) {
 /** What an outsider sees of a project: the same as a project that does not exist. */
 export function OutsiderPreview({ projectId }: { projectId: string }) {
   return (
-    <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '60dvh', display: 'flex', flexDirection: 'column' }}>
       <ViewAsBanner projectId={projectId} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24, textAlign: 'center' }}>
         <h1 style={{ fontSize: 22, margin: 0 }}>This page doesn’t exist.</h1>

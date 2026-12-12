@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 // most structural page arrives instead of jumping in from near-blank.
 export default function ProjectsLoading() {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)', padding: '56px 24px 40px', overflow: 'hidden', boxSizing: 'border-box' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', padding: '56px 24px 40px', overflow: 'hidden', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, marginBottom: 40 }}>
         <PixelLoader variant="orbit" size={72} label="Loading Projects" />
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)' }}>Loading Projects...</div>

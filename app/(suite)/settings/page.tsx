@@ -239,11 +239,11 @@ export default function SettingsPage() {
   };
 
   if (!loaded) {
-    return <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 11}}>Loading settings…</div>;
+    return <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 11}}>Loading settings…</div>;
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--fg)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
       <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
         <h1 className="sr-only">Settings</h1>
         {msg && (

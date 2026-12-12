@@ -64,7 +64,7 @@ describe('the Lounge under the phone keyboard', () => {
 
   it('the CSS sizes the room from --vvh while typing, and the fixed chrome steps aside so the composer cannot be pushed past its foot', () => {
     expect(css).toMatch(/html\[data-typing='true'\] \.mc-lounge \{ height: calc\(var\(--vvh, 100dvh\) - var\(--mc-safe-top\)\) !important; \}/);
-    expect(css).toMatch(/\.mc-lounge \{[^}]*height: calc\(var\(--vvh, 100dvh\) - var\(--mc-safe-top\) - 76px/);
+    expect(css).toMatch(/\.mc-lounge \{[^}]*height: calc\(var\(--vvh, 100dvh\) - var\(--mc-safe-top\) - var\(--mc-chrome-room\)/);
     expect(css).toMatch(/html\[data-typing='true'\] \.mc-lounge-welcome \{ display: none !important; \}/);
     expect(css).toMatch(/html\[data-typing='true'\] \.mc-lounge-chat \{ padding-bottom: 0 !important; \}/);
   });

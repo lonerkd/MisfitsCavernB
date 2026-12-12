@@ -1,7 +1,7 @@
 .main {
   background: var(--bg);
   color: var(--fg);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* The bar and the tab strip stick as ONE unit. They used to be two separate
@@ -126,7 +126,7 @@
   z-index: 1;
 }
 .empty {
-  min-height: 50vh;
+  min-height: 50dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -142,4 +142,4 @@
   .projectPicker { max-width: min(56vw, 240px); height: 36px; }
   .tabs { justify-content: flex-start; }
 }
-.tabLoading { min-height: 40vh; display: grid; place-items: center; }
+.tabLoading { min-height: 40dvh; display: grid; place-items: center; }

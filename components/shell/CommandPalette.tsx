@@ -257,14 +257,14 @@ export default function CommandPalette() {
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onMouseDown={() => setOpen(false)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', backdropFilter: 'blur(4px)', zIndex: 100000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: '14vh' }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', backdropFilter: 'blur(4px)', zIndex: 100000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 'calc(14dvh + var(--mc-safe-top))', paddingLeft: 'calc(12px + var(--mc-safe-left))', paddingRight: 'calc(12px + var(--mc-safe-right))', paddingBottom: 'calc(12px + var(--mc-safe-bottom) + var(--kb, 0px))' }}
         >
           <motion.div
             initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             onMouseDown={e => e.stopPropagation()}
             role="dialog" aria-modal="true" aria-label="Search the suite"
-            style={{ width: 'min(92vw, 560px)', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, boxShadow: '0 32px 90px rgba(var(--scrim-rgb), 0.7)', overflow: 'hidden' }}
+            style={{ width: 'min(560px, 100%)', maxHeight: '100%', display: 'flex', flexDirection: 'column', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, boxShadow: '0 32px 90px rgba(var(--scrim-rgb), 0.7)', overflow: 'hidden' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderBottom: '1px solid var(--hairline)' }}>
               <Search size={16} color="rgba(var(--ink-rgb), 0.4)" />
@@ -280,7 +280,7 @@ export default function CommandPalette() {
               <kbd style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 4, padding: '2px 6px' }}>ESC</kbd>
             </div>
 
-            <div ref={listRef} style={{ maxHeight: '52vh', overflowY: 'auto', padding: 8 }}>
+            <div ref={listRef} style={{ maxHeight: '52dvh', minHeight: 0, overflowY: 'auto', padding: 8 }}>
               {filtered.length === 0 ? (
                 <div role="status" style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--fg-dim)', fontSize: 12, fontFamily: 'var(--mono)' }}>{searching ? 'Searching…' : `No matches for “${query}”`}</div>
               ) : groups.map(g => (

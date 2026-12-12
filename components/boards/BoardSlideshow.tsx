@@ -113,7 +113,7 @@ export default function BoardSlideshow({ name, slides, startIndex = 0, onClose }
           {slide.kind !== 'note' && slide.caption && <p className={c.caption}>{slide.caption}</p>}
           {slide.kind === 'image' && <p className={c.caption}>{slide.title}</p>}
           {slide.pins && (
-            <ol aria-label="Pins on this card" style={{ listStyle: 'none', margin: '4px 0 0', padding: 0, maxHeight: '18vh', overflowY: 'auto' }}>
+            <ol aria-label="Pins on this card" style={{ listStyle: 'none', margin: '4px 0 0', padding: 0, maxHeight: '18dvh', overflowY: 'auto' }}>
               {slide.pins.map((p) => <li key={p.n} className={c.caption}>{p.n}. {p.text}</li>)}
             </ol>
           )}

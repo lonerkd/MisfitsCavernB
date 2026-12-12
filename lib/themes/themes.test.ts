@@ -199,7 +199,7 @@ describe('frosted mode (the glass mode over any theme)', () => {
   it('reaches the surfaces painted inline, and lets a heavy view opt out', () => {
     expect(css).toContain('[data-frosted] [style*="background: var(--glass)"]');
     expect(css).toContain('[data-frosted] [style*="background: var(--bg-2)"][style*="border-radius"]');
-    expect(css).toContain('[style*="min-height: 100vh"][style*="background: var(--bg)"]');
+    expect(css).toContain('[style*="min-height: 100dvh"][style*="background: var(--bg)"]');
     expect(css).toContain('[data-frosted] [style*="background: var(--bg-3)"][style*="border-radius"]');
     expect(css).toContain('[data-frosted] [data-frost="off"]');
   });

@@ -47,7 +47,7 @@ export function JobsFilter({ loading, total, roles, roleCounts, craftByName, rol
   return (
     <div
       className="mc-jobs-filter" role="group" aria-label="Filter jobs"
-      style={{ width: 220, flexShrink: 0, borderRight: '1px solid rgba(var(--ink-rgb), 0.04)', padding: '32px 20px', position: 'sticky', top: 12, height: 'calc(100vh - 58px)', overflowY: 'auto', background: 'var(--surface-2)' }}
+      style={{ width: 220, flexShrink: 0, borderRight: '1px solid rgba(var(--ink-rgb), 0.04)', padding: '32px 20px', position: 'sticky', top: 12, height: 'calc(100dvh - 58px)', overflowY: 'auto', background: 'var(--surface-2)' }}
     >
       <div className="mc-hide-phone" style={{ ...HEADING, marginBottom: 16 }}>Role</div>
       <FilterRow spaced active={!roleFilter} count={loading ? '' : total} onClick={() => onRole('')}>All Roles</FilterRow>

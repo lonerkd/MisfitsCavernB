@@ -1,5 +1,5 @@
 /* /cast/[token] — a performer sends their own self-tape (a link to it). */
-.page { min-height: 100vh; background: var(--bg); color: var(--fg); display: flex; justify-content: center; padding: clamp(32px, 8vh, 80px) 16px calc(var(--taskbar-height, 94px) + 32px); }
+.page { min-height: 100dvh; background: var(--bg); color: var(--fg); display: flex; justify-content: center; padding: clamp(32px, 8dvh, 80px) 16px calc(var(--taskbar-height, 94px) + 32px); }
 .frame { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 18px; }
 .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0; }
 .title { font-family: var(--display); font-size: clamp(2.2rem, 7vw, 3.4rem); letter-spacing: -0.02em; line-height: 1; margin: -8px 0 0; font-weight: 400; overflow-wrap: anywhere; }

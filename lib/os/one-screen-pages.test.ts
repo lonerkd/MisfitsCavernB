@@ -11,7 +11,7 @@ describe('one-screen pages do not also take the page foot', () => {
     expect(css).toMatch(new RegExp(`\\.main-content-container:has\\(\\${cls}\\)\\s*\\{\\s*padding-bottom:\\s*0;`));
   });
   it('the editor keeps the island\'s room inside itself on a phone, portrait and landscape', () => {
-    expect(editor).toMatch(/isMobile \? \{ paddingBottom: phone\.landscape \? 'calc\(64px/);
-    expect(editor).toMatch(/'calc\(76px \+ env\(safe-area-inset-bottom\)\)'/);
+    expect(editor).toMatch(/isMobile \? \{ paddingBottom: phone\.landscape \? 'calc\(var\(--mc-chrome-room-landscape\)/);
+    expect(editor).toMatch(/'calc\(var\(--mc-chrome-room\) \+ var\(--mc-safe-bottom\)\)'/);
   });
 });
