@@ -67,7 +67,7 @@ import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/
 import { isTypable } from '@/components/phone/PhoneKeyboard';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { PhoneEditorBar, VIEW_LABELS } from '@/components/editor/PhoneEditorBar';
-import { PhoneToolStrip, type StripElement } from '@/components/editor/PhoneToolStrip';
+import type { StripElement } from '@/components/editor/PhoneToolStrip';
 import { requestNoteFocus } from '@/lib/notes/focus';
 import { useEditorScenes } from '@/components/editor/useEditorScenes';
 import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreakdown';
@@ -79,6 +79,10 @@ import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 // The revision diff (and its diff library) loads the first time it's opened.
 const DiffModal = dynamic(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { ssr: false });
 const ScriptBranches = dynamic(() => import('@/components/editor/ScriptBranches').then((m) => m.ScriptBranches), { ssr: false });
+// Phone only: kept out of the desktop bundle, fetched as soon as the page knows it is on a phone (below), so it is
+// there before the first tap into the script.
+const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').then((m) => m.PhoneToolStrip);
+const PhoneToolStrip = dynamic(loadPhoneToolStrip, { ssr: false });
 const CompareVersions = dynamic(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { ssr: false });
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { WriteView } from '@/components/editor/WriteView';
@@ -274,6 +278,7 @@ export default function EditorPage() {
     return () => { document.removeEventListener('focusin', read); document.removeEventListener('focusout', read); };
   }, [isMobile, seenKeyboard]);
   const typing = isMobile && aside !== 'off';
+  useEffect(() => { if (isMobile) void loadPhoneToolStrip(); }, [isMobile]);
   const [stripH, setStripH] = useState(0);
   const [sheet, setSheet] = useState<null | 'scripts' | 'views' | 'tools' | 'more'>(null);
   // Picking a scene or a view on a phone puts the sheet away.

@@ -38,6 +38,12 @@ tools need sideways scrolling and "don't instantly make sense". Builds on the
   `lib/themes/script-ink.test.ts` checks cue, heading, ink and aside at 4.5:1 on
   every theme's page.
 
+- **Bundle**: the strip is phone only, so it loads on demand (fetched as soon as
+  the page knows it is on a phone); /editor is back under its 598 kB budget.
+- **Spec**: `e2e/phone-editor.spec.ts` checks the bar sits on the keyboard's edge,
+  stays when iOS has panned the page, lights the caret line's element and turns a
+  written line into a scene heading.
+
 ## Verification
 Typecheck, lint, the full unit suite and a production build locally; results on
 the PR's Verified line. Not verified: a real iPhone (the keyboard pan is iOS
