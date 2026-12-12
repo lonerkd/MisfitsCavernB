@@ -112,7 +112,8 @@ test.describe('Guides (local Supabase)', () => {
   test('an actor on the crew gets the crew guide for their craft', async ({ page }) => {
     test.setTimeout(90_000);
     await signIn(page, actor.email);
-    await page.goto(`/projects/${projectId}`);
+    // The whole path is folded under the Next card; its address opens it.
+    await page.goto(`/projects/${projectId}#guide`);
     const guide = page.locator('#guide');
     await expect(guide.getByText('Your guide · On the crew')).toBeVisible({ timeout: 30_000 });
     await expect(guide.getByRole('list', { name: 'This week' }).getByRole('switch', { name: /^Know your scenes/ })).toBeVisible();

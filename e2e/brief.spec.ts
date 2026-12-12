@@ -45,7 +45,8 @@ test.describe('Project brief (local Supabase)', () => {
       const m = r.url().match(/\/(rpc\/project_state|rpc\/project_progress|rpc\/project_context|rest\/v1\/project_brief)\b/);
       if (m) seen.push(m[1]);
     });
-    await page.goto(`/projects/${projectId}`);
+    // The brief sits folded inside the Path panel; its address opens it.
+    await page.goto(`/projects/${projectId}#brief`);
     await expect(page.getByRole('region', { name: 'About this project' })).toBeVisible({ timeout: 20_000 });
     await page.waitForLoadState('networkidle');
     const count = (k: string) => seen.filter((x) => x === k).length;
@@ -60,7 +61,7 @@ test.describe('Project brief (local Supabase)', () => {
     test.setTimeout(120_000);
     await signInAs(page, { email: email, password: PASSWORD });
 
-    await page.goto(`/projects/${projectId}`);
+    await page.goto(`/projects/${projectId}#brief`);
     const brief = page.getByRole('region', { name: 'About this project' });
     await expect(brief).toBeVisible({ timeout: 20_000 });
 
