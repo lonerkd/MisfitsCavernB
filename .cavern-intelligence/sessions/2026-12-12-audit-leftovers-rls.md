@@ -28,7 +28,7 @@ staging) after merge, then the drift check.**
 ## Verified
 `supabase db reset` from every migration; `npm run db:drift -- --update`
 twice (stable); the whole persona suite, 161 files / 1,169 tests, against
-the local stack. Unit: typecheck, lint, test, build.
+the local stack. Unit: typecheck, lint, the full `npm run test` (663 files) and `npm run build`, on top of #1121.
 
 ## Not done here (owner call)
 Schedule versions for a crew member holding only `schedule.write`
