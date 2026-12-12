@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useEffect, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import Link from 'next/link';
@@ -34,10 +35,14 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
   // The owner sees each person's other crafts and per-person rights; the database only shows them to the owner and the person.
   const [rights, setRights] = useState<CrewRightsRows>({ extraCrafts: {}, overrides: {} });
   const [rightsTick, setRightsTick] = useState(0);
+  // A failed load hides the rights controls rather than showing everyone with none (which the owner could then "fix").
+  const [rightsError, setRightsError] = useState<string | null>(null);
   useEffect(() => {
     if (!isOwner) return;
     let alive = true;
-    loadCrewRights(project.id).then((r) => { if (alive) setRights(r); }).catch(() => {});
+    loadCrewRights(project.id).then((r) => { if (alive) { setRights(r); setRightsError(null); } }).catch((e) => {
+      if (alive) setRightsError((e as { message?: string } | null)?.message || 'The crew’s rights could not be loaded.');
+    });
     return () => { alive = false; };
   }, [isOwner, project.id, rightsTick, crew.length]);
   const [recruiting, setRecruiting] = useState(false);
@@ -74,6 +79,12 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
         <div style={{ height: 14 }} />
         {isOwner && <GrantRequestBar projectId={project.id} ownerId={userId} crew={crew} overrides={rights.overrides} onGranted={() => setRightsTick((t) => t + 1)} />}
         {isOwner && <CreditRequests projectId={project.id} ownerId={userId} onChanged={onChanged} />}
+        {isOwner && rightsError && crew.length > 0 && (
+          <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12, color: 'var(--warn)', margin: '0 0 12px' }}>
+            Each person’s other crafts and rights didn’t load, so they are hidden for now. {rightsError}
+            <Button variant="quiet" size="sm" onClick={() => setRightsTick((t) => t + 1)}>Try again</Button>
+          </p>
+        )}
         {crew.length ? (
           <div className={s.stack} style={{ gap: 10 }}>
             {crew.map((m, i) => (
@@ -85,7 +96,7 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
                 member={{ name: m.profiles?.username || 'Unknown', role: m.craft || (m.role === 'lead' ? 'Lead' : 'Crew'), status: m.status, avatar: m.profiles?.avatar_url, userId: m.user_id }}
                 craft={m.craft ?? null}
                 onCraftChange={isOwner ? (c) => void changeCraft(m, c) : undefined}
-                rights={isOwner ? (
+                rights={isOwner && !rightsError ? (
                   <CrewRights
                     projectId={project.id} userId={m.user_id} name={m.profiles?.username || 'this person'} currentUserId={userId}
                     tier={(m.role as CrewTier) ?? 'contributor'} primaryCraft={m.craft ?? null}

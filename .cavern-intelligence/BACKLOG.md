@@ -47,8 +47,8 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 3. Upgrades (scoped — in suggested order)
 
-### 3.66 Design upgrade — the waves after primitives — L (owner, 2026-12-10)
-Suite-wide design degradation audit and wave plan live outside the repo with the owner; Wave 1 is foundation (tokens, lint, census, docs), **Wave 2 primitives built 2026-12-10** (this PR: Button/Input/Textarea/Select/Chip/Card/Modal/Sheet/SegmentedControl… _(full text: `backlog-detail.md`, 3.66)_
+### 3.72 Design upgrade — the waves after primitives — L (owner, 2026-12-10)
+_Numbered 3.66 until 2026-12-12 (the number was also Studio IA's). _(full text: `backlog-detail.md`, 3.72)_
 
 ### 3.42 Information architecture and the sound desk — L (owner, 2026-11-07)
 Plan, inventory and order of work: [plans/2026-11-07-information-architecture-and-sound.md](plans/2026-11-07-information-architecture-and-sound.md). _(full text: `backlog-detail.md`, 3.42)_
@@ -241,8 +241,8 @@ The repository is already public (license: proprietary `LICENSE`, all rights res
 ### 3.58 The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 A set of owner specs written 2026-11-26 outside the repo (workspace files, named per bullet) was never recorded here, so sessions that only read this list could not see it; this section is that set, one bullet per open slice. _(full text: `backlog-detail.md`, 3.58)_
 
-### 3.65 The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
-Wave 1a (tokens, lint holes, census ratchet, docs, display/weight sweep) is built; the census in `design-census.json` is the scoreboard every later wave burns down. _(full text: `backlog-detail.md`, 3.65)_
+### 3.71 The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
+_Numbered 3.65 until 2026-12-12 (the number was also the 2026-12-10 audit's). _(full text: `backlog-detail.md`, 3.71)_
 
 ### 3.67 Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
 Audit + spec: the owner's SPLIT-LINKED-SWITCHING (2026-12-10, grounded at `961b06e7`). _(full text: `backlog-detail.md`, 3.67)_

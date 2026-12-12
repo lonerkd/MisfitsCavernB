@@ -24,7 +24,7 @@ let cur = null;
 const FIRST_PR = 168;
 const flush = () => {
   const pr = Number(/\(#(\d+)\)$/.exec(cur?.subject ?? '')?.[1]);
-  if (cur && pr >= FIRST_PR && !cur.logged && !new RegExp(`#${pr}\\b`).test(notesText) && !/^(docs|chore\(deps)/.test(cur.subject)) gaps.push(cur);
+  if (cur && pr >= FIRST_PR && !cur.logged && !new RegExp(`#${pr}\\b`).test(notesText) && !/^(docs|chore\(deps|build\(deps)/.test(cur.subject)) gaps.push(cur);
 };
 for (const line of out.split('\n')) {
   if (line.startsWith('@@')) {
