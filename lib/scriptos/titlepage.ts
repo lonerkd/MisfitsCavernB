@@ -32,10 +32,19 @@ export function getDefaultTitlePage(): TitlePage {
 
 const DEFAULT_TITLE_PAGE = getDefaultTitlePage();
 
-/** A title page nobody has filled in says "Untitled Screenplay" over a script that has a name: use the script's own title. */
-export function withScriptTitle(tp: TitlePage, scriptTitle: string | null | undefined): TitlePage {
+const draftDateOf = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+/**
+ * A title page nobody has filled in says "Untitled Screenplay" over a script that has a name: use the script's own
+ * title. Its draft date was today's, so it changed every time the page opened: use the day the script was last
+ * saved, which stays put until the writing changes.
+ */
+export function withScriptTitle(tp: TitlePage, scriptTitle: string | null | undefined, savedAt?: string | null): TitlePage {
   const t = (scriptTitle ?? '').trim();
-  return tp.title === DEFAULT_TITLE_PAGE.title && t ? { ...tp, title: t } : tp;
+  let out = tp.title === DEFAULT_TITLE_PAGE.title && t ? { ...tp, title: t } : tp;
+  const saved = savedAt ? new Date(savedAt) : null;
+  if (saved && !Number.isNaN(saved.getTime()) && tp.draftDate === draftDateOf(new Date())) out = { ...out, draftDate: draftDateOf(saved) };
+  return out;
 }
 
 export async function getTitlePage(scriptId: string): Promise<TitlePage> {

@@ -170,12 +170,10 @@ export function EditorRightPanels({
   return (
     <>
               {/* Navigation is the TabStrip language (Run B), same as the header's view strip. */}
-              <TabStrip label="Tools" value={rightPanel} onChange={setRightPanel}
+              {/* Four words sharing the panel's width: with an icon each, the last tab ran off the edge. */}
+              <TabStrip label="Tools" value={rightPanel} onChange={setRightPanel} fill
                 style={{ padding: '6px 8px 0' }}
-                options={TABS.map(([key, Icon, label]) => ({
-                  value: key,
-                  label: <><Icon size={15} aria-hidden /> {label}</>,
-                }))} />
+                options={TABS.map(([key, , label]) => ({ value: key, label }))} />
 
               <div style={{ padding: '18px 18px 110px', display: 'flex', flexDirection: 'column', gap: 22, flex: 1, minHeight: 0, overflowY: 'auto' }}>
                 {rightPanel === 'scene' && (

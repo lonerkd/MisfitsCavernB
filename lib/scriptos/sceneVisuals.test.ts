@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getSceneType, sceneTypeColor, CARD_COLORS } from './sceneVisuals';
+import { getSceneType, sceneTypeColor, CARD_COLORS, sceneCardLabel, uniqueSpeakers } from './sceneVisuals';
 import type { ScriptLine } from '@/lib/scriptos/types';
 
 describe('sceneVisuals', () => {
@@ -100,5 +100,26 @@ describe('sceneVisuals', () => {
   it('returns #4b5563 for undefined text (fallback color)', () => {
     const scene: ScriptLine = { id: '13', index: 12, text: '???', type: 'scene', confidence: 1 };
     expect(sceneTypeColor(scene)).toBe('#4b5563');
+  });
+});
+describe('sceneCardLabel', () => {
+  it('says the heading in words, not codes', () => {
+    expect(sceneCardLabel('EXT. PIER - NIGHT')).toEqual({ place: 'PIER', setting: 'Ext', time: 'Night' });
+    expect(sceneCardLabel('INT. KITCHEN - CONTINUOUS')).toEqual({ place: 'KITCHEN', setting: 'Int', time: 'Continuous' });
+    expect(sceneCardLabel('INT./EXT. CAR - DAY')).toEqual({ place: 'CAR', setting: 'Int/Ext', time: 'Day' });
+    expect(sceneCardLabel('I/E. CAR - DAWN')).toEqual({ place: 'CAR', setting: 'Int/Ext', time: 'Dawn' });
+  });
+  it('leaves out what the heading does not say', () => {
+    expect(sceneCardLabel('THE ROOFTOP')).toEqual({ place: 'THE ROOFTOP', setting: null, time: null });
+    expect(sceneCardLabel('INT. HALL')).toEqual({ place: 'HALL', setting: 'Int', time: null });
+  });
+  it('keeps a hyphen inside the place and drops a scene number', () => {
+    expect(sceneCardLabel('12 INT. SELF-STORAGE UNIT - NIGHT 12')).toEqual({ place: 'SELF-STORAGE UNIT', setting: 'Int', time: 'Night' });
+  });
+});
+
+describe('uniqueSpeakers', () => {
+  it('names each person once, whatever extension their cue carries', () => {
+    expect(uniqueSpeakers(['MAYA', 'MAYA (V.O.)', 'JOHN (CONT\'D)', 'JOHN', 'MARY JANE'])).toEqual(['MAYA', 'JOHN', 'MARY JANE']);
   });
 });
