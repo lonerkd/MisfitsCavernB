@@ -1,15 +1,16 @@
 'use client';
 
-import React, { Suspense, createRef, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { ToolMap } from '@/components/island/ToolMap';
 import { SplitIsland, type SplitIslandProject } from '@/components/split/SplitIsland';
 import { currentPlaceId, recordPlace } from '@/lib/island/places';
-import { useProject } from '@/lib/os';
+import { ACTIVE_PROJECT_KEY, useProject } from '@/lib/os';
+import { SWITCH_PROJECT_EVENT, projectNamedBy, repointHref, type SwitchProjectDetail } from '@/lib/os/project-switch';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, ChevronDown, Columns2, Maximize2, Rows2, X } from 'lucide-react';
 import {
-  DEFAULT_LAYOUT, clampRatio, projectOf, surfacesFor, isSplitMessage, layoutFromSearch, layoutToSearch, surfaceOf,
+  DEFAULT_LAYOUT, clampRatio, followsActiveProject, projectOf, surfacesFor, isSplitMessage, layoutFromSearch, layoutToSearch, surfaceOf,
   type SplitLayout, type Surface,
 } from '@/lib/split/core';
 import { useHydrated } from '@/lib/hooks/useSearchParam';
@@ -169,6 +170,43 @@ function Split({ search }: { search: string }) {
 
   const update = useCallback((patch: Partial<SplitLayout>) => setLayout((l) => (l ? { ...l, ...patch } : l)), []);
 
+  // One project verb (3.67 slice 5): a project switch moves both panes
+  // together. A pane whose address names a project is re-pointed at the new
+  // one, keeping its place; a pane that names none (the script, the Studio)
+  // already follows the active project by itself (lib/os/boot).
+  const hereRef = useRef(here);
+  useLayoutEffect(() => { hereRef.current = here; });
+  const repointPanes = useCallback((toId: string) => {
+    const cur = hereRef.current;
+    const next = { a: repointHref(cur.a.href, toId), b: repointHref(cur.b.href, toId) };
+    if (!next.a && !next.b) return;
+    setSrc((v) => ({ a: next.a ?? v.a, b: next.b ?? v.b }));
+    setHere((h) => ({ a: next.a ? { href: next.a, title: '' } : h.a, b: next.b ? { href: next.b, title: '' } : h.b }));
+  }, []);
+  // The palette (opened here, or relayed from a pane) switches project through
+  // the same verb: on this page the split answers it, never by leaving the split.
+  useEffect(() => {
+    const onSwitch = (e: Event) => {
+      const id = (e as CustomEvent<SwitchProjectDetail>).detail?.id;
+      if (!id) return;
+      e.preventDefault();
+      const proj = projects.find((x) => x.id === id);
+      if (proj) setActiveProject(proj);
+      repointPanes(id);
+    };
+    window.addEventListener(SWITCH_PROJECT_EVENT, onSwitch);
+    return () => window.removeEventListener(SWITCH_PROJECT_EVENT, onSwitch);
+  }, [projects, setActiveProject, repointPanes]);
+  // A switch made inside a pane (or another tab) reaches this page as the
+  // shared active project changing: both panes follow it too.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === ACTIVE_PROJECT_KEY && e.newValue) repointPanes(e.newValue);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [repointPanes]);
+
   const ratioAt = (clientX: number, clientY: number) => {
     const box = wrapRef.current?.getBoundingClientRect();
     if (!box || !layout) return 0.5;
@@ -205,10 +243,14 @@ function Split({ search }: { search: string }) {
   const pickProject = (proj: SplitIslandProject) => {
     const full_ = projects.find((x) => x.id === proj.id);
     if (full_) setActiveProject(full_);
-    const current = projectOf(focusedHref);
-    if (current === proj.id) return;
-    if (current) open(focused, focusedHref.replace(current, proj.id));
-    else open(focused, `/projects/${proj.id}`);
+    repointPanes(proj.id);
+  };
+
+  // The pane bar names where a pane is — its place and the project it works
+  // in — never its address.
+  const projectTitleOf = (href: string): string | null => {
+    const id = projectNamedBy(href) ?? (followsActiveProject(href) ? activeProject?.id ?? null : null);
+    return id ? projects.find((p) => p.id === id)?.title ?? null : null;
   };
 
   // A drag resizes two framed pages. Committing every move to state re-rendered both of them per
@@ -290,6 +332,7 @@ function Split({ search }: { search: string }) {
               <PaneBar
                 current={here[side].href}
                 title={here[side].title}
+                projectTitle={projectTitleOf(here[side].href)}
                 projectId={projectOf(here.a.href) ?? projectOf(here.b.href)}
                 onPick={(sf) => open(side, sf.href)}
                 onFull={() => full(side)}
@@ -334,9 +377,11 @@ function Split({ search }: { search: string }) {
   );
 }
 
-function PaneBar({ current, title, projectId, onPick, onFull, onClose }: {
+function PaneBar({ current, title, projectTitle, projectId, onPick, onFull, onClose }: {
   current: string;
   title: string;
+  /** The project this pane works in, by name. */
+  projectTitle: string | null;
   projectId: string | null;
   onPick: (surface: Surface) => void;
   onFull: () => void;
@@ -383,7 +428,7 @@ function PaneBar({ current, title, projectId, onPick, onFull, onClose }: {
           </div>
         )}
       </div>
-      <span className={s.where}>{current}</span>
+      <span className={s.where} data-pane-project>{projectTitle ? `in ${projectTitle}` : ''}</span>
       <button type="button" className={s.icon} onClick={onFull} aria-label="Open this pane full screen" title="Full screen"><Maximize2 size={13} aria-hidden /></button>
       <button type="button" className={s.icon} onClick={onClose} aria-label="Close this pane" title="Close this pane"><X size={13} aria-hidden /></button>
     </div>

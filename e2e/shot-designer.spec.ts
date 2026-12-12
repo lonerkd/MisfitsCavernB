@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -46,9 +47,7 @@ test.describe('Shot designer (local Supabase)', () => {
     await signInAs(page, { email: email, password: PASSWORD });
 
     await page.goto('/studio?tab=scenes');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     const scene = page.getByRole('article', { name: /^Scene 1:/ });
     await expect(scene).toBeVisible({ timeout: 20_000 });
     const sceneId = (await admin.from('scenes').select('id').eq('project_id', projectId).single()).data!.id;

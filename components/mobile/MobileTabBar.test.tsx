@@ -12,6 +12,7 @@ vi.mock('@/lib/os', () => ({
   useProject: () => ({ projects: [], activeProject: null, setActiveProject: () => {} }),
 }));
 vi.mock('@/lib/os/PillContext', () => ({ usePill: () => ({ activeDescriptor: phone.descriptor }) }));
+vi.mock('@/lib/os/project-switch', () => ({ useSwitchProject: () => () => {} }));
 vi.mock('@/lib/island/routes', () => ({ islandRoute: () => ({ title: 'Community', back: null }) }));
 vi.mock('@/lib/island/onset', () => ({ ON_SET_HREF: '/onset' }));
 vi.mock('@/lib/island/useOnSet', () => ({ useOnSet: () => null }));

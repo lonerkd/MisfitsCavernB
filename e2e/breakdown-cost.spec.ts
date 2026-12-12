@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // Step 5 of the film graph (BACKLOG 3.18): what a scene and a shoot day cost, read from the breakdown's elements and tags. Real rows,
 // real page. Opt-in: E2E_LOCAL_STACK=1.
@@ -17,9 +18,7 @@ test.describe('Cost by scene and by day (local Supabase)', () => {
     // The Studio reads the script's scenes into rows when it opens the project, so open it first.
     await signInAs(page, owner);
     await page.goto('/studio?tab=production&view=breakdown');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
 
     const listScenes = async () => (await admin.from('scenes').select('id, scene_number').eq('project_id', project.id).order('scene_number')).data ?? [];
     await expect.poll(async () => (await listScenes()).length, { timeout: 30_000 }).toBe(2);

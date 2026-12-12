@@ -1,4 +1,5 @@
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 
 // Storyboard marks: arrows drawn on a shot's frame and tags on the shot save to the shot, survive a reload, and can be taken
 // away again. Real browser, real local Supabase. Opt-in: E2E_LOCAL_STACK=1.
@@ -16,9 +17,7 @@ test.describe('Storyboard arrows and tags (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.goto('/studio?tab=scenes');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== project.id) await picker.selectOption(project.id);
+    await chooseProject(page, project.id);
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', project.id).is('removed_at', null)).data?.length, { timeout: 30_000 }).toBe(1);
     const scene = (await admin.from('scenes').select('id').eq('project_id', project.id).single()).data!;
     expect((await admin.from('shots').insert({ project_id: project.id, scene_id: scene.id, shot_number: '1A', created_by: owner.id })).error).toBeNull();

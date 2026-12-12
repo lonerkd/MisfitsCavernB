@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Role model, step 3a, in a real browser against a local stack: the budget follows a person's craft. A crew member whose
@@ -43,9 +44,7 @@ test.describe('The budget follows the role (local Supabase)', () => {
 
     const open = async () => {
       await page.goto('/studio?tab=production&view=money');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
     };
 
     // A casting director's craft holds no budget: the screen says so (it does not pretend there is none).
@@ -82,9 +81,7 @@ test.describe('The budget follows the role (local Supabase)', () => {
 
     const open = async () => {
       await page.goto('/studio?tab=production&view=po');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
     };
 
     await open();

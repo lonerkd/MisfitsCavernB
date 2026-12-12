@@ -7,6 +7,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, CornerDownLeft, Film, LogOut, Keyboard, Columns2, Clapperboard, UserRound, MapPin, FileCheck2, ListChecks, MessageSquareText, Users, ShieldCheck } from 'lucide-react';
 import { splitHref } from '@/lib/split/pane';
 import { useProject, useCurrentUser } from '@/lib/os';
+import { useSwitchProject } from '@/lib/os/project-switch';
 import { shortcuts, matchesShortcut, looksLikeKeys } from '@/lib/os/shortcuts';
 import { isMac } from '@/lib/os/chords';
 import { supabase } from '@/lib/supabase/client';
@@ -52,6 +53,7 @@ export default function CommandPalette() {
   const router = useRouter();
   const pathname = usePathname();
   const { projects, setActiveProject } = useProject();
+  const switchProject = useSwitchProject();
   const { isAdmin } = useCurrentUser();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -137,11 +139,12 @@ export default function CommandPalette() {
     const proj: Command[] = projects.map(p => ({
       id: `proj-${p.id}`,
       label: p.title,
-      hint: 'Switch active project',
+      hint: 'Switch project · stays where you are',
       icon: <Film size={15} />,
       group: 'Projects',
       keywords: 'switch open',
-      run: () => { setActiveProject(p); router.push('/studio'); setOpen(false); },
+      // One project verb, the island row's: switching is not opening.
+      run: () => { switchProject(p); setOpen(false); },
     }));
 
     const scriptCmds: Command[] = scripts.map(s => {
@@ -200,7 +203,7 @@ export default function CommandPalette() {
     const foundIds = new Set(hits.map((h) => h.id));
     const quick = [...scriptCmds, ...assetCmds].filter((c) => !foundIds.has(c.id.replace(/^(script|asset)-/, '')));
     return [...nav, ...hitCmds, ...proj.filter((c) => !foundIds.has(c.id.replace(/^proj-/, ''))), ...quick];
-  }, [projects, router, scripts, assets, hits, setActiveProject, isAdmin]);
+  }, [projects, router, scripts, assets, hits, setActiveProject, switchProject, isAdmin]);
 
   const filtered = useMemo(() => {
     // With nothing typed, what was run last leads: opening the search and pressing Enter repeats it.

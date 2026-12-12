@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -52,9 +53,7 @@ test.describe.serial('Continuity (local Supabase)', () => {
   async function open(page: Page) {
     await signInAs(page, { email: email, password: PASSWORD });
     await page.goto('/studio?tab=production&view=continuity');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
   }
 
   test('story days are read from the script, looks are written, a change inside a day is flagged', async ({ page }) => {
@@ -92,9 +91,7 @@ test.describe.serial('Continuity (local Supabase)', () => {
     test.setTimeout(120_000);
     await signInAs(page, { email, password: PASSWORD });
     await page.goto('/studio?tab=production&view=schedule');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
     await page.getByRole('button', { name: /^Day 1/ }).click({ timeout: 30_000 });
     // The previous test left MAYA in a red coat in scene 2 and a blue one in scene 3, both on story day 2; every scene is on shoot day 1.
     await expect(page.getByText('Look changes', { exact: true })).toBeVisible({ timeout: 30_000 });

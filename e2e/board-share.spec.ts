@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { chooseProject } from './support/project';
 
 // A mood board's share link, end to end: the owner makes the link in the Studio, a stranger (no account, a fresh
 // browser) opens the board from it and sees the cards, and when the owner stops sharing the same address shows
@@ -26,9 +27,7 @@ test.describe('Sharing a mood board (local Supabase)', () => {
     try {
       await stack.signIn(page, me);
       await page.goto('/studio?tab=library&view=boards');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
       await page.goto('/studio?tab=library&view=boards');
 
       await page.getByRole('button', { name: 'Share link' }).click();

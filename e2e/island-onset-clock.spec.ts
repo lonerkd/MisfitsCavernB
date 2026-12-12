@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import { chromium } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -50,9 +51,7 @@ test.describe('The island says where the shoot day is (local Supabase)', () => {
     try {
       await signInAs(page, { email: email, password: PASSWORD });
       await page.goto('/studio?tab=production&view=onset');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
       await page.goto('/today');
 
       const island = page.getByRole('navigation', { name: 'Suite' });
@@ -75,9 +74,7 @@ test.describe('The island says where the shoot day is (local Supabase)', () => {
     try {
       await signInAs(page, { email: email, password: PASSWORD });
       await page.goto('/studio?tab=production&view=onset');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
       await page.goto('/today');
       const dock = page.locator('[data-taskbar] .mc-taskbar');
       const link = dock.getByRole('link', { name: /^On set · Day 1/ });

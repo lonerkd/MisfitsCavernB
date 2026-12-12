@@ -160,3 +160,44 @@
 
 .map[data-compact='true'] .cell { padding: 9px 10px; font-size: 13px; }
 .map[data-compact='true'] .filter { display: none; }
+
+.loadout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
+}
+.pinWrap { display: inline-flex; align-items: center; }
+.pinChip, .duetChip {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--accent);
+  background: none;
+  color: var(--fg);
+  font-family: var(--ui);
+  font-size: 11px;
+  cursor: pointer;
+}
+.duetChip { border-style: double; }
+.unpin {
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--fg-dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.pinAction {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid rgba(var(--ink-rgb), 0.18);
+  background: none;
+  color: var(--fg-muted);
+  font-family: var(--ui);
+  font-size: 11px;
+  cursor: pointer;
+}
+.loadoutHint { color: var(--fg-dim); font-family: var(--ui); font-size: 11px; }

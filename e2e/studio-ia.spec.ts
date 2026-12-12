@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // The Studio's six tabs (owner, 2026-12-10): Story holds scenes, breakdown and
@@ -25,9 +26,7 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
   test('old tab addresses land on their section, and six tabs show', async ({ page }) => {
     await signInAs(page, { email, password: PASSWORD });
     await page.goto('/studio?tab=scenes');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     // The Scenes tab is Story § Scenes now, and the address says so.
     await expect(page).toHaveURL(/tab=story&section=scenes/);

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Schedule versions, in a real browser against a local stack: the owner saves a version of the stripboard, moves a scene, compares
@@ -39,9 +40,7 @@ test.describe('Schedule versions (local Supabase)', () => {
     test.setTimeout(150_000);
     await signInAs(page, { email: owner.email, password: PASSWORD });
     await page.goto('/studio?tab=production&view=schedule');
-    const picker = page.getByLabel('Active project');
-    await picker.waitFor();
-    if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+    await chooseProject(page, projectId);
 
     await page.getByRole('button', { name: /^Versions/ }).click({ timeout: 30_000 });
     await expect(page.getByText('No versions yet.')).toBeVisible();

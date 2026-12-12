@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
 import { chromium } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -37,9 +38,7 @@ test.describe('On set shows the shoot day’s path (local Supabase)', () => {
     try {
       await signInAs(page, { email, password: PASSWORD });
       await page.goto('/studio?tab=production&view=onset');
-      const picker = page.getByLabel('Active project');
-      await picker.waitFor();
-      if ((await picker.inputValue()) !== projectId) await picker.selectOption(projectId);
+      await chooseProject(page, projectId);
       await page.goto('/studio?tab=production&view=onset');
 
       const path = page.getByTestId('day-path');
@@ -72,9 +71,8 @@ test.describe('On set shows the shoot day’s path (local Supabase)', () => {
         await signInAs(page, { email, password: PASSWORD });
         const open = async (view: string) => {
           await page.goto(`/studio?tab=production&view=${view}`);
-          const picker = page.getByLabel('Active project');
-          await picker.waitFor();
-          if ((await picker.inputValue()) !== project) { await picker.selectOption(project); await page.goto(`/studio?tab=production&view=${view}`); }
+          await chooseProject(page, project);
+          await page.goto(`/studio?tab=production&view=${view}`);
         };
         const path = page.getByTestId('day-path');
         await open('onset');
