@@ -8,6 +8,8 @@ import { act, cleanup, render } from '@testing-library/react';
 vi.mock('../spotify/auth', () => ({ getValidToken: async () => 'tok', logoutSpotify: () => {} }));
 const api = vi.hoisted(() => ({ fetchPlayback: vi.fn(), controlPlayback: vi.fn() }));
 vi.mock('../spotify/playback', () => api);
+vi.mock('../spotify/account', async (orig) => ({ ...(await orig<typeof import('../spotify/account')>()),
+  fetchAccount: async () => ({ product: 'premium', isPremium: true, displayName: null }) }));
 const toasts = vi.hoisted(() => ({ toast: vi.fn() }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => toasts }));
 
@@ -25,7 +27,7 @@ import { SpotifyProvider, useSpotify } from './SpotifyContext';
 
 let seen: ReturnType<typeof useSpotify>;
 function Probe() { const s = useSpotify(); useEffect(() => { seen = s; }); return null; }
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+const flush = () => act(async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); });
 
 const onPhone = (over: Record<string, unknown> = {}) => ({
   ok: true,
@@ -153,5 +155,24 @@ describe('SpotifyProvider: music playing elsewhere', () => {
     await act(async () => { await seen.playUri('spotify:track:new'); });
     expect(fetch).not.toHaveBeenCalled();
     expect(toasts.toast).toHaveBeenCalledWith(expect.stringContaining('Echo Dot'), 'error');
+  });
+
+  it('a refused play is said out loud and resolves false; a bad URI never reaches Spotify', async () => {
+    (window as unknown as { Spotify: unknown }).Spotify = { Player: FakePlayer };
+    api.fetchPlayback.mockResolvedValue({ ok: true, playback: null });
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: false, status: 403 });
+    render(<SpotifyProvider><Probe /></SpotifyProvider>);
+    await flush();
+    act(() => players[0].emit('ready', { device_id: 'browser1' }));
+    await flush();
+    let ok = true;
+    await act(async () => { ok = await seen.playUri('spotify:track:new'); });
+    expect(ok).toBe(false);
+    expect(toasts.toast).toHaveBeenCalledWith(expect.stringContaining('Premium'), 'error');
+    expect(seen.isPremium).toBe(true); // a 403 alone never rewrites what /me said
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockClear();
+    await act(async () => { ok = await seen.playUri('https://example.com/nope'); });
+    expect(ok).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

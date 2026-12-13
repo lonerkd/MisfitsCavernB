@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -22,7 +24,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ delay: index * 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ delay: index * 0.1, duration: DUR.slower, ease: EASE_EXPO }}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, cursor: 'default' }}
     >
       <Link href={stage.href} aria-label={stage.label} style={{ textDecoration: 'none' }}>
@@ -41,7 +43,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
             background: hovered ? `color-mix(in srgb, ${stage.color} 9%, transparent)` : 'rgba(var(--ink-rgb), 0.03)',
             border: `1px solid ${hovered ? `color-mix(in srgb, ${stage.color} 27%, transparent)` : 'rgba(var(--ink-rgb), 0.07)'}`,
             color: hovered ? stage.color : 'var(--fg-dim)',
-            transition: 'all 0.35s cubic-bezier(0.16,1,0.3,1)',
+            transition: 'all var(--dur-slow) var(--ease-expo)',
             boxShadow: hovered ? `0 8px 28px color-mix(in srgb, ${stage.color} 13%, transparent)` : '0 0 0 transparent',
             position: 'relative',
           }}
@@ -68,7 +70,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
         letterSpacing: 'var(--caps-track)',
         textTransform: 'var(--caps)',
         color: hovered ? stage.color : 'var(--fg-dim)',
-        transition: 'color 0.3s',
+        transition: 'color var(--dur-slow)',
       }}>
         {stage.label}
       </span>
@@ -82,7 +84,7 @@ export function PipelineConnector({ index }: { index: number }) {
       initial={{ scaleX: 0 }}
       whileInView={{ scaleX: 1 }}
       viewport={{ once: true }}
-      transition={{ delay: index * 0.1 + 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ delay: index * 0.1 + 0.15, duration: DUR.slower, ease: EASE_EXPO }}
       style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.07)', transformOrigin: 'left', position: 'relative', top: -15, overflow: 'hidden' }}
     >
       <div style={{

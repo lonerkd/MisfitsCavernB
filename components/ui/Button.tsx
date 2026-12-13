@@ -24,6 +24,8 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  /** Focus return for popovers (the island Map); button form only. */
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
@@ -49,6 +51,7 @@ export function Button({
   isLoading,
   leftIcon,
   rightIcon,
+  ref,
   className = '',
   disabled,
   ...props
@@ -91,7 +94,7 @@ export function Button({
   }
 
   return (
-    <button className={classes} disabled={disabled || isLoading} aria-busy={isLoading || undefined} {...props}>
+    <button ref={ref} className={classes} disabled={disabled || isLoading} aria-busy={isLoading || undefined} {...props}>
       {content}
     </button>
   );

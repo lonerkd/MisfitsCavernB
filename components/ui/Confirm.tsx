@@ -46,7 +46,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             key={pending.id}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onMouseDown={() => close(false)}
-            style={{ position: 'fixed', inset: 0, zIndex: 99998, background: 'rgba(var(--scrim-rgb), 0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}
+            style={{ position: 'fixed', inset: 0, zIndex: 99998, background: 'rgba(var(--scrim-rgb), 0.72)', backdropFilter: 'var(--blur-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}
           >
             <motion.div
               initial={{ scale: 0.95, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }}
@@ -55,7 +55,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             >
               <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 20 }}>
                 <div style={{ width: 38, height: 38, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: pending.danger ? 'rgba(248,113,113,0.12)' : 'rgba(var(--ink-rgb), 0.06)', color: pending.danger ? 'var(--danger)' : 'var(--fg-muted)' }}>
-                  <AlertTriangle size={18} />
+                  <AlertTriangle size={16} />
                 </div>
                 <div>
                   {pending.title && <div style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em', marginBottom: 6, color: 'var(--fg-strong)' }}>{pending.title}</div>}

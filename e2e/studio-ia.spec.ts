@@ -56,6 +56,17 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
     await page.goto('/studio?tab=library&section=find');
     await expect(page.getByRole('tab', { name: /Find/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('search', { name: 'Find references' })).toBeVisible();
+    // Find starts from the script: the brief panel leads, whatever state the script is in.
+    await expect(page.getByText('From your script')).toBeVisible();
+    // One surface: References leads with the same panel, in the same words.
+    await page.goto('/studio?tab=library');
+    await expect(page.getByText('From your script')).toBeVisible({ timeout: 30_000 });
+
+    // The print suite hub lives in the Office drawer, grouped by the work.
+    await page.goto('/studio?tab=production&section=print');
+    await expect(page.getByRole('heading', { name: 'Print suite' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('ScriptOS — prints in place')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open the budget' })).toBeVisible();
 
     // Characters is its own Story section, a peer of Scenes and World.
     await page.goto('/studio?tab=story&section=characters');

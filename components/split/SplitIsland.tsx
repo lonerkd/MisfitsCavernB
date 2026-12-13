@@ -5,7 +5,7 @@
 // no chrome of their own, so the split page carries the switching verbs the
 // island carries everywhere else, and nothing else: the Map (acts on the
 // focused pane; Shift+Enter sends the place to the other pane), the project
-// switcher (one verb, same as Caps+P), and Linked as the disc. Stack, swap
+// switcher (one verb, same as Caps+Tab), and Linked as the disc. Stack, swap
 // and close stay in the split bar — they are the frame's own controls.
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -20,10 +20,12 @@ export interface SplitIslandProject {
   accent_color?: string | null;
 }
 
-export function SplitIsland({ linked, onLinked, projects, activeProjectId, focusedLabel, mapOpen, onToggleMap, projectOpen, onProjectOpenChange, onPickProject }: {
+export function SplitIsland({ linked, onLinked, projects, projectsLoading = false, activeProjectId, focusedLabel, mapOpen, onToggleMap, projectOpen, onProjectOpenChange, onPickProject }: {
   linked: boolean;
   onLinked: (next: boolean) => void;
   projects: SplitIslandProject[];
+  /** The list has not arrived: empty is not "no projects" yet. */
+  projectsLoading?: boolean;
   activeProjectId: string | null;
   /** The focused pane's surface name — the Map and the project switch act on that pane. */
   focusedLabel: string;
@@ -58,7 +60,7 @@ export function SplitIsland({ linked, onLinked, projects, activeProjectId, focus
         aria-expanded={mapOpen}
         aria-haspopup="dialog"
         aria-label={`Tool map for the focused pane (${focusedLabel})`}
-        title="Tool map · Caps Lock, then W — Enter goes in the focused pane, Shift+Enter in the other"
+        title="Tool map · Caps Lock, then 0 — Enter goes in the focused pane, Shift+Enter in the other"
         onClick={onToggleMap}
       >
         <MapIcon className={s.icon} aria-hidden /> Map
@@ -89,7 +91,7 @@ export function SplitIsland({ linked, onLinked, projects, activeProjectId, focus
         </Button>
         {projectOpen && (
           <div className={`${s.menu} island-popover`} role="listbox" aria-label="Projects">
-            {projects.length === 0 && <p className={s.empty}>No projects yet</p>}
+            {projects.length === 0 && <p className={s.empty} role={projectsLoading ? 'status' : undefined}>{projectsLoading ? 'Loading projects…' : 'No projects yet'}</p>}
             {projects.map((p, i) => (
               <Button
                 key={p.id}

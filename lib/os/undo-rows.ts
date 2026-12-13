@@ -169,8 +169,9 @@ export async function sweepHeldFiles(): Promise<void> {
  * `remove` may resolve to 'queued' (a write held for when the connection returns): no Undo is offered then, the delete has not
  * happened yet and an inverse now would be refused as a duplicate. With `file`, `remove` must leave the stored file alone: it is
  * kept while Undo is on offer and removed when Undo is let go of (or at once when no Undo could be offered).
+ * With `redoAfter` (how the screen removes the rows again), Shift+Z re-runs `remove` on the restored rows.
  */
-export async function undoableDelete(o: { label: string; sources: RowSource[]; remove: () => Promise<unknown>; after?: () => unknown; file?: HeldFile }): Promise<void> {
+export async function undoableDelete(o: { label: string; sources: RowSource[]; remove: () => Promise<unknown>; after?: () => unknown; redoAfter?: () => unknown; file?: HeldFile }): Promise<void> {
   const origin = undoOrigin();
   const backup = await captureRows(o.sources);
   const result = await o.remove();
@@ -179,20 +180,33 @@ export async function undoableDelete(o: { label: string; sources: RowSource[]; r
     if (f && result !== 'queued') await removeFile(f);
     return;
   }
-  if (!f) { pushUndo(o.label, async () => { await restoreRows(backup); await o.after?.(); }, origin); return; }
-  const k = keyOf(f);
-  alive.add(k);
-  const stamp = () => writePending(readPending().map((p) => (keyOf(p) === k ? { ...p, seen: Date.now() } : p)));
-  writePending([...readPending().filter((p) => keyOf(p) !== k), { ...f, at: Date.now(), seen: Date.now() }]);
-  beats.set(k, setInterval(stamp, BEAT_MS));
+  const k = f ? keyOf(f) : '';
   const stop = () => { const t = beats.get(k); if (t) clearInterval(t); beats.delete(k); alive.delete(k); };
+  const hold = () => {
+    if (!f) return;
+    alive.add(k);
+    const stamp = () => writePending(readPending().map((p) => (keyOf(p) === k ? { ...p, seen: Date.now() } : p)));
+    writePending([...readPending().filter((p) => keyOf(p) !== k), { ...f, at: Date.now(), seen: Date.now() }]);
+    beats.set(k, setInterval(stamp, BEAT_MS));
+  };
+  const unhold = () => { stop(); if (f) writePending(readPending().filter((p) => keyOf(p) !== k)); };
+  hold();
+  // Redo deletes the restored rows again (same ids, the same remove), but only where the caller says how the screen
+  // takes them off again (`redoAfter`): `after` is Undo's local restore, and running it on redo would put them back.
+  // A held file is held again before the delete, so letting the entry go afterwards still purges it.
+  const redo = o.redoAfter ? async () => {
+    hold();
+    let again: unknown;
+    try { again = await o.remove(); } catch (e) { unhold(); throw e; }
+    try { await o.redoAfter?.(); } catch { /* the rows are gone; a local refresh failing does not undelete them */ }
+    if (again === 'queued') throw new UndoRefused('That delete is queued for when the connection returns, so it has not happened yet.');
+  } : undefined;
   pushUndo(o.label, async () => {
     await restoreRows(backup);
-    stop();
-    writePending(readPending().filter((p) => keyOf(p) !== keyOf(f)));
+    unhold();
     await o.after?.();
-  }, origin, () => {
+  }, origin, f ? () => {
     stop();
-    void purgeIfGone(f).then((done) => { if (done) writePending(readPending().filter((p) => keyOf(p) !== keyOf(f))); });
-  });
+    void purgeIfGone(f).then((done) => { if (done) writePending(readPending().filter((p) => keyOf(p) !== k)); });
+  } : undefined, redo);
 }

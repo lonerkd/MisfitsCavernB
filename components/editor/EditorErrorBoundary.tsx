@@ -30,7 +30,7 @@ export class EditorErrorBoundary extends React.Component<Props, State> {
       // Portalled: a boundary inside a sliding sidebar would otherwise only cover that sidebar.
       return createPortal(
         <div style={{
-          position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', padding: 16,
+          position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', padding: 'calc(16px + var(--mc-safe-top)) calc(16px + var(--mc-safe-right)) calc(16px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(16px + var(--mc-safe-left))',
           justifyContent: 'center', background: 'var(--scrim-flat-strong)',
         }}>
           <div style={{

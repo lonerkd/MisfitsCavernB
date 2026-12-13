@@ -37,6 +37,7 @@ import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/
 import { closeTopOverlay } from '@/lib/os/overlayStack';
 import { shouldDismiss } from './sheetDrag';
 import { lockScroll } from '@/lib/ui/scrollLock';
+import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 
 const TOOLS = [
   { href: '/editor', label: 'Script', icon: FileText },
@@ -88,10 +89,10 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
   const { projects, activeProject } = useProject();
   const switchProject = useSwitchProject();
   const { activeDescriptor } = usePill();
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    closeRef.current?.focus();
+    focusDialogOnOpen(sheetRef.current);
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', esc);
     const unlock = lockScroll();
@@ -104,7 +105,6 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
 
   // Swipe down on the handle or the title to put it away (a sheet that a swipe does not close feels stuck). Pointer events, so a finger
   // and a mouse behave the same; a press on a button inside (Close) is left to the button.
-  const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number } | null>(null);
   const pull = (e: React.PointerEvent) => Math.max(0, e.clientY - (drag.current?.y ?? e.clientY));
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -128,12 +128,12 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
   return createPortal(
     <>
       <div className={m.scrim} onClick={onClose} aria-hidden />
-      <div ref={sheetRef} className={m.sheet} role="dialog" aria-modal="true" aria-labelledby="mc-more-title">
+      <div ref={sheetRef} className={m.sheet} role="dialog" aria-modal="true" aria-labelledby="mc-more-title" tabIndex={-1}>
         <div className={m.dragZone} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} data-testid="sheet-drag">
           <div className={m.grip} aria-hidden />
           <div className={m.sheetHead}>
             <h2 id="mc-more-title" className={m.sheetTitle}>Everything</h2>
-            <button ref={closeRef} type="button" className={m.close} onClick={onClose} aria-label="Close"><X size={18} aria-hidden /></button>
+            <button type="button" className={m.close} onClick={onClose} aria-label="Close"><X size={18} aria-hidden /></button>
           </div>
         </div>
 
@@ -294,6 +294,22 @@ export default function MobileTabBar() {
     wasLounge.current = inLounge;
   }, [pathname]);
 
+  // Long-press the pill: the cheat sheet (the phone's Caps deck equivalent).
+  // A tap still opens the menu sheet; the long press suppresses that click.
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressed = useRef(false);
+  const pillPress = {
+    onPointerDown: () => {
+      longPressed.current = false;
+      pressTimer.current = setTimeout(() => {
+        longPressed.current = true;
+        window.dispatchEvent(new Event('mc-open-shortcuts'));
+      }, 550);
+    },
+    onPointerUp: () => { if (pressTimer.current) clearTimeout(pressTimer.current); },
+    onPointerLeave: () => { if (pressTimer.current) clearTimeout(pressTimer.current); },
+    onContextMenu: (e: React.MouseEvent) => { if (longPressed.current) e.preventDefault(); },
+  };
   const condition = useIslandCondition();
   const onSet = useOnSet();
   // Work that must not be lost (a call, a recording, an upload) holds the pill too, with its first control, as it holds
@@ -313,7 +329,7 @@ export default function MobileTabBar() {
         {route.back && (
           <Link href={route.back.href} className={m.pillBack} aria-label={`Back to ${route.back.label}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; if (closeTopOverlay()) e.preventDefault(); }}><ChevronLeft size={20} aria-hidden /></Link>
         )}
-        <button type="button" className={m.pillMain} aria-expanded={more} aria-haspopup="dialog" onClick={() => setMore(true)}
+        <button type="button" className={m.pillMain} aria-expanded={more} aria-haspopup="dialog" {...pillPress} onClick={() => { if (!longPressed.current) setMore(true); }}
           aria-label={`Menu. ${[activeProject?.title, place, condition.label].filter(Boolean).join(' ')}${unread ? `, ${unread} unread` : ''}`}>
           <span className={m.pillDot} style={{ background: activeProject?.accent_color || 'var(--accent)' }} aria-hidden />
           <span className={m.pillText}>

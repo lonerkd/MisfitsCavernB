@@ -1,5 +1,7 @@
 'use client';
 
+import { EASE_EXPO } from '@/lib/ui/motion';
+
 import { Send, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { Lounge } from '@/components/lounge/useLounge';
@@ -16,12 +18,12 @@ export function ThreadPanel({ l }: { l: Lounge }) {
       <div aria-hidden className="mc-lounge-backdrop" onClick={() => setThreadParent(null)} />
       <motion.div
       className="mc-lounge-thread-panel"
-      initial={{ x: reduce ? 0 : 380 }} animate={{ x: 0 }} exit={{ x: reduce ? 0 : 380 }} transition={{ duration: reduce ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 380px)', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'blur(24px)', zIndex: 200, display: 'flex', flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)' }}
+      initial={{ x: reduce ? 0 : 380 }} animate={{ x: 0 }} exit={{ x: reduce ? 0 : 380 }} transition={{ duration: reduce ? 0 : 0.25, ease: EASE_EXPO }}
+      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, paddingTop: 'var(--mc-safe-top)', paddingRight: 'var(--mc-safe-right)', width: 'min(94vw, 380px)', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'var(--blur-lg)', zIndex: 200, display: 'flex', flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)' }}
     >
       <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)' }}>Thread</span>
-        <button onClick={() => setThreadParent(null)} aria-label="Close thread" style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><X size={16} /></button>
+        <button onClick={() => setThreadParent(null)} aria-label="Close thread" style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: -12 }}><X size={16} /></button>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '18px' }}>
         <div style={{ paddingBottom: 14, marginBottom: 14, borderBottom: '1px solid var(--hairline)' }}>
@@ -43,7 +45,7 @@ export function ThreadPanel({ l }: { l: Lounge }) {
       <div className="mc-lounge-thread-reply" style={{ padding: 14, borderTop: '1px solid var(--hairline)', display: 'flex', gap: 8 }}>
         <input value={threadInput} onChange={e => setThreadInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleThreadSend(); } }}
           placeholder="Reply…" style={{ flex: 1, padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, color: 'var(--fg)', fontFamily: 'var(--serif)', fontSize: 13, outline: 'none' }} />
-        <button onClick={handleThreadSend} aria-label="Send message" style={{ padding: '10px 14px', background: threadInput.trim() ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.05)', border: 'none', color: threadInput.trim() ? 'var(--bg)' : 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center' }}><Send size={13} /></button>
+        <button onClick={handleThreadSend} aria-label="Send message" style={{ padding: '10px 14px', background: threadInput.trim() ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.05)', border: 'none', color: threadInput.trim() ? 'var(--bg)' : 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center' }}><Send size={14} /></button>
       </div>
     </motion.div>
     </>

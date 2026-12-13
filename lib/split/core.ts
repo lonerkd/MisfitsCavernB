@@ -12,7 +12,7 @@ export type SplitMessage =
   | { type: 'open-scene'; scriptId: string; sceneId: string; noteId?: string; focus?: boolean }
   /** Open this script in the editor pane. Identity sync, like the project: relayed whether or not the panes are linked. */
   | { type: 'open-script'; scriptId: string }
-  /** A global chord pressed inside a pane, where there is no search or shortcuts panel of its own: the split page opens it. `map`/`project` are the island's switching verbs (Caps+W / Caps+P), answered by the split island. */
+  /** A global chord pressed inside a pane, where there is no search or shortcuts panel of its own: the split page opens it. `map`/`project` are the island's switching verbs (Caps+0 / Caps+Tab), answered by the split island. */
   | { type: 'chord'; id: 'palette' | 'help' | 'map' | 'project' }
   /** Open this page in the OTHER pane (a tile or link in one pane brings its tool up beside it, whether or not the panes are linked). */
   | { type: 'open-beside'; href: string };

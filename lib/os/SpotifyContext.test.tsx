@@ -7,6 +7,9 @@ import { act, cleanup, render } from '@testing-library/react';
 
 let token: string | null = 'tok-a';
 vi.mock('../spotify/auth', () => ({ getValidToken: async () => token, logoutSpotify: () => {} }));
+let premium: boolean | null = true;
+vi.mock('../spotify/account', async (orig) => ({ ...(await orig<typeof import('../spotify/account')>()),
+  fetchAccount: async () => (premium === null ? null : { product: premium ? 'premium' : 'free', isPremium: premium, displayName: null }) }));
 
 type Listener = (arg: unknown) => void;
 let players: FakePlayer[] = [];
@@ -32,10 +35,11 @@ function Probe() {
   useEffect(() => { seen = s; });
   return null;
 }
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () => act(async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); });
 
 beforeEach(() => {
   token = 'tok-a';
+  premium = true;
   players = [];
   (window as unknown as { Spotify: unknown }).Spotify = { Player: FakePlayer };
 });
@@ -88,5 +92,41 @@ describe('SpotifyProvider', () => {
     expect(seen.currentTrack).toBeNull(); // until the new player reports in
     expect(seen.isPlaying).toBe(false);
     expect(seen.player).toBe(players[1]);
+  });
+
+  it('a Free account gets previews, not a dead in-app player: no SDK player is created and Premium is not claimed', async () => {
+    premium = false;
+    render(<SpotifyProvider><Probe /></SpotifyProvider>);
+    await flush(); await flush();
+    expect(seen.isPremium).toBe(false);
+    expect(seen.useIframeFallback).toBe(true);
+    expect(players).toHaveLength(0);
+    expect(seen.playerReady).toBe(false);
+  });
+
+  it('Free mode does not stick to the next account: signing out and in as Premium starts the in-app player again', async () => {
+    premium = false;
+    render(<SpotifyProvider><Probe /></SpotifyProvider>);
+    await flush(); await flush();
+    expect(seen.useIframeFallback).toBe(true);
+    token = null;
+    await act(async () => { window.dispatchEvent(new Event('spotify-auth-changed')); await Promise.resolve(); await Promise.resolve(); });
+    expect(seen.isPremium).toBeNull();
+    expect(seen.useIframeFallback).toBe(false);
+    premium = true; token = 'tok-b';
+    await act(async () => { window.dispatchEvent(new Event('spotify-auth-changed')); await Promise.resolve(); await Promise.resolve(); });
+    await flush(); await flush();
+    expect(seen.isPremium).toBe(true);
+    expect(seen.useIframeFallback).toBe(false);
+    expect(players).toHaveLength(1);
+  });
+
+  it('an account Spotify will not describe stays unknown, and the player still tries', async () => {
+    premium = null;
+    render(<SpotifyProvider><Probe /></SpotifyProvider>);
+    await flush(); await flush();
+    expect(seen.isPremium).toBeNull();
+    expect(seen.useIframeFallback).toBe(false);
+    expect(players).toHaveLength(1);
   });
 });

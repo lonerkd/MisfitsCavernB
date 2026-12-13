@@ -79,7 +79,7 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
               project: project.title, accent: project.accent_color, logo: project.logo_url,
               crew: crew.map((m) => ({ name: m.profiles?.username || 'Unknown', role: m.craft || (m.role === 'lead' ? 'Lead' : 'Crew'), status: m.status ?? null, away: canShape ? awayText(m.user_id) : null })),
               generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
-            })} />}{isOwner && <button type="button" className={cx(s.btn, s.small)} onClick={() => setRecruiting(true)}><UserPlus size={11} /> Recruit</button>}</>} />
+            })} />}{isOwner && <button type="button" className={cx(s.btn, s.small)} onClick={() => setRecruiting(true)}><UserPlus size={12} /> Recruit</button>}</>} />
         {(openPosts > 0 || candidates > 0) && (
           <p className={s.hint} role="status">
             Staffing: {openPosts} open post{openPosts === 1 ? '' : 's'} · {candidates} candidate{candidates === 1 ? '' : 's'} in play.

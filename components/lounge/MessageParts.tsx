@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import { ReportButton } from '@/components/ui/ReportButton';
 import React, { useState } from 'react';
 import { Smile, MessageSquare, Pin, PinOff, Pencil } from 'lucide-react';
@@ -38,7 +40,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
       id={`msg-${msg.id}`}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: DUR.slow, ease: EASE_EXPO }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => { setHovered(false); setPickerOpen(false); }}
       onFocus={() => setHovered(true)}
@@ -55,7 +57,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
     >
       {msg.pinned && (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--warn)', marginBottom: 4 }}>
-          <Pin size={9} aria-hidden /> PINNED
+          <Pin size={12} aria-hidden /> PINNED
         </span>
       )}
       {!isMe && (
@@ -104,7 +106,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
             onClick={() => setPickerOpen(o => !o)}
             aria-label="Add reaction" className={actionClass}
             style={{ opacity: hovered || pickerOpen ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', fontSize: 12, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Smile size={13} />
+            <Smile size={14} />
           </button>
           {pickerOpen && (
             <div className="mc-lounge-reactpicker" style={{ position: 'absolute', bottom: '100%', [isMe ? 'right' : 'left']: 0, marginBottom: 6, display: 'flex', gap: 2, padding: 5, background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, boxShadow: '0 10px 30px rgba(var(--scrim-rgb), 0.6)', zIndex: 20 } as React.CSSProperties}>
@@ -123,20 +125,20 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
         )}
         {isMe && onEdit && !editing && !msg.hidden && (
           <button type="button" onClick={() => { setDraft(msg.text); setEditing(true); }} aria-label="Edit message" title="Edit" className={actionClass} style={actionStyle}>
-            <Pencil size={11} />
+            <Pencil size={12} />
           </button>
         )}
         {!isMe && !msg.hidden && currentUserId && <ReportButton kind="message" targetId={msg.id} style={actionStyle} />}
         {canPin && onPin && (
           <button type="button" onClick={() => onPin(msg)} aria-label={msg.pinned ? 'Unpin message' : 'Pin message'} title={msg.pinned ? 'Unpin' : 'Pin'} className={actionClass} style={actionStyle}>
-            {msg.pinned ? <PinOff size={11} /> : <Pin size={11} />}
+            {msg.pinned ? <PinOff size={12} /> : <Pin size={12} />}
           </button>
         )}
       </div>
 
       {replyCount > 0 && onOpenThread && (
         <button onClick={() => onOpenThread(msg)} style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(var(--ok-rgb), 0.08)', border: '1px solid rgba(var(--ok-rgb), 0.25)', borderRadius: 9999, padding: '3px 10px', cursor: 'pointer', color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
-          <MessageSquare size={10} /> {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+          <MessageSquare size={12} /> {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
         </button>
       )}
 

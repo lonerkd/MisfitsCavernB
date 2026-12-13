@@ -90,7 +90,7 @@ export function EntityCardHost() {
   };
   const doDetach = async (linkId: string) => {
     try {
-      await undoableDelete({ label: 'Removed a link', sources: [{ table: 'links', column: 'id', value: linkId }], remove: async () => { const error = await detach(linkId); if (error) throw new Error(error); }, after: () => links.reload() });
+      await undoableDelete({ label: 'Removed a link', sources: [{ table: 'links', column: 'id', value: linkId }], remove: async () => { const error = await detach(linkId); if (error) throw new Error(error); }, after: () => links.reload(), redoAfter: () => links.reload() });
     } catch (e) { toast(`Could not remove it: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
     void links.reload();
   };

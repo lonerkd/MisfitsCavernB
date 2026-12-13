@@ -21,11 +21,13 @@ describe('census counting', () => {
           <button style={{ color: '#fff', background: 'rgba(232, 67, 26, 0.2)', padding: 14, fontSize: 'max(9px, var(--mc-min-font, 0px))', boxShadow: '0 4px 16px rgba(0,0,0,0.4)' }} />
           <input /><select /><textarea />
           <Icon size={13} /><Icon size={14} />
+          <Icon size={14} strokeWidth={1.6} /><Icon size={14} strokeWidth={1.5} />
+          <div style={{ transition: 'opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1)', backdropFilter: 'blur(14px)' }} />
           <div className="skeleton" />
           <div className="skeleton mb-2" />
           <div className={'tile skeleton'} />
           <div className="skeletonCard" />
-        </div>;`],
+        </div>; const tr = { duration: 0.3, ease: [0.16, 1, 0.3, 1] };`],
       ['components/ui/Button.tsx', 'export const B = () => <button />;'],
       ['components/x.module.css', '.a { color: #123456; margin: 7px; font-size: 1.8rem; }'],
       ['lib/themes.ts', "export const t = { accent: '#e8431a' };"],
@@ -52,6 +54,11 @@ describe('census counting', () => {
     expect(c.adHocSkeletons).toBe(3);
     expect(c.designSuppressions).toBe(2);
     expect(c.suppressionsTotal).toBe(5);
+    expect(c.bareDurations).toBe(1);
+    expect(c.blurRadii).toBe(1);
+    expect(c.easeLiterals).toBe(2);
+    expect(c.framerDurations).toBe(1);
+    expect(c.iconStrokeLiterals).toBe(1);
   });
 
   it('growth names only the counts that rose', () => {

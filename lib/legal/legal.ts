@@ -13,5 +13,5 @@ export const LEGAL = {
   contactUrl: 'https://instagram.com/lonerkid',
   contactAltLabel: '@lonerfss on X',
   contactAltUrl: 'https://x.com/lonerfss',
-  effective: '6 October 2026',
+  effective: '13 December 2026',
 } as const;

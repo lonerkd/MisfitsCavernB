@@ -13,6 +13,6 @@ describe('the collapsed compact island is one row', () => {
   });
 
   it('the inline controls never wrap while the deck is closed', () => {
-    expect(css).toMatch(/\.dock\[data-compact='true'\]:not\(\[data-island='open'\]\) \.inline \{ flex-wrap: nowrap; overflow: hidden; \}/);
+    expect(css).toMatch(/\.dock\[data-compact='true'\]:not\(\[data-island='open'\]\) \.inline \{ flex-wrap: nowrap; overflow: hidden;/);
   });
 });

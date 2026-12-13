@@ -17,6 +17,13 @@ export function readSplitButtonPref(): boolean | null {
 }
 
 /** Saves the choice on this device and tells the island, which redraws at once. */
+/** Back to never-chosen (House defaults): compact starts off, a desk on. */
+export function clearSplitButtonPref(): null {
+  try { localStorage.removeItem(SPLIT_BUTTON_KEY); } catch {}
+  window.dispatchEvent(new Event(SPLIT_BUTTON_EVENT));
+  return null;
+}
+
 export function writeSplitButtonPref(show: boolean): boolean {
   try { localStorage.setItem(SPLIT_BUTTON_KEY, show ? '1' : '0'); } catch {}
   window.dispatchEvent(new Event(SPLIT_BUTTON_EVENT));

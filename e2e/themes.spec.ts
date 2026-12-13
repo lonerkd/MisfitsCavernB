@@ -74,6 +74,17 @@ test.describe('Themes (local Supabase)', () => {
     await other.close();
   });
 
+  test('swept surfaces render on the token scale (hub icons on 12/14/16/20/28)', async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page, owner.email);
+    await page.goto(`/projects/${projectId}`);
+    await expect(page.getByRole('heading', { name: /Lantern Road/ })).toBeVisible({ timeout: 30_000 });
+    const offScale = await page.evaluate(() =>
+      [...document.querySelectorAll('svg.lucide')].map((s) => Number(s.getAttribute('width')))
+        .filter((w) => w > 0 && ![12, 14, 16, 20, 28].includes(w)));
+    expect(offScale).toEqual([]);
+  });
+
   test('System follows the device between Misfit and Paper', async ({ page }) => {
     test.setTimeout(90_000);
     await signIn(page, owner.email);
@@ -85,5 +96,30 @@ test.describe('Themes (local Supabase)', () => {
     await expect.poll(() => theme(page)).toBe('misfit');
     await page.reload();
     await expect.poll(() => theme(page)).toBe('misfit');
+  });
+
+  test('house defaults reset and cursor presets land the Dec 12 numbers', async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page, owner.email);
+    await page.goto('/settings');
+    // A stored choice is never silently overwritten: seed old values, reload,
+    // they survive until the explicit House defaults reset.
+    await page.evaluate(() => {
+      localStorage.setItem('mc_cursor_size', '1.2');
+      localStorage.setItem('mc_grain_amount', '0.04');
+    });
+    await page.reload();
+    await expect(page.getByLabel('Cursor size')).toHaveValue('1.2');
+    await page.getByRole('button', { name: 'Reset' }).click({ timeout: 30_000 });
+    await expect(page.getByLabel('Cursor size')).toHaveValue('0.8');
+    await expect(page.getByLabel('Cursor trail')).toHaveValue('0.25');
+    await expect(page.getByLabel('Film grain amount')).toHaveValue('0.016');
+    await expect(page.getByLabel('Film grain speed')).toHaveValue('0.55');
+    // Presets set the dials and stay editable after.
+    await page.getByRole('button', { name: 'Discreet' }).click();
+    await expect(page.getByLabel('Cursor size')).toHaveValue('0.6');
+    await expect(page.getByLabel('Cursor style')).toHaveValue('dot');
+    await page.getByRole('button', { name: 'House' }).click();
+    await expect(page.getByLabel('Cursor size')).toHaveValue('0.8');
   });
 });

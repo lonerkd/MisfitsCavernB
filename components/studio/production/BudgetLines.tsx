@@ -110,7 +110,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
     if (!await confirm(`Delete the fringe "${f.name}"? It comes off every line that carries it. Ctrl/⌘ Z brings it back.`)) return;
     try {
       await undoableDelete({ label: `Deleted the fringe “${f.name}”`, sources: [{ table: 'budget_fringes', column: 'id', value: f.id }, { table: 'budget_item_fringes', column: 'fringe_id', value: f.id, orderBy: 'budget_item_id' }],
-        remove: () => deleteFringe(f.id), after: async () => { await loadFringes(); changed(); } });
+        remove: () => deleteFringe(f.id), after: async () => { await loadFringes(); changed(); }, redoAfter: async () => { await loadFringes(); changed(); } });
       await loadFringes(); changed();
     }
     catch (err) { toast((err as { message?: string })?.message || 'Could not delete the fringe.', 'error'); }
@@ -154,7 +154,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
           { table: 'expenses', column: 'budget_item_id', value: line.id, relink: true },
           { table: 'jobs', column: 'budget_item_id', value: line.id, relink: true },
         ],
-        remove: () => deleteBudgetItem(line.id), after: async () => { await loadFringes(); changed(); } });
+        remove: () => deleteBudgetItem(line.id), after: async () => { await loadFringes(); changed(); }, redoAfter: async () => { await loadFringes(); changed(); } });
       changed();
     }
     catch (err) { toast((err as { message?: string })?.message || 'Could not delete the line.', 'error'); }

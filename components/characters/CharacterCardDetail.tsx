@@ -89,7 +89,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
 
   const removeBeat = async (b: ArcBeat) => {
     if (!await confirm(`Remove the beat "${b.label}"? Ctrl/⌘ Z brings it back.`)) return;
-    await run('remove the beat', () => undoableDelete({ label: `Removed the beat “${b.label}”`, sources: [{ table: 'character_arcs', column: 'id', value: b.id }], remove: () => deleteBeat(b.id), after: () => depth.reload() }));
+    await run('remove the beat', () => undoableDelete({ label: `Removed the beat “${b.label}”`, sources: [{ table: 'character_arcs', column: 'id', value: b.id }], remove: () => deleteBeat(b.id), after: () => depth.reload(), redoAfter: () => depth.reload() }));
   };
 
   const addRel = () => run('save the relationship', async () => {
@@ -102,7 +102,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
 
   const removeRel = async (r: NamedRelationship) => {
     if (!await confirm('Remove this relationship? Ctrl/⌘ Z brings it back.')) return;
-    await run('remove the relationship', () => undoableDelete({ label: 'Removed a relationship', sources: [{ table: 'character_relationships', column: 'id', value: r.id }], remove: () => deleteRelationship(r.id), after: () => depth.reload() }));
+    await run('remove the relationship', () => undoableDelete({ label: 'Removed a relationship', sources: [{ table: 'character_relationships', column: 'id', value: r.id }], remove: () => deleteRelationship(r.id), after: () => depth.reload(), redoAfter: () => depth.reload() }));
   };
 
   const filled = filledFields(card);

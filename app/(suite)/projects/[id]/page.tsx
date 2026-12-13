@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import { KeepOffline } from '@/components/projects/KeepOffline';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -27,6 +29,7 @@ import { PhasePanel } from '@/components/progress/PhasePanel';
 import { PathPanel } from '@/components/path/PathPanel';
 import { NextPress } from '@/components/progress/NextPress';
 import { lifecycleOf } from '@/lib/os/lifecycle';
+import { deadlineCandidate } from '@/lib/os/next-arbitration';
 import { localDay } from '@/lib/writing/core';
 import { ViewAsSwitch, ViewAsBanner, OutsiderPreview } from '@/components/projects/ViewAs';
 import { AnnouncementBox } from '@/components/projects/AnnouncementBox';
@@ -42,7 +45,8 @@ import { HubTopBar } from '@/components/projects/hub/HubTopBar';
 import { VisibilityPicker } from '@/components/projects/hub/VisibilityPicker';
 import dynamic from 'next/dynamic';
 import { PanelLoading } from '@/components/ui/Loading';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { CavernSkeleton, ProjectHubSkeleton } from '@/components/projects/hub/ProjectHubSkeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 // The island controls are deck furniture, not first paint (the Studio page
 // loads its brain controls the same way).
@@ -125,16 +129,11 @@ export default function ProjectHubPage() {
     ready: !!realProject && !progressState.loading && !brief.loading && guideView.loaded && guideView.progressLoaded,
     extrasKey: `${brief.loading ? 'loading' : 'ready'}|${JSON.stringify(brief.answers)}|${guideView.view ? `${guideView.view.totals.done}/${guideView.view.totals.total}` : 'noguide'}`,
   });
+  const brainWaiting = useLoadingHold(brain.loading && !brain.rooms);
   // The sections draw after the project loads, so a #brief / #production link is scrolled to once they are there.
   useScrollToHash(!loading && !!realProject);
 
-  if (loading || !project) {
-    return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING</div>
-      </div>
-    );
-  }
+  if (loading || !project) return <ProjectHubSkeleton />;
 
   // A real owner previewing as someone else: an outsider sees nothing; crew see the crew's controls.
   if (project.isOwner && viewMode === 'outsider') return <OutsiderPreview projectId={id} />;
@@ -197,7 +196,7 @@ export default function ProjectHubPage() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: DUR.slower, ease: EASE_EXPO }}
           style={{ marginBottom: 24 }}
         >
           <TwoPanesOffer projectId={id} phase={progressState.progress?.current.id ?? project.phase} />
@@ -206,7 +205,7 @@ export default function ProjectHubPage() {
             {!inPane && !phone.phone && (
               <Link href={`/split${projectPairSearch(id, progressState.progress?.current.id ?? project.phase, readPartner(id))}`} title="The project in one pane, the tool this phase works in beside it. Tools you open from the toolkit come up beside the project."
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 12px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.12)', color: 'var(--fg-strong)', textDecoration: 'none' }}>
-                <Columns2 size={13} aria-hidden /> Two panes
+                <Columns2 size={14} aria-hidden /> Two panes
               </Link>
             )}
             {me?.id && <KeepOffline projectId={id} userId={me.id} />}
@@ -223,9 +222,9 @@ export default function ProjectHubPage() {
 
         {/* The project's cavern leads the page (owner decision, Nov 26 2026: above the stat sections; and Dec 4 2026: above
             the phase, brief and guide panels too): what needs this viewer first, the tracking below it, as Home does. */}
-        {brain.loading && !brain.rooms && <Skeleton height={phone.phone ? 560 : 296} radius="lg" style={{ marginBottom: 24 }} />}
+        {brainWaiting && <CavernSkeleton phone={phone.phone} />}
         {brain.rooms && brain.read && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
             <ProjectCavern
               projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color}
               onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
@@ -233,21 +232,24 @@ export default function ProjectHubPage() {
           </motion.div>
         )}
 
-        {/* One voice (Run D D7): when the guide has a step, the Path below leads with it and this card stands down;
-            until/unless it does, the lifecycle next press is the floor. Guidance off hides both. */}
+        {/* One Next slot (§6.4): deadline > guide > lifecycle, brain also-open.
+            The Path below keeps guide/brief detail without a second headline. */}
         {isRealProject && progressState.signals && progressState.progress && !guidance.state.off
-          && guideView.loaded && guideView.progressLoaded
-          && !(me?.id && !guideView.progress.hidden && guideView.profile && guideView.view) && (
+          && guideView.loaded && guideView.progressLoaded && (
           <div style={{ marginBottom: 16 }}>
             <NextPress projectId={id} signals={progressState.signals} progress={progressState.progress}
-              accent={project.accent || 'var(--accent)'} />
+              accent={project.accent || 'var(--accent)'}
+              guide={me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next
+                ? { label: guideView.view.next.title, hint: guideView.view.next.text.do, place: guideView.view.next.place }
+                : null}
+              brain={brain.next.items[0] ? { label: brain.next.items[0].detail, place: brain.next.items[0].place } : null} />
           </div>
         )}
 
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.1, duration: DUR.slower, ease: EASE_EXPO }}
           style={{ marginBottom: 24 }}
         >
           <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
@@ -257,13 +259,15 @@ export default function ProjectHubPage() {
         {/* The Path (BACKLOG 3.57): the Brief and the Guide as one panel, led by the one step to take now (the shoot day's own
             when a call sheet is dated today), with the whole path and the brief a tap away. */}
         {isRealProject && progressState.signals && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
             <PathPanel projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
               structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
               accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null}
               projectOff={projectGuidanceOff} onProjectOff={ownerView ? flipProjectGuidance : undefined}
               brief={brief} projectTitle={project.title} phase={progressState.progress?.current.id ?? null}
-              canEdit={canShape} guidanceOff={guidance.state.off} />
+              canEdit={canShape} guidanceOff={guidance.state.off}
+              hideNextHeadline={!!(progressState.signals && deadlineCandidate(progressState.signals, localDay()))
+                || !!(me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next)} />
           </motion.div>
         )}
 

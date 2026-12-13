@@ -28,7 +28,7 @@ export function DayPath({ sheet, clock, scenes, hasCall, onNavigate }: {
           const isCurrent = path.current?.id === st.id;
           return (
             <li key={st.id} className={isCurrent ? o.dayPathCurrent : undefined} aria-current={isCurrent ? 'step' : undefined}>
-              {st.done ? <Check size={13} aria-label="done" /> : <Circle size={13} aria-label="to do" />}
+              {st.done ? <Check size={14} aria-label="done" /> : <Circle size={14} aria-label="to do" />}
               <span><strong>{st.title}</strong> · {st.detail}</span>
               {isCurrent && st.place && (
                 <button type="button" className={o.dayPathGo} onClick={() => onNavigate({ kind: 'studio', tab: 'production', view: dayStepView(st.place) })}>Open</button>

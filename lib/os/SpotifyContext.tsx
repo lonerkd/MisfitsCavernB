@@ -1,14 +1,19 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import { getValidToken, logoutSpotify } from '../spotify/auth';
 import { controlPlayback, fetchPlayback, type PlaybackDevice } from '../spotify/playback';
 import { useToast } from '@/components/ui/Toast';
 
 interface SpotifyContextValue {
   isAuthenticated: boolean;
-  isPremium: boolean;
+  /** Spotify's word on the connected account: true Premium, false Free, null not known yet (never assumed). */
+  isPremium: boolean | null;
   isSDKReady: boolean;
+  /** The in-app player has a device Spotify can be told to play on. */
+  playerReady: boolean;
+  /** Why the in-app player could not start, when it could not; previews still work. */
+  sdkError: string | null;
   player: any | null;
   deviceId: string | null;
   currentTrack: Spotify.Track | null;
@@ -23,7 +28,8 @@ interface SpotifyContextValue {
   /** Move the music to this browser's player. */
   playHere: () => Promise<boolean>;
   seek: (positionMs: number) => void;
-  playUri: (uri: string) => Promise<void>;
+  /** Resolves true when Spotify accepted the song; a refusal is toasted, never silent. */
+  playUri: (uri: string) => Promise<boolean>;
   togglePlay: () => void;
   nextTrack: () => void;
   prevTrack: () => void;
@@ -51,18 +57,47 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [progressMs, setProgressMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
-  const [volume, setVolume] = useState(0.5);
+  const [volume, setVolumeState] = useState(0.5);
+  const volumeRef = useRef(0.5);
+  const setVolume = useCallback((v: number) => { volumeRef.current = v; setVolumeState(v); }, []);
 
   // Music already playing on another of the person's devices: read it, show it, drive it (lib/spotify/playback.ts).
   const [elsewhereDevice, setElsewhere] = useState<PlaybackDevice | null>(null);
   const elsewhere = isAuthenticated ? elsewhereDevice : null; // signed out: nothing is playing "elsewhere"
-  const [isPremium, setIsPremium] = useState(true);
-  const [useIframeFallback, setUseIframeFallback] = useState(false);
+  // Premium is read from Spotify, not assumed. Free means previews (the embedded players); a person may still
+  // flip the disc themselves, and that choice belongs to this account only — it resets when the account does.
+  const [isPremium, setIsPremium] = useState<boolean | null>(null);
+  // The player waits for Spotify's answer about the account: starting it while
+  // unknown would create (and briefly connect) a player a Free account cannot use.
+  const [accountChecked, setAccountChecked] = useState(false);
+  const [fallbackOverride, setFallbackOverride] = useState<boolean | null>(null);
+  const useIframeFallback = fallbackOverride ?? isPremium === false;
+  const setUseIframeFallback = useCallback((v: boolean) => setFallbackOverride(v), []);
+  const [sdkError, setSdkError] = useState<string | null>(null);
 
+  const authGeneration = useRef(0);
+  const knownToken = useRef<string | null>(null);
   useEffect(() => {
     const checkToken = async () => {
+      const generation = ++authGeneration.current;
       const token = await getValidToken();
+      if (generation !== authGeneration.current) return;
+      if (token !== knownToken.current) {
+        // A different account (or none): nothing the last one was — Premium, Free mode, a player error — carries over.
+        knownToken.current = token;
+        setIsPremium(null);
+        setAccountChecked(false);
+        setFallbackOverride(null);
+        setSdkError(null);
+      }
       setIsAuthenticated(!!token);
+      if (!token) return;
+      // Lazy: the account read is not first-paint weight on every page.
+      const { fetchAccount } = await import('../spotify/account');
+      const account = await fetchAccount();
+      if (generation !== authGeneration.current) return;
+      if (account) setIsPremium(account.isPremium);
+      setAccountChecked(true);
     };
 
     checkToken();
@@ -73,49 +108,56 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated || useIframeFallback) return;
-
-    const loadSdk = () => {
-      if (window.Spotify) return;
-      const script = document.createElement('script');
-      script.src = 'https://sdk.scdn.co/spotify-player.js';
-      script.async = true;
-      document.body.appendChild(script);
-    };
+    if (!isAuthenticated || !accountChecked || useIframeFallback || isPremium === false) return;
 
     window.onSpotifyWebPlaybackSDKReady = announceSdkReady;
-    loadSdk();
-  }, [isAuthenticated, useIframeFallback]);
+    if (window.Spotify) { announceSdkReady(); return; }
+    // One script tag for the page's life, however often this effect re-runs (signing in and out, flipping Free mode).
+    if (document.querySelector('script[data-mc-spotify-sdk]')) return;
+    const script = document.createElement('script');
+    script.src = 'https://sdk.scdn.co/spotify-player.js';
+    script.async = true;
+    script.dataset.mcSpotifySdk = '1';
+    script.onerror = () => setSdkError('Spotify’s player could not load (a blocker or the network). Preview on a row still works.');
+    document.body.appendChild(script);
+  }, [isAuthenticated, accountChecked, useIframeFallback, isPremium]);
 
   useEffect(() => {
-    if (!isSDKReady || !isAuthenticated || useIframeFallback) return;
+    if (!isSDKReady || !isAuthenticated || !accountChecked || useIframeFallback || isPremium === false) return;
 
     let localPlayer: any;
+    let cancelled = false;
 
     const initPlayer = async () => {
       const token = await getValidToken();
-      if (!token) return;
+      if (!token || cancelled) return;
 
       localPlayer = new window.Spotify.Player({
         name: 'The Cavern Web Player',
         getOAuthToken: (cb: (token: string) => void) => {
           getValidToken().then(t => {
             if (t) cb(t);
+            else setIsAuthenticated(false); // no token to give the SDK: say disconnected, do not leave it waiting
           });
         },
-        volume: 0.5
+        volume: volumeRef.current
       });
 
       localPlayer.addListener('ready', ({ device_id }: { device_id: string }) => {
         setDeviceId(device_id);
+        setSdkError(null);
       });
 
       localPlayer.addListener('not_ready', ({ device_id }: { device_id: string }) => {
-        setDeviceId(null);
+        setDeviceId((current) => (current === device_id ? null : current));
       });
 
       localPlayer.addListener('player_state_changed', (state: Spotify.PlaybackState | null) => {
-        if (!state) return;
+        if (!state) {
+          // The device went away: its song is not still playing here.
+          setCurrentTrack(null); setIsPlaying(false); setProgressMs(0); setDurationMs(0);
+          return;
+        }
         setCurrentTrack(state.track_window.current_track);
         setIsPlaying(!state.paused);
         setProgressMs(state.position);
@@ -123,27 +165,32 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
       });
 
       localPlayer.addListener('initialization_error', ({ message }: { message: string }) => {
-        console.error('Spotify Init Error:', message);
+        setSdkError(`Spotify’s player could not start here: ${message}. Preview on a row still works.`);
       });
 
-      localPlayer.addListener('authentication_error', ({ message }: { message: string }) => {
-        console.error('Spotify Auth Error:', message);
+      localPlayer.addListener('authentication_error', () => {
         setIsAuthenticated(false);
+        setIsPremium(null);
+        setFallbackOverride(null);
+        toast('Spotify sign-in was refused. Connect Spotify again to play in the app.', 'error');
       });
 
-      localPlayer.addListener('account_error', ({ message }: { message: string }) => {
-        console.error('Spotify Account Error (Premium Required?):', message);
+      localPlayer.addListener('account_error', () => {
+        // The SDK's own word: this account cannot use the in-app player (no Premium). Previews take over.
         setIsPremium(false);
-        setUseIframeFallback(true);
+        setFallbackOverride(null);
       });
 
-      await localPlayer.connect();
+      const connected = await localPlayer.connect().catch(() => false);
+      if (cancelled) { localPlayer.disconnect(); return; }
+      if (!connected) setSdkError('Spotify’s player could not connect. Preview on a row still works.');
       setPlayer(localPlayer);
     };
 
-    initPlayer();
+    void initPlayer();
 
     return () => {
+      cancelled = true;
       if (localPlayer) localPlayer.disconnect();
       // A disconnected player has no track, no position and no controls: leaving them here would show the last
       // account's song (and let a button drive a dead player) until the next player reports in, which it may
@@ -155,7 +202,7 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
       setProgressMs(0);
       setDurationMs(0);
     };
-  }, [isSDKReady, isAuthenticated, useIframeFallback]);
+  }, [isSDKReady, isAuthenticated, accountChecked, useIframeFallback, isPremium, toast]);
 
   // Poll what Spotify is playing while the page is in view: a song started on the phone appears here (and the other way round).
   useEffect(() => {
@@ -198,7 +245,7 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
     const onVisible = () => { if (document.visibilityState === 'visible') { clearTimeout(timer); void tick(); } };
     document.addEventListener('visibilitychange', onVisible);
     return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [isAuthenticated, deviceId]);
+  }, [isAuthenticated, deviceId, setVolume]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -208,36 +255,47 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, [isPlaying, durationMs]);
 
-  const playUri = useCallback(async (uri: string) => {
+  const playUri = useCallback(async (uri: string): Promise<boolean> => {
+    const { playFailureMessage, playRequestBody } = await import('../spotify/account');
+    const body = playRequestBody(uri);
+    if (!body) { toast('That is not a Spotify song or playlist the player can play.', 'error'); return false; }
     if (useIframeFallback) {
-
-      return;
+      toast(isPremium === false
+        ? 'In-app playback needs Spotify Premium. Use Preview on the row to hear it here.'
+        : 'Free mode is on: use Preview on the row, or turn Free mode off in the player settings.', 'error');
+      return false;
     }
-
     // Music goes where the music already is: the phone's app if that is playing, otherwise this browser.
     // A device Spotify reports with no id (a restricted one) cannot be told to play a song: say so rather than start a second player here.
-    if (elsewhere && !elsewhere.id) { toast(`${elsewhere.name} will not take a song from here. Use “Play here” to bring the music to this browser first.`, 'error'); return; }
+    if (elsewhere && !elsewhere.id) { toast(`${elsewhere.name} will not take a song from here. Use “Play here” to bring the music to this browser first.`, 'error'); return false; }
     const target = elsewhere?.id ?? deviceId;
-    if (!target) return;
-    const token = await getValidToken();
-    if (!token) { toast('Connect Spotify to play this: use Connect Spotify on the Find tab.', 'error'); return; }
-
-    try {
-      await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${target}`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          context_uri: uri.includes('playlist') || uri.includes('album') ? uri : undefined,
-          uris: uri.includes('track') ? [uri] : undefined,
-        })
-      });
-    } catch (err) {
-      console.error('Failed to play URI', err);
+    if (!target) {
+      toast(sdkError ?? (isAuthenticated
+        ? 'The in-app player is still connecting. Give it a moment, or use Preview on the row.'
+        : 'Connect Spotify to play this: use Connect Spotify on the Find tab.'), 'error');
+      return false;
     }
-  }, [deviceId, elsewhere, useIframeFallback, toast]);
+    const token = await getValidToken();
+    if (!token) { toast('Connect Spotify to play this: use Connect Spotify on the Find tab.', 'error'); return false; }
+    try {
+      const res = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(target)}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        // A 403 is not proof of a Free account (Development-Mode allowlist,
+        // the app owner's Premium, a restricted device all refuse the same
+        // way): Premium stays whatever /me said, or unknown.
+        toast(playFailureMessage(res.status, isPremium), 'error');
+        return false;
+      }
+      return true;
+    } catch {
+      toast('Spotify could not be reached just now. Preview on the row still works.', 'error');
+      return false;
+    }
+  }, [deviceId, elsewhere, useIframeFallback, isPremium, isAuthenticated, sdkError, toast]);
 
   // Controls drive whichever device has the music: the phone's app through the Web API, or this browser's player.
   // A refusal is said out loud: Spotify answers 403 to an account without Premium or a device with no session, and a silent
@@ -248,32 +306,37 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
     return ok;
   }, [elsewhere, toast]);
 
+  const noLocalPlayer = useCallback(() => {
+    toast(useIframeFallback
+      ? 'Free mode plays through Spotify’s own players below — there is no in-app transport to drive.'
+      : 'The in-app player is not ready yet. Give it a moment.', 'error');
+  }, [useIframeFallback, toast]);
+
   const togglePlay = useCallback(() => {
     if (elsewhere) { void driveRemote({ kind: isPlaying ? 'pause' : 'play' }).then((ok) => { if (ok) setIsPlaying(!isPlaying); }); return; }
-    if (player) player.togglePlay();
-  }, [player, elsewhere, isPlaying, driveRemote]);
+    if (player) player.togglePlay(); else noLocalPlayer();
+  }, [player, elsewhere, isPlaying, driveRemote, noLocalPlayer]);
 
   const nextTrack = useCallback(() => {
     if (elsewhere) { void driveRemote({ kind: 'next' }); return; }
-    if (player) player.nextTrack();
-  }, [player, elsewhere, driveRemote]);
+    if (player) player.nextTrack(); else noLocalPlayer();
+  }, [player, elsewhere, driveRemote, noLocalPlayer]);
 
   const prevTrack = useCallback(() => {
     if (elsewhere) { void driveRemote({ kind: 'previous' }); return; }
-    if (player) player.previousTrack();
-  }, [player, elsewhere, driveRemote]);
+    if (player) player.previousTrack(); else noLocalPlayer();
+  }, [player, elsewhere, driveRemote, noLocalPlayer]);
 
   const setVolumeLevel = useCallback((vol: number) => {
     if (elsewhere) { void driveRemote({ kind: 'volume', percent: vol * 100 }).then((ok) => { if (ok) setVolume(vol); }); return; }
-    if (player) {
-      player.setVolume(vol).then(() => setVolume(vol));
-    }
-  }, [player, elsewhere, driveRemote]);
+    if (player) player.setVolume(vol).then(() => setVolume(vol));
+    else setVolume(vol); // the level the player starts at when it connects
+  }, [player, elsewhere, driveRemote, setVolume]);
 
   const seek = useCallback((positionMs: number) => {
     if (elsewhere) { void driveRemote({ kind: 'seek', positionMs }).then((ok) => { if (ok) setProgressMs(positionMs); }); return; }
-    if (player) void player.seek(positionMs).then(() => setProgressMs(positionMs));
-  }, [player, elsewhere, driveRemote]);
+    if (player) void player.seek(positionMs).then(() => setProgressMs(positionMs)); else noLocalPlayer();
+  }, [player, elsewhere, driveRemote, noLocalPlayer]);
 
   const playHere = useCallback(async () => {
     if (!deviceId) return false;
@@ -282,14 +345,25 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
     return ok;
   }, [deviceId]);
 
+  const logout = useCallback(() => {
+    knownToken.current = null;
+    setIsAuthenticated(false);
+    setIsPremium(null);
+    setAccountChecked(false);
+    setFallbackOverride(null);
+    setSdkError(null);
+    setElsewhere(null);
+    logoutSpotify();
+  }, []);
+
   return (
     <Ctx.Provider value={{
-      isAuthenticated, isPremium, isSDKReady, player, deviceId,
+      isAuthenticated, isPremium, isSDKReady, playerReady: !!deviceId, sdkError, player, deviceId,
       currentTrack, isPlaying, progressMs, durationMs, volume,
       useIframeFallback, setUseIframeFallback,
       elsewhere, playHere, seek,
       playUri, togglePlay, nextTrack, prevTrack, setVolumeLevel,
-      logout: logoutSpotify
+      logout
     }}>
       {children}
     </Ctx.Provider>

@@ -69,7 +69,7 @@ export function SceneLinkField({ label = 'Scene', scenes, sceneById, ids, text, 
               <span key={id} className={s.tagText}>
                 Sc {sc ? sceneLabel(sc) : '?'}
                 <button type="button" className={s.iconBtn} aria-label={`Unlink scene ${sc ? sceneLabel(sc) : ''}`} onClick={() => link(ids.filter((x) => x !== id))} style={{ marginLeft: 4 }}>
-                  <X size={10} />
+                  <X size={12} />
                 </button>
               </span>
             );

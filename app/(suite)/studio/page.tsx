@@ -21,7 +21,7 @@ import { PanelLoading } from '@/components/ui/Loading';
 import { useOSGate, useProject } from '@/lib/os';
 import { getProjectModules } from '@/lib/types/settings';
 import { usePillStage } from '@/lib/os/PillContext';
-import { scrollEdges } from '@/lib/studio/scroll-edges';
+import { useEdgeFades } from '@/components/ui/fades';
 import { StudioProvider } from '@/components/studio/StudioContext';
 
 // The brain's island controls load on demand: their read (assembly,
@@ -33,6 +33,8 @@ const BrainIslandControls = dynamic(
 );
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
+import { lifecycleOf } from '@/lib/os/lifecycle';
+import { localDay } from '@/lib/writing/core';
 import { librarySections, resolveProjectParam, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
 import { PRODUCTION_VIEW_TOOL, STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
 import { STUDIO_SECTION_LABELS, openSectionTool, sectionHome, sectionTools, studioSectionOf, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
@@ -43,7 +45,8 @@ import { cx } from '@/components/studio/ui';
 import s from '@/components/studio/studio.module.css';
 import page from './studio-page.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { Skeleton, SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 // Each tab's code loads when it's opened, so the Studio opens fast on a phone
 // (it used to ship every tab — the stripboard, money, post — up front).
@@ -55,6 +58,7 @@ const ProductionTab = dynamic(() => import('@/components/studio/tabs/ProductionT
 const PostTab = dynamic(() => import('@/components/studio/tabs/PostTab').then((m) => m.PostTab), { loading: tabLoading });
 const ShareTab = dynamic(() => import('@/components/studio/tabs/ShareTab').then((m) => m.ShareTab), { loading: tabLoading });
 const PromosTab = dynamic(() => import('@/components/studio/tabs/PromosTab').then((m) => m.PromosTab), { loading: tabLoading });
+const PrintSuite = dynamic(() => import('@/components/studio/PrintSuite').then((m) => m.PrintSuite), { loading: tabLoading });
 
 type TabId = StudioTab;
 /** The tabs the address names, in order; the page shows them as sections. */
@@ -110,6 +114,7 @@ export default function StudioPage() {
   const tabs = ALL_TABS.filter((t) => shown.includes(t));
   const [tab, view, section, setTabRaw] = useTab(tabs);
   const tabListRef = useRef<HTMLDivElement>(null);
+  const { ref: tabFadeRef, left: tabMoreLeft, right: tabMoreRight } = useEdgeFades<HTMLDivElement>();
   // The section the address is in, and its tools (lib/os/studio-sections.ts).
   const sections = visibleStudioSections(tabs);
   const current = studioSectionOf({ tab, view, section });
@@ -126,18 +131,7 @@ export default function StudioPage() {
     void updateToolPresence(here);
     return () => { void updateToolPresence(null); };
   }, [tab, here, activeProject, updateToolPresence]);
-  // The strip scrolls sideways on a narrow screen: a soft fade on the side that still has tabs hidden says so.
-  const [edges, setEdges] = useState({ left: false, right: false });
-  useEffect(() => {
-    const el = tabListRef.current;
-    if (!el) return;
-    const update = () => setEdges((prev) => { const n = scrollEdges(el.scrollLeft, el.clientWidth, el.scrollWidth); return n.left === prev.left && n.right === prev.right ? prev : n; });
-    update();
-    el.addEventListener('scroll', update, { passive: true });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
-    ro?.observe(el);
-    return () => { el.removeEventListener('scroll', update); ro?.disconnect(); };
-  }, [activeProject, current]);
+  // The strip scrolls sideways on a narrow screen: the shared edge fade says which side still hides tabs (useEdgeFades above — scroll, resize, rotate, fonts, late tabs).
   // On a narrow screen the tab bar scrolls sideways; keep the open tab in view.
   useEffect(() => {
     const reveal = () => tabListRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
@@ -210,6 +204,7 @@ export default function StudioPage() {
     return t.section ? lockedTool(t.tab, t.section) : null;
   };
   // The rail shows once there is a project to work on (not over the picker or the outsider preview).
+  const studioWaiting = useLoadingHold(isLoading || (loading && !activeProject));
   const hasRail = !!activeProject && !!user && !isLoading && !(activeProject.creator_id === user.id && viewMode === 'outsider');
   const goSection = (id: StudioSectionId) => { const h = sectionHome(id); setTab(h.tab, h.view, h.section); };
   const goTool = (t: SectionTool) => setTab(t.tab, t.view, t.section);
@@ -232,7 +227,7 @@ export default function StudioPage() {
           fields: [{ label: 'Section', value: STUDIO_SECTION_LABELS[current], color: 'var(--violet)' }],
           // Brain next-ups are switching verbs and stay as jumps; waving a need
           // off lives on the brain strip where the need is read, tab-cycling is
-          // gone (the Map, Caps+W, jumps by name), and Add a note lives on the
+          // gone (the Map, Caps+0, jumps by name), and Add a note lives on the
           // Overview's notes panel (owner, 2026-12-11: the island switches,
           // workflows control).
           jumps: brain.map((c) => ({ id: c.id, label: c.label, onClick: () => { navigate(c.place); } })),
@@ -248,7 +243,7 @@ export default function StudioPage() {
 
       {activeProject && (
         <nav className={page.tabs} aria-label="Studio sections">
-          <div ref={tabListRef} className={page.tabList} role="tablist" aria-label="Studio sections" data-more-left={edges.left || undefined} data-more-right={edges.right || undefined}>
+          <div ref={(el) => { tabListRef.current = el; tabFadeRef(el); }} className={page.tabList} role="tablist" aria-label="Studio sections" data-more-left={tabMoreLeft || undefined} data-more-right={tabMoreRight || undefined}>
             {sections.map((id) => {
               const lock = sectionLock(id);
               return (
@@ -263,7 +258,7 @@ export default function StudioPage() {
                   <SectionIcon id={id} /> {STUDIO_SECTION_LABELS[id]}
                   {lock && (
                     <>
-                      <Lock size={9} aria-hidden style={{ opacity: 0.7 }} />
+                      <Lock size={12} aria-hidden style={{ opacity: 0.7 }} />
                       <span className="sr-only">(opens in {lock.phaseLabel})</span>
                     </>
                   )}
@@ -286,13 +281,18 @@ export default function StudioPage() {
           openTool={openTool}
           onTool={goTool}
           toolLockOf={toolLock}
+          stage={(() => {
+            const life = progressState.signals && progress ? lifecycleOf(progressState.signals, progress, localDay()) : null;
+            const band = life?.spine.find((b) => b.state === 'current');
+            return band ? { section: band.id, label: band.subLabel ?? band.label, done: band.done, total: band.total } : null;
+          })()}
         />
       )}
       <div className={page.content}>
-        {isLoading || (loading && !activeProject) ? (
+        {studioWaiting ? (
           <div className={s.stack} aria-busy="true">
             <Skeleton height={40} width={280} radius="sm" />
-            <Skeleton height={180} radius="md" />
+            <SkeletonList label="Loading the Studio" rows={3} height={56} gap={12} />
           </div>
         ) : !activeProject || !user ? (
           <div className={page.empty}>
@@ -333,7 +333,8 @@ export default function StudioPage() {
                     {tab === 'story' && <StoryTab view={storyView} section={section === 'characters' || section === 'scenes' ? section : null} onView={(v) => setTabRaw('story', v)} onSection={(s) => setTabRaw('story', undefined, s ?? undefined)} onNavigate={navigate} />}
                     {tab === 'library' && section !== 'promos' && <LibraryTab section={section} sections={library.filter((x) => x !== 'promos')} onSection={(s) => setTabRaw('library', undefined, s)} />}
                     {tab === 'library' && section === 'promos' && <PromosTab />}
-                    {tab === 'production' && <ProductionTab view={view ?? 'readiness'} title={STUDIO_SECTION_LABELS[current]} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
+                    {tab === 'production' && section === 'print' && <PrintSuite />}
+                    {tab === 'production' && section !== 'print' && <ProductionTab view={view ?? 'readiness'} title={STUDIO_SECTION_LABELS[current]} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
                     {tab === 'post' && <PostTab onNavigate={navigate} tool={isPostView(view) ? view : null} onTool={(v) => setTabRaw('post', v ?? undefined)} />}
                     {tab === 'share' && <ShareTab />}
                     </ToolFindProvider>

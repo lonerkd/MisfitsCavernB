@@ -150,8 +150,17 @@ fetch.
   there as a temp score in one step (a track already saved is retagged, not
   copied; one in another scene moves, and the toast says so). Opened from the
   timeline’s "Find music for this scene", the picker starts on that scene.
-- **Spotify**: connect (OAuth → `/auth/spotify-callback`, tokens in
-  `spotify_connections`), search, play in the global widget (Web Playback).
+- **Spotify**: connect (OAuth PKCE → `/auth/spotify-callback`, tokens in
+  `spotify_connections`; client id only, no secret — `.env.example` names the
+  setup), search, play in the global widget (Web Playback SDK). **Premium is
+  read, never assumed** (`lib/spotify/account.ts`, `GET /me` → `product`):
+  Premium plays full songs in the app; a Free account is put in Free mode
+  (Spotify's embedded previews, `ListenWithoutPremium` + per-row Preview) and
+  the dead Play control is not shown. The choice is per account and resets on
+  disconnect or an account switch; a refused play says why (Premium wall,
+  player gone, expired sign-in) instead of failing silently. Consent itself
+  is the listener's tap on Spotify's page; in Development Mode the app owner
+  must allowlist each listener in the Spotify dashboard first.
   **Redirect addresses** (`lib/spotify/redirect.ts`): Spotify only accepts
   addresses registered *exactly* in the Spotify app's settings, over https or on
   `127.0.0.1` (not `localhost`), and the sign-in state lives in the tab that
@@ -172,8 +181,9 @@ fetch.
   place (owners and writers only), played, removed and uploaded.
 - **SFX library**: upload sounds (≤ 20 MB) to the public `sfx_library`
   bucket (`sfx_assets`), play them back.
-- States: not connected · connected (Premium needed for playback) · no active
-  project.
+- States: not connected · connected Premium (in-app playback) · connected
+  Free (previews) · account unknown yet · player connecting/failed · no
+  active project.
 
 ## Rules
 

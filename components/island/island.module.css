@@ -9,7 +9,7 @@
   --island-scale: 1;
   --island-text: max(var(--text-2xs), calc(var(--text-2xs) * var(--island-scale)));
   --island-title: max(var(--text-2xs), calc(var(--text-sm) * var(--island-scale)));
-  position: fixed; left: 0; right: 0; bottom: calc(var(--mc-dock-gap) + var(--mc-safe-bottom)); z-index: 9999;
+  position: fixed; left: 0; right: 0; top: auto; bottom: calc(var(--mc-dock-gap) + var(--mc-safe-bottom)); z-index: 9999;
   display: flex; justify-content: center; padding: 0 max(12px, var(--mc-safe-right)) 0 max(12px, var(--mc-safe-left));
   pointer-events: none;
 }
@@ -18,13 +18,13 @@
   --island-accent: var(--accent);
   position: relative; pointer-events: auto;
   display: flex; flex-direction: column; align-items: stretch;
-  max-width: 100%;
+  max-width: 100%; min-width: 0; overflow: visible;
   color: var(--fg);
   background: var(--surface);
-  backdrop-filter: blur(28px) saturate(1.6); -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  backdrop-filter: var(--blur-island); -webkit-backdrop-filter: var(--blur-island);
   border: 1px solid rgba(var(--ink-rgb), 0.09);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(var(--ink-rgb), 0.04);
-  transition: border-color 0.25s, box-shadow 0.25s;
+  transition: border-color var(--dur), box-shadow var(--dur);
 }
 .island[data-near='true'], .island[data-mode='context'], .island[data-mode='live'] {
   border-color: color-mix(in srgb, var(--island-accent) 42%, transparent);
@@ -52,23 +52,32 @@
   height: calc(40px * var(--island-scale)); padding: 0 calc(16px * var(--island-scale)) 0 calc(14px * var(--island-scale));
   background: none; border: 0; border-radius: 9999px; color: inherit; cursor: pointer;
   font: inherit; -webkit-tap-highlight-color: transparent;
-  transition: height 0.2s, padding 0.2s;
+  transition: height var(--dur), padding var(--dur);
 }
 .island[data-near='true'] .handle { height: calc(44px * var(--island-scale)); padding: 0 calc(20px * var(--island-scale)) 0 calc(17px * var(--island-scale)); }
 .island[data-mode='context'] .handle, .island[data-mode='live'] .handle { height: calc(46px * var(--island-scale)); }
-.island[data-mode='dot'] .handle { height: calc(26px * var(--island-scale)); padding: 0 calc(8px * var(--island-scale)); }
-.island[data-deck='true'] .handle { height: calc(46px * var(--island-scale)); padding: 0 10px 0 8px; }
+.island[data-mode='dot'] .handle { height: calc(18px * var(--island-scale)); padding: 0 calc(6px * var(--island-scale)); }
+.island[data-mode='dot'] .dot { width: calc(7px * var(--island-scale)); height: calc(7px * var(--island-scale)); }
+/* The slim-pill dot behaviour (Settings › Island): typing shrinks the island but it
+   still names the place, instead of the bare dot. */
+.island[data-mode='dot'][data-dot='slim'] .handle { height: calc(28px * var(--island-scale)); padding: 0 calc(12px * var(--island-scale)); }
+.island[data-mode='dot'][data-dot='slim'] .title { max-width: 120px; }
+/* Something waits behind the dot (an activity, a notice): it breathes in that tone instead of
+   expanding over the words; hover still opens it at once. */
+.island[data-mode='dot'][data-waiting='true'] .dot { animation: islandPulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .island[data-mode='dot'][data-waiting='true'] .dot { animation: none; } }
+.island[data-deck='true'] .handle { height: calc(46px * var(--island-scale)); padding: 0 10px 0 calc(12px * var(--island-scale)); }
 .handle:focus-visible, .btn:focus-visible, .chip:focus-visible, .toggle:focus-visible { outline: 2px solid var(--island-accent); outline-offset: 2px; }
 
 .dot {
   position: relative; flex-shrink: 0; width: calc(9px * var(--island-scale)); height: calc(9px * var(--island-scale)); border-radius: 50%;
   background: var(--island-accent); box-shadow: 0 0 10px var(--island-accent);
-  transition: transform 0.25s var(--ease-spring), background 0.25s;
+  transition: transform var(--dur) var(--ease-spring), background var(--dur);
 }
 .island[data-near='true'] .dot, .handle:hover .dot { transform: scale(1.35); }
 /* Pinned open: a ring, so the dot reads as "held". */
 .dot[data-pinned='true']::after, .island[data-mode='caps'] .dot::after {
-  content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--island-accent); opacity: 0.7;
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--island-accent); opacity: 0.7;
 }
 .island[data-mode='live'] .dot { animation: islandPulse 1.2s ease-in-out infinite; }
 @keyframes islandPulse { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.5); opacity: 1; } }
@@ -77,10 +86,11 @@
 .glyph svg { width: calc(15px * var(--island-scale)); height: calc(15px * var(--island-scale)); }
 .title {
   font-family: var(--display); font-size: var(--island-title); letter-spacing: -0.02em; color: var(--fg);
-  max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 190px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .lead, .label {
   font-family: var(--mono); font-size: var(--island-text); letter-spacing: var(--caps-track); text-transform: var(--caps); white-space: nowrap;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
 .lead { display: inline-flex; gap: 6px; color: var(--island-accent); }
 .lead small { font-size: inherit; color: var(--fg-muted); }
@@ -100,14 +110,14 @@
 .toggle, .chip {
   display: inline-flex; align-items: center; gap: 7px; min-height: calc(28px * var(--island-scale));
   font-family: var(--mono); font-size: var(--island-text); letter-spacing: var(--caps-track); text-transform: var(--caps); white-space: nowrap;
-  cursor: pointer; text-decoration: none; border-radius: 9999px; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s var(--ease-spring);
+  cursor: pointer; text-decoration: none; border-radius: 9999px; transition: background var(--dur), border-color var(--dur), color var(--dur), transform var(--dur) var(--ease-spring);
 }
 .toggle { padding: 2px 8px 2px 4px; background: none; border: 1px solid transparent; color: var(--fg-muted); }
 .toggle[aria-pressed='true'] { color: var(--fg); }
 .toggle:hover { background: var(--fill); }
 .check {
   width: calc(15px * var(--island-scale)); height: calc(15px * var(--island-scale)); border-radius: 4px; flex-shrink: 0; display: grid; place-items: center;
-  border: 1px solid rgba(var(--ink-rgb), 0.22); color: var(--on-accent); transition: background 0.2s, border-color 0.2s;
+  border: 1px solid rgba(var(--ink-rgb), 0.22); color: var(--on-accent); transition: background var(--dur), border-color var(--dur);
 }
 .toggle[aria-pressed='true'] .check { background: var(--island-accent); border-color: var(--island-accent); }
 .chip {
@@ -122,36 +132,43 @@
 .chip[data-kb='true'], .toggle[data-kb='true'] { outline: 2px solid var(--island-accent); outline-offset: 2px; }
 
 .key {
-  display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 4px;
+  display: inline-grid; place-items: center; min-width: calc(17px * var(--island-scale)); height: calc(17px * var(--island-scale)); padding: 0 4px; border-radius: 4px;
   font-family: var(--mono); font-size: var(--island-text); line-height: 1; letter-spacing: var(--caps-track); text-transform: var(--caps);
   color: var(--fg); background: rgba(var(--ink-rgb), 0.08); border: 1px solid rgba(var(--ink-rgb), 0.18);
 }
 
 /* ── Everything else in the suite ────────────────────── */
 /* Always mounted (the audio player lives here and must keep playing); only shown on the deck. */
-.nav { display: none; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 2px; padding: calc(7px * var(--island-scale)) 10px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); }
+.nav { display: none; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 2px; padding: calc(7px * var(--island-scale)) 16px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); }
 .island[data-deck='true'] .nav { display: flex; }
 /* On the deck the strip is the card's top row, and the dots that ride its buttons — the projects pip,
    the bell's count — sit at the buttons' top corners, hard against the card's top edge, where the
    border and the corner curve cut them (the owner's landscape shot, Dec 3, 2026). The open deck gives
    the row headroom inside the card; the resting bar keeps its slim padding. */
-.island[data-deck='true'] .nav { padding-top: calc(12px * var(--island-scale)); }
+.island[data-deck='true'] .nav { padding-top: calc(16px * var(--island-scale)); }
 .strip { display: flex; align-items: center; gap: 2px; }
-/* The icon row never wraps (an orphaned icon on its own line). Where the viewport cannot hold it at full size,
-   the buttons tighten, and below that the least important one (the front page) steps aside. */
+/* The icon row never wraps (an orphaned icon on its own line). The Q–P app row made it long
+   (owner, 2026-12-12): where the viewport cannot hold it at full size the buttons tighten,
+   and below that the row scrolls sideways like the compact dock instead of clipping. */
 @media (max-width: 1100px) { .nav .btn { width: calc(40px * var(--island-scale)); height: calc(40px * var(--island-scale)); } }
-@media (max-width: 900px) { .nav .slot[data-tip='Front page'] { display: none; } }
+@media (max-width: 900px) {
+  .nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; justify-content: flex-start; scroll-padding-inline: 16px; }
+  .nav::-webkit-scrollbar { display: none; }
+  /* The sideways scroller clips anything above the row: name pills would be cut off mid-word.
+     The buttons keep their accessible names; the pill is a pointer courtesy only. */
+  .dock .slot[data-tip]::after { display: none; }
+}
 .slot { position: relative; display: inline-flex; }
 
 .btn {
   position: relative; width: calc(46px * var(--island-scale)); height: calc(46px * var(--island-scale)); flex-shrink: 0; display: grid; place-items: center;
   border: 0; border-radius: 14px; background: none; cursor: pointer; text-decoration: none;
   color: rgba(var(--fg-rgb), 0.45);
-  transition: transform 0.22s var(--ease-spring), background 0.2s, color 0.2s;
+  transition: transform var(--dur) var(--ease-spring), background var(--dur), color var(--dur);
 }
 /* The strip swells under the pointer, and a little either side of it. */
-.btn:hover { color: var(--fg); background: rgba(var(--ink-rgb), 0.07); transform: translateY(-5px) scale(1.16); }
-.slot:has(+ .slot .btn:hover) .btn, .slot:has(.btn:hover) + .slot .btn { transform: translateY(-2px) scale(1.06); }
+.btn:hover { color: var(--fg); background: rgba(var(--ink-rgb), 0.07); transform: translateY(-3px) scale(1.12); }
+.slot:has(+ .slot .btn:hover) .btn, .slot:has(.btn:hover) + .slot .btn { transform: translateY(-1px) scale(1.04); }
 .btn:active { transform: scale(0.94); }
 .btn[aria-current='page'], .btn[aria-expanded='true'] {
   color: var(--btn-accent, var(--island-accent));
@@ -162,12 +179,15 @@
   background: currentColor; box-shadow: 0 0 6px currentColor;
 }
 .btn svg { width: calc(19px * var(--island-scale)); height: calc(19px * var(--island-scale)); }
-.btn .key { position: absolute; top: 1px; right: 1px; }
+.nav .mapBtn { width: calc(46px * var(--island-scale)); height: calc(46px * var(--island-scale)); padding: 0; }
+.nav .mapBtn svg { width: calc(19px * var(--island-scale)); height: calc(19px * var(--island-scale)); }
+.btn .key { position: absolute; top: 2px; right: 2px; z-index: 1; background: color-mix(in srgb, var(--surface) 88%, transparent); }
 /* The bell sizes itself inline; bring it along with the rest of the strip. */
 .bell { display: inline-flex; }
 .bell button { width: calc(46px * var(--island-scale)) !important; height: calc(46px * var(--island-scale)) !important; }
 .bell button > svg { width: calc(19px * var(--island-scale)); height: calc(19px * var(--island-scale)); }
-.pip { position: absolute; top: 9px; right: 9px; width: 5px; height: 5px; border-radius: 50%; }
+.dock .bell [data-badge] { transform: scale(var(--island-scale)); transform-origin: top right; }
+.pip { position: absolute; top: calc(8px * var(--island-scale)); right: calc(8px * var(--island-scale)); width: calc(5px * var(--island-scale)); height: calc(5px * var(--island-scale)); border-radius: 50%; }
 
 /* Names, on hover or keyboard focus. */
 .slot[data-tip]::after {
@@ -175,12 +195,16 @@
   padding: 5px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none; opacity: 0;
   font-family: var(--mono); font-size: var(--island-text); letter-spacing: var(--caps-track); text-transform: var(--caps);
   color: var(--fg); background: var(--surface); border: 1px solid rgba(var(--ink-rgb), 0.12);
-  transition: opacity 0.15s, transform 0.15s;
+  transition: opacity var(--dur-med), transform var(--dur-med);
   backdrop-filter: var(--frost, none);
   -webkit-backdrop-filter: var(--frost, none);
 }
 .slot[data-tip]:hover::after, .slot[data-tip]:focus-within::after { opacity: 1; transform: translate(-50%, 0); }
 .slot[data-open='true']::after { display: none; }
+.nav > .slot:first-child[data-tip]::after, .strip > .slot:first-child[data-tip]::after { left: 0; transform: translate(0, 4px); }
+.nav > .slot:first-child[data-tip]:hover::after, .strip > .slot:first-child[data-tip]:hover::after { transform: translate(0, 0); }
+.nav > .slot:last-child[data-tip]::after { left: auto; right: 0; transform: translate(0, 4px); }
+.nav > .slot:last-child[data-tip]:hover::after { transform: translate(0, 0); }
 /* On a phone there is no hover to ask for a name, and a tap leaves focus behind — the name pill then
    stands on the row below (the owner's close-up, 2026-11-26: "Winter Quarters" laid over the strip,
    clipping Search). The buttons keep their accessible names; the pill is a pointer courtesy only. */
@@ -192,12 +216,13 @@
 
 /* Capture beside the island on a phone: the pill's round button, same dress. */
 .captureBtn {
-  position: relative; flex: none; width: 48px; height: 48px; margin-left: 6px; border: 0; border-radius: 50%; cursor: pointer;
+  position: relative; flex: none; width: calc(48px * var(--island-scale)); height: calc(48px * var(--island-scale)); margin-left: 6px; border: 0; border-radius: 50%; cursor: pointer;
   display: grid; place-items: center; background: var(--fg); color: var(--bg); -webkit-tap-highlight-color: transparent;
 }
 .captureBtn:active { transform: scale(0.95); }
+.island[data-mode='dot'] .captureBtn { width: calc(40px * var(--island-scale)); height: auto; aspect-ratio: 1; margin-left: 4px; }
 .captureBtn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.captureWaiting { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--limit); color: var(--on-accent); font: 800 var(--text-xs)/20px var(--ui); text-align: center; border: 2px solid var(--bg); }
+.captureWaiting { position: absolute; top: -2px; right: -2px; min-width: calc(20px * var(--island-scale)); height: calc(20px * var(--island-scale)); padding: 0 5px; border-radius: 999px; background: var(--limit); color: var(--on-accent); font: 800 var(--text-xs)/calc(20px * var(--island-scale)) var(--ui); text-align: center; border: 2px solid var(--bg); }
 
 /* The compact dock fits a phone in both orientations: desk furniture (key
    badges, the Caps hints row) goes away, the deck's strip scrolls sideways instead of wrapping or clipping,
@@ -206,7 +231,7 @@
    and Sign Out slid past the bar's end. */
 .dock[data-compact='true'] .hints { display: none; }
 .dock[data-compact='true'] .key { display: none; }
-.dock[data-compact='true'] .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
+.dock[data-compact='true'] .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; scroll-padding-inline: 16px; }
 .dock[data-compact='true'] .nav::-webkit-scrollbar { display: none; }
 .dock[data-compact='true'] .handle { min-width: 0; }
 .dock[data-compact='true'] .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -218,7 +243,7 @@
    the + sat alone under "Winter Quarters — final · Scene 4/4" and the panel ate two rows of script).
    Open (the deck up) is exempt: stacking is its shape. */
 .dock[data-compact='true']:not([data-island='open']) .main { flex-wrap: nowrap; }
-.dock[data-compact='true']:not([data-island='open']) .inline { flex-wrap: nowrap; overflow: hidden; }
+.dock[data-compact='true']:not([data-island='open']) .inline { flex-wrap: nowrap; overflow: hidden; padding: 4px; margin: -4px; }
 /* Open, the deck's main row wraps and centres — and Capture, riding in that flow, wrapped onto a
    centred line of its own under the controls, a white disc wedged in the middle of the card (the
    owner's landscape shot, Dec 3, 2026: "capture alone caused this"). On the compact surface the open
@@ -226,6 +251,7 @@
    place it holds on the pill — and the main row keeps that corner clear of its controls. Collapsed is
    untouched: there Capture stays in the row, at its end. */
 .dock[data-compact='true'] .island[data-deck='true'] .main { padding-right: 68px; }
+.dock[data-compact='true'] .island[data-deck='true'] .inline { max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; }
 .dock[data-compact='true'] .island[data-deck='true'] .captureBtn { position: absolute; right: 12px; bottom: calc(8px * var(--island-scale)); margin-left: 0; z-index: 2; }
 @media (max-width: 1000px) {
   .activity { min-width: 0; }
@@ -247,6 +273,7 @@
   .dock .slot[data-tip]::after { display: none; }
   .dock .title { max-width: 34vw; }
   .dock .onsetLink { max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
+  .dock .island[data-deck='true'] .inline { max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; }
 }
 
 .condition { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(var(--ink-rgb), 0.08); color: var(--fg); white-space: nowrap; }
@@ -261,17 +288,17 @@
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 24px color-mix(in srgb, var(--island-accent) 16%, transparent), inset 0 1px 0 rgba(var(--ink-rgb), 0.04);
 }
 .island[data-mode='activity'] .handle { height: calc(46px * var(--island-scale)); }
-.activity { display: inline-flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; line-height: 1.15; }
+.activity { display: inline-flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; flex: 0 1 auto; line-height: 1.15; }
 .activityHead { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .activityHead .activityTitle { min-width: 0; }
 .activityTitle {
   font-family: var(--mono); font-size: var(--island-text); letter-spacing: var(--caps-track); text-transform: var(--caps);
-  color: var(--fg); white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis;
+  color: var(--fg); white-space: nowrap; max-width: min(340px, 52vw); overflow: hidden; text-overflow: ellipsis;
 }
-.activityDetail { font-family: var(--mono); font-size: var(--island-text); color: var(--fg-muted); white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+.activityDetail { font-family: var(--mono); font-size: var(--island-text); color: var(--fg-muted); white-space: nowrap; max-width: min(340px, 52vw); overflow: hidden; text-overflow: ellipsis; }
 .progress { display: block; height: 2px; margin-top: 3px; border-radius: 2px; background: rgba(var(--ink-rgb), 0.12); overflow: hidden; }
-.progress > span { display: block; height: 100%; background: var(--island-accent); transition: width 0.3s; }
-.activityControls { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 0; }
+.progress > span { display: block; height: 100%; background: var(--island-accent); transition: width var(--dur-slow); }
+.activityControls { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 0; flex: none; }
 .activityBtn, .activityMore {
   min-height: 28px; padding: 0 11px; border-radius: 999px; cursor: pointer;
   border: 1px solid color-mix(in srgb, var(--island-accent) 45%, transparent);

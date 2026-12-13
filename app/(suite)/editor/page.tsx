@@ -1,5 +1,6 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
 import { matchChord } from '@/lib/os/chords';
 import { flushSync } from 'react-dom';
@@ -69,6 +70,7 @@ import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/
 import { isTypable } from '@/components/phone/PhoneKeyboard';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { PhoneEditorBar, VIEW_LABELS } from '@/components/editor/PhoneEditorBar';
+import { PhoneIdentitySheet } from '@/components/editor/PhoneIdentitySheet';
 import type { StripElement } from '@/components/editor/PhoneToolStrip';
 import { requestNoteFocus } from '@/lib/notes/focus';
 import { useEditorScenes } from '@/components/editor/useEditorScenes';
@@ -131,7 +133,7 @@ import {
 
 export default function EditorPage() {
   const { user: sessionUser } = useOSGate();
-  const { activeProject, projects } = useProject();
+  const { activeProject, projects, loading: projectsLoading } = useProject();
   const switchProject = useSwitchProject();
   const { playUri } = useSpotify();
 
@@ -1075,7 +1077,7 @@ export default function EditorPage() {
   const toolOpen = (id: ToolId) => !scriptProjectId || !!(editorProgress.progress && toolState(editorProgress.progress, id)?.unlocked);
   const tools = { revisions: toolOpen('revisions'), breakdown: toolOpen('breakdown') };
   const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue: { ...cue, ...cueVerbs }, bd, openBreakdown, openFind: () => setShowFindReplace(true), openNotes, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode,
-    projects, scriptChoices, notesCount: annotations.length, syncPending,
+    projects, projectsLoading, scriptChoices, notesCount: annotations.length, syncPending,
     onOpenScript: (id: string) => { void openScriptById(id); },
     onSwitchProject: (project: Parameters<typeof switchProject>[0]) => { void flushSave().then((r) => { if (r !== 'failed') switchProject(project); }); },
     onCreateScript: (title: string, initialContent?: string) => { void createAndOpenScript(title, initialContent); },
@@ -1253,7 +1255,7 @@ export default function EditorPage() {
               initial={{ x: -rails.widths.left, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -rails.widths.left, opacity: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: DUR.slow, ease: EASE_EXPO }}
               style={{
                 width: rails.widths.left,
                 background: 'var(--surface)',
@@ -1323,7 +1325,7 @@ export default function EditorPage() {
               initial={{ x: rails.widths.right, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: rails.widths.right, opacity: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: DUR.slow, ease: EASE_EXPO }}
               style={{ width: rails.widths.right, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', overflowX: 'hidden', position: 'relative', flexShrink: 0, containerType: 'inline-size' }}
             >
               <PanelResizeHandle side="right" width={rails.widths.right} otherWidth={showSidebar ? rails.widths.left : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('right', w)} />
@@ -1378,7 +1380,7 @@ export default function EditorPage() {
       }}>
         <AnimatePresence>
           {showStoryInterview && (
-            <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowStoryInterview(false)}>
+            <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--mc-safe-top)) calc(16px + var(--mc-safe-right)) calc(16px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(16px + var(--mc-safe-left))' }} onClick={() => setShowStoryInterview(false)}>
               <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 20, padding: 32, width: 640, maxWidth: '100%', maxHeight: '90dvh', overflowY: 'auto' }}>
                 <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} />
               </div>
@@ -1439,7 +1441,9 @@ export default function EditorPage() {
       )}
       {isMobile && (
         <>
-          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Scenes" keyboard={phone.keyboard} full>{leftNavEl}</BottomSheet>
+          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Project, script and scenes" keyboard={phone.keyboard} full>
+            <PhoneIdentitySheet ctx={editorCtx} scenes={leftNavEl} onClose={closeSheet} />
+          </BottomSheet>
           <BottomSheet open={sheet === 'views'} onClose={closeSheet} title="View" keyboard={phone.keyboard}>
             <div role="group" aria-label="View" style={{ display: 'grid', gap: 8 }}>
               {(Object.keys(VIEW_LABELS) as Array<keyof typeof VIEW_LABELS>).map((v) => (

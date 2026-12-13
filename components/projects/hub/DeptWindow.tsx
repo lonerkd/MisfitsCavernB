@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import React, { useState } from 'react';
 import { useNow } from '@/lib/hooks/useNow';
 import Link from 'next/link';
@@ -32,7 +34,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
     <motion.div
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ delay, duration: DUR.slower, ease: EASE_EXPO }}
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
       style={{
@@ -102,7 +104,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
             background: tint(color, 7), border: `1px solid ${tint(color, 16)}`,
           }}
         >
-          Open <ExternalLink size={9} />
+          Open <ExternalLink size={12} />
         </motion.div>
       </div>
     </motion.div>

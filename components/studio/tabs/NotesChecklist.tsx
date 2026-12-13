@@ -53,7 +53,7 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
     try {
       await deleteTask(t.id);
       setTasks((p) => (p ?? []).filter((x) => x.id !== t.id));
-      pushUndo(`Deleted “${t.title}”`, async () => { const back = await restoreTask(projectId, t); setTasks((p) => [...(p ?? []), back]); }, origin);
+      pushUndo(`Deleted “${t.title}”`, async () => { const back = await restoreTask(projectId, t); setTasks((p) => [...(p ?? []), back]); }, origin, undefined, async () => { await deleteTask(t.id); setTasks((p) => (p ?? []).filter((x) => x.id !== t.id)); });
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not delete that', 'error'); }
   };
 
@@ -70,7 +70,7 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
                   <DiscSwitch compact hideState label={t.title} on={t.completed} onChange={() => void toggle(t)}
                     text={<span style={{ textDecoration: t.completed ? 'line-through' : 'none', color: t.completed ? 'var(--fg-muted)' : 'var(--fg)' }}>{t.title}</span>} />
                 </span>
-                <button type="button" aria-label={`Delete ${t.title}`} onClick={() => void remove(t)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)' }}><Trash2 size={13} aria-hidden /></button>
+                <button type="button" aria-label={`Delete ${t.title}`} onClick={() => void remove(t)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)' }}><Trash2 size={14} aria-hidden /></button>
               </li>
             ))}
           </ul>
@@ -81,7 +81,7 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
             style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 4, padding: '8px 10px', fontSize: 13 }} />
           <button type="button" onClick={() => void add()} disabled={busy || !text.trim()}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: 'pointer' }}>
-            <Plus size={13} aria-hidden /> Add
+            <Plus size={14} aria-hidden /> Add
           </button>
         </div>
       </div>

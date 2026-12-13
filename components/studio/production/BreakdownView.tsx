@@ -52,6 +52,7 @@ import { BriefHints } from '@/components/brief/BriefHints';
 import dynamic from 'next/dynamic';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PillZone } from '@/components/island/PillZone';
 
 // The "From your script" offers load on demand: their engine and UI
 // stay out of the Studio page's first-load graph (the page sits at its
@@ -86,6 +87,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   const [density, setDensity] = useLongListChoice('mc_longlist_density', ['comfortable', 'compact'], 'comfortable');
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const toggleElement = (id: string) => setOpenId(openId === id ? null : id);
   const [editing, setEditing] = useState(false);
   const [pushing, setPushing] = useState(false);
   const [pushNonce, setPushNonce] = useState(0);
@@ -393,7 +395,10 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                           const owner = crew.find((m) => m.user_id === e.assigned_to)?.username;
                           return (
                             <li key={e.id}>
-                              <button type="button" className={cx(v.row, openId === e.id && v.rowOn)} aria-expanded={openId === e.id} onClick={() => setOpenId(openId === e.id ? null : e.id)}>
+                              <PillZone descriptor={{ module: 'studio', title: e.name, fields: [{ label: 'Category', value: c.label }, { label: 'Status', value: STATUS_LABEL[e.status] }, { label: 'Scenes', value: where.length ? where.map((x) => sceneLabel(x)).join(' · ') : 'Not in this script' }], actions: [
+                                { id: `open-element-${e.id}`, slot: 'open', label: openId === e.id ? 'Close element' : '→ Open element', onClick: () => toggleElement(e.id) },
+                              ] }}>
+                              <button type="button" className={cx(v.row, openId === e.id && v.rowOn)} aria-expanded={openId === e.id} onClick={() => toggleElement(e.id)}>
                                 <span className={cx(v.status, v[`status_${e.status}`])} aria-hidden />
                                 <span style={{ minWidth: 0 }}>
                                   <span className={v.rowName} style={{ display: 'block' }}>{e.name}<span className="sr-only">, {STATUS_LABEL[e.status]}</span></span>
@@ -403,6 +408,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                                 </span>
                                 <span className={v.rowCost}>{e.cost != null ? money(e.cost) : c.unit_cost ? `${money(c.unit_cost)}*` : '—'}</span>
                               </button>
+                              </PillZone>
                             </li>
                           );
                         })}
@@ -473,7 +479,13 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                               <div className={v.boxLabel}>{c.label}</div>
                               <div className={v.boxItems}>
                                 {c.id === castCat?.id && cast.map((name) => <span key={name} className={v.boxItem} style={{ cursor: 'default' }}>{name}</span>)}
-                                {items.map((e) => <button key={e.id} type="button" className={v.boxItem} onClick={() => setOpenId(e.id)}>{e.name}</button>)}
+                                {items.map((e) => (
+                                  <PillZone key={e.id} descriptor={{ module: 'studio', title: e.name, fields: [{ label: 'Category', value: c.label }, { label: 'Status', value: STATUS_LABEL[e.status] }], actions: [
+                                    { id: `open-element-${e.id}`, slot: 'open', label: '→ Open element', onClick: () => setOpenId(e.id) },
+                                  ] }}>
+                                    <button type="button" className={v.boxItem} onClick={() => setOpenId(e.id)}>{e.name}</button>
+                                  </PillZone>
+                                ))}
                               </div>
                             </div>
                           ))}
@@ -559,7 +571,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
           { table: 'scene_elements', column: 'element_id', fromTable: 'breakdown_elements' },
           { table: 'scene_state_elements', column: 'element_id', fromTable: 'breakdown_elements' },
         ],
-        remove: () => breakdown.deleteCategory(c.id), after: () => Promise.all([bd.categories.reload(), bd.elements.reload()]) });
+        remove: () => breakdown.deleteCategory(c.id), after: () => Promise.all([bd.categories.reload(), bd.elements.reload()]), redoAfter: () => { bd.categories.removeLocal(c.id); return bd.elements.reload(); } });
       bd.categories.removeLocal(c.id);
       await bd.elements.reload();
     } catch (e) {
@@ -600,7 +612,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
             <label className="sr-only" htmlFor="cl-new">New category name</label>
             <input id="cl-new" className={s.input} value={label} maxLength={60} placeholder="New category, e.g. Weapons" onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
           </div>
-          <button type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!label.trim()}><Plus size={11} aria-hidden /> Add</button>
+          <button type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!label.trim()}><Plus size={12} aria-hidden /> Add</button>
         </div>
       </div>
     </Modal>

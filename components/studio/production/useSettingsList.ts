@@ -133,7 +133,12 @@ export function useSettingsList<K extends SettingsListKey>(key: K, opts: { find?
           await upsertRecords(project.id, key, plan.restore as unknown as RecordItem[]);
           await deleteRecords(project.id, key, plan.drop);
           reload();
-        }, origin);
+        }, origin, undefined, async () => {
+          // The save itself, from the same captured diff: changed and added records back as saved, removed ones off again.
+          await upsertRecords(project.id, key, changed);
+          await deleteRecords(project.id, key, gone);
+          reload();
+        });
       }
       return true;
     } catch (e) {

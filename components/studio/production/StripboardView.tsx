@@ -44,6 +44,7 @@ const ScheduleVersions = dynamic(() => import('./ScheduleVersions').then((m) => 
 import s from '../studio.module.css';
 import b from './stripboard.module.css';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { PillZone } from '@/components/island/PillZone';
 
 // Strip colours follow the paper stripboard: white/yellow/blue/green,
 // darkened to sit on the suite's ink background.
@@ -161,7 +162,22 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
         const parts = [changed ? `${changed} scene${changed === 1 ? ' was' : 's were'} changed since and left as they are` : '', retry.length ? `${retry.length} could not be put back — press Ctrl Z again to retry` : ''].filter(Boolean);
         throw new UndoRefused(`${parts.join('; ')}.`);
       }
-    }, origin);
+    }, origin, undefined, async () => {
+      // The same conditional writes, the other way: a scene changed since the undo is left alone and counted, and the
+      // ones that did move again get a fresh undo of their own, so a partial redo is never stranded.
+      const done: typeof moved = [];
+      let changed = 0;
+      let failed = 0;
+      for (const m of moved) {
+        try { await putBack(m.id, { shoot_day: m.was }, { shoot_day: m.now }); done.push(m); }
+        catch (e) { if (e instanceof UndoRefused) changed++; else failed++; }
+      }
+      if (changed || failed) {
+        if (done.length) pushAutoUndo(done, origin);
+        const parts = [changed ? `${changed} scene${changed === 1 ? ' was' : 's were'} changed since and left as they are` : '', failed ? `${failed} could not be moved again` : ''].filter(Boolean);
+        throw new UndoRefused(`${parts.join('; ')}.`);
+      }
+    });
   };
 
   const moveTo = async (sc: SceneRow, day: number, refocus = false) => {
@@ -173,7 +189,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     if (refocus) requestAnimationFrame(() => stripRefs.current.get(sc.id)?.focus());
     try {
       scenes.upsertLocal(await studio.updateScene(sc.id, { shoot_day: day }));
-      pushUndo(`Moved scene ${sceneLabel(sc)} to day ${day}`, () => putBack(sc.id, { shoot_day: day }, { shoot_day: before.shoot_day ?? null }), origin);
+      pushUndo(`Moved scene ${sceneLabel(sc)} to day ${day}`, () => putBack(sc.id, { shoot_day: day }, { shoot_day: before.shoot_day ?? null }), origin, undefined, () => putBack(sc.id, { shoot_day: before.shoot_day ?? null }, { shoot_day: day }));
     } catch (e) {
       scenes.upsertLocal({ ...before, updated_at: new Date().toISOString() });
       toast(e instanceof Error ? e.message : 'Could not move the scene', 'error');
@@ -200,7 +216,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       await studio.moveShootDay(project.id, from, to);
       await Promise.all([scenes.reload(), sheets.reload()]);
       setAnnounce(insert ? `An empty Day ${to} is in place; the days after it moved one later.` : `Day ${from}'s scenes are now Day ${to}.`);
-      if (record) pushUndo(insert ? `Added an empty Day ${to}` : `Moved Day ${from} to Day ${to}`, () => moveDay(to, from, false), origin);
+      if (record) pushUndo(insert ? `Added an empty Day ${to}` : `Moved Day ${from} to Day ${to}`, () => moveDay(to, from, false), origin, undefined, () => moveDay(from, to, false, insert));
       requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-day="${to}"] [data-move="${to < from ? 'earlier' : 'later'}"]`)?.focus());
     } catch (e) {
       if (!record) throw new UndoRefused(e instanceof Error ? e.message : 'Could not move the day back');
@@ -221,7 +237,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     const origin = undoOrigin();
     try {
       scenes.upsertLocal(await studio.updateScene(sc.id, { status: next }));
-      pushUndo(`Scene ${sceneLabel(sc)} set to ${next}`, () => putBack(sc.id, { status: next }, { status: sc.status ?? 'planned' }), origin);
+      pushUndo(`Scene ${sceneLabel(sc)} set to ${next}`, () => putBack(sc.id, { status: next }, { status: sc.status ?? 'planned' }), origin, undefined, () => putBack(sc.id, { status: sc.status ?? 'planned' }, { status: next }));
       setAnnounce(`Scene ${sceneLabel(sc)}: ${next}.`);
       if (next === 'wrapped') logActivity(`wrapped scene ${sceneLabel(sc)} "${sc.heading ?? sc.title}"`, 'scene', sc.id, { project_id: project.id });
     } catch (e) {
@@ -366,12 +382,12 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           { value: 'dood', label: 'Day out of days' },
         ]} />
         <div className={b.stepper} role="group" aria-label="Pages per shoot day">
-          <button type="button" className={b.stepBtn} aria-label="Shorter day" disabled={!isOwner || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={11} /></button>
+          <button type="button" className={b.stepBtn} aria-label="Shorter day" disabled={!isOwner || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={12} /></button>
           <span className={b.stepValue} title={isOwner ? 'How many pages the crew shoots in a day' : 'Set by the project owner'}>{pages(capacity)} pp / day</span>
-          <button type="button" className={b.stepBtn} aria-label="Longer day" disabled={!isOwner || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={11} /></button>
+          <button type="button" className={b.stepBtn} aria-label="Longer day" disabled={!isOwner || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={12} /></button>
         </div>
-        <button type="button" className={cx(s.btn, s.small)} onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={11} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</button>
-        <button type="button" className={cx(s.btn, s.small)} onClick={print} disabled={!list.length}><Printer size={11} aria-hidden /> Print</button>
+        <button type="button" className={cx(s.btn, s.small)} onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={12} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</button>
+        <button type="button" className={cx(s.btn, s.small)} onClick={print} disabled={!list.length}><Printer size={12} aria-hidden /> Print</button>
         {list.length > 0 && (
           <div role="group" aria-label="One-liner report" className={b.report}>
             <span className={b.summary}>One-liner</span>
@@ -455,7 +471,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                       ) : n.kind === 'no-place' ? (
                         <Link key={n.kind} href="/studio?tab=production&view=locations" className={b.lightLink}>{lightNoteBrief(n)}</Link>
                       ) : (
-                        <div key={n.kind} className={b.limit} title={lightNoteText(n)}><AlertTriangle size={11} aria-hidden /> {lightNoteBrief(n)}</div>
+                        <div key={n.kind} className={b.limit} title={lightNoteText(n)}><AlertTriangle size={12} aria-hidden /> {lightNoteBrief(n)}</div>
                       )))}
                     </div>
                   )}
@@ -497,6 +513,13 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                       return (
                         <React.Fragment key={sc.id}>
                         {moved && <li className={b.moveStrip}><span>Company move</span>{km != null && <em>{km} km</em>}</li>}
+                        <PillZone descriptor={{ module: 'studio', title: `${sceneLabel(sc)}. ${sc.heading ?? sc.title}`, fields: [{ label: 'Day', value: `${d.day}` }, { label: 'Status', value: status }, { label: 'Pages', value: pages(e) }], actions: [
+                          { id: `open-strip-${sc.id}`, slot: 'open', label: '→ Open scene card', onClick: () => openCard(sc.id) },
+                          { id: `mark-strip-${sc.id}`, slot: 'create', label: `Mark ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`, onClick: () => void cycleStatus(row) },
+                          // Both moves are secondary acts ('more'): the next-day move claims 9, the previous-day move fills the first free digit (3, since 1/2 are claimed) — the same keys on every strip.
+                          { id: `move-later-strip-${sc.id}`, slot: 'more', label: `Move to Day ${d.day + 1}`, onClick: () => void moveTo(row, d.day + 1, true) },
+                          ...(d.day > 1 ? [{ id: `move-earlier-strip-${sc.id}`, slot: 'more' as const, label: `Move to Day ${d.day - 1}`, onClick: () => void moveTo(row, d.day - 1, true) }] : []),
+                        ] }}>
                         <li
                           ref={(el) => { if (el) stripRefs.current.set(sc.id, el); else stripRefs.current.delete(sc.id); }}
                           className={cx(b.strip, dragId === sc.id && b.dragging, status === 'wrapped' && b.wrapped, followScene?.sceneId === sc.id && b.stripFollow)}
@@ -539,6 +562,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                             <span className={cx(b.dot, b[`dot_${status}`])} aria-hidden />
                           </button>
                         </li>
+                        </PillZone>
                         </React.Fragment>
                       );
                     })}

@@ -43,25 +43,25 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
   if (!scene) return null;
 
   const chips: Array<{ icon: React.ReactNode; label: string; value: string | number; tone?: string; title?: string }> = [
-    { icon: <Layers size={11} />, label: 'Refs', value: mediaCount },
-    { icon: <Camera size={11} />, label: 'Shots', value: shotCount },
+    { icon: <Layers size={12} />, label: 'Refs', value: mediaCount },
+    { icon: <Camera size={12} />, label: 'Shots', value: shotCount },
   ];
 
   // Camera / sound reports, costumes, makeup, notes and rehearsals the crew linked to this scene.
   const records = recordsByScene?.get(sceneId);
   const recordCount = recordTotal(records);
   if (recordCount > 0) {
-    chips.push({ icon: <ClipboardList size={11} />, label: 'Records', value: recordCount, title: (records ?? []).map((r) => `${r.count} ${r.label.toLowerCase()}`).join(', ') });
+    chips.push({ icon: <ClipboardList size={12} />, label: 'Records', value: recordCount, title: (records ?? []).map((r) => `${r.count} ${r.label.toLowerCase()}`).join(', ') });
   }
 
   if (shootDay != null) {
-    chips.push({ icon: <MapPin size={11} />, label: 'Day', value: shootDay });
+    chips.push({ icon: <MapPin size={12} />, label: 'Day', value: shootDay });
   }
   if (budgetLinked > 0) {
-    chips.push({ icon: <DollarSign size={11} />, label: 'Budget', value: budgetLinked });
+    chips.push({ icon: <DollarSign size={12} />, label: 'Budget', value: budgetLinked });
   }
   if (isDoubtful) {
-    chips.push({ icon: <AlertTriangle size={11} />, label: 'Review', value: '⚠' });
+    chips.push({ icon: <AlertTriangle size={12} />, label: 'Review', value: '⚠' });
   }
 
   if (compact) {

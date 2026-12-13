@@ -29,11 +29,20 @@ test.describe('Spotify connect (local Supabase)', () => {
     await signInAs(page, { email: me.email, password: PASSWORD });
 
     await page.goto(`/studio?project=${projectId}&tab=library&section=sound&sound=search`);
-    await page.getByRole('button', { name: /Connect Spotify/ }).first().click();
-
-    // Either Spotify isn't configured in this build, or this address isn't one Spotify accepts:
-    // both say so in a message here.
-    await expect(page.getByText(/isn’t set up for this site|Spotify no longer accepts|Spotify can only send you back/)).toBeVisible({ timeout: 10_000 });
+    // Before consent, the deal is stated: Premium plays full songs in the app, Free hears previews.
+    await expect(page.getByText(/Premium plays full songs in the app; a Free account hears previews/)).toBeVisible({ timeout: 20_000 });
+    // Unconfigured, there is no dead Connect button: the setup stands in the
+    // card (client id + the exact redirect URI to register). Configured on an
+    // address Spotify can't send anyone back to, the tap says why here.
+    const setup = page.getByText(/NEXT_PUBLIC_SPOTIFY_CLIENT_ID/);
+    if (await setup.isVisible().catch(() => false)) {
+      await expect(setup).toBeVisible();
+      await expect(page.getByText(/\/auth\/spotify-callback/)).toBeVisible();
+      await expect(page.getByRole('button', { name: /Connect Spotify/ })).toHaveCount(0);
+    } else {
+      await page.getByRole('button', { name: /Connect Spotify/ }).first().click();
+      await expect(page.getByText(/Spotify no longer accepts|Spotify can only send you back/)).toBeVisible({ timeout: 10_000 });
+    }
     expect(new URL(page.url()).hostname).not.toContain('spotify.com');
   });
 

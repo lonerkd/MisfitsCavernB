@@ -98,7 +98,7 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
 
   const remove = async (id: string, title: string) => {
     if (!(await confirm({ title: 'Delete campaign?', message: `“${title}” will be removed for everyone. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete', danger: true }))) return;
-    try { await undoableDelete({ label: `Deleted the campaign “${title}”`, sources: [{ table: 'campaigns', column: 'id', value: id }], remove: () => deleteCampaign(id), after: () => refreshProject(project.id) }); }
+    try { await undoableDelete({ label: `Deleted the campaign “${title}”`, sources: [{ table: 'campaigns', column: 'id', value: id }], remove: () => deleteCampaign(id), after: () => refreshProject(project.id), redoAfter: () => refreshProject(project.id) }); }
     catch (err) { toast((err as { message?: string })?.message || 'Could not delete the campaign', 'error'); return; }
     await refreshProject(project.id);
   };
@@ -197,7 +197,7 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
                 {!!c.budget && <span>of ${Number(c.budget).toLocaleString()}</span>}
               </label>
-              <button type="button" className={s.iconBtn} onClick={() => void remove(c.id, c.title)} aria-label={`Delete ${c.title}`}><Trash2 size={13} /></button>
+              <button type="button" className={s.iconBtn} onClick={() => void remove(c.id, c.title)} aria-label={`Delete ${c.title}`}><Trash2 size={14} /></button>
             </div>
           ))}
         </div>

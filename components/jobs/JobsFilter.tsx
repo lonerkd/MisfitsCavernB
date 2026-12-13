@@ -5,6 +5,7 @@ import { readable } from '@/lib/util/color';
 import { craftColor } from '@/components/jobs/craftColor';
 import type { Craft } from '@/lib/crafts/crafts';
 import type { JobRateType } from '@/lib/supabase/jobs';
+import { useEdgeFades } from '@/components/ui/fades';
 
 /**
  * The jobs board's filter: the crafts that have postings, then the rate shapes that have postings. A rail beside
@@ -44,9 +45,12 @@ export function JobsFilter({ loading, total, roles, roleCounts, craftByName, rol
   roles: string[]; roleCounts: Record<string, number>; craftByName: Map<string, Craft>; roleFilter: string; onRole: (r: string) => void;
   rateTypes: { value: JobRateType; label: string }[]; rateCounts: Record<JobRateType, number>; rateFilter: '' | JobRateType; onRate: (r: '' | JobRateType) => void;
 }) {
+  // On a phone this rail is a sideways row: the edge fade says more filters hide past the edge.
+  const { ref: fadeRef, left: fadeLeft, right: fadeRight } = useEdgeFades<HTMLDivElement>();
   return (
     <div
-      className="mc-jobs-filter" role="group" aria-label="Filter jobs"
+      ref={fadeRef} data-more-left={fadeLeft || undefined} data-more-right={fadeRight || undefined}
+      className="mc-jobs-filter mc-edge-fade" role="group" aria-label="Filter jobs"
       style={{ width: 220, flexShrink: 0, borderRight: '1px solid rgba(var(--ink-rgb), 0.04)', padding: '32px 20px', position: 'sticky', top: 12, height: 'calc(100dvh - 58px)', overflowY: 'auto', background: 'var(--surface-2)' }}
     >
       <div className="mc-hide-phone" style={{ ...HEADING, marginBottom: 16 }}>Role</div>

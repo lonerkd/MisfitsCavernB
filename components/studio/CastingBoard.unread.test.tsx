@@ -46,6 +46,7 @@ describe('the casting board before the castings are read', () => {
     expect(screen.queryByRole('button', { name: 'Assign crew' })).toBeNull();
     expect(screen.queryByRole('link', { name: /casting call/i })).toBeNull();
     expect(screen.getByText('no casting from shortlist')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Print suite/ }));
     fireEvent.click(screen.getByRole('button', { name: /Print \/ PDF/ }));
     expect(t.print).not.toHaveBeenCalled();
     expect(t.toast).toHaveBeenCalledWith(expect.stringContaining('not been read'), 'error');
@@ -55,6 +56,7 @@ describe('the casting board before the castings are read', () => {
     render(<CastingBoard crew={[]} />);
     fireEvent.click(screen.getByRole('button', { name: /MAYA/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Assign crew' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Print suite/ }));
     fireEvent.click(screen.getByRole('button', { name: /Print \/ PDF/ }));
     expect(t.print).toHaveBeenCalled();
   });

@@ -21,11 +21,20 @@ describe('the deck’s keys engage deterministically', () => {
     expect(taskbar).toContain('!capsLockOn(kbActiveRef.current, e)');
   });
 
-  it('search is the ~ key, with E kept only as its silent alias', () => {
+  it('search is the ~ key; E is Library now, no silent alias', () => {
     expect(taskbar).toContain('const key = deckKeyForEvent(e);');
-    expect(taskbar).toContain("key === '~' || key === FIND_ALIAS_KEY");
+    expect(taskbar).toContain('key === verbs.search');
+    expect(taskbar).not.toContain('FIND_ALIAS_KEY');
     expect(taskbar).toContain('aria-label="Search (Caps Lock, then tilde)"');
     expect(taskbar).not.toContain("key === '/'");
+  });
+
+  it('the Caps layer is Tab project, Q–P apps, 1–9 zone digits (owner, 2026-12-12)', () => {
+    expect(taskbar).toContain('key === verbs.project && !e.shiftKey');
+    expect(taskbar).toContain('SUITE_APPS.find((a) => keymap.appKeys[a.id] === key)');
+    expect(taskbar).toContain('d?.key === key && d.shift === e.shiftKey');
+    expect(taskbar).not.toContain("key === 'p'");
+    expect(taskbar).not.toContain("key === 'w'");
   });
 
   it('the deck handler is not subscribed conditionally on the Caps Lock state any more', () => {

@@ -5,7 +5,6 @@
 
 .map {
   position: fixed;
-  left: 50%;
   /* Above the island as it stands: its measured height, the dock gap under
      it and the home-indicator inset below that, then 12 px of air. The
      inset was missing — on a home-indicator phone the Map sat an inset
@@ -17,23 +16,29 @@
   max-height: calc(100dvh - var(--mc-safe-top) - var(--island-height, 70px) - var(--mc-dock-gap) - var(--mc-safe-bottom) - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  transform: translateX(-50%);
+  /* Centred by margins, never by transform: framer-motion owns this
+     element's transform (the rise/scale), so a CSS translateX(-50%) here
+     was overwritten the moment it animated — the sheet hung off the
+     centre line and its columns were guillotined at both edges. */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   z-index: var(--z-modal, 90);
-  max-width: min(1180px, calc(100vw - 24px - var(--mc-safe-left) - var(--mc-safe-right)));
+  width: min(1180px, calc(100vw - 24px - var(--mc-safe-left) - var(--mc-safe-right)));
   padding: 14px 16px 10px;
   border-radius: 20px;
   border: 1px solid rgba(var(--ink-rgb), 0.1);
   background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: var(--frost, blur(18px));
-  -webkit-backdrop-filter: var(--frost, blur(18px));
+  backdrop-filter: var(--frost, var(--blur-md));
+  -webkit-backdrop-filter: var(--frost, var(--blur-md));
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
 .map[data-compact='true'] {
   left: max(12px, var(--mc-safe-left));
   right: max(12px, var(--mc-safe-right));
-  transform: none;
-  max-width: none;
+  width: auto;
+  margin-inline: 0;
 }
 
 .head {
@@ -85,22 +90,24 @@
 }
 .recentChip:hover { color: var(--fg); border-color: var(--accent); }
 
+/* All ten columns, always: they share the width there is instead of
+   scrolling sideways behind a hidden scrollbar (the guillotine). Narrower
+   windows fold to five, a phone to two — every place reachable, none cut. */
 .columns {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px 10px;
   padding-bottom: 2px;
 }
-.columns::-webkit-scrollbar { display: none; }
+@media (max-width: 960px) {
+  .columns { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 
 .column {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 104px;
-  scroll-snap-align: start;
+  min-width: 0;
 }
 
 .colLabel {
@@ -110,7 +117,7 @@
   text-transform: var(--caps);
   color: var(--fg-dim);
   padding: 0 8px 6px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .cell {
@@ -127,9 +134,9 @@
   font-size: 12px;
   line-height: 1.25;
   text-align: left;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
-  transition: opacity 0.15s, background 0.15s, color 0.15s;
+  transition: opacity var(--dur-med), background var(--dur-med), color var(--dur-med);
 }
 .cell:hover { color: var(--fg); }
 .cell[aria-selected='true'] {
@@ -159,7 +166,15 @@
   color: var(--fg-dim);
 }
 
+.map[data-compact='true'] .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
 .map[data-compact='true'] .cell { padding: 9px 10px; font-size: 13px; }
+/* One row each for recents and the loadout on a phone: they scroll
+   sideways in their own strip instead of wrapping into dead height. */
+.map[data-compact='true'] .head, .map[data-compact='true'] .loadout { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.map[data-compact='true'] .head::-webkit-scrollbar, .map[data-compact='true'] .loadout::-webkit-scrollbar { display: none; }
+.map[data-compact='true'] .recent { flex-wrap: nowrap; margin-left: 0; }
+.map[data-compact='true'] .recentChip, .map[data-compact='true'] .pinChip,
+.map[data-compact='true'] .duetChip, .map[data-compact='true'] .pinAction { white-space: nowrap; flex: none; }
 .map[data-compact='true'] .filter { display: none; }
 
 .loadout {

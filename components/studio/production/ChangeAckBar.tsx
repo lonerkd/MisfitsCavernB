@@ -42,7 +42,7 @@ export function ChangeAckBar({ noteId, told }: { noteId: string; told: number | 
   return (
     <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
       <button type="button" className={cx(s.btn, s.small)} style={{ minHeight: 44 }} aria-pressed={mine} onClick={() => void toggle()} disabled={busy}>
-        <Check size={11} aria-hidden /> {mine ? 'Seen (undo)' : 'I have seen this'}
+        <Check size={12} aria-hidden /> {mine ? 'Seen (undo)' : 'I have seen this'}
       </button>
       {others.length > 0 && (
         <span className={s.hint}>Seen by {others.map((a) => a.username ?? 'someone').join(', ')}{told ? ` (${acks.length} of ${told} told)` : ''}</span>

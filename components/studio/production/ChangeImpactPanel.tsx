@@ -78,7 +78,7 @@ export function ChangeImpactPanel({ note, onSent }: { note: Note; onSent: (count
   return (
     <div style={{ marginTop: 8 }}>
       <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className={cx(s.btn, s.small)} onClick={() => void check()} disabled={busy} aria-label={`Who does this touch? “${note.title}”`}><Users size={11} aria-hidden /> Who does this touch?</button>
+        <button type="button" className={cx(s.btn, s.small)} onClick={() => void check()} disabled={busy} aria-label={`Who does this touch? “${note.title}”`}><Users size={12} aria-hidden /> Who does this touch?</button>
         {note.notified_at && <span className={s.hint}>Told {note.notified_count ?? 'some'} {note.notified_count === 1 ? 'person' : 'people'} on {new Date(note.notified_at).toLocaleDateString()}</span>}
       </div>
       {impact && (

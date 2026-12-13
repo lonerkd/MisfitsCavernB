@@ -38,7 +38,7 @@ export function useScriptCasting(projectId: string | undefined) {
         await removeCasting(projectId, characterId, characterName);
         setCastings((prev) => { const next = { ...prev }; delete next[characterName.toUpperCase()]; return next; });
         // Clearing a role takes back who was cast: Undo casts them again.
-        if (before) pushUndo(`Cleared the casting of ${characterName}`, async () => { await setCasting(projectId, characterId, characterName, before, me); setCastings(await getCastingsForProject(projectId)); }, origin);
+        if (before) pushUndo(`Cleared the casting of ${characterName}`, async () => { await setCasting(projectId, characterId, characterName, before, me); setCastings(await getCastingsForProject(projectId)); }, origin, undefined, async () => { await removeCasting(projectId, characterId, characterName); setCastings((prev) => { const next = { ...prev }; delete next[characterName.toUpperCase()]; return next; }); });
         return;
       }
       await setCasting(projectId, characterId, characterName, crewUserId, auth.user.id);

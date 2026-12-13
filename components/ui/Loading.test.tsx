@@ -20,6 +20,8 @@ describe('loading primitives', () => {
     const { container } = render(<Skeleton height={64} />);
     const el = container.firstElementChild as HTMLElement;
     expect(el.className).toContain('skeleton');
+    // Anti-flash for every block, composed or lone (Dec 12).
+    expect(el.className).toContain('skeleton-wait');
     expect(el.getAttribute('aria-hidden')).toBe('true');
     expect(el.style.height).toBe('64px');
   });

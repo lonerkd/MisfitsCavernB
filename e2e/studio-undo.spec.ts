@@ -62,6 +62,13 @@ test.describe('Undo outside the editor (local Supabase)', () => {
       await expect(page.getByText('Undone: Moved scene 1 to day 2')).toBeVisible({ timeout: 15_000 });
       await expect.poll(day, { timeout: 15_000 }).toBe(1);
 
+      // Shift+Z puts the move back, and Ctrl Z takes it back again.
+      await page.keyboard.press('Control+Shift+z');
+      await expect(page.getByText('Redone: Moved scene 1 to day 2')).toBeVisible({ timeout: 15_000 });
+      await expect.poll(day, { timeout: 15_000 }).toBe(2);
+      await page.keyboard.press('Control+z');
+      await expect.poll(day, { timeout: 15_000 }).toBe(1);
+
       // Change its status, then take that back.
       await page.getByRole('button', { name: /^Scene 1 is planned/ }).click();
       await expect.poll(status, { timeout: 15_000 }).not.toBe('planned');
@@ -109,6 +116,16 @@ test.describe('Undo outside the editor (local Supabase)', () => {
       expect((await admin.from('budget_item_fringes').select('fringe_id').eq('budget_item_id', line)).data).toHaveLength(1);
       expect((await admin.from('expenses').select('budget_item_id').eq('id', spend).single()).data!.budget_item_id).toBe(line);
       await expect(page.getByRole('button', { name: 'Delete Undo lens kit' })).toBeVisible();
+
+      // Shift+Z deletes the restored line again, and Ctrl Z still brings it back whole.
+      await page.locator('body').click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press('Control+Shift+z');
+      await expect(page.getByText(/^Redone: Deleted the budget line/)).toBeVisible({ timeout: 15_000 });
+      await expect.poll(async () => (await admin.from('budget_items').select('id').eq('id', line)).data!.length, { timeout: 15_000 }).toBe(0);
+      await expect(page.getByRole('button', { name: 'Delete Undo lens kit' })).toHaveCount(0);
+      await page.keyboard.press('Control+z');
+      await expect.poll(async () => (await admin.from('budget_items').select('id').eq('id', line)).data!.length, { timeout: 15_000 }).toBe(1);
+      expect((await admin.from('budget_item_fringes').select('fringe_id').eq('budget_item_id', line)).data).toHaveLength(1);
     } finally {
       await browser.close();
     }

@@ -79,7 +79,7 @@ export function CueCardOverlay({ card, line, onOpenBible, onFirstLine, highlight
       <div style={{ position: 'absolute', top: 6, left: 8, right: 8, zIndex: 5, pointerEvents: 'none' }}>
         <div role="note" aria-label={cueCardLabel(card)}
           style={{
-            padding: '6px 10px', borderRadius: 14, backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
+            padding: '6px 10px', borderRadius: 14, backdropFilter: 'var(--blur-md)', WebkitBackdropFilter: 'var(--blur-md)',
             background: 'color-mix(in srgb, var(--surface) 72%, transparent)', border: '1px solid rgba(var(--ink-rgb), 0.12)',
             fontFamily: 'var(--ui, inherit)', fontSize: 11, lineHeight: 1.4, color: 'var(--fg-muted)',
             display: 'flex', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between',
