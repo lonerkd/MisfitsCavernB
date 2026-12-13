@@ -665,10 +665,13 @@ column portfolio_projects.visibility text default 'private'::text not null
 column portfolio_projects.year integer
 column post_cuts.created_at timestamp with time zone default now() not null
 column post_cuts.created_by uuid default auth.uid()
+column post_cuts.deliverable_key text
 column post_cuts.id uuid default gen_random_uuid() not null
+column post_cuts.kind text default 'rough'::text not null
 column post_cuts.locked_at timestamp with time zone
 column post_cuts.locked_by uuid
 column post_cuts.media_id uuid
+column post_cuts.parent_cut_id uuid
 column post_cuts.project_id uuid not null
 column post_cuts.title text not null
 column post_cuts.url text
@@ -1674,10 +1677,14 @@ constraint portfolio_projects.portfolio_projects_source_project_id_fkey FOREIGN 
 constraint portfolio_projects.portfolio_projects_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint portfolio_projects.portfolio_projects_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'unlisted'::text, 'private'::text])))
 constraint post_cuts.post_cuts_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint post_cuts.post_cuts_deliverable_key_check CHECK (((deliverable_key IS NULL) OR (deliverable_key = ANY (ARRAY['picture-master'::text, 'audio-stems'::text, 'subtitles'::text, 'captions'::text, 'cue-sheet'::text, 'trailer'::text, 'key-art'::text, 'stills'::text, 'press-kit'::text, 'screener'::text, 'social-cut'::text, 'cutdowns'::text, 'thumbnail'::text, 'episode-file'::text, 'transcript'::text, 'show-notes'::text, 'cover-art'::text]))))
 constraint post_cuts.post_cuts_id_project_key UNIQUE (id, project_id)
+constraint post_cuts.post_cuts_kind_check CHECK ((kind = ANY (ARRAY['rough'::text, 'fine'::text, 'locked'::text, 'trailer'::text, 'social'::text, 'screener'::text, 'other'::text])))
 constraint post_cuts.post_cuts_locked_by_fkey FOREIGN KEY (locked_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint post_cuts.post_cuts_media_fkey FOREIGN KEY (media_id, project_id) REFERENCES media(id, project_id) ON DELETE CASCADE
+constraint post_cuts.post_cuts_not_own_parent CHECK (((parent_cut_id IS NULL) OR (parent_cut_id <> id)))
 constraint post_cuts.post_cuts_one_source CHECK (((url IS NULL) <> (media_id IS NULL)))
+constraint post_cuts.post_cuts_parent_fkey FOREIGN KEY (parent_cut_id, project_id) REFERENCES post_cuts(id, project_id) ON DELETE SET NULL (parent_cut_id)
 constraint post_cuts.post_cuts_pkey PRIMARY KEY (id)
 constraint post_cuts.post_cuts_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint post_cuts.post_cuts_title_len CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))
@@ -2705,6 +2712,7 @@ index CREATE INDEX portfolio_projects_user_id_fkey_idx ON public.portfolio_proje
 index CREATE INDEX post_cuts_created_by_idx ON public.post_cuts USING btree (created_by)
 index CREATE INDEX post_cuts_locked_by_idx ON public.post_cuts USING btree (locked_by)
 index CREATE INDEX post_cuts_media_fkey_idx ON public.post_cuts USING btree (media_id, project_id)
+index CREATE INDEX post_cuts_parent_fkey_idx ON public.post_cuts USING btree (parent_cut_id, project_id)
 index CREATE INDEX post_cuts_project_idx ON public.post_cuts USING btree (project_id, created_at)
 index CREATE INDEX post_items_asset_media_idx ON public.post_items USING btree (asset_media_id)
 index CREATE INDEX post_items_asset_media_project_idx ON public.post_items USING btree (asset_media_id, project_id)

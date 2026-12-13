@@ -28,12 +28,15 @@ import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { Select } from '@/components/ui/Select';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { PRODUCTION_VIEW_LABELS, type Place, type PostToolView } from '@/lib/os/progress';
 import { FinishingPath } from '../post/FinishingPath';
+import { CUT_KINDS, CUT_KIND_LABEL, cutKindOf, groupCuts, lineageLabel, type CutKind } from '@/lib/studio/cuts';
+import { DELIVERABLE_KEYS, FINISH_STEPS } from '@/lib/os/finish';
 
 type View = 'review' | 'paper' | 'pipeline';
 
@@ -170,13 +173,16 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
   // Add a cut
   const [title, setTitle] = useState('');
   const [source, setSource] = useState('');
+  const [kind, setKind] = useState<CutKind>('rough');
+  const [parentId, setParentId] = useState('');
+  const [deliverableKey, setDeliverableKey] = useState('');
   const addCut = async () => {
     const t = title.trim() || `Cut ${cuts.rows.length + 1}`;
     const isMedia = source.startsWith('media:');
     if (!isMedia && !classifyUrl(source)) { toast('Paste a link to the cut (YouTube, Vimeo, Google Drive…) or pick a library video', 'error'); return; }
     try {
-      const row = await studio.addCut(project.id, t, isMedia ? { media_id: source.slice(6) } : { url: source.trim() });
-      cuts.upsertLocal(row); setCutId(row.id); setTitle(''); setSource('');
+      const row = await studio.addCut(project.id, t, isMedia ? { media_id: source.slice(6) } : { url: source.trim() }, { kind, parent_cut_id: parentId || null, deliverable_key: deliverableKey || null });
+      cuts.upsertLocal(row); setCutId(row.id); setTitle(''); setSource(''); setParentId(''); setDeliverableKey('');
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not add the cut', 'error'); }
   };
   const removeCut = async (c: PostCut) => {
@@ -196,6 +202,11 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not change the lock', 'error'); }
   };
 
+  const nameCut = async (c: PostCut, patch: { kind?: string; parent_cut_id?: string | null; deliverable_key?: string | null }) => {
+    try { cuts.upsertLocal(await studio.updateCut(c.id, patch)); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not name the cut', 'error'); }
+  };
+
   const notes = postNotes.rows.filter((n) => n.cut_id === cut?.id);
 
   return (
@@ -204,24 +215,47 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
         <div className={s.panelTitle}><Film size={14} /> Cuts · {cuts.rows.length}</div>
         {cuts.status === 'error' && <ErrorBar message={cuts.error ?? 'Could not load cuts'} onRetry={() => void cuts.reload()} />}
         <div className={s.stack} style={{ gap: 6 }}>
-          {cuts.rows.map((c) => {
-            const open = postNotes.rows.filter((n) => n.cut_id === c.id && !n.resolved_at).length;
-            return (
-              <div key={c.id} className={cx(s.cutRow, c.id === cut?.id && s.cutRowOn)}>
-                <button type="button" className={s.cutPick} onClick={() => setCutId(c.id)} aria-pressed={c.id === cut?.id}>
-                  <span className={s.cutTitle}>{c.locked_at && <Lock size={11} aria-label="Locked" style={{ marginRight: 4 }} />}{c.title}</span>
-                  <span className={s.hint}>{new Date(c.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {open} open note{open === 1 ? '' : 's'}</span>
-                </button>
-                {isOwner && (
-                  <button type="button" className={s.refRemoveInline} onClick={() => void toggleLock(c)} aria-label={c.locked_at ? `Unlock cut ${c.title}` : `Lock cut ${c.title}`}>{c.locked_at ? <Unlock size={12} /> : <Lock size={12} />}</button>
-                )}
-                {!c.locked_at && (c.created_by === userId || isOwner) && (
-                  <button type="button" className={s.refRemoveInline} onClick={() => void removeCut(c)} aria-label={`Delete cut ${c.title}`}><Trash2 size={12} /></button>
-                )}
-              </div>
-            );
-          })}
+          {groupCuts(cuts.rows).map((group) => (
+            <div key={group.kind} className={s.stack} style={{ gap: 6 }}>
+              <div className={s.hint} aria-label={`${group.label} group`}>{group.label} · {group.cuts.length}</div>
+              {group.cuts.map((c) => {
+                const open = postNotes.rows.filter((n) => n.cut_id === c.id && !n.resolved_at).length;
+                const lineage = lineageLabel(c, cuts.rows);
+                const deliverable = c.deliverable_key ? FINISH_STEPS[c.deliverable_key as keyof typeof FINISH_STEPS]?.label : null;
+                return (
+                  <div key={c.id} className={cx(s.cutRow, c.id === cut?.id && s.cutRowOn)}>
+                    <button type="button" className={s.cutPick} onClick={() => setCutId(c.id)} aria-pressed={c.id === cut?.id}>
+                      <span className={s.cutTitle}>{c.locked_at && <Lock size={11} aria-label="Locked" style={{ marginRight: 4 }} />}{c.title}</span>
+                      <span className={s.hint}>{new Date(c.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {open} open note{open === 1 ? '' : 's'}{lineage ? ` · ${lineage}` : ''}{deliverable ? ` · for ${deliverable}` : ''}</span>
+                    </button>
+                    {isOwner && (
+                      <button type="button" className={s.refRemoveInline} onClick={() => void toggleLock(c)} aria-label={c.locked_at ? `Unlock cut ${c.title}` : `Lock cut ${c.title}`}>{c.locked_at ? <Unlock size={12} /> : <Lock size={12} />}</button>
+                    )}
+                    {!c.locked_at && (c.created_by === userId || isOwner) && (
+                      <button type="button" className={s.refRemoveInline} onClick={() => void removeCut(c)} aria-label={`Delete cut ${c.title}`}><Trash2 size={12} /></button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
+        {cut && !cut.locked_at && (
+          <div className={s.stack} style={{ gap: 6, marginTop: 12 }}>
+            <div className={s.hint}>Name this cut</div>
+            <Select size="sm" aria-label="Kind of this cut" value={cutKindOf(cut.kind)} onChange={(e) => void nameCut(cut, { kind: e.target.value })}>
+              {CUT_KINDS.map((k) => <option key={k} value={k}>{CUT_KIND_LABEL[k]}</option>)}
+            </Select>
+            <Select size="sm" aria-label="Cut this one came from" value={cut.parent_cut_id ?? ''} onChange={(e) => void nameCut(cut, { parent_cut_id: e.target.value || null })}>
+              <option value="">Came from: nothing named</option>
+              {cuts.rows.filter((c) => c.id !== cut.id).map((c) => <option key={c.id} value={c.id}>From {c.title}</option>)}
+            </Select>
+            <Select size="sm" aria-label="Deliverable this cut satisfies" value={cut.deliverable_key ?? ''} onChange={(e) => void nameCut(cut, { deliverable_key: e.target.value || null })}>
+              <option value="">Satisfies: no deliverable</option>
+              {DELIVERABLE_KEYS.map((k) => <option key={k} value={k}>{FINISH_STEPS[k].label}</option>)}
+            </Select>
+          </div>
+        )}
         <div className={s.stack} style={{ gap: 6, marginTop: 14 }}>
           <label className={s.srOnly} htmlFor="cut-title">Cut name</label>
           <input id="cut-title" className={s.input} placeholder="Cut name — e.g. “Rough cut v2”" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
@@ -233,6 +267,19 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
               {videos.map((v) => <option key={v.id} value={`media:${v.id}`}>{v.title || 'Untitled video'}</option>)}
             </select>
           )}
+          <Select size="sm" aria-label="Kind of the new cut" value={kind} onChange={(e) => setKind(e.target.value as CutKind)}>
+            {CUT_KINDS.map((k) => <option key={k} value={k}>{CUT_KIND_LABEL[k]}</option>)}
+          </Select>
+          {cuts.rows.length > 0 && (
+            <Select size="sm" aria-label="Cut the new one came from" value={parentId} onChange={(e) => setParentId(e.target.value)}>
+              <option value="">Came from: nothing named</option>
+              {cuts.rows.map((c) => <option key={c.id} value={c.id}>From {c.title}</option>)}
+            </Select>
+          )}
+          <Select size="sm" aria-label="Deliverable the new cut satisfies" value={deliverableKey} onChange={(e) => setDeliverableKey(e.target.value)}>
+            <option value="">Satisfies: no deliverable</option>
+            {DELIVERABLE_KEYS.map((k) => <option key={k} value={k}>{FINISH_STEPS[k].label}</option>)}
+          </Select>
           <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void addCut()} disabled={!source.trim()}><Plus size={11} /> Add cut</button>
         </div>
       </section>

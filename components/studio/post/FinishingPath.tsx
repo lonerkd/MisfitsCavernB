@@ -18,6 +18,7 @@ import {
   type DeliverableKey, type FinishStep, type StepState,
 } from '@/lib/os/finish';
 import { checkDeliverable, hasSpec } from '@/lib/os/deliverable-specs';
+import { CUT_KIND_LABEL, cutForDeliverable, cutKindOf } from '@/lib/studio/cuts';
 import type { Place } from '@/lib/os/progress';
 import { studio, usePostItems, useSignedUrls, mediaSrc, POST_STATUSES, type PostItem, type PostStatus } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
@@ -223,7 +224,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   mine: boolean;
   onNavigate?: (place: Place) => boolean;
 }) {
-  const { project, userId, isOwner, media, mediaById } = useStudio();
+  const { project, userId, isOwner, media, mediaById, cuts } = useStudio();
   const answers = useProgressContext()?.signals?.answers ?? null;
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -238,6 +239,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   const probeable = step.asset && (asset ? asset.kind === 'video' || asset.kind === 'audio' : !!row.asset_url) && PROBE_STEPS.has(step.key);
   const specResult = asset && step.kind === 'deliverable' && hasSpec(step.key as DeliverableKey) ? checkDeliverable(step.key as DeliverableKey, asset) : null;
   const doneBy = row.done_by ? people.find((p) => p.id === row.done_by)?.username : null;
+  const linkedCut = step.kind === 'deliverable' ? cutForDeliverable(cuts.rows, step.key) : null;
   // A waiting step says only what it waits on, in one line (its own work shows once those are done); the steps it waits on are on
   // this page, so they get no Go.
   const waitsOn = step.blockers.filter((b) => b.code.startsWith('after:'));
@@ -297,6 +299,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
           ))}
         </ul>
       )}
+      {linkedCut && <p className={s.hint} style={{ margin: '2px 0 0 24px' }}>Its cut: {linkedCut.title} ({CUT_KIND_LABEL[cutKindOf(linkedCut.kind)]})</p>}
       {step.state === 'done' && row.done_at && (
         <p className={s.hint} style={{ margin: '2px 0 0 23px' }}>Done {new Date(row.done_at).toLocaleDateString()}{doneBy ? ` by ${doneBy}` : ''}</p>
       )}
