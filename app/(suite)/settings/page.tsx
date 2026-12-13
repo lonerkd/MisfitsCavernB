@@ -32,6 +32,7 @@ import { GRAIN_AMOUNT_DEFAULT, GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_
 import { CURSOR_SIZE_DEFAULT, CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_DEFAULT, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, applyCursorPreset, readCursorPrefs, writeCursorColour, writeCursorCustomColour, writeCursorHideWhileTyping, writeCursorLabels, writeCursorPress, writeCursorRingWeight, writeCursorSize, writeCursorStretch, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorPreset, type CursorPress, type CursorRingWeight, type CursorStyle } from '@/lib/ui/cursor';
 import { readSplitButtonPref, splitButtonVisible, writeSplitButtonPref } from '@/lib/island/splitButton';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
+import { KeymapSettings } from '@/components/settings/KeymapSettings';
 import { forgetMyCopies } from '@/lib/studio/live';
 
 const PREF_KEYS = {
@@ -515,6 +516,9 @@ export default function SettingsPage() {
               <Toggle on={islandStates[key]} onChange={(v) => setIslandStates(writeIslandPrefs({ ...islandStates, [key]: v }))} />
             } />
           ))}
+          <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
+            <KeymapSettings />
+          </div>
         </Section>
 
         <Section icon={<Bell />} title="Notifications">

@@ -8,7 +8,7 @@
 
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, Check, Columns2, Compass, ChevronLeft, Undo2, Plus, Map as MapIcon } from 'lucide-react';
+import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, Check, Columns2, Compass, ChevronLeft, Undo2, Plus, Map as MapIcon, Library, ClipboardList, Clapperboard, Scissors, Send, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { splitHref } from '@/lib/split/pane';
@@ -16,7 +16,6 @@ import { useProject, useSession } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
 import { closeTopOverlay } from '@/lib/os/overlayStack';
 import { usePill, capsLockOn } from '@/lib/os/PillContext';
-import { getProjectModules, type EcosystemModules } from '@/lib/types/settings';
 import { useTransientContext } from '@/lib/island/transientContext';
 import { islandMode, isDeck, isEditable, isTypingKey, isTypingTarget } from '@/lib/island/mode';
 import { ON_SET_HREF } from '@/lib/island/onset';
@@ -26,8 +25,9 @@ import { useIslandCondition } from '@/lib/island/useIslandCondition';
 import { useActivities } from '@/lib/island/activities';
 import { ActivityBridges } from '@/components/island/ActivityBridges';
 import { ACTIVITY_TONE_COLOR, ActivityControls, ActivityLabel } from '@/components/island/IslandActivity';
-import { CONTROL_KEYS, islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
-import { assignKeys, deckKeyForEvent, FIND_ALIAS_KEY, type PillSlot } from '@/lib/island/slots';
+import { islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
+import { assignDeckKeys, deckKeyForEvent, type PillSlot } from '@/lib/island/slots';
+import { KEYMAP_EVENT, SUITE_APPS, readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
 import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
 import { ISLAND_SCALE_EVENT, islandReserve, readIslandScale } from '@/lib/island/scale';
@@ -51,13 +51,19 @@ import { Button } from '@/components/ui/Button';
 
 const GlobalAudioWidget = dynamic(() => import('@/components/shell/GlobalAudioWidget'), { ssr: false });
 
-const APPS: { id: IslandApp; name: string; icon: typeof Home; path: string; color: string; module?: keyof EcosystemModules }[] = [
+const APPS: { id: IslandApp; name: string; icon: typeof Home; path: string; color: string }[] = [
   { id: 'home',      name: 'Home',      icon: Home,          path: '/'         , color: 'var(--accent)' },
-  { id: 'editor',    name: 'ScriptOS',  icon: FileText,      path: '/editor',    color: 'var(--accent)', module: 'scriptos' },
-  { id: 'studio',    name: 'Studio',    icon: LayoutGrid,    path: '/studio',    color: 'var(--violet)', module: 'studio' },
-  { id: 'lounge',    name: 'Lounge',    icon: MessageSquare, path: '/lounge',    color: 'var(--ok)', module: 'lounge' },
-  { id: 'portfolio', name: 'Portfolio', icon: Briefcase,     path: '/portfolio', color: 'var(--warn)', module: 'portfolio' },
+  { id: 'editor',    name: 'ScriptOS',  icon: FileText,      path: '/editor',    color: 'var(--accent)' },
+  { id: 'studio',    name: 'Studio',    icon: LayoutGrid,    path: '/studio',    color: 'var(--violet)' },
+  { id: 'lounge',    name: 'Lounge',    icon: MessageSquare, path: '/lounge',    color: 'var(--ok)' },
+  { id: 'portfolio', name: 'Portfolio', icon: Briefcase,     path: '/portfolio', color: 'var(--warn)' },
 ];
+
+/** The Q–P row's glyphs, by suite-app id (lib/island/keymap.ts owns the row itself: order, keys, hrefs). */
+const APP_ICONS: Record<string, typeof Home> = {
+  home: Home, write: FileText, library: Library, prep: ClipboardList, shoot: Clapperboard,
+  post: Scissors, release: Send, office: Wallet, lounge: MessageSquare, portfolio: Briefcase,
+};
 
 const MORPH = { type: 'spring', stiffness: 420, damping: 34, mass: 0.9 } as const;
 /** How close the pointer gets before the island leans in. */
@@ -72,7 +78,7 @@ const TYPING_MS = 6000;
 interface Control {
   id: string;
   kind: 'toggle' | 'action' | 'link' | 'jump';
-  /** A jump (go fix this) takes no deck letter key: those belong to contextual zone controls. */
+  /** A jump (go fix this) takes no deck digit: those belong to contextual zone controls. */
   keyless?: boolean;
   label: string;
   slot?: PillSlot;
@@ -193,7 +199,7 @@ export default function EcosystemTaskbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { activeProject } = useProject();
-  const { activeDescriptor, zoneActive, zoneChain, transient, kbActive, kbActiveRef, clearPin, emit } = usePill();
+  const { activeDescriptor, zoneActive, zoneChain, contextSource, transient, kbActive, kbActiveRef, clearPin, emit } = usePill();
 
   const { status } = useSession();
   // Public pages carry no app chrome (lib/island/routes.ts islandHidden):
@@ -305,11 +311,17 @@ export default function EcosystemTaskbar() {
     return () => { window.removeEventListener('resize', measure); ro?.disconnect(); root.style.removeProperty('--island-height'); };
   }, [noDock, scale, surface]);
 
-  const projectSettings = activeProject?.settings;
-  const visibleApps = useMemo(() => {
-    const modules = getProjectModules(projectSettings);
-    return APPS.filter(app => !app.module || modules[app.module]);
-  }, [projectSettings]);
+  // The person's keymap (Settings › Appearance): house map unless rebound
+  // on this device. The deck, the hints and the handler all read this one
+  // resolution, so a shown key is always the bound key.
+  const [keymap, setKeymap] = useState(() => resolveKeymap({}));
+  useEffect(() => {
+    const read = () => setKeymap(resolveKeymap(readKeymapOverrides()));
+    read();
+    window.addEventListener(KEYMAP_EVENT, read);
+    window.addEventListener('storage', read);
+    return () => { window.removeEventListener(KEYMAP_EVENT, read); window.removeEventListener('storage', read); };
+  }, []);
 
   // ── What the person is doing ─────────────────────────────────────────────
   const islandRef = useRef<HTMLDivElement>(null);
@@ -446,7 +458,7 @@ export default function EcosystemTaskbar() {
   // Switching project is worth a word.
   const lastProject = useRef<string | null>(null);
   const projectId = activeProject?.id ?? null;
-  // What O would take back here, if anything: the label of the newest undoable action in this tool.
+  // What Z would take back here, if anything: the label of the newest undoable action in this tool.
   const undoLabel = useSyncExternalStore(subscribeUndo, () => peekUndo(scopeOf(pathname))?.label ?? null, () => null);
   const projectTitle = activeProject?.title;
   useEffect(() => {
@@ -479,14 +491,14 @@ export default function EcosystemTaskbar() {
     ...(activeDescriptor?.jumps ?? []).map((j): Control => ({ id: j.id, kind: 'jump', keyless: true, label: j.label, run: j.onClick })),
     ...(activeDescriptor?.toggles ?? []).map((t): Control => ({ id: t.id, kind: 'toggle', label: t.label, active: t.active, run: t.onToggle })),
     ...(activeDescriptor?.actions ?? []).map((a): Control => ({ id: a.id, kind: 'action', label: a.label, slot: a.slot, run: a.onClick })),
-  ].slice(0, CONTROL_KEYS.length + 2), [activeDescriptor]);
+  ].slice(0, 20), [activeDescriptor]); // nine digits + the Shift overflow row, plus keyless jumps
 
-  // Each contextual control's deck key: an action with a slot has the same key wherever its zone is; the rest fill what is free.
+  // Each contextual control's deck digit: a verb slot keeps its digit wherever its zone is; the rest fill what is free, then the Shift row.
   const deckKeys = useMemo(() => {
     const keyed = controls.filter((c) => !c.keyless);
-    const assigned = assignKeys(keyed);
+    const assigned = assignDeckKeys(keyed, keymap.verbKeys);
     return controls.map((c) => (c.keyless ? undefined : assigned[keyed.indexOf(c)]));
-  }, [controls]);
+  }, [controls, keymap]);
 
   useOnChange(keys, (k) => { if (!k) setKbFocusIndex(-1); });
   useOnChange(controls.length, () => setKbFocusIndex(-1));
@@ -495,8 +507,8 @@ export default function EcosystemTaskbar() {
   const openSearch = () => window.dispatchEvent(new Event('mc-open-command-palette'));
   const openSplit = () => router.push(splitHref(window.location.pathname + window.location.search));
 
-  // The Map (tool switching, Caps+W): where you are is lit, where you were
-  // is pre-highlighted, so W then Enter bounces back. Standing in a place
+  // The Map (tool switching, Caps+0): where you are is lit, where you were
+  // is pre-highlighted, so 0 then Enter bounces back. Standing in a place
   // records it in the bounce ring.
   const [mapOpen, setMapOpen] = useState(false);
   const locationSearch = useLocationSearch();
@@ -542,22 +554,28 @@ export default function EcosystemTaskbar() {
       if (key === 'enter') { done(); pick(Math.max(0, projIdx)); return; }
       if (key >= '1' && key <= '9') { done(); pick(parseInt(key, 10) - 1); return; }
     }
-    if (key >= '1' && key <= '9') {
-      const target = visibleApps[parseInt(key, 10) - 1];
-      if (target) { done(); router.push(target.path); }
-      return;
+    // The Caps layer (owner, 2026-12-12; lib/island/keymap.ts): Tab is the
+    // project, Q–P are the suite apps, 1–9 are the selected/hovered
+    // thing's controls. Every key here reads the person's resolved map.
+    const verbs = keymap.islandKeys;
+    if (key === verbs.project && !e.shiftKey) { done(); setMapOpen(false); setProjectsOpen(v => !v); return; }
+    // Search is ~: the suite-wide palette. (E was its silent alias; E is
+    // Library now, like every other app-row key.)
+    if (key === verbs.search) { done(); openSearch(); return; }
+    if (key === verbs.split) { done(); openSplit(); return; }
+    // The Map lives on 0 (W is Write now): tool switching modelled on
+    // project switching, 0 then Enter bounces back.
+    if (key === verbs.map) { done(); setProjectsOpen(false); setMapOpen(v => !v); return; }
+    if (key === verbs.undo) { done(); window.dispatchEvent(new Event('mc-undo')); return; }
+    if (!e.shiftKey) {
+      const app = SUITE_APPS.find((a) => keymap.appKeys[a.id] === key);
+      if (app) { done(); setProjectsOpen(false); setMapOpen(false); router.push(app.href); return; }
     }
-    // Search is ~ (E its silent alias): the suite-wide palette. A page's own
-    // find lives in its workflow now, not on the island.
-    if (key === '~' || key === FIND_ALIAS_KEY) { done(); openSearch(); return; }
-    if (key === '\\') { done(); openSplit(); return; }
-    if (key === 'o') { done(); window.dispatchEvent(new Event('mc-undo')); return; }
-    if (key === 'p') { done(); setProjectsOpen(v => !v); return; }
-    // W is jump: the Map, tool switching modelled on project switching.
-    if (key === 'w') { done(); setProjectsOpen(false); setMapOpen(v => !v); return; }
 
-    const byKey = key.length === 1 ? controls[deckKeys.indexOf(key)] : undefined;
-    if (byKey) { done(); countKeyUse(key, byKey.id); byKey.run(); return; }
+    const byKey = key.length === 1
+      ? controls[deckKeys.findIndex((d) => d?.key === key && d.shift === e.shiftKey)]
+      : undefined;
+    if (byKey) { done(); countKeyUse(`${e.shiftKey ? 'shift+' : ''}${key}`, byKey.id); byKey.run(); return; }
 
     if (!controls.length) return;
     if (key === 'arrowright' || key === ']') { done(); setKbFocusIndex(i => (i + 1) % controls.length); return; }
@@ -646,7 +664,7 @@ export default function EcosystemTaskbar() {
   };
 
   const renderControl = (c: Control, i: number) => {
-    const hint = keys && deckKeys[i] ? <Key>{deckKeys[i]}</Key> : null;
+    const hint = keys && deckKeys[i] ? <Key>{deckKeys[i]!.shift ? `⇧${deckKeys[i]!.key}` : deckKeys[i]!.key}</Key> : null;
     const kb = focusedId === c.id ? 'true' : undefined;
     if (c.kind === 'toggle') {
       return (
@@ -731,17 +749,21 @@ export default function EcosystemTaskbar() {
         >
           {/* The suite. Always mounted — the audio player lives here and must keep playing — and shown on the deck. */}
           <motion.div ref={navRef} layout="position" className={s.nav}>
-            {/* Switching first, in the order it is used: the apps, the Map of tools, the project.
+            {/* Switching first, in the order it is used: the apps (Q–P), the Map of tools, the project.
                 Then the verbs (search, split, undo), then the personal cluster. The island
                 switches places; direct controls live in their workflows. */}
-            <div className={`mc-app-strip ${s.strip}`}>
-              {visibleApps.map((a, i) => {
-                const Icon = a.icon;
-                const isActive = pathApp?.id === a.id;
+            <div className={`mc-app-strip ${s.strip}`} role="group" aria-label="Suite apps (Caps Lock, then Q to P)">
+              {SUITE_APPS.map((a) => {
+                const Icon = APP_ICONS[a.id] ?? Compass;
+                const [aPath, aQuery] = a.href.split('?');
+                const here = new URLSearchParams(locationSearch);
+                const isActive = a.href === '/'
+                  ? pathname === '/'
+                  : pathname.startsWith(aPath) && (!aQuery || [...new URLSearchParams(aQuery)].every(([k, v]) => here.get(k) === v));
                 return (
-                  <span key={a.id} className={s.slot} data-tip={a.name}>
-                    <Link href={a.path} prefetch={false} className={s.btn} aria-label={a.id === 'home' && hubUnread ? `${a.name}, ${hubUnread} new` : a.name} aria-current={isActive ? 'page' : undefined} style={{ '--btn-accent': a.color } as React.CSSProperties}>
-                      <Icon size={19} strokeWidth={1.5} aria-hidden />{keys && <Key>{i + 1}</Key>}
+                  <span key={a.id} className={s.slot} data-tip={`${a.name} · Caps Lock, then ${keymap.appKeys[a.id].toUpperCase()}`}>
+                    <Link href={a.href} prefetch={false} className={s.btn} aria-label={a.id === 'home' && hubUnread ? `${a.name}, ${hubUnread} new` : a.name} aria-current={isActive ? 'page' : undefined}>
+                      <Icon size={19} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.appKeys[a.id].toUpperCase()}</Key>}
                       {a.id === 'home' && hubUnread > 0 && !keys && <span className={s.pip} style={{ background: 'var(--accent)' }} aria-hidden />}
                     </Link>
                   </span>
@@ -749,9 +771,9 @@ export default function EcosystemTaskbar() {
               })}
             </div>
 
-            <span className={s.slot} data-tip="Tool map · Caps Lock, then W">
-              <Button ref={mapButtonRef} variant="icon" size="md" type="button" className={`${s.btn} ${s.mapBtn}`} aria-label="Tool map (Caps Lock, then W)" aria-haspopup="dialog" aria-expanded={mapOpen} onClick={() => { setProjectsOpen(false); setMapOpen(v => !v); }}>
-                <MapIcon size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>W</Key>}
+            <span className={s.slot} data-tip="Tool map · Caps Lock, then 0">
+              <Button ref={mapButtonRef} variant="icon" size="md" type="button" className={`${s.btn} ${s.mapBtn}`} aria-label="Tool map (Caps Lock, then 0)" aria-haspopup="dialog" aria-expanded={mapOpen} onClick={() => { setProjectsOpen(false); setMapOpen(v => !v); }}>
+                <MapIcon size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.map.toUpperCase()}</Key>}
               </Button>
             </span>
 
@@ -768,7 +790,7 @@ export default function EcosystemTaskbar() {
               >
                 <FolderOpen size={18} strokeWidth={1.5} aria-hidden />
                 {activeProject && !keys && <span className={s.pip} style={{ background: activeProject.accent_color || 'var(--accent)' }} aria-hidden />}
-                {keys && <Key>P</Key>}
+                {keys && <Key>Tab</Key>}
               </button>
               <AnimatePresence>
                 {projectsOpen && <ProjectSwitcher onClose={() => setProjectsOpen(false)} highlight={keys ? projIdx : -1} compact={sheet} />}
@@ -793,7 +815,7 @@ export default function EcosystemTaskbar() {
             {undoLabel && (
               <span className={s.slot} data-tip={`Undo: ${undoLabel}`}>
                 <button type="button" className={s.btn} aria-label={`Undo: ${undoLabel}`} onClick={() => window.dispatchEvent(new Event('mc-undo'))}>
-                  <Undo2 size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>O</Key>}
+                  <Undo2 size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.undo.toUpperCase()}</Key>}
                 </button>
               </span>
             )}
@@ -893,13 +915,13 @@ export default function EcosystemTaskbar() {
 
           {mode === 'caps' && (
             <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.05 }} className={s.hints}>
-              <span><Key>1</Key>–<Key>{visibleApps.length}</Key> apps</span>
-              {controls.length > 0 && <span>{CONTROL_KEYS.filter((k) => deckKeys.includes(k)).map((k) => <Key key={k}>{k}</Key>)}{deckKeys.some(Boolean) ? ' or ' : ''}<Key>←</Key><Key>→</Key><Key>↵</Key> {controls.some((c) => c.kind === 'jump') && !controls.some((c) => !c.keyless) ? 'next up' : 'controls'}</span>}
-              <span><Key>W</Key> map</span>
+              <span><Key>Tab</Key> project</span>
+              <span><Key>Q</Key>–<Key>P</Key> apps</span>
+              {controls.length > 0 && <span>{deckKeys.filter(Boolean).map((d, i) => <Key key={i}>{d!.shift ? `⇧${d!.key}` : d!.key}</Key>)}{deckKeys.some(Boolean) ? ' ' : ''}{contextSource === 'page' ? 'next up' : `${contextSource === 'selected' ? 'selected' : 'hovered'}: ${title}`}</span>}
+              <span><Key>0</Key> map</span>
               <span><Key>~</Key> search</span>
               {splitShown && <span><Key>\</Key> split</span>}
-              {undoLabel && <span><Key>O</Key> undo</span>}
-              <span><Key>P</Key> project</span>
+              {undoLabel && <span><Key>{keymap.islandKeys.undo.toUpperCase()}</Key> undo</span>}
               <span><Key>Esc</Key> put away</span>
             </motion.div>
           )}

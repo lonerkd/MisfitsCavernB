@@ -1,6 +1,7 @@
 'use client';
 
 import type { PillSlot } from '@/lib/island/slots';
+import { resolveContextSource, type ContextSource } from '@/lib/island/keymap';
 import React, { createContext, useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -110,6 +111,8 @@ interface PillContextValue {
   zoneChain: { depth: number; title: string }[];
 
   zoneActive: boolean;
+  /** What 1–9 act on right now: the selected (pinned) thing beats the hovered thing beats the page. */
+  contextSource: ContextSource;
   pushZone: (z: PillZone) => void;
   updateZone: (id: string, descriptor: PillZoneDescriptor) => void;
   popZone: (id: string) => void;
@@ -174,11 +177,16 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
   const topZone = zones.length
     ? zones.reduce((best, z) => (z.depth >= best.depth ? z : best), zones[0])
     : null;
-  const activeDescriptor = topZone?.descriptor ?? pinnedZone?.descriptor ?? descriptor;
+  // Selection > hover > page (owner, 2026-12-12): a clicked/pinned thing
+  // keeps the digit row until it is cleared, even while the pointer moves
+  // over other zones — the deck names the winner, so the keys never act
+  // on something invisible.
+  const contextSource = resolveContextSource({ selected: !!pinnedZone, hovered: !!topZone });
+  const activeDescriptor = pinnedZone?.descriptor ?? topZone?.descriptor ?? descriptor;
 
   const zoneChain: { depth: number; title: string }[] = [];
   if (descriptor?.title) zoneChain.push({ depth: 0, title: descriptor.title });
-  const chainZones = zones.length ? zones : pinnedZone ? [pinnedZone] : [];
+  const chainZones = pinnedZone ? [pinnedZone] : zones;
   [...chainZones]
     .sort((a, b) => a.depth - b.depth)
     .forEach(z => {
@@ -190,7 +198,7 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={{
       kbActive, kbActiveRef: kbRef,
       descriptor, setDescriptor,
-      activeDescriptor, zoneChain, zoneActive: zones.length > 0,
+      activeDescriptor, zoneChain, zoneActive: zones.length > 0 || !!pinnedZone, contextSource,
       pushZone, updateZone, popZone, pinZone, clearPin,
       transient, emit,
     }}>
@@ -261,19 +269,25 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
     return () => { popZone(id); };
   }, [popZone]);
 
-  const onMouseEnter = useCallback(() => {
+  // The thing itself says it owns the keys while hovered/selected
+  // (data-mc-zone, styled in globals.css) — the user always knows what
+  // 1–9 will act on before pressing.
+  const onMouseEnter = useCallback((e?: React.MouseEvent) => {
     if (!latest.current) return;
     hovered.current = true;
+    if (e?.currentTarget instanceof HTMLElement) e.currentTarget.dataset.mcZone = 'hover';
     pushZone({ id: idRef.current, depth, descriptor: latest.current });
   }, [pushZone, depth]);
 
-  const onMouseLeave = useCallback(() => {
+  const onMouseLeave = useCallback((e?: React.MouseEvent) => {
     hovered.current = false;
+    if (e?.currentTarget instanceof HTMLElement && e.currentTarget.dataset.mcZone === 'hover') delete e.currentTarget.dataset.mcZone;
     popZone(idRef.current);
   }, [popZone]);
 
-  const onClick = useCallback(() => {
+  const onClick = useCallback((e?: React.MouseEvent) => {
     if (!latest.current) return;
+    if (e?.currentTarget instanceof HTMLElement) e.currentTarget.dataset.mcZone = 'selected';
     pinZone({ id: idRef.current, depth, descriptor: latest.current });
   }, [pinZone, depth]);
 

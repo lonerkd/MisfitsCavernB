@@ -65,18 +65,18 @@ describe('spread and conditional entries', () => {
 
 describe('deckKeys', () => {
   it('fills unslotted controls with free keys, toggles then actions, marking what a conditional control moves', () => {
-    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'a', label: 'Open' }, { id: 'b', label: 'Go' }] })).toEqual({ toggles: ['Q'], actions: ['R', 'T'] });
-    expect(deckKeys({ toggles: [], actions: [{ id: 'a', label: 'One (conditional)' }, { id: 'b', label: 'Two' }] })).toEqual({ toggles: [], actions: ['Q', '≈R'] });
+    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'a', label: 'Open' }, { id: 'b', label: 'Go' }] })).toEqual({ toggles: ['1'], actions: ['2', '3'] });
+    expect(deckKeys({ toggles: [], actions: [{ id: 'a', label: 'One (conditional)' }, { id: 'b', label: 'Two' }] })).toEqual({ toggles: [], actions: ['1', '≈2'] });
   });
 
   it('gives a slotted contextual action its slot key, and the unslotted ones the keys left', () => {
-    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'm', label: 'Message', slot: 'people' }] })).toEqual({ toggles: ['Q'], actions: ['Y'] });
-    expect(deckKeys({ toggles: [], actions: [{ id: 'm', label: 'Message', slot: 'people' }] })).toEqual({ toggles: [], actions: ['Y'] });
+    expect(deckKeys({ toggles: ['Focus'], actions: [{ id: 'm', label: 'Message', slot: 'people' }] })).toEqual({ toggles: ['1'], actions: ['5'] });
+    expect(deckKeys({ toggles: [], actions: [{ id: 'm', label: 'Message', slot: 'people' }] })).toEqual({ toggles: [], actions: ['5'] });
   });
 
-  it('never hands out an island verb key (W Map, ~ search, P project, O undo)', () => {
+  it('never hands out an island verb or app key (Tab project, Q–P apps, 0 Map, Z undo)', () => {
     const keys = deckKeys({ toggles: ['A', 'B'], actions: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }, { id: 'd', label: 'D' }] });
-    for (const k of [...keys.toggles, ...keys.actions]) expect(['Q', 'R', 'T', 'Y', 'U', 'I']).toContain(k.replace('≈', ''));
+    for (const k of [...keys.toggles, ...keys.actions]) expect(['1', '2', '3', '4', '5', '6', '7', '8', '9']).toContain(k.replace('≈', ''));
   });
 });
 
