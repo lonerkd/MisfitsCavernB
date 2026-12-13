@@ -44,6 +44,7 @@ const ScheduleVersions = dynamic(() => import('./ScheduleVersions').then((m) => 
 import s from '../studio.module.css';
 import b from './stripboard.module.css';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { PillZone } from '@/components/island/PillZone';
 
 // Strip colours follow the paper stripboard: white/yellow/blue/green,
 // darkened to sit on the suite's ink background.
@@ -512,6 +513,13 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                       return (
                         <React.Fragment key={sc.id}>
                         {moved && <li className={b.moveStrip}><span>Company move</span>{km != null && <em>{km} km</em>}</li>}
+                        <PillZone descriptor={{ module: 'studio', title: `${sceneLabel(sc)}. ${sc.heading ?? sc.title}`, fields: [{ label: 'Day', value: `${d.day}` }, { label: 'Status', value: status }, { label: 'Pages', value: pages(e) }], actions: [
+                          { id: `open-strip-${sc.id}`, slot: 'open', label: '→ Open scene card', onClick: () => openCard(sc.id) },
+                          { id: `mark-strip-${sc.id}`, slot: 'create', label: `Mark ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`, onClick: () => void cycleStatus(row) },
+                          // Both moves are secondary acts ('more'): the next-day move claims 9, the previous-day move fills the first free digit (3, since 1/2 are claimed) — the same keys on every strip.
+                          { id: `move-later-strip-${sc.id}`, slot: 'more', label: `Move to Day ${d.day + 1}`, onClick: () => void moveTo(row, d.day + 1, true) },
+                          ...(d.day > 1 ? [{ id: `move-earlier-strip-${sc.id}`, slot: 'more' as const, label: `Move to Day ${d.day - 1}`, onClick: () => void moveTo(row, d.day - 1, true) }] : []),
+                        ] }}>
                         <li
                           ref={(el) => { if (el) stripRefs.current.set(sc.id, el); else stripRefs.current.delete(sc.id); }}
                           className={cx(b.strip, dragId === sc.id && b.dragging, status === 'wrapped' && b.wrapped, followScene?.sceneId === sc.id && b.stripFollow)}
@@ -554,6 +562,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                             <span className={cx(b.dot, b[`dot_${status}`])} aria-hidden />
                           </button>
                         </li>
+                        </PillZone>
                         </React.Fragment>
                       );
                     })}

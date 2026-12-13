@@ -29,6 +29,7 @@ import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PillZone } from '@/components/island/PillZone';
 
 type CrewName = { user_id: string; username: string };
 
@@ -354,7 +355,11 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {rows.map((x) => (
-            <li key={x.id} className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <PillZone key={x.id} descriptor={{ module: 'studio', title: x.description, fields: [{ label: 'Amount', value: money(Number(x.amount)) }, { label: 'Status', value: x.status === 'paid' ? 'Paid' : 'Committed', color: x.status === 'paid' ? 'var(--ok)' : undefined }], actions: [
+              ...(x.status !== 'paid' ? [{ id: `mark-paid-${x.id}`, slot: 'create' as const, label: 'Mark paid', onClick: () => void markPaid(x) }] : []),
+              { id: `remove-spend-${x.id}`, slot: 'more', label: 'Remove spend', onClick: () => void remove(x) },
+            ] }}>
+            <li className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <span style={{ flex: '1 1 220px', minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 13 }}>{x.description}</span>
                 <span className={s.hint}>
@@ -366,6 +371,7 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
               {x.status !== 'paid' && <button type="button" className={cx(s.btn, s.small)} onClick={() => void markPaid(x)}><Check size={12} /> Mark paid</button>}
               <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${x.description}`} onClick={() => void remove(x)}><Trash2 size={12} /></button>
             </li>
+            </PillZone>
           ))}
         </ul>
       )}
@@ -425,7 +431,11 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
           {rows.map((t) => {
             const who = t.user_id === userId ? 'You' : (t.user_id ? nameOf.get(t.user_id) ?? 'Crew' : 'Deleted account');
             return (
-              <li key={t.id} className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <PillZone key={t.id} descriptor={{ module: 'studio', title: `${who} · ${t.work_date}`, fields: [{ label: 'Hours', value: `${Number(t.hours)}h` }, { label: 'Status', value: t.status === 'approved' ? 'Approved' : t.status === 'rejected' ? 'Rejected' : 'Waiting for approval', color: t.status === 'approved' ? 'var(--ok)' : t.status === 'rejected' ? 'var(--danger)' : undefined }], actions: canShape && t.status === 'submitted' ? [
+                { id: `approve-hours-${t.id}`, slot: 'create' as const, label: 'Approve hours', onClick: () => void decide(t, 'approved') },
+                { id: `reject-hours-${t.id}`, slot: 'more' as const, label: 'Reject hours', onClick: () => void decide(t, 'rejected') },
+              ] : [] }}>
+              <li className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <span style={{ flex: '1 1 200px' }}>
                   <span style={{ fontSize: 13 }}>{who} · {t.work_date} · {Number(t.hours)}h</span>
                   {t.note && <span className={s.hint} style={{ display: 'block' }}>{t.note}</span>}
@@ -445,6 +455,7 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
                   <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${who}’s hours on ${t.work_date}`} onClick={() => void remove(t)}><Trash2 size={12} /></button>
                 )}
               </li>
+              </PillZone>
             );
           })}
         </ul>

@@ -18,6 +18,7 @@ import { useProgressContext } from '@/components/progress/LockedTool';
 import { promoAssets } from '@/lib/os/lifecycle';
 import { MediaThumbVisual } from '../media/MediaThumb';
 import s from '../studio.module.css';
+import { PillZone } from '@/components/island/PillZone';
 
 const ICON: Record<ProjectVisibility, React.ReactNode> = {
   private: <Lock size={14} />,
@@ -95,8 +96,10 @@ export function ShareTab() {
         <div className={s.panelTitle}>Who can see this project</div>
         <div className={s.options} role="radiogroup" aria-label="Project visibility">
           {PROJECT_VISIBILITY.map((v) => (
+            <PillZone key={v.id} descriptor={{ module: 'studio', title: v.label, fields: [{ label: 'Visibility', value: visibility === v.id ? 'Current' : v.hint }], actions: isOwner && !changing && visibility !== v.id ? [
+              { id: `set-visibility-${v.id}`, slot: 'share' as const, label: `Set visibility: ${v.label}`, onClick: () => void setVisibility(v.id) },
+            ] : [] }}>
             <button
-              key={v.id}
               type="button"
               role="radio"
               aria-checked={visibility === v.id}
@@ -107,6 +110,7 @@ export function ShareTab() {
               <span className={s.optionName}>{ICON[v.id]} {v.label}</span>
               <span className={s.optionHint}>{v.hint}</span>
             </button>
+            </PillZone>
           ))}
         </div>
         {!isOwner && <p className={s.hint} style={{ marginTop: 10 }}>Only the project owner can change this.</p>}
@@ -127,12 +131,17 @@ export function ShareTab() {
         <div className={s.panelTitle}>Share link</div>
         {linkLive && url ? (
           <div className={s.stack} style={{ gap: 10 }}>
+            <PillZone descriptor={{ module: 'studio', title: 'Share link', fields: [{ label: 'Link', value: PROJECT_VISIBILITY.find((v) => v.id === visibility)?.label ?? visibility }], actions: [
+              { id: 'copy-share-link', slot: 'share', label: 'Copy link', onClick: () => void copy() },
+              { id: 'preview-share-link', slot: 'open', label: '→ Preview lookbook', onClick: () => window.open(url, '_blank', 'noopener,noreferrer') },
+            ] }}>
             <div className={s.linkBox}>
               <label className={s.srOnly} htmlFor="share-url">Share link</label>
               <input id="share-url" className={s.input} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
               <button type="button" className={s.btnPrimary} onClick={copy}>{copied ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}</button>
               <a className={s.btn} href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} /> Preview</a>
             </div>
+            </PillZone>
             <p className={s.hint}>Anyone holding this link sees the lookbook below. Switch to Team or Private and the link stops working immediately.</p>
           </div>
         ) : (
@@ -160,7 +169,10 @@ export function ShareTab() {
             {ordered.map((m) => {
               const n = scenesByMedia.get(m.id)?.length ?? 0;
               return (
-                <div key={m.id} className={`${s.publishRow} ${s.publishRowThumb}`}>
+                <PillZone key={m.id} descriptor={{ module: 'studio', title: m.title || 'Untitled', fields: [{ label: 'Lookbook', value: m.shared ? 'Included' : 'Not included', color: m.shared ? 'var(--ok)' : undefined }, { label: 'Scenes', value: n ? `${n} linked` : 'Not linked' }], toggles: isOwner && !busyIds.has(m.id) && m.lifecycle !== 'archived' ? [
+                  { id: `lookbook-${m.id}`, label: 'In the lookbook', active: m.shared, onToggle: () => void setShared([m], !m.shared) },
+                ] : [] }}>
+                <div className={`${s.publishRow} ${s.publishRowThumb}`}>
                   <div className={s.publishThumb}><MediaThumbVisual media={m} src={mediaSrc(m, signed)} /></div>
                   <div style={{ minWidth: 0 }}>
                     <div className={s.cardTitle}>{m.title || 'Untitled'}</div>
@@ -168,6 +180,7 @@ export function ShareTab() {
                   </div>
                   <Toggle on={m.shared} disabled={!isOwner || busyIds.has(m.id) || m.lifecycle === 'archived'} label={`Include ${m.title || 'item'} in the lookbook`} onChange={(next) => void setShared([m], next)} />
                 </div>
+                </PillZone>
               );
             })}
           </div>
