@@ -25,7 +25,6 @@ export interface KeyLayer {
 }
 
 const live = (keys: string, does: string): LayerBinding => ({ keys, does, status: 'live' });
-const mapped = (keys: string, does: string): LayerBinding => ({ keys, does, status: 'mapped' });
 
 export const LAYERS: readonly KeyLayer[] = [
   {
@@ -46,8 +45,8 @@ export const LAYERS: readonly KeyLayer[] = [
     id: 'shift', label: 'Shift (Caps held)', enteredBy: 'Shift while Caps Lock is on — the second row of the same map',
     bindings: [
       live('Shift+1–9', 'Zone controls past the ninth (overflow row)'),
-      mapped('Shift+Q–P', 'Each app’s secondary door (e.g. Write → scripts list, Library → boards)'),
-      mapped('Shift+Tab', 'Script picker inside the editor (project is Tab; script is its shift)'),
+      live('Shift+Q–P', 'Each app’s secondary door (Write → Scenes, Library → Mood boards, Prep → Schedule…)'),
+      live('Shift+Tab', 'Script picker inside the editor (project is Tab; script is its shift)'),
     ],
   },
   {
@@ -57,7 +56,7 @@ export const LAYERS: readonly KeyLayer[] = [
       live('1–9', 'Pick that project by number'),
       live('Enter', 'Open the highlighted project'),
       live('Esc', 'Close without switching'),
-      mapped('Shift+Tab', 'Script picker (editor identity work owns the picker itself)'),
+      live('Shift+Tab', 'Script picker (the editor identity block’s SCRIPT picker)'),
     ],
   },
   {
@@ -67,7 +66,7 @@ export const LAYERS: readonly KeyLayer[] = [
       live('Ctrl \\', 'Split screen'),
       live('Ctrl /', 'Show the keyboard shortcuts'),
       live('Ctrl Z · Ctrl Shift Z', 'Undo / redo (a text box keeps its own history)'),
-      mapped('Ctrl Q–P', 'Open an app without Caps Lock, for keyboards that remap Caps'),
+      live('Ctrl+Alt Q–P', 'Open an app without Caps Lock, for keyboards that remap Caps (plain Ctrl+Q/W/T are the browser’s and cannot be taken)'),
     ],
   },
   {
@@ -76,23 +75,23 @@ export const LAYERS: readonly KeyLayer[] = [
       live('Alt 1–9', 'Editor: tag the selection (tag mode)'),
       live('Alt Enter · Alt ⌫', 'Editor: accept / dismiss a suggestion'),
       live('Alt ← →', 'Editor: back / forward through your jumps'),
-      mapped('Alt 1–9', 'Every other tool: its own numbered acts, declared per tool'),
+      live('Alt 1–9', 'Every other tool: the hovered/selected zone’s digit control, declared per zone'),
     ],
   },
   {
     id: 'disc', label: 'Disc (variable)', enteredBy: 'A focused disc switch / stepped disc — the variable control takes the digit row',
     bindings: [
-      mapped('1–9', 'Pick a stop on the focused stepped disc by number'),
-      mapped('← →', 'Step the focused disc down / up'),
-      mapped('Enter', 'Flip the focused disc switch'),
+      live('1–9', 'Pick a stop on the focused stepped disc by number (1/2 = off/on on a switch)'),
+      live('← →', 'Step the focused disc down / up'),
+      live('Enter', 'Flip the focused disc switch'),
     ],
   },
   {
     id: 'sync', label: 'Suite sync', enteredBy: 'Caps layer, home row — the state of saving and syncing, and its acts',
     bindings: [
       live('Z', 'Undo (the sync layer’s first verb; the deck shows what it takes back)'),
-      mapped('S', 'Sync state: what is saved, what is waiting, retry what failed'),
-      mapped('Shift+Z', 'Redo outside a text box'),
+      live('S', 'Sync state: online/offline, captures waiting to send, undo/redo depth'),
+      live('Shift+Z', 'Redo outside a text box (actions that declared a redo)'),
     ],
   },
   {
@@ -101,8 +100,8 @@ export const LAYERS: readonly KeyLayer[] = [
       live('Hover / select', 'The thing under the pointer (or clicked to pin) owns 1–9; the deck names it'),
       live('← → · Enter', 'Walk the deck’s controls without a pointer'),
       live('Esc', 'Dismiss the deck / close the open layer'),
-      mapped('Hold-to-peek', 'Hold Caps Lock to peek the current context map; release to put it away'),
-      mapped('Long-press', 'Touch equivalent of the Caps deck on phones'),
+      live('? on Caps', 'The cheat sheet: every key on every layer, read from this registry'),
+      live('Long-press', 'Long-press the phone pill for the cheat sheet; tap opens the menu sheet'),
     ],
   },
 ];

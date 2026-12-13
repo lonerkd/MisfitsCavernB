@@ -144,7 +144,10 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     pushUndo(t.completed ? 'Task marked open again' : 'Task marked done', async () => {
       await hub.updateTask(t.id, { completed: t.completed });
       setTasks(p => p.map(x => x.id === t.id ? { ...x, completed: t.completed } : x));
-    }, origin);
+    }, origin, undefined, async () => {
+      await hub.updateTask(t.id, { completed: !t.completed });
+      setTasks(p => p.map(x => x.id === t.id ? { ...x, completed: !t.completed } : x));
+    });
   };
   const setTaskField = async (t: TaskRow, patch: Partial<Pick<TaskRow, 'assigned_to' | 'due_date'>>) => {
     setTasks(p => p.map(x => x.id === t.id ? { ...x, ...patch } : x));

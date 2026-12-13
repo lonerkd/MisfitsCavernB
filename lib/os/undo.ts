@@ -25,6 +25,9 @@ export interface UndoEntry extends UndoOrigin {
   label: string;
   /** Takes the action back. Throws (or rejects) when it cannot, and the person is told. */
   undo: () => void | Promise<void>;
+  /** Puts the action back after an undo (Shift+Z / Ctrl+Shift+Z). Only
+   *  actions that can truly be re-applied declare one; redo never guesses. */
+  redo?: () => void | Promise<void>;
   /** How many times it has failed for a reason that may pass (a dropped connection). */
   failures?: number;
   /** Runs when the entry is let go without being undone (pushed out by the cap, refused for good, or the session ended): what was
@@ -34,6 +37,8 @@ export interface UndoEntry extends UndoOrigin {
 
 const MAX_PER_SCOPE = 50;
 let stack: UndoEntry[] = [];
+/** Undone entries that declared a redo, newest last, per the same scope/context rules. */
+let redoStack: UndoEntry[] = [];
 const contexts = new Map<string, string>();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -66,8 +71,10 @@ function forget(e: UndoEntry): void {
 const eligible = (e: UndoEntry, scope: string): boolean => e.scope === scope && (e.context === undefined || e.context === contexts.get(scope));
 
 /** Record how to take back what was just done. */
-export function pushUndo(label: string, undo: UndoEntry['undo'], origin: UndoOrigin = undoOrigin(), onForget?: () => void): void {
-  stack.push({ label, undo, ...origin, ...(onForget ? { onForget } : {}) });
+export function pushUndo(label: string, undo: UndoEntry['undo'], origin: UndoOrigin = undoOrigin(), onForget?: () => void, redo?: UndoEntry['redo']): void {
+  // A new action forks history: what was undone in this tool can no longer be redone.
+  redoStack = redoStack.filter((e) => e.scope !== origin.scope);
+  stack.push({ label, undo, ...origin, ...(onForget ? { onForget } : {}), ...(redo ? { redo } : {}) });
   // The cap is per tool: fifty actions in one tool never push another tool's out.
   const mine = stack.filter((e) => e.scope === origin.scope);
   if (mine.length > MAX_PER_SCOPE) {
@@ -97,6 +104,7 @@ async function runOne(scope: string): Promise<UndoResult> {
   emit();
   try {
     await entry.undo();
+    if (entry.redo) { redoStack.push(entry); emit(); }
     return { status: 'undone', label: entry.label };
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Could not undo';
@@ -123,6 +131,40 @@ export function undoLast(scope: string = currentScope()): Promise<UndoResult> {
   return next;
 }
 
+/** The newest undone action that can be redone here, without redoing it. */
+export function peekRedo(scope: string = currentScope()): UndoEntry | undefined {
+  for (let i = redoStack.length - 1; i >= 0; i--) if (eligible(redoStack[i], scope)) return redoStack[i];
+  return undefined;
+}
+
+export type RedoResult = { status: 'empty' } | { status: 'redone'; label: string } | { status: 'failed'; label: string; message: string };
+
+async function runRedo(scope: string): Promise<RedoResult> {
+  const entry = peekRedo(scope);
+  if (!entry?.redo) return { status: 'empty' };
+  redoStack = redoStack.filter((e) => e !== entry);
+  emit();
+  try {
+    await entry.redo();
+    stack.push(entry); // undoable again, redo still declared for the next cycle
+    emit();
+    return { status: 'redone', label: entry.label };
+  } catch (e) {
+    return { status: 'failed', label: entry.label, message: e instanceof Error ? e.message : 'Could not redo' };
+  }
+}
+
+/** Put back the newest undone action in this tool (only ones that declared a redo). */
+export function redoLast(scope: string = currentScope()): Promise<RedoResult> {
+  const next = running.then(() => runRedo(scope));
+  running = next.catch(() => undefined);
+  return next;
+}
+
+export function redoDepth(scope: string = currentScope()): number {
+  return redoStack.filter((e) => eligible(e, scope)).length;
+}
+
 export function undoDepth(scope: string = currentScope()): number {
   return stack.filter((e) => eligible(e, scope)).length;
 }
@@ -131,6 +173,7 @@ export function undoDepth(scope: string = currentScope()): number {
 export function clearUndo(): void {
   const gone = stack;
   stack = [];
+  redoStack = [];
   gone.forEach(forget);
   emit();
 }

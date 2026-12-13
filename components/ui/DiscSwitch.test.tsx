@@ -115,3 +115,26 @@ describe('SteppedDisc (the dial with more than two stops)', () => {
     expect(onChange).toHaveBeenCalledWith('todo');
   });
 });
+
+describe('the disc layer (focused disc takes the digit row)', () => {
+  it('a switch takes ←/→ and 1/2 for off/on', () => {
+    const onChange = vi.fn();
+    render(<DiscSwitch on={false} onChange={onChange} label="x" />);
+    const s = screen.getByRole('switch', { name: 'x' });
+    fireEvent.keyDown(s, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledWith(true);
+    fireEvent.keyDown(s, { key: '1' });
+    expect(onChange).toHaveBeenCalledTimes(1); // already off: 1 is a no-op
+  });
+  it('a stepped disc picks a stop by number and refuses a disabled stop', () => {
+    const onChange = vi.fn();
+    render(<SteppedDisc value="a" label="dial" onChange={onChange} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true }, { value: 'c', label: 'C' }]} />);
+    const d = screen.getByRole('slider', { name: 'dial' });
+    fireEvent.keyDown(d, { key: '3' });
+    expect(onChange).toHaveBeenCalledWith('c');
+    fireEvent.keyDown(d, { key: '2' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(d, { key: 'End' });
+    expect(onChange).toHaveBeenCalledWith('c');
+  });
+});

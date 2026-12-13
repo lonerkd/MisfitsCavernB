@@ -48,6 +48,18 @@ export function shortcuts(mac: boolean): Shortcut[] {
       desc: `${v.meaning}, on the thing you hover or select`, aliases: `${v.verb} capslock number numbers`,
     })),
     { group: 'The island (Caps Lock on)', keys: 'Caps Lock Shift 1–9', desc: 'Controls past the ninth on the hovered or selected thing', aliases: 'shift overflow capslock' },
+    // Secondary doors, read from the registry so the cheat sheet cannot drift.
+    ...SUITE_APPS.map((a) => ({
+      group: 'The island (Caps Lock on)', keys: `Caps Lock Shift ${a.key.toUpperCase()}`,
+      desc: `${a.name}’s secondary door: ${a.door.label}`, aliases: `${a.id} door shift capslock`,
+    })),
+    { group: 'The island (Caps Lock on)', keys: 'Caps Lock Shift Tab', desc: 'Script picker in Write (Tab is the project)', aliases: 'script picker shift tab capslock' },
+    { group: 'The island (Caps Lock on)', keys: 'Caps Lock S', desc: 'Sync state: online, waiting captures, undo/redo depth', aliases: 'sync saved offline capslock' },
+    { group: 'The island (Caps Lock on)', keys: 'Caps Lock Shift Z', desc: 'Redo the last undone thing that can be redone', aliases: 'redo shift capslock' },
+    { group: 'The island (Caps Lock on)', keys: 'Caps Lock ?', desc: 'This cheat sheet: every key, every layer', aliases: 'cheat sheet help keys capslock' },
+    { group: 'Global', keys: mac ? 'Ctrl ⌥ Q–P' : 'Ctrl Alt Q–P', desc: 'Open a suite app without Caps Lock (Q Home … P Portfolio)', aliases: 'apps ctrl alt capslock remap' },
+    { group: 'Global', keys: 'Alt 1–9', desc: 'Run the hovered or selected thing’s digit control (outside the editor, where Alt tags)', aliases: 'alt digit zone control option' },
+    { group: 'Global', keys: '1–9 · ← → · Enter', desc: 'On a focused disc: pick a stop by number, step it, flip it', aliases: 'disc switch stepped dial' },
     ...editor,
     { group: 'ScriptOS editor', keys: 'Tab', desc: 'Smart element insert (scene / dialogue)' },
     { group: 'ScriptOS editor', keys: 'Escape, then Tab', desc: 'Leave the script (move to the next control)' },

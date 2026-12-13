@@ -29,20 +29,22 @@ export interface SuiteApp {
   name: string;
   key: AppRowKey;
   href: string;
+  /** Shift+key: the app's secondary door — the other place that app is for. */
+  door: { label: string; href: string };
 }
 
 /** Every suite app on the Q–P row: the sidebar spine (Home → Office), then Lounge and Portfolio. Fixed order forever — muscle memory is the point; rebinding swaps keys, never positions in this list. */
 export const SUITE_APPS: readonly SuiteApp[] = [
-  { id: 'home', name: 'Home', key: 'q', href: '/' },
-  { id: 'write', name: 'Write', key: 'w', href: '/editor' },
-  { id: 'library', name: 'Library', key: 'e', href: '/studio?tab=library' },
-  { id: 'prep', name: 'Prep', key: 'r', href: '/studio?tab=production&view=readiness' },
-  { id: 'shoot', name: 'Shoot', key: 't', href: '/studio?tab=production&view=onset' },
-  { id: 'post', name: 'Post', key: 'y', href: '/studio?tab=post' },
-  { id: 'release', name: 'Release', key: 'u', href: '/studio?tab=share' },
-  { id: 'office', name: 'Office', key: 'i', href: '/studio?tab=production&view=money' },
-  { id: 'lounge', name: 'Lounge', key: 'o', href: '/lounge' },
-  { id: 'portfolio', name: 'Portfolio', key: 'p', href: '/portfolio' },
+  { id: 'home', name: 'Home', key: 'q', href: '/', door: { label: 'Your day', href: '/#today-set' } },
+  { id: 'write', name: 'Write', key: 'w', href: '/editor', door: { label: 'Scenes', href: '/studio?tab=story&section=scenes' } },
+  { id: 'library', name: 'Library', key: 'e', href: '/studio?tab=library', door: { label: 'Mood boards', href: '/studio?tab=library&section=boards' } },
+  { id: 'prep', name: 'Prep', key: 'r', href: '/studio?tab=production&view=readiness', door: { label: 'Schedule', href: '/studio?tab=production&view=schedule' } },
+  { id: 'shoot', name: 'Shoot', key: 't', href: '/studio?tab=production&view=onset', door: { label: 'Call sheets', href: '/call' } },
+  { id: 'post', name: 'Post', key: 'y', href: '/studio?tab=post', door: { label: 'Cut review', href: '/studio?tab=post&section=review' } },
+  { id: 'release', name: 'Release', key: 'u', href: '/studio?tab=share', door: { label: 'Promos', href: '/studio?tab=library&section=promos' } },
+  { id: 'office', name: 'Office', key: 'i', href: '/studio?tab=production&view=money', door: { label: 'Paperwork', href: '/studio?tab=production&view=paperwork' } },
+  { id: 'lounge', name: 'Lounge', key: 'o', href: '/lounge', door: { label: 'Crew', href: '/crew' } },
+  { id: 'portfolio', name: 'Portfolio', key: 'p', href: '/portfolio', door: { label: 'Manage works', href: '/portfolio/manage' } },
 ];
 
 /** The island's own verbs on the Caps layer. Never handed to a zone control. */
@@ -52,6 +54,8 @@ export const ISLAND_VERBS = {
   split: '\\',
   map: '0',
   undo: 'z',
+  sync: 's',
+  cheat: '?',
   dismiss: 'escape',
 } as const;
 export type IslandVerb = keyof typeof ISLAND_VERBS;
@@ -177,22 +181,26 @@ function isPermutation(values: string[], of: string[]): boolean {
   return values.length === of.length && new Set(values).size === of.length && values.every((v) => of.includes(v));
 }
 
-// Persistence: per device, like the island’s size and states (Settings ›
-// Appearance). Account-level sync of bindings is the named remainder.
+// Persistence: per device cache, synced to the account (ui_prefs.keymap)
+// by Settings/the deck — see lib/os/uiPrefs.ts.
 export const KEYMAP_KEY = 'mc_keymap_overrides';
 export const KEYMAP_EVENT = 'mc-keymap-change';
+
+/** Tolerant reader for stored overrides (device storage or the account's ui_prefs.keymap): junk reads as the house map. */
+export function parseKeymapOverrides(parsed: unknown): KeymapOverrides {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  const r = parsed as Record<string, unknown>;
+  const section = (v: unknown): Record<string, string> | undefined =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, x]) => typeof x === 'string')) as Record<string, string>
+      : undefined;
+  return { apps: section(r.apps), verbs: section(r.verbs) as KeymapOverrides['verbs'], island: section(r.island) as KeymapOverrides['island'] };
+}
 
 export function readKeymapOverrides(storage?: Pick<Storage, 'getItem'>): KeymapOverrides {
   try {
     const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
-    const parsed: unknown = store ? JSON.parse(store.getItem(KEYMAP_KEY) ?? '{}') : {};
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const r = parsed as Record<string, unknown>;
-    const section = (v: unknown): Record<string, string> | undefined =>
-      v && typeof v === 'object' && !Array.isArray(v)
-        ? Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, x]) => typeof x === 'string')) as Record<string, string>
-        : undefined;
-    return { apps: section(r.apps), verbs: section(r.verbs) as KeymapOverrides['verbs'], island: section(r.island) as KeymapOverrides['island'] };
+    return parseKeymapOverrides(store ? JSON.parse(store.getItem(KEYMAP_KEY) ?? '{}') : {});
   } catch {
     return {};
   }
