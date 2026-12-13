@@ -36,7 +36,7 @@ import { SPLIT_BUTTON_EVENT, readSplitButtonPref, splitButtonVisible } from '@/l
 import { ISLAND_PREFS_EVENT, applyIslandPrefs, readIslandPrefs } from '@/lib/island/prefs';
 import { readable } from '@/lib/util/color';
 import NotificationBell from './NotificationBell';
-import { useIslandPopover } from '@/lib/island/popover';
+import { closeIslandPopovers, useIslandPopover } from '@/lib/island/popover';
 import dynamic from 'next/dynamic';
 import s from '../island/island.module.css';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
@@ -160,7 +160,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
             ref={focused ? (el) => { el?.scrollIntoView?.({ block: 'nearest' }); } : undefined}
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.04 }}
+            transition={{ delay: Math.min(i, 12) * 0.04 }}
             onClick={() => { switchProject(proj); onClose(); }}
             style={{
               display: 'flex', alignItems: 'center', gap: 10,
@@ -219,7 +219,10 @@ export default function EcosystemTaskbar() {
   // a panel anchored to its button is then clipped by that scroller and runs off the edge. Its
   // panels (projects, Map; the bell and Sound read the same query) take the phone sheet instead.
   const landscape = useMediaQuery('(pointer: coarse) and (max-height: 500px)');
-  const sheet = compact || landscape;
+  // The deck's strip scrolls sideways at 900px and under (island.module.css); a panel anchored to a
+  // button inside that scroller is clipped by it on both axes, so those widths take the sheet too.
+  const narrowDeck = useMediaQuery('(max-width: 900px)');
+  const sheet = compact || landscape || narrowDeck;
 
   // On a phone the island carries Capture beside it — the one thing people do
   // on set, a single tap away (it lived on the tab bar's pill before the
@@ -344,6 +347,7 @@ export default function EcosystemTaskbar() {
   const [typing, setTyping] = useState(false);
   const [capsDismissed, setCapsDismissed] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const { rootRef: projectsRoot, buttonRef: projectsButton } = useIslandPopover<HTMLSpanElement>('projects', projectsOpen, () => setProjectsOpen(false));
   const { projects: allProjects, activeProject: currentProject } = useProject();
   // One project verb: the row, the palette and the phone's sheet switch the same way.
@@ -369,7 +373,7 @@ export default function EcosystemTaskbar() {
   // "Running things" off means off everywhere: no shape, and no label, controls, tone or pulse
   // leaking onto the open deck or the typing dot either.
   const activity = statePrefs.activity ? activities[shownIndex] ?? null : null;
-  const engaged = hover || held || kbFocus || pinned || projectsOpen;
+  const engaged = hover || held || kbFocus || pinned || projectsOpen || mapOpen;
   // The context shape is a moment: it expands when the place or the thing under the pointer changes, then rests.
   const contextShown = useTransientContext(zoneActive ? `${pathname}|${zoneChain.map((z) => z.title).join(' › ')}` : '', engaged);
   const mode = islandMode(applyIslandPrefs({
@@ -381,6 +385,20 @@ export default function EcosystemTaskbar() {
   /** Every control on the deck answers to a key while Caps Lock is on. */
   const keys = deck && kbActive && !capsDismissed && statePrefs.caps;
 
+  // A panel of the island's open (bell, Sound, projects, Map) holds the deck open; the last one
+  // closing lets it rest again. Read from the buttons' own aria-expanded, so a panel closed by
+  // Escape, an outside press or a route change cannot leave the deck standing as a remnant —
+  // the old leave-timer check only ever set held, never cleared it.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof MutationObserver === 'undefined') return;
+    const read = () => setHeld(!!nav.querySelector('[aria-expanded="true"]'));
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(nav, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] });
+    return () => mo.disconnect();
+  }, [noDock]);
+
   useEffect(() => () => {
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
     if (intentTimer.current) clearTimeout(intentTimer.current);
@@ -390,7 +408,7 @@ export default function EcosystemTaskbar() {
   useOnChange(projectsOpen, (open) => { setProjIdx(open ? Math.max(0, allProjects.findIndex((p) => p.id === currentProject?.id)) : -1); });
 
   // A new page: put the island away.
-  useOnChange(pathname, () => { setProjectsOpen(false); setPinned(false); setHeld(false); setKbFocus(false); });
+  useOnChange(pathname, () => { setProjectsOpen(false); setMapOpen(false); setPinned(false); setHeld(false); setKbFocus(false); closeIslandPopovers(); });
   useEffect(() => {
     clearPin();
     const active = document.activeElement as HTMLElement | null;
@@ -516,7 +534,6 @@ export default function EcosystemTaskbar() {
   // The Map (tool switching, Caps+0): where you are is lit, where you were
   // is pre-highlighted, so 0 then Enter bounces back. Standing in a place
   // records it in the bounce ring.
-  const [mapOpen, setMapOpen] = useState(false);
   const locationSearch = useLocationSearch();
   const herePlace = currentPlaceId(pathname, locationSearch);
   useEffect(() => { if (herePlace) recordPlace(herePlace); }, [herePlace]);
@@ -528,11 +545,9 @@ export default function EcosystemTaskbar() {
   // itself away the Map goes with it instead of floating on as a remnant —
   // unless focus is in its filter, where typing is the point.
   const { rootRef: mapRootRef, buttonRef: mapButtonRef } = useIslandPopover<HTMLDivElement>('map', mapOpen, () => setMapOpen(false));
-  useOnChange(mode, (m) => {
-    if (m === 'open' || m === 'caps') return;
-    if (document.activeElement?.closest('[data-tool-map]')) return;
-    setMapOpen(false);
-  });
+  // The Map counts as engaged (above), so the deck never rests under an open Map sheet —
+  // the sheet floating over a resting pill was the remnant. Escape, an outside press, a
+  // route change or another panel closes it through the popover hook.
   // One project verb: surfaces that name the project (Studio header) open
   // this switcher instead of carrying their own dropdown.
   useEffect(() => {
@@ -622,7 +637,7 @@ export default function EcosystemTaskbar() {
   // Alt+1–9 runs the hovered/selected thing's digit control outside the
   // editor, whose Alt row is tag mode. Neither fires while typing.
   const onLayerKey = useEffectEvent((e: KeyboardEvent) => {
-    if (noDock || isEditable(e.target) || capsLockOn(kbActiveRef.current, e)) return;
+    if (noDock || !statePrefs.caps || isEditable(e.target) || capsLockOn(kbActiveRef.current, e)) return;
     const key = deckKeyForEvent(e);
     if (e.ctrlKey && e.altKey && !e.metaKey && !e.shiftKey) {
       const app = SUITE_APPS.find((a) => keymap.appKeys[a.id] === key);
@@ -699,14 +714,11 @@ export default function EcosystemTaskbar() {
     if (e.pointerType === 'touch') return;
     clearIntent();
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
-    leaveTimer.current = setTimeout(() => {
-      // A menu left open (notifications, audio) keeps the island open until you click away.
-      if (navRef.current?.querySelector('[aria-expanded="true"]')) setHeld(true);
-      setHover(false);
-    }, LEAVE_MS);
+    leaveTimer.current = setTimeout(() => setHover(false), LEAVE_MS);
   };
   const close = () => {
-    setPinned(false); setHeld(false); setProjectsOpen(false); setKbFocus(false);
+    setPinned(false); setHeld(false); setProjectsOpen(false); setMapOpen(false); setKbFocus(false);
+    closeIslandPopovers();
     const active = document.activeElement as HTMLElement | null;
     if (active && islandRef.current?.contains(active)) active.blur();
   };
@@ -780,7 +792,7 @@ export default function EcosystemTaskbar() {
           className={`mc-taskbar ${s.island}`}
           data-mode={mode}
           data-busy={activity?.tone === 'busy'}
-          data-waiting={mode === 'dot' && (!!activity || !!transient) ? 'true' : undefined}
+          data-waiting={mode === 'dot' && (!!activity || (statePrefs.live && !!transient)) ? 'true' : undefined}
           data-deck={deck}
           data-near={near && !deck && mode !== 'dot'}
           style={{ borderRadius: 28, '--island-accent': (mode === 'activity' || mode === 'dot') && activity?.tone ? ACTIVITY_TONE_COLOR[activity.tone] : accent } as React.CSSProperties}

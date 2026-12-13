@@ -57,7 +57,9 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   // owner's shots). There each spans the screen instead — the island's one floating just above the
   // island (--island-room is the island's own measure of the space over it), the top bar's just under it.
   const landscape = useMediaQuery('(pointer: coarse) and (max-height: 500px)');
-  const compact = useIslandSurface() === 'compact-dock' || landscape;
+  // At 900px and under the deck's strip scrolls sideways and would clip a button-anchored panel.
+  const narrowDeck = useMediaQuery('(max-width: 900px)');
+  const compact = useIslandSurface() === 'compact-dock' || landscape || narrowDeck;
   const panelFit: React.CSSProperties = compact
     ? placement === 'up'
       ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto', maxWidth: 'none' }
@@ -178,7 +180,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
       >
         <Bell size={19} strokeWidth={1.5} />
         {unread > 0 && (
-          <span style={{ position: 'absolute', top: 8, right: 8, minWidth: 15, height: 15, padding: '0 4px', borderRadius: 9999, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', boxShadow: '0 0 8px rgba(var(--accent-rgb), 0.6)' }}>
+          <span data-badge style={{ position: 'absolute', top: 8, right: 8, minWidth: 15, height: 15, padding: '0 4px', borderRadius: 9999, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', boxShadow: '0 0 8px rgba(var(--accent-rgb), 0.6)' }}>
             {unread > 9 ? '9+' : unread}
           </span>
         )}

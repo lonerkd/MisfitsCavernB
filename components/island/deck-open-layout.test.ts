@@ -16,11 +16,11 @@ describe('the open deck composes on a phone', () => {
   });
 
   it('collapsed, Capture still sits in the row — its base rule is not the absolute one', () => {
-    expect(css).toContain('position: relative; flex: none; width: 48px; height: 48px; margin-left: 6px;');
+    expect(css).toContain('position: relative; flex: none; width: calc(48px * var(--island-scale)); height: calc(48px * var(--island-scale)); margin-left: 6px;');
   });
 
   it('a sideways swipe on the strip pans the strip, on the compact surface and the sideways phone', () => {
-    expect(css).toContain(".dock[data-compact='true'] .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }");
+    expect(css).toContain(".dock[data-compact='true'] .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; scroll-padding-inline: 16px; }");
     const landscape = css.slice(css.indexOf('@media (pointer: coarse) and (max-height: 500px)'));
     expect(landscape).toContain('.dock .nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }');
   });
