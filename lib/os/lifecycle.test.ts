@@ -94,6 +94,13 @@ describe('lifecycleOf', () => {
     expect(computeProgress(s).totals).toEqual(computeProgress(signals()).totals);
   });
 
+  it('D3: open posts and candidates start the People track with evidence', () => {
+    const people = life({ job_posts_open: 2, casting_candidates: 3 }).tracks.find((x) => x.id === 'people')!;
+    expect(people.state).toBe('started');
+    expect(people.evidence).toContain('2 open posts');
+    expect(people.evidence).toContain('3 candidates');
+  });
+
   it('D2: stage empty lines name the stage early and go quiet later', () => {
     expect(stageEmptyLine('shaping', 'story')).toContain('shaping');
     expect(stageEmptyLine('spark', 'pitch')).toContain('can wait');

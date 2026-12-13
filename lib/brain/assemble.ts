@@ -23,6 +23,7 @@
 
 import { breakdown } from '../breakdown';
 import { loadQuestions } from '../brief';
+import { implications } from '../brief/core';
 import type { Answers } from '../brief/core';
 import { castByScene } from '../film/cast';
 import { dateOfDayMap } from '../film/dates';
@@ -321,6 +322,18 @@ async function assemble(
       locations: locations.map((l) => ({ id: l.id, name: l.name, permit: l.permit })),
       castings: Object.values(castings).map((c) => ({ character_name: c.character_name, crew_user_id: c.crew_user_id })),
       crew: production.crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? '', craft: c.craft })),
+    };
+  }
+  // Staffing (Run D D3): crafts the brief implies that no confirmed crew
+  // member holds, plus the open posts / candidates the signals counted.
+  // Joins only when the brief and the crew list both loaded.
+  if (input.brief && production) {
+    const implied = implications(input.brief.questions, input.brief.answers, input.brief.format).crafts;
+    const held = new Set(production.crew.filter((c) => c.status === 'confirmed').map((c) => c.craft).filter(Boolean));
+    input.staffing = {
+      missingCrafts: implied.filter((craft) => !held.has(craft)),
+      openPosts: signals?.job_posts_open ?? 0,
+      candidates: signals?.casting_candidates ?? (candidates?.length ?? 0),
     };
   }
   if (signing) input.signing = signing.map((r) => ({ status: r.status, title: r.title }));

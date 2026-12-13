@@ -54,7 +54,7 @@ function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: St
   }, !!opts.fresh);
 }
 
-type DevelopmentFacts = Pick<ProjectSignals, 'boards' | 'world_entries' | 'pitch_boards'>;
+type DevelopmentFacts = Pick<ProjectSignals, 'boards' | 'world_entries' | 'pitch_boards' | 'job_posts_open' | 'casting_candidates'>;
 
 /**
  * The fleshing-out the progress count cannot see (Run D D2): mood boards, the
@@ -62,10 +62,12 @@ type DevelopmentFacts = Pick<ProjectSignals, 'boards' | 'world_entries' | 'pitch
  * the lifecycle never claims material it could not read.
  */
 async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts> {
-  const [boards, world, pitch] = await Promise.all([
+  const [boards, world, pitch, posts, candidates] = await Promise.all([
     supabase.from('mood_boards').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
     supabase.from('worlds').select('locations, lore, rules, timeline').eq('project_id', projectId).maybeSingle(),
     supabase.from('portfolio_projects').select('id', { count: 'exact', head: true }).eq('source_project_id', projectId),
+    supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('project_id', projectId).eq('status', 'open'),
+    supabase.from('casting_candidates').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
   ]);
   const rows = (v: unknown) => (Array.isArray(v) ? v.length : 0);
   return {
@@ -73,6 +75,8 @@ async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts
     world_entries: world.error || !world.data ? 0
       : rows(world.data.locations) + rows(world.data.lore) + rows(world.data.rules) + rows(world.data.timeline),
     pitch_boards: pitch.error ? 0 : pitch.count ?? 0,
+    job_posts_open: posts.error ? 0 : posts.count ?? 0,
+    casting_candidates: candidates.error ? 0 : candidates.count ?? 0,
   };
 }
 

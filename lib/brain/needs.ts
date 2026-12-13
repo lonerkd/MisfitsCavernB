@@ -23,7 +23,7 @@ import { needRule } from '../os/rules/live';
 import type { NeedReader } from '../os/rules/needs';
 import { readinessByDay, type ReadinessDay, type ReadinessInput, type ReadinessScene } from '../studio/readiness';
 
-export type NeedDomain = 'scenes' | 'casting' | 'paperwork' | 'budget' | 'brief' | 'guide';
+export type NeedDomain = 'scenes' | 'casting' | 'paperwork' | 'budget' | 'brief' | 'guide' | 'staffing';
 
 export interface ProjectNeed {
   /** Stable id, e.g. 'scenes:cast', 'brief:development', 'paperwork:permit:<id>'. */
@@ -64,6 +64,8 @@ export interface ProjectNeedsInput extends ReadinessInput {
   signing?: ReadonlyArray<{ status: string; title: string }>;
   /** The budget: its lines, its spend, its timesheets, and whether the owner has approved it. */
   budget?: { lines: BudgetLine[]; spend: SpendLine[]; hours: HoursLine[]; approved: boolean };
+  /** Staffing (Run D D3): brief-implied crafts nobody confirmed holds, open Jobs posts, candidates in play. */
+  staffing?: { missingCrafts: string[]; openPosts: number; candidates: number };
 }
 
 export interface ProjectNeeds {
@@ -326,6 +328,33 @@ function guideNeeds(input: ProjectNeedsInput): ProjectNeed[] {
   return needs;
 }
 
+/**
+ * Staffing: the people track as needs. Crafts the brief calls for that nobody
+ * confirmed holds (the Crew surface carries each one's Jobs press), and open
+ * posts still waiting for a candidate. Uncast roles stay with scenes/casting,
+ * which already weigh them by the scenes they block.
+ */
+function staffingNeeds(input: ProjectNeedsInput): ProjectNeed[] {
+  if (!input.staffing) return [];
+  const { missingCrafts, openPosts, candidates } = input.staffing;
+  const needs: ProjectNeed[] = [];
+  if (missingCrafts.length) {
+    needs.push({
+      id: 'staffing:crafts', domain: 'staffing', ...ruled('staffing.crafts'),
+      detail: `Nobody confirmed as ${list(missingCrafts)} — post the role${missingCrafts.length === 1 ? '' : 's'} or recruit`,
+      unblocks: 0, count: missingCrafts.length,
+    });
+  }
+  if (openPosts > 0 && candidates === 0) {
+    needs.push({
+      id: 'staffing:posts', domain: 'staffing', ...ruled('staffing.posts'),
+      detail: `${openPosts} open post${openPosts === 1 ? '' : 's'} with no candidates yet`,
+      unblocks: 0, count: openPosts,
+    });
+  }
+  return needs;
+}
+
 /** The one needs-read: what this project still needs, across every domain the brain reads. */
 export function projectNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput): ProjectNeeds {
   const days = readinessByDay(scenes, input);
@@ -337,6 +366,7 @@ export function projectNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput)
     ...budgetNeeds(input),
     ...briefNeeds(input),
     ...guideNeeds(input),
+    ...staffingNeeds(input),
   ].filter((n) => !(n.rule && needRule(n.rule)?.off));
   return { needs, days, blockedScenes: blockedIds.size, clear: needs.length === 0 };
 }

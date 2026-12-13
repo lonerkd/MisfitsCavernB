@@ -114,10 +114,13 @@ function tracksOf(s: ProjectSignals): LifecycleTrack[] {
   const people: LifecycleTrack = {
     id: 'people', label: 'People',
     state: s.cast_roles > 0 && s.cast_roles_cast >= s.cast_roles && s.crew_confirmed > 0 ? 'ready'
-      : s.crew > 0 || s.castings > 0 || s.crew_confirmed > 0 ? 'started' : 'not-started',
-    evidence: s.cast_roles > 0
-      ? `${s.cast_roles_cast} of ${s.cast_roles} roles cast${s.crew_confirmed > 0 ? `, ${s.crew_confirmed} crew confirmed` : ''}`
-      : s.crew_confirmed > 0 ? `${s.crew_confirmed} crew confirmed` : 'nobody yet',
+      : s.crew > 0 || s.castings > 0 || s.crew_confirmed > 0 || s.job_posts_open > 0 || s.casting_candidates > 0 ? 'started' : 'not-started',
+    evidence: [
+      s.cast_roles > 0 && `${s.cast_roles_cast} of ${s.cast_roles} roles cast`,
+      s.crew_confirmed > 0 && `${s.crew_confirmed} crew confirmed`,
+      s.job_posts_open > 0 && `${s.job_posts_open} open post${s.job_posts_open === 1 ? '' : 's'}`,
+      s.casting_candidates > 0 && `${s.casting_candidates} candidate${s.casting_candidates === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(', ') || 'nobody yet',
   };
   const assetsReady = (finishDone('key-art') && finishDone('trailer')) || (s.campaigns > 0 && s.media_shared > 0);
   const assets: LifecycleTrack = {
