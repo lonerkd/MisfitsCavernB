@@ -1,5 +1,6 @@
 'use client';
 
+import { EASE_EXPO } from '@/lib/ui/motion';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
 import { matchChord } from '@/lib/os/chords';
 import { flushSync } from 'react-dom';
@@ -69,6 +70,7 @@ import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/
 import { isTypable } from '@/components/phone/PhoneKeyboard';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { PhoneEditorBar, VIEW_LABELS } from '@/components/editor/PhoneEditorBar';
+import { PhoneIdentitySheet } from '@/components/editor/PhoneIdentitySheet';
 import type { StripElement } from '@/components/editor/PhoneToolStrip';
 import { requestNoteFocus } from '@/lib/notes/focus';
 import { useEditorScenes } from '@/components/editor/useEditorScenes';
@@ -1253,7 +1255,7 @@ export default function EditorPage() {
               initial={{ x: -rails.widths.left, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -rails.widths.left, opacity: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.35, ease: EASE_EXPO }}
               style={{
                 width: rails.widths.left,
                 background: 'var(--surface)',
@@ -1323,7 +1325,7 @@ export default function EditorPage() {
               initial={{ x: rails.widths.right, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: rails.widths.right, opacity: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.35, ease: EASE_EXPO }}
               style={{ width: rails.widths.right, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', overflowX: 'hidden', position: 'relative', flexShrink: 0, containerType: 'inline-size' }}
             >
               <PanelResizeHandle side="right" width={rails.widths.right} otherWidth={showSidebar ? rails.widths.left : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('right', w)} />
@@ -1439,7 +1441,9 @@ export default function EditorPage() {
       )}
       {isMobile && (
         <>
-          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Scenes" keyboard={phone.keyboard} full>{leftNavEl}</BottomSheet>
+          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Project, script and scenes" keyboard={phone.keyboard} full>
+            <PhoneIdentitySheet ctx={editorCtx} scenes={leftNavEl} onClose={closeSheet} />
+          </BottomSheet>
           <BottomSheet open={sheet === 'views'} onClose={closeSheet} title="View" keyboard={phone.keyboard}>
             <div role="group" aria-label="View" style={{ display: 'grid', gap: 8 }}>
               {(Object.keys(VIEW_LABELS) as Array<keyof typeof VIEW_LABELS>).map((v) => (
