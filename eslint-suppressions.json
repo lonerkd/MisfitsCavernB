@@ -159,9 +159,6 @@
   "components/editor/EditorSidePanels.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "components/editor/SceneReferencesPanel.tsx": {

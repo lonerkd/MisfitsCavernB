@@ -1,18 +1,18 @@
 {
-  "literalColoursTsx": 228,
+  "literalColoursTsx": 219,
   "literalColoursCss": 150,
   "literalColoursLib": 219,
   "accentLiterals": 38,
   "scrimLiterals": 22,
-  "offScaleSpacing": 843,
-  "rawButton": 957,
+  "offScaleSpacing": 837,
+  "rawButton": 954,
   "rawInput": 338,
   "rawSelect": 102,
   "rawTextarea": 67,
-  "shadowRecipes": 57,
-  "shadowDeclarations": 72,
+  "shadowRecipes": 56,
+  "shadowDeclarations": 70,
   "iconSizes": 27,
-  "iconDeclarations": 1100,
+  "iconDeclarations": 1102,
   "offScaleIcons": 447,
   "tintAlphas": 37,
   "sub11FontSizes": 0,
@@ -21,6 +21,6 @@
   "adHocLoaders": 0,
   "textOnlyLoading": 0,
   "adHocSkeletons": 0,
-  "designSuppressions": 38,
-  "suppressionsTotal": 420
+  "designSuppressions": 37,
+  "suppressionsTotal": 419
 }

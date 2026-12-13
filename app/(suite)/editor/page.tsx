@@ -45,7 +45,8 @@ import { toolState, type ToolId } from '@/lib/os/progress';
 import { usePillStage } from '@/lib/os/PillContext';
 import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
 import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
-import { ScriptAnalytics } from '@/components/editor/ScriptAnalytics';
+// Analytics (with the timing table) loads on first open: /editor is at its bundle budget.
+const ScriptAnalytics = dynamic(() => import('@/components/editor/ScriptAnalytics').then((m) => m.ScriptAnalytics), { ssr: false });
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
@@ -73,6 +74,7 @@ import { useEditorScenes } from '@/components/editor/useEditorScenes';
 import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreakdown';
 import { BreakdownPanel } from '@/components/editor/breakdown/BreakdownPanel';
 import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
+import { PanelResizeHandle, useEditorRails } from '@/components/editor/panelResize';
 import type { DiffKind } from '@/components/editor/DiffModal';
 import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 
@@ -258,8 +260,13 @@ export default function EditorPage() {
   // The screenplays to pick from (titles only: a long script is never read to fill a list).
   const [scriptChoices, setScriptChoices] = useState<ScriptChoice[]>([]);
 
-  const [showSidebar, setShowSidebar] = useState(true);
-  const [showRightSidebar, setShowRightSidebar] = useState(true);
+  // Resizable rails (Dec 12): stored widths + open state per device, the pair
+  // clamped so the script column keeps its floor (panelResize).
+  const rails = useEditorRails();
+  const showSidebar = rails.open.left;
+  const showRightSidebar = rails.open.right;
+  const setShowSidebar = useCallback((v: boolean) => rails.setOpen('left', v), [rails.setOpen]);
+  const setShowRightSidebar = useCallback((v: boolean) => rails.setOpen('right', v), [rails.setOpen]);
   // The phone has its own layout (a slim bar, bottom sheets, an element strip over the keyboard), chosen by size and touch, not by a breakpoint alone.
   const phone = usePhoneLayout();
   const isMobile = phone.phone;
@@ -1085,7 +1092,7 @@ export default function EditorPage() {
         setContent={setContent} toast={toast}
         showSceneNumbers={showSceneNumbers} setShowSceneNumbers={setShowSceneNumbers}
         showWatermark={showWatermark} setShowWatermark={setShowWatermark}
-        lintIssues={lintIssues}
+        lintIssues={lintIssues} onJumpToLine={jumpToLine}
         stash={stash} textareaRef={textareaRef}
         currentScript={currentScript}
         analyticsPanel={
@@ -1208,19 +1215,20 @@ export default function EditorPage() {
         <AnimatePresence>
           {showSidebar && !focusMode && !isMobile && (
             <motion.div
-              initial={{ x: -260, opacity: 0 }}
+              initial={{ x: -rails.widths.left, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -260, opacity: 0 }}
+              exit={{ x: -rails.widths.left, opacity: 0 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               style={{
-                width: 248,
+                width: rails.widths.left,
                 background: 'var(--surface)',
                 borderRight: '1px solid rgba(var(--ink-rgb), 0.05)',
-                display: 'flex', flexDirection: 'column', flexShrink: 0,
-                ...(isMobile ? { position: 'absolute', top: 0, bottom: 0, left: 0, zIndex: 60, boxShadow: '20px 0 60px rgba(var(--scrim-rgb), 0.6)' } : {}),
+                display: 'flex', flexDirection: 'column', flexShrink: 0, position: 'relative',
+                containerType: 'inline-size',
               }}
             >
               {leftNavEl}
+              <PanelResizeHandle side="left" width={rails.widths.left} otherWidth={showRightSidebar ? rails.widths.right : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('left', w)} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -1277,12 +1285,13 @@ export default function EditorPage() {
         <AnimatePresence>
           {showRightSidebar && !focusMode && !isMobile && (
             <motion.div
-              initial={{ x: 272, opacity: 0 }}
+              initial={{ x: rails.widths.right, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 272, opacity: 0 }}
+              exit={{ x: rails.widths.right, opacity: 0 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              style={{ width: 272, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', ...(isMobile ? { position: 'absolute', top: 0, bottom: 0, right: 0, zIndex: 60, boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)' } : {}) }}
+              style={{ width: rails.widths.right, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', overflowX: 'hidden', position: 'relative', flexShrink: 0, containerType: 'inline-size' }}
             >
+              <PanelResizeHandle side="right" width={rails.widths.right} otherWidth={showSidebar ? rails.widths.left : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('right', w)} />
               {rightPanelsEl}
             </motion.div>
           )}

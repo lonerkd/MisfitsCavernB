@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getSceneType, sceneTypeColor, CARD_COLORS } from './sceneVisuals';
+import { getSceneType, sceneTypeColor, sceneTypeLabel, sceneTypes, sceneLocation, CARD_COLORS } from './sceneVisuals';
 import type { ScriptLine } from '@/lib/scriptos/types';
 
 describe('sceneVisuals', () => {
@@ -100,5 +100,30 @@ describe('sceneVisuals', () => {
   it('returns #4b5563 for undefined text (fallback color)', () => {
     const scene: ScriptLine = { id: '13', index: 12, text: '???', type: 'scene', confidence: 1 };
     expect(sceneTypeColor(scene)).toBe('#4b5563');
+  });
+
+  it('reads EVENING, SUNSET and MIDNIGHT as night, NOON as day (the EXT/? gap)', () => {
+    const mk = (text: string): ScriptLine => ({ id: text, index: 0, text, type: 'scene', confidence: 1 });
+    expect(getSceneType(mk('EXT. STREET - EVENING')).isNight).toBe(true);
+    expect(getSceneType(mk('EXT. FIELD - SUNSET')).isNight).toBe(true);
+    expect(getSceneType(mk('INT. KITCHEN - MIDNIGHT')).isNight).toBe(true);
+    expect(getSceneType(mk('EXT. PLAZA - NOON')).isDay).toBe(true);
+    expect(sceneTypeLabel(mk('EXT. STREET - EVENING'))).toBe('EXT · NIGHT');
+  });
+
+  it('CONTINUOUS inherits the previous scene time; labels never show ?', () => {
+    const mk = (text: string): ScriptLine => ({ id: text, index: 0, text, type: 'scene', confidence: 1 });
+    const scenes = [mk('INT. STUDIO - NIGHT'), mk('INT. STUDIO FLOOR - CONTINUOUS'), mk('EXT. STREET - LATER')];
+    const types = sceneTypes(scenes);
+    expect(types[1].isNight).toBe(true);
+    expect(types[2].isNight).toBe(true);
+    expect(sceneTypeLabel(scenes[1], types[1])).toBe('INT · NIGHT');
+    expect(sceneTypeLabel(mk('INT. OFFICE'))).toBe('INT');
+  });
+
+  it('does not read DAY inside another word, and keeps the location qualifier', () => {
+    const mk = (text: string): ScriptLine => ({ id: text, index: 0, text, type: 'scene', confidence: 1 });
+    expect(getSceneType(mk('INT. DAYCARE - NIGHT')).isDay).toBe(false);
+    expect(sceneLocation(mk('EXT. HOTEL SERVICE STREET - REAR ENTRANCE - NIGHT'))).toContain('REAR ENTRANCE');
   });
 });
