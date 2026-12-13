@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeProgress, EMPTY_SIGNALS, type ProjectSignals } from './progress';
-import { lifecycleOf, stageEmptyLine } from './lifecycle';
+import { lifecycleOf, promoAssets, stageEmptyLine } from './lifecycle';
 
 const signals = (patch: Partial<ProjectSignals> = {}): ProjectSignals =>
   ({ ...EMPTY_SIGNALS, status: 'concept', project_type: 'Short Film', ...patch });
@@ -99,6 +99,23 @@ describe('lifecycleOf', () => {
     expect(people.state).toBe('started');
     expect(people.evidence).toContain('2 open posts');
     expect(people.evidence).toContain('3 candidates');
+  });
+
+  it('D4: promo assets read the finishing path; live campaigns show in Assets', () => {
+    const s = signals({
+      campaigns: 2, campaigns_live: 1, campaigns_dated: 2,
+      finish: [
+        { id: '1', key: 'key-art', kind: 'deliverable', status: 'done', assigned_to: null, blockers: [] },
+        { id: '2', key: 'trailer', kind: 'deliverable', status: 'todo', assigned_to: null, blockers: [] },
+      ] as ProjectSignals['finish'],
+    });
+    const assets = promoAssets(s);
+    expect(assets.find((x) => x.key === 'key-art')?.state).toBe('done');
+    expect(assets.find((x) => x.key === 'trailer')?.state).toBe('waiting');
+    expect(assets.find((x) => x.key === 'social-cut')?.state).toBe('not-on-path');
+    const track = lifecycleOf(s, computeProgress(s), '2026-12-12')!.tracks.find((x) => x.id === 'assets')!;
+    expect(track.evidence).toContain('1 live');
+    expect(track.evidence).toContain('2 dated');
   });
 
   it('D2: stage empty lines name the stage early and go quiet later', () => {
