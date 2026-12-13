@@ -80,7 +80,7 @@ export function studioSectionOf(address: Pick<StudioAddress, 'tab' | 'view' | 's
     case 'library': return address.section === 'promos' ? 'release' : 'library';
     case 'post': return 'post';
     case 'share': return 'release';
-    case 'production': return address.view ? sectionOfView(address.view) : 'prep';
+    case 'production': return address.section === 'print' ? 'office' : address.view ? sectionOfView(address.view) : 'prep';
   }
 }
 
@@ -121,11 +121,15 @@ export function sectionTools(id: StudioSectionId, opts: { library?: readonly Lib
     case 'shoot':
     case 'office': {
       const groups = sectionGroups(id);
+      const printSuite: SectionTool[] = id === 'office'
+        ? [{ key: 'office:print', label: 'Print suite', tab: 'production', section: 'print' }]
+        : [];
       // Wrap reports are written in the daily Production reports (the view redirects there), so the list leaves it out.
-      return (Object.keys(PRODUCTION_VIEW_GROUP) as ProductionView[])
+      return [...(Object.keys(PRODUCTION_VIEW_GROUP) as ProductionView[])
         .filter((v) => groups.includes(PRODUCTION_VIEW_GROUP[v]) && v !== 'wrap')
         .sort((a, b) => groups.indexOf(PRODUCTION_VIEW_GROUP[a]) - groups.indexOf(PRODUCTION_VIEW_GROUP[b]))
-        .map((v) => productionTool(v, id === 'office' ? undefined : groupLabel(PRODUCTION_VIEW_GROUP[v])));
+        .map((v) => productionTool(v, id === 'office' ? undefined : groupLabel(PRODUCTION_VIEW_GROUP[v]))),
+        ...printSuite];
     }
     case 'post': return [
       { key: 'post:review', label: 'Cut review', tab: 'post', section: 'review' },
@@ -177,6 +181,10 @@ export function openSectionTool(tools: readonly SectionTool[], address: Pick<Stu
     : address.tab === 'story' && !address.section ? (address.view ?? 'story')
     : address.view;
   const section = address.tab === 'post' && !view ? (address.section ?? 'review') : address.section;
+  // The print suite is a section on the Production tab, not a view.
+  if (address.tab === 'production' && section === 'print') {
+    return tools.find((t) => t.tab === 'production' && t.section === 'print') ?? null;
+  }
   return tools.find((t) => t.tab === address.tab && (t.view ?? null) === (view ?? null) && (t.section ?? null) === (section ?? null)) ?? null;
 }
 

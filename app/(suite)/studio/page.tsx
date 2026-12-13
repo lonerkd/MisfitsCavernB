@@ -58,6 +58,7 @@ const ProductionTab = dynamic(() => import('@/components/studio/tabs/ProductionT
 const PostTab = dynamic(() => import('@/components/studio/tabs/PostTab').then((m) => m.PostTab), { loading: tabLoading });
 const ShareTab = dynamic(() => import('@/components/studio/tabs/ShareTab').then((m) => m.ShareTab), { loading: tabLoading });
 const PromosTab = dynamic(() => import('@/components/studio/tabs/PromosTab').then((m) => m.PromosTab), { loading: tabLoading });
+const PrintSuite = dynamic(() => import('@/components/studio/PrintSuite').then((m) => m.PrintSuite), { loading: tabLoading });
 
 type TabId = StudioTab;
 /** The tabs the address names, in order; the page shows them as sections. */
@@ -332,7 +333,8 @@ export default function StudioPage() {
                     {tab === 'story' && <StoryTab view={storyView} section={section === 'characters' || section === 'scenes' ? section : null} onView={(v) => setTabRaw('story', v)} onSection={(s) => setTabRaw('story', undefined, s ?? undefined)} onNavigate={navigate} />}
                     {tab === 'library' && section !== 'promos' && <LibraryTab section={section} sections={library.filter((x) => x !== 'promos')} onSection={(s) => setTabRaw('library', undefined, s)} />}
                     {tab === 'library' && section === 'promos' && <PromosTab />}
-                    {tab === 'production' && <ProductionTab view={view ?? 'readiness'} title={STUDIO_SECTION_LABELS[current]} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
+                    {tab === 'production' && section === 'print' && <PrintSuite />}
+                    {tab === 'production' && section !== 'print' && <ProductionTab view={view ?? 'readiness'} title={STUDIO_SECTION_LABELS[current]} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
                     {tab === 'post' && <PostTab onNavigate={navigate} tool={isPostView(view) ? view : null} onTool={(v) => setTabRaw('post', v ?? undefined)} />}
                     {tab === 'share' && <ShareTab />}
                     </ToolFindProvider>

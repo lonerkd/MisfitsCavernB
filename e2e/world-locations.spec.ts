@@ -108,6 +108,7 @@ test.describe('World: where a place appears and the checks across places (local 
       w.__printed = [];
       new MutationObserver((records) => { for (const r of records) for (const n of Array.from(r.addedNodes)) if (n instanceof HTMLIFrameElement && n.srcdoc) w.__printed.push(n.srcdoc); }).observe(document.body, { childList: true });
     });
+    await page.getByRole('button', { name: 'Print suite: the world bible' }).click();
     await page.getByRole('button', { name: 'Print / PDF: the world bible' }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __printed: string[] }).__printed.join('\n'))).toContain('World bible');
     const printed = await page.evaluate(() => (window as unknown as { __printed: string[] }).__printed.join('\n'));

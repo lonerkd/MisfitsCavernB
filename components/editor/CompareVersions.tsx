@@ -403,7 +403,7 @@ export function CompareVersions({
                   </button>
                 )}
                 {comparison && (
-                  <PrintButton label="the change report" build={() => compareDoc({
+                  <PrintButton local label="the change report" build={() => compareDoc({
                     project: projectTitle, script: scriptTitle, accent, logo, fromLabel: nameOf(fromId), toLabel: nameOf(toId), comparison, filter,
                     generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
                   })} />

@@ -2,9 +2,9 @@
 
 // The shoot, packaged for the editor: which take of each shot to use, the sound and camera records, the cards, and what the editor
 // cannot use yet. Read from the records the crew already keep (script supervisor, camera, sound, media offload); nothing is entered
-// here. Prints or saves as a PDF or CSV.
+// here. Prints through the print suite (PDF or CSV).
 import React, { useMemo, useState } from 'react';
-import { Download, Printer, PackageCheck, Send } from 'lucide-react';
+import { PackageCheck, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
@@ -17,8 +17,7 @@ import { editorPackage, type PackageInput } from '@/lib/studio/editor-package';
 import { editorPackageDoc } from '@/lib/studio/editor-package-print';
 import type { ScriptTake } from '@/lib/studio/lined-script';
 import { takeSpan } from '@/lib/studio/lined-script';
-import { printDocument } from '@/lib/print/print';
-import { downloadCsv } from '@/lib/print/download';
+import { PrintButton } from '@/components/ui/PrintButton';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
@@ -74,8 +73,7 @@ export function EditorPackagePanel() {
         <h3 id="ed-package" className={s.panelTitle} style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}><PackageCheck size={14} aria-hidden /> Package for the editor</h3>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6 }}>
           {pkg.scenes.length > 0 && <button type="button" className={cx(s.btn, s.small)} onClick={() => void send()} disabled={sending} aria-label="Send to editor: the package"><Send size={12} aria-hidden /> Send to editor</button>}
-          <button type="button" className={cx(s.btn, s.small)} onClick={() => { if (!printDocument(doc())) toast('Could not open the print dialog.', 'error'); }} aria-label="Print / PDF: the editor's package"><Printer size={12} aria-hidden /> Print / PDF</button>
-          <button type="button" className={cx(s.btn, s.small)} onClick={() => { if (!downloadCsv(doc())) toast('Could not save the file.', 'error'); }} aria-label="CSV: the editor's package"><Download size={12} aria-hidden /> CSV</button>
+          <PrintButton label="the editor's package" build={doc} />
         </span>
       </div>
 
