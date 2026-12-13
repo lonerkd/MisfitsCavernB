@@ -6,8 +6,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 // choosing a room writes it back, and the room works on the Studio's open
 // project (handed in as a prop) — no page header of its own, the Library's
 // leads. Contexts are mocked; the scenes/library rooms are dynamic imports.
-const state = vi.hoisted(() => ({ sound: null as string | null, authed: false }));
-vi.mock('@/lib/hooks/useSearchParam', () => ({ useSearchParam: () => state.sound }));
+const state = vi.hoisted(() => ({ sound: null as string | null, q: null as string | null, authed: false }));
+vi.mock('@/lib/hooks/useSearchParam', () => ({ useSearchParam: (name: string) => (name === 'q' ? state.q : state.sound) }));
 vi.mock('@/lib/os/SpotifyContext', () => ({ useSpotify: () => ({ isAuthenticated: state.authed, playUri: vi.fn() }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/lib/os/usePhone', () => ({ usePhoneLayout: () => ({ phone: false, landscape: false, keyboard: 0, typing: false, height: 800, offset: 0 }) }));
@@ -19,7 +19,8 @@ vi.mock('@/lib/supabase/audio', () => ({
   listSceneChoices: vi.fn(async () => []),
 }));
 vi.mock('@/lib/spotify/auth', () => ({ redirectToSpotifyAuth: vi.fn(async () => null) }));
-vi.mock('@/lib/spotify/search', () => ({ searchSpotify: vi.fn(async () => []), generateContextualSearchQuery: vi.fn(async () => '') }));
+const spotifySearch = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
+vi.mock('@/lib/spotify/search', () => ({ searchSpotify: spotifySearch }));
 vi.mock('./SoundDeck', () => ({ SoundDeck: () => <div>the deck</div> }));
 vi.mock('./ProjectMatches', () => ({ ProjectMatches: () => null }));
 vi.mock('./TagToScene', () => ({ TagToScene: () => null }));
@@ -32,6 +33,7 @@ const project = { id: 'p1', title: 'Night Shift', creator_id: 'u1' };
 
 beforeEach(() => {
   state.sound = null;
+  state.q = null;
   state.authed = false;
   window.history.replaceState(null, '', '/studio?tab=library&section=sound');
 });
@@ -83,5 +85,14 @@ describe('SoundRoom', () => {
     render(<SoundRoom project={null} userId="u1" />);
     expect(screen.getByText('No active project')).toBeTruthy();
     expect(screen.queryByText('a loaded room')).toBeNull();
+  });
+
+  it('a linked &q= search opens in the box and runs once Spotify is connected', async () => {
+    state.sound = 'search';
+    state.q = 'dark ambient horror score night';
+    state.authed = true;
+    render(<SoundRoom project={project} userId="u1" />);
+    expect(await screen.findByDisplayValue('dark ambient horror score night')).toBeTruthy();
+    expect(spotifySearch).toHaveBeenCalledWith('dark ambient horror score night', 'track');
   });
 });

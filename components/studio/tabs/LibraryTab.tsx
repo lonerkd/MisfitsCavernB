@@ -144,7 +144,7 @@ export function LibraryTab({ section, sections, onSection }: {
   if (open === 'find') {
     return (
       <section aria-labelledby="library-title">
-        <TabHeader id="library-title" title="Find references" tool={{ icon: <Search size={16} />, eyebrow: 'Library', purpose: 'Look up a film by its title, director or cinematographer, find stills from it, or search openly licensed images. What you keep lands in References with its credit.' }} />
+        <TabHeader id="library-title" title="Find references" tool={{ icon: <Search size={16} />, eyebrow: 'Library', purpose: 'Start from your script: each scene brings searches for music, stills, clips, films and music videos. Or look a film up by title, director or cinematographer. What you keep lands in References with its credit.' }} />
         {sectionChips}
         <FindReferences
           projectId={project.id}

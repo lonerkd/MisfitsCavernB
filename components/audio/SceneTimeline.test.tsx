@@ -172,7 +172,7 @@ describe('SceneTimeline', () => {
     const onFind = await open();
     const s2 = screen.getByRole('button', { name: /^Scene 2,/ });
     fireEvent.keyDown(s2, { key: 't' });
-    expect(onFind).toHaveBeenCalledWith('suspense thriller score', 's2');
+    expect(onFind).toHaveBeenCalledWith('suspense thriller score night', 's2');
   });
 
   it('says how to move between scenes, for a screen reader', async () => {
