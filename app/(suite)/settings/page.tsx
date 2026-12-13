@@ -7,7 +7,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { collectMyData } from '@/lib/supabase/profiles';
-import { getNotificationPrefs, saveNotificationPrefs, DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from '@/lib/supabase/notifications';
+import { Button } from '@/components/ui/Button';
+import { getNotificationPrefs, mutedProjects, saveNotificationPrefs, setProjectMuted, DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from '@/lib/supabase/notifications';
 import { DEFAULT_QUIET_HOURS, type QuietHours } from '@/lib/notifications/prefs';
 import { KIND_SWITCHES, type KindSwitch } from '@/lib/notifications/kinds';
 import { checkHibpBreach, checkPasswordComplexity, checkPasswordWeakness, PASSWORD_RULES_HINT } from '@/lib/account/password-strength';
@@ -137,6 +138,8 @@ export default function SettingsPage() {
   const [leakCheck, setLeakCheck] = useState(true);
   const [quiet, setQuiet] = useState<QuietHours>(DEFAULT_QUIET_HOURS);
   const [kinds, setKinds] = useState<Record<string, boolean>>({});
+  // Projects whose notifications the person muted from the bell (3.53), with each one's title when they can still open it.
+  const [muted, setMuted] = useState<{ id: string; title: string | null }[]>([]);
   const { prefs: uiPrefs, save: saveUiPrefs } = useUiPrefs();
   const [editingGuide, setEditingGuide] = useState(false);
   const guide = uiPrefs.guide;
@@ -158,6 +161,7 @@ export default function SettingsPage() {
       setNotifyProduct(prefs.product);
       setLeakCheck(prefs.leak_check);
       setKinds(prefs.kinds);
+      setMuted(await mutedProjects(prefs.muted));
       // A window never saved has no zone yet: use this device's, so "22:00" means the person's own night.
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || prefs.quiet.tz;
       setQuiet({ ...prefs.quiet, tz: prefs.quiet.on ? prefs.quiet.tz : zone });
@@ -186,6 +190,16 @@ export default function SettingsPage() {
     if (v) delete next[type]; else next[type] = false;
     setKinds(next);
     saveNotificationPrefs(user.id, { kinds: next }).catch((e: unknown) => { setKinds(before); flash(e instanceof Error ? e.message : 'Could not save that setting', false); });
+  };
+  const unmute = async (projectId: string) => {
+    if (!user) return;
+    try {
+      await setProjectMuted(user.id, projectId, false);
+      setMuted((m) => m.filter((x) => x.id !== projectId));
+      flash('Its notifications reach you again.');
+    } catch (e: unknown) {
+      flash(e instanceof Error ? e.message : 'Could not unmute that project', false);
+    }
   };
   // Quiet hours: show the change, put it back if the save fails (the zone is this device's whenever it is changed).
   const saveQuiet = (patch: Partial<QuietHours>) => {
@@ -460,6 +474,12 @@ export default function SettingsPage() {
           {kindRows('account', kinds, setKindPref)}
           <Row label="Product news" hint="Occasional news about new tools and features." control={<Toggle on={notifyProduct} onChange={v => setNotifyPref('product', v)} />} />
           <Row label="Always on" hint="Call sheets, crew invitations, your support cases and the outcome of a report have no switch: each says where you work or waits on your answer." control={null} />
+          <KindGroup title="Muted projects" hint={muted.length ? 'Nothing from these reaches the bell or your phone, except the kinds that are always on.' : 'None. Under a notification, Why this? lets you mute the project it is about.'} />
+          {muted.map((m) => (
+            <Row key={m.id} label={m.title ?? 'A project you can no longer open'} control={
+              <Button variant="quiet" size="sm" aria-label={`Unmute ${m.title ?? 'this project'}`} onClick={() => void unmute(m.id)}>Unmute</Button>
+            } />
+          ))}
           <KindGroup title="Delivery" />
           <Row label="Push on this device" hint={PUSH_HINT[push.state]} control={push.switchable ? <Toggle on={push.state === 'on'} onChange={(v) => void push.toggle(v)} /> : null} />
           <Row label="Quiet hours" hint={quiet.on ? `No pushes to your phone from ${quiet.start} to ${quiet.end} (${quiet.tz}). They wait in the bell. A call sheet for a shoot always gets through.` : 'Pause pushes to your phone overnight. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={quiet.on} onChange={v => saveQuiet({ on: v })} />} />
