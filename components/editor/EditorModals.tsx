@@ -54,7 +54,7 @@ export function GoToSceneModal({
   const ok = 'target' in resolved;
   const detail = ok ? describeTarget(resolved.target, sceneCount, pages.length) : '';
   return (
-    <motion.div initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.96 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} style={{ position: 'fixed', top: 72, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, background: 'var(--surface)', backdropFilter: 'blur(24px)', border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14, padding: '16px 20px', width: 320, boxShadow: '0 20px 60px rgba(var(--scrim-rgb), 0.6)' }}>
+    <motion.div initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.96 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} style={{ position: 'fixed', top: 'calc(72px + var(--mc-safe-top))', left: '50%', transform: 'translateX(-50%)', zIndex: 1000, background: 'var(--surface)', backdropFilter: 'blur(24px)', border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14, padding: '16px 20px', width: 320, boxShadow: '0 20px 60px rgba(var(--scrim-rgb), 0.6)' }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-strong)', marginBottom: 8 }}>Go to</div>
       <input autoFocus type="text" aria-label="Scene, page or character" aria-describedby="go-to-hint" aria-invalid={typed && !ok} value={value} onChange={e => onChange(e.target.value)} onKeyDown={e => {
         if (e.key === 'Enter' && ok) onJump(resolved.target);

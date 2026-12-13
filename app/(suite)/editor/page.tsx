@@ -131,7 +131,7 @@ import {
 
 export default function EditorPage() {
   const { user: sessionUser } = useOSGate();
-  const { activeProject, projects } = useProject();
+  const { activeProject, projects, loading: projectsLoading } = useProject();
   const switchProject = useSwitchProject();
   const { playUri } = useSpotify();
 
@@ -1075,7 +1075,7 @@ export default function EditorPage() {
   const toolOpen = (id: ToolId) => !scriptProjectId || !!(editorProgress.progress && toolState(editorProgress.progress, id)?.unlocked);
   const tools = { revisions: toolOpen('revisions'), breakdown: toolOpen('breakdown') };
   const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue: { ...cue, ...cueVerbs }, bd, openBreakdown, openFind: () => setShowFindReplace(true), openNotes, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode,
-    projects, scriptChoices, notesCount: annotations.length, syncPending,
+    projects, projectsLoading, scriptChoices, notesCount: annotations.length, syncPending,
     onOpenScript: (id: string) => { void openScriptById(id); },
     onSwitchProject: (project: Parameters<typeof switchProject>[0]) => { void flushSave().then((r) => { if (r !== 'failed') switchProject(project); }); },
     onCreateScript: (title: string, initialContent?: string) => { void createAndOpenScript(title, initialContent); },
@@ -1378,7 +1378,7 @@ export default function EditorPage() {
       }}>
         <AnimatePresence>
           {showStoryInterview && (
-            <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowStoryInterview(false)}>
+            <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--mc-safe-top)) calc(16px + var(--mc-safe-right)) calc(16px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(16px + var(--mc-safe-left))' }} onClick={() => setShowStoryInterview(false)}>
               <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 20, padding: 32, width: 640, maxWidth: '100%', maxHeight: '90dvh', overflowY: 'auto' }}>
                 <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} />
               </div>

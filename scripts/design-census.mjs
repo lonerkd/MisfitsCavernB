@@ -138,7 +138,12 @@ export function census(files, suppressions) {
     // Loading-system drift (owner, Dec 11, 2026): ad-hoc loaders outside the
     // primitives (components/ui + brand) and text-only waits. Shrink-only.
     adHocLoaders: count(tsx.filter((x) => !x.startsWith('components/ui/') && !x.startsWith('components/brand/')).map((x) => files.get(x)).join('\n'), /s\.spinner|animate-pulse|animate-spin/g),
-    textOnlyLoading: count(tsxText, /Loading…/g),
+    // Caps counts too: the hub gate said the bare caps word on a void and
+    // this regex walked straight past it (Dec 12).
+    textOnlyLoading: count(tsxText, /Loading…|(?<![\w-])LOADING(?![\w-])/g),
+    // A lone slab standing for a whole surface (height 160+ in one block):
+    // content-shaped composition or SkeletonList instead (Dec 12).
+    loneSlabs: count(tsxText, /<Skeleton height=\{(?:1[6-9]\d|[2-9]\d\d)\}/g),
     // Hand-rolled skeleton blocks outside the primitive (3.68 slice 3): every
     // ghost composes <Skeleton> so radius, a11y and the shimmer stay one dialect.
     adHocSkeletons: count(tsx.filter((x) => !x.startsWith('components/ui/')).map((x) => files.get(x)).join('\n'), /className=(?:"[^"]*\bskeleton\b|\{['`][^'`]*\bskeleton\b|\{cx\('skeleton'|\{t\.skeleton\})/g),

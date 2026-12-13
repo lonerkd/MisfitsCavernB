@@ -20,6 +20,7 @@
   "deadTokens": 0,
   "adHocLoaders": 0,
   "textOnlyLoading": 0,
+  "loneSlabs": 0,
   "adHocSkeletons": 0,
   "designSuppressions": 37,
   "suppressionsTotal": 417

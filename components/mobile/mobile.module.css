@@ -50,7 +50,7 @@
 .scrim { position: fixed; inset: 0; z-index: 9999; background: rgba(var(--scrim-rgb), 0.45); }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10000;
-  max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain;
+  max-height: min(86dvh, calc(100dvh - var(--mc-safe-top) - 8px)); overflow-y: auto; overscroll-behavior: contain; outline: none;
   padding: 8px max(16px, var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom)) max(16px, var(--mc-safe-left));
   background: var(--bg-2); border-top-left-radius: 22px; border-top-right-radius: 22px;
   border-top: 1px solid var(--border-2);

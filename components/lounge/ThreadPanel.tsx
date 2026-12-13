@@ -17,11 +17,11 @@ export function ThreadPanel({ l }: { l: Lounge }) {
       <motion.div
       className="mc-lounge-thread-panel"
       initial={{ x: reduce ? 0 : 380 }} animate={{ x: 0 }} exit={{ x: reduce ? 0 : 380 }} transition={{ duration: reduce ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 380px)', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'blur(24px)', zIndex: 200, display: 'flex', flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)' }}
+      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, paddingTop: 'var(--mc-safe-top)', paddingRight: 'var(--mc-safe-right)', width: 'min(94vw, 380px)', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'blur(24px)', zIndex: 200, display: 'flex', flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)' }}
     >
       <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)' }}>Thread</span>
-        <button onClick={() => setThreadParent(null)} aria-label="Close thread" style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><X size={16} /></button>
+        <button onClick={() => setThreadParent(null)} aria-label="Close thread" style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: -12 }}><X size={16} /></button>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '18px' }}>
         <div style={{ paddingBottom: 14, marginBottom: 14, borderBottom: '1px solid var(--hairline)' }}>

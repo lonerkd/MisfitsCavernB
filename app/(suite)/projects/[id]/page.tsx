@@ -42,7 +42,8 @@ import { HubTopBar } from '@/components/projects/hub/HubTopBar';
 import { VisibilityPicker } from '@/components/projects/hub/VisibilityPicker';
 import dynamic from 'next/dynamic';
 import { PanelLoading } from '@/components/ui/Loading';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { CavernSkeleton, ProjectHubSkeleton } from '@/components/projects/hub/ProjectHubSkeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 // The island controls are deck furniture, not first paint (the Studio page
 // loads its brain controls the same way).
@@ -125,16 +126,11 @@ export default function ProjectHubPage() {
     ready: !!realProject && !progressState.loading && !brief.loading && guideView.loaded && guideView.progressLoaded,
     extrasKey: `${brief.loading ? 'loading' : 'ready'}|${JSON.stringify(brief.answers)}|${guideView.view ? `${guideView.view.totals.done}/${guideView.view.totals.total}` : 'noguide'}`,
   });
+  const brainWaiting = useLoadingHold(brain.loading && !brain.rooms);
   // The sections draw after the project loads, so a #brief / #production link is scrolled to once they are there.
   useScrollToHash(!loading && !!realProject);
 
-  if (loading || !project) {
-    return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING</div>
-      </div>
-    );
-  }
+  if (loading || !project) return <ProjectHubSkeleton />;
 
   // A real owner previewing as someone else: an outsider sees nothing; crew see the crew's controls.
   if (project.isOwner && viewMode === 'outsider') return <OutsiderPreview projectId={id} />;
@@ -223,7 +219,7 @@ export default function ProjectHubPage() {
 
         {/* The project's cavern leads the page (owner decision, Nov 26 2026: above the stat sections; and Dec 4 2026: above
             the phase, brief and guide panels too): what needs this viewer first, the tracking below it, as Home does. */}
-        {brain.loading && !brain.rooms && <Skeleton height={phone.phone ? 560 : 296} radius="lg" style={{ marginBottom: 24 }} />}
+        {brainWaiting && <CavernSkeleton phone={phone.phone} />}
         {brain.rooms && brain.read && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
             <ProjectCavern

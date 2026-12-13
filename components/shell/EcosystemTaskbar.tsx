@@ -81,7 +81,7 @@ interface Control {
 }
 
 function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose: () => void; highlight?: number; compact?: boolean }) {
-  const { projects, activeProject, setActiveProject } = useProject();
+  const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
   const switchProject = useSwitchProject();
   const router = useRouter();
   // On a phone the list spans the screen above the island, like the bell's panel — centred on its button
@@ -131,8 +131,8 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
       </div>
 
       {projects.length === 0 && (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '10px 8px', letterSpacing: 'var(--caps-track)' }}>
-          No projects yet.
+        <div role={projectsLoading ? 'status' : undefined} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '10px 8px', letterSpacing: 'var(--caps-track)' }}>
+          {projectsLoading ? 'Loading projects…' : 'No projects yet.'}
         </div>
       )}
       {highlight >= 0 && projects.length > 0 && (

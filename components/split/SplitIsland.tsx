@@ -20,10 +20,12 @@ export interface SplitIslandProject {
   accent_color?: string | null;
 }
 
-export function SplitIsland({ linked, onLinked, projects, activeProjectId, focusedLabel, mapOpen, onToggleMap, projectOpen, onProjectOpenChange, onPickProject }: {
+export function SplitIsland({ linked, onLinked, projects, projectsLoading = false, activeProjectId, focusedLabel, mapOpen, onToggleMap, projectOpen, onProjectOpenChange, onPickProject }: {
   linked: boolean;
   onLinked: (next: boolean) => void;
   projects: SplitIslandProject[];
+  /** The list has not arrived: empty is not "no projects" yet. */
+  projectsLoading?: boolean;
   activeProjectId: string | null;
   /** The focused pane's surface name — the Map and the project switch act on that pane. */
   focusedLabel: string;
@@ -89,7 +91,7 @@ export function SplitIsland({ linked, onLinked, projects, activeProjectId, focus
         </Button>
         {projectOpen && (
           <div className={`${s.menu} island-popover`} role="listbox" aria-label="Projects">
-            {projects.length === 0 && <p className={s.empty}>No projects yet</p>}
+            {projects.length === 0 && <p className={s.empty} role={projectsLoading ? 'status' : undefined}>{projectsLoading ? 'Loading projects…' : 'No projects yet'}</p>}
             {projects.map((p, i) => (
               <Button
                 key={p.id}

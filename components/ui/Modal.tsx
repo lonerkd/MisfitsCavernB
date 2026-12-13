@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { Button } from './Button';
 import { lockScroll } from '@/lib/ui/scrollLock';
+import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import p from './primitives.module.css';
 
@@ -41,7 +42,7 @@ export function Modal({
     const focusables = () => Array.from(
       el?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? [],
     ).filter((n) => !n.hasAttribute('disabled'));
-    (el?.querySelector<HTMLElement>('[data-autofocus]') ?? focusables()[0])?.focus();
+    focusDialogOnOpen(el);
     const onKey = (e: KeyboardEvent) => {
       // A dialog opened inside this one handles its own keys while it is up.
       if (el?.querySelector('[role="dialog"][aria-modal="true"]')) return;
@@ -51,7 +52,7 @@ export function Modal({
       if (!list.length) return;
       const first = list[0];
       const last = list[list.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey, true);
@@ -84,7 +85,7 @@ export function Modal({
     >
       <motion.div
         ref={ref}
-        role="dialog" aria-modal="true" aria-labelledby={titleId}
+        role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         initial={sheet ? { y: 24, opacity: 0 } : { scale: 0.97, y: 8, opacity: 0 }}
         animate={sheet ? { y: 0, opacity: 1 } : { scale: 1, y: 0, opacity: 1 }}
         exit={sheet ? { y: 24, opacity: 0 } : { scale: 0.97, opacity: 0 }}

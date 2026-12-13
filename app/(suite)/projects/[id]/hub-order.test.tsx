@@ -17,9 +17,11 @@ describe('the project hub order', () => {
     for (const gone of ['<BriefPanel', '<GuidePanel', '<NextCard']) expect(page).not.toContain(gone);
   });
 
-  it('holds the cavern\'s place while the brain reads, so the panels do not jump down when it lands', () => {
-    expect(page).toMatch(/brain\.loading && !brain\.rooms && <Skeleton /);
-    // ...at about the height the cavern takes on this layout (measured: ~295 px on a desk, 600+ on a phone), not a token strip.
-    expect(page).toMatch(/height=\{phone\.phone \? 560 : 296\}/);
+  it('holds the cavern place while the brain reads, so the panels do not jump down when it lands', () => {
+    // The composed cavern shape (rooms grid), held for the anti-flash
+    // minimum — not the lone 296/560 slab it replaced (Dec 12).
+    expect(page).toContain('useLoadingHold(brain.loading && !brain.rooms)');
+    expect(page).toContain('brainWaiting && <CavernSkeleton phone={phone.phone} />');
+    expect(page).not.toContain('560 : 296');
   });
 });

@@ -845,7 +845,8 @@ p {
 
 /* A named skeleton wait (SkeletonList) appears after 150 ms, so an answer that
    beats it never flashes a placeholder (the loading system's anti-flash rule). */
-.skeleton-wait, .loading-text { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards; }
+.skeleton-wait { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards, shimmer 1.4s ease infinite; }
+.loading-text { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards; }
 @keyframes skeleton-wait-in { to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .skeleton-wait, .loading-text { animation: none; opacity: 1; } }
@@ -1053,7 +1054,7 @@ p {
 
 /* ── Accessibility ─────────────────────────────────────────────────────── */
 .skip-link {
-  position: fixed; top: 8px; left: 8px; z-index: 100000;
+  position: fixed; top: calc(8px + var(--mc-safe-top)); left: calc(8px + var(--mc-safe-left)); z-index: 100000;
   padding: 10px 14px; border-radius: 8px;
   background: var(--accent); color: var(--on-accent);
   font-family: var(--mono); font-size: 12px; letter-spacing: var(--caps-track); text-decoration: none;
@@ -1070,6 +1071,15 @@ p {
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--accent) !important;
   outline-offset: 2px;
+}
+/* The ring is keyboard-only (PhoneKeyboard tracks html[data-input]): a tap, a click, or a sheet
+   auto-focusing its close button on touch open must not wear it (owner shot, Dec 12 — Capture's X).
+   Text fields keep their border/caret as the focus sign; the skip link keeps its ring always. */
+html[data-input='touch'] :focus-visible, html[data-input='mouse'] :focus-visible {
+  outline: none !important;
+}
+html[data-input='touch'] .skip-link:focus, html[data-input='mouse'] .skip-link:focus {
+  outline: 2px solid var(--fg) !important;
 }
 /* Phones: iOS draws a search field's own box at its intrinsic size, ignoring the frame it sits in (owner's
    screenshot, Nov 26 2026: the field poking out of its pill). With the native appearance off, CSS owns the size. */
@@ -1130,8 +1140,9 @@ html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
 .main-content-container:has(.mc-editor-center) { padding-bottom: 0; }
 
 /* The keyboard is up (components/phone/PhoneKeyboard.tsx publishes --kb): the page's scroll area leaves room for it, so the last
-   field and its button can be scrolled above the keyboard. */
-html[data-typing='true'] body { padding-bottom: var(--kb, 0px); }
+   field and its button can be scrolled above the keyboard. ONE padder only: body and the main container
+   both padding by --kb doubled the room and grew the page by the keyboard's height twice over, so the
+   scroll position lurched as the keyboard rose and fell (Dec 12). The container is the scroller's foot. */
 html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb, 0px) + 24px); }
 
 

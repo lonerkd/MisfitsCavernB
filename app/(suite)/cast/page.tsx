@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { listMyTapes, withdrawMyTape, type MyTape } from '@/lib/supabase/casting';
 import c from './cast.module.css';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { SkeletonList } from '@/components/ui/Skeleton';
 
 const STATUS: Record<MyTape['status'], string> = {
   new: 'Sent, not looked at yet',
@@ -47,7 +47,7 @@ export default function MyTapesPage() {
         <p className={c.eyebrow}>Self-tapes</p>
         <h1 className={c.title}>Your tapes</h1>
         <p className={c.lead}>Every tape you sent through a casting link. Open the link again to replace a tape the team has not looked at.</p>
-        {(isLoading || (rows === null && !failed)) && <Skeleton height={120} radius="md" label="Loading your tapes" />}
+        {(isLoading || (rows === null && !failed)) && <SkeletonList label="Loading your tapes" rows={3} height={40} gap={8} />}
         {failed && <p className={c.banner} role="alert">Couldn’t load your tapes. Check your connection and reload the page.</p>}
         {rows && rows.length === 0 && <p className={c.banner} role="status">You have not sent a tape yet. When a casting team gives you a link, it opens the form to send one.</p>}
         {rows && rows.length > 0 && (
