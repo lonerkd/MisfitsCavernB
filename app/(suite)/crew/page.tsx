@@ -144,7 +144,7 @@ export default function CrewPage() {
                   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', whiteSpace: 'nowrap',
                   background: mode === t.id ? 'var(--accent)' : 'transparent',
                   color: mode === t.id ? 'var(--bg)' : 'var(--fg-dim)',
-                  transition: 'background 0.2s, color 0.2s',
+                  transition: 'background var(--dur), color var(--dur)',
                 }}
               >
                 {t.label}
@@ -232,7 +232,7 @@ function CrewCard({ member, online }: { member: DisplayMember; online: boolean }
     <Link href={`/crew/${member.linkId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
       <div style={{
         padding: 24, background: 'var(--bg-2)',
-        border: '1px solid var(--hairline)', transition: 'all 0.2s', height: '100%',
+        border: '1px solid var(--hairline)', transition: 'all var(--dur)', height: '100%',
         borderRadius: 14,
       }}
         onMouseEnter={e => {

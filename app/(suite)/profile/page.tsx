@@ -170,7 +170,7 @@ export default function ProfilePage() {
                 style={{
                   padding: 16, background: isTabActive ? 'var(--accent-dim)' : 'var(--bg-2)',
                   border: `1px solid ${isTabActive ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.06)'}`,
-                  textAlign: 'center', cursor: 'pointer', transition: 'all 0.2s',
+                  textAlign: 'center', cursor: 'pointer', transition: 'all var(--dur)',
                   borderRadius: 8
                 }}
                 onMouseEnter={e => { if (!isTabActive) e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.3)'; }}
@@ -215,7 +215,7 @@ export default function ProfilePage() {
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                         padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background 0.2s'
+                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}
@@ -243,7 +243,7 @@ export default function ProfilePage() {
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                         padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background 0.2s'
+                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}
@@ -274,7 +274,7 @@ export default function ProfilePage() {
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                         padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background 0.2s'
+                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}

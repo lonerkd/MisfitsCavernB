@@ -131,7 +131,7 @@ export function PortfolioView({ token }: { token: string }) {
             fontSize: 11,
             letterSpacing: 'var(--caps-track)',
             textDecoration: 'none',
-            transition: 'border-color 0.2s, color 0.2s',
+            transition: 'border-color var(--dur), color var(--dur)',
           }}
           onMouseEnter={e => {
             (e.currentTarget as HTMLAnchorElement).style.borderColor = 'var(--accent)';
@@ -412,7 +412,7 @@ export function PortfolioView({ token }: { token: string }) {
             position: 'fixed',
             inset: 0,
             background: 'rgba(var(--scrim-rgb), 0.96)',
-            backdropFilter: 'blur(24px)',
+            backdropFilter: 'var(--blur-lg)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -446,7 +446,7 @@ export function PortfolioView({ token }: { token: string }) {
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: 4,
-                transition: 'background 0.2s',
+                transition: 'background var(--dur)',
                 zIndex: 9001,
               }}
               onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--accent-rgb), 0.18)')}
@@ -642,7 +642,7 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
         cursor: 'pointer',
         overflow: 'hidden',
         position: 'relative',
-        transition: 'border-color 0.2s, transform 0.2s, box-shadow 0.2s',
+        transition: 'border-color var(--dur), transform var(--dur), box-shadow var(--dur)',
         transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
         outline: 'none',
       }}
@@ -660,7 +660,7 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
           height: '100%',
           objectFit: 'cover',
           display: 'block',
-          transition: 'transform 0.3s',
+          transition: 'transform var(--dur-slow)',
           transform: hovered ? 'scale(1.04)' : 'scale(1)',
         }}
         loading="lazy"
@@ -673,7 +673,7 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
         background: hovered
           ? 'rgba(var(--scrim-rgb), 0.55)'
           : 'rgba(var(--scrim-rgb), 0.38)',
-        transition: 'background 0.2s',
+        transition: 'background var(--dur)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -687,7 +687,7 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'background 0.2s, border-color 0.2s, transform 0.2s',
+          transition: 'background var(--dur), border-color var(--dur), transform var(--dur)',
           transform: hovered ? 'scale(1.1)' : 'scale(1)',
         }}>
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -742,7 +742,7 @@ function FooterLink() {
           textDecoration: 'none',
           borderBottom: '1px solid rgba(var(--ink-rgb), 0.15)',
           paddingBottom: 1,
-          transition: 'color 0.2s, border-color 0.2s',
+          transition: 'color var(--dur), border-color var(--dur)',
         }}
         onMouseEnter={e => {
           (e.currentTarget as HTMLAnchorElement).style.color = 'var(--accent)';
@@ -763,7 +763,7 @@ function FooterLink() {
           textDecoration: 'none',
           borderBottom: '1px solid rgba(var(--ink-rgb), 0.15)',
           paddingBottom: 1,
-          transition: 'color 0.2s, border-color 0.2s',
+          transition: 'color var(--dur), border-color var(--dur)',
         }}
         onMouseEnter={e => {
           (e.currentTarget as HTMLAnchorElement).style.color = 'var(--accent)';

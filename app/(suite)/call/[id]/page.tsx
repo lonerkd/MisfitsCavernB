@@ -301,7 +301,7 @@ export default function CallSheetPage() {
               </div>
             ))}
             {sides.status === 'ready' && sides.rows.length > 0 && (
-              <div className={c.actions}><button type="button" className={c.secondary} onClick={() => void printSides()}><Printer size={13} aria-hidden /> Print my pages</button></div>
+              <div className={c.actions}><button type="button" className={c.secondary} onClick={() => void printSides()}><Printer size={14} aria-hidden /> Print my pages</button></div>
             )}
           </section>
         )}
@@ -327,7 +327,7 @@ export default function CallSheetPage() {
         </section>
 
         <div className={c.actions}>
-          <button type="button" className={c.secondary} onClick={() => window.print()}><Printer size={13} aria-hidden /> Print</button>
+          <button type="button" className={c.secondary} onClick={() => window.print()}><Printer size={14} aria-hidden /> Print</button>
           {canIssue && <Link href="/studio?tab=production&view=schedule" className={c.secondary} onClick={openInStudio}>Edit in Studio</Link>}
         </div>
       </div>

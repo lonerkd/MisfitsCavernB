@@ -187,7 +187,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
           position: 'relative',
           overflow: 'hidden',
           boxShadow: hovered ? `0 16px 48px rgba(var(--scrim-rgb), 0.7), 0 0 32px ${phase}12` : '0 2px 12px rgba(var(--scrim-rgb), 0.4)',
-          transition: 'border-color 0.3s, box-shadow 0.3s',
+          transition: 'border-color var(--dur-slow), box-shadow var(--dur-slow)',
           cursor: 'grab',
         }}
       >
@@ -205,7 +205,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
               border: `1px solid ${phase}33`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
-              <span style={{ color: readable(phase), display: 'flex' }}><FormatIcon icon={icon} size={13} /></span>
+              <span style={{ color: readable(phase), display: 'flex' }}><FormatIcon icon={icon} size={14} /></span>
             </div>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: readable(phase), textTransform: 'var(--caps)' }}>
               {project.type}
@@ -368,7 +368,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
           border: dragOver ? `1px dashed ${color}33` : '1px solid transparent',
           borderRadius: 14,
           padding: 8,
-          transition: 'background 0.25s, border-color 0.25s'
+          transition: 'background var(--dur-slow), border-color var(--dur-slow)'
         }}
       >
         <AnimatePresence>
@@ -585,7 +585,7 @@ export default function ProjectsPage() {
             fontFamily: 'var(--ui)', fontSize: 'var(--text-sm)', letterSpacing: 0,
             fontWeight: 700,
             padding: '8px 16px', cursor: 'pointer',
-            transition: 'transform 0.2s, box-shadow 0.3s',
+            transition: 'transform var(--dur), box-shadow var(--dur-slow)',
           }}
           onMouseEnter={e => {
             (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
@@ -670,7 +670,7 @@ export default function ProjectsPage() {
         {showArchived ? (
           shown.length === 0 ? (
             <div style={{ maxWidth: 'var(--w-form)' }}>
-              <EmptyState icon={<Archive size={26} />}
+              <EmptyState icon={<Archive size={28} />}
                 title={query.trim() ? 'No archived project matches' : 'Nothing archived'}
                 subtitle={query.trim() ? 'Try other words, or clear the search.' : 'Archive a wrapped or paused project from its card.'}
                 action={<Button variant="outline" size="sm" onClick={() => { setShowArchived(false); setQuery(''); }}>Back to the board</Button>} />
@@ -682,7 +682,7 @@ export default function ProjectsPage() {
           )
         ) : query.trim() && shown.length === 0 ? (
           <div style={{ maxWidth: 'var(--w-form)' }}>
-            <EmptyState icon={<Search size={26} />} title={`No project matches “${query.trim()}”`}
+            <EmptyState icon={<Search size={28} />} title={`No project matches “${query.trim()}”`}
               subtitle={archived.some((p) => matches(p, query.trim())) ? 'An archived project does — look under Archived.' : 'Try other words.'}
               action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>} />
           </div>

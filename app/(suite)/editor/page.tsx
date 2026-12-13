@@ -1,6 +1,6 @@
 'use client';
 
-import { EASE_EXPO } from '@/lib/ui/motion';
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
 import { matchChord } from '@/lib/os/chords';
 import { flushSync } from 'react-dom';
@@ -1255,7 +1255,7 @@ export default function EditorPage() {
               initial={{ x: -rails.widths.left, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -rails.widths.left, opacity: 0 }}
-              transition={{ duration: 0.35, ease: EASE_EXPO }}
+              transition={{ duration: DUR.slow, ease: EASE_EXPO }}
               style={{
                 width: rails.widths.left,
                 background: 'var(--surface)',
@@ -1325,7 +1325,7 @@ export default function EditorPage() {
               initial={{ x: rails.widths.right, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: rails.widths.right, opacity: 0 }}
-              transition={{ duration: 0.35, ease: EASE_EXPO }}
+              transition={{ duration: DUR.slow, ease: EASE_EXPO }}
               style={{ width: rails.widths.right, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', overflowX: 'hidden', position: 'relative', flexShrink: 0, containerType: 'inline-size' }}
             >
               <PanelResizeHandle side="right" width={rails.widths.right} otherWidth={showSidebar ? rails.widths.left : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('right', w)} />
