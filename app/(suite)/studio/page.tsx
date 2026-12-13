@@ -1,10 +1,11 @@
 'use client';
 
 // The Studio — the production workspace of the suite. One project at a time,
-// in six tabs (owner, 2026-12-10): Overview, Story (script, scenes,
-// characters, breakdown, world canon), Library (the material layer:
-// references, boards, sound, pitch, promos), Production, Post, Share.
-// Data lives in <StudioProvider> and stays live.
+// in seven sections and an Office drawer (owner, 2026-12-12, "Ok on ur
+// plan"): Home, Write, Library, Prep, Shoot, Post, Release, Office. The
+// sections are a layer over the six tabs the address still names
+// (lib/os/studio-sections.ts), so every link, split pane and milestone keeps
+// working. Data lives in <StudioProvider> and stays live.
 
 import { OutsiderPreview } from '@/components/projects/ViewAs';
 import { useViewAs } from '@/lib/os/viewAs';
@@ -14,7 +15,7 @@ import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } 
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Archive, BookOpen, Film, Globe, LayoutGrid, Lock, Video } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import { PanelLoading } from '@/components/ui/Loading';
 import { useOSGate, useProject } from '@/lib/os';
@@ -33,7 +34,9 @@ const BrainIslandControls = dynamic(
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { librarySections, resolveProjectParam, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
-import { STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
+import { PRODUCTION_VIEW_TOOL, STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
+import { STUDIO_SECTION_LABELS, openSectionTool, sectionHome, sectionTools, studioSectionOf, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
+import { SectionIcon, SectionRail, SectionToolStrip, StudioBreadcrumb } from '@/components/studio/StudioSections';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { cx } from '@/components/studio/ui';
@@ -51,16 +54,11 @@ const StoryTab = dynamic(() => import('@/components/studio/tabs/StoryTab').then(
 const ProductionTab = dynamic(() => import('@/components/studio/tabs/ProductionTab').then((m) => m.ProductionTab), { loading: tabLoading });
 const PostTab = dynamic(() => import('@/components/studio/tabs/PostTab').then((m) => m.PostTab), { loading: tabLoading });
 const ShareTab = dynamic(() => import('@/components/studio/tabs/ShareTab').then((m) => m.ShareTab), { loading: tabLoading });
+const PromosTab = dynamic(() => import('@/components/studio/tabs/PromosTab').then((m) => m.PromosTab), { loading: tabLoading });
 
 type TabId = StudioTab;
-const ALL_TABS: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
-  { id: 'overview', label: 'Overview', icon: <LayoutGrid size={12} /> },
-  { id: 'story', label: 'Story', icon: <BookOpen size={12} /> },
-  { id: 'library', label: 'Library', icon: <Archive size={12} /> },
-  { id: 'production', label: 'Production', icon: <Video size={12} /> },
-  { id: 'post', label: 'Post', icon: <Film size={12} /> },
-  { id: 'share', label: 'Share', icon: <Globe size={12} /> },
-];
+/** The tabs the address names, in order; the page shows them as sections. */
+const ALL_TABS: TabId[] = ['overview', 'story', 'library', 'production', 'post', 'share'];
 
 /** The open tab, view and section, mirrored in ?tab=&view=&section= so links and reloads land in the same place. */
 function useTab(valid: TabId[]): [TabId, ProductionView | null, StudioSection | null, (t: TabId, view?: ProductionView, section?: StudioSection) => void] {
@@ -73,18 +71,12 @@ function useTab(valid: TabId[]): [TabId, ProductionView | null, StudioSection | 
   const setTab = useCallback((next: TabId, nextView?: ProductionView, section?: StudioSection) => {
     const url = new URL(window.location.href);
     // Tools open in their home tab (lib/os/progress.ts): post tools in Post,
-    // the story, world and breakdown in Story — the breakdown as its section.
-    if (nextView === 'breakdown') {
-      url.searchParams.set('tab', 'story');
-      url.searchParams.delete('view');
-      url.searchParams.set('section', 'breakdown');
-    } else {
-      url.searchParams.set('tab', studioTabFor(next, nextView));
-      if (nextView) url.searchParams.set('view', nextView); else url.searchParams.delete('view');
-      // A part of the tab to open on (a Story or Library section, the Post
-      // tab's finishing path); the tab reads it from the address.
-      if (section) url.searchParams.set('section', section); else url.searchParams.delete('section');
-    }
+    // the story and world in Story, the breakdown in Production (Prep).
+    url.searchParams.set('tab', studioTabFor(next, nextView));
+    if (nextView) url.searchParams.set('view', nextView); else url.searchParams.delete('view');
+    // A part of the tab to open on (a Story or Library section, the Post
+    // tab's finishing path); the tab reads it from the address.
+    if (section) url.searchParams.set('section', section); else url.searchParams.delete('section');
     // A move the person made is a history entry, so back/forward walk the
     // Studio's places (useLocationSearch re-reads on popstate). Address
     // rewrites below stay replaceState: they correct a link, they are not a move.
@@ -115,9 +107,15 @@ export default function StudioPage() {
   const { progress, reload: reloadProgress } = progressState;
   // A project whose format has no phases (Notes) shows only the notes tabs; a link to a hidden tab lands on the Overview.
   const shown = visibleStudioTabs(progress);
-  const tabs = ALL_TABS.filter((t) => shown.includes(t.id));
-  const [tab, view, section, setTabRaw] = useTab(tabs.map((t) => t.id));
+  const tabs = ALL_TABS.filter((t) => shown.includes(t));
+  const [tab, view, section, setTabRaw] = useTab(tabs);
   const tabListRef = useRef<HTMLDivElement>(null);
+  // The section the address is in, and its tools (lib/os/studio-sections.ts).
+  const sections = visibleStudioSections(tabs);
+  const current = studioSectionOf({ tab, view, section });
+  const library = librarySections(progress, { distribution: modules.distribution });
+  const tools = sectionTools(current, { library });
+  const openTool = openSectionTool(tools, { tab, view, section });
   // Who is in which tab: Production names its own tool (production:<view>); every other tab names itself.
   const { updateToolPresence } = usePresence();
   // A post tool open in Post, or the story or world in Story, keeps its Production name (production:<view>), so its header still says who else is in it.
@@ -139,14 +137,14 @@ export default function StudioPage() {
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
     ro?.observe(el);
     return () => { el.removeEventListener('scroll', update); ro?.disconnect(); };
-  }, [activeProject, tab]);
+  }, [activeProject, current]);
   // On a narrow screen the tab bar scrolls sideways; keep the open tab in view.
   useEffect(() => {
     const reveal = () => tabListRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     reveal();
     // Labels widen once the fonts load; place it again then.
     void document.fonts?.ready.then(reveal);
-  }, [tab, activeProject?.id]);
+  }, [current, activeProject?.id]);
   const viewMode = useViewAs(activeProject?.id);
   // Tabs looked at before their phase, this visit ("Open it now").
   const [peeked, setPeeked] = useState<Set<TabId>>(new Set());
@@ -181,7 +179,7 @@ export default function StudioPage() {
     void reloadProgress();
   }, [setTabRaw, reloadProgress]);
   const navigate = useCallback((place: Place) => {
-    if (place.kind !== 'studio' || !tabs.some((t) => t.id === place.tab)) return false;
+    if (place.kind !== 'studio' || !tabs.includes(place.tab)) return false;
     setTab(place.tab, place.view, place.section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return true;
@@ -197,13 +195,31 @@ export default function StudioPage() {
   // The post tools were never locked to a phase (VFX is planned in prep, dailies go to the editor during the shoot): opening one in Post does not lock it.
   const tabLock = tab === 'post' && isPostView(view) ? null : lockedTool(tab, section);
   const openToolId = toolIdFor(tab, section);
+  // A section is locked where the tab it opens on is (Write: the story; Post);
+  // a tool where its own phase is later (a Production view, Scenes, Promos).
+  const sectionLock = (id: StudioSectionId) => {
+    const home = sectionHome(id);
+    return home.tab === 'production' || peeked.has(home.tab) ? null : lockedTool(home.tab, home.section);
+  };
+  const toolLock = (t: SectionTool) => {
+    if (t.tab === 'production' && t.view) {
+      const id = PRODUCTION_VIEW_TOOL[t.view];
+      const st = id ? toolState(progress, id) : null;
+      return st && !st.unlocked ? st : null;
+    }
+    return t.section ? lockedTool(t.tab, t.section) : null;
+  };
+  // The rail shows once there is a project to work on (not over the picker or the outsider preview).
+  const hasRail = !!activeProject && !!user && !isLoading && !(activeProject.creator_id === user.id && viewMode === 'outsider');
+  const goSection = (id: StudioSectionId) => { const h = sectionHome(id); setTab(h.tab, h.view, h.section); };
+  const goTool = (t: SectionTool) => setTab(t.tab, t.view, t.section);
 
   // The project's top needs for this viewer (Project Brain B2), reported by
   // <BrainIslandControls> from inside the Studio's data: they lead the
   // island's actions below, ahead of the route-static ones. Quiet (an empty
   // list) when the brain has nothing actionable for whoever is looking.
   const [brain, setBrain] = useState<BrainControl[]>([]);
-  const tabIds = tabs.map((t) => t.id).join(',');
+  const tabIds = tabs.join(',');
   const shownTabs = useMemo(() => new Set(tabIds.split(',') as TabId[]), [tabIds]);
 
   usePillStage(
@@ -213,7 +229,7 @@ export default function StudioPage() {
           // The pill and the Everything sheet already name the project; the page is the Studio (it used to say the project twice).
           title: 'Studio',
           accent: activeProject.accent_color || '#6366f1',
-          fields: [{ label: 'Tab', value: tabs.find((t) => t.id === tab)?.label ?? '', color: 'var(--violet)' }],
+          fields: [{ label: 'Section', value: STUDIO_SECTION_LABELS[current], color: 'var(--violet)' }],
           // Brain next-ups are switching verbs and stay as jumps; waving a need
           // off lives on the brain strip where the need is read, tab-cycling is
           // gone (the Map, Caps+W, jumps by name), and Add a note lives on the
@@ -232,30 +248,46 @@ export default function StudioPage() {
 
       {activeProject && (
         <nav className={page.tabs} aria-label="Studio sections">
-          <div ref={tabListRef} className={page.tabList} role="tablist" data-more-left={edges.left || undefined} data-more-right={edges.right || undefined}>
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                className={cx(page.tab, tab === t.id && page.tabOn)}
-                onClick={() => setTab(t.id)}
-              >
-                {t.icon} {t.label}
-                {lockedTool(t.id) && !peeked.has(t.id) && (
-                  <>
-                    <Lock size={9} aria-hidden style={{ opacity: 0.7 }} />
-                    <span className="sr-only">(opens in {lockedTool(t.id)!.phaseLabel})</span>
-                  </>
-                )}
-              </button>
-            ))}
+          <div ref={tabListRef} className={page.tabList} role="tablist" aria-label="Studio sections" data-more-left={edges.left || undefined} data-more-right={edges.right || undefined}>
+            {sections.map((id) => {
+              const lock = sectionLock(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={current === id}
+                  className={cx(page.tab, current === id && page.tabOn)}
+                  onClick={() => goSection(id)}
+                >
+                  <SectionIcon id={id} /> {STUDIO_SECTION_LABELS[id]}
+                  {lock && (
+                    <>
+                      <Lock size={9} aria-hidden style={{ opacity: 0.7 }} />
+                      <span className="sr-only">(opens in {lock.phaseLabel})</span>
+                    </>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </nav>
       )}
       </div>
 
+      <div className={page.frame} data-rail={hasRail || undefined}>
+      {hasRail && (
+        <SectionRail
+          sections={sections}
+          current={current}
+          onSection={goSection}
+          lockOf={sectionLock}
+          tools={tools}
+          openTool={openTool}
+          onTool={goTool}
+          toolLockOf={toolLock}
+        />
+      )}
       <div className={page.content}>
         {isLoading || (loading && !activeProject) ? (
           <div className={s.stack} aria-busy="true">
@@ -276,7 +308,9 @@ export default function StudioPage() {
           <StudioProvider key={activeProject.id} project={activeProject} userId={user.id} onNavigate={(t, v) => navigate({ kind: 'studio', tab: t, view: v })}>
             <BrainIslandControls shownTabs={shownTabs} onControls={setBrain} />
             <ProgressContext.Provider value={progressState}>
-              <div role="tabpanel">
+              <StudioBreadcrumb section={current} tool={openTool} onSection={goSection} />
+              <SectionToolStrip section={current} tools={tools} openTool={openTool} onTool={goTool} />
+              <div role="tabpanel" aria-label={openTool ? `${STUDIO_SECTION_LABELS[current]}: ${openTool.label}` : STUDIO_SECTION_LABELS[current]}>
                 {tabLock && !peeked.has(tab) ? (
                   <LockedTool
                     tool={tabLock}
@@ -296,9 +330,10 @@ export default function StudioPage() {
                     <ToolHereContext.Provider value={`studio:${tab}`}>
                     <ToolFindProvider key={`${tab}:${section ?? ''}:${view ?? ''}`}>
                     {tab === 'overview' && <OverviewTab onOpen={setTab} onNavigate={navigate} />}
-                    {tab === 'story' && <StoryTab view={storyView} section={section === 'characters' || section === 'scenes' || section === 'breakdown' ? section : null} onView={(v) => setTabRaw('story', v)} onSection={(s) => setTabRaw('story', undefined, s ?? undefined)} onNavigate={navigate} />}
-                    {tab === 'library' && <LibraryTab section={section} sections={librarySections(progress, { distribution: modules.distribution })} onSection={(s) => setTabRaw('library', undefined, s)} />}
-                    {tab === 'production' && <ProductionTab view={view ?? 'readiness'} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
+                    {tab === 'story' && <StoryTab view={storyView} section={section === 'characters' || section === 'scenes' ? section : null} onView={(v) => setTabRaw('story', v)} onSection={(s) => setTabRaw('story', undefined, s ?? undefined)} onNavigate={navigate} />}
+                    {tab === 'library' && section !== 'promos' && <LibraryTab section={section} sections={library.filter((x) => x !== 'promos')} onSection={(s) => setTabRaw('library', undefined, s)} />}
+                    {tab === 'library' && section === 'promos' && <PromosTab />}
+                    {tab === 'production' && <ProductionTab view={view ?? 'readiness'} title={STUDIO_SECTION_LABELS[current]} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
                     {tab === 'post' && <PostTab onNavigate={navigate} tool={isPostView(view) ? view : null} onTool={(v) => setTabRaw('post', v ?? undefined)} />}
                     {tab === 'share' && <ShareTab />}
                     </ToolFindProvider>
@@ -309,6 +344,7 @@ export default function StudioPage() {
             </ProgressContext.Provider>
           </StudioProvider>
         )}
+      </div>
       </div>
     </div>
   );

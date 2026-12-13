@@ -62,7 +62,7 @@ export interface StudioAddress {
 }
 
 const SECTIONS_BY_TAB: Partial<Record<StudioTab, readonly StudioSection[]>> = {
-  story: ['characters', 'scenes', 'breakdown'],
+  story: ['characters', 'scenes'],
   library: ['find', 'boards', 'sound', 'pitch', 'promos'],
   post: ['pipeline', 'review', 'paper'],
 };
@@ -85,9 +85,10 @@ export function resolveStudioAddress(
   if (tab === 'scenes') return { tab: 'story', view: null, section: 'scenes' };
   if (tab === 'pitch') return { tab: 'library', view: null, section: 'pitch' };
   if (tab === 'promos') return { tab: 'library', view: null, section: 'promos' };
-  // The breakdown lives on the Story surface now, whichever tab asked for it.
-  if (v === 'breakdown' && (tab === 'production' || tab === 'story' || !tab)) {
-    return { tab: 'story', view: null, section: 'breakdown' };
+  // The breakdown is Prep's first tool (owner, 2026-12-12); a link from the
+  // days it was a Story section (?tab=story&section=breakdown) lands there.
+  if ((v === 'breakdown' && (tab === 'production' || tab === 'story' || !tab)) || (tab === 'story' && section === 'breakdown')) {
+    return { tab: 'production', view: 'breakdown', section: null };
   }
   // The Library's boards used to be a ?view= switch.
   if (tab === 'library' && view === 'boards') return { tab: 'library', view: null, section: 'boards' };
@@ -96,8 +97,8 @@ export function resolveStudioAddress(
   // Tools open in their home tab (the post tools in Post, the story and world in Story).
   if ((t === 'production' || t === 'post' || t === 'story') && isPostView(v)) return { tab: 'post', view: v, section: null };
   if ((t === 'production' || t === 'post' || t === 'story') && isStoryView(v)) {
-    // A characters/scenes/breakdown section asked for beside a story view wins: it is the more specific address.
-    if (section === 'characters' || section === 'scenes' || section === 'breakdown') return { tab: 'story', view: null, section };
+    // A characters/scenes section asked for beside a story view wins: it is the more specific address.
+    if (section === 'characters' || section === 'scenes') return { tab: 'story', view: null, section };
     return { tab: 'story', view: v, section: null };
   }
   const allowed = SECTIONS_BY_TAB[t] ?? [];

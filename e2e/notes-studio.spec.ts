@@ -28,21 +28,21 @@ test.describe('The Studio of a Notes project (local Supabase)', () => {
     // A direct link to a tab a notes project hides lands on the Overview, with no crash and no blank screen.
     await openStudio('tab=production&view=schedule', notesTitle);
     await expect(tabs).toHaveCount(3, { timeout: 40_000 });
-    await expect(tabs).toHaveText(['Overview', 'Library', 'Share']);
-    await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs).toHaveText(['Home', 'Library', 'Release']);
+    await expect(page.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: 'No phases here' })).toBeVisible();
 
     // The kept tabs open.
-    // (The Library view has its own "Library" sub-tab, so scope to the Studio's own tab bar.)
+    // (The Library view has its own "Library" sub-tab, so scope to the Studio's own sections.)
     const studioTabs = page.getByRole('navigation', { name: 'Studio sections' });
     await studioTabs.getByRole('tab', { name: 'Library' }).click();
     await expect(studioTabs.getByRole('tab', { name: 'Library' })).toHaveAttribute('aria-selected', 'true');
 
     // A film project in the same session keeps every tab.
     await openStudio('', filmTitle);
-    await expect(page.getByRole('tab', { name: /^Production/ })).toBeVisible({ timeout: 40_000 });
-    for (const name of [/^Overview/, /^Library/, /^Story & World/, /^Scenes/, /^Production/, /^Post/, /^Pitch/, /^Share/]) {
-      await expect(page.getByRole('tab', { name })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Prep/ })).toBeVisible({ timeout: 40_000 });
+    for (const name of [/^Home/, /^Write/, /^Library/, /^Prep/, /^Shoot/, /^Post/, /^Release/, /^Office/]) {
+      await expect(studioTabs.getByRole('tab', { name })).toBeVisible();
     }
 
     // The board card of the Notes project carries no readiness bar.
@@ -54,8 +54,8 @@ test.describe('The Studio of a Notes project (local Supabase)', () => {
     // Change the Notes project to a Feature: the tabs are back after a reload.
     await stack.admin.from('projects').update({ project_type: 'Feature' }).eq('id', notes.id);
     await openStudio('tab=production', notesTitle);
-    await expect(page.getByRole('tab', { name: /^Production/ })).toBeVisible({ timeout: 40_000 });
-    await expect(page.getByRole('tab', { name: /^Scenes/ })).toBeVisible();
+    await expect(studioTabs.getByRole('tab', { name: /^Prep/ })).toBeVisible({ timeout: 40_000 });
+    await expect(studioTabs.getByRole('tab', { name: /^Write/ })).toBeVisible();
   });
 
   test('starting a Notes project lands on its project page', async ({ page, stack }) => {
