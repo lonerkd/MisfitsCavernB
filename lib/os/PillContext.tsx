@@ -166,6 +166,7 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const updateZone = useCallback((id: string, d: PillZoneDescriptor) => {
     setZones(prev => prev.map(p => (p.id === id ? { ...p, descriptor: d } : p)));
+    setPinnedZone(prev => (prev && prev.id === id ? { ...prev, descriptor: d } : prev));
   }, []);
   const popZone = useCallback((id: string) => {
     setZones(prev => prev.filter(p => p.id !== id));
@@ -254,14 +255,23 @@ export function withLiveHandlers<T extends PillDescriptor>(d: T | null, current:
 let zoneSeq = 0;
 
 export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
-  const { pushZone, updateZone, popZone, pinZone } = usePill();
+  // A zone outside the island's provider (a split pane, a public page, a
+  // unit test rendering one card) registers nothing and breaks nothing:
+  // the thing keeps its own handlers, the digits simply have no owner.
+  const pill = useContext(Ctx);
+  const noop = useCallback(() => {}, []);
+  const pushZone = pill?.pushZone ?? noop;
+  const updateZone = pill?.updateZone ?? noop;
+  const popZone = pill?.popZone ?? noop;
+  const pinZone = pill?.pinZone ?? noop;
   const idRef = useRef<string>(`zone-${++zoneSeq}`);
   const hovered = useRef(false);
+  const pinned = useRef(false);
   const latest = useRef(descriptor);
   useLayoutEffect(() => { latest.current = descriptor; });
 
   useEffect(() => {
-    if (hovered.current && descriptor) updateZone(idRef.current, descriptor);
+    if ((hovered.current || pinned.current) && descriptor) updateZone(idRef.current, descriptor);
   }, [descriptor, updateZone]);
 
   useEffect(() => {
@@ -288,10 +298,26 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
   const onClick = useCallback((e?: React.MouseEvent) => {
     if (!latest.current) return;
     if (e?.currentTarget instanceof HTMLElement) e.currentTarget.dataset.mcZone = 'selected';
+    pinned.current = true;
     pinZone({ id: idRef.current, depth, descriptor: latest.current });
   }, [pinZone, depth]);
 
-  return { onMouseEnter, onMouseLeave, onClick };
+  // Keyboard focus is hover for people who tab: the focused thing owns the
+  // digit row the same way, and lets go on blur (unless pinned by a click).
+  const onFocus = useCallback((e?: React.FocusEvent) => {
+    if (!latest.current) return;
+    hovered.current = true;
+    if (e?.currentTarget instanceof HTMLElement) e.currentTarget.dataset.mcZone = 'hover';
+    pushZone({ id: idRef.current, depth, descriptor: latest.current });
+  }, [pushZone, depth]);
+
+  const onBlur = useCallback((e?: React.FocusEvent) => {
+    hovered.current = false;
+    if (e?.currentTarget instanceof HTMLElement && e.currentTarget.dataset.mcZone === 'hover') delete e.currentTarget.dataset.mcZone;
+    popZone(idRef.current);
+  }, [popZone]);
+
+  return { onMouseEnter, onMouseLeave, onClick, onFocus, onBlur };
 }
 
 export function usePillEmit() {

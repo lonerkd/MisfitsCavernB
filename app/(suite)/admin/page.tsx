@@ -11,10 +11,13 @@ import { Users, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PillZone } from '@/components/island/PillZone';
+import { useRouter } from 'next/navigation';
 
 const sectionTitle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: 'var(--fg-muted)', margin: '0 0 16px' };
 
 export default function AdminDashboard() {
+  const router = useRouter();
   const { data, loading, error } = useLoad('stats', getPlatformStats);
   const queues = useLoad('admin-queues', getAdminQueues);
   useEffect(() => { if (error) console.error('Failed to load stats:', error); }, [error]);
@@ -38,7 +41,8 @@ export default function AdminDashboard() {
           { label: 'Hub drafts', value: queues.data?.hubDrafts ?? null, href: '/admin/hub', sub: "What's new, not yet live" },
           { label: 'New sign-ups, 7 days', value: queues.data?.signups7d ?? null, href: '/admin/users', sub: 'accounts just created' },
         ].map(card => (
-          <Card key={card.label} href={card.href}>
+          <PillZone key={card.label} descriptor={{ module: 'admin', title: card.label, fields: [{ label: 'Waiting', value: card.value == null ? '—' : `${card.value}` }], actions: [{ id: `open-admin-${card.label}`, slot: 'open', label: `→ ${card.label}`, onClick: () => router.push(card.href) }] }}>
+          <Card href={card.href}>
             <div
               aria-busy={queues.loading}
               style={{ fontSize: 'var(--display-4)', fontFamily: 'var(--display)', fontWeight: 800, color: card.value ? 'var(--accent)' : 'var(--fg)', minHeight: '2.2rem' }}
@@ -54,6 +58,7 @@ export default function AdminDashboard() {
               {card.sub}
             </div>
           </Card>
+          </PillZone>
         ))}
       </div>
 

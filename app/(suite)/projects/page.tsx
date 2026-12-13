@@ -34,6 +34,7 @@ import { logActivity } from '@/lib/supabase/activity';
 import { readable } from '@/lib/util/color';
 import { awaitOSUser, osUserId } from '@/lib/os';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PillZone } from '@/components/island/PillZone';
 
 function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boolean; initialType: string; onClose: () => void; onCreate: (title: string, type: string, logline: string) => Promise<void> }) {
   useEscapeKey(onClose, open);
@@ -134,7 +135,13 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
   const pct = percentOf(r);
 
   const phaseIds = PHASES.map((p) => p.id as Phase);
+  const router = useRouter();
   return (
+    <PillZone descriptor={{ module: 'projects', title: project.title, accent: phase, fields: [{ label: 'Phase', value: r?.phaseLabel || project.phase }, ...(pct !== null ? [{ label: 'Ready', value: `${pct}%` }] : [])], actions: [
+      { id: `open-project-${project.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${project.id}`) },
+      { id: `write-project-${project.id}`, slot: 'edit', label: '→ Write', onClick: () => router.push('/editor') },
+      ...(canArchive ? [{ id: `archive-project-${project.id}`, slot: 'more' as const, label: project.archived ? 'Restore to board' : 'Archive', onClick: () => onArchive(project) }] : []),
+    ] }}>
     <div
       style={{ position: 'relative' }}
       data-project-card={project.id}
@@ -302,6 +309,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
       </motion.div>
     </Link>
     </div>
+    </PillZone>
   );
 }
 

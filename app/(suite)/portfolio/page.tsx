@@ -23,6 +23,7 @@ import { showcase } from '@/lib/portfolio/curation';
 import { desktopRhythm, phoneRhythm, desktopPlacement, DESKTOP_COLUMNS } from '@/lib/portfolio/rhythm';
 import AmbientLight from '@/components/ui/AmbientLight';
 import { TypeCover } from '@/components/portfolio/TypeCover';
+import { PillZone } from '@/components/island/PillZone';
 
 interface Video {
   id: string;
@@ -47,6 +48,10 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
   const [hover, setHover] = useState(false);
 
   return (
+    <PillZone descriptor={{ module: 'portfolio', title: video.title, accent: video.accent ?? undefined, fields: [{ label: 'Role', value: video.role || video.category || 'Work' }, ...(video.year ? [{ label: 'Year', value: video.year }] : [])], actions: [
+      { id: `open-work-${video.id}`, slot: 'open', label: video.embedSrc ? '→ Play' : '→ Open work', onClick: () => onClick(video) },
+      ...(video.url ? [{ id: `share-work-${video.id}`, slot: 'share' as const, label: 'Open link', onClick: () => window.open(video.url!, '_blank', 'noopener,noreferrer') }] : []),
+    ] }}>
     <motion.div
       whileHover={{ scale: 1.008 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
@@ -171,6 +176,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
         )}
       </motion.div>
     </motion.div>
+    </PillZone>
   );
 }
 
