@@ -189,3 +189,29 @@ export function placeMatches(p: MapPlace, query: string): boolean {
   if (!q) return true;
   return p.label.toLowerCase().includes(q) || (p.aliases ?? '').includes(q) || p.id.includes(q);
 }
+
+/**
+ * Stage-weighted glow (Run D D7): the columns where the work actually is at
+ * this lifecycle stage glow beside adjacency — an idea glows Write/Library,
+ * a shoot glows Shoot/Logs. Glow only; homes never move. Stage ids are
+ * lib/os/lifecycle.ts's; unknown stages glow nothing.
+ */
+const STAGE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  spark: ['write', 'library'],
+  shaping: ['write', 'library'],
+  writing: ['write'],
+  prep: ['prep-plan', 'prep-places', 'prep-departments', 'office'],
+  shoot: ['shoot-day', 'shoot-logs'],
+  post: ['post'],
+  finishing: ['post'],
+};
+const STAGE_PLACES: Readonly<Record<string, readonly string[]>> = {
+  release: ['share', 'pitch', 'promos', 'hub', 'overview'],
+  selling: ['share', 'pitch', 'promos', 'hub', 'overview'],
+};
+export function stageGlow(stage: string | null | undefined): ReadonlySet<string> {
+  if (!stage) return new Set();
+  const cols = new Set(STAGE_COLUMNS[stage] ?? []);
+  const ids = MAP_COLUMNS.filter((c) => cols.has(c.id)).flatMap((c) => c.places.map((p) => p.id));
+  return new Set([...ids, ...(STAGE_PLACES[stage] ?? [])]);
+}

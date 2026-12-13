@@ -56,6 +56,8 @@ export function useProjectBrain(
     /** False while the extras are still loading: the read waits for them (or {@link EXTRAS_WAIT_MS}) instead of
      *  reading the project once without them and again when each lands. Defaults to true. */
     ready?: boolean;
+    /** Lifecycle stage (Run D D7): among equal needs, the stage's own domains rank first. */
+    stage?: string | null;
   },
 ): ProjectBrain {
   const caps = useMyCapabilities(projectId);
@@ -101,9 +103,9 @@ export function useProjectBrain(
   const { state: guidance } = useGuidance(projectId, opts.guidanceOff ?? false);
   const next = useMemo(
     () => (read && !caps.loading
-      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner }, { dismissed: memory.dismissed, guidance })
+      ? recommend(read.needs, { capabilities: caps.caps, isOwner: opts.isOwner }, { dismissed: memory.dismissed, guidance, stage: opts.stage })
       : QUIET),
-    [read, caps.loading, caps.caps, opts.isOwner, memory.dismissed, guidance],
+    [read, caps.loading, caps.caps, opts.isOwner, memory.dismissed, guidance, opts.stage],
   );
 
   const suggestions = useMemo(() => {

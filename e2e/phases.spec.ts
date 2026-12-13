@@ -68,6 +68,8 @@ test.describe('Phases v2 (local Supabase)', () => {
     await expect(page.getByRole('link', { name: /Next press:/ })).toBeVisible();
     // Run D D2: the fleshing-out rungs ride the card in the early stages.
     await expect(page.getByText(/Fleshing out:.*World/)).toBeVisible();
+    // Run D D7: one voice — never both the guide card and the lifecycle card.
+    await expect(page.getByTestId('next-card')).toHaveCount(0);
   });
 
   test('a tool’s first visit gets one line, once', async ({ page }) => {
