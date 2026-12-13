@@ -79,6 +79,22 @@ describe('dispatchNotification', () => {
     await admin().from('push_subscriptions').delete().eq('endpoint', d.endpoint);
   });
 
+  it('a kind switched off on its own switch (3.53) isn’t pushed; the next kind still is', async () => {
+    const d = device();
+    await admin().from('push_subscriptions').insert({ user_id: cast.jordan.id, ...d });
+    await admin().from('profiles').update({ notification_prefs: { kinds: { permit: false } } }).eq('id', cast.jordan.id);
+    try {
+      sent.length = 0;
+      expect((await dispatchNotification(admin(), await notify(cast.jordan.id, 'permit'), ok)).skipped).toBe('switched-off');
+      expect(sent).toEqual([]);
+      // Another alert is not switched off (pacing may still hold it after the pushes above: that is a different reason).
+      expect((await dispatchNotification(admin(), await notify(cast.jordan.id, 'cut_notes'), ok)).skipped).not.toBe('switched-off');
+    } finally {
+      await admin().from('profiles').update({ notification_prefs: {} }).eq('id', cast.jordan.id);
+      await admin().from('push_subscriptions').delete().eq('endpoint', d.endpoint);
+    }
+  });
+
   it('forgets a device the push service says is gone (404/410); keeps one that failed for now', async () => {
     const gone = device(), flaky = device();
     await admin().from('push_subscriptions').insert([{ user_id: cast.jordan.id, ...gone }, { user_id: cast.jordan.id, ...flaky }]);
