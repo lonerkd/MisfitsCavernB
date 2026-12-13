@@ -80,4 +80,4 @@ Owner steps, in that project:
 3. **Supabase › Authentication › Sign In / Providers › Google**, on production and on staging: turn it on and
    paste the client ID and secret (the owner types them; no agent sees the secret).
 4. **Audience:** publish the app once Branding is complete; with only the basic scopes no verification is needed.
-5. Then flip `google_signin` on (preview and production) in a small PR, and try it on a real account.
+5. Then flip `google_signin` on (preview and production) in a small PR, and try it on a real account. **Done 2026-12-13:** steps 1-4 done (client "The Cavern Sign-In", consent screen in production), the flag is on.
