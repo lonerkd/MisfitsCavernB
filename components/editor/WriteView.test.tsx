@@ -40,3 +40,25 @@ describe('HighlightLine (S4 render cost)', () => {
     expect(container.querySelector('[title="Add margin note"]')).toBeTruthy();
   });
 });
+
+import { lineScrollTop } from './WriteView';
+
+describe('lineScrollTop (jump offsets from real layout)', () => {
+  // Wrapped action lines make offsetTop grow faster than lineIndex * lh;
+  // the jump must read the layout, not multiply.
+  const highlight = { children: [{ offsetTop: 60 }, { offsetTop: 86 }, { offsetTop: 214 }, { offsetTop: 240 }] } as unknown as HTMLElement;
+
+  it('puts the line three lead lines below the top, padding and wraps counted', () => {
+    expect(lineScrollTop(highlight, 2, 25.6)).toBeCloseTo(214 - 3 * 25.6);
+    expect(lineScrollTop(highlight, 2, 25.6, 0)).toBe(214);
+  });
+
+  it('never scrolls above the top', () => {
+    expect(lineScrollTop(highlight, 0, 25.6)).toBe(0);
+  });
+
+  it('is null when the layer or line is not on screen, so callers fall back', () => {
+    expect(lineScrollTop(null, 2, 25.6)).toBeNull();
+    expect(lineScrollTop(highlight, 99, 25.6)).toBeNull();
+  });
+});
