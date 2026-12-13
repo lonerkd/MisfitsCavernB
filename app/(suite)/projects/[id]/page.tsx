@@ -29,6 +29,7 @@ import { PhasePanel } from '@/components/progress/PhasePanel';
 import { PathPanel } from '@/components/path/PathPanel';
 import { NextPress } from '@/components/progress/NextPress';
 import { lifecycleOf } from '@/lib/os/lifecycle';
+import { deadlineCandidate } from '@/lib/os/next-arbitration';
 import { localDay } from '@/lib/writing/core';
 import { ViewAsSwitch, ViewAsBanner, OutsiderPreview } from '@/components/projects/ViewAs';
 import { AnnouncementBox } from '@/components/projects/AnnouncementBox';
@@ -231,14 +232,17 @@ export default function ProjectHubPage() {
           </motion.div>
         )}
 
-        {/* One voice (Run D D7): when the guide has a step, the Path below leads with it and this card stands down;
-            until/unless it does, the lifecycle next press is the floor. Guidance off hides both. */}
+        {/* One Next slot (§6.4): deadline > guide > lifecycle, brain also-open.
+            The Path below keeps guide/brief detail without a second headline. */}
         {isRealProject && progressState.signals && progressState.progress && !guidance.state.off
-          && guideView.loaded && guideView.progressLoaded
-          && !(me?.id && !guideView.progress.hidden && guideView.profile && guideView.view) && (
+          && guideView.loaded && guideView.progressLoaded && (
           <div style={{ marginBottom: 16 }}>
             <NextPress projectId={id} signals={progressState.signals} progress={progressState.progress}
-              accent={project.accent || 'var(--accent)'} />
+              accent={project.accent || 'var(--accent)'}
+              guide={me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next
+                ? { label: guideView.view.next.title, hint: guideView.view.next.text.do, place: guideView.view.next.place }
+                : null}
+              brain={brain.next.items[0] ? { label: brain.next.items[0].detail, place: brain.next.items[0].place } : null} />
           </div>
         )}
 
@@ -261,7 +265,9 @@ export default function ProjectHubPage() {
               accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null}
               projectOff={projectGuidanceOff} onProjectOff={ownerView ? flipProjectGuidance : undefined}
               brief={brief} projectTitle={project.title} phase={progressState.progress?.current.id ?? null}
-              canEdit={canShape} guidanceOff={guidance.state.off} />
+              canEdit={canShape} guidanceOff={guidance.state.off}
+              hideNextHeadline={!!(progressState.signals && deadlineCandidate(progressState.signals, localDay()))
+                || !!(me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next)} />
           </motion.div>
         )}
 
