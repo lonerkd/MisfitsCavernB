@@ -10,7 +10,6 @@ import { logAuditAction } from '@/lib/supabase/audit';
 
 type ToastFn = (message: string, type?: 'success' | 'error' | 'info') => void;
 type ProjectLike = { id: string; title: string; type?: string; settings?: { defaultScriptFormat?: string } };
-type EditorView = 'write' | 'preview' | 'board' | 'outline';
 
 // Which script the editor opens, and keeping it following the session's
 // project (restructure phase 7 — moved out of the editor page unchanged).
@@ -18,7 +17,7 @@ type EditorView = 'write' | 'preview' | 'board' | 'outline';
 // project's script; otherwise the writer's latest, or a fresh one. Every
 // path goes through getScript/getAllScripts, which prefer unsynced local
 // edits over the server copy.
-export function useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef, flushSave }: {
+export function useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, toast, toastRef, flushSave }: {
   currentScript: StoredScript | null;
   activeProject: ProjectLike | null | undefined;
   setCurrentScript: Dispatch<SetStateAction<StoredScript | null>>;
@@ -27,7 +26,6 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
   setTitlePage: Dispatch<SetStateAction<TitlePage>>;
   setCharProfiles: Dispatch<SetStateAction<CharacterProfile[]>>;
   setSessionStartWords: Dispatch<SetStateAction<number>>;
-  setActiveView: Dispatch<SetStateAction<EditorView>>;
   toast: ToastFn;
   toastRef: { current: ToastFn };
   /** Save the open script's pending text before a switch replaces the buffer (useScriptSaving). */
@@ -60,9 +58,10 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     loadTitlePage(script.id).then((tp) => setTitlePage(withScriptTitle(tp, script.title)));
     loadCharacterProfiles(script.id).then(setCharProfiles);
     setSessionStartWords((script.content || '').split(/\s+/).filter(Boolean).length);
-    setActiveView('write');
+    // The view is preserved across a script/project switch: changing the
+    // document must not change the room (Dec 12 identity spec).
     return true;
-  }, [setActiveView, setContent, setCurrentScript, setTitlePage, setCharProfiles, setSessionStartWords, flushSave, toastRef]);
+  }, [setContent, setCurrentScript, setTitlePage, setCharProfiles, setSessionStartWords, flushSave, toastRef]);
 
   // Read synchronously so the project effect (which runs first) can't race it.
   const linkedScriptId = useRef<string | null>(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('script') : null);
@@ -108,7 +107,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     // getScript prefers unsynced local edits — never open a stale server copy.
     const script = await getScript(id);
     if (isCancelled() || !script) return false;
-    return handleLoadScript(script);
+    return (await handleLoadScript(script)) ? (script.title || 'Untitled Script') : false;
   }, [handleLoadScript, toastRef]);
 
   // Runs once: open the linked script, else the latest, else a fresh one.
@@ -167,7 +166,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     if (currentScriptRef.current?.project_id === activeProject.id && (!remembered || remembered === currentScriptRef.current.id)) return;
     let cancelled = false;
     openProjectScript(activeProject, () => cancelled)
-      .then((opened) => { if (opened) toast(`Editing “${activeProject.title}” screenplay`, 'info'); })
+      .then((opened) => { if (opened) toast(`Now editing ${activeProject.title} › ${opened}`, 'info'); })
       .catch((e) => console.error('Failed to load project script:', e));
     return () => { cancelled = true; };
   });

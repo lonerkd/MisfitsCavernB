@@ -54,7 +54,6 @@ function setup(flushSave: () => Promise<'saved' | 'device' | 'failed'>) {
     setTitlePage: vi.fn(),
     setCharProfiles: vi.fn(),
     setSessionStartWords: vi.fn(),
-    setActiveView: vi.fn(),
     toast,
     toastRef: { current: toast },
     flushSave,

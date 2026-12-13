@@ -33,6 +33,7 @@ import type { ScriptLine, Scene as ParsedScene } from '@/lib/scriptos/types';
 import { useToast } from '@/components/ui/Toast';
 import { useScriptSync } from '@/lib/scriptos/sync';
 import { useProject } from '@/lib/os';
+import { useSwitchProject } from '@/lib/os/project-switch';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { audioRefUrl, listAudioRefs } from '@/lib/supabase/audio';
 import { useOSGate } from '@/lib/os';
@@ -130,7 +131,8 @@ import {
 
 export default function EditorPage() {
   const { user: sessionUser } = useOSGate();
-  const { activeProject } = useProject();
+  const { activeProject, projects } = useProject();
+  const switchProject = useSwitchProject();
   const { playUri } = useSpotify();
 
   const [projectAudioRefs, setProjectAudioRefs] = useState<any[]>([]);
@@ -256,7 +258,7 @@ export default function EditorPage() {
   const { playing: tableReadPlaying, lineIdx: tableReadLineIdx, start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead } =
     useTableRead({ lines, scriptId: currentScript?.id, saveReadRef, textareaRef });
 
-  const [scripts, setScripts] = useState<StoredScript[]>([]);
+  const [_scripts, setScripts] = useState<StoredScript[]>([]);
   // The screenplays to pick from (titles only: a long script is never read to fill a list).
   const [scriptChoices, setScriptChoices] = useState<ScriptChoice[]>([]);
 
@@ -355,7 +357,7 @@ export default function EditorPage() {
 
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
-  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef, flushSave });
+  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, toast, toastRef, flushSave });
   const choicesProjectId = activeProject?.id;
   const openScriptId = currentScript?.id;
   const openScriptTitle = currentScript?.title;
@@ -365,7 +367,26 @@ export default function EditorPage() {
     return () => { cancelled = true; };
   }, [choicesProjectId, openScriptId, openScriptTitle]);
   // New screenplays (the nav's New Script and templates) belong to the open project, with the text they start from.
-  const createScriptHere = useCallback((title: string, initialContent?: string) => saveScript({ title, content: initialContent ?? '', project_id: activeProject?.id }), [activeProject?.id]);
+  const createScriptHere = useCallback((title: string, initialContent?: string) => saveScript({ title, content: initialContent ?? '', project_id: currentScript?.project_id ?? activeProject?.id }), [activeProject?.id, currentScript?.project_id]);
+  const templateChoices = [
+    { key: 'feature', label: 'Feature', description: 'FADE IN, opening scenes', content: TEMPLATES['feature'] },
+    { key: 'short', label: 'Short', description: 'One room, one night, FADE OUT', content: TEMPLATES['short'] },
+    { key: 'tv-cold-open', label: 'TV cold open', description: 'Cold open into main titles', content: TEMPLATES['tv-cold-open'] },
+  ];
+  // Create-and-open flushes the open script first (the ≤2s loss window).
+  const createAndOpenScript = useCallback(async (title: string, initialContent?: string) => {
+    const flushed = await flushSave();
+    if (flushed === 'failed') { toast('Last edits could not be saved — script not created. Save first.', 'error'); return; }
+    if (flushed === 'device') toast('Saved on this device — it will sync when the server is reachable.', 'info');
+    const created = await createScriptHere(title, initialContent);
+    if (created) {
+      setScripts((prev) => [...prev, created]);
+      openScript(created);
+      toast(`Now editing ${activeProject?.title ?? 'your project'} › ${created.title}`, 'success');
+    } else {
+      toast('Could not create script — check your connection', 'error');
+    }
+  }, [flushSave, createScriptHere, openScript, toast, activeProject?.title]);
 
   useEffect(() => {
     if (!currentScript) return;
@@ -1053,18 +1074,27 @@ export default function EditorPage() {
   const scriptProjectId = currentScript?.project_id ?? null;
   const toolOpen = (id: ToolId) => !scriptProjectId || !!(editorProgress.progress && toolState(editorProgress.progress, id)?.unlocked);
   const tools = { revisions: toolOpen('revisions'), breakdown: toolOpen('breakdown') };
-  const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue: { ...cue, ...cueVerbs }, bd, openBreakdown, openFind: () => setShowFindReplace(true), openNotes, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode };
+  const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue: { ...cue, ...cueVerbs }, bd, openBreakdown, openFind: () => setShowFindReplace(true), openNotes, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode,
+    projects, scriptChoices, notesCount: annotations.length, syncPending,
+    onOpenScript: (id: string) => { void openScriptById(id); },
+    onSwitchProject: (project: Parameters<typeof switchProject>[0]) => { void flushSave().then((r) => { if (r !== 'failed') switchProject(project); }); },
+    onCreateScript: (title: string, initialContent?: string) => { void createAndOpenScript(title, initialContent); },
+    onImportScript: () => fileInputRef.current?.click(),
+    onTitlePage: () => setShowTitleEditor(true),
+    templateChoices,
+  };
 
   const leftNavEl = (
     <EditorLeftNav
-      scripts={scripts} setScripts={setScripts} createNewScript={createScriptHere}
-      scriptChoices={scriptChoices} currentScriptId={currentScript?.id ?? null} onCreated={openScript} onOpenScript={(id: string) => { void openScriptById(id); if (isMobile) closeSheet(); }}
-      setCurrentScript={setCurrentScript} setContent={setContent} toast={toast}
+      onCreateScript={(title: string, initialContent?: string) => { void createAndOpenScript(title, initialContent); if (isMobile) closeSheet(); }}
+      onImportScript={() => fileInputRef.current?.click()}
+      onTitlePage={() => setShowTitleEditor(true)}
+      templateChoices={templateChoices}
       fileInputRef={fileInputRef} handleImportFile={handleImportFile}
-      showTitleEditor={showTitleEditor} setShowTitleEditor={setShowTitleEditor}
-      templates={TEMPLATES}
-      scenesList={scenesList} sceneWordCounts={sceneWordCounts} currentSceneIdx={currentSceneIdx}
-      sceneTypeColor={sceneTypeColor} getSceneType={getSceneType} sceneCharMap={sceneCharMap}
+      scenesList={scenesList} sceneWordCounts={sceneWordCounts}
+      sceneRuntimes={timing.scenes.map((x) => x.runtime)} sceneEighths={timing.scenes.map((x) => x.eighths)}
+      currentSceneIdx={currentSceneIdx}
+      sceneTypeColor={sceneTypeColor} sceneCharMap={sceneCharMap}
       actStructure={actStructure}
       jumpToScene={(i: number) => { jumpToScene(i); if (isMobile) closeSheet(); }} reorderScenes={reorderScenes}
       dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx}
@@ -1392,7 +1422,7 @@ export default function EditorPage() {
       </EditorErrorBoundary>
 
       <EditorStatusBar
-        title={currentScript?.title || 'Untitled'} revisionMode={revisionMode} sprint={sprint}
+        sprint={sprint}
         pageEst={pageEst} sceneCount={scenesList.length} wordCount={wordCount}
         collaborators={collaborators} isSyncing={isSyncing} hidden={typing}
       />
@@ -1409,7 +1439,7 @@ export default function EditorPage() {
       )}
       {isMobile && (
         <>
-          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Scripts and scenes" keyboard={phone.keyboard} full>{leftNavEl}</BottomSheet>
+          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Scenes" keyboard={phone.keyboard} full>{leftNavEl}</BottomSheet>
           <BottomSheet open={sheet === 'views'} onClose={closeSheet} title="View" keyboard={phone.keyboard}>
             <div role="group" aria-label="View" style={{ display: 'grid', gap: 8 }}>
               {(Object.keys(VIEW_LABELS) as Array<keyof typeof VIEW_LABELS>).map((v) => (

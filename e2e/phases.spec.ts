@@ -94,8 +94,10 @@ test.describe('Phases v2 (local Supabase)', () => {
     await signIn(page);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
-    await expect(page.getByRole('button', { name: 'Character Bible' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Lock Revision' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Characters', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'More editor actions' }).click();
+    await expect(page.getByRole('menuitem', { name: /Lock revision/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Toggle revision mode' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Breakdown', exact: true })).toHaveCount(0);
 
@@ -104,7 +106,9 @@ test.describe('Phases v2 (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('profiles').select('ui_prefs').eq('id', userId).single()).data?.ui_prefs?.show_all_tools).toBe(true);
 
     await page.goto(`/editor?view=write&script=${scriptId}`);
-    await expect(page.getByRole('button', { name: 'Lock Revision' })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'More editor actions' }).click();
+    await expect(page.getByRole('menuitem', { name: /Lock revision/ })).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Breakdown', exact: true })).toBeVisible();
   });
 });
