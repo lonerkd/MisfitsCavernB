@@ -43,6 +43,11 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
     await expect(map).toBeVisible({ timeout: 15_000 });
     // Standing in Schedule: its cell is lit.
     await expect(map.locator('[data-place="schedule"]')).toHaveAttribute('data-lit', 'true');
+    // The whole sheet is on screen — no column guillotined at either edge.
+    const box = await map.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1400);
     // Every Production tool has a cell.
     await expect(map.locator('[data-place="money"]')).toBeVisible();
     await expect(map.locator('[data-place="breakdown"]')).toBeVisible();
@@ -64,6 +69,12 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/view=schedule/, { timeout: 15_000 });
 
+    // A press outside puts the Map away; it does not float on as a remnant.
+    await capsKey(page, 'W');
+    await expect(map).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+    await expect(map).toBeHidden();
+
     // Loadout: pin the focused place, save current+focused as a duet,
     // and the duet opens both panes in split.
     await capsKey(page, 'W');
@@ -75,5 +86,15 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
     await expect(map.locator('[data-duet="schedule+money"]')).toBeVisible();
     await map.locator('[data-duet="schedule+money"]').click();
     await expect(page).toHaveURL(/\/split/, { timeout: 15_000 });
+
+    // Caps Lock keys switched off in Settings means off: W does nothing.
+    await page.goto('/studio?tab=production&view=schedule');
+    await page.evaluate(() => localStorage.setItem('mc_island_states', JSON.stringify({ caps: false })));
+    await page.reload();
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
+    await capsKey(page, 'CapsLock');
+    await capsKey(page, 'W');
+    await expect(page.locator('[data-tool-map]')).toBeHidden();
+    await page.evaluate(() => localStorage.removeItem('mc_island_states'));
   });
 });
