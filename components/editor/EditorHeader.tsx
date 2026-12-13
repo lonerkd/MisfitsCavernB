@@ -1,10 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, Save, Download, FileText, ChevronDown, Loader, Users,
   Settings, HelpCircle, Maximize, LayoutDashboard, Type, List,
-  MessageSquare, SplitSquareHorizontal, Search, Lock,
+  MessageSquare, SplitSquareHorizontal, Search, Lock, MoreHorizontal,
 } from 'lucide-react';
 import Link from 'next/link';
 import { ShareScriptButton } from './ShareScriptButton';
@@ -18,6 +18,41 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
   const { tools, openFind, openNotes, activeProject, activeView, currentScript, handleExport, handleLockRevision, handleNormalize, handleSave, revisionMode, saving, sessionWordsWritten, setActiveView, setCurrentScript, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSidebar, toggleDualDialogue } = ctx;
   // Where the Export menu opens (set from the button when it's pressed).
   const [menuAt, setMenuAt] = useState<{ top: number; right: number } | null>(null);
+  // The More menu: the tools used now and then, so the bar keeps the few used all the time.
+  const [moreAt, setMoreAt] = useState<{ top: number; right: number } | null>(null);
+  useEffect(() => {
+    if (!moreAt) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMoreAt(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreAt]);
+  const menuStyle = (top: number, right: number) => ({
+    position: 'fixed' as const, top, right,
+    background: 'var(--surface)', backdropFilter: 'blur(20px)',
+    border: '1px solid rgba(var(--ink-rgb), 0.09)',
+    borderRadius: 14, padding: 6, minWidth: 164, zIndex: 1000,
+    boxShadow: '0 16px 48px rgba(var(--scrim-rgb), 0.6)',
+  });
+  // One menu row, for Export and More alike.
+  const menuItem = (key: string, onClick: () => void, children: ReactNode) => (
+    <button key={key} type="button" role="menuitem" onClick={onClick} style={{
+      display: 'flex', alignItems: 'center', gap: 8,
+      width: '100%', textAlign: 'left', padding: '9px 14px',
+      background: 'transparent', border: 'none', color: 'var(--fg-muted)',
+      fontSize: 'var(--text-xs)', cursor: 'pointer', borderRadius: 8, fontWeight: 500,
+    }}
+    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.05)'; e.currentTarget.style.color = 'var(--fg)'; }}
+    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--fg-muted)'; }}>
+      {children}
+    </button>
+  );
+  const moreItems = [
+    { icon: Users, title: 'Character bible', onClick: () => setShowCharBible(true) },
+    { icon: SplitSquareHorizontal, title: 'Dual dialogue', onClick: toggleDualDialogue },
+    { icon: Maximize, title: 'Focus mode', onClick: () => setFocusMode(true) },
+    ...(tools.revisions ? [{ icon: Lock, title: 'Lock this revision', onClick: handleLockRevision }] : []),
+    { icon: HelpCircle, title: 'Keyboard shortcuts', onClick: () => window.dispatchEvent(new Event('mc-open-shortcuts')) },
+  ];
   return (
         <header className="mc-editor-header" style={{
           position: 'sticky', top: 0,
@@ -33,7 +68,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
           zIndex: 100,
           flexShrink: 0,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
             <Link href="/" aria-label="Back to home" style={{ color: 'var(--fg-muted)', transition: 'color 0.2s' }}
               onMouseEnter={e => (e.currentTarget.style.color = 'var(--fg)')}
               onMouseLeave={e => (e.currentTarget.style.color = 'var(--fg-muted)')}>
@@ -76,6 +111,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                 <input
                   aria-label="Script title"
                   value={currentScript?.title || ''}
+                  size={Math.max(12, Math.min(36, (currentScript?.title?.length ?? 0) + 1))}
                   onChange={async (e) => {
                     if (currentScript) {
                       const updated = { ...currentScript, title: e.target.value };
@@ -94,7 +130,6 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                     padding: '2px 4px',
                     borderRadius: 4,
                     width: 'auto',
-                    minWidth: 120
                   }}
                   onFocus={(e) => e.target.style.background = 'rgba(var(--ink-rgb), 0.05)'}
                   onBlur={(e) => e.target.style.background = 'transparent'}
@@ -102,9 +137,11 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
               </div>
 
               {tools.revisions && (
+                <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
                 <DiscSwitch compact hideState accent="var(--info)" label="Revision mode" title="Toggle revision mode"
                   on={revisionMode} onChange={setRevisionMode}
                   text={<span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: revisionMode ? 'var(--info)' : 'var(--fg-dim)' }}>{revisionMode ? 'Blue Revision' : 'Draft Mode'}</span>} />
+                </span>
               )}
             </div>
           </div>
@@ -126,19 +163,20 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
             )}
 
             {[
-              { icon: Search, title: 'Find & replace', onClick: openFind },
-              { icon: MessageSquare, title: 'Add a note', onClick: openNotes },
-              { icon: HelpCircle, title: 'Shortcuts', onClick: () => window.dispatchEvent(new Event('mc-open-shortcuts')) },
-              { icon: SplitSquareHorizontal, title: 'Dual Dialogue', onClick: toggleDualDialogue },
-              { icon: Users,      title: 'Character Bible', onClick: () => setShowCharBible(true) },
-              { icon: Maximize,   title: 'Focus Mode', onClick: () => setFocusMode(true) },
-              { icon: Settings,   title: 'Tools Panel', onClick: () => setShowRightSidebar(!showRightSidebar) },
-              ...(tools.revisions ? [{ icon: Lock, title: 'Lock Revision', onClick: handleLockRevision }] : []),
-            ].map(({ icon: Icon, title, onClick }) => (
+              { icon: Search, title: 'Find & replace', onClick: () => openFind() },
+              { icon: MessageSquare, title: 'Add a note', onClick: () => openNotes() },
+              { icon: Settings, title: showRightSidebar ? 'Hide the tools panel' : 'Show the tools panel', onClick: () => setShowRightSidebar(!showRightSidebar) },
+              { icon: MoreHorizontal, title: 'More tools', more: true, onClick: (e: { currentTarget: HTMLElement }) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setMoreAt(moreAt ? null : { top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+              } },
+            ].map(({ icon: Icon, title, onClick, more }) => (
               <button aria-label={title}
+                type="button"
                 key={title}
                 onClick={onClick}
                 title={title}
+                {...(more ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': !!moreAt } : {})}
                 style={{
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   width: 34, height: 34,
@@ -155,6 +193,16 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                 <Icon size={14} />
               </button>
             ))}
+
+            {moreAt && createPortal(
+              <>
+                <div aria-hidden onPointerDown={() => setMoreAt(null)} style={{ position: 'fixed', inset: 0, zIndex: 999 }} />
+                <div role="menu" aria-label="More tools" style={menuStyle(moreAt.top, moreAt.right)}>
+                  {moreItems.map(({ icon: Icon, title, onClick }) => menuItem(title, () => { setMoreAt(null); onClick(); }, <><Icon size={14} aria-hidden /> {title}</>))}
+                </div>
+              </>,
+              document.body,
+            )}
 
             <ShareScriptButton script={currentScript} projectCreatorId={activeProject?.id === currentScript?.project_id ? activeProject?.creator_id : null} />
 
@@ -184,38 +232,10 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
               </button>
 
               {showFormatMenu && menuAt && createPortal(
-                <div role="menu" aria-label="Export" style={{
-                  position: 'fixed', top: menuAt.top, right: menuAt.right,
-                  background: 'var(--surface)', backdropFilter: 'blur(20px)',
-                  border: '1px solid rgba(var(--ink-rgb), 0.09)',
-                  borderRadius: 14, padding: 6, minWidth: 164, zIndex: 1000,
-                  boxShadow: '0 16px 48px rgba(var(--scrim-rgb), 0.6)'
-                }}>
-                  {exportChoicesFor(currentScript?.format).map(fmt => (
-                    <button key={fmt} onClick={() => handleExport(fmt)} style={{
-                      display: 'flex', alignItems: 'center', gap: 8,
-                      width: '100%', textAlign: 'left', padding: '9px 14px',
-                      background: 'transparent', border: 'none', color: 'var(--fg-muted)',
-                      fontSize: 11, cursor: 'pointer', borderRadius: 8,
-                      textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)',
-                      fontFamily: 'var(--mono)', fontWeight: 500,
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.05)'; e.currentTarget.style.color = 'var(--fg)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--fg-muted)'; }}>
-                      {exportChoiceLabel(fmt)}
-                    </button>
-                  ))}
+                <div role="menu" aria-label="Export" style={menuStyle(menuAt.top, menuAt.right)}>
+                  {exportChoicesFor(currentScript?.format).map(fmt => menuItem(fmt, () => handleExport(fmt), exportChoiceLabel(fmt)))}
                   <div style={{ height: 1, background: 'rgba(var(--ink-rgb), 0.08)', margin: '4px 6px' }} />
-                  <button onClick={() => { handleNormalize(); setShowFormatMenu(false); }} style={{
-                    display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
-                    padding: '9px 14px', background: 'transparent', border: 'none',
-                    color: 'var(--fg-muted)', fontSize: 11, cursor: 'pointer', borderRadius: 8,
-                    textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', fontFamily: 'var(--mono)', fontWeight: 500,
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(var(--accent-rgb), 0.08)'; e.currentTarget.style.color = 'var(--fg)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--fg-muted)'; }}>
-                    Normalize formatting
-                  </button>
+                  {menuItem('normalize', () => { handleNormalize(); setShowFormatMenu(false); }, 'Normalize formatting')}
                 </div>,
                 document.body,
               )}

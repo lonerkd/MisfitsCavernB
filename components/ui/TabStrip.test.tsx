@@ -41,4 +41,13 @@ describe('TabStrip — navigation is tabs, not pills', () => {
     expect(screen.getByRole('tab', { name: 'Hub' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tab', { name: 'Users' }).getAttribute('href')).toBe('/admin/users');
   });
+
+  it('fill shares the width between the tabs, and is off by default', () => {
+    const opts = [{ value: 'a', label: 'Scene' }, { value: 'b', label: 'Notes' }] as const;
+    const { rerender } = render(<TabStrip label="Tools" value="a" options={opts} />);
+    const plain = screen.getByRole('tablist', { name: 'Tools' }).className;
+    rerender(<TabStrip label="Tools" value="a" options={opts} fill />);
+    const filled = screen.getByRole('tablist', { name: 'Tools' }).className;
+    expect(filled.split(' ').length).toBe(plain.split(' ').length + 1);
+  });
 });

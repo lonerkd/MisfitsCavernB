@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Plus, FileUp, Book } from 'lucide-react';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import type { StoredScript, ScriptChoice } from '@/lib/scriptos/storage';
-import { readable } from '@/lib/util/color';
+import { sceneCardLabel, uniqueSpeakers } from '@/lib/scriptos/sceneVisuals';
 import { Input } from '@/components/ui/Input';
 
 export interface EditorLeftNavProps {
@@ -43,7 +43,7 @@ export interface EditorLeftNavProps {
 export function EditorLeftNav({
   scripts, setScripts, createNewScript, scriptChoices, currentScriptId, onOpenScript, onCreated, toast,
   fileInputRef, handleImportFile, showTitleEditor, setShowTitleEditor, templates: TEMPLATES,
-  scenesList, sceneWordCounts, currentSceneIdx, sceneTypeColor, getSceneType,
+  scenesList, sceneWordCounts, currentSceneIdx,
   sceneCharMap, actStructure,
   jumpToScene, reorderScenes, dragSceneIdx, setDragSceneIdx, dropSceneIdx, setDropSceneIdx,
 }: EditorLeftNavProps) {
@@ -192,16 +192,15 @@ export function EditorLeftNav({
                 )}
 
                 {(() => {
-                  const maxWc = Math.max(...sceneWordCounts, 1);
                   return scenesList.map((scene, i) => {
                     if (!sceneMatches(scene, i)) return null;
                     const isActive = i === currentSceneIdx;
                     const wc = sceneWordCounts[i] || 0;
-                    const barPct = Math.max(8, Math.round((wc / maxWc) * 100));
-                    const color = sceneTypeColor(scene);
-                    const { isInt, isExt, isDay, isNight } = getSceneType(scene);
-                    const chars = sceneCharMap[i] || [];
-                    const typeLabel = `${isInt ? 'I' : isExt ? 'E' : '?'}/${isDay ? 'D' : isNight ? 'N' : '?'}`;
+                    // The heading in words ("Ext · Night") and each person once, in place of the I/E and D/N codes,
+                    // an unlabelled length bar and a chip per cue (where "MAYA" and "MAYA (V.O.)" showed twice).
+                    const { place, setting, time } = sceneCardLabel(scene.text);
+                    const where = [setting, time].filter(Boolean).join(' · ');
+                    const chars = uniqueSpeakers(sceneCharMap[i] || []);
 
                     const isAct2Start = i + 1 === actStructure.act2Start && scenesList.length > 2;
                     const isAct3Start = i + 1 === actStructure.act3Start && scenesList.length > 2;
@@ -239,59 +238,31 @@ export function EditorLeftNav({
                             border: '1px solid',
                             borderColor: isActive ? 'rgba(var(--ink-rgb), 0.1)' : 'transparent',
                             borderRadius: 8, cursor: 'grab',
-                            borderLeft: `3px solid ${isActive ? color : dropSceneIdx === i && dragSceneIdx !== i ? color : 'transparent'}`,
+                            borderLeft: `3px solid ${isActive || (dropSceneIdx === i && dragSceneIdx !== null && dragSceneIdx !== i) ? 'var(--accent)' : 'transparent'}`,
                             boxShadow: isActive ? '0 4px 12px rgba(var(--scrim-rgb), 0.2)' : 'none',
                             opacity: dragSceneIdx === i ? 0.4 : 1,
-                            contentVisibility: 'auto', containIntrinsicSize: 'auto 72px',
+                            contentVisibility: 'auto', containIntrinsicSize: 'auto 56px',
                             transition: 'border-color 0.25s, background 0.18s, opacity 0.2s, box-shadow 0.2s',
                           }}
                           onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'; }}
                           onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                            <span style={{
-                              fontFamily: 'var(--mono)', fontSize: 11, color: readable(color),
-                              flexShrink: 0, fontWeight: 600
-                            }}>{typeLabel}</span>
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                             <span style={{
                               fontFamily: 'var(--mono)', fontSize: 11,
-                              color: isActive ? 'var(--fg)' : 'rgba(var(--fg-rgb), 0.7)',
+                              color: isActive ? 'var(--fg)' : 'var(--fg-muted)',
                               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                               textTransform: 'var(--caps)', flex: 1, letterSpacing: 'var(--caps-track)'
                             }}>
-                              {scene.text.replace(/^(INT\.|EXT\.|INT\/EXT\.)\s*/i, '')}
+                              {place}
                             </span>
-                            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', flexShrink: 0}}>
-                              {wc > 0 ? `${wc}w` : ''}
-                            </span>
+                            {wc > 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', flexShrink: 0 }}>{wc} words</span>}
                           </div>
-
-                          <div style={{ height: 3, background: 'var(--fill)', borderRadius: 4, marginBottom: 8, overflow: 'hidden' }}>
-                            <div style={{
-                              height: '100%', width: `${barPct}%`,
-                              background: isActive ? color : `${color}88`,
-                              borderRadius: 4, transition: 'width 0.4s',
-                              boxShadow: isActive ? `0 0 6px ${color}` : 'none'
-                            }} />
-                          </div>
-
-                          {chars.length > 0 && (
-                            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                              {chars.slice(0, 4).map(c => (
-                                <span key={c} style={{
-                                  fontFamily: 'var(--mono)', fontSize: 11,
-                                  color: isActive ? 'var(--fg)' : 'var(--fg-dim)', background: 'rgba(var(--ink-rgb), 0.05)',
-                                  padding: '2px 6px', borderRadius: 4,
-                                  overflow: 'hidden', maxWidth: 65,
-                                  textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                                  border: '1px solid rgba(var(--ink-rgb), 0.03)'
-                                }}>
-                                  {c.split(' ')[0]}
-                                </span>
-                              ))}
-                              {chars.length > 4 && (
-                                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>+{chars.length - 4}</span>
-                              )}
+                          {(where || chars.length > 0) && (
+                            <div style={{ marginTop: 4, fontSize: 'var(--text-xs)', color: 'var(--fg-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {where}
+                              {where && chars.length > 0 ? ' · ' : ''}
+                              {chars.slice(0, 3).join(', ')}{chars.length > 3 ? ` +${chars.length - 3}` : ''}
                             </div>
                           )}
                         </button>

@@ -118,6 +118,7 @@ import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
 import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
+import EditorLoading from './loading';
 import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
 import {
@@ -348,7 +349,7 @@ export default function EditorPage() {
 
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
-  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
+  const { openScriptById, openScript, openScriptFromSplit, settled: scriptSettled } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
   const choicesProjectId = activeProject?.id;
   const openScriptId = currentScript?.id;
   const openScriptTitle = currentScript?.title;
@@ -1178,6 +1179,10 @@ export default function EditorPage() {
       />
     </EditorErrorBoundary>
   );
+
+  // Until the first script has opened, keep the route's loading frame up: the editor without a script is an empty
+  // "Untitled Script" with no scenes, which reads as the script having been lost.
+  if (!currentScript && !scriptSettled) return <EditorLoading />;
 
   return (
     <div style={{ ...(typing ? { position: 'fixed', top: phone.offset, left: 0, right: 0, height: phone.height, paddingTop: 'var(--mc-safe-top)', paddingBottom: activeView === 'write' && !focusMode ? stripH : 0 /* room for the writing strip, measured */, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' } : { height: '100dvh', ...(isMobile ? { paddingBottom: phone.landscape ? 'calc(var(--mc-chrome-room-landscape) + var(--mc-safe-bottom))' : 'calc(var(--mc-chrome-room) + var(--mc-safe-bottom))' /* the island's room: the page's own foot is not added to a one-screen editor (globals.css) */ } : {}) }), boxSizing: 'border-box', overflow: 'hidden', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column' }}>

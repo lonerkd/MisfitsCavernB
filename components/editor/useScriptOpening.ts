@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { getAllScripts, getScript, createNewScript, setCurrentScriptId, rememberedScriptId, listScriptChoices, type StoredScript } from '@/lib/scriptos/storage';
 import { createProjectScript, latestScriptId } from '@/lib/supabase/scripts';
 import { loadTitlePage, withScriptTitle, type TitlePage } from '@/lib/scriptos/titlepage';
@@ -31,7 +31,11 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
   toast: ToastFn;
   toastRef: { current: ToastFn };
 }) {
+  // False until the first open has finished one way or the other (a script loaded, or the open failed and said so),
+  // so the page can keep its loading frame up instead of flashing an empty "Untitled Script" with no scenes.
+  const [settled, setSettled] = useState(false);
   const handleLoadScript = useCallback((script: StoredScript) => {
+    setSettled(true);
     setCurrentScript(script);
     setCurrentScriptId(script.id);
     // The Studio's chosen script for this project is this one now, so a
@@ -41,7 +45,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     // The address says which screenplay is open, so a reload or a shared link comes back to it.
     try { const u = new URL(window.location.href); u.searchParams.set('script', script.id); window.history.replaceState(window.history.state, '', u); } catch { /* not in a browser */ }
     setContent(script.content || '');
-    loadTitlePage(script.id).then((tp) => setTitlePage(withScriptTitle(tp, script.title)));
+    loadTitlePage(script.id).then((tp) => setTitlePage(withScriptTitle(tp, script.title, script.updatedAt)));
     loadCharacterProfiles(script.id).then(setCharProfiles);
     setSessionStartWords((script.content || '').split(/\s+/).filter(Boolean).length);
     setActiveView('write');
@@ -119,9 +123,10 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
         const latest = all[0];
         setCurrentScript(latest);
         setContent(latest.content || '');
-        loadTitlePage(latest.id).then((tp) => setTitlePage(withScriptTitle(tp, latest.title)));
+        loadTitlePage(latest.id).then((tp) => setTitlePage(withScriptTitle(tp, latest.title, latest.updatedAt)));
         loadCharacterProfiles(latest.id).then(setCharProfiles);
         setSessionStartWords((latest.content || '').split(/\s+/).filter(Boolean).length);
+        setSettled(true);
       } else {
         const fresh = await createNewScript('My First Screenplay');
         if (fresh) {
@@ -134,9 +139,10 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
           // than letting the writer type into a buffer that is never saved.
           toastRef.current('Could not open a script — your writing will not be saved. Reload to try again.', 'error');
         }
+        setSettled(true);
       }
     };
-    void init();
+    void init().catch((e) => { console.error('Could not open a script:', e); toastRef.current('Could not open a script. Reload to try again.', 'error'); setSettled(true); });
   }, [setScripts, setContent, setCurrentScript, setTitlePage, setCharProfiles, setSessionStartWords, toastRef]);
 
   // A script opened by link stays open while the session's project loads;
@@ -150,11 +156,12 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     // The open script is already this project's: leave it, unless the person had chosen a different one here (the editor can open
     // the newest before the project is known).
     const remembered = readDeviceValue(studioScriptPrefKey(activeProject.id)) ?? rememberedScriptId(activeProject.id);
-    if (currentScriptRef.current?.project_id === activeProject.id && (!remembered || remembered === currentScriptRef.current.id)) return;
+    if (currentScriptRef.current?.project_id === activeProject.id && (!remembered || remembered === currentScriptRef.current.id)) { setSettled(true); return; }
     let cancelled = false;
     openProjectScript(activeProject, () => cancelled)
       .then((opened) => { if (opened) toast(`Editing “${activeProject.title}” screenplay`, 'info'); })
-      .catch((e) => console.error('Failed to load project script:', e));
+      .catch((e) => console.error('Failed to load project script:', e))
+      .finally(() => setSettled(true));
     return () => { cancelled = true; };
   });
   useEffect(() => { latestPick.current += 1; return followProject(); }, [activeProject?.id]);
@@ -186,5 +193,5 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     projectAtLink.current = script.project_id ?? null;
     handleLoadScript(script);
   }, [handleLoadScript, toastRef]);
-  return { openScriptById, openScript: handleLoadScript, openScriptFromSplit };
+  return { openScriptById, openScript: handleLoadScript, openScriptFromSplit, settled };
 }
