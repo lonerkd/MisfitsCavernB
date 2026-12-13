@@ -393,7 +393,7 @@ export default function SettingsPage() {
             fullWidth
             onClick={resetHouseDefaults}
             aria-label="Reset to house defaults"
-            style={{ display: 'block', height: 'auto', textAlign: 'left', marginBottom: 32, padding: '16px', borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', background: 'color-mix(in srgb, var(--accent) 8%, var(--bg-2))', color: 'var(--fg)' }}
+            style={{ display: 'block', height: 'auto', textAlign: 'left', whiteSpace: 'normal', marginBottom: 32, padding: '16px', borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', background: 'color-mix(in srgb, var(--accent) 8%, var(--bg-2))', color: 'var(--fg)' }}
           >
             <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
               <span style={{ fontSize: 13 }}>House defaults</span>
