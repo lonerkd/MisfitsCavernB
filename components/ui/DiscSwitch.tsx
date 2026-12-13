@@ -160,14 +160,16 @@ export function SteppedDisc<T extends string>({
   const ringR = c - 1.5;
   const trackR = c - (compact ? 4.5 : 6);
   // Stops along the same arc the two-state lamp travels: 135° (seven
-  // o'clock) to -90° (twelve), evenly spaced.
-  const angleAt = (i: number) => (n <= 1 ? -90 : 135 - (225 * i) / (n - 1));
+  // o'clock) up the left side to 270° (twelve) — a 135° climb, evenly
+  // spaced. (135 down to -90 was the 225° long way round, through the
+  // bottom and the right: the dial swept against the switch beside it.)
+  const angleAt = (i: number) => (n <= 1 ? 270 : 135 + (135 * i) / (n - 1));
   const pointAt = (i: number) => {
     const rad = (angleAt(i) * Math.PI) / 180;
     return { x: c + trackR * Math.cos(rad), y: c + trackR * Math.sin(rad) };
   };
   // Lamp drawn at twelve, group rotates to the stop (arc-true, as Lamp).
-  const lampAngle = angleAt(idx) + 90;
+  const lampAngle = angleAt(idx) - 270; // drawn at twelve, like Lamp: -135 at the first stop, 0 at the last
   const arcStart = pointAt(0);
   const arcEnd = pointAt(n - 1);
   const step = (d: number, wrap: boolean) => {
@@ -226,9 +228,15 @@ export function SteppedDisc<T extends string>({
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
           <circle cx={c} cy={c} r={ringR} fill="none" strokeWidth={2}
             stroke={idx > 0 ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke var(--dur)' }} />
-          <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 1 0 ${arcEnd.x} ${arcEnd.y}`}
+          <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 0 ${arcEnd.x} ${arcEnd.y}`}
             fill="none" strokeWidth={2} strokeLinecap="round"
             stroke="rgba(var(--ink-rgb), 0.16)" />
+          {/* The lit fill climbs to the stop the lamp rests at, as Lamp's does. */}
+          <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 0 ${arcEnd.x} ${arcEnd.y}`}
+            fill="none" strokeWidth={2} strokeLinecap="round" pathLength={100}
+            stroke={`color-mix(in srgb, ${lit} 55%, transparent)`}
+            strokeDasharray={100} strokeDashoffset={n > 1 ? 100 - (100 * idx) / (n - 1) : 0}
+            style={{ transition: 'stroke-dashoffset var(--dur) var(--ease-disc)' }} />
           {options.map((o, i) => {
             const p = pointAt(i);
             const rad = (angleAt(i) * Math.PI) / 180;

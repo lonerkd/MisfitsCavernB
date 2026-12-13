@@ -268,6 +268,7 @@ export default function SettingsPage() {
   // House defaults: the Dec 12 numbers, one tap. Stored choices are only
   // ever overwritten by this explicit reset, never silently.
   const resetHouseDefaults = () => {
+    setCursorPref(true); // the master switch is a cursor dial too: house is on
     setCursorPrefs(applyCursorPreset('house'));
     setGrainAmount(writeGrainAmount(GRAIN_AMOUNT_DEFAULT));
     setGrainSpeed(writeGrainSpeed(GRAIN_SPEED_DEFAULT));
@@ -404,7 +405,7 @@ export default function SettingsPage() {
             </span>
           </Button>
         )}
-        {query && visibleSections.size === 0 && (
+        {query && visibleSections.size === 0 && !matchesQuery(query, 'House defaults', 'reset cursor grain island defaults') && (
           <p role="status" style={{ fontSize: 13, color: 'var(--fg-dim)', textAlign: 'center', padding: '24px 0' }}>
             Nothing in settings matches “{query}”.
           </p>

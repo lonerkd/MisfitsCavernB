@@ -26,6 +26,9 @@ describe('settings sections, search and House defaults', () => {
     expect(page.indexOf('aria-label="Reset to house defaults"')).toBeLessThan(page.indexOf('title="Account"'));
     expect(page).toContain('setSplitBtnPref(clearSplitButtonPref())');
     expect(page).toContain('writeIslandPrefs({ ...DEFAULT_ISLAND_PREFS })');
+    expect(page).toContain('setCursorPref(true)'); // the cursor master switch is house-on too
+    // Searching "house" finds the card — and must not also claim nothing matches.
+    expect(page).toContain("visibleSections.size === 0 && !matchesQuery(query, 'House defaults'");
   });
 });
 
@@ -39,6 +42,8 @@ describe('every island dial works', () => {
     expect(page).toContain('label="Deck opens"');
     expect(taskbar).toContain("statePrefs.trigger === 'click'");
     expect(taskbar).toContain("statePrefs.trigger === 'intent'");
+    // Rest means rest: pointer movement re-arms the intent wait.
+    expect(taskbar).toContain('Rest means rest');
   });
   it('the hints row answers to its switch', () => {
     expect(page).toContain('label="Caps Lock hints"');

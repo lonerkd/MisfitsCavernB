@@ -226,7 +226,7 @@ export function writeCursorHideWhileTyping(value: boolean): boolean {
  * dials; every dial stays editable after. House is the new defaults. */
 export type CursorPreset = 'house' | 'discreet' | 'bold' | 'pixel';
 export const CURSOR_PRESETS: Record<CursorPreset, Partial<CursorPrefs>> = {
-  house: { style: 'classic', size: CURSOR_SIZE_DEFAULT, trail: CURSOR_TRAIL_DEFAULT, colour: 'accent', labels: true, ringWeight: 'standard', press: 'shrink', stretch: true },
+  house: { style: 'classic', size: CURSOR_SIZE_DEFAULT, trail: CURSOR_TRAIL_DEFAULT, colour: 'accent', labels: true, ringWeight: 'standard', press: 'shrink', stretch: true, hideWhileTyping: false },
   discreet: { style: 'dot', size: 0.6, trail: 0.15, colour: 'ink', labels: false, ringWeight: 'hairline', press: 'none', stretch: false },
   bold: { style: 'ring', size: 1.2, trail: 0.35, colour: 'accent', labels: true, ringWeight: 'bold', press: 'ripple', stretch: true },
   pixel: { style: 'pixel', size: 0.9, trail: CURSOR_TRAIL_DEFAULT, colour: 'accent', labels: true, ringWeight: 'standard', press: 'shrink', stretch: true },
@@ -241,6 +241,7 @@ export function applyCursorPreset(preset: CursorPreset): CursorPrefs {
   if (p.ringWeight) writeCursorRingWeight(p.ringWeight);
   if (p.press) writeCursorPress(p.press);
   if (p.stretch != null) writeCursorStretch(p.stretch);
+  if (p.hideWhileTyping != null) writeCursorHideWhileTyping(p.hideWhileTyping);
   return readCursorPrefs();
 }
 

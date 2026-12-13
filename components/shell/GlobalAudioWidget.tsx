@@ -11,7 +11,7 @@ import { MiniPlayer } from './MiniPlayer';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { useCavern } from '@/lib/cavern/CavernContext';
 import { useToast } from '@/components/ui/Toast';
-import { redirectToSpotifyAuth } from '@/lib/spotify/auth';
+import { redirectToSpotifyAuth, SPOTIFY_CONFIGURED, SPOTIFY_SETUP_GUIDANCE } from '@/lib/spotify/auth';
 import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
@@ -42,13 +42,16 @@ export default function GlobalAudioWidget() {
     : { position: 'absolute', bottom: 'calc(100% + 14px)', right: 0, width: 300, maxWidth: 'calc(100vw - 24px)' };
 
   if (!isAuthenticated) {
+    // No client id in this build: the button cannot connect anyone, so it
+    // names the missing setup instead of promising a connection.
+    const label = SPOTIFY_CONFIGURED ? 'Connect Spotify' : 'Spotify isn’t set up';
     return (
-      <span className={s.slot} data-tip="Connect Spotify">
+      <span className={s.slot} data-tip={label}>
         <button
           type="button"
           className={s.btn}
-          aria-label="Connect Spotify"
-          onClick={async () => { const problem = await redirectToSpotifyAuth(); if (problem) toast(problem, 'error'); }}
+          aria-label={label}
+          onClick={async () => { if (!SPOTIFY_CONFIGURED) { toast(SPOTIFY_SETUP_GUIDANCE, 'error'); return; } const problem = await redirectToSpotifyAuth(); if (problem) toast(problem, 'error'); }}
         >
           <Disc size={20} strokeWidth={1.5} aria-hidden />
         </button>
