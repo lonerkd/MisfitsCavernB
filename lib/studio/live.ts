@@ -59,6 +59,9 @@ function newer(a: Row | undefined, b: Row): boolean {
 
 const EMPTY: Row[] = [];
 
+/** How long a tab stays in the background before its lists let their Realtime channels go. */
+export const HIDDEN_RELEASE_MS = 60_000;
+
 /** The signed-in account, from the session kept on this device (it answers without signal). */
 async function sessionUser(): Promise<string | null> {
   try { return (await supabase.auth?.getSession())?.data.session?.user.id ?? null; } catch { return null; }
@@ -167,7 +170,7 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
       }
     };
 
-    const channel: RealtimeChannel = supabase
+    const open = (): RealtimeChannel => supabase
       .channel(`live:${table}:${scope}:${Math.random().toString(36).slice(2)}`, { config: { private: true } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter }, onChange)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter }, onChange)
@@ -177,17 +180,36 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
       .subscribe((state) => {
         if (state === 'SUBSCRIBED') void reload();
       });
+    let channel: RealtimeChannel | null = open();
 
     // Load immediately too — Realtime may be slow to connect or unavailable.
     void reload();
 
-    const onVisible = () => { if (document.visibilityState === 'visible') void reload(); };
+    // A tab left in the background lets its channel go after a while (every list in the Studio holds one, and the
+    // database does the work of each); coming back opens it again, and the open reloads, so nothing is missed.
+    let releaseTimer: ReturnType<typeof setTimeout> | null = null;
+    const stopRelease = () => { if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; } };
+    const onVisible = () => {
+      if (document.visibilityState === 'hidden') {
+        stopRelease();
+        releaseTimer = setTimeout(() => {
+          releaseTimer = null;
+          if (channel) { void supabase.removeChannel(channel); channel = null; }
+        }, HIDDEN_RELEASE_MS);
+        return;
+      }
+      stopRelease();
+      if (!channel) channel = open();
+      void reload();
+    };
+    const onOnline = () => { if (document.visibilityState === 'visible') void reload(); };
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('online', onVisible);
+    window.addEventListener('online', onOnline);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('online', onVisible);
-      void supabase.removeChannel(channel);
+      window.removeEventListener('online', onOnline);
+      stopRelease();
+      if (channel) void supabase.removeChannel(channel);
       clearStale(`${copy ?? table}:${scope}`);
     };
   }, [scope, table, filter, copy, reload, upsertLocal, removeLocal]);
