@@ -94,5 +94,14 @@ test.describe('Cut notes on script lines (local Supabase)', () => {
     await dialog.getByRole('link', { name: /1:23/ }).click();
     await page.waitForURL(/\/studio\?tab=post/, { timeout: 20_000 });
     await expect(page.getByRole('region', { name: 'Script beside the cut' })).toBeVisible({ timeout: 20_000 });
+
+    // Every cut is named (Run D D6): the assembly groups as a rough cut, and
+    // naming it a trailer for the trailer deliverable sticks in the database.
+    await expect(page.getByLabel('Rough cut group')).toBeVisible();
+    await page.getByLabel('Kind of this cut').selectOption('trailer');
+    await page.getByLabel('Deliverable this cut satisfies').selectOption('trailer');
+    await expect(page.getByLabel('Trailer group')).toBeVisible({ timeout: 10_000 });
+    await expect.poll(async () => (await admin.from('post_cuts').select('kind, deliverable_key').eq('id', cutId).single()).data)
+      .toMatchObject({ kind: 'trailer', deliverable_key: 'trailer' });
   });
 });
