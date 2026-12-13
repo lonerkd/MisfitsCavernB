@@ -7,7 +7,7 @@ broadcast channel, `lib/scriptos/sync.ts`) and the ad tables `ad_references`, `b
 the copywriting format; the panels read them on load and after their own writes). Realtime decodes every write to a
 published table and checks it against the subscribers; the scripts row is saved every few seconds while someone writes.
 
-**What:** migration `20261213000100_realtime_unheard_tables.sql` drops the four (idempotent); `schema.fingerprint` loses
+**What:** migration `20261213235000_realtime_unheard_tables.sql` drops the four (idempotent); `schema.fingerprint` loses
 their four `realtime` lines; `lib/studio/realtime-publication.test.ts` keeps the publication and the listeners in step both
 ways (a published table nobody hears fails it, and so does a listener on an unpublished table, the bible and casting gap of
 2026-12-07). `database-and-security.md` §2.E says so.
