@@ -78,6 +78,12 @@ export interface ProjectSignals {
   /** Companion formats the project carries (`settings.packs`, `lib/os/packs.ts`). Only where readSignals added them. */
   packs?: string[];
   campaigns: number;
+  /** Mood boards on the project (folded in by readSignals, Run D D2). */
+  boards: number;
+  /** World entries: locations + lore + rules + timeline rows (folded in by readSignals). */
+  world_entries: number;
+  /** Pitch boards made from the project (folded in by readSignals). */
+  pitch_boards: number;
   festivals_submitted: number;
   portfolio: number;
   /** Open-kind items (episodes, guests, levels…): `project_items`. The state read carries it, not the progress count. */
@@ -95,7 +101,7 @@ export const EMPTY_SIGNALS: ProjectSignals = {
   scripts: 0, characters: 0, scenes: 0, scenes_wrapped: 0, scenes_read: 0, documents: 0, documents_done: 0, documents_open: 0, beats: 0, media: 0, media_shared: 0,
   crew: 0, crew_confirmed: 0, castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
   cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [], answers: {}, packs: [],
-  campaigns: 0, festivals_submitted: 0, portfolio: 0, items: 0, offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
+  campaigns: 0, boards: 0, world_entries: 0, pitch_boards: 0, festivals_submitted: 0, portfolio: 0, items: 0, offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
 };
 
 /** Where a milestone or tool is worked on. `hub` is the project page. */
@@ -106,7 +112,7 @@ export type Place =
 
 /**
  * A part of a Studio tab a link can open on (`?section=`): Story's characters,
- * scenes and breakdown, Library's find, boards, sound, pitch and promos, Post's finishing path
+ * scenes (breakdown: old links only, it is a Production view again), Library's find, boards, sound, pitch and promos, Post's finishing path
  * or cut review. (Owner, 2026-12-10: six tabs — Overview, Story, Library,
  * Production, Post, Share — with the rest as sections; the old tab ids live
  * only at the URL boundary, lib/os/studio-tabs.ts.)
@@ -202,22 +208,21 @@ export function isStoryView(v: string | null | undefined): v is StoryToolView {
   return !!v && (STORY_VIEWS as readonly string[]).includes(v);
 }
 /**
- * The Studio tab a tool opens in: Story for the story, world and breakdown
- * (script, scenes, characters and breakdown on one surface, owner
- * 2026-12-10), Post for the post tools, else the tab asked for.
+ * The Studio tab a tool opens in: Story for the story and world, Post for the
+ * post tools, else the tab asked for. The breakdown is a Production view
+ * again, the first tool of Prep (owner, 2026-12-12, the Studio's seven
+ * sections: "Breakdown moves to Prep"); it was a Story section Dec 10–12.
  */
 export function studioTabFor(tab: StudioTab, view: ProductionView | null | undefined): StudioTab {
   if (tab !== 'production' && tab !== 'post' && tab !== 'story') return tab;
   if (isPostView(view)) return 'post';
-  if (isStoryView(view) || view === 'breakdown') return 'story';
+  if (isStoryView(view)) return 'story';
   return tab;
 }
 
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
   if (place.kind === 'studio') {
-    // The breakdown opens as a Story section, so its address names the section, not the Production view.
-    if (place.view === 'breakdown') return '/studio?tab=story&section=breakdown';
     return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}`;
   }
   return place.path;
@@ -323,7 +328,8 @@ export const STUDIO_TAB_TOOL: Partial<Record<StudioTab, ToolId>> = {
 
 /**
  * The tool that owns a section inside a tab (its phase lock and intro): the
- * scenes and breakdown sections of Story, the promos section of Library.
+ * scenes section of Story, the promos section of Library (Release). The
+ * breakdown entry serves only old links; the breakdown is a Production view.
  * Sections not listed are always open, like their tab.
  */
 export const STUDIO_SECTION_TOOL: Partial<Record<StudioSection, ToolId>> = {
