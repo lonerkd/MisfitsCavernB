@@ -69,4 +69,31 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
     expect(long).toContain('PLACE 400');
     expect(long).not.toContain('LAMP ROOM');
   });
+
+  test('the rails resize and every tools tab is visible, Notes included (panels C1)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signInAs(page, { email: me.email, password: PASSWORD });
+    await page.goto('/studio');
+    await chooseProject(page, projectId);
+    await page.goto(`/editor?script=${longId}`);
+
+    // Both drag edges exist and report their width.
+    const toolsHandle = page.getByRole('separator', { name: 'Resize tools panel' });
+    await expect(toolsHandle).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('separator', { name: 'Resize scenes panel' })).toBeVisible();
+    const before = Number(await toolsHandle.getAttribute('aria-valuenow'));
+    await toolsHandle.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => Number(await toolsHandle.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
+
+    // All four tools tabs fit the rail: Notes is not scrolled out of sight.
+    for (const name of [/Scene/, /Sound/, /Script/, /Notes/]) {
+      await expect(page.getByRole('tab', { name })).toBeVisible();
+    }
+    // The analytics timeline covers the whole long script, not a clipped slice.
+    await page.getByRole('tab', { name: /Script/ }).click();
+    await page.getByRole('button', { name: 'Analytics' }).click();
+    await expect(page.getByRole('group', { name: 'Scene timeline: all 400 scenes' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Script Health')).toHaveCount(0);
+  });
 });
