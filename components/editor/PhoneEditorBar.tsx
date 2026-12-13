@@ -9,7 +9,7 @@ export const VIEW_LABELS: Record<EditorCtx['activeView'], string> = { preview: '
 const tap = { minWidth: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, background: 'transparent', border: 'none', color: 'var(--fg)', cursor: 'pointer', borderRadius: 14, padding: '0 8px', fontSize: 14 } as const;
 
 /**
- * The editor's top bar on a phone: back, the identity block (PROJECT › SCRIPT, name once; tap for scenes), the view, the tools and a "more"
+ * The editor's top bar on a phone: back, the identity block (PROJECT › SCRIPT, name once; tap for project, script and scenes), the view, the tools and a "more"
  * sheet. Nothing scrolls sideways and nothing is hidden: every action the desk bar has is one of these four doors. Held
  * sideways while typing it shrinks to a slim strip so the page keeps the screen.
  */
@@ -28,7 +28,7 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
       background: 'var(--surface)', borderBottom: '1px solid var(--hairline)',
     }}>
       <Link href="/projects" aria-label="Back to projects" style={{ ...tap, color: 'var(--fg-muted)' }}><ArrowLeft size={20} /></Link>
-      <button type="button" onClick={onScripts} aria-label={`Scenes. ${scriptProject ? `Project ${scriptProject.title}, script ${scriptName}` : `Script ${scriptName}, no project`}`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left' }}>
+      <button type="button" onClick={onScripts} aria-label={`Project, script and scenes. ${scriptProject ? `Project ${scriptProject.title}, script ${scriptName}` : `Script ${scriptName}, no project`}`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left' }}>
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.15 }}>
           {!slim && (
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', whiteSpace: 'nowrap' }}>
