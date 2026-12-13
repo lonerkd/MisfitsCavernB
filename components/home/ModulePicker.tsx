@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ScriptOSPreview, StudioPreview, LoungePreview, PortfolioPreview } from '@/components/landing/Previews';
-import { FadeClamp } from '@/components/ui/fades';
+import { EdgeFadeScroller, FadeClamp } from '@/components/ui/fades';
 
 type Part = 'editor' | 'studio' | 'lounge' | 'portfolio';
 const PARTS: { id: Part; name: string; tag: string; href: string }[] = [
@@ -29,7 +29,7 @@ export function ModulePicker({ data, loggedIn }: { data: ModuleData; loggedIn: b
   const cur = PARTS.find((p) => p.id === part)!;
   return (
     <div>
-      <div role="tablist" aria-label="Parts of the suite" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8 }}>
+      <EdgeFadeScroller role="tablist" aria-label="Parts of the suite" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
         {PARTS.map((p) => (
           <button
             key={p.id}
@@ -46,7 +46,7 @@ export function ModulePicker({ data, loggedIn }: { data: ModuleData; loggedIn: b
             }}
           >{p.name}</button>
         ))}
-      </div>
+      </EdgeFadeScroller>
       <div role="tabpanel" id="home-panel" aria-labelledby={`home-tab-${part}`} style={{ background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.05)', borderRadius: 14, overflow: 'hidden' }}>
         <FadeClamp style={{ maxHeight: 260, overflow: 'hidden' }}>
           {part === 'editor' && <ScriptOSPreview lines={data.scriptLines} caption={loggedIn ? 'Your latest script appears here' : 'Screenplay formatting as you type'} />}

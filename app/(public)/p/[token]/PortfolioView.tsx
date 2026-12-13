@@ -11,6 +11,7 @@ import type { PublicProfile } from '@/lib/supabase/profiles';
 import type { PortfolioBlock } from '@/lib/supabase/portfolio';
 import Avatar from '@/components/ui/Avatar';
 import { videoEmbed } from '@/lib/studio/media-kind';
+import { PanelLoading } from '@/components/ui/Loading';
 
 interface MediaItem {
   id: string;
@@ -84,23 +85,8 @@ export function PortfolioView({ token }: { token: string }) {
   // ── Loading ──────────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div data-theme="default" style={{
-        minHeight: '100dvh',
-        background: 'var(--bg)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-        <div style={{
-          fontFamily: 'var(--mono)',
-          fontSize: 11,
-          letterSpacing: 'var(--caps-track)',
-          color: 'var(--fg-dim)',
-          animation: 'pulse 1.6s ease-in-out infinite',
-        }}>
-          LOADING
-        </div>
-        <style>{`@keyframes pulse { 0%,100%{opacity:.15} 50%{opacity:.5} }`}</style>
+      <div data-theme="default" style={{ minHeight: '100dvh', background: 'var(--bg)' }}>
+        <PanelLoading label="Loading this portfolio" minHeight={360} />
       </div>
     );
   }

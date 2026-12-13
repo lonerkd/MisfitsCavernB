@@ -25,7 +25,7 @@ import type { EditorCtx } from './editorCtx';
  */
 export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
   const {
-    tools, openFind, openNotes, activeProject, projects = [], scriptChoices = [], notesCount = 0,
+    tools, openFind, openNotes, activeProject, projects = [], projectsLoading = false, scriptChoices = [], notesCount = 0,
     activeView, currentScript, handleExport, handleLockRevision, handleNormalize, handleSave,
     revisionMode, saving, syncPending = false, sessionWordsWritten, setActiveView, setCurrentScript,
     setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar,
@@ -241,7 +241,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
             {menu === 'project' && (
               <>
                 <div style={menuHead}>Switch project — opens that project&rsquo;s script</div>
-                {projects.length === 0 && <div style={{ padding: '8px 10px', fontSize: 13, color: 'var(--fg-muted)' }}>No projects yet.</div>}
+                {projects.length === 0 && <div style={{ padding: '8px 10px', fontSize: 13, color: 'var(--fg-muted)' }} role={projectsLoading ? 'status' : undefined}>{projectsLoading ? 'Loading projects…' : 'No projects yet.'}</div>}
                 {projects.map((p) => {
                   const choices = projectScripts[p.id];
                   const willOpen = Array.isArray(choices) ? choices[0] : null;

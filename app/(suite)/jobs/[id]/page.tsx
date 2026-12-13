@@ -1,5 +1,7 @@
 'use client';
 
+import { PanelLoading } from '@/components/ui/Loading';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import React, { useState, useEffect, useEffectEvent } from 'react';
 import { ArrowLeft, DollarSign, CheckCircle, XCircle, Clock, User } from 'lucide-react';
 import Link from 'next/link';
@@ -184,8 +186,8 @@ export default function JobDetailPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING...</span>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
+        <PanelLoading label="Loading the posting" minHeight={320} />
       </div>
     );
   }
@@ -305,7 +307,7 @@ export default function JobDetailPage() {
             )}
 
             {appsLoading ? (
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING...</div>
+              <SkeletonList label="Loading applications" rows={2} height={64} gap={12} />
             ) : applications.length === 0 ? (
               <div style={{
                 padding: 40, textAlign: 'center',

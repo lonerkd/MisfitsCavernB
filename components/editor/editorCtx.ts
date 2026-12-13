@@ -84,6 +84,8 @@ export interface EditorCtx {
   typewriterMode: any;
   /** Identity block + pickers (Dec 12): every project, this project's scripts, and the switch verbs. */
   projects: Project[];
+  /** The project list has not arrived yet: an empty list is not "no projects". */
+  projectsLoading?: boolean;
   scriptChoices: ScriptChoice[];
   notesCount: number;
   syncPending: boolean;

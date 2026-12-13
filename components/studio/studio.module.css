@@ -352,7 +352,7 @@
 }
 .modal {
   width: min(1040px, 100%);
-  max-height: calc(100dvh - 48px - var(--taskbar-height, 0px));
+  max-height: calc(100dvh - 48px - var(--mc-safe-top) - var(--mc-safe-bottom) - var(--taskbar-height, 0px)); outline: none;
   overflow: auto;
   background: var(--bg-2);
   border: 1px solid var(--border-2);

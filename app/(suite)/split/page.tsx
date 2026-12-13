@@ -65,7 +65,7 @@ function Split({ search }: { search: string }) {
   // The split island's two switching surfaces (Map, project list).
   const [mapOpen, setMapOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
-  const { projects, activeProject, setActiveProject } = useProject();
+  const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
   const [frames] = useState(() => ({ a: createRef<HTMLIFrameElement>(), b: createRef<HTMLIFrameElement>() }));
   const wrapRef = useRef<HTMLDivElement>(null);
   const dragRatio = useRef<number | null>(null);
@@ -365,6 +365,7 @@ function Split({ search }: { search: string }) {
         linked={layout.linked}
         onLinked={(next) => update({ linked: next })}
         projects={projects}
+        projectsLoading={projectsLoading}
         activeProjectId={islandProjectId}
         focusedLabel={surfaceOf(focusedHref)?.label ?? 'page'}
         mapOpen={mapOpen}

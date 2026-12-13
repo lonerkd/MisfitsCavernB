@@ -27,6 +27,25 @@ describe('TabStrip — navigation is tabs, not pills', () => {
     expect(onChange).toHaveBeenCalledWith('pipeline');
   });
 
+  it('a strip hiding tabs on the right wears the edge fade; a fit strip never does', () => {
+    for (const [key, value] of Object.entries({ scrollWidth: 700, clientWidth: 300 })) {
+      Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => value });
+    }
+    try {
+      const { rerender } = render(
+        <TabStrip label="Tools" value="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />,
+      );
+      const strip = screen.getByRole('tablist', { name: 'Tools' });
+      expect(strip.className).toContain('mc-edge-fade');
+      expect(strip.dataset.moreRight).toBe('true');
+      rerender(<TabStrip fit label="Tools" value="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />);
+      expect(strip.dataset.moreRight).toBeUndefined();
+    } finally {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    }
+  });
+
   it('link tabs keep the tab language for routed sections', () => {
     render(
       <TabStrip

@@ -61,7 +61,7 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
 
   const heading = `Review “${otherTitle}” into the draft`;
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 0 : 24 }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 'var(--mc-safe-top) 0 0' : 'calc(24px + var(--mc-safe-top)) calc(24px + var(--mc-safe-right)) calc(24px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(24px + var(--mc-safe-left))' }}>
       <motion.div
         ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={heading}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}

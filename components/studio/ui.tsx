@@ -8,6 +8,7 @@ import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { InlineSpinner } from '@/components/ui/Loading';
 import s from './studio.module.css';
 import { lockScroll } from '@/lib/ui/scrollLock';
+import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 
 export const cx = (...names: Array<string | false | null | undefined>) => names.filter(Boolean).join(' ');
 
@@ -60,7 +61,7 @@ export function Modal({ title, onClose, children, actions, narrow, compact }: { 
     const opener = document.activeElement as HTMLElement | null;
     const el = ref.current;
     const focusables = () => Array.from(el?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? []).filter((n) => !n.hasAttribute('disabled'));
-    (el?.querySelector<HTMLElement>('[data-autofocus]') ?? focusables()[0])?.focus();
+    focusDialogOnOpen(el);
     const onKey = (e: KeyboardEvent) => {
       // A dialog opened inside this one (a report, say) handles its own keys while it is up.
       if (el?.querySelector('[role="dialog"][aria-modal="true"]')) return;
@@ -70,7 +71,7 @@ export function Modal({ title, onClose, children, actions, narrow, compact }: { 
       if (!list.length) return;
       const first = list[0];
       const last = list[list.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey, true);
@@ -94,7 +95,7 @@ export function Modal({ title, onClose, children, actions, narrow, compact }: { 
   }, [typing, phone.height]);
   return createPortal(
     <div className={s.backdrop} style={typing ? { top: phone.offset, bottom: 'auto', height: phone.height, alignItems: 'flex-start', padding: 8 } : undefined} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cx(s.page, s.modal, narrow && s.modalNarrow)} style={typing ? { maxHeight: phone.height - 16 } : undefined}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={cx(s.page, s.modal, narrow && s.modalNarrow)} style={typing ? { maxHeight: phone.height - 16 } : undefined}>
         <div className={cx(s.modalHead, compact && s.modalHeadCompact)}>
           <div id={titleId} className={s.modalTitle}>{title}</div>
           <div className={s.actions}>

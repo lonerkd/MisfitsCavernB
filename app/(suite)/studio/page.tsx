@@ -21,7 +21,7 @@ import { PanelLoading } from '@/components/ui/Loading';
 import { useOSGate, useProject } from '@/lib/os';
 import { getProjectModules } from '@/lib/types/settings';
 import { usePillStage } from '@/lib/os/PillContext';
-import { scrollEdges } from '@/lib/studio/scroll-edges';
+import { useEdgeFades } from '@/components/ui/fades';
 import { StudioProvider } from '@/components/studio/StudioContext';
 
 // The brain's island controls load on demand: their read (assembly,
@@ -43,7 +43,8 @@ import { cx } from '@/components/studio/ui';
 import s from '@/components/studio/studio.module.css';
 import page from './studio-page.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { Skeleton, SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 // Each tab's code loads when it's opened, so the Studio opens fast on a phone
 // (it used to ship every tab — the stripboard, money, post — up front).
@@ -110,6 +111,7 @@ export default function StudioPage() {
   const tabs = ALL_TABS.filter((t) => shown.includes(t));
   const [tab, view, section, setTabRaw] = useTab(tabs);
   const tabListRef = useRef<HTMLDivElement>(null);
+  const { ref: tabFadeRef, left: tabMoreLeft, right: tabMoreRight } = useEdgeFades<HTMLDivElement>();
   // The section the address is in, and its tools (lib/os/studio-sections.ts).
   const sections = visibleStudioSections(tabs);
   const current = studioSectionOf({ tab, view, section });
@@ -126,18 +128,7 @@ export default function StudioPage() {
     void updateToolPresence(here);
     return () => { void updateToolPresence(null); };
   }, [tab, here, activeProject, updateToolPresence]);
-  // The strip scrolls sideways on a narrow screen: a soft fade on the side that still has tabs hidden says so.
-  const [edges, setEdges] = useState({ left: false, right: false });
-  useEffect(() => {
-    const el = tabListRef.current;
-    if (!el) return;
-    const update = () => setEdges((prev) => { const n = scrollEdges(el.scrollLeft, el.clientWidth, el.scrollWidth); return n.left === prev.left && n.right === prev.right ? prev : n; });
-    update();
-    el.addEventListener('scroll', update, { passive: true });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
-    ro?.observe(el);
-    return () => { el.removeEventListener('scroll', update); ro?.disconnect(); };
-  }, [activeProject, current]);
+  // The strip scrolls sideways on a narrow screen: the shared edge fade says which side still hides tabs (useEdgeFades above — scroll, resize, rotate, fonts, late tabs).
   // On a narrow screen the tab bar scrolls sideways; keep the open tab in view.
   useEffect(() => {
     const reveal = () => tabListRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
@@ -210,6 +201,7 @@ export default function StudioPage() {
     return t.section ? lockedTool(t.tab, t.section) : null;
   };
   // The rail shows once there is a project to work on (not over the picker or the outsider preview).
+  const studioWaiting = useLoadingHold(isLoading || (loading && !activeProject));
   const hasRail = !!activeProject && !!user && !isLoading && !(activeProject.creator_id === user.id && viewMode === 'outsider');
   const goSection = (id: StudioSectionId) => { const h = sectionHome(id); setTab(h.tab, h.view, h.section); };
   const goTool = (t: SectionTool) => setTab(t.tab, t.view, t.section);
@@ -248,7 +240,7 @@ export default function StudioPage() {
 
       {activeProject && (
         <nav className={page.tabs} aria-label="Studio sections">
-          <div ref={tabListRef} className={page.tabList} role="tablist" aria-label="Studio sections" data-more-left={edges.left || undefined} data-more-right={edges.right || undefined}>
+          <div ref={(el) => { tabListRef.current = el; tabFadeRef(el); }} className={page.tabList} role="tablist" aria-label="Studio sections" data-more-left={tabMoreLeft || undefined} data-more-right={tabMoreRight || undefined}>
             {sections.map((id) => {
               const lock = sectionLock(id);
               return (
@@ -289,10 +281,10 @@ export default function StudioPage() {
         />
       )}
       <div className={page.content}>
-        {isLoading || (loading && !activeProject) ? (
+        {studioWaiting ? (
           <div className={s.stack} aria-busy="true">
             <Skeleton height={40} width={280} radius="sm" />
-            <Skeleton height={180} radius="md" />
+            <SkeletonList label="Loading the Studio" rows={3} height={56} gap={12} />
           </div>
         ) : !activeProject || !user ? (
           <div className={page.empty}>
