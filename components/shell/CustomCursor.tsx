@@ -299,7 +299,7 @@ export default function CustomCursor() {
   const pixelSize = Math.max(8, Math.round(16 * size));
   const transition = reduced
     ? 'none'
-    : 'width 0.25s cubic-bezier(0.16, 1, 0.3, 1), height 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s, border-radius 0.2s, background 0.2s, opacity 0.3s';
+    : 'width var(--dur) var(--ease-expo), height var(--dur) var(--ease-expo), border-color var(--dur), border-radius var(--dur), background var(--dur), opacity var(--dur-slow)';
 
   return (
     <>
@@ -323,7 +323,7 @@ export default function CustomCursor() {
             // in the theme's own tokens already.
             boxShadow: isText || pixelDot ? 'none' : '0 0 0 1.5px var(--bg)',
             opacity: visible && !faded ? 1 : 0,
-            transition: reduced ? 'none' : 'width 0.15s cubic-bezier(0.16, 1, 0.3, 1), height 0.15s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, border-radius 0.15s, opacity 0.3s',
+            transition: reduced ? 'none' : 'width var(--dur-med) var(--ease-expo), height var(--dur-med) var(--ease-expo), background var(--dur), border-radius var(--dur-med), opacity var(--dur-slow)',
             willChange: 'transform, width, height',
             display: 'flex',
             alignItems: 'center',

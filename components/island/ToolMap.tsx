@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 // The Map: the island's tool switcher (owner doctrine, 2026-12-11 — the
 // island switches places like it switches projects; controls live in their
 // workflows). A fixed spatial floorplan of the suite: pipeline columns,
@@ -154,7 +156,7 @@ export function ToolMap({ current, projectId, compact, stage, onGo, onGoBeside, 
       initial={{ opacity: 0, y: 14, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 10, scale: 0.98 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: DUR.base, ease: EASE_EXPO }}
       className={s.map}
       data-compact={compact || undefined}
       onKeyDown={onKey}

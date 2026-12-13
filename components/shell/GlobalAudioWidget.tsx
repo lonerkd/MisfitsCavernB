@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import React, { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useOnChange } from '@/lib/hooks/useOnChange';
@@ -48,7 +50,7 @@ export default function GlobalAudioWidget() {
           aria-label="Connect Spotify"
           onClick={async () => { const problem = await redirectToSpotifyAuth(); if (problem) toast(problem, 'error'); }}
         >
-          <Disc size={19} strokeWidth={1.5} aria-hidden />
+          <Disc size={20} strokeWidth={1.5} aria-hidden />
         </button>
       </span>
     );
@@ -66,7 +68,7 @@ export default function GlobalAudioWidget() {
         aria-expanded={expanded}
         aria-label={label}
       >
-        <Disc size={19} strokeWidth={1.5} aria-hidden />
+        <Disc size={20} strokeWidth={1.5} aria-hidden />
         {isPlaying && <span className={s.pip} style={{ background: 'var(--ok)' }} aria-hidden />}
       </button>
       <AnimatePresence>
@@ -75,7 +77,7 @@ export default function GlobalAudioWidget() {
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: DUR.base, ease: EASE_EXPO }}
             data-island-popover="sound"
             className="island-popover"
             style={{

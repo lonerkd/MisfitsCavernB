@@ -35,16 +35,16 @@ export function PrintButton({ build, label, csv = true, excel }: { build: () => 
   return (
     <span style={{ display: 'inline-flex', gap: 6 }}>
       <button type="button" className={`${s.btn} ${s.small}`} onClick={print} aria-label={`Print / PDF: ${label}`}>
-        <Printer size={11} aria-hidden /> Print / PDF
+        <Printer size={12} aria-hidden /> Print / PDF
       </button>
       {csv && (
         <button type="button" className={`${s.btn} ${s.small}`} onClick={save} aria-label={`CSV: ${label}`}>
-          <Download size={11} aria-hidden /> CSV
+          <Download size={12} aria-hidden /> CSV
         </button>
       )}
       {excel && (
         <button type="button" className={`${s.btn} ${s.small}`} onClick={saveExcel} aria-label={`Excel: ${label}`}>
-          <Sheet size={11} aria-hidden /> Excel
+          <Sheet size={12} aria-hidden /> Excel
         </button>
       )}
     </span>

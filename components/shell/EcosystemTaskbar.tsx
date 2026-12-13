@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 // The island: the suite's one piece of chrome at desk size. A single floating
 // surface at the foot of the screen that takes the shape of what you're doing —
 // a quiet pill saying where you are; the controls of whatever the pointer is on;
@@ -105,7 +107,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
       initial={{ opacity: 0, x: compact ? 0 : '-50%', y: 10, scale: 0.95 }}
       animate={{ opacity: 1, x: compact ? 0 : '-50%', y: 0, scale: 1 }}
       exit={{ opacity: 0, x: compact ? 0 : '-50%', y: 10, scale: 0.95 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: DUR.base, ease: EASE_EXPO }}
       className="island-popover"
       style={{
         ...fit,
@@ -130,7 +132,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
         <Link href="/projects" prefetch={false} onClick={onClose} style={{
           color: 'rgba(var(--accent-rgb), 0.7)', textDecoration: 'none', fontSize: 11,
           letterSpacing: 'var(--caps-track)',
-          transition: 'color 0.2s',
+          transition: 'color var(--dur)',
         }}
           onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent)')}
           onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'rgba(var(--accent-rgb), 0.7)')}
@@ -167,7 +169,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
               padding: '8px 8px', borderRadius: 8, cursor: 'pointer',
               background: focused ? 'var(--border)' : isActive ? 'rgba(var(--ink-rgb), 0.06)' : 'transparent',
               outline: focused ? '2px solid var(--accent)' : 'none', outlineOffset: -2,
-              transition: 'background 0.2s',
+              transition: 'background var(--dur)',
             }}
             whileHover={{ background: 'rgba(var(--ink-rgb), 0.05)' } as any}
           >
@@ -729,7 +731,7 @@ export default function EcosystemTaskbar() {
     if (c.kind === 'toggle') {
       return (
         <button key={c.id} type="button" className={s.toggle} aria-pressed={!!c.active} data-kb={kb} onClick={c.run}>
-          <span className={s.check}>{c.active && <Check size={10} strokeWidth={3} aria-hidden />}</span>
+          <span className={s.check}>{c.active && <Check size={12} strokeWidth={3} aria-hidden />}</span>
           {c.label}{hint}
         </button>
       );
@@ -782,7 +784,7 @@ export default function EcosystemTaskbar() {
         layoutRoot
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.3, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ delay: 0.3, duration: DUR.slower, ease: EASE_EXPO }}
         style={{ display: 'flex', justifyContent: 'center', maxWidth: '100%' }}
       >
         <motion.div
@@ -823,7 +825,7 @@ export default function EcosystemTaskbar() {
                 return (
                   <span key={a.id} className={s.slot} data-tip={`${a.name} · Caps Lock ${keymap.appKeys[a.id].toUpperCase()} · Shift for ${a.door.label}`}>
                     <Link href={a.href} prefetch={false} className={s.btn} aria-label={a.id === 'home' && hubUnread ? `${a.name}, ${hubUnread} new` : a.name} aria-current={isActive ? 'page' : undefined}>
-                      <Icon size={19} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.appKeys[a.id].toUpperCase()}</Key>}
+                      <Icon size={20} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.appKeys[a.id].toUpperCase()}</Key>}
                       {a.id === 'home' && hubUnread > 0 && !keys && <span className={s.pip} style={{ background: 'var(--accent)' }} aria-hidden />}
                     </Link>
                   </span>
@@ -833,7 +835,7 @@ export default function EcosystemTaskbar() {
 
             <span className={s.slot} data-tip="Tool map · Caps Lock, then 0">
               <Button ref={mapButtonRef} variant="icon" size="md" type="button" className={`${s.btn} ${s.mapBtn}`} aria-label="Tool map (Caps Lock, then 0)" aria-haspopup="dialog" aria-expanded={mapOpen} onClick={() => { setProjectsOpen(false); setMapOpen(v => !v); }}>
-                <MapIcon size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.map.toUpperCase()}</Key>}
+                <MapIcon size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.map.toUpperCase()}</Key>}
               </Button>
             </span>
 
@@ -848,7 +850,7 @@ export default function EcosystemTaskbar() {
                 onClick={() => setProjectsOpen(v => !v)}
                 style={{ '--btn-accent': activeProject?.accent_color || 'var(--accent)' } as React.CSSProperties}
               >
-                <FolderOpen size={18} strokeWidth={1.5} aria-hidden />
+                <FolderOpen size={16} strokeWidth={1.5} aria-hidden />
                 {activeProject && !keys && <span className={s.pip} style={{ background: activeProject.accent_color || 'var(--accent)' }} aria-hidden />}
                 {keys && <Key>Tab</Key>}
               </button>
@@ -861,13 +863,13 @@ export default function EcosystemTaskbar() {
 
             <span className={s.slot} data-tip="Search · Caps Lock, then ~">
               <button type="button" className={s.btn} aria-label="Search (Caps Lock, then tilde)" onClick={openSearch}>
-                <Search size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>~</Key>}
+                <Search size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>~</Key>}
               </button>
             </span>
             {splitShown && (
               <span className={s.slot} data-tip="Split screen · Ctrl \">
                 <button type="button" className={s.btn} aria-label="Split screen (Control-Backslash)" onClick={openSplit}>
-                  <Columns2 size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>\</Key>}
+                  <Columns2 size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>\</Key>}
                 </button>
               </span>
             )}
@@ -875,7 +877,7 @@ export default function EcosystemTaskbar() {
             {undoLabel && (
               <span className={s.slot} data-tip={`Undo: ${undoLabel}`}>
                 <button type="button" className={s.btn} aria-label={`Undo: ${undoLabel}`} onClick={() => window.dispatchEvent(new Event('mc-undo'))}>
-                  <Undo2 size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.undo.toUpperCase()}</Key>}
+                  <Undo2 size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.undo.toUpperCase()}</Key>}
                 </button>
               </span>
             )}
@@ -893,7 +895,7 @@ export default function EcosystemTaskbar() {
               return (
                 <span key={item.id} className={s.slot} data-tip={item.name}>
                   <Link href={item.path} prefetch={false} className={s.btn} aria-label={item.name} aria-current={pathname.startsWith(item.path) ? 'page' : undefined}>
-                    <Icon size={19} strokeWidth={1.5} aria-hidden />
+                    <Icon size={20} strokeWidth={1.5} aria-hidden />
                   </Link>
                 </span>
               );
@@ -918,7 +920,7 @@ export default function EcosystemTaskbar() {
                   window.history.go(-backPlan.steps);
                 }}
               >
-                <ChevronLeft size={18} strokeWidth={1.5} aria-hidden />
+                <ChevronLeft size={16} strokeWidth={1.5} aria-hidden />
               </Link>
             )}
             {/* The change of context is announced even after the shape has gone back to rest. */}
@@ -942,7 +944,7 @@ export default function EcosystemTaskbar() {
               {/* An open island still says what it is holding: a call does not vanish from view because the deck came out. */}
               {(mode === 'activity' || deck) && activity && <ActivityLabel activity={activity} />}
               {/* One slot each, so what's under the pointer survives the change of shape. */}
-              {mode === 'rest' && <span className={s.glyph}><Glyph size={15} strokeWidth={1.6} aria-hidden /></span>}
+              {mode === 'rest' && <span className={s.glyph}><Glyph size={16} strokeWidth={1.5} aria-hidden /></span>}
               {(mode === 'rest' || mode === 'context' || deck) && ((mode !== 'rest' && crumbs) || <span className={s.title}>{title}</span>)}{' '}
               {condition.label && mode !== 'dot' && <span className={s.condition} data-kind={condition.kind} role="status">{condition.label}</span>}{' '}
               {mode === 'rest' && lead && <span className={s.lead}><small>{lead.label}</small>{' '}<span style={lead.color ? { color: readable(lead.color) } : undefined}>{lead.value}</span></span>}
@@ -957,7 +959,7 @@ export default function EcosystemTaskbar() {
 
             {/* What the dot is about: the page's (or the hovered thing's) numbers and controls. */}
             {hasControls && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.05 }} className={s.inline} role="group" aria-label={`${title} controls`}>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.inline} role="group" aria-label={`${title} controls`}>
                 {renderFields(deck ? 4 : 3)}
                 {fields.length > 0 && shown.length > 0 && <span className={s.rule} aria-hidden />}
                 {shown.map(c => renderControl(c, controls.indexOf(c)))}
@@ -967,14 +969,14 @@ export default function EcosystemTaskbar() {
             {/* Capture, beside the island on a phone — the pill's button, moved here with the surface. */}
             {compact && (
               <button type="button" data-capture className={s.captureBtn} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setCaptureStart(null); setCapturing(true); }}>
-                <Plus size={22} strokeWidth={2} aria-hidden />
+                <Plus size={20} strokeWidth={2} aria-hidden />
                 {waiting > 0 && <span className={s.captureWaiting}>{waiting}</span>}
               </button>
             )}
           </motion.div>
 
           {mode === 'caps' && (
-            <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.05 }} className={s.hints}>
+            <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.hints}>
               <span><Key>Tab</Key> project</span>
               <span><Key>Q</Key>–<Key>P</Key> apps</span>
               {controls.length > 0 && <span>{deckKeys.filter(Boolean).map((d, i) => <Key key={i}>{d!.shift ? `⇧${d!.key}` : d!.key}</Key>)}{deckKeys.some(Boolean) ? ' ' : ''}{contextSource === 'page' ? 'next up' : `${contextSource === 'selected' ? 'selected' : 'hovered'}: ${title}`}</span>}
