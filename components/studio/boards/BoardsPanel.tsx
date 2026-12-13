@@ -10,6 +10,7 @@ import { printHtmlString } from '@/lib/print/print';
 import dynamic from 'next/dynamic';
 import { MapPin, ImagePlus, Link2, Palette, Printer, StickyNote, Trash2, ArrowUpToLine, LayoutGrid, Search, ChevronUp, ChevronDown, X, Presentation } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
+import { StageHint } from '@/components/progress/StageHint';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -380,7 +381,7 @@ export function BoardsPanel() {
       {newTemplate !== 'free' && <p className={b.hint}>{TEMPLATE_INFO[newTemplate].blurb} It starts with {TEMPLATE_INFO[newTemplate].notes.length} note cards to fill in.</p>}
 
       {boards.status === 'loading' ? null : !boards.rows.length ? (
-        <EmptyState icon={<LayoutGrid size={28} />} title="No boards yet" subtitle="Make a board for a character, a place, a tone or a palette, then pull references from the library onto it." />
+        <><EmptyState icon={<LayoutGrid size={28} />} title="No boards yet" subtitle="Make a board for a character, a place, a tone or a palette, then pull references from the library onto it." /><StageHint surface="boards" /></>
       ) : (
         <>
           <div className={b.tabs} role="tablist" aria-label="Boards">
