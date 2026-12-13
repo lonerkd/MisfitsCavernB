@@ -87,7 +87,7 @@ const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').th
 const PhoneToolStrip = dynamic(loadPhoneToolStrip, { ssr: false });
 const CompareVersions = dynamic(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { ssr: false });
 import { EditorHeader } from '@/components/editor/EditorHeader';
-import { WriteView } from '@/components/editor/WriteView';
+import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
 import { PhoneSyncLine } from '@/components/editor/SyncStatusChip';
 import { PreviewView } from '@/components/editor/PreviewView';
@@ -292,7 +292,7 @@ export default function EditorPage() {
   const closeSheet = () => setSheet(null);
   const [showFormatMenu, setShowFormatMenu] = useState(false);
   // Autosave, Save now, and the on-device-only sync state (components/editor/useScriptSaving).
-  const { saving, syncPending, handleSave } = useScriptSaving({ currentScript, content, setCurrentScript, toast, toastRef });
+  const { saving, syncPending, handleSave, flushSave } = useScriptSaving({ currentScript, content, setCurrentScript, toast, toastRef });
   // Preview first (owner, Dec 11 2026): the page is the primary surface, editing
   // serves it. A deep link that names a line/scene/note is an editing intent, so
   // it lands in Write where the caret can go.
@@ -355,7 +355,7 @@ export default function EditorPage() {
 
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
-  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
+  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef, flushSave });
   const choicesProjectId = activeProject?.id;
   const openScriptId = currentScript?.id;
   const openScriptTitle = currentScript?.title;
@@ -381,19 +381,18 @@ export default function EditorPage() {
   }, [currentScript, toast]);
 
   useEffect(() => {
-    if (typewriterMode && activeView === 'write' && textareaRef.current) {
-      const textarea = textareaRef.current;
-      const { selectionStart } = textarea;
-
-      const lineHeight = 26;
-      const linesBefore = textarea.value.substr(0, selectionStart).split('\n').length;
-      const targetScroll = (linesBefore * lineHeight) - (window.innerHeight * 0.3);
-
-      textarea.scrollTo({
-        top: targetScroll,
-        behavior: 'smooth'
-      });
-    }
+    // Typewriter keeps the caret line near the top third, measured from the
+    // highlight layer's real layout (wrapped lines and page padding counted),
+    // and only while the writer holds the caret — a remote edit must not
+    // smooth-scroll the page out from under them.
+    if (!typewriterMode || activeView !== 'write' || !textareaRef.current) return;
+    const textarea = textareaRef.current;
+    if (document.activeElement !== textarea) return;
+    const line = textarea.value.substring(0, textarea.selectionStart).split('\n').length - 1;
+    const lh = parseFloat(window.getComputedStyle(textarea).lineHeight || '25.6') || 25.6;
+    const top = lineScrollTop(highlightRef.current, line, lh, 0);
+    if (top == null) return;
+    textarea.scrollTo({ top: Math.max(0, top - textarea.clientHeight * 0.3), behavior: 'smooth' });
   }, [content, typewriterMode, activeView]);
 
   // The writing loop: words typed today, the streak, sprints (lib/writing).
@@ -722,6 +721,15 @@ export default function EditorPage() {
   /** Where the caret was before a jump, for Alt + ← / →. */
   const rememberPlace = () => setNavHistory((h) => rememberJump(h, cursorLine));
 
+  /** Scroll Write so a line sits three lines below the top, by the highlight layer's real layout. */
+  const scrollWriteToLine = (lineIndex: number) => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const lh = parseFloat(window.getComputedStyle(ta).lineHeight || '25.6') || 25.6;
+    ta.scrollTop = lineScrollTop(highlightRef.current, lineIndex, lh) ?? Math.max(0, (lineIndex - 3) * lh);
+    if (highlightRef.current) highlightRef.current.scrollTop = ta.scrollTop;
+  };
+
   const jumpToScene = (sceneIndex: number, remember = true, focus = true) => {
     if (remember) rememberPlace();
     if (activeView === 'preview') {
@@ -738,10 +746,9 @@ export default function EditorPage() {
       // never steals the keyboard from the pane the person is working in.
       if (focus) textarea.focus();
       textarea.setSelectionRange(idx, idx);
-      const linesBefore = content.substring(0, idx).split('\n').length;
-      setCursorLine(linesBefore);
-      const lh = parseFloat(window.getComputedStyle(textarea).lineHeight || '28') || 28;
-      textarea.scrollTop = Math.max(0, (linesBefore - 3) * lh);
+      const lineIndex = content.substring(0, idx).split('\n').length - 1;
+      setCursorLine(lineIndex);
+      scrollWriteToLine(lineIndex);
     }, 60);
   };
 
@@ -758,8 +765,7 @@ export default function EditorPage() {
       textarea.focus();
       textarea.setSelectionRange(idx, idx);
       setCursorLine(lineIndex);
-      const lh = parseFloat(window.getComputedStyle(textarea).lineHeight || '28') || 28;
-      textarea.scrollTop = Math.max(0, (lineIndex - 3) * lh);
+      scrollWriteToLine(lineIndex);
     }, 60);
   };
 
@@ -1000,8 +1006,7 @@ export default function EditorPage() {
     ta.focus();
     ta.setSelectionRange(at, at);
     setCursorLine(line);
-    const lh = parseFloat(window.getComputedStyle(ta).lineHeight || '28') || 28;
-    ta.scrollTop = Math.max(0, (line - 3) * lh);
+    scrollWriteToLine(line);
     setCutNoteLine(line);
   });
   useEffect(() => {
@@ -1089,7 +1094,7 @@ export default function EditorPage() {
         onCompare={() => setShowCompare(true)}
         branchesPanel={<ScriptBranches script={currentScript} content={content} onApply={applyWholeText} onOpen={openScriptById} toast={toast} />}
         onViewRevision={(revisionId) => { setDiffRevisionId(revisionId); setShowDiff(true); }}
-        setContent={setContent} toast={toast}
+        setContent={applyWholeText} toast={toast}
         showSceneNumbers={showSceneNumbers} setShowSceneNumbers={setShowSceneNumbers}
         showWatermark={showWatermark} setShowWatermark={setShowWatermark}
         lintIssues={lintIssues} onJumpToLine={jumpToLine}

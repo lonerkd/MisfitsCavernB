@@ -16,6 +16,30 @@ import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 import { usePillZone } from '@/lib/os/PillContext';
 import { usePresence } from '@/lib/os/PresenceContext';
 
+/**
+ * Entrance stagger, capped (Dec 12 2026): uncapped, scene 184's card faded
+ * in after 7.4 s on the board (5.5 s in the outline) and read as missing
+ * scenes. The first dozen stagger; the rest arrive with them.
+ */
+export function staggerDelay(index: number, step: number): number {
+  return Math.min(index, 12) * step;
+}
+
+/**
+ * Each scene's [start, end) line range, aligned with scenesList, in one
+ * pass. The board and outline used to findIndex/indexOf/slice per scene —
+ * O(scenes × lines) on every render, which janks past a few hundred scenes.
+ */
+export function sceneLineRanges(lines: ScriptLine[], scenesList: ScriptLine[]): Array<{ start: number; end: number }> {
+  const indexById = new Map<string, number>();
+  lines.forEach((l, i) => { if (!indexById.has(l.id)) indexById.set(l.id, i); });
+  return scenesList.map((scene, i) => {
+    const start = indexById.get(scene.id) ?? lines.length;
+    const next = i + 1 < scenesList.length ? indexById.get(scenesList[i + 1].id) : undefined;
+    return { start, end: next != null && next > start ? next : lines.length };
+  });
+}
+
 // ── BOARD: drag-and-drop scene cards ────────────────────────────────────────
 export function BoardView({
   scenesList, lines, sceneColors, sceneNotes, sceneWordCounts, sceneRuntimes,
@@ -38,6 +62,18 @@ export function BoardView({
   setSceneNote: (sceneIndex: number, note: string) => void;
   reorderScenes: (from: number, to: number) => void;
 }) {
+  // Cast and preview per scene, computed once for the whole board instead of
+  // each card searching the script for its own scene.
+  const cardData = React.useMemo(() => {
+    const ranges = sceneLineRanges(lines, scenesList);
+    return ranges.map(({ start, end }) => {
+      const body = lines.slice(start + 1, end);
+      return {
+        cast: [...new Set(body.filter(l => l.type === 'character').map(l => l.text.trim()))],
+        preview: lines.slice(start + 1, start + 5).filter(l => l.type === 'action').map(l => l.text).join(' '),
+      };
+    });
+  }, [lines, scenesList]);
   if (scenesList.length === 0) {
     return (
       <div style={{ flex: 1, overflowY: 'auto', padding: '40px', display: 'flex', flexWrap: 'wrap', gap: 20, alignContent: 'flex-start' }}>
@@ -49,7 +85,7 @@ export function BoardView({
     <div style={{ flex: 1, overflowY: 'auto', padding: '40px', display: 'flex', flexWrap: 'wrap', gap: 20, alignContent: 'flex-start' }}>
       {scenesList.map((scene, i) => (
         <SceneBoardCard
-          key={i} scene={scene} index={i} lines={lines}
+          key={i} scene={scene} index={i} cast={cardData[i]?.cast ?? []} preview={cardData[i]?.preview ?? ''}
           cardColor={sceneColors[i] || CARD_COLORS[i % CARD_COLORS.length]}
           wordCount={sceneWordCounts[i] || 0}
           runtime={sceneRuntimes[i] ?? 0}
@@ -71,12 +107,13 @@ export function BoardView({
 }
 
 function SceneBoardCard({
-  scene, index, lines, cardColor, wordCount, runtime, note, isDragging, isDropTarget,
+  scene, index, cast: sceneCast, preview, cardColor, wordCount, runtime, note, isDragging, isDropTarget,
   onJump, onMove, count, onSetNote, onDragStart, onDragOver, onDragEnd, onDrop,
 }: {
   scene: ScriptLine;
   index: number;
-  lines: ScriptLine[];
+  cast: string[];
+  preview: string;
   cardColor: string;
   wordCount: number;
   /** The timing module's runtime for this scene, in seconds. */
@@ -93,13 +130,6 @@ function SceneBoardCard({
   onDragEnd: () => void;
   onDrop: (e: any) => void;
 }) {
-  const startIdx = lines.findIndex(l => l.id === scene.id);
-  const sceneCast = React.useMemo(() => {
-    const endIdx = lines.findIndex((l, idx) => idx > startIdx && l.type === 'slug');
-    const body = lines.slice(startIdx + 1, endIdx === -1 ? lines.length : endIdx);
-    return [...new Set(body.filter(l => l.type === 'character').map(l => l.text.trim()))];
-  }, [lines, startIdx]);
-
   const zoneHandlers = usePillZone({
     module: 'editor',
     title: scene.text,
@@ -132,7 +162,7 @@ function SceneBoardCard({
       style={{ cursor: 'grab' }}
     >
       <motion.div
-        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }}
+        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: staggerDelay(index, 0.04) }}
         whileHover={{ y: -4, boxShadow: `0 20px 48px rgba(var(--scrim-rgb), 0.5), 0 0 0 1px ${cardColor}25` }}
 
       title="Drag, or Alt + arrow keys, to reorder · click to open in the script"
@@ -177,10 +207,10 @@ function SceneBoardCard({
         onBlur={e => onSetNote(e.target.value)}
         placeholder="Beat / summary — what has to happen here?"
         {...SCRIPT_TEXT_HINTS}
-        style={{ width: '100%', minHeight: 44, resize: 'none', background: 'var(--sunken)', border: '1px solid var(--hairline)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontSize: 11, lineHeight: 1.5, fontFamily: 'inherit', outline: 'none', marginBottom: 8 }}
+        style={{ width: '100%', minHeight: 44, resize: 'none', background: 'var(--sunken)', border: '1px solid var(--hairline)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontSize: 16, lineHeight: 1.4, fontFamily: 'inherit', outline: 'none', marginBottom: 8 }}
       />
       <div style={{ flex: 1, fontSize: 11, color: 'var(--fg-dim)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-        {lines.slice(startIdx + 1, startIdx + 5).filter(l => l.type === 'action').map(l => l.text).join(' ')}
+        {preview}
       </div>
       </motion.div>
     </div>
@@ -219,6 +249,23 @@ export function OutlineView({
   // The colour palette is closed until a scene's tag is pressed: six dots on every row were noise, and each is a 44 pt target on a phone.
   const [paletteFor, setPaletteFor] = useState<number | null>(null);
   const structure = getStructure(structureId) ?? getStructure('none')!;
+  // Per-scene row data in one pass (ranges precomputed), keyed by scene id so
+  // a filtered list needs no indexOf/findIndex per row.
+  const rowBySceneId = React.useMemo(() => {
+    const ranges = sceneLineRanges(lines, scenesList);
+    const m = new Map<string, { globalIdx: number; chars: string[]; wc: number; preview: string }>();
+    scenesList.forEach((scene, globalIdx) => {
+      const { start, end } = ranges[globalIdx];
+      const sceneLines = lines.slice(start, end);
+      m.set(scene.id, {
+        globalIdx,
+        chars: [...new Set(sceneLines.filter(l => l.type === 'character').map(l => l.text.trim()))],
+        wc: sceneLines.reduce((sum, l) => sum + l.text.split(/\s+/).filter(Boolean).length, 0),
+        preview: sceneLines.filter(l => l.type === 'action').slice(0, 2).map(l => l.text).join(' '),
+      });
+    });
+    return m;
+  }, [lines, scenesList]);
   const positions = scenesList.length > 1 ? scenesList.map((_, i) => i / (scenesList.length - 1)) : scenesList.map(() => 0);
   const coverage = checkCoverage(structure, positions);
   const coveredCount = coverage.filter((c) => c.covered).length;
@@ -255,15 +302,13 @@ export function OutlineView({
         <div style={{ textAlign: 'center', color: 'var(--fg-dim)', marginTop: 80, fontStyle: 'italic' }}>No scenes match the filter.</div>
       ) : (
         filteredScenes.map((scene, i) => {
-          const globalIdx = scenesList.indexOf(scene);
-          const startIdx = lines.findIndex(l => l.id === scene.id);
-          const endIdx = globalIdx + 1 < scenesList.length ? lines.findIndex(l => l.id === scenesList[globalIdx + 1].id) : lines.length;
-          const sceneLines = lines.slice(startIdx, endIdx);
-          const sceneChars = [...new Set(sceneLines.filter(l => l.type === 'character').map(l => l.text.trim()))];
-          const wc = sceneLines.reduce((s, l) => s + l.text.split(/\s+/).filter(Boolean).length, 0);
-          const actionPreview = sceneLines.filter(l => l.type === 'action').slice(0, 2).map(l => l.text).join(' ');
+          const row = rowBySceneId.get(scene.id);
+          const globalIdx = row?.globalIdx ?? i;
+          const sceneChars = row?.chars ?? [];
+          const wc = row?.wc ?? 0;
+          const actionPreview = row?.preview ?? '';
           return (
-            <motion.div key={scene.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
+            <motion.div key={scene.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: staggerDelay(i, 0.03) }} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
               {(() => { const tag = sceneColors[globalIdx]; return (
                 <div style={{ width: 40, textAlign: 'right', fontSize: 12, fontWeight: 700, color: tag || 'var(--fg-muted)', fontFamily: 'var(--mono)', flexShrink: 0, paddingTop: 2, borderLeft: tag ? `3px solid ${tag}` : '3px solid transparent', paddingRight: 6 }}>{globalIdx + 1}</div>
               ); })()}
