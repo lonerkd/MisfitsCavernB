@@ -16,6 +16,7 @@ import { createStudioApi, type Lookbook, type LookbookMedia } from '@/lib/studio
 import { videoEmbed } from '@/lib/studio/media-kind';
 import { pressKitSections, type KitCredit } from '@/lib/credits/core';
 import AskToBeCredited from './AskToBeCredited';
+import ReportSharedLink from '@/components/ui/ReportSharedLink';
 import s from './shared.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
 
@@ -203,7 +204,10 @@ export default async function SharedProjectPage({ params }: { params: Promise<{ 
 
       <footer className={s.footer}>
         <span>Made in The Cavern — the production suite for indie filmmakers, by Misfits Cavern.</span>
-        <Link href="/auth" className={s.cta}>Join the Cavern</Link>
+        <span className={s.footerEnd}>
+          <ReportSharedLink kind="project" token={token} />
+          <Link href="/auth" className={s.cta}>Join the Cavern</Link>
+        </span>
       </footer>
     </div>
   );
