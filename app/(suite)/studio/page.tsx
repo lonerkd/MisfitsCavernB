@@ -224,7 +224,7 @@ export default function StudioPage() {
           fields: [{ label: 'Section', value: STUDIO_SECTION_LABELS[current], color: 'var(--violet)' }],
           // Brain next-ups are switching verbs and stay as jumps; waving a need
           // off lives on the brain strip where the need is read, tab-cycling is
-          // gone (the Map, Caps+W, jumps by name), and Add a note lives on the
+          // gone (the Map, Caps+0, jumps by name), and Add a note lives on the
           // Overview's notes panel (owner, 2026-12-11: the island switches,
           // workflows control).
           jumps: brain.map((c) => ({ id: c.id, label: c.label, onClick: () => { navigate(c.place); } })),

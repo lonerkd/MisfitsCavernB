@@ -86,8 +86,8 @@ describe('islandRoute', () => {
       expect(links.length).toBeLessThanOrEqual(8);
       for (const l of links) expect(l.href.startsWith('/')).toBe(true);
     }
-    // The contextual deck keys never include an island verb.
-    for (const verb of ['w', 'p', 'o']) expect(CONTROL_KEYS).not.toContain(verb);
+    // The contextual deck digits never include an island verb or an app key.
+    for (const verb of ['tab', 'q', 'w', 'p', '0', 'z', '~']) expect(CONTROL_KEYS).not.toContain(verb);
   });
 
   it('falls back to the route’s own name', () => {

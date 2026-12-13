@@ -135,7 +135,7 @@ function SceneBoardCard({
       { label: 'Words', value: `${wordCount}`, color: cardColor },
     ],
     actions: [
-      { id: 'jump-scene', label: '→ Jump to Scene', onClick: onJump },
+      { id: 'jump-scene', slot: 'open', label: '→ Jump to Scene', onClick: onJump },
     ],
   }, 2);
 

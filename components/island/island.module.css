@@ -142,10 +142,14 @@
    the row headroom inside the card; the resting bar keeps its slim padding. */
 .island[data-deck='true'] .nav { padding-top: calc(16px * var(--island-scale)); }
 .strip { display: flex; align-items: center; gap: 2px; }
-/* The icon row never wraps (an orphaned icon on its own line). Where the viewport cannot hold it at full size,
-   the buttons tighten, and below that the least important one (the front page) steps aside. */
+/* The icon row never wraps (an orphaned icon on its own line). The Q–P app row made it long
+   (owner, 2026-12-12): where the viewport cannot hold it at full size the buttons tighten,
+   and below that the row scrolls sideways like the compact dock instead of clipping. */
 @media (max-width: 1100px) { .nav .btn { width: calc(40px * var(--island-scale)); height: calc(40px * var(--island-scale)); } }
-@media (max-width: 900px) { .nav .slot[data-tip='Front page'] { display: none; } }
+@media (max-width: 900px) {
+  .nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; justify-content: flex-start; }
+  .nav::-webkit-scrollbar { display: none; }
+}
 .slot { position: relative; display: inline-flex; }
 
 .btn {

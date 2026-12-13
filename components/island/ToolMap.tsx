@@ -4,7 +4,7 @@
 // island switches places like it switches projects; controls live in their
 // workflows). A fixed spatial floorplan of the suite: pipeline columns,
 // every tool in one canonical home cell that never moves. Opens with the
-// previous place highlighted, so Caps+W then Enter is the bounce back.
+// previous place highlighted, so Caps+0 then Enter is the bounce back.
 // Type dims non-matches in place; Shift+Enter (or Shift-click, long-press
 // on a phone) opens the place beside, in split. See ISLAND-SWITCHING.md.
 
