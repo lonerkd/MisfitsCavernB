@@ -13,6 +13,7 @@ import { awaitOSUser } from '@/lib/os';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { deliveryNote } from '@/lib/notifications/delivery';
 
 const MuteProjectButton = React.lazy(() => import('./MuteProjectButton'));
@@ -55,14 +56,15 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   // wraps and the bell lands near an edge, and a 320px panel anchored there ran off the screen (the
   // owner's shots). There each spans the screen instead — the island's one floating just above the
   // island (--island-room is the island's own measure of the space over it), the top bar's just under it.
-  const compact = useIslandSurface() === 'compact-dock';
+  const landscape = useMediaQuery('(pointer: coarse) and (max-height: 500px)');
+  const compact = useIslandSurface() === 'compact-dock' || landscape;
   const panelFit: React.CSSProperties = compact
     ? placement === 'up'
       ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto', maxWidth: 'none' }
       : { position: 'fixed', left: 12, right: 12, top: 'calc(58px + env(safe-area-inset-top, 0px))', width: 'auto', maxWidth: 'none' }
     : placement === 'up'
-      ? { position: 'absolute', bottom: '100%', right: 0, marginBottom: 12, width: 320, maxWidth: '92vw' }
-      : { position: 'absolute', top: '100%', right: 0, marginTop: 12, width: 320, maxWidth: '92vw' };
+      ? { position: 'absolute', bottom: '100%', right: 0, marginBottom: 12, width: 320, maxWidth: 'calc(100vw - 24px)' }
+      : { position: 'absolute', top: '100%', right: 0, marginTop: 12, width: 320, maxWidth: 'calc(100vw - 24px)' };
   const rise = placement === 'up' ? 10 : -10;
 
   const unread = items.filter(n => !n.read).length;

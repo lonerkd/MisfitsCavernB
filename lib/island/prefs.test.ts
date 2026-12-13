@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyIslandPrefs, DEFAULT_ISLAND_PREFS, toIslandPrefs } from './prefs';
-import { islandMode, type IslandSignals } from './mode';
+import { islandMode, isTypingKey, isTypingTarget, type IslandSignals } from './mode';
 
 const busy: IslandSignals = { caps: true, capsDismissed: false, typing: false, engaged: false, zone: true, live: true, activity: true };
 
@@ -24,5 +24,24 @@ describe('island state switches', () => {
   });
   it('never touches the person’s own opening of the island', () => {
     expect(islandMode(applyIslandPrefs({ ...busy, engaged: true }, { live: false, caps: false, context: false, activity: false, typing: false }))).toBe('open');
+  });
+});
+
+describe('what counts as typing (the dot)', () => {
+  const field = { tagName: 'TEXTAREA' };
+  const key = (k: string, target: unknown = field) => isTypingKey({ key: k, ctrlKey: false, metaKey: false, altKey: false, target });
+  it('letters, Backspace, Delete and Enter in a text field', () => {
+    expect(key('a')).toBe(true);
+    expect(key('Backspace')).toBe(true);
+    expect(key('Delete')).toBe(true);
+    expect(key('Enter')).toBe(true);
+    expect(key('ArrowLeft')).toBe(false);
+  });
+  it('choosing from a select is not typing, but text fields are targets for input events', () => {
+    expect(key('a', { tagName: 'SELECT' })).toBe(false);
+    expect(isTypingTarget({ tagName: 'SELECT' })).toBe(false);
+    expect(isTypingTarget({ tagName: 'INPUT', type: 'text' })).toBe(true);
+    expect(isTypingTarget({ tagName: 'INPUT', type: 'checkbox' })).toBe(false);
+    expect(isTypingTarget({ tagName: 'DIV', isContentEditable: true })).toBe(true);
   });
 });

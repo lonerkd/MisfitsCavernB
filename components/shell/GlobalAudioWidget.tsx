@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 import { redirectToSpotifyAuth } from '@/lib/spotify/auth';
 import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import s from '../island/island.module.css';
 
 /**
@@ -24,10 +25,11 @@ export default function GlobalAudioWidget() {
   const { rootRef, buttonRef } = useIslandPopover<HTMLSpanElement>('sound', expanded, () => setExpanded(false));
   // On a phone the player spans the screen above the island, like the bell's panel — anchored to its
   // button it ran off the left edge (the owner's shots, Nov 26, 2026). See NotificationBell's panelFit.
-  const compact = useIslandSurface() === 'compact-dock';
+  const landscape = useMediaQuery('(pointer: coarse) and (max-height: 500px)');
+  const compact = useIslandSurface() === 'compact-dock' || landscape;
   const panelFit: React.CSSProperties = compact
     ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto' }
-    : { position: 'absolute', bottom: 'calc(100% + 14px)', right: 0, width: 300 };
+    : { position: 'absolute', bottom: 'calc(100% + 14px)', right: 0, width: 300, maxWidth: 'calc(100vw - 24px)' };
 
   if (!isAuthenticated) {
     return (
