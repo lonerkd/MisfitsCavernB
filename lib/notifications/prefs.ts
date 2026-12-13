@@ -6,8 +6,20 @@
 export interface QuietHours { on: boolean; start: string; end: string; tz: string }
 export const DEFAULT_QUIET_HOURS: QuietHours = { on: false, start: '22:00', end: '07:00', tz: 'UTC' };
 
-export interface NotificationPrefs { replies: boolean; jobs: boolean; product: boolean; leak_check: boolean; quiet: QuietHours }
-export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = { replies: true, jobs: true, product: false, leak_check: true, quiet: DEFAULT_QUIET_HOURS };
+/**
+ * A switch of its own for each kind the older three switches do not cover (BACKLOG 3.53 slice 5). Stored in
+ * `notification_prefs.kinds` as `{ [type]: false }` for a kind switched off; a kind not in the map is on.
+ * Four kinds have no switch on purpose (ALWAYS_ON_KINDS): each is about something that waits on the person or where
+ * they have to be, so turning it off would lose them work, not noise. Their labels, hints and reasons are in ./kinds.ts,
+ * kept out of this file because the bell loads it on every page.
+ */
+export const SWITCHABLE_KINDS = ['mention', 'task', 'note', 'review', 'signing', 'casting', 'permit', 'call_sheet_stale', 'cut_notes', 'budget', 'budget_changed', 'milestone_near', 'hub'] as const;
+export const ALWAYS_ON_KINDS = ['call_sheet', 'crew', 'support', 'report'] as const;
+const SWITCHABLE: ReadonlySet<string> = new Set(SWITCHABLE_KINDS);
+
+
+export interface NotificationPrefs { replies: boolean; jobs: boolean; product: boolean; leak_check: boolean; quiet: QuietHours; kinds: Record<string, boolean> }
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = { replies: true, jobs: true, product: false, leak_check: true, quiet: DEFAULT_QUIET_HOURS, kinds: {} };
 
 const HHMM = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
 const validZone = (tz: string) => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
@@ -16,22 +28,28 @@ const TYPE_PREF: Record<string, 'replies' | 'jobs' | 'product'> = {
   reply: 'replies', comment: 'replies', job: 'jobs', application: 'jobs', product: 'product',
 };
 
-/** The Settings switch that controls this kind, or null when none does. */
+/** One of the older grouped switches that controls this kind, or null when none does. */
 export const typeSwitch = (type: string): 'replies' | 'jobs' | 'product' | null => TYPE_PREF[type] ?? null;
 
 export function typeEnabled(type: string, prefs: NotificationPrefs = DEFAULT_NOTIFICATION_PREFS): boolean {
   const key = TYPE_PREF[type];
-  if (!key) return true;
-  return prefs[key] !== false;
+  if (key) return prefs[key] !== false;
+  if (SWITCHABLE.has(type)) return prefs.kinds?.[type] !== false;
+  return true;
 }
 
 /** A stored prefs value (any shape) over the defaults. Only real booleans for known keys are taken, and a quiet-hours block only when its parts are valid; anything else keeps the default. */
 export function readPrefs(stored: unknown): NotificationPrefs {
-  const prefs: NotificationPrefs = { ...DEFAULT_NOTIFICATION_PREFS, quiet: { ...DEFAULT_QUIET_HOURS } };
+  const prefs: NotificationPrefs = { ...DEFAULT_NOTIFICATION_PREFS, quiet: { ...DEFAULT_QUIET_HOURS }, kinds: {} };
   if (!stored || typeof stored !== 'object') return prefs;
   const src = stored as Record<string, unknown>;
   for (const key of ['replies', 'jobs', 'product', 'leak_check'] as const) {
     if (typeof src[key] === 'boolean') prefs[key] = src[key] as boolean;
+  }
+  // Only a kind that has a switch, and only a real false, is kept: an always-on kind cannot be switched off by a stored value.
+  const k = src.kinds;
+  if (k && typeof k === 'object' && !Array.isArray(k)) {
+    for (const [type, v] of Object.entries(k as Record<string, unknown>)) if (SWITCHABLE.has(type) && v === false) prefs.kinds[type] = false;
   }
   const q = src.quiet;
   if (q && typeof q === 'object') {
