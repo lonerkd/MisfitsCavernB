@@ -1,7 +1,8 @@
 // What each part of the suite tells the island, read from the source (not remembered): which pages register a stage
 // (`usePillStage` — ambient fields and switching jumps only, never direct controls; owner, 2026-12-11), which areas
-// register a hover/focus zone (`usePillZone` — the only descriptors that may carry toggles/actions), and what each
-// descriptor offers. Pure: file contents in, a reference out; the test and `npm run island:coverage` read the files.
+// register a hover/focus zone (`usePillZone`, or the `<PillZone>` wrapper that clones the thing itself — the only
+// descriptors that may carry toggles/actions), and what each descriptor offers. Pure: file contents in, a
+// reference out; the test and `npm run island:coverage` read the files.
 
 export interface Registration {
   /** Path as given (app/(suite)/jobs/page.tsx). */
@@ -176,6 +177,41 @@ export function deckKeys(r: Pick<Registration, 'toggles' | 'actions'>): { toggle
   return { toggles: r.toggles.map((_, i) => keyAt(i)), actions: r.actions.map((_, i) => keyAt(r.toggles.length + i)) };
 }
 
+/** The descriptor objects handed to `<PillZone descriptor={...}>` in `src`: the JSX expression's braces are matched
+ *  (strings respected), then the object inside — a plain object, or the object branch of a conditional — is read.
+ *  A null descriptor registers nothing and yields nothing. */
+function pillZoneObjects(src: string): string[] {
+  const out: string[] = [];
+  const tag = /<PillZone\b/g;
+  for (let m = tag.exec(src); m; m = tag.exec(src)) {
+    const at = src.indexOf('descriptor=', m.index);
+    if (at < 0) continue;
+    // The descriptor prop belongs to this tag only if no other PillZone opens before it.
+    const next = src.indexOf('<PillZone', m.index + 1);
+    if (next >= 0 && next < at) continue;
+    let i = at + 'descriptor='.length;
+    if (src[i] !== '{') continue;
+    let depth = 0;
+    let quote: string | null = null;
+    const start = i;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (quote) {
+        if (c === '\\') i++;
+        else if (c === quote) quote = null;
+        continue;
+      }
+      if (c === '"' || c === "'" || c === '`') quote = c;
+      else if (c === '{') depth++;
+      else if (c === '}' && --depth === 0) break;
+    }
+    if (depth !== 0) continue;
+    const obj = objectAfter(src.slice(start + 1, i), 0);
+    if (obj && /\bmodule\s*:/.test(obj)) out.push(obj);
+  }
+  return out;
+}
+
 export function registrationsIn(file: string, rawSrc: string): Registration[] {
   const src = stripComments(rawSrc);
   const out: Registration[] = [];
@@ -190,6 +226,19 @@ export function registrationsIn(file: string, rawSrc: string): Registration[] {
     out.push({
       file,
       kind: m[1] === 'usePillStage' ? 'stage' : 'zone',
+      module: text(p.module),
+      title: text(p.title),
+      fields: entries(p, 'fields').map((e) => e.label),
+      jumps: entries(p, 'jumps').map((e) => ({ id: e.id, label: e.label })),
+      toggles: entries(p, 'toggles').map((e) => e.label),
+      actions: entries(p, 'actions'),
+    });
+  }
+  for (const obj of pillZoneObjects(src)) {
+    const p = props(obj);
+    out.push({
+      file,
+      kind: 'zone',
       module: text(p.module),
       title: text(p.title),
       fields: entries(p, 'fields').map((e) => e.label),

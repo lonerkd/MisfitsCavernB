@@ -154,12 +154,12 @@ export const PAGE_CONTEXTS: readonly PageContext[] = [
 export const STUDIO_CONTEXTS: readonly PageContext[] = [
   { area: 'studio:home', label: 'Studio · Home', digits: 'Section stage + next-up jumps', status: 'live' },
   { area: 'studio:write', label: 'Studio · Write', digits: 'Tool rail zones (2 open story/characters/scenes/world/…)', status: 'live' },
-  { area: 'studio:library', label: 'Studio · Library', digits: 'Tool rail zones (2 open references/boards/sound/…); sound stage', status: 'live' },
-  { area: 'studio:prep', label: 'Studio · Prep', digits: 'Tool rail zones (2 open breakdown/schedule/…); crew zone (5 message)', status: 'live' },
+  { area: 'studio:library', label: 'Studio · Library', digits: 'Tool rail zones (2 open references/boards/sound/…); mood-board tab/card zones (2 open/select, 3 rename/edit note, 6 share, 7 bring to front, 9 delete/remove); sound stage', status: 'live' },
+  { area: 'studio:prep', label: 'Studio · Prep', digits: 'Tool rail zones (2 open breakdown/schedule/…); crew zone (5 message); strip zones (1 mark status, 2 open card, 9/3 move day), breakdown element zones (2 open)', status: 'live' },
   { area: 'studio:shoot', label: 'Studio · Shoot', digits: 'Tool rail zones (2 open on-set/logs); on-set activity', status: 'live' },
   { area: 'studio:post', label: 'Studio · Post', digits: 'Tool rail zones (2 open review/pipeline/…)', status: 'live' },
-  { area: 'studio:release', label: 'Studio · Release', digits: 'Tool rail zones (2 open share links/promos)', status: 'live' },
-  { area: 'studio:office', label: 'Studio · Office', digits: 'Tool rail zones (2 open money/paperwork/…)', status: 'live' },
+  { area: 'studio:release', label: 'Studio · Release', digits: 'Tool rail zones (2 open share links/promos); share zones (6 set visibility/copy link, 2 preview, 1 lookbook toggle)', status: 'live' },
+  { area: 'studio:office', label: 'Studio · Office', digits: 'Tool rail zones (2 open money/paperwork/…); money zones (1 mark paid/approve hours, 9 remove spend/reject hours)', status: 'live' },
 ];
 
 /** The context a pathname stands in. Unknown areas still resolve — the census test keeps this total over the route tree. */

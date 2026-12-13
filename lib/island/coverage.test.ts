@@ -54,6 +54,55 @@ describe('registrationsIn', () => {
   });
 });
 
+describe('PillZone JSX registrations', () => {
+  it('reads a wrapped thing: module, title, fields, toggles and slotted actions', () => {
+    const src = `<PillZone key={x.id} descriptor={{ module: 'studio', title: x.name, fields: [{ label: 'Status', value: 'Paid' }], toggles: [{ id: 't', label: 'In the lookbook', active: on, onToggle: () => {} }], actions: [
+      { id: 'mark-paid', slot: 'create', label: 'Mark paid', onClick: () => void markPaid(x) },
+      ...(ok ? [{ id: 'remove', slot: 'more' as const, label: 'Remove spend', onClick: () => {} }] : []),
+    ] }}><li>{x.name}</li></PillZone>`;
+    const regs = registrationsIn('components/studio/production/MoneyView.tsx', src);
+    expect(regs).toHaveLength(1);
+    expect(regs[0]).toMatchObject({ kind: 'zone', module: 'studio', fields: ['Status'], toggles: ['In the lookbook'] });
+    expect(regs[0].actions).toEqual([
+      { id: 'mark-paid', label: 'Mark paid', slot: 'create' },
+      { id: 'remove', label: 'Remove spend (conditional)', slot: 'more' },
+    ]);
+  });
+
+  it('reads the object branch of a conditional descriptor and ignores a null one', () => {
+    const src = `<PillZone descriptor={isSelf ? null : { module: 'lounge', title: m.name, actions: [{ id: 'm', slot: 'people', label: 'Message' }] }}><div /></PillZone>
+      <PillZone descriptor={null}><span style={{ color: 'red' }}>Plain</span></PillZone>`;
+    const regs = registrationsIn('components/lounge/CrewList.tsx', src);
+    expect(regs).toHaveLength(1);
+    expect(regs[0]).toMatchObject({ kind: 'zone', module: 'lounge', actions: [{ id: 'm', label: 'Message', slot: 'people' }] });
+  });
+
+  it('the deeper tool-internal zones are registered, with their verb slots', () => {
+    // The named slice (backlog, Caps remainder): mood boards, money rows,
+    // share links, stripboard strips and breakdown elements each own the
+    // digit row while hovered — read from the source, not remembered.
+    const read = (f: string) => registrationsIn(f, readFileSync(join(ROOT, f), 'utf8')).filter((r) => r.kind === 'zone');
+    const slotsOf = (f: string) => read(f).flatMap((r) => r.actions.map((a) => `${a.id}:${a.slot ?? 'free'}`));
+    expect(slotsOf('components/studio/boards/BoardsPanel.tsx')).toEqual(expect.arrayContaining([
+      'open-board-…:open', 'rename-board-…:edit', 'share-board-…:share', 'delete-board-…:more',
+      'select-card-…:open', 'edit-card-…:edit', 'front-card-…:view', 'remove-card-…:more',
+    ]));
+    expect(slotsOf('components/studio/production/MoneyView.tsx')).toEqual(expect.arrayContaining([
+      'mark-paid-…:create', 'remove-spend-…:more', 'approve-hours-…:create', 'reject-hours-…:more',
+    ]));
+    expect(slotsOf('components/studio/tabs/ShareTab.tsx')).toEqual(expect.arrayContaining([
+      'set-visibility-…:share', 'copy-share-link:share', 'preview-share-link:open',
+    ]));
+    expect(read('components/studio/tabs/ShareTab.tsx').flatMap((r) => r.toggles)).toContain('In the lookbook (conditional)');
+    expect(slotsOf('components/studio/production/StripboardView.tsx')).toEqual(expect.arrayContaining([
+      'open-strip-…:open', 'mark-strip-…:create', 'move-later-strip-…:more', 'move-earlier-strip-…:more',
+    ]));
+    expect(slotsOf('components/studio/production/BreakdownView.tsx')).toEqual(expect.arrayContaining([
+      'open-element-…:open',
+    ]));
+  });
+});
+
 describe('spread and conditional entries', () => {
   it('keeps the controls a descriptor offers only sometimes, marked as conditional', () => {
     const src = `usePillStage({ module: 'm', title: 'T', fields: [{ label: 'Open', value: '1' }, ...(user ? [{ label: 'Mine', value: '2' }] : [])], actions: [...(ok ? [{ id: 'a', label: 'Go' }] : [])] });`;
@@ -139,7 +188,7 @@ describe('the island coverage reference', () => {
     const files: Record<string, string> = {};
     for (const f of all) {
       const src = readFileSync(join(ROOT, f), 'utf8');
-      if (/usePill(Stage|Zone)\(/.test(src)) files[f] = src;
+      if (/usePill(Stage|Zone)\(|<PillZone\b/.test(src)) files[f] = src;
     }
     const appSources: Record<string, string> = {};
     for (const f of all) if (f.startsWith('app/(suite)/')) appSources[f] = readFileSync(join(ROOT, f), 'utf8');

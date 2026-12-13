@@ -18,11 +18,14 @@ test.describe('The Caps layer (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
   let admin: SupabaseClient;
   const owner = { id: '', email: `caps.${TAG}@journey.test` };
+  let projectId = '';
 
   test.beforeAll(async ({ stack }) => {
     admin = stack.admin;
     owner.id = (await stack.createUser({ email: owner.email, password: PASSWORD, username: `caps${TAG}` })).id;
-    await admin.from('projects').insert({ title: `Caps ${TAG}`, creator_id: owner.id, status: 'production' });
+    const { data: project } = await admin.from('projects')
+      .insert({ title: `Caps ${TAG}`, creator_id: owner.id, status: 'production' }).select('id').single();
+    projectId = project?.id ?? '';
   });
   test.afterAll(async () => {
     if (!admin) return;
@@ -132,6 +135,31 @@ test.describe('The Caps layer (local Supabase)', () => {
     // Reload: the device cache paints the same binding instantly.
     await page.reload();
     await expect(page.getByLabel('Write key')).toHaveValue('q', { timeout: 30_000 });
+    await ctx.close();
+  });
+
+  test('a hovered share-visibility option owns the digits: 6 sets it, the link goes live', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto(`/studio?project=${projectId}&tab=share`);
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
+    // A deeper tool-internal zone (the Caps remainder slice): the visibility
+    // option itself, hovered, publishes set-visibility on the share verb.
+    const option = page.getByRole('radio', { name: /Anyone with the link/ });
+    await expect(option).toBeVisible({ timeout: 30_000 });
+    await option.hover();
+    await expect(option).toHaveAttribute('data-mc-zone', 'hover');
+    await capsKey(page, 'CapsLock');
+    await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
+    await expect(page.locator('[data-taskbar]')).toContainText('Anyone with the link');
+    // 6 is "share" in the verb grammar, wherever the zone is: the same
+    // handler the option's own click calls, so the share link goes live.
+    await capsKey(page, '6');
+    await expect(page.getByLabel('Share link', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(option).toHaveAttribute('aria-checked', 'true');
+    await capsOff(page);
     await ctx.close();
   });
 });
