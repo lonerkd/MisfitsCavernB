@@ -46,7 +46,7 @@ describe('domainsRead — which rooms a read reached', () => {
 describe('cavernRooms — the project drawn as rooms', () => {
   it('walks the rooms in the cavern order', () => {
     const rooms = cavernRooms([], new Set(['scenes']));
-    expect(rooms.map((r) => r.domain)).toEqual(['scenes', 'casting', 'paperwork', 'budget', 'brief', 'guide']);
+    expect(rooms.map((r) => r.domain)).toEqual(['scenes', 'casting', 'paperwork', 'budget', 'brief', 'guide', 'staffing']);
   });
 
   it('a read room with no needs is flowing (lit)', () => {
@@ -56,7 +56,7 @@ describe('cavernRooms — the project drawn as rooms', () => {
 
   it('a room the read never reached is unlit, never flowing', () => {
     const rooms = cavernRooms([], new Set(['scenes']));
-    for (const domain of ['casting', 'paperwork', 'budget', 'brief', 'guide'] as const) {
+    for (const domain of ['casting', 'paperwork', 'budget', 'brief', 'guide', 'staffing'] as const) {
       expect(rooms.find((r) => r.domain === domain)?.state).toBe('unlit');
     }
   });
@@ -86,7 +86,7 @@ describe('cavernRooms — the project drawn as rooms', () => {
   });
 
   it('an all-clear full read lights every room', () => {
-    const all = new Set(['scenes', 'casting', 'paperwork', 'budget', 'brief', 'guide'] as const);
+    const all = new Set(['scenes', 'casting', 'paperwork', 'budget', 'brief', 'guide', 'staffing'] as const);
     const rooms = cavernRooms([], all);
     expect(rooms.every((r) => r.state === 'flowing')).toBe(true);
   });
