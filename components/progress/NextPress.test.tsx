@@ -28,12 +28,27 @@ describe('NextPress', () => {
     expect(screen.getByText(/Next press · Prep/)).toBeTruthy();
     expect(container.textContent).not.toContain('Pre-Production');
     expect(screen.getByText('Bring in your crew')).toBeTruthy();
-    expect(container.querySelector('[data-spine="prep"]')?.getAttribute('data-state')).toBe('current');
-    expect(container.querySelector('[data-spine="prep"]')?.textContent).toContain('2/12');
-    expect(container.querySelector('[data-spine="release"]')?.getAttribute('data-state')).toBe('ahead');
-    expect(container.querySelector('[data-spine="write"]')?.textContent).not.toContain('✓');
+    // The spine row moved to PhasePanel's one timeline; this card is the press only.
+    expect(container.querySelector('[data-spine]')).toBeNull();
     expect(screen.getByText(/Still open behind you:.*Gather five references/)).toBeTruthy();
     expect(screen.getByText(/Then: Cast a role/)).toBeTruthy();
+  });
+
+  it('one Next slot: deadline headlines, guide/lifecycle/brain are also-open', () => {
+    const s = signals({ status: 'pre-production', logline: true, scripts: 1, selling_deadline: 'closes today' });
+    render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)}
+      guide={{ label: 'Cast the leads', hint: 'Guide hint', place: { kind: 'hub' } }}
+      brain={{ label: '3 scenes have no location', place: { kind: 'hub' } }} />);
+    expect(screen.getByText('Deadline: closes today')).toBeTruthy();
+    expect(screen.getByText(/Also open: Cast the leads/)).toBeTruthy();
+    expect(screen.getByText(/3 scenes have no location/)).toBeTruthy();
+  });
+
+  it('guide headlines over lifecycle when no deadline is dated', () => {
+    const s = signals({ logline: true, media: 12 });
+    render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)}
+      guide={{ label: 'Outline three beats', hint: 'Guide hint', place: { kind: 'hub', anchor: 'guide' } }} />);
+    expect(screen.getByRole('link', { name: /Next press: Outline three beats/ })).toBeTruthy();
   });
 
   it('renders nothing for an unphased format', () => {

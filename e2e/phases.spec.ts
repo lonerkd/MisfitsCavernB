@@ -66,8 +66,9 @@ test.describe('Phases v2 (local Supabase)', () => {
     // the first undone ladder milestone, whole card is the link.
     await expect(page.getByText(/Next press · Writing/)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('link', { name: /Next press:/ })).toBeVisible();
-    // Dec 12 redesign: the spine row names the band and sub-state, and the
-    // fleshing-out rungs folded into the Story track line.
+    // §6.4 one timeline: PhasePanel's spine words (Write · Writing …) are
+    // the only timeline; no ring/rail abbreviations beside them.
+    await expect(page.getByRole('list', { name: 'Project timeline' })).toBeVisible();
     await expect(page.getByText(/Write · Writing/)).toBeVisible();
     await expect(page.getByText(/Story · started/)).toBeVisible();
     // Run D D7: one voice — never both the guide card and the lifecycle card.

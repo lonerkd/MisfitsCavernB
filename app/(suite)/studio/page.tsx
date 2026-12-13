@@ -33,6 +33,8 @@ const BrainIslandControls = dynamic(
 );
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
+import { lifecycleOf } from '@/lib/os/lifecycle';
+import { localDay } from '@/lib/writing/core';
 import { librarySections, resolveProjectParam, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
 import { PRODUCTION_VIEW_TOOL, STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
 import { STUDIO_SECTION_LABELS, openSectionTool, sectionHome, sectionTools, studioSectionOf, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
@@ -278,6 +280,11 @@ export default function StudioPage() {
           openTool={openTool}
           onTool={goTool}
           toolLockOf={toolLock}
+          stage={(() => {
+            const life = progressState.signals && progress ? lifecycleOf(progressState.signals, progress, localDay()) : null;
+            const band = life?.spine.find((b) => b.state === 'current');
+            return band ? { section: band.id, label: band.subLabel ?? band.label, done: band.done, total: band.total } : null;
+          })()}
         />
       )}
       <div className={page.content}>

@@ -42,7 +42,7 @@ const LockMark = ({ phase }: { phase: string }) => (
 );
 
 /** The sections as a column of tabs: the rail's top. The Office drawer sits under a rule, apart from the six steps of the work. */
-export function SectionRail({ sections, current, onSection, lockOf, tools, openTool, onTool, toolLockOf }: {
+export function SectionRail({ sections, current, onSection, lockOf, tools, openTool, onTool, toolLockOf, stage }: {
   sections: readonly StudioSectionId[];
   current: StudioSectionId;
   onSection: (id: StudioSectionId) => void;
@@ -51,6 +51,8 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
   openTool: SectionTool | null;
   onTool: (tool: SectionTool) => void;
   toolLockOf: LockOf<SectionTool>;
+  /** The lifecycle band the work is in (§6.4): its section carries the marker + fraction. Home/Library/Office are places, never stages. */
+  stage?: { section: StudioSectionId; label: string; done: number; total: number } | null;
 }) {
   const main = sections.filter((id) => id !== 'office');
   const office = sections.includes('office');
@@ -68,6 +70,11 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
         onClick={() => onSection(id)}
       >
         <SectionIcon id={id} /> {STUDIO_SECTION_LABELS[id]}
+        {stage && stage.section === id && (
+          <span aria-label={`current stage ${stage.label}, ${stage.done} of ${stage.total} milestones`} style={{ marginLeft: 'auto', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
+            ● {stage.done}/{stage.total}
+          </span>
+        )}
         {lock && <LockMark phase={lock.phaseLabel} />}
       </Button>
       </PillZone>
