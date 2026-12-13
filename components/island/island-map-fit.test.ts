@@ -53,7 +53,7 @@ describe('the typing dot', () => {
   it('is a true dot, and breathes when something waits behind it', () => {
     expect(islandCss).toContain(".island[data-mode='dot'] .handle { height: calc(18px * var(--island-scale));");
     expect(islandCss).toContain(".island[data-mode='dot'][data-waiting='true'] .dot { animation: islandPulse");
-    expect(islandCss).toContain(".island[data-mode='dot'] .captureBtn { width: 40px; height: auto;");
+    expect(islandCss).toContain(".island[data-mode='dot'] .captureBtn { width: calc(40px * var(--island-scale)); height: auto;");
   });
 });
 
@@ -65,7 +65,8 @@ describe('anchoring and dismissal', () => {
 
   it('the Map is one popover among the others and leaves with the island', () => {
     expect(taskbar).toContain("useIslandPopover<HTMLDivElement>('map', mapOpen");
-    expect(taskbar).toContain("if (document.activeElement?.closest('[data-tool-map]')) return;");
+    // The Map counts as engaged, so the deck never rests under its sheet (the remnant).
+    expect(taskbar).toContain('pinned || projectsOpen || mapOpen');
   });
 
   it('switching comes first on the deck: apps, Map, project, then verbs', () => {

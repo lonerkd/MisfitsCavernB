@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import React, { useState } from 'react';
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { useIslandPopover } from './popover';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { closeIslandPopovers, useIslandPopover } from './popover';
 
 function Menu({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
@@ -34,6 +34,14 @@ describe('useIslandPopover', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.queryByLabelText('a menu')).toBeNull();
     expect(document.activeElement).toBe(screen.getByText('a'));
+  });
+
+  it('closeIslandPopovers puts every panel away at once', () => {
+    both();
+    fireEvent.click(screen.getByText('a'));
+    expect(screen.queryByLabelText('a menu')).toBeTruthy();
+    act(() => closeIslandPopovers());
+    expect(screen.queryByLabelText('a menu')).toBeNull();
   });
 
   it('a press outside closes it, a press inside does not', () => {

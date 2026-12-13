@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useOnChange } from '@/lib/hooks/useOnChange';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Disc } from 'lucide-react';
 import { MiniPlayer } from './MiniPlayer';
@@ -26,7 +28,13 @@ export default function GlobalAudioWidget() {
   // On a phone the player spans the screen above the island, like the bell's panel — anchored to its
   // button it ran off the left edge (the owner's shots, Nov 26, 2026). See NotificationBell's panelFit.
   const landscape = useMediaQuery('(pointer: coarse) and (max-height: 500px)');
-  const compact = useIslandSurface() === 'compact-dock' || landscape;
+  // At 900px and under the deck's strip scrolls sideways and would clip a button-anchored panel.
+  const narrowDeck = useMediaQuery('(max-width: 900px)');
+  const compact = useIslandSurface() === 'compact-dock' || landscape || narrowDeck;
+  // A new page puts the player away, like the bell and the project list: left open, its panel
+  // hid with the deck and resurrected over the next page when the deck next opened.
+  const pathname = usePathname();
+  useOnChange(pathname, () => setExpanded(false));
   const panelFit: React.CSSProperties = compact
     ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto' }
     : { position: 'absolute', bottom: 'calc(100% + 14px)', right: 0, width: 300, maxWidth: 'calc(100vw - 24px)' };
