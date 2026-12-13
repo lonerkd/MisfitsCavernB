@@ -16,6 +16,7 @@ import { readable } from '@/lib/util/color';
 import { removedNote } from '@/lib/moderation/moderation';
 import { useCrafts } from '@/lib/crafts/crafts';
 import { craftColor } from '@/components/jobs/craftColor';
+import { PillZone } from '@/components/island/PillZone';
 
 export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (id: string, note: string) => Promise<boolean>; applied?: string; index: number }) {
   const { byName } = useCrafts();
@@ -76,6 +77,11 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
   };
 
   return (
+    <PillZone descriptor={{ module: 'jobs', title: job.title, accent: color, fields: [{ label: 'Role', value: job.role }, { label: 'Posted', value: age }], actions: [
+      { id: `open-job-${job.id}`, slot: 'open', label: '→ Open posting', onClick: () => router.push(`/jobs/${job.id}`) },
+      ...(applied ? [] : [{ id: `apply-job-${job.id}`, slot: 'create' as const, label: 'Apply', onClick: () => setComposing(true) }]),
+      { id: `more-job-${job.id}`, slot: 'more', label: 'More actions', onClick: toggleMenu },
+    ] }}>
     <motion.div
       data-testid="job-card"
       initial={{ opacity: 0, y: 14 }}
@@ -242,6 +248,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
         </div>
       )}
     </motion.div>
+    </PillZone>
   );
 }
 
@@ -251,6 +258,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
   const [closing, setClosing] = useState(false);
 
   return (
+    <PillZone descriptor={{ module: 'jobs', title: job.title, accent: color, fields: [{ label: 'Role', value: job.role }, { label: 'Status', value: job.status }], actions: job.status === 'open' && !job.hidden_at ? [{ id: `close-job-${job.id}`, slot: 'more', label: 'Close posting', onClick: () => { setClosing(true); void Promise.resolve(onClose(job.id)).finally(() => setClosing(false)); } }] : [] }}>
     <motion.div
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
@@ -303,5 +311,6 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
         )}
       </div>
     </motion.div>
+    </PillZone>
   );
 }

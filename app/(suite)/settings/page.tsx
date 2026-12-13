@@ -34,6 +34,7 @@ import { readSplitButtonPref, splitButtonVisible, writeSplitButtonPref } from '@
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { KeymapSettings } from '@/components/settings/KeymapSettings';
 import { forgetMyCopies } from '@/lib/studio/live';
+import { PillZone } from '@/components/island/PillZone';
 
 const PREF_KEYS = {
   cursor: 'mc_custom_cursor',
@@ -56,8 +57,10 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 const GoogleSection = dynamic(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection), { ssr: false });
 
 function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  const id = `settings-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
-    <section style={{ marginBottom: 32 }}>
+    <PillZone descriptor={{ module: 'settings', title, fields: [{ label: 'Settings', value: title }], actions: [{ id: `view-${id}`, slot: 'view', label: `→ ${title}`, onClick: () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }] }}>
+    <section id={id} style={{ marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, color: 'var(--accent)' }}>
         <span className={styles.sectionIcon} aria-hidden>{icon}</span>
         <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)' }}>{title}</h2>
@@ -66,6 +69,7 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
         {children}
       </div>
     </section>
+    </PillZone>
   );
 }
 

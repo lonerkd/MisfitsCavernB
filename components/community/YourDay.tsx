@@ -35,6 +35,7 @@ import { InstallHint } from '@/components/mobile/InstallHint';
 import t from './yourDay.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
+import { PillZone } from '@/components/island/PillZone';
 
 type Sheet = TodaySheet;
 type Task = TodayTask;
@@ -256,7 +257,11 @@ export function YourDay() {
         <section className={`${t.card} ${t.wide}`} aria-labelledby="today-invites">
           <div className={t.cardHead}><h2 id="today-invites" className={t.cardTitle}><UserPlus size={14} aria-hidden /> Invitations</h2></div>
           {invites.map((inv) => (
-            <article key={inv.project_id} className={`${t.day} ${t.dayOnly}`} aria-label={`Invitation to ${inv.title}`}>
+            <PillZone key={inv.project_id} descriptor={{ module: 'home', title: inv.title, fields: [{ label: 'Invitation', value: inv.craft || 'Crew' }], actions: [
+              { id: `accept-${inv.project_id}`, slot: 'create', label: 'Accept invitation', onClick: () => void answer(inv, true) },
+              { id: `decline-${inv.project_id}`, slot: 'more', label: 'Decline', onClick: () => void answer(inv, false) },
+            ] }}>
+            <article className={`${t.day} ${t.dayOnly}`} aria-label={`Invitation to ${inv.title}`}>
               <div className={t.dayBody}>
                 <h3 className={t.dayTitle}>{inv.title}</h3>
                 <div className={t.facts}>
@@ -273,6 +278,7 @@ export function YourDay() {
                 </div>
               </div>
             </article>
+            </PillZone>
           ))}
         </section>
       )}
@@ -376,7 +382,11 @@ export function YourDay() {
           const isToday = daysUntil(d.shoot_date!, today) === 0;
           const schedule = '/studio?tab=production&view=schedule';
           return (
-            <article key={d.id} className={`${t.day} ${isToday ? t.dayNow : ''}`} aria-label={`${p?.title ?? 'Project'}, day ${d.shoot_day}, ${dayLabel(d.shoot_date!, today)}`}>
+            <PillZone key={d.id} descriptor={{ module: 'home', title: `${p?.title ?? 'A project'} · Day ${d.shoot_day}`, fields: [{ label: 'Call', value: clock(mine) ?? clock(d.general_call) ?? dayLabel(d.shoot_date!, today) }], actions: [
+              ...(isToday ? [{ id: `onset-${d.id}`, slot: 'live' as const, label: '→ Open On Set', onClick: () => void goTo(d.project_id, '/studio?tab=production&view=onset') }] : []),
+              { id: `callsheet-${d.id}`, slot: 'open', label: '→ Call sheet', onClick: () => { if (p?.creator_id === user.id) void goTo(d.project_id, schedule); else router.push(`/call/${d.id}`); } },
+            ] }}>
+            <article className={`${t.day} ${isToday ? t.dayNow : ''}`} aria-label={`${p?.title ?? 'Project'}, day ${d.shoot_day}, ${dayLabel(d.shoot_date!, today)}`}>
               <div className={t.when}>
                 <span className={t.whenLabel}>{dayLabel(d.shoot_date!, today)}</span>
                 <span className={t.whenTime}>{clock(mine) ?? clock(d.general_call) ?? '—'}</span>
@@ -401,6 +411,7 @@ export function YourDay() {
                 </div>
               </div>
             </article>
+            </PillZone>
           );
         })}
       </section>
@@ -415,7 +426,11 @@ export function YourDay() {
               const u = urgency(task.due_date, today);
               const p = projectById.get(task.project_id);
               return (
-                <li key={task.id} className={t.task}>
+                <PillZone key={task.id} descriptor={{ module: 'home', title: plain(task.title), fields: [{ label: 'Task', value: [p?.title, dueLabel(task.due_date, today)].filter(Boolean).join(' · ') || 'Yours to do' }], actions: [
+                  { id: `done-${task.id}`, slot: 'create', label: 'Mark done', onClick: () => void complete(task) },
+                  { id: `open-task-${task.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${task.project_id}`) },
+                ] }}>
+                <li className={t.task}>
                   <button type="button" className={t.check} onClick={() => void complete(task)} aria-label={`Mark done: ${plain(task.title)}`}><Circle size={20} aria-hidden /></button>
                   <Link href={`/projects/${task.project_id}`} className={t.taskText}>
                     <span className={t.taskTitle}>{plain(task.title)}</span>
@@ -424,6 +439,7 @@ export function YourDay() {
                     </span>
                   </Link>
                 </li>
+                </PillZone>
               );
             })}
           </ul>
@@ -440,7 +456,9 @@ export function YourDay() {
         ) : (
           <ul className={t.rows}>
             {unread.slice(0, 6).map((u) => (
-              <li key={u.key}><Link href={u.href} className={`${t.rowLink} ${t.unreadRow}`}>{u.label}<span className={t.count} aria-label={`${u.count} unread`}>{u.count}</span></Link></li>
+              <PillZone key={u.key} descriptor={{ module: 'home', title: u.label, fields: [{ label: 'Unread', value: `${u.count}`, color: 'var(--ok)' }], actions: [{ id: `open-unread-${u.key}`, slot: 'people', label: '→ Open in Lounge', onClick: () => router.push(u.href) }] }}>
+              <li><Link href={u.href} className={`${t.rowLink} ${t.unreadRow}`}>{u.label}<span className={t.count} aria-label={`${u.count} unread`}>{u.count}</span></Link></li>
+              </PillZone>
             ))}
           </ul>
         )}
@@ -453,12 +471,14 @@ export function YourDay() {
         ) : (
           <ul className={t.rows}>
             {updates.map((n) => (
-              <li key={n.id}>
+              <PillZone key={n.id} descriptor={{ module: 'home', title: n.title, fields: [{ label: 'Update', value: n.read ? 'Read' : 'New' }], actions: [{ id: `open-update-${n.id}`, slot: 'open', label: '→ Open update', onClick: () => void openUpdate(n) }] }}>
+              <li>
                 <button type="button" className={t.rowLink} onClick={() => void openUpdate(n)}>
                   <span className={`${t.pip} ${n.read ? t.pipRead : ''}`} aria-label={n.read ? 'Read' : 'New'} />
                   <span className={t.note}><span className={t.noteTitle}>{n.title}</span>{n.body && <span className={t.noteBody}>{n.body}</span>}</span>
                 </button>
               </li>
+              </PillZone>
             ))}
           </ul>
         )}

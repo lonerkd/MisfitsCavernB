@@ -30,6 +30,7 @@ import { GuideSetup } from '@/components/guides/GuideSetup';
 import type { GuideProfile } from '@/lib/guides/profile';
 import w from './welcome.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
+import { PillZone } from '@/components/island/PillZone';
 
 type Step = 'craft' | 'guide' | 'why' | 'project';
 
@@ -190,11 +191,13 @@ export default function WelcomePage() {
                   </>
                 );
                 return (
-                  <li key={p.id}>
+                  <PillZone key={p.id} descriptor={{ module: 'welcome', title: p.title, fields: [{ label: 'Start', value: p.body }], actions: [{ id: `welcome-${p.id}`, slot: 'create', label: `→ ${p.title}`, onClick: () => { if ('href' in p) router.push(p.href); else setStep('project'); } }] }}>
+                  <li>
                     {'href' in p
                       ? <Link href={p.href} className={w.path}>{inner}</Link>
                       : <button type="button" className={w.path} onClick={() => setStep('project')}>{inner}</button>}
                   </li>
+                  </PillZone>
                 );
               })}
             </ul>

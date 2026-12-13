@@ -71,4 +71,27 @@ test.describe('The Caps layer (local Supabase)', () => {
     await capsOff(page);
     await ctx.close();
   });
+
+  test('a hovered project card owns the digits: 2 opens it, and the deck names it', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/projects');
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
+    const card = page.locator('[data-project-card]').first();
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    // Hover is the context: the card wears the zone outline and the island
+    // names what the digits will act on before any key is pressed.
+    await card.hover();
+    await expect(card).toHaveAttribute('data-mc-zone', 'hover');
+    await capsKey(page, 'CapsLock');
+    await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
+    await expect(page.locator('[data-taskbar]')).toContainText(`Caps ${TAG}`);
+    // 2 is "open" in the verb grammar, wherever the zone is.
+    await capsKey(page, '2');
+    await page.waitForURL((u) => u.pathname.startsWith('/projects/'), { timeout: 15_000 });
+    await capsOff(page);
+    await ctx.close();
+  });
 });

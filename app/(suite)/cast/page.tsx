@@ -11,6 +11,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { listMyTapes, withdrawMyTape, type MyTape } from '@/lib/supabase/casting';
 import c from './cast.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { PillZone } from '@/components/island/PillZone';
 
 const STATUS: Record<MyTape['status'], string> = {
   new: 'Sent, not looked at yet',
@@ -53,13 +54,18 @@ export default function MyTapesPage() {
         {rows && rows.length > 0 && (
           <ul className={c.list} data-testid="my-tapes">
             {rows.map((t) => (
-              <li key={t.id} className={c.item}>
+              <PillZone key={t.id} descriptor={{ module: 'cast', title: t.character_name, fields: [{ label: 'Tape', value: STATUS[t.status] }], actions: [
+                { id: `open-tape-${t.id}`, slot: 'open', label: '→ Open tape link', onClick: () => window.open(t.url, '_blank', 'noopener,noreferrer') },
+                ...(t.status === 'new' ? [{ id: `withdraw-tape-${t.id}`, slot: 'more' as const, label: 'Withdraw tape', onClick: () => void withdraw(t) }] : []),
+              ] }}>
+              <li className={c.item}>
                 <div className={c.role}>{t.character_name}</div>
                 <div className={c.meta}>{new Date(t.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · {STATUS[t.status]}</div>
                 <a className={c.link} href={t.url} target="_blank" rel="noopener noreferrer nofollow">{t.url}</a>
                 {t.note && <div className={c.meta} style={{ whiteSpace: 'pre-wrap' }}>{t.note}</div>}
                 {t.status === 'new' && <button type="button" className={c.ghost} onClick={() => void withdraw(t)}>Withdraw</button>}
               </li>
+              </PillZone>
             ))}
           </ul>
         )}

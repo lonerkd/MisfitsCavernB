@@ -15,6 +15,8 @@ import { awaitOSUser } from '@/lib/os';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PillZone } from '@/components/island/PillZone';
+import { useRouter } from 'next/navigation';
 
 const NEXT_BTN: React.CSSProperties = { display: 'inline-block', padding: '8px 18px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', fontWeight: 600, textDecoration: 'none' };
 
@@ -221,7 +223,12 @@ export default function CrewPage() {
 }
 
 function CrewCard({ member, online }: { member: DisplayMember; online: boolean }) {
+  const router = useRouter();
   return (
+    <PillZone descriptor={{ module: 'crew', title: member.username, fields: [{ label: 'Craft', value: member.role || 'Crew' }, { label: 'Status', value: online ? 'Online' : (member.statusLabel || '—'), color: online ? 'var(--ok)' : undefined }], actions: [
+      { id: `open-crew-${member.linkId}`, slot: 'open', label: '→ Open profile', onClick: () => router.push(`/crew/${member.linkId}`) },
+      { id: `message-crew-${member.linkId}`, slot: 'people', label: '→ Message in Lounge', onClick: () => router.push('/lounge') },
+    ] }}>
     <Link href={`/crew/${member.linkId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
       <div style={{
         padding: 24, background: 'var(--bg-2)',
@@ -281,5 +288,6 @@ function CrewCard({ member, online }: { member: DisplayMember; online: boolean }
         )}
       </div>
     </Link>
+    </PillZone>
   );
 }

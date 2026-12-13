@@ -17,7 +17,9 @@ vi.mock('@/lib/os', () => ({
 }));
 vi.mock('@/lib/os/PillContext', () => ({
   usePillStage: (d: unknown) => { h.stages.push(d); },
+  usePillZone: () => ({ onMouseEnter: () => {}, onMouseLeave: () => {}, onClick: () => {}, onFocus: () => {}, onBlur: () => {} }),
 }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock('@/lib/hooks/usePresence', () => ({ useOnlinePresence: () => new Set<string>(['p1']) }));
 vi.mock('@/lib/supabase/profiles', () => ({ listDirectory: h.listDirectory }));
 vi.mock('@/lib/supabase/crew-management', () => ({ getProjectCrew: h.getProjectCrew }));
