@@ -9,7 +9,7 @@ import type { Place, ProjectProgress, ProjectSignals } from './progress';
 import { FINISH_STEPS, type FinishKey } from './finish';
 
 export type LifecycleStageId =
-  'spark' | 'shaping' | 'writing' | 'prep' | 'shoot' | 'post' | 'finishing' | 'release';
+  'spark' | 'shaping' | 'writing' | 'prep' | 'shoot' | 'post' | 'finishing' | 'release' | 'selling';
 
 export interface NextPress {
   milestoneId: string;
@@ -62,6 +62,8 @@ const STAGES: Array<{ id: LifecycleStageId; label: string; ladder: string[] }> =
   { id: 'post', label: 'Post', ladder: ['cut', 'notes', 'notes-resolved', 'cut-locked', 'pipeline'] },
   { id: 'finishing', label: 'Finishing', ladder: ['pipeline', 'deliverables'] },
   { id: 'release', label: 'Release', ladder: ['deliverables', 'share', 'festival', 'portfolio'] },
+  // Selling (Run D D5): a signed deal, an accepted festival or a live campaign.
+  { id: 'selling', label: 'Selling', ladder: ['festival', 'portfolio', 'share', 'deliverables'] },
 ];
 
 function stageIndexOf(s: ProjectSignals, today: string): number {
@@ -69,6 +71,7 @@ function stageIndexOf(s: ProjectSignals, today: string): number {
     .filter((n) => n > 0).length;
   const answers = Object.keys(s.answers ?? {}).length;
   // Furthest evidence wins; thresholds keep one stray record from lying.
+  if (s.deals_signed > 0 || s.festivals_accepted > 0 || s.campaigns_live > 0) return 8;
   if ((s.deliverables > 0 && s.deliverables_done >= s.deliverables) || s.festivals_submitted > 0 || s.portfolio > 0) return 7;
   if (s.cuts_locked > 0 || s.stages_done > 0 || s.finish.some((f) => f.status === 'done')) return 6;
   if (s.cuts > 0 || s.stages > 0) return 5;
@@ -98,6 +101,9 @@ function evidenceOf(s: ProjectSignals): string[] {
   if (s.deliverables > 0) out.push(`${s.deliverables_done} of ${s.deliverables} deliverables done`);
   if (s.festivals_submitted > 0) out.push(`${s.festivals_submitted} festival submission${s.festivals_submitted === 1 ? '' : 's'}`);
   if (s.portfolio > 0) out.push('in the portfolio');
+  if (s.deals_signed > 0) out.push(`${s.deals_signed} signed deal${s.deals_signed === 1 ? '' : 's'}`);
+  if (s.festivals_accepted > 0) out.push(`${s.festivals_accepted} festival${s.festivals_accepted === 1 ? '' : 's'} accepted`);
+  if (s.campaigns_live > 0) out.push(`${s.campaigns_live} live campaign${s.campaigns_live === 1 ? '' : 's'}`);
   return out.slice(0, 4);
 }
 
@@ -133,11 +139,16 @@ function tracksOf(s: ProjectSignals): LifecycleTrack[] {
   };
   const selling: LifecycleTrack = {
     id: 'selling', label: 'Money & selling',
-    state: s.budget_approved && (s.festivals_submitted > 0 || s.portfolio > 0) ? 'ready'
-      : s.budget_lines > 0 || s.festivals_submitted > 0 || s.portfolio > 0 || s.campaigns > 0
+    state: s.deals_signed > 0 || s.festivals_accepted > 0 || (s.budget_approved && (s.festivals_submitted > 0 || s.portfolio > 0)) ? 'ready'
+      : s.budget_lines > 0 || s.festivals_submitted > 0 || s.festivals_planned > 0 || s.portfolio > 0 || s.campaigns > 0 || s.deals_open > 0
         || s.visibility === 'link' || s.visibility === 'public' ? 'started' : 'not-started',
     evidence: [s.budget_lines > 0 && `${s.budget_lines} budget lines${s.budget_approved ? ', approved' : ''}`,
+      s.deals_signed > 0 && `${s.deals_signed} signed deal${s.deals_signed === 1 ? '' : 's'}`,
+      s.deals_open > 0 && `${s.deals_open} deal${s.deals_open === 1 ? '' : 's'} in play`,
+      s.festivals_accepted > 0 && `${s.festivals_accepted} accepted`,
       s.festivals_submitted > 0 && `${s.festivals_submitted} festival submissions`,
+      s.festivals_planned > 0 && `${s.festivals_planned} planned`,
+      s.campaigns_live > 0 && `${s.campaigns_live} live campaign${s.campaigns_live === 1 ? '' : 's'}`,
       s.portfolio > 0 && 'in the portfolio'].filter(Boolean).join(', ') || 'nothing yet',
   };
   return [story, people, assets, selling];
@@ -155,7 +166,10 @@ export function lifecycleOf(signals: ProjectSignals, progress: ProjectProgress, 
     if (!m || m.done || m.notFor) continue;
     presses.push({
       milestoneId: m.id, label: m.label, hint: m.hint, place: m.place,
-      progress: m.progress, detail: m.detail ?? null,
+      progress: m.progress,
+      // In Selling the next press can be a deadline (Run D D5).
+      detail: stageIndex === 8 && presses.length === 0 && signals.selling_deadline
+        ? `Deadline: ${signals.selling_deadline}` : m.detail ?? null,
     });
     if (presses.length === 3) break;
   }

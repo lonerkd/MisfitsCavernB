@@ -362,6 +362,7 @@ export default function ProjectHubPage() {
               delay={0.3}
               stats={[
                 { label: 'Festivals', value: counts.festivalsSubmitted },
+                { label: 'Accepted', value: counts.festivalsAccepted },
                 { label: 'Campaigns', value: counts.campaigns },
               ]}
               preview={<DistributionPreview submitted={counts.festivalsSubmitted} accepted={counts.festivalsAccepted} campaigns={counts.campaigns} />}

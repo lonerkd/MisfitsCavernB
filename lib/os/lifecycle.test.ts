@@ -101,6 +101,21 @@ describe('lifecycleOf', () => {
     expect(people.evidence).toContain('3 candidates');
   });
 
+  it('D5: Selling is signed/accepted/live — never a merely planned campaign', () => {
+    expect(life({ deals_signed: 1 }).stage).toBe('selling');
+    expect(life({ festivals_accepted: 1 }).stage).toBe('selling');
+    expect(life({ campaigns: 2, campaigns_live: 1 }).stage).toBe('selling');
+    expect(life({ campaigns: 2 }).stage).not.toBe('selling');
+    expect(life({ deals_open: 1, festivals_planned: 2 }).stage).not.toBe('selling');
+    const l = life({ deals_signed: 1, selling_deadline: 'answer due in 5 days' });
+    expect(l.stageLabel).toBe('Selling');
+    expect(l.stages).toHaveLength(9);
+    expect(l.next?.detail).toContain('answer due in 5 days');
+    const track = l.tracks.find((x) => x.id === 'selling')!;
+    expect(track.state).toBe('ready');
+    expect(track.evidence).toContain('1 signed deal');
+  });
+
   it('D4: promo assets read the finishing path; live campaigns show in Assets', () => {
     const s = signals({
       campaigns: 2, campaigns_live: 1, campaigns_dated: 2,
