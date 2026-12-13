@@ -58,6 +58,10 @@
 .island[data-mode='context'] .handle, .island[data-mode='live'] .handle { height: calc(46px * var(--island-scale)); }
 .island[data-mode='dot'] .handle { height: calc(18px * var(--island-scale)); padding: 0 calc(6px * var(--island-scale)); }
 .island[data-mode='dot'] .dot { width: calc(7px * var(--island-scale)); height: calc(7px * var(--island-scale)); }
+/* The slim-pill dot behaviour (Settings › Island): typing shrinks the island but it
+   still names the place, instead of the bare dot. */
+.island[data-mode='dot'][data-dot='slim'] .handle { height: calc(28px * var(--island-scale)); padding: 0 calc(12px * var(--island-scale)); }
+.island[data-mode='dot'][data-dot='slim'] .title { max-width: 120px; }
 /* Something waits behind the dot (an activity, a notice): it breathes in that tone instead of
    expanding over the words; hover still opens it at once. */
 .island[data-mode='dot'][data-waiting='true'] .dot { animation: islandPulse 1.6s ease-in-out infinite; }

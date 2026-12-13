@@ -35,7 +35,7 @@ import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
 import { ISLAND_SCALE_EVENT, islandReserve, readIslandScale } from '@/lib/island/scale';
 import { SPLIT_BUTTON_EVENT, readSplitButtonPref, splitButtonVisible } from '@/lib/island/splitButton';
-import { ISLAND_PREFS_EVENT, applyIslandPrefs, readIslandPrefs } from '@/lib/island/prefs';
+import { ISLAND_PREFS_EVENT, applyIslandPrefs, dotIdleMs, readIslandPrefs } from '@/lib/island/prefs';
 import { readable } from '@/lib/util/color';
 import NotificationBell from './NotificationBell';
 import { closeIslandPopovers, useIslandPopover } from '@/lib/island/popover';
@@ -76,7 +76,7 @@ const LEAVE_MS = 260;
 const INTENT_MS = 350;
 /** After the pill opens under the pointer, a click where the pill was still means "open", not whatever slid in there. */
 const ARRIVE_MS = 700;
-const TYPING_MS = 6000;
+/** The typing dot's hold is a dial now (Settings › Island); 6s is the house default. */
 
 interface Control {
   id: string;
@@ -263,7 +263,7 @@ export default function EcosystemTaskbar() {
     return () => { window.removeEventListener(ISLAND_SCALE_EVENT, read); window.removeEventListener('storage', read); };
   }, []);
 
-  // The split-screen button is this device's choice too (Settings › Appearance); it follows the setting as it changes.
+  // The split-screen button is this device's choice too (Settings › Island); it follows the setting as it changes.
   const [splitPref, setSplitPref] = useState<boolean | null>(() => readSplitButtonPref());
   useEffect(() => {
     const read = () => setSplitPref(readSplitButtonPref());
@@ -317,7 +317,7 @@ export default function EcosystemTaskbar() {
     return () => { window.removeEventListener('resize', measure); ro?.disconnect(); root.style.removeProperty('--island-height'); };
   }, [noDock, scale, surface]);
 
-  // The person's keymap (Settings › Appearance): the account's binding
+  // The person's keymap (Settings › Island): the account's binding
   // (ui_prefs.keymap) is the truth on every device; this device's cache is
   // the instant paint and the offline fallback. The deck, the hints and the
   // handler all read this one resolution, so a shown key is the bound key.
@@ -363,7 +363,7 @@ export default function EcosystemTaskbar() {
   const [pick, setPick] = useState(0);
   const shownIndex = activities.length ? pick % activities.length : 0;
 
-  // Which states this person has switched off (Settings › Appearance), per device.
+  // Which states this person has switched off (Settings › Island), per device.
   const [statePrefs, setStatePrefs] = useState(() => readIslandPrefs());
   useEffect(() => {
     const read = () => setStatePrefs(readIslandPrefs());
@@ -440,7 +440,8 @@ export default function EcosystemTaskbar() {
     const hold = () => {
       setTyping(true);
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => setTyping(false), TYPING_MS);
+      const idle = dotIdleMs({ dotIdle: statePrefs.dotIdle });
+      timer = idle == null ? null : setTimeout(() => setTyping(false), idle);
     };
     const onKey = (e: KeyboardEvent) => { if (isTypingKey(e)) hold(); };
     const onInput = (e: Event) => { if (isTypingTarget(e.target)) hold(); };
@@ -460,11 +461,11 @@ export default function EcosystemTaskbar() {
       window.removeEventListener('focusout', onFocusOut, true);
       if (timer) clearTimeout(timer);
     };
-  }, []);
+  }, [statePrefs.dotIdle]);
 
   // It leans in as the pointer comes close.
   useEffect(() => {
-    if (noDock) return;
+    if (noDock || !statePrefs.near) return; // data-near is gated on the dial too, so a stale near never shows
     let frame = 0;
     const onMove = (e: PointerEvent) => {
       if (frame || e.pointerType === 'touch') return;
@@ -479,7 +480,7 @@ export default function EcosystemTaskbar() {
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => { window.removeEventListener('pointermove', onMove); if (frame) cancelAnimationFrame(frame); };
-  }, [noDock]);
+  }, [noDock, statePrefs.near]);
 
   // Switching project is worth a word.
   const lastProject = useRef<string | null>(null);
@@ -679,6 +680,14 @@ export default function EcosystemTaskbar() {
     if (e.pointerType === 'touch') return;
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
     if (mode === 'activity') { pointAtActivity(e); return; }
+    // The deck trigger dial (Settings › Island): hover opens at once, intent after a
+    // rest, click leaves opening to a press on the handle (keyboard focus still opens).
+    if (statePrefs.trigger === 'click') return;
+    if (statePrefs.trigger === 'intent') {
+      clearIntent();
+      intentTimer.current = setTimeout(() => { intentTimer.current = null; openFromPointer(); }, INTENT_MS);
+      return;
+    }
     openFromPointer();
   };
   // The pill opens as the pointer arrives, and its controls land where the pill was. A press
@@ -796,7 +805,8 @@ export default function EcosystemTaskbar() {
           data-busy={activity?.tone === 'busy'}
           data-waiting={mode === 'dot' && (!!activity || (statePrefs.live && !!transient)) ? 'true' : undefined}
           data-deck={deck}
-          data-near={near && !deck && mode !== 'dot'}
+          data-dot={statePrefs.dot}
+          data-near={near && statePrefs.near && !deck && mode !== 'dot'}
           style={{ borderRadius: 28, '--island-accent': (mode === 'activity' || mode === 'dot') && activity?.tone ? ACTIVITY_TONE_COLOR[activity.tone] : accent } as React.CSSProperties}
           onPointerEnter={onEnter}
           onPointerLeave={onLeave}
@@ -945,7 +955,7 @@ export default function EcosystemTaskbar() {
               {(mode === 'activity' || deck) && activity && <ActivityLabel activity={activity} />}
               {/* One slot each, so what's under the pointer survives the change of shape. */}
               {mode === 'rest' && <span className={s.glyph}><Glyph size={16} strokeWidth={1.5} aria-hidden /></span>}
-              {(mode === 'rest' || mode === 'context' || deck) && ((mode !== 'rest' && crumbs) || <span className={s.title}>{title}</span>)}{' '}
+              {(mode === 'rest' || mode === 'context' || deck || (mode === 'dot' && statePrefs.dot === 'slim')) && ((mode !== 'rest' && mode !== 'dot' && crumbs) || <span className={s.title}>{title}</span>)}{' '}
               {condition.label && mode !== 'dot' && <span className={s.condition} data-kind={condition.kind} role="status">{condition.label}</span>}{' '}
               {mode === 'rest' && lead && <span className={s.lead}><small>{lead.label}</small>{' '}<span style={lead.color ? { color: readable(lead.color) } : undefined}>{lead.value}</span></span>}
             </button>
@@ -975,7 +985,7 @@ export default function EcosystemTaskbar() {
             )}
           </motion.div>
 
-          {mode === 'caps' && (
+          {mode === 'caps' && statePrefs.hints && (
             <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.hints}>
               <span><Key>Tab</Key> project</span>
               <span><Key>Q</Key>–<Key>P</Key> apps</span>

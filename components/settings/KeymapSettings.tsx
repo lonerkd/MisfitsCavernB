@@ -1,6 +1,6 @@
 'use client';
 
-// The keymap editor (Settings › Appearance): the Caps layer is yours to
+// The keymap editor (Settings › Island): the Caps layer is yours to
 // rebind, and the binding follows your account (ui_prefs.keymap) with this
 // device as cache/fallback. Choosing a key another app (or verb) holds swaps
 // the two, so the map can never collide; presets and the house reset are

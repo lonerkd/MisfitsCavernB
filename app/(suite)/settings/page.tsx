@@ -1,11 +1,11 @@
 'use client';
 
-import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import React, { useState, useEffect } from 'react';
-import { User, Bell, Palette, ShieldCheck, LogOut, Check, Download, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2 } from 'lucide-react';
+import { User, Bell, Palette, ShieldCheck, LogOut, Check, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
@@ -30,11 +30,13 @@ import { DEFAULT_ISLAND_PREFS, ISLAND_STATE_LABELS, readIslandPrefs, writeIsland
 import { ISLAND_SCALE_DEFAULT, ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, ISLAND_SCALE_STEP, readIslandScale, writeIslandScale } from '@/lib/island/scale';
 import { GRAIN_AMOUNT_DEFAULT, GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_STEP, GRAIN_SPEED_DEFAULT, GRAIN_SPEED_MAX, GRAIN_SPEED_MIN, GRAIN_SPEED_STEP, readGrainAmount, readGrainSpeed, writeGrainAmount, writeGrainSpeed } from '@/lib/ui/grain';
 import { CURSOR_SIZE_DEFAULT, CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_DEFAULT, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, applyCursorPreset, readCursorPrefs, writeCursorColour, writeCursorCustomColour, writeCursorHideWhileTyping, writeCursorLabels, writeCursorPress, writeCursorRingWeight, writeCursorSize, writeCursorStretch, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorPreset, type CursorPress, type CursorRingWeight, type CursorStyle } from '@/lib/ui/cursor';
-import { readSplitButtonPref, splitButtonVisible, writeSplitButtonPref } from '@/lib/island/splitButton';
+import { clearSplitButtonPref, readSplitButtonPref, splitButtonVisible, writeSplitButtonPref } from '@/lib/island/splitButton';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
-import { KeymapSettings } from '@/components/settings/KeymapSettings';
+// Lazy: the keymap editor's weight stays out of the settings first load (bundle budget).
+const KeymapSettings = dynamic(() => import('@/components/settings/KeymapSettings').then((m) => m.KeymapSettings), { ssr: false });
 import { forgetMyCopies } from '@/lib/studio/live';
 import { PillZone } from '@/components/island/PillZone';
+import { elementSearchText, matchesQuery } from '@/components/settings/settingsSearch';
 
 const PREF_KEYS = {
   cursor: 'mc_custom_cursor',
@@ -48,6 +50,12 @@ const getPref = (k: string, dflt: boolean) => {
 // A Row's label names the control inside it (switches have no visible text).
 const RowLabel = React.createContext<string | undefined>(undefined);
 
+// Settings search: the query, whether the whole section matched (then every row
+// stands), and a visibility report so the page can say "nothing matches".
+const SettingsSearch = React.createContext<{ query: string; sectionMatch: boolean; report: (id: string, visible: boolean) => void }>(
+  { query: '', sectionMatch: false, report: () => {} },
+);
+
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   const label = React.useContext(RowLabel);
   return <DiscSwitch on={on} onChange={onChange} label={label || 'Toggle'} />;
@@ -56,9 +64,16 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 // Lazy, with its flag check inside: the flag and the Google code stay out of the chunks other pages share.
 const GoogleSection = dynamic(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection), { ssr: false });
 
-function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function Section({ icon, title, keywords, children }: { icon: React.ReactNode; title: string; keywords?: string; children: React.ReactNode }) {
   const id = `settings-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  const { query, report } = React.useContext(SettingsSearch);
+  const sectionMatch = matchesQuery(query, title, keywords);
+  const visible = !query || sectionMatch
+    || React.Children.toArray(children).some((child) => matchesQuery(query, elementSearchText(child)));
+  React.useEffect(() => { report(id, visible); }, [id, visible, report]);
+  if (!visible) return null;
   return (
+    <SettingsSearch.Provider value={{ query, sectionMatch, report }}>
     <PillZone descriptor={{ module: 'settings', title, fields: [{ label: 'Settings', value: title }], actions: [{ id: `view-${id}`, slot: 'view', label: `→ ${title}`, onClick: () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }] }}>
     <section id={id} style={{ marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, color: 'var(--accent)' }}>
@@ -70,10 +85,13 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
       </div>
     </section>
     </PillZone>
+    </SettingsSearch.Provider>
   );
 }
 
-function Row({ label, hint, control }: { label: string; hint?: string; control: React.ReactNode }) {
+function Row({ label, hint, keywords, control }: { label: string; hint?: string; keywords?: string; control: React.ReactNode }) {
+  const { query, sectionMatch } = React.useContext(SettingsSearch);
+  if (query && !sectionMatch && !matchesQuery(query, label, hint, keywords)) return null;
   return (
     <div className="mc-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', flexWrap: 'wrap' }}>
       <div style={{ minWidth: 0 }}>
@@ -87,6 +105,8 @@ function Row({ label, hint, control }: { label: string; hint?: string; control: 
 
 // A heading between groups of notification switches.
 function KindGroup({ title, hint }: { title: string; hint?: string }) {
+  const { query, sectionMatch } = React.useContext(SettingsSearch);
+  if (query && !sectionMatch && !matchesQuery(query, title, hint)) return null;
   return (
     <div style={{ padding: '12px 16px 4px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
       <h3 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)', fontWeight: 'inherit' }}>{title}</h3>
@@ -146,6 +166,17 @@ export default function SettingsPage() {
   const [muted, setMuted] = useState<{ id: string; title: string | null }[]>([]);
   const { prefs: uiPrefs, save: saveUiPrefs } = useUiPrefs();
   const [editingGuide, setEditingGuide] = useState(false);
+  // Settings search + which sections stand under it (for the nothing-matches line).
+  const [query, setQuery] = useState('');
+  const [visibleSections, setVisibleSections] = useState<ReadonlySet<string>>(new Set());
+  const reportSection = React.useCallback((id: string, visible: boolean) => {
+    setVisibleSections((prev) => {
+      if (prev.has(id) === visible) return prev;
+      const next = new Set(prev);
+      if (visible) next.add(id); else next.delete(id);
+      return next;
+    });
+  }, []);
   const guide = uiPrefs.guide;
   const guideSummary = guide
     ? [EXPERIENCES.find((x) => x.id === guide.experience)?.label, `${guide.hours}h a week`, TEAMS.find((x) => x.id === guide.team)?.label,
@@ -242,8 +273,11 @@ export default function SettingsPage() {
     setGrainSpeed(writeGrainSpeed(GRAIN_SPEED_DEFAULT));
     setIslandScale(writeIslandScale(ISLAND_SCALE_DEFAULT));
     setIslandStates(writeIslandPrefs({ ...DEFAULT_ISLAND_PREFS }));
+    setSplitBtnPref(clearSplitButtonPref());
     flash('House defaults restored on this device.');
   };
+  const setIslandDial = (patch: Partial<typeof islandStates>) =>
+    setIslandStates(writeIslandPrefs({ ...islandStates, ...patch }));
 
   const changeEmail = async () => {
     if (!newEmail || newEmail === user?.email) return;
@@ -316,8 +350,67 @@ export default function SettingsPage() {
       </header>
 
       <div style={{ maxWidth: 'var(--w-form)', margin: '8px auto 0', padding: '20px 24px calc(var(--taskbar-height, 94px) + 20px)' }}>
+      <SettingsSearch.Provider value={{ query, sectionMatch: false, report: reportSection }}>
 
-        <Section icon={<User />} title="Account">
+        {/* Search first, then the sections by name: settings is long, and the dial
+            someone came for should be one word or one tap away. The bar is slim and
+            frosted; clearance comes from the safe area, never a taller bar. */}
+        <div style={{ position: 'sticky', top: 'calc(12px + var(--mc-safe-top, 0px))', zIndex: 5, marginBottom: 20, padding: 10, borderRadius: 14, border: '1px solid var(--hairline)', background: 'var(--surface)', backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Input
+              type="search"
+              aria-label="Search settings"
+              placeholder="Search settings — island, grain, quiet hours…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{ flex: 1, minWidth: 0 }}
+            />
+            {query && (
+              <Button type="button" variant="ghost" size="sm" aria-label="Clear settings search" onClick={() => setQuery('')}>Clear</Button>
+            )}
+          </div>
+          {!query && (
+            <nav aria-label="Settings sections" style={{ display: 'flex', gap: 6, marginTop: 10, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2, maxWidth: '100%', minWidth: 0 }}>
+              {['Account', 'Workspace', 'Appearance', 'Island', 'Notifications', 'Calendar', 'Data & Privacy', 'Sessions'].map((name) => (
+                <Button
+                  key={name}
+                  type="button"
+                  variant="quiet"
+                  size="sm"
+                  onClick={() => document.getElementById(`settings-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  style={{ flexShrink: 0, borderRadius: 9999 }}
+                >{name}</Button>
+              ))}
+            </nav>
+          )}
+        </div>
+
+        {/* House defaults where they can be found: the whole card is the button. */}
+        {matchesQuery(query, 'House defaults', 'reset cursor grain island defaults') && (
+          <Button
+            type="button"
+            variant="ghost"
+            fullWidth
+            onClick={resetHouseDefaults}
+            aria-label="Reset to house defaults"
+            style={{ display: 'block', height: 'auto', textAlign: 'left', marginBottom: 32, padding: '16px', borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', background: 'color-mix(in srgb, var(--accent) 8%, var(--bg-2))', color: 'var(--fg)' }}
+          >
+            <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+              <span style={{ fontSize: 13 }}>House defaults</span>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)' }}>Reset</span>
+            </span>
+            <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, lineHeight: 1.4 }}>
+              {`Cursor ${CURSOR_SIZE_DEFAULT.toFixed(2)}x with ${Math.round(CURSOR_TRAIL_DEFAULT * 100)}% trail, film grain 20% at ${GRAIN_SPEED_DEFAULT.toFixed(2)}x, island ${ISLAND_SCALE_DEFAULT.toFixed(2)}x with every island state and dial at its house setting — on this device. Your stored choices change only when you tap this.`}
+            </span>
+          </Button>
+        )}
+        {query && visibleSections.size === 0 && (
+          <p role="status" style={{ fontSize: 13, color: 'var(--fg-dim)', textAlign: 'center', padding: '24px 0' }}>
+            Nothing in settings matches “{query}”.
+          </p>
+        )}
+
+        <Section icon={<User />} title="Account" keywords="email password profile sign in">
           <Row label="Email address" hint="Changing this sends a confirmation link to the new address." control={
             <div style={{ display: 'flex', gap: 8 }}>
               <input type="email" aria-label="New email address" autoComplete="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} style={inputStyle} />
@@ -335,7 +428,7 @@ export default function SettingsPage() {
           } />
         </Section>
 
-        <Section icon={<LayoutGrid />} title="Workspace">
+        <Section icon={<LayoutGrid />} title="Workspace" keywords="tools guidance guide">
           <Row label="Show every tool" hint="Open every tool in every project at once, instead of each arriving with its phase. You can also open everything in a single project from its phase panel." control={
             <Toggle on={uiPrefs.show_all_tools} onChange={(v) => { void saveUiPrefs({ show_all_tools: v }).catch((e: any) => flash(e?.message || 'Could not save that setting', false)); }} />
           } />
@@ -356,7 +449,7 @@ export default function SettingsPage() {
           )}
         </Section>
 
-        <Section icon={<Palette />} title="Appearance">
+        <Section icon={<Palette />} title="Appearance" keywords="cursor grain theme motion">
           <Row label="Custom cursor" hint="The adaptive Cavern cursor on mouse/trackpad devices." control={<Toggle on={cursor} onChange={setCursorPref} />} />
           <Row label="Cursor style" hint="The cursor's shape, on this device. It changes as you pick — the pixel mark is the Cavern's own." control={
             <select
@@ -456,9 +549,6 @@ export default function SettingsPage() {
               ))}
             </div>
           } />
-          <Row label="House defaults" hint={`Cursor ${CURSOR_SIZE_DEFAULT.toFixed(2)}x with ${Math.round(CURSOR_TRAIL_DEFAULT * 100)}% trail, film grain 20% at ${GRAIN_SPEED_DEFAULT.toFixed(2)}x, island ${ISLAND_SCALE_DEFAULT.toFixed(2)}x with every island state on — on this device. Your stored choices change only when you tap this.`} control={
-            <Button type="button" variant="quiet" size="sm" onClick={resetHouseDefaults}>Reset</Button>
-          } />
           <Row label="Reduce motion" hint="Minimise animations and transitions across the app." control={<Toggle on={motion} onChange={setMotionPref} />} />
           <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
             <div style={{ padding: '14px 16px 0' }}>
@@ -467,21 +557,6 @@ export default function SettingsPage() {
             </div>
             <ThemePicker signedIn={!!user} />
           </div>
-          <Row label="Island size" hint="How big the island at the foot of the screen is, on this device. It resizes as you drag." control={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <input
-                type="range"
-                aria-label="Island size"
-                min={ISLAND_SCALE_MIN}
-                max={ISLAND_SCALE_MAX}
-                step={ISLAND_SCALE_STEP}
-                value={islandScale}
-                onChange={e => setIslandScalePref(parseFloat(e.target.value))}
-                style={{ width: 120, accentColor: 'var(--accent)' }}
-              />
-              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{islandScale.toFixed(2)}x</span>
-            </div>
-          } />
           <Row label="Film grain" hint="How much grain sits over everything, on this device. It changes as you drag — all the way down, it's gone." control={
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <input
@@ -512,20 +587,68 @@ export default function SettingsPage() {
               <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{grainSpeed.toFixed(2)}x</span>
             </div>
           } />
+        </Section>
+
+        <Section icon={<Compass />} title="Island" keywords="caps lock deck dot typing hints trigger near lean map project switcher">
+          <Row label="Island size" hint="How big the island at the foot of the screen is, on this device. It resizes as you drag." control={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <input
+                type="range"
+                aria-label="Island size"
+                min={ISLAND_SCALE_MIN}
+                max={ISLAND_SCALE_MAX}
+                step={ISLAND_SCALE_STEP}
+                value={islandScale}
+                onChange={e => setIslandScalePref(parseFloat(e.target.value))}
+                style={{ width: 120, accentColor: 'var(--accent)' }}
+              />
+              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{islandScale.toFixed(2)}x</span>
+            </div>
+          } />
           <Row label="Split screen button" hint="The split-screen button in the island's deck, on this device. It starts off on phones, where the panes squeeze; the keyboard shortcut still opens a split either way." control={
             <Toggle on={splitButtonVisible(splitBtnPref, islandSurface === 'compact-dock')} onChange={(v) => setSplitBtnPref(writeSplitButtonPref(v))} />
           } />
           {ISLAND_STATE_LABELS.map(({ key, label, hint }) => (
-            <Row key={key} label={`Island: ${label}`} hint={`${hint} On this device.`} control={
-              <Toggle on={islandStates[key]} onChange={(v) => setIslandStates(writeIslandPrefs({ ...islandStates, [key]: v }))} />
+            <Row key={key} label={label} hint={`${hint} On this device.`} control={
+              <Toggle on={islandStates[key]} onChange={(v) => setIslandDial({ [key]: v })} />
             } />
           ))}
+          <Row label="Lean in when close" hint="The island swells a little as the pointer comes near it. On this device." keywords="near hover swell" control={
+            <Toggle on={islandStates.near} onChange={(v) => setIslandDial({ near: v })} />
+          } />
+          <Row label="Deck opens" hint="How the deck opens for a pointer: Hover at once, Rest after the pointer settles, or Press only when you tap the island. Keyboard focus and Caps Lock always open it. On this device." keywords="trigger hover intent click open" control={
+            <SteppedDisc
+              label="Deck opens"
+              value={islandStates.trigger}
+              options={[{ value: 'hover', label: 'Hover' }, { value: 'intent', label: 'Rest' }, { value: 'click', label: 'Press' }]}
+              onChange={(v) => setIslandDial({ trigger: v })}
+            />
+          } />
+          <Row label="Caps Lock hints" hint="The row of key hints under the deck while Caps Lock is on. On this device." keywords="hints keys row" control={
+            <Toggle on={islandStates.hints} onChange={(v) => setIslandDial({ hints: v })} />
+          } />
+          <Row label="While typing" hint="Dot shrinks the island to a dot, Slim keeps the place named on a small pill, Stay leaves it as it is. On this device." keywords="dot slim stay typing shrink" control={
+            <SteppedDisc
+              label="While typing"
+              value={islandStates.dot}
+              options={[{ value: 'dot', label: 'Dot' }, { value: 'slim', label: 'Slim' }, { value: 'stay', label: 'Stay' }]}
+              onChange={(v) => setIslandDial({ dot: v })}
+            />
+          } />
+          <Row label="Dot holds" hint="How long the dot holds after your last key before the island returns: 2.5 seconds, 6 seconds, or until you leave the field. On this device." keywords="dot idle hold seconds focus" control={
+            <SteppedDisc
+              label="Dot holds"
+              value={islandStates.dotIdle}
+              options={[{ value: '2.5', label: '2.5s' }, { value: '6', label: '6s' }, { value: 'focus', label: 'Focus' }]}
+              onChange={(v) => setIslandDial({ dotIdle: v })}
+            />
+          } />
           <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
             <KeymapSettings />
           </div>
         </Section>
 
-        <Section icon={<Bell />} title="Notifications">
+        <Section icon={<Bell />} title="Notifications" keywords="push quiet hours mute bell">
           <KindGroup title="What reaches you" hint="A kind switched off stays out of the bell and never buzzes your phone." />
           <KindGroup title="People" />
           <Row label="Replies" hint="Someone sends you a direct message, or replies in a Lounge thread you started." control={<Toggle on={notifyReplies} onChange={v => setNotifyPref('replies', v)} />} />
@@ -565,22 +688,22 @@ export default function SettingsPage() {
           </Section>
         )}
 
-        <Section icon={<CalendarDays />} title="Calendar">
+        <Section icon={<CalendarDays />} title="Calendar" keywords="feed subscribe">
           <CalendarFeed />
         </Section>
 
         <GoogleSection frame={(body) => <Section icon={<Link2 />} title="Google">{body}</Section>} />
 
-        <Section icon={<ShieldCheck />} title="Data & Privacy">
+        <Section icon={<ShieldCheck />} title="Data & Privacy" keywords="export password breach download">
               <Row label="Leaked-password detection" hint="Checks passwords against known data breaches (k-anonymity — only a hash prefix leaves your device)." control={<Toggle on={leakCheck} onChange={v => savePrefs({ leak_check: v }, setLeakCheck, v)} />} />
           <Row label="Export my data" hint="Download your profile, projects, scripts and jobs as JSON." control={
             <button style={{ ...ghostBtn, display: 'flex', alignItems: 'center', gap: 6 }} onClick={exportData} disabled={busy === 'export'}>
-              <Download size={12} /> {busy === 'export' ? 'PREPARING…' : 'EXPORT'}
+              {busy === 'export' ? 'PREPARING…' : 'EXPORT'}
             </button>
           } />
         </Section>
 
-        <Section icon={<MonitorSmartphone />} title="Sessions">
+        <Section icon={<MonitorSmartphone />} title="Sessions" keywords="sign out devices">
           <Row label="Sign out" hint="Sign out of this device only." control={
             <button style={{ ...ghostBtn, display: 'flex', alignItems: 'center', gap: 6 }} onClick={signOut}><LogOut size={12} /> SIGN OUT</button>
           } />
@@ -603,6 +726,7 @@ export default function SettingsPage() {
           <DeleteAccount userId={user.id} />
         </Section>
 
+      </SettingsSearch.Provider>
         <div style={{ textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 40 }}>
           THE CAVERN · {user.email}
           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18 }}>
