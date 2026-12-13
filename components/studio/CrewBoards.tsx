@@ -115,6 +115,12 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
       onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.25)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(var(--scrim-rgb), 0.5)'; zoneHandlers.onMouseEnter(e); }}
       onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.05)'; e.currentTarget.style.boxShadow = 'none'; zoneHandlers.onMouseLeave(e); }}
       onClick={zoneHandlers.onClick}
+      onPointerDown={zoneHandlers.onPointerDown}
+      onPointerMove={zoneHandlers.onPointerMove}
+      onPointerUp={zoneHandlers.onPointerUp}
+      onPointerCancel={zoneHandlers.onPointerCancel}
+      onPointerLeave={zoneHandlers.onPointerLeave}
+      onContextMenu={zoneHandlers.onContextMenu}
     >
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <Avatar src={member.avatar} name={member.name} size={44} />

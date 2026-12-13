@@ -3,10 +3,10 @@
   "routes": {
     "/editor": 607,
     "/projects/[id]": 545,
-    "/studio": 469,
-    "/lounge": 446,
+    "/studio": 470,
+    "/lounge": 447,
     "/welcome": 421,
-    "/projects": 409,
+    "/projects": 410,
     "/call/[id]": 427,
     "/jobs/[id]": 383,
     "/settings": 387,
