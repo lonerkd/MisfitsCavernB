@@ -811,7 +811,17 @@ export default function EcosystemTaskbar() {
           onPointerEnter={onEnter}
           onPointerLeave={onLeave}
           onPointerDownCapture={onPress}
-          onPointerMove={(e) => { if (arrival.current) arriving(e); else if (mode === 'activity' && e.pointerType !== 'touch') pointAtActivity(e); }}
+          onPointerMove={(e) => {
+            if (arrival.current) { arriving(e); return; }
+            if (e.pointerType === 'touch' || deck) return;
+            if (mode === 'activity') { pointAtActivity(e); return; }
+            // Rest means rest: a pointer still travelling across the island
+            // re-arms the wait, so the deck opens only once it settles.
+            if (statePrefs.trigger === 'intent') {
+              clearIntent();
+              intentTimer.current = setTimeout(() => { intentTimer.current = null; openFromPointer(); }, INTENT_MS);
+            }
+          }}
           onClickCapture={onPressedClick}
           // A click on the island itself (between its controls, or as it morphs under the pointer) keeps it open.
           onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button, input')) setPinned(true); }}

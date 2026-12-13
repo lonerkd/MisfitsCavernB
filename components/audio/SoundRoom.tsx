@@ -13,7 +13,7 @@ import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Disc, Search, ShieldAlert, Play, Plus, Wand2 } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
-import { redirectToSpotifyAuth } from '@/lib/spotify/auth';
+import { redirectToSpotifyAuth, SPOTIFY_CONFIGURED, SPOTIFY_SETUP_GUIDANCE } from '@/lib/spotify/auth';
 import { searchSpotify } from '@/lib/spotify/search';
 import { scriptBrief, type ScriptBrief } from '@/lib/references/script-brief';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
@@ -207,13 +207,24 @@ export function SoundRoom({ project, userId }: {
     }
   };
 
-  const connectSpotify = (
+  // Unconfigured is a state, not a dead button: no client id in this build
+  // means Connect could only fail, so the card names what to set instead.
+  const connectDisc = <Disc size={20} className="opacity-40 shrink-0" />;
+  const connectSpotify = SPOTIFY_CONFIGURED ? (
     <div className="flex items-center gap-4 flex-wrap p-4 mb-6 rounded-xl border border-dashed border-[rgba(var(--ink-rgb),0.1)]">
-      <Disc size={20} className="opacity-40 shrink-0" />
+      {connectDisc}
       <p className="mc-text text-sm text-[var(--fg-dim)] flex-1 min-w-[12rem]">Connect Spotify to search music and hear it here. Premium plays full songs in the app; a Free account hears previews. Your scenes, tags and library work without it.</p>
       <Button variant="solid" onClick={async () => { const problem = await redirectToSpotifyAuth(); if (problem) toast(problem, 'error'); }} className="gap-2 px-6 min-h-[44px]">
         <Disc size={16} /> Connect Spotify
       </Button>
+    </div>
+  ) : (
+    <div className="flex items-start gap-4 flex-wrap p-4 mb-6 rounded-xl border border-dashed border-[rgba(var(--ink-rgb),0.1)]" role="status">
+      {connectDisc}
+      <div className="flex-1 min-w-[12rem]">
+        <p className="mc-text text-sm text-[var(--fg-dim)]">Connect Spotify to search music and hear it here. Premium plays full songs in the app; a Free account hears previews. Your scenes, tags and library work without it.</p>
+        <p className="mc-text text-xs text-[var(--fg-dim)] mt-2">{SPOTIFY_SETUP_GUIDANCE}</p>
+      </div>
     </div>
   );
 
@@ -311,7 +322,9 @@ export function SoundRoom({ project, userId }: {
               {project?.id && searchResults.length > 0 && <ProjectMatches projectId={project.id} query={searchQuery} />}
               <p className="mc-text text-xs text-[var(--fg-dim)] mb-3">{isPremium === false
                 ? 'This Spotify account is Free, so rows play as previews: Preview opens Spotify’s own player under the row. Premium would play full songs in the app.'
-                : 'Play plays the full song in the app (Spotify Premium). Preview opens Spotify’s own player under the row instead.'}</p>
+                : isPremium === true
+                  ? 'Play plays the full song in the app (Spotify Premium). Preview opens Spotify’s own player under the row instead.'
+                  : 'Checking your Spotify account… Preview opens Spotify’s own player under the row; full in-app playback needs Premium.'}</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {searchResults.map((item) => (
                   <SpotifyPreview key={item.id} kind={item.type === 'playlist' ? 'playlist' : item.type === 'album' ? 'album' : 'track'} id={item.id} label={item.name}>{(previewButton, previewFrame) => (

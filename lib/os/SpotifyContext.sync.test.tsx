@@ -169,6 +169,7 @@ describe('SpotifyProvider: music playing elsewhere', () => {
     await act(async () => { ok = await seen.playUri('spotify:track:new'); });
     expect(ok).toBe(false);
     expect(toasts.toast).toHaveBeenCalledWith(expect.stringContaining('Premium'), 'error');
+    expect(seen.isPremium).toBe(true); // a 403 alone never rewrites what /me said
     (fetch as unknown as ReturnType<typeof vi.fn>).mockClear();
     await act(async () => { ok = await seen.playUri('https://example.com/nope'); });
     expect(ok).toBe(false);

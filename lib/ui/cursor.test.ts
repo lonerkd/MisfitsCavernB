@@ -28,7 +28,7 @@ import {
   writeCursorLabels,
   CURSOR_SIZE_STEP, CURSOR_TRAIL_STEP,
   clampCursorRingWeight, clampCursorPress, clampCursorCustomColour, resolveCursorAccent,
-  applyCursorPreset, CURSOR_PRESETS,
+  applyCursorPreset, CURSOR_PRESETS, writeCursorHideWhileTyping,
   type RingState,
 } from './cursor';
 
@@ -211,7 +211,8 @@ describe('read and write', () => {
     expect(resolveCursorAccent('ink', '#123456')).toBe('var(--fg)');
     const discreet = applyCursorPreset('discreet');
     expect(discreet).toMatchObject({ style: 'dot', size: 0.6, trail: 0.15, labels: false });
-    expect(applyCursorPreset('house')).toMatchObject({ style: 'classic', size: 0.8, trail: 0.25 });
+    writeCursorHideWhileTyping(true);
+    expect(applyCursorPreset('house')).toMatchObject({ style: 'classic', size: 0.8, trail: 0.25, hideWhileTyping: false });
     expect(Object.keys(CURSOR_PRESETS)).toEqual(['house', 'discreet', 'bold', 'pixel']);
   });
 

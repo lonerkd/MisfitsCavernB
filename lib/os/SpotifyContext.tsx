@@ -284,7 +284,9 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        if (res.status === 403 && isPremium === null) setIsPremium(false); // Spotify's refusal is the account fact /me did not give
+        // A 403 is not proof of a Free account (Development-Mode allowlist,
+        // the app owner's Premium, a restricted device all refuse the same
+        // way): Premium stays whatever /me said, or unknown.
         toast(playFailureMessage(res.status, isPremium), 'error');
         return false;
       }

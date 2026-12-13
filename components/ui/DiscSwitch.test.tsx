@@ -91,6 +91,19 @@ describe('SteppedDisc (the dial with more than two stops)', () => {
     fireEvent.click(screen.getByRole('slider', { name: 'Cut state' }));
     expect(onChange).toHaveBeenLastCalledWith('off');
   });
+  it('the lamp climbs the same left arc as the switch, resting at each detent', () => {
+    const { container, rerender } = render(<SteppedDisc value="off" options={options} onChange={() => {}} label="Cut state" />);
+    const group = () => container.querySelector('g') as SVGGElement;
+    expect(group().style.transform).toBe('rotate(-135deg)'); // seven o'clock, as Lamp off
+    rerender(<SteppedDisc value="draft" options={options} onChange={() => {}} label="Cut state" />);
+    expect(group().style.transform).toBe('rotate(-67.5deg)'); // the middle detent, on the left
+    // The middle tick sits left of centre — not through the bottom/right.
+    const ticks = container.querySelectorAll('line');
+    expect(Number(ticks[1].getAttribute('x2'))).toBeLessThan(14);
+    rerender(<SteppedDisc value="final" options={options} onChange={() => {}} label="Cut state" />);
+    expect(group().style.transform).toBe('rotate(0deg)'); // twelve, as Lamp on
+    expect(container.querySelectorAll('path')[1].getAttribute('stroke-dashoffset')).toBe('0');
+  });
   it('arrow keys step without wrapping', () => {
     const onChange = vi.fn();
     render(<SteppedDisc value="final" options={options} onChange={onChange} label="Cut state" />);
