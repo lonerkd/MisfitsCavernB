@@ -16,9 +16,12 @@ const noTable = { title: 'T', kind: 'K', blocks: [{ type: 'text' as const, text:
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('PrintButton', () => {
-  it('prints, and saves a CSV when the page has a table', () => {
+  it('routes into the print suite, which prints and saves a CSV when the page has a table', () => {
     print.mockReturnValue(true); save.mockReturnValue(true);
     render(<PrintButton label="the budget" build={() => withTable} />);
+    expect(screen.queryByRole('button', { name: /^Print \/ PDF:/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Print suite: the budget/i }));
+    expect(screen.getByRole('link', { name: /Open the print suite/ }).getAttribute('href')).toBe('/studio?tab=production&section=print');
     fireEvent.click(screen.getByRole('button', { name: /^Print \/ PDF: the budget/i }));
     fireEvent.click(screen.getByRole('button', { name: /^CSV:/ }));
     expect(print).toHaveBeenCalledWith(withTable);
@@ -26,28 +29,28 @@ describe('PrintButton', () => {
     expect(toast).not.toHaveBeenCalled();
   });
   it('says so when there is no table to save, when saving or printing fails, and when the page cannot be built', () => {
-    render(<PrintButton label="x" build={() => noTable} />);
+    render(<PrintButton local label="x" build={() => noTable} />);
     fireEvent.click(screen.getByRole('button', { name: /^CSV:/ }));
     expect(toast).toHaveBeenCalledWith('There is nothing in a table to save yet.', 'info');
     cleanup(); toast.mockClear();
     save.mockReturnValue(false); print.mockReturnValue(false);
-    render(<PrintButton label="x" build={() => withTable} />);
+    render(<PrintButton local label="x" build={() => withTable} />);
     fireEvent.click(screen.getByRole('button', { name: /^CSV:/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Print \/ PDF: x/i }));
     expect(toast).toHaveBeenCalledWith('Could not save the file.', 'error');
     expect(toast).toHaveBeenCalledWith('Could not open the print dialog.', 'error');
     cleanup(); toast.mockClear();
-    render(<PrintButton label="x" build={() => { throw new Error('nope'); }} />);
+    render(<PrintButton local label="x" build={() => { throw new Error('nope'); }} />);
     fireEvent.click(screen.getByRole('button', { name: /^CSV:/ }));
     expect(toast).toHaveBeenCalledWith('nope', 'error');
   });
-  it('can leave the CSV button out', () => {
-    render(<PrintButton label="x" csv={false} build={() => withTable} />);
+  it('local can leave the CSV button out', () => {
+    render(<PrintButton local label="x" csv={false} build={() => withTable} />);
     expect(screen.queryByRole('button', { name: /^CSV:/ })).toBeNull();
   });
 
   it('names each button with the text it shows (WCAG label in name)', () => {
-    render(<PrintButton label="the budget" build={() => withTable} />);
+    render(<PrintButton local label="the budget" build={() => withTable} />);
     for (const b of screen.getAllByRole('button')) expect(b.getAttribute('aria-label')).toContain((b.textContent ?? '').trim());
   });
 });

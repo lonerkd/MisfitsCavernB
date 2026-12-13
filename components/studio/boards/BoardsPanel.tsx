@@ -12,6 +12,7 @@ import { MapPin, ImagePlus, Link2, Palette, Printer, StickyNote, Trash2, ArrowUp
 import EmptyState from '@/components/ui/EmptyState';
 import { StageHint } from '@/components/progress/StageHint';
 import { useToast } from '@/components/ui/Toast';
+import { PrintSuiteDialog } from '@/components/ui/PrintSuiteDialog';
 import { useConfirm } from '@/components/ui/Confirm';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useCanShape } from '@/lib/brief';
@@ -69,6 +70,7 @@ export function BoardsPanel() {
   const items = useMoodBoardItems(project.id);
   const pins = useMoodBoardPins(project.id);
   const [pinMode, setPinMode] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
   const [draftPin, setDraftPin] = useState<{ itemId: string; x: number; y: number; text: string } | null>(null);
   // A pin being dragged to a new spot on its card (a lead's or an editor's); saved once, when it is let go.
   const [pinDrag, setPinDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number; moved: boolean } | null>(null);
@@ -405,7 +407,8 @@ export function BoardsPanel() {
                   </select>
                 )}
                 <button type="button" className={s.btn} onClick={() => setPresenting(true)} disabled={!slides.length}><Presentation size={12} /> Slideshow</button>
-                <button type="button" className={s.btn} onClick={print} disabled={!boardItems.length}><Printer size={12} /> Print / PDF</button>
+                <button type="button" className={s.btn} onClick={() => setPrintOpen(true)} disabled={!boardItems.length} aria-label="Print suite: the mood board"><Printer size={12} aria-hidden /> Print suite</button>
+                {printOpen && <PrintSuiteDialog label="the mood board" onPrint={print} onClose={() => setPrintOpen(false)} />}
                 {canShape && <button type="button" className={s.btn} aria-expanded={shareOpen} onClick={() => setShareOpen((v) => !v)}><Link2 size={12} /> Share link</button>}
                 {canEdit && <button type="button" className={s.btnDanger} onClick={() => void removeBoard(active)}><Trash2 size={12} /> Delete board</button>}
               </div>

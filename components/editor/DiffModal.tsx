@@ -557,7 +557,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                   <button onClick={() => jumpToHunk(currentHunk + 1)} style={{ fontSize: 12, padding: '6px 12px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.07)', border: 'none', color: 'rgba(var(--ink-rgb), 0.6)', cursor: 'pointer' }}>Next ›</button>
                 </>
               )}
-              <PrintButton label="the change list" build={() => diffDoc({
+              <PrintButton local label="the change list" build={() => diffDoc({
                 label, project: projectTitle, accent, logo, changes: Diff.diffLines(originalText, modifiedText),
                 generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
               })} />

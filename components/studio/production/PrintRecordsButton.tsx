@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
+import { PrintSuiteDialog } from '@/components/ui/PrintSuiteDialog';
 import { useToast } from '@/components/ui/Toast';
 import { listRecords, type RecordKind } from '@/lib/supabase/productionRecords';
 import { recordsDoc, RECORD_PRINT } from '@/lib/studio/records-print';
@@ -14,12 +15,13 @@ import { useRecordTargets } from './RecordLinks';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 
-/** Prints (or saves as a PDF) one role tool's records. Reads the list fresh when pressed, so the page is what is saved, not what was loaded. */
+/** One role tool's records, through the print suite: the scattered pair routes into the suite (MIX design); the list is read fresh when pressed, so the page is what is saved, not what was loaded. */
 export function PrintRecordsButton({ kind }: { kind: RecordKind }) {
   const { project, media } = useStudio();
   const { toast } = useToast();
   const t = useRecordTargets();
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const run = async (act: (doc: PrintDoc) => boolean, failed: string) => {
     if (busy) return;
@@ -40,14 +42,21 @@ export function PrintRecordsButton({ kind }: { kind: RecordKind }) {
     } finally { setBusy(false); }
   };
 
+  const label = RECORD_PRINT[kind].title.charAt(0).toLowerCase() + RECORD_PRINT[kind].title.slice(1);
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginBottom: 8 }}>
-      <button type="button" className={cx(s.btn, s.small)} onClick={() => void run(printDocument, 'Could not open the print dialog.')} disabled={busy} aria-label={`Print / PDF: ${RECORD_PRINT[kind].title}`}>
-        <Printer size={12} aria-hidden /> Print / PDF
+      <button type="button" className={cx(s.btn, s.small)} onClick={() => setOpen(true)} aria-label={`Print suite: ${label}`}>
+        <Printer size={12} aria-hidden /> Print suite
       </button>
-      <button type="button" className={cx(s.btn, s.small)} onClick={() => void run(downloadCsv, 'Could not save the file.')} disabled={busy} aria-label={`CSV: ${RECORD_PRINT[kind].title}`}>
-        <Download size={12} aria-hidden /> CSV
-      </button>
+      {open && (
+        <PrintSuiteDialog
+          label={label}
+          busy={busy}
+          onPrint={() => void run(printDocument, 'Could not open the print dialog.')}
+          onCsv={() => void run(downloadCsv, 'Could not save the file.')}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </div>
   );
 }
