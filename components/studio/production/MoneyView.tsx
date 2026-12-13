@@ -305,13 +305,13 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
     const origin = undoOrigin();
     try {
       onChange(await studio.updateExpense(x.id, { status: 'paid' }));
-      pushUndo(`Marked “${x.description}” paid`, async () => { onChange(await studio.updateExpense(x.id, { status: x.status })); }, origin);
+      pushUndo(`Marked “${x.description}” paid`, async () => { onChange(await studio.updateExpense(x.id, { status: x.status })); }, origin, undefined, async () => { onChange(await studio.updateExpense(x.id, { status: 'paid' })); });
     }
     catch (err) { toast(err instanceof Error ? err.message : 'Could not update', 'error'); }
   };
   const remove = async (x: Expense) => {
     if (!(await confirm(`Remove “${x.description}” (${money(Number(x.amount))})? Ctrl/⌘ Z brings it back.`))) return;
-    try { await undoableDelete({ label: `Removed “${x.description}”`, sources: [{ table: 'expenses', column: 'id', value: x.id }], remove: () => studio.deleteExpense(x.id), after: () => onChange(x) }); onChange(null, x.id); }
+    try { await undoableDelete({ label: `Removed “${x.description}”`, sources: [{ table: 'expenses', column: 'id', value: x.id }], remove: () => studio.deleteExpense(x.id), after: () => onChange(x), redoAfter: () => onChange(null, x.id) }); onChange(null, x.id); }
     catch (err) { toast(err instanceof Error ? err.message : 'Could not remove it', 'error'); }
   };
 
@@ -397,7 +397,7 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
     catch (err) { onError(err instanceof Error ? err.message : 'Could not update'); }
   };
   const remove = async (t: Timesheet) => {
-    try { await undoableDelete({ label: 'Removed a timesheet', sources: [{ table: 'timesheets', column: 'id', value: t.id }], remove: () => studio.deleteTimesheet(t.id), after: () => onChange(t) }); onChange(null, t.id); }
+    try { await undoableDelete({ label: 'Removed a timesheet', sources: [{ table: 'timesheets', column: 'id', value: t.id }], remove: () => studio.deleteTimesheet(t.id), after: () => onChange(t), redoAfter: () => onChange(null, t.id) }); onChange(null, t.id); }
     catch (err) { onError(err instanceof Error ? err.message : 'Could not remove it'); }
   };
 

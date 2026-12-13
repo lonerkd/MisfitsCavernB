@@ -126,6 +126,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
         file: item.storage_path ? { bucket: MEDIA_BUCKET, path: item.storage_path, table: 'media', id: item.id } : undefined,
         remove: () => studio.deleteMedia(item, { keepFile: true }),
         after: () => Promise.all([media.reload(), links.reload()]),
+        redoAfter: () => { media.removeLocal(item.id); return links.reload(); },
       });
       media.removeLocal(item.id);
       toast('Deleted', 'success');

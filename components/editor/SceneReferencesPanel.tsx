@@ -73,7 +73,7 @@ export function SceneReferencesPanel({
     try {
       await studio.unlinkMedia(sceneId, m.id);
       links.removeLocal(sceneMediaKey({ scene_id: sceneId, media_id: m.id }));
-      if (projectId && userId) pushUndo(`Unlinked “${m.title || 'a reference'}” from the scene`, async () => { links.upsertLocal(await studio.linkMedia(projectId, userId, sceneId, m.id)); }, origin);
+      if (projectId && userId) pushUndo(`Unlinked “${m.title || 'a reference'}” from the scene`, async () => { links.upsertLocal(await studio.linkMedia(projectId, userId, sceneId, m.id)); }, origin, undefined, async () => { await studio.unlinkMedia(sceneId, m.id); links.removeLocal(sceneMediaKey({ scene_id: sceneId, media_id: m.id })); });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }

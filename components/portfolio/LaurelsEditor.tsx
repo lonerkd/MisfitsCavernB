@@ -43,7 +43,7 @@ export function LaurelsEditor({ pieceId, title }: { pieceId: string; title: stri
     const gone = (items ?? []).find((l) => l.id === id);
     try {
       await undoableDelete({ label: 'Removed a laurel', sources: [{ table: 'portfolio_laurels', column: 'id', value: id }], remove: () => removeLaurel(id),
-        after: () => { if (gone) setItems((prev) => (prev ?? []).some((l) => l.id === id) ? prev : [...(prev ?? []), gone]); } });
+        after: () => { if (gone) setItems((prev) => (prev ?? []).some((l) => l.id === id) ? prev : [...(prev ?? []), gone]); }, redoAfter: () => setItems((prev) => (prev ?? []).filter((l) => l.id !== id)) });
       setItems((prev) => (prev ?? []).filter((l) => l.id !== id));
     }
     catch (err) { toast(err instanceof Error ? err.message : 'Could not remove the laurel', 'error'); }

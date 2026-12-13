@@ -231,7 +231,7 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
     if (!(await confirm(`Remove “${doc.title}”${doc.file_name ? ' and its file' : ''}${canUndo ? '? Ctrl/⌘ Z brings it back while you stay in this session' : '? It has a signing request, so this cannot be undone'}.`))) return;
     try {
       if (!canUndo) await studio.deleteDocument(doc);
-      else await undoableDelete({ label: `Removed “${doc.title}”`, sources: [{ table: 'project_documents', column: 'id', value: doc.id }], remove: () => studio.deleteDocument(doc, { keepFile: true }), after: () => onChange(doc), file: doc.storage_path ? { bucket: PAPERS_BUCKET, path: doc.storage_path, table: 'project_documents', id: doc.id } : undefined });
+      else await undoableDelete({ label: `Removed “${doc.title}”`, sources: [{ table: 'project_documents', column: 'id', value: doc.id }], remove: () => studio.deleteDocument(doc, { keepFile: true }), after: () => onChange(doc), redoAfter: () => onChange(null, doc.id), file: doc.storage_path ? { bucket: PAPERS_BUCKET, path: doc.storage_path, table: 'project_documents', id: doc.id } : undefined });
       onChange(null, doc.id);
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }

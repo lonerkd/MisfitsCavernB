@@ -196,7 +196,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
     else void playUri(b.uri);
   };
   const remove = async (b: TimelineBar) => {
-    try { await undoableDelete({ label: 'Removed a sound from the timeline', sources: [{ table: 'project_audio_references', column: 'id', value: b.trackId }], remove: () => deleteAudioRef(b.trackId), after: () => load() }); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
+    try { await undoableDelete({ label: 'Removed a sound from the timeline', sources: [{ table: 'project_audio_references', column: 'id', value: b.trackId }], remove: () => deleteAudioRef(b.trackId), after: () => load(), redoAfter: () => load() }); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
     toast('Removed. Ctrl/⌘ Z brings it back.', 'success');
     void load();
   };
@@ -215,7 +215,10 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
     pushUndo(`Moved ${label} to scene ${toScene?.number ?? ''}`, async () => {
       if (!(await moveAudioRefScene(trackId, to, from))) throw new UndoRefused('That track has been changed since, so nothing was put back.');
       await load();
-    }, origin);
+    }, origin, undefined, async () => {
+      if (!(await moveAudioRefScene(trackId, from, to))) throw new UndoRefused('That track has been changed since, so it was not moved again.');
+      await load();
+    });
     void load();
   };
 

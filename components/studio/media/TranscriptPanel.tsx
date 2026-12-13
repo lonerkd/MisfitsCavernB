@@ -177,7 +177,10 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
       if (gone.length) pushUndo(gone.length === 1 ? 'Removed a transcript line' : `Removed ${gone.length} transcript lines`, async () => {
         await restoreRows({ tables: [{ table: 'transcript_lines', rows: gone as unknown as Array<Record<string, unknown>> }], relinks: [] });
         gone.forEach((l) => all.upsertLocal(l));
-      }, origin);
+      }, origin, undefined, async () => {
+        await studio.deleteTranscriptLines(gone.map((l) => l.id));
+        gone.forEach((l) => all.removeLocal(l.id));
+      });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not remove', 'error');
     }

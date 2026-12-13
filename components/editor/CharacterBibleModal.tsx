@@ -108,7 +108,7 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
         const row = relRows.find((x) => nameOfId(x.character_id)?.toUpperCase() === r.a.toUpperCase()
           && nameOfId(x.other_id)?.toUpperCase() === r.b.toUpperCase() && x.kind === r.kind);
         if (row) await undoableDelete({ label: 'Removed a relationship', sources: [{ table: 'character_relationships', column: 'id', value: row.id }],
-          remove: () => deleteRelationship(row.id), after: () => reloadRels() });
+          remove: () => deleteRelationship(row.id), after: () => reloadRels(), redoAfter: () => reloadRels() });
       }
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save the relationship', 'error');

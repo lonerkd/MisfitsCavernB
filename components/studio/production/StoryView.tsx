@@ -74,7 +74,7 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
       return;
     }
     // The delete worked: the inverse is registered before the view refreshes, so a failed refresh cannot lose it.
-    if (beat) pushUndo(`Deleted the beat “${beat.title}”`, async () => { await restoreProjectBeat({ ...beat, project_id: project.id }); await refreshProject(project.id); }, origin);
+    if (beat) pushUndo(`Deleted the beat “${beat.title}”`, async () => { await restoreProjectBeat({ ...beat, project_id: project.id }); await refreshProject(project.id); }, origin, undefined, async () => { await deleteProjectBeat(beat.id); await refreshProject(project.id); });
     try {
       await refreshProject(project.id);
     } catch (err) {

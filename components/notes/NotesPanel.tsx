@@ -87,7 +87,7 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
 
   const remove = async (n: Note) => {
     if (!(await confirm({ message: 'Delete this note? Ctrl/⌘ Z brings it back.', confirmLabel: 'Delete' }))) return;
-    try { await undoableDelete({ label: 'Deleted a note', sources: [{ table: 'notes', column: 'id', value: n.id }], remove: () => deleteNote(n.id), after: () => load() }); load(); }
+    try { await undoableDelete({ label: 'Deleted a note', sources: [{ table: 'notes', column: 'id', value: n.id }], remove: () => deleteNote(n.id), after: () => load(), redoAfter: () => load() }); load(); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not delete the note', 'error'); }
   };
 

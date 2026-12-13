@@ -154,6 +154,23 @@ describe('redo (Shift+Z, the sync layer)', () => {
     expect(peekUndo('hub')?.label).toBe('task done');
   });
 
+  it('a failed redo is kept for one retry, then let go; a refused redo is let go at once and forgotten', async () => {
+    const forgotten: string[] = [];
+    let attempts = 0;
+    pushUndo('flaky redo', () => {}, { scope: 'hub' }, () => forgotten.push('flaky'), () => { if (++attempts < 3) throw new Error('network down'); });
+    await undoLast('hub');
+    expect(await redoLast('hub')).toMatchObject({ status: 'failed', message: 'network down Press again to retry.' });
+    expect(redoDepth('hub')).toBe(1);
+    expect(await redoLast('hub')).toMatchObject({ status: 'failed', message: 'network down' });
+    expect(redoDepth('hub')).toBe(0);
+    expect(forgotten).toEqual(['flaky']);
+    pushUndo('refused redo', () => {}, { scope: 'hub' }, () => forgotten.push('refused'), () => { throw new UndoRefused('changed since'); });
+    await undoLast('hub');
+    expect(await redoLast('hub')).toMatchObject({ status: 'failed', message: 'changed since' });
+    expect(redoDepth('hub')).toBe(0);
+    expect(forgotten).toEqual(['flaky', 'refused']);
+  });
+
   it('a new action forks history: the redo stack for that tool is dropped', async () => {
     pushUndo('a', () => {}, { scope: 'hub' }, undefined, () => {});
     await undoLast('hub');

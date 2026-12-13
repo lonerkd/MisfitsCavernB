@@ -173,7 +173,7 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
     shots.removeLocal(shot.id);
     try {
       await studio.deleteShot(shot.id);
-      pushUndo(`Deleted shot ${sceneNumber}.${shot.shot_number}`, async () => { shots.upsertLocal(await studio.restoreShot(shot, logIds)); }, origin);
+      pushUndo(`Deleted shot ${sceneNumber}.${shot.shot_number}`, async () => { shots.upsertLocal(await studio.restoreShot(shot, logIds)); }, origin, undefined, async () => { await studio.deleteShot(shot.id); shots.removeLocal(shot.id); });
     }
     catch (e) { shots.upsertLocal(shot); toast(e instanceof Error ? e.message : 'Could not delete the shot', 'error'); }
   };

@@ -383,7 +383,7 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
                       <button type="button" className={s.refRemoveInline} aria-label="Remove this continuity note" onClick={async () => {
                         if (!await confirm('Remove this continuity note? Ctrl/⌘ Z brings it back.')) return;
                         onUnlog(r.id);
-                        try { await undoableDelete({ label: 'Removed a continuity note', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r) }); }
+                        try { await undoableDelete({ label: 'Removed a continuity note', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r), redoAfter: () => onUnlog(r.id) }); }
                         catch (e) { onLog(r); toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
                       }}><Trash2 size={12} /></button>
                     )}
@@ -492,7 +492,7 @@ function DayNotes({ sync, sheetId, rows, onLog, onUnlog }: { sync: OnSetSync; sh
               {r.kind === 'note' && (r.created_by === userId || isOwner) && (
                 <button type="button" className={s.refRemoveInline} aria-label="Remove this note" onClick={async () => {
                   onUnlog(r.id);
-                  try { await undoableDelete({ label: 'Removed a note from the day', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r) }); }
+                  try { await undoableDelete({ label: 'Removed a note from the day', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r), redoAfter: () => onUnlog(r.id) }); }
                   catch (e) { onLog(r); toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
                 }}><Trash2 size={12} /></button>
               )}

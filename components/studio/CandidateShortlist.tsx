@@ -100,7 +100,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     const tapeIds = (tapes[c.id] ?? []).map((x) => x.media_id);
     try {
       await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); setPicked((p) => p.filter((x) => x !== c.id)); onChanged?.();
-      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); for (const m of photoIds) await attachCandidatePhoto(projectId, c.id, m); for (const m of tapeIds) await attachCandidateTape(projectId, c.id, m); loadPhotos(); loadTapes(); setRows((r) => [...r, c]); onChanged?.(); }, origin);
+      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); for (const m of photoIds) await attachCandidatePhoto(projectId, c.id, m); for (const m of tapeIds) await attachCandidateTape(projectId, c.id, m); loadPhotos(); loadTapes(); setRows((r) => [...r, c]); onChanged?.(); }, origin, undefined, async () => { await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); setPicked((p) => p.filter((x) => x !== c.id)); onChanged?.(); });
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };

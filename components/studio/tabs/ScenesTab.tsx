@@ -211,7 +211,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
     if ('note' in patch) before.note = scene.note;
     try {
       scenes.upsertLocal(await studio.updateScene(scene.id, patch));
-      pushUndo('color' in patch ? `Changed scene ${sceneLabel(scene)}'s colour` : `Edited scene ${sceneLabel(scene)}'s note`, async () => { scenes.upsertLocal(await studio.updateScene(scene.id, before)); }, origin);
+      pushUndo('color' in patch ? `Changed scene ${sceneLabel(scene)}'s colour` : `Edited scene ${sceneLabel(scene)}'s note`, async () => { scenes.upsertLocal(await studio.updateScene(scene.id, before)); }, origin, undefined, async () => { scenes.upsertLocal(await studio.updateScene(scene.id, patch)); });
       return true;
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save', 'error');
@@ -232,7 +232,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
     try {
       await studio.unlinkMedia(scene.id, mediaId);
       links.removeLocal(`${scene.id}:${mediaId}`);
-      pushUndo(`Unlinked a reference from scene ${sceneLabel(scene)}`, async () => { links.upsertLocal(await studio.linkMedia(project.id, userId, scene.id, mediaId)); }, origin);
+      pushUndo(`Unlinked a reference from scene ${sceneLabel(scene)}`, async () => { links.upsertLocal(await studio.linkMedia(project.id, userId, scene.id, mediaId)); }, origin, undefined, async () => { await studio.unlinkMedia(scene.id, mediaId); links.removeLocal(`${scene.id}:${mediaId}`); });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }

@@ -74,7 +74,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
   const remove = async (v: ScheduleVersion) => {
     if (!await confirm({ title: 'Delete this version?', message: `“${v.label}” is removed. The live schedule is not touched. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete', danger: true })) return;
     try {
-      await undoableDelete({ label: `Deleted the version “${v.label}”`, sources: [{ table: 'schedule_versions', column: 'id', value: v.id }], remove: () => scheduleVersions.removeVersion(v.id), after: () => load() });
+      await undoableDelete({ label: `Deleted the version “${v.label}”`, sources: [{ table: 'schedule_versions', column: 'id', value: v.id }], remove: () => scheduleVersions.removeVersion(v.id), after: () => load(), redoAfter: () => { setVersions((cur) => (cur ?? []).filter((x) => x.id !== v.id)); setComparing((cur) => (cur === v.id ? null : cur)); } });
       setVersions((cur) => (cur ?? []).filter((x) => x.id !== v.id));
       if (comparing === v.id) setComparing(null);
     } catch (e) {

@@ -86,6 +86,8 @@ describe('SceneTimeline', () => {
     expect(undo.pushUndo).toHaveBeenCalledOnce();
     await undo.pushUndo.mock.calls[0][1]();
     expect(audio.moveAudioRefScene).toHaveBeenLastCalledWith('r1', 's2', 's1');
+    await undo.pushUndo.mock.calls[0][4](); // the redo it declared moves it there again, conditionally
+    expect(audio.moveAudioRefScene).toHaveBeenLastCalledWith('r1', 's1', 's2');
   });
 
   it('says nothing moved when the track changed since it was seen', async () => {
