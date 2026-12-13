@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**55 pages · 13 API routes · 133 tables · 96 database functions · 199 e2e specs**
+**55 pages · 14 API routes · 133 tables · 96 database functions · 199 e2e specs**
 
 ## Routes
 
@@ -11,7 +11,7 @@
 | `/b/[token]` | open (page checks) | `app/(public)/b/[token]/page.tsx` (132) | 91 files · components: boards, brand, ui · lib: auth, brief, film, formats, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | board-slideshow |
 | `/p/[token]` | open (page checks) | `app/(public)/p/[token]/page.tsx` (49) | 81 files · components: brand, ui · lib: auth, brief, formats, hooks, moderation, notifications, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, util, validation, writing | accessibility, portfolio-page, share-pages, split |
 | `/portfolios` | open (page checks) | `app/(public)/portfolios/page.tsx` (132) | 10 files · components: ui · lib: portfolio, supabase | phone-core-surfaces, portfolio-page |
-| `/privacy` | open (page checks) | `app/(public)/privacy/page.tsx` (141) | 3 files · components: legal · lib: legal | legal |
+| `/privacy` | open (page checks) | `app/(public)/privacy/page.tsx` (144) | 3 files · components: legal · lib: legal | legal |
 | `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (40) | 10 files · components: — · lib: ad, offline, review, supabase | review-audiences |
 | `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (177) | 17 files · components: — · lib: formats, scriptos, supabase | **none** |
 | `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (215) | 88 files · components: brand, ui · lib: auth, brief, credits, film, formats, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, keyboard-audit, portfolio-page |
@@ -74,7 +74,8 @@
 | `/api/links` (api) | open (page checks) | `app/api/links/route.ts` (53) | 4 files · components: — · lib: integrations, studio, util | **none** |
 | `/api/push/dispatch` (api) | open (page checks) | `app/api/push/dispatch/route.ts` (56) | 8 files · components: — · lib: notifications, push, pwa, validation | push |
 | `/api/references/films` (api) | open (page checks) | `app/api/references/films/route.ts` (41) | 4 files · components: — · lib: references, util, validation | **none** |
-| `/api/references/search` (api) | open (page checks) | `app/api/references/search/route.ts` (61) | 3 files · components: — · lib: util, validation | **none** |
+| `/api/references/search` (api) | open (page checks) | `app/api/references/search/route.ts` (62) | 3 files · components: — · lib: util, validation | **none** |
+| `/api/references/videos` (api) | open (page checks) | `app/api/references/videos/route.ts` (57) | 4 files · components: — · lib: references, util, validation | **none** |
 | `/api/time` (api) | open (page checks) | `app/api/time/route.ts` (10) | 1 files · components: — · lib: — | **none** |
 
 ## What each route touches
@@ -426,6 +427,10 @@
 - **Tables:** —
 
 ### `/api/references/search`
+
+- **Tables:** —
+
+### `/api/references/videos`
 
 - **Tables:** —
 
