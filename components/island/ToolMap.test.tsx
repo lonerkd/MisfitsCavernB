@@ -28,7 +28,7 @@ describe('the Map', () => {
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Breakdown/ }));
     fireEvent.keyDown(filter, { key: 'Enter', shiftKey: true });
     expect(onGo.mock.calls[0][0]).toContain('/split');
-    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('section=breakdown'));
+    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('view=breakdown'));
   });
 
   it('on split, Enter goes to the focused pane and Shift+Enter to the other (onGoBeside, no new split)', () => {
@@ -39,7 +39,7 @@ describe('the Map', () => {
     const filter = screen.getByLabelText('Filter places');
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Breakdown/ }));
     fireEvent.keyDown(filter, { key: 'Enter', shiftKey: true });
-    expect(onGoBeside).toHaveBeenCalledWith('/studio?tab=story&section=breakdown');
+    expect(onGoBeside).toHaveBeenCalledWith('/studio?tab=production&view=breakdown');
     expect(onGo).not.toHaveBeenCalled();
   });
 
@@ -64,7 +64,7 @@ describe('the Map', () => {
     fireEvent.click(chip);
     expect(onGo.mock.calls[0][0]).toContain('/split');
     expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('/editor'));
-    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('section=breakdown'));
+    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('view=breakdown'));
   });
 
   it('arrows move spatially across columns', () => {

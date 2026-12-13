@@ -23,7 +23,7 @@ describe('the Map places', () => {
 
   it('resolves hrefs through the Studio address rules', () => {
     const byId = Object.fromEntries(MAP_PLACES.map((p) => [p.id, p]));
-    expect(placeCellHref(byId.breakdown, 'p1')).toBe('/studio?tab=story&section=breakdown');
+    expect(placeCellHref(byId.breakdown, 'p1')).toBe('/studio?tab=production&view=breakdown');
     expect(placeCellHref(byId.characters, 'p1')).toBe('/studio?tab=story&section=characters');
     expect(placeCellHref(byId.vfx, 'p1')).toBe('/studio?tab=post&view=vfx');
     expect(placeCellHref(byId.schedule, 'p1')).toBe('/studio?tab=production&view=schedule');
@@ -36,6 +36,7 @@ describe('the Map places', () => {
     expect(currentPlaceId('/editor', '')).toBe('script');
     expect(currentPlaceId('/studio', '?tab=production&view=money')).toBe('money');
     expect(currentPlaceId('/studio', '?tab=story&section=breakdown')).toBe('breakdown');
+    expect(currentPlaceId('/studio', '?tab=production&view=breakdown')).toBe('breakdown');
     expect(currentPlaceId('/studio', '?tab=story&section=characters')).toBe('characters');
     expect(currentPlaceId('/studio', '?tab=story&view=world')).toBe('world');
     expect(currentPlaceId('/studio', '?tab=library&section=boards')).toBe('boards');
@@ -49,7 +50,7 @@ describe('the Map places', () => {
 
   it('Characters is its own cell in Write, beside Story and Scenes (owner, 2026-12-11)', () => {
     const write = MAP_COLUMNS.find((c) => c.id === 'write')!;
-    expect(write.places.map((p) => p.id)).toEqual(['script', 'story', 'characters', 'scenes', 'breakdown', 'world', 'revisions', 'director']);
+    expect(write.places.map((p) => p.id)).toEqual(['script', 'story', 'characters', 'scenes', 'world', 'revisions', 'director']);
   });
 
   it('adjacency only names real places', () => {

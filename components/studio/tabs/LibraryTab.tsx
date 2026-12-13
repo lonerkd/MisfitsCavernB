@@ -23,13 +23,13 @@ import { FindReferences } from '../media/FindReferences';
 import { BoardsPanel } from '../boards/BoardsPanel';
 import { PanelLoading } from '@/components/ui/Loading';
 import { TabStrip } from '@/components/ui/TabStrip';
+import studioCss from '../studio.module.css';
 
-// Sound, pitch and promos are sections of the material layer now (owner,
-// 2026-12-10); each loads only when its section opens.
+// Sound and pitch are sections of the material layer (owner, 2026-12-10;
+// promos moved on to Release, 2026-12-12); each loads only when its section opens.
 const sectionLoading = () => <PanelLoading />;
 const PitchSection = dynamic(() => import('./PitchTab').then((m) => m.PitchTab), { loading: sectionLoading });
 const PitchBoardSection = dynamic(() => import('../pitch/PitchBoard').then((m) => m.PitchBoard), { loading: sectionLoading });
-const PromosSection = dynamic(() => import('./PromosTab').then((m) => m.PromosTab), { loading: sectionLoading });
 const SoundSection = dynamic(() => import('@/components/audio/SoundRoom').then((m) => m.SoundRoom), { loading: sectionLoading });
 
 export const LIBRARY_SECTION_LABELS: Record<LibrarySection, { label: string; icon: React.ReactNode }> = {
@@ -43,7 +43,7 @@ export const LIBRARY_SECTION_LABELS: Record<LibrarySection, { label: string; ico
 
 /**
  * The Library — the project's material layer: references and media, mood
- * boards, sound, the pitch and the promos, gathered at the desk or captured on a
+ * boards, sound and the pitch, gathered at the desk or captured on a
  * phone and shared with all crew, live. Finding is first-class: Find is a
  * section of its own (films, their stills, openly-licensed images), the
  * references have search and filters by kind, board and where an item is
@@ -108,6 +108,7 @@ export function LibraryTab({ section, sections, onSection }: {
       label="Library sections"
       value={open}
       onChange={goTo}
+      className={studioCss.narrowOnly}
       style={{ margin: '12px 0' }}
       options={sections.map((id) => ({ value: id, label: <>{LIBRARY_SECTION_LABELS[id].icon} {LIBRARY_SECTION_LABELS[id].label}</> }))}
     />
@@ -153,13 +154,6 @@ export function LibraryTab({ section, sections, onSection }: {
           onAdded={onUploaded}
           onSeeLibrary={() => goTo('references')}
         />
-      </section>
-    );
-  }
-  if (open === 'promos') {
-    return (
-      <section aria-labelledby="library-title">
-        <PromosSection subNav={sectionChips} />
       </section>
     );
   }

@@ -254,3 +254,4 @@ a.nextPress:hover { border-color: var(--pa-line, var(--line)); }
 .nextPressHint { color: var(--fg-muted); margin-top: 6px; font-size: 13px; line-height: 1.5; }
 .nextPressTracks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
 .nextPressTracks [data-state='ready'] { color: var(--fg); }
+.stageHint { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--fg-muted); }

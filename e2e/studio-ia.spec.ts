@@ -23,21 +23,27 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
     projectId = (await admin.from('projects').insert({ title: 'Six Tabs', creator_id: data.id, status: 'pre-production' }).select('id').single()).data!.id;
   });
 
-  test('old tab addresses land on their section, and six tabs show', async ({ page }) => {
+  test('old tab addresses land on their section, and the seven sections and the Office show', async ({ page }) => {
     await signInAs(page, { email, password: PASSWORD });
     await page.goto('/studio?tab=scenes');
     await chooseProject(page, projectId);
 
     // The Scenes tab is Story § Scenes now, and the address says so.
     await expect(page).toHaveURL(/tab=story&section=scenes/);
-    await expect(page.getByRole('tab', { name: /Story/ }).first()).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /^Write/ }).first()).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('tab', { name: /Scenes/ })).toHaveAttribute('aria-selected', 'true');
 
-    // Six tabs, no Scenes/Pitch/Promos tabs of their own.
+    // Seven sections and the Office drawer (owner, 2026-12-12), no Scenes/Pitch/Promos tabs of their own.
     const tabs = page.getByRole('tablist', { name: 'Studio sections' }).getByRole('tab');
-    await expect(tabs).toHaveCount(6);
+    await expect(tabs).toHaveText(['Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Office']);
+    // Where you are, in words: Studio › Write › Scenes.
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Studio.*Write.*Scenes/);
 
-    // Pitch and promos are Library sections.
+    // Pitch is a Library section; promos open in Release.
+    await page.goto('/studio?tab=promos');
+    await expect(page).toHaveURL(/tab=library&section=promos/);
+    await expect(page.getByRole('tab', { name: /^Release/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /^Promos/ })).toHaveAttribute('aria-selected', 'true');
     await page.goto('/studio?tab=pitch');
     await expect(page).toHaveURL(/tab=library&section=pitch/);
     await expect(page.getByRole('tab', { name: /Pitch/ })).toHaveAttribute('aria-selected', 'true');
@@ -61,8 +67,11 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
     await page.goBack();
     await expect(page.getByRole('tab', { name: /Characters/ })).toHaveAttribute('aria-selected', 'true');
 
-    await page.goto('/studio?tab=production&view=breakdown');
-    await expect(page).toHaveURL(/tab=story&section=breakdown/);
+    // The breakdown is Prep's first tool again; a link from when it was a Story section lands there.
+    await page.goto('/studio?tab=story&section=breakdown');
+    await expect(page).toHaveURL(/tab=production&view=breakdown/);
+    await expect(page.getByRole('tab', { name: /^Prep/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /^Breakdown/ })).toHaveAttribute('aria-selected', 'true');
 
     await page.goto('/studio?tab=library&view=boards');
     await expect(page).toHaveURL(/tab=library&section=boards/);

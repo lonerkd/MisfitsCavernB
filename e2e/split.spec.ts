@@ -141,7 +141,7 @@ test.describe('Split screen (local Supabase)', () => {
     const scenes = (await admin.from('scenes').select('id, scene_number').eq('project_id', projectId).order('scene_number')).data!;
 
     const a = encodeURIComponent(`/editor?view=write&script=${scriptId}`);
-    const b = encodeURIComponent('/studio?tab=story&section=breakdown');
+    const b = encodeURIComponent('/studio?tab=production&view=breakdown');
     await page.goto(`/split?a=${a}&b=${b}&link=1`);
     const first = page.frameLocator('iframe[title^="First pane"]');
     const second = page.frameLocator('iframe[title^="Second pane"]');
@@ -260,14 +260,14 @@ test.describe('Split screen (local Supabase)', () => {
     const map = page.getByRole('dialog', { name: /Tool map/ });
     await expect(map).toBeVisible();
     await map.getByRole('option', { name: /Breakdown/ }).click();
-    await expect.poll(() => new URL(page.url()).searchParams.get('a'), { timeout: 20_000 }).toContain('section=breakdown');
+    await expect.poll(() => new URL(page.url()).searchParams.get('a'), { timeout: 20_000 }).toContain('view=breakdown');
     expect(new URL(page.url()).searchParams.get('b')).toContain('/lounge');
 
     // Shift+click sends the place to the other pane instead.
     await island.getByRole('button', { name: /Tool map for the focused pane/ }).click();
     await page.getByRole('dialog', { name: /Tool map/ }).getByRole('option', { name: /^Schedule/ }).click({ modifiers: ['Shift'] });
     await expect.poll(() => new URL(page.url()).searchParams.get('b'), { timeout: 20_000 }).toContain('view=schedule');
-    expect(new URL(page.url()).searchParams.get('a')).toContain('section=breakdown');
+    expect(new URL(page.url()).searchParams.get('a')).toContain('view=breakdown');
 
     // Caps+W inside a pane (not typing) relays to the split island's Map.
     await first.locator('body').evaluate(() => {
