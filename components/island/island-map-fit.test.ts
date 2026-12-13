@@ -47,7 +47,7 @@ describe('the typing dot', () => {
     expect(taskbar).toContain("window.addEventListener('input', onInput, true);");
     expect(taskbar).toContain("window.addEventListener('compositionstart', onInput, true);");
     expect(taskbar).toContain("window.addEventListener('focusout', onFocusOut, true);");
-    expect(taskbar).toContain('const TYPING_MS = 6000;');
+    expect(taskbar).toContain('dotIdleMs({ dotIdle: statePrefs.dotIdle })'); // the hold is a dial now; 6s is the house default
   });
 
   it('is a true dot, and breathes when something waits behind it', () => {

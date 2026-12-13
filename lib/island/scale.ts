@@ -1,4 +1,4 @@
-// The island's size: a per-device preference (Settings › Appearance), kept in
+// The island's size: a per-device preference (Settings › Island), kept in
 // localStorage. The key and event keep their older "taskbar" names so a size
 // someone already chose carries over.
 
