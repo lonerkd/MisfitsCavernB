@@ -257,7 +257,7 @@ export default function StudioPage() {
                   <SectionIcon id={id} /> {STUDIO_SECTION_LABELS[id]}
                   {lock && (
                     <>
-                      <Lock size={9} aria-hidden style={{ opacity: 0.7 }} />
+                      <Lock size={12} aria-hidden style={{ opacity: 0.7 }} />
                       <span className="sr-only">(opens in {lock.phaseLabel})</span>
                     </>
                   )}

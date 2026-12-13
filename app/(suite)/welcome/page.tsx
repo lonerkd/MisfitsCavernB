@@ -155,7 +155,7 @@ export default function WelcomePage() {
               <CraftPicker id="welcome-craft-picker" label="Your craft" value={craft} onChange={setCraft} placeholder="Choose your craft" noneLabel="Not sure yet" />
             </div>
             <div className={w.actions}>
-              <Button onClick={saveCraft} isLoading={savingCraft} disabled={savingCraft}>Continue <ArrowRight size={13} aria-hidden /></Button>
+              <Button onClick={saveCraft} isLoading={savingCraft} disabled={savingCraft}>Continue <ArrowRight size={14} aria-hidden /></Button>
               <button type="button" className={w.skip} onClick={() => setStep('guide')}>Skip</button>
             </div>
           </section>
@@ -166,7 +166,7 @@ export default function WelcomePage() {
             <h1 id="welcome-guide" className={w.title}>How do you work?</h1>
             <p className={w.lead}>Every project gets a guide. These answers set how much it explains and how it paces the work — every step walked through for a first film, a checklist for a seasoned crew. Change them any time.</p>
             <GuideSetup initial={prefs.guide} onSave={saveGuide} idPrefix="welcome-guide"
-              saveLabel={<>Continue <ArrowRight size={13} aria-hidden /></>} onCancel={() => setStep('why')} cancelLabel="Skip" />
+              saveLabel={<>Continue <ArrowRight size={14} aria-hidden /></>} onCancel={() => setStep('why')} cancelLabel="Skip" />
             <div className={w.actions}>
               <button type="button" className={w.skip} onClick={() => setStep('craft')}><ArrowLeft size={12} aria-hidden /> Back</button>
             </div>
@@ -182,7 +182,7 @@ export default function WelcomePage() {
                 const Icon = p.icon;
                 const inner = (
                   <>
-                    <span className={w.pathIcon} aria-hidden><Icon size={18} /></span>
+                    <span className={w.pathIcon} aria-hidden><Icon size={16} /></span>
                     <span className={w.pathText}>
                       <span className={w.pathTitle}>{p.title}</span>
                       <span className={w.pathBody}>{p.body}</span>
@@ -235,7 +235,7 @@ export default function WelcomePage() {
               )}
               <div className={w.actions}>
                 <Button type="submit" isLoading={creating} disabled={creating || !title.trim()}>
-                  {logline.trim().length >= 10 ? 'Create & start writing' : 'Create project'} <ArrowRight size={13} aria-hidden />
+                  {logline.trim().length >= 10 ? 'Create & start writing' : 'Create project'} <ArrowRight size={14} aria-hidden />
                 </Button>
                 <button type="button" className={w.skip} onClick={() => setStep('why')}><ArrowLeft size={12} aria-hidden /> Back</button>
               </div>
