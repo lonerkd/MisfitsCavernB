@@ -7,6 +7,8 @@ import { toSignals, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
+import { dealList, dealWatch, deliverySummary } from '@/lib/projects/deals';
+import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
 
 /** Fired after anything that changes a project's progress, so every panel re-reads it (defined with the shared fact reads). */
@@ -31,7 +33,7 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
     const companions = await companionRules(own.packs, signals.project_type);
-    return { ...signals, items: state.graph?.items ?? 0, ...own.work, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
+    return { ...signals, items: state.graph?.items ?? 0, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
   }, !!opts.fresh);
 }
 
@@ -45,12 +47,34 @@ async function companionRules(packs: string[], main: string | null | undefined) 
 }
 
 /** The project's own say over its path (`settings.stages` and `settings.packs`); with none, or when it cannot be read, the format's path stands. */
-function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[]; work: WorkFacts }> {
+type SellingFacts = Pick<ProjectSignals, 'deals_signed' | 'deals_open' | 'festivals_planned' | 'festivals_accepted' | 'selling_deadline'>;
+const NO_SELLING: SellingFacts = { deals_signed: 0, deals_open: 0, festivals_planned: 0, festivals_accepted: 0, selling_deadline: null };
+
+/** Selling, counted only (Run D D5): signed/open distribution deals and festival states, with the nearest dated deadline in words. */
+function sellingFacts(settings: unknown, festivalSubmissions: unknown): SellingFacts {
+  const deals = dealList(settings as ProjectSettings | null, 'distribution');
+  const festivals = (Array.isArray(festivalSubmissions) ? festivalSubmissions : [])
+    .filter((f): f is { status: string; deadline?: string; name?: string } => !!f && typeof f === 'object');
+  const watches = [
+    ...deals.map((d) => dealWatch('distribution', d)?.text),
+    ...deals.map((d) => deliverySummary(d.deliveries)?.text),
+    ...festivals.map((f) => festivalDeadline(f as never)?.text),
+  ].filter((x): x is string => !!x);
+  return {
+    deals_signed: deals.filter((d) => d.status === 'signed').length,
+    deals_open: deals.filter((d) => d.status === 'pitched' || d.status === 'offer').length,
+    festivals_planned: festivals.filter((f) => f.status === 'planned').length,
+    festivals_accepted: festivals.filter((f) => f.status === 'accepted').length,
+    selling_deadline: watches[0] ?? null,
+  };
+}
+
+function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[]; work: WorkFacts; selling: SellingFacts }> {
   return sharedFactRead(`${projectId}|stages`, async () => {
-    const [{ data, error }, work] = await Promise.all([supabase.from('projects').select('settings').eq('id', projectId).maybeSingle(), readWorkFacts(projectId)]);
-    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [], work };
+    const [{ data, error }, work] = await Promise.all([supabase.from('projects').select('settings, festival_submissions').eq('id', projectId).maybeSingle(), readWorkFacts(projectId)]);
+    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [], work, selling: NO_SELLING };
     const s = data?.settings as { stages?: unknown; packs?: unknown; mediaOffloads?: unknown } | null;
-    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs), work };
+    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs), work, selling: sellingFacts(data?.settings, data?.festival_submissions) };
   }, !!opts.fresh);
 }
 
