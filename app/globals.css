@@ -349,6 +349,28 @@ body.custom-cursor-active * {
 [data-mc-zone='hover'] { outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
 [data-mc-zone='selected'] { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* The zone long-press (phone, owner 2026-12-13): while a touch hold is
+   building on a zone the thing itself answers — the hover-weight ring
+   and a slight settle — so the finger knows the hold is being heard
+   before it pins (the selected outline above, plus a vibrate pulse).
+   Selection and the iOS callout are held off for exactly the press:
+   the attribute is removed on release/cancel and both restore. The
+   transition rides the house duration/ease tokens; under reduced
+   motion the ring still speaks and nothing scales. */
+[data-mc-pressing] {
+  outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+  transform: scale(0.985);
+  transition: transform var(--dur) var(--ease-expo);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+[data-mc-pressing][data-mc-zone='selected'] { outline: 2px solid var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  [data-mc-pressing] { transform: none; transition: none; }
+}
+
 /* The editor header collapses by width, never scrolls sideways (Dec 12):
    pill labels yield first, the identity block last. */
 @media (max-width: 1100px) {

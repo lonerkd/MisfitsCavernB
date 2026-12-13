@@ -98,6 +98,36 @@ test.describe('The Caps layer (local Supabase)', () => {
     await ctx.close();
   });
 
+  test('a phone hold pins the zone without tapping it; a tap still opens', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/projects');
+    const card = page.locator('[data-project-card]').first();
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const box = await card.boundingBox();
+    if (!box) throw new Error('project card has no box to hold');
+    const x = box.x + box.width / 2;
+    const y = box.y + Math.min(60, box.height / 2);
+    const cdp = await ctx.newCDPSession(page);
+    // Hold still past the long-press threshold (480ms in usePillZone):
+    // the card pins — selected outline, deck owns its controls — and
+    // releasing must not also fire the card's tap into the project.
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 0 }] });
+    await expect(card).toHaveAttribute('data-mc-pressing', 'true');
+    await page.waitForTimeout(750);
+    await expect(card).toHaveAttribute('data-mc-zone', 'selected');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(500);
+    expect(new URL(page.url()).pathname).toBe('/projects');
+    await expect(card).toHaveAttribute('data-mc-zone', 'selected');
+    // A plain tap is untouched: it opens the project.
+    await page.touchscreen.tap(x, y);
+    await page.waitForURL((u) => u.pathname.startsWith('/projects/'), { timeout: 15_000 });
+    await ctx.close();
+  });
+
   test('Shift+Q–P opens secondary doors, ? opens the cheat sheet, S says the sync state', async ({ browser }) => {
     test.setTimeout(90_000);
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });

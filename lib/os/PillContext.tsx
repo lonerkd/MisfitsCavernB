@@ -254,6 +254,40 @@ export function withLiveHandlers<T extends PillDescriptor>(d: T | null, current:
 
 let zoneSeq = 0;
 
+/**
+ * The phone's zone press (owner, 2026-12-13: "make sure it's perfect" —
+ * the audit found zone long-press did not exist; only the pill's cheat
+ * sheet and the Map's places had one). A touch/pen hold on a zone is the
+ * phone's hover+click: hold still and the zone pins, so the deck shows
+ * that zone's controls exactly as a click-pin does, without firing the
+ * tap. Constants are exported so tests and specs hold the same numbers.
+ */
+export const ZONE_LONG_PRESS_MS = 480;
+export const ZONE_PRESS_MOVE_CANCEL_PX = 10;
+/** How long the one-shot click suppressor waits for the synthetic click after a fired hold. */
+const ZONE_SUPPRESS_CLICK_MS = 700;
+
+// A pointerdown an inner zone already claimed must not arm an outer zone
+// too (nested zones: the deepest thing wins, as with hover depth). The
+// event itself is marked, never stopped — ancestors keep their handlers.
+const claimedPresses = new WeakSet<object>();
+
+// One zone hold at a time, suite-wide: a second finger landing on any
+// zone cancels the hold in progress instead of arming a rival one.
+let activeZonePress: { pointerId: number; owner: object; cancel: () => void } | null = null;
+
+interface ZonePress {
+  pointerId: number;
+  x: number;
+  y: number;
+  el: HTMLElement;
+  timer: ReturnType<typeof setTimeout> | null;
+  fired: boolean;
+  /** Cancelled after firing (second finger, sliding off): the pin stands
+   *  and the record stays until release, so the click is still swallowed. */
+  cancelled: boolean;
+}
+
 export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
   // A zone outside the island's provider (a split pane, a public page, a
   // unit test rendering one card) registers nothing and breaks nothing:
@@ -317,7 +351,131 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
     popZone(idRef.current);
   }, [popZone]);
 
-  return { onMouseEnter, onMouseLeave, onClick, onFocus, onBlur };
+  // ── Long-press: the phone's way to pin a zone ──────────────────────────
+  // Tap is untouched (the child's own click, and the click-pin above).
+  // Hold still for ZONE_LONG_PRESS_MS and the zone pins — the same state
+  // a click-pin produces, so the deck shows this zone's controls — with a
+  // short vibrate pulse where the device offers one and the pressing
+  // ring/scale from globals.css ([data-mc-pressing], which also holds off
+  // text selection and the iOS callout for exactly the press). Sliding
+  // past the move threshold, a second finger, pointercancel or leaving
+  // the thing cancels into scroll/tap; releasing after a fired hold
+  // swallows the one synthetic click so the tap never also fires. Mouse
+  // never arms it: desktop hover/click-pin is already the whole story,
+  // and a mouse hold must not fight drags and text selection. A press
+  // that starts on a text field (input/textarea/select/contenteditable)
+  // is the field's, never the zone's.
+  const press = useRef<ZonePress | null>(null);
+  const pressOwner = useRef<object>({});
+  const suppressor = useRef<{ el: HTMLElement; handler: (e: Event) => void; timer: ReturnType<typeof setTimeout> } | null>(null);
+
+  const endPress = useCallback(() => {
+    if (activeZonePress?.owner === pressOwner.current) activeZonePress = null;
+    const p = press.current;
+    if (!p) return;
+    if (p.timer) clearTimeout(p.timer);
+    delete p.el.dataset.mcPressing;
+    press.current = null;
+  }, []);
+
+  const clearSuppressor = useCallback(() => {
+    const s = suppressor.current;
+    if (!s) return;
+    clearTimeout(s.timer);
+    s.el.removeEventListener('click', s.handler, true);
+    suppressor.current = null;
+  }, []);
+
+  // A cancel before the threshold ends the press outright. A cancel
+  // after it fired (second finger, pen sliding off) keeps the record
+  // until the original release so that release's click is still
+  // swallowed — with a leak guard in case the release lands where no
+  // handler hears it, and the next press force-ends a stale record.
+  const cancelPress = useCallback(() => {
+    const p = press.current;
+    if (!p) { endPress(); return; }
+    if (p.fired && !p.cancelled) {
+      p.cancelled = true;
+      delete p.el.dataset.mcPressing;
+      p.timer = setTimeout(endPress, 2000);
+      return;
+    }
+    endPress();
+  }, [endPress]);
+
+  // Timers and the suppressor never outlive the zone.
+  useEffect(() => () => { endPress(); clearSuppressor(); }, [endPress, clearSuppressor]);
+
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    if (!pill || !latest.current || e.defaultPrevented) return; // no island, no pin to offer — never swallow a tap for nothing
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    if (activeZonePress && activeZonePress.pointerId !== e.pointerId) {
+      activeZonePress.cancel(); // a second finger cancels the hold, wherever it lands
+      claimedPresses.add(e.nativeEvent);
+      return;
+    }
+    if (claimedPresses.has(e.nativeEvent)) return;
+    claimedPresses.add(e.nativeEvent);
+    if (!(e.currentTarget instanceof HTMLElement)) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+    const el = e.currentTarget;
+    el.dataset.mcPressing = 'true';
+    const p: ZonePress = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, el, timer: null, fired: false, cancelled: false };
+    p.timer = setTimeout(() => {
+      if (press.current !== p || !latest.current) return;
+      p.fired = true;
+      p.timer = null;
+      el.dataset.mcZone = 'selected';
+      pinned.current = true;
+      pinZone({ id: idRef.current, depth, descriptor: latest.current });
+      try { navigator.vibrate?.(12); } catch { /* no haptics on this device — the ring already said it */ }
+    }, ZONE_LONG_PRESS_MS);
+    press.current = p;
+    activeZonePress = { pointerId: e.pointerId, owner: pressOwner.current, cancel: cancelPress };
+  }, [pill, pinZone, depth, cancelPress]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    const p = press.current;
+    if (!p || p.pointerId !== e.pointerId || p.fired || p.cancelled) return;
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > ZONE_PRESS_MOVE_CANCEL_PX) endPress();
+  }, [endPress]);
+
+  const onPointerUp = useCallback((e: React.PointerEvent) => {
+    const p = press.current;
+    if (!p || p.pointerId !== e.pointerId) return;
+    const { fired, el } = p;
+    endPress();
+    if (!fired) return; // a tap: the click that follows is the child's, untouched
+    // The release after a hold must not also tap. One capture-phase
+    // listener on the thing itself eats exactly the synthetic click
+    // (before React's root handler ever sees it, so the child's own
+    // onClick and any ancestor's stay silent), then removes itself —
+    // or expires, if no click ever comes, so a later real tap is safe.
+    clearSuppressor();
+    const handler = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); clearSuppressor(); };
+    suppressor.current = { el, handler, timer: setTimeout(clearSuppressor, ZONE_SUPPRESS_CLICK_MS) };
+    el.addEventListener('click', handler, true);
+  }, [endPress, clearSuppressor]);
+
+  const onPointerCancel = useCallback((e: React.PointerEvent) => {
+    if (press.current?.pointerId === e.pointerId) endPress();
+  }, [endPress]);
+
+  const onPointerLeave = useCallback((e: React.PointerEvent) => {
+    if (press.current?.pointerId === e.pointerId) cancelPress();
+  }, [cancelPress]);
+
+  // The browser's own long-press menu must not open over a zone hold;
+  // outside a press, a context menu is the child's business as before.
+  const onContextMenu = useCallback((e: React.MouseEvent) => {
+    if (press.current) e.preventDefault();
+  }, []);
+
+  return {
+    onMouseEnter, onMouseLeave, onClick, onFocus, onBlur,
+    onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerLeave, onContextMenu,
+  };
 }
 
 export function usePillEmit() {

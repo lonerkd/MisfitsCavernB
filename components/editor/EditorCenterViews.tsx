@@ -155,6 +155,12 @@ function SceneBoardCard({
       }}
       onMouseEnter={zoneHandlers.onMouseEnter}
       onMouseLeave={zoneHandlers.onMouseLeave}
+      onPointerDown={zoneHandlers.onPointerDown}
+      onPointerMove={zoneHandlers.onPointerMove}
+      onPointerUp={zoneHandlers.onPointerUp}
+      onPointerCancel={zoneHandlers.onPointerCancel}
+      onPointerLeave={zoneHandlers.onPointerLeave}
+      onContextMenu={zoneHandlers.onContextMenu}
       style={{ cursor: 'grab' }}
     >
       <motion.div
