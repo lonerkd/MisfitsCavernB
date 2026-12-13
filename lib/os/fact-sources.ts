@@ -90,6 +90,8 @@ export const FACT_SOURCES: {
     boards: progress('person', 'Mood boards (read from the boards list, not the progress count)'),
     world_entries: progress('person', 'World entries: locations, lore, rules and timeline (read from the world, not the progress count)'),
     pitch_boards: progress('person', 'Pitch boards made from the project (read from the portfolio, not the progress count)'),
+    job_posts_open: progress('person', 'Open Jobs posts for the project (read from Jobs, not the progress count)'),
+    casting_candidates: progress('person', 'Casting candidates (read from the casting board, not the progress count)'),
     festivals_submitted: progress('person', 'Festival entries submitted or accepted'),
     portfolio: progress('person', 'Portfolio entries made from the project'),
     items: progress('person', 'Items of the project’s own kinds (episodes, guests, levels…; read from the state read, not the progress count)'),
