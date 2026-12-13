@@ -39,7 +39,7 @@ export function BriefHints({ projectId, projectTitle, ids, accent, style, place,
     try {
       await brief.answer(key, v);
       setUndo({ key, label, before });
-      pushUndo(`Answer: ${label}`, async () => { await brief.answer(key, before); });
+      pushUndo(`Answer: ${label}`, async () => { await brief.answer(key, before); }, undefined, undefined, async () => { await brief.answer(key, v); });
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not save that', 'error'); }
   };
   const takeBack = async () => {

@@ -59,6 +59,13 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
     return () => window.removeEventListener('keydown', close);
   }, [menu]);
 
+  // Shift+Tab on the Caps layer opens the script picker (Tab is the project).
+  useEffect(() => {
+    const open = () => { setMenuAt({ top: 64, left: 12 }); setMenu('script'); };
+    window.addEventListener('mc-open-script-picker', open);
+    return () => window.removeEventListener('mc-open-script-picker', open);
+  }, []);
+
   const openMenu = (which: NonNullable<typeof menu>) => (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     setMenuAt(which === 'project' || which === 'script'

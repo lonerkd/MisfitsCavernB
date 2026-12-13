@@ -99,7 +99,15 @@ export function DiscSwitch({
       aria-describedby={describedBy}
       title={title}
       disabled={disabled}
+      data-mc-disc="switch"
       onClick={() => onChange(!on)}
+      onKeyDown={(e) => {
+        // The disc layer: a focused disc takes ←/→ (off/on), 1/2 (off/on);
+        // Enter/Space flip it natively as a button.
+        if (disabled) return;
+        if (e.key === 'ArrowLeft' || e.key === '1') { e.preventDefault(); if (on) onChange(false); }
+        if (e.key === 'ArrowRight' || e.key === '2') { e.preventDefault(); if (!on) onChange(true); }
+      }}
       className="mc-disc"
       style={{
         display: 'inline-flex', alignItems: 'center', gap: compact ? 6 : 8, flexShrink: 0,
@@ -186,10 +194,16 @@ export function SteppedDisc<T extends string>({
       aria-valuenow={idx}
       aria-valuetext={options[idx]?.label}
       disabled={disabled}
+      data-mc-disc="stepped"
       onClick={() => step(1, true)}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); step(1, false); }
         if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); step(-1, false); }
+        // The disc layer: 1–9 pick a stop by number (a disabled stop refuses).
+        const digit = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
+        if (digit >= 0 && digit < n && !options[digit].disabled && digit !== idx) { e.preventDefault(); onChange(options[digit].value); }
+        if (e.key === 'Home') { e.preventDefault(); const first = options.findIndex((o) => !o.disabled); if (first >= 0 && first !== idx) onChange(options[first].value); }
+        if (e.key === 'End') { e.preventDefault(); for (let i = n - 1; i >= 0; i--) if (!options[i].disabled) { if (i !== idx) onChange(options[i].value); break; } }
       }}
       className="mc-disc"
       style={{

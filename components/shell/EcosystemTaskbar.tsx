@@ -543,6 +543,9 @@ export default function EcosystemTaskbar() {
     // (a render) and its keys being heard (what used to be a separate effect's subscription).
     if (noDock || capsDismissed || !statePrefs.caps || !capsLockOn(kbActiveRef.current, e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || isEditable(e.target)) return;
+    // A focused disc owns the digit row and arrows (the disc layer): its own
+    // key handler runs, the deck does not also fire a zone control.
+    if ((document.activeElement as HTMLElement | null)?.closest?.('[data-mc-disc]') && /^[1-9]$|^Arrow(Left|Right|Up|Down)$|^Enter$|^Home$|^End$/.test(e.key)) return;
     const key = deckKeyForEvent(e);
     const done = () => { e.preventDefault(); };
 
@@ -558,7 +561,16 @@ export default function EcosystemTaskbar() {
     // project, Q–P are the suite apps, 1–9 are the selected/hovered
     // thing's controls. Every key here reads the person's resolved map.
     const verbs = keymap.islandKeys;
+    if (key === verbs.project && e.shiftKey) {
+      // Shift+Tab: the script picker, project is Tab and script is its shift.
+      done();
+      if (pathname.startsWith('/editor')) window.dispatchEvent(new Event('mc-open-script-picker'));
+      else emit('The script picker lives in Write (W, then Shift+Tab)', 'accent');
+      return;
+    }
     if (key === verbs.project && !e.shiftKey) { done(); setMapOpen(false); setProjectsOpen(v => !v); return; }
+    if (key === verbs.cheat) { done(); window.dispatchEvent(new Event('mc-open-shortcuts')); return; }
+    if (key === verbs.sync && !e.shiftKey) { done(); window.dispatchEvent(new Event('mc-sync-state')); return; }
     // Search is ~: the suite-wide palette. (E was its silent alias; E is
     // Library now, like every other app-row key.)
     if (key === verbs.search) { done(); openSearch(); return; }
@@ -566,10 +578,17 @@ export default function EcosystemTaskbar() {
     // The Map lives on 0 (W is Write now): tool switching modelled on
     // project switching, 0 then Enter bounces back.
     if (key === verbs.map) { done(); setProjectsOpen(false); setMapOpen(v => !v); return; }
+    if (key === verbs.undo && e.shiftKey) { done(); window.dispatchEvent(new Event('mc-redo')); return; }
     if (key === verbs.undo) { done(); window.dispatchEvent(new Event('mc-undo')); return; }
-    if (!e.shiftKey) {
+    {
       const app = SUITE_APPS.find((a) => keymap.appKeys[a.id] === key);
-      if (app) { done(); setProjectsOpen(false); setMapOpen(false); router.push(app.href); return; }
+      if (app) {
+        // Shift+Q–P: each app's secondary door (Write→Scenes, Library→Boards…).
+        done(); setProjectsOpen(false); setMapOpen(false);
+        router.push(e.shiftKey ? app.door.href : app.href);
+        if (e.shiftKey) emit(`${app.name} · ${app.door.label}`, 'accent');
+        return;
+      }
     }
 
     const byKey = key.length === 1
@@ -588,6 +607,29 @@ export default function EcosystemTaskbar() {
   // flake: fails cold, passes on the warm retry) reached no handler at all.
   useEffect(() => {
     const handler = (e: KeyboardEvent) => onDeckKey(e);
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  // The Ctrl/Alt layers, for keyboards that remap Caps Lock away: Ctrl+Alt+Q–P
+  // opens an app (plain Ctrl+Q/W/T are the browser's own and cannot be taken),
+  // Alt+1–9 runs the hovered/selected thing's digit control outside the
+  // editor, whose Alt row is tag mode. Neither fires while typing.
+  const onLayerKey = useEffectEvent((e: KeyboardEvent) => {
+    if (noDock || isEditable(e.target) || capsLockOn(kbActiveRef.current, e)) return;
+    const key = deckKeyForEvent(e);
+    if (e.ctrlKey && e.altKey && !e.metaKey && !e.shiftKey) {
+      const app = SUITE_APPS.find((a) => keymap.appKeys[a.id] === key);
+      if (app) { e.preventDefault(); router.push(app.href); }
+      return;
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !pathname.startsWith('/editor') && /^[1-9]$/.test(key)) {
+      const control = controls[deckKeys.findIndex((d) => d?.key === key && !d.shift)];
+      if (control) { e.preventDefault(); countKeyUse(`alt+${key}`, control.id); control.run(); }
+    }
+  });
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => onLayerKey(e);
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, []);
@@ -761,7 +803,7 @@ export default function EcosystemTaskbar() {
                   ? pathname === '/'
                   : pathname.startsWith(aPath) && (!aQuery || [...new URLSearchParams(aQuery)].every(([k, v]) => here.get(k) === v));
                 return (
-                  <span key={a.id} className={s.slot} data-tip={`${a.name} · Caps Lock, then ${keymap.appKeys[a.id].toUpperCase()}`}>
+                  <span key={a.id} className={s.slot} data-tip={`${a.name} · Caps Lock ${keymap.appKeys[a.id].toUpperCase()} · Shift for ${a.door.label}`}>
                     <Link href={a.href} prefetch={false} className={s.btn} aria-label={a.id === 'home' && hubUnread ? `${a.name}, ${hubUnread} new` : a.name} aria-current={isActive ? 'page' : undefined}>
                       <Icon size={19} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.appKeys[a.id].toUpperCase()}</Key>}
                       {a.id === 'home' && hubUnread > 0 && !keys && <span className={s.pip} style={{ background: 'var(--accent)' }} aria-hidden />}
@@ -918,8 +960,11 @@ export default function EcosystemTaskbar() {
               <span><Key>Tab</Key> project</span>
               <span><Key>Q</Key>–<Key>P</Key> apps</span>
               {controls.length > 0 && <span>{deckKeys.filter(Boolean).map((d, i) => <Key key={i}>{d!.shift ? `⇧${d!.key}` : d!.key}</Key>)}{deckKeys.some(Boolean) ? ' ' : ''}{contextSource === 'page' ? 'next up' : `${contextSource === 'selected' ? 'selected' : 'hovered'}: ${title}`}</span>}
+              <span><Key>⇧Q</Key>–<Key>P</Key> doors</span>
               <span><Key>0</Key> map</span>
               <span><Key>~</Key> search</span>
+              <span><Key>S</Key> sync</span>
+              <span><Key>?</Key> all keys</span>
               {splitShown && <span><Key>\</Key> split</span>}
               {undoLabel && <span><Key>{keymap.islandKeys.undo.toUpperCase()}</Key> undo</span>}
               <span><Key>Esc</Key> put away</span>

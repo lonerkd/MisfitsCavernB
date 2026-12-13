@@ -19,8 +19,17 @@ describe('the Caps layer (owner, 2026-12-12)', () => {
     expect(SUITE_APPS.every((a) => a.href.startsWith('/'))).toBe(true);
   });
 
-  it('Tab is the project, 0 the Map, Z undo, ~ search, \\ split', () => {
-    expect(ISLAND_VERBS).toMatchObject({ project: 'tab', map: '0', undo: 'z', search: '~', split: '\\' });
+  it('Tab is the project, 0 the Map, Z undo, ~ search, \\ split, S sync, ? cheat sheet', () => {
+    expect(ISLAND_VERBS).toMatchObject({ project: 'tab', map: '0', undo: 'z', search: '~', split: '\\', sync: 's', cheat: '?' });
+  });
+
+  it('every app has a Shift secondary door, distinct from its front door', () => {
+    for (const a of SUITE_APPS) {
+      expect(a.door.label.length, a.id).toBeGreaterThan(0);
+      expect(a.door.href.startsWith('/'), a.id).toBe(true);
+      expect(a.door.href, a.id).not.toBe(a.href);
+    }
+    expect(SUITE_APPS.find((a) => a.id === 'library')?.door.label).toBe('Mood boards');
   });
 
   it('the 1–9 verb grammar is one verb per digit and SLOT_KEYS derives from it', () => {
@@ -44,9 +53,9 @@ describe('the Caps layer (owner, 2026-12-12)', () => {
       expect(layer.bindings.length, layer.id).toBeGreaterThan(0);
       expect(layer.enteredBy.length, layer.id).toBeGreaterThan(0);
     }
-    // The base layer is fully live; mapped bindings exist and are named, never hidden.
-    expect(LAYERS[0].bindings.every((b) => b.status === 'live')).toBe(true);
-    expect(LAYERS.flatMap((l) => l.bindings).some((b) => b.status === 'mapped')).toBe(true);
+    // Every layer binding is live now (2026-12-13 remainder); a future mapped
+    // binding must be named here deliberately, never hidden.
+    expect(LAYERS.flatMap((l) => l.bindings).every((b) => b.status === 'live')).toBe(true);
   });
 
   it('maps every suite page area — no unmapped surface', () => {

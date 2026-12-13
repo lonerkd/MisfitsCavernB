@@ -94,4 +94,23 @@ test.describe('The Caps layer (local Supabase)', () => {
     await capsOff(page);
     await ctx.close();
   });
+
+  test('Shift+Q–P opens secondary doors, ? opens the cheat sheet, S says the sync state', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/community');
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
+    await capsKey(page, 'CapsLock');
+    await capsKey(page, '?');
+    await expect(page.getByText(/secondary door/i).first()).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press('Escape');
+    await capsKey(page, 'S');
+    await expect(page.getByText(/waiting to send|nothing to undo/i).first()).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'E', shiftKey: true, modifierCapsLock: true, bubbles: true, cancelable: true })); });
+    await page.waitForURL((u) => u.pathname === '/studio' && u.search.includes('section=boards'), { timeout: 15_000 });
+    await capsOff(page);
+    await ctx.close();
+  });
 });

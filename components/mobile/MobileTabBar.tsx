@@ -294,6 +294,22 @@ export default function MobileTabBar() {
     wasLounge.current = inLounge;
   }, [pathname]);
 
+  // Long-press the pill: the cheat sheet (the phone's Caps deck equivalent).
+  // A tap still opens the menu sheet; the long press suppresses that click.
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressed = useRef(false);
+  const pillPress = {
+    onPointerDown: () => {
+      longPressed.current = false;
+      pressTimer.current = setTimeout(() => {
+        longPressed.current = true;
+        window.dispatchEvent(new Event('mc-open-shortcuts'));
+      }, 550);
+    },
+    onPointerUp: () => { if (pressTimer.current) clearTimeout(pressTimer.current); },
+    onPointerLeave: () => { if (pressTimer.current) clearTimeout(pressTimer.current); },
+    onContextMenu: (e: React.MouseEvent) => { if (longPressed.current) e.preventDefault(); },
+  };
   const condition = useIslandCondition();
   const onSet = useOnSet();
   // Work that must not be lost (a call, a recording, an upload) holds the pill too, with its first control, as it holds
@@ -313,7 +329,7 @@ export default function MobileTabBar() {
         {route.back && (
           <Link href={route.back.href} className={m.pillBack} aria-label={`Back to ${route.back.label}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; if (closeTopOverlay()) e.preventDefault(); }}><ChevronLeft size={20} aria-hidden /></Link>
         )}
-        <button type="button" className={m.pillMain} aria-expanded={more} aria-haspopup="dialog" onClick={() => setMore(true)}
+        <button type="button" className={m.pillMain} aria-expanded={more} aria-haspopup="dialog" {...pillPress} onClick={() => { if (!longPressed.current) setMore(true); }}
           aria-label={`Menu. ${[activeProject?.title, place, condition.label].filter(Boolean).join(' ')}${unread ? `, ${unread} unread` : ''}`}>
           <span className={m.pillDot} style={{ background: activeProject?.accent_color || 'var(--accent)' }} aria-hidden />
           <span className={m.pillText}>
