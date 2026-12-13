@@ -6,6 +6,7 @@
 // milestones in idea-first order. Pure over (signals, progress, today).
 
 import type { Place, ProjectProgress, ProjectSignals } from './progress';
+import { FINISH_STEPS, type FinishKey } from './finish';
 
 export type LifecycleStageId =
   'spark' | 'shaping' | 'writing' | 'prep' | 'shoot' | 'post' | 'finishing' | 'release';
@@ -128,7 +129,7 @@ function tracksOf(s: ProjectSignals): LifecycleTrack[] {
     state: assetsReady ? 'ready' : s.media > 0 || s.media_shared > 0 || s.campaigns > 0 ? 'started' : 'not-started',
     evidence: [s.media > 0 && `${s.media} references`, s.media_shared > 0 && `${s.media_shared} shared`,
       finishDone('key-art') && 'key art done', finishDone('trailer') && 'trailer done',
-      s.campaigns > 0 && `${s.campaigns} campaign${s.campaigns === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'nothing yet',
+      s.campaigns > 0 && `${s.campaigns} campaign${s.campaigns === 1 ? '' : 's'}${s.campaigns_live > 0 ? `, ${s.campaigns_live} live` : ''}${s.campaigns_dated > 0 ? `, ${s.campaigns_dated} dated` : ''}`].filter(Boolean).join(', ') || 'nothing yet',
   };
   const selling: LifecycleTrack = {
     id: 'selling', label: 'Money & selling',
@@ -227,4 +228,25 @@ export function stageEmptyLine(stage: LifecycleStageId, surface: StageSurface): 
     },
   };
   return lines[surface][stage] ?? `You are at ${label}.`;
+}
+
+/** The promo assets a campaign actually runs on (Run D D4), read off the finishing path. */
+export const PROMO_ASSET_KEYS: FinishKey[] = ['trailer', 'key-art', 'stills', 'press-kit', 'social-cut'];
+
+export interface PromoAsset {
+  key: FinishKey;
+  label: string;
+  /** done: the deliverable is done. waiting: on the path, not done. not-on-path: this format's path has no such step. */
+  state: 'done' | 'waiting' | 'not-on-path';
+}
+
+export function promoAssets(s: ProjectSignals): PromoAsset[] {
+  return PROMO_ASSET_KEYS.map((key) => {
+    const step = s.finish.find((f) => f.key === key);
+    return {
+      key,
+      label: FINISH_STEPS[key].label,
+      state: !step ? 'not-on-path' as const : step.status === 'done' ? 'done' as const : 'waiting' as const,
+    };
+  });
 }
