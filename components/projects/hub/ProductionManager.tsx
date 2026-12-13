@@ -157,7 +157,10 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
       const back = Object.fromEntries(Object.keys(patch).map((k) => [k, t[k as keyof typeof patch]])) as Partial<Pick<TaskRow, 'assigned_to' | 'due_date'>>;
       await hub.updateTask(t.id, back);
       setTasks(p => p.map(x => x.id === t.id ? { ...x, ...back } : x));
-    }, origin);
+    }, origin, undefined, async () => {
+      await hub.updateTask(t.id, patch);
+      setTasks(p => p.map(x => x.id === t.id ? { ...x, ...patch } : x));
+    });
     if (patch.assigned_to && patch.assigned_to !== t.assigned_to) {
       const notifyError = await notify(patch.assigned_to, { type: 'task', title: `You were assigned “${plain(t.title)}”`, body: projectTitle, link: `/projects/${projectId}` }, userId);
       if (notifyError) toast(`Saved, but the person assigned wasn’t notified: ${notifyError}`, 'error');
@@ -180,7 +183,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     const prev = tasks;
     const gone = tasks.find(x => x.id === id);
     setTasks(p => p.filter(x => x.id !== id));
-    if (!await attempt(() => undoableDelete({ label: `Deleted the task “${plain(gone?.title ?? '')}”`, sources: [{ table: 'project_tasks', column: 'id', value: id }], remove: () => hub.deleteTask(id), after: load }))) setTasks(prev);
+    if (!await attempt(() => undoableDelete({ label: `Deleted the task “${plain(gone?.title ?? '')}”`, sources: [{ table: 'project_tasks', column: 'id', value: id }], remove: () => hub.deleteTask(id), after: load, redoAfter: load }))) setTasks(prev);
   };
 
   const addTimeline = async (title: string, start: string, end: string) => {
@@ -191,7 +194,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     const prev = timeline;
     const gone = timeline.find(x => x.id === id);
     setTimeline(p => p.filter(x => x.id !== id));
-    if (!await attempt(() => undoableDelete({ label: `Deleted the milestone “${gone?.title ?? ''}”`, sources: [{ table: 'timeline_items', column: 'id', value: id }], remove: () => hub.deleteMilestone(id), after: load }))) setTimeline(prev);
+    if (!await attempt(() => undoableDelete({ label: `Deleted the milestone “${gone?.title ?? ''}”`, sources: [{ table: 'timeline_items', column: 'id', value: id }], remove: () => hub.deleteMilestone(id), after: load, redoAfter: load }))) setTimeline(prev);
   };
 
   const addCrew = async (username: string, craft: string | null) => {
@@ -217,7 +220,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
       { table: 'project_crew_crafts', column: 'user_id', fromTable: 'project_crew', fromColumn: 'user_id', and: { project_id: projectId } },
       { table: 'crew_capability_overrides', column: 'user_id', fromTable: 'project_crew', fromColumn: 'user_id', and: { project_id: projectId } },
     ] : [];
-    if (!await attempt(() => undoableDelete({ label: `Removed ${who} from the crew`, sources: [{ table: 'project_crew', column: 'id', value: id }, ...mine], remove: () => hub.removeCrewRow(id), after: load }))) setCrew(prev);
+    if (!await attempt(() => undoableDelete({ label: `Removed ${who} from the crew`, sources: [{ table: 'project_crew', column: 'id', value: id }, ...mine], remove: () => hub.removeCrewRow(id), after: load, redoAfter: load }))) setCrew(prev);
   };
 
   const saveSettings = async (next: ProjectSettings) => {
@@ -292,7 +295,12 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
       writes.current += 1;
       await hub.saveFestivals(projectId, back);
       setFestivals(back);
-    }, origin);
+    }, origin, undefined, async () => {
+      const off = (await fetchProjectPage(projectId)).festivals.filter(f => f.id !== gone.id);
+      writes.current += 1;
+      await hub.saveFestivals(projectId, off);
+      setFestivals(off);
+    });
   };
   // A deal taken off one of the deal lists, put back on Undo into the list as it is now.
   const removeDeal = async (kind: DealKind, d: Deal) => {
@@ -311,7 +319,13 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
       writes.current += 1;
       await hub.saveProjectSettings(projectId, back);
       setSettings(back);
-    }, origin);
+    }, origin, undefined, async () => {
+      const fresh = (await fetchProjectPage(projectId)).settings ?? next;
+      const off = { ...fresh, deals: { ...fresh.deals, [kind]: dealList(fresh, kind).filter(x => x.id !== d.id) } };
+      writes.current += 1;
+      await hub.saveProjectSettings(projectId, off);
+      setSettings(off);
+    });
   };
 
 

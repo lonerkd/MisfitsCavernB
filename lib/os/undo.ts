@@ -104,7 +104,7 @@ async function runOne(scope: string): Promise<UndoResult> {
   emit();
   try {
     await entry.undo();
-    if (entry.redo) { redoStack.push(entry); emit(); }
+    if (entry.redo) { redoStack.push({ ...entry, failures: 0 }); emit(); }
     return { status: 'undone', label: entry.label };
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Could not undo';
@@ -146,11 +146,20 @@ async function runRedo(scope: string): Promise<RedoResult> {
   emit();
   try {
     await entry.redo();
-    stack.push(entry); // undoable again, redo still declared for the next cycle
+    stack.push({ ...entry, failures: 0 }); // undoable again, redo still declared for the next cycle
     emit();
     return { status: 'redone', label: entry.label };
   } catch (e) {
-    return { status: 'failed', label: entry.label, message: e instanceof Error ? e.message : 'Could not redo' };
+    const message = e instanceof Error ? e.message : 'Could not redo';
+    // As with undo: a refusal is final and the entry is let go; any other failure keeps it on top for one retry.
+    const failures = (entry.failures ?? 0) + 1;
+    if (!(e instanceof UndoRefused) && failures < MAX_FAILURES) {
+      redoStack.push({ ...entry, failures });
+      emit();
+      return { status: 'failed', label: entry.label, message: `${message} Press again to retry.` };
+    }
+    forget(entry);
+    return { status: 'failed', label: entry.label, message };
   }
 }
 

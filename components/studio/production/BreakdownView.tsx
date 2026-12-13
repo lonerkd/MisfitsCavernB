@@ -559,7 +559,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
           { table: 'scene_elements', column: 'element_id', fromTable: 'breakdown_elements' },
           { table: 'scene_state_elements', column: 'element_id', fromTable: 'breakdown_elements' },
         ],
-        remove: () => breakdown.deleteCategory(c.id), after: () => Promise.all([bd.categories.reload(), bd.elements.reload()]) });
+        remove: () => breakdown.deleteCategory(c.id), after: () => Promise.all([bd.categories.reload(), bd.elements.reload()]), redoAfter: () => { bd.categories.removeLocal(c.id); return bd.elements.reload(); } });
       bd.categories.removeLocal(c.id);
       await bd.elements.reload();
     } catch (e) {

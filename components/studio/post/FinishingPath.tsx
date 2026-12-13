@@ -263,7 +263,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   const remove = async () => {
     if (!await confirm({ title: `Remove “${step.label}”?`, message: step.optional ? 'Remove it if this film has none. Set up the path again to bring it back. Ctrl/⌘ Z does too.' : 'It leaves the path; “Add missing steps” brings it back. Ctrl/⌘ Z does too.', confirmLabel: 'Remove' })) return;
     items.removeLocal(row.id);
-    try { await undoableDelete({ label: `Removed “${step.label}”`, sources: [{ table: 'post_items', column: 'id', value: row.id }], remove: () => studio.deletePostItem(row.id), after: () => { items.upsertLocal(row); announceProgressChange(project.id); } }); announceProgressChange(project.id); }
+    try { await undoableDelete({ label: `Removed “${step.label}”`, sources: [{ table: 'post_items', column: 'id', value: row.id }], remove: () => studio.deletePostItem(row.id), after: () => { items.upsertLocal(row); announceProgressChange(project.id); }, redoAfter: () => { items.removeLocal(row.id); announceProgressChange(project.id); } }); announceProgressChange(project.id); }
     catch (e) { items.upsertLocal(row); toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };
   const attachLink = async () => {

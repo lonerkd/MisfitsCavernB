@@ -53,7 +53,7 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
     try {
       await deleteTask(t.id);
       setTasks((p) => (p ?? []).filter((x) => x.id !== t.id));
-      pushUndo(`Deleted “${t.title}”`, async () => { const back = await restoreTask(projectId, t); setTasks((p) => [...(p ?? []), back]); }, origin);
+      pushUndo(`Deleted “${t.title}”`, async () => { const back = await restoreTask(projectId, t); setTasks((p) => [...(p ?? []), back]); }, origin, undefined, async () => { await deleteTask(t.id); setTasks((p) => (p ?? []).filter((x) => x.id !== t.id)); });
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not delete that', 'error'); }
   };
 

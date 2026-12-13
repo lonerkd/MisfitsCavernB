@@ -136,7 +136,7 @@ export default function ManagePortfolioPage() {
         { table: 'portfolio_media', column: 'project_id', value: id },
         { table: 'portfolio_blocks', column: 'portfolio_project_id', value: id, orderBy: 'position' },
         { table: 'portfolio_laurels', column: 'portfolio_project_id', value: id },
-      ], remove: () => deletePortfolioProject(id), after: () => user ? load(user.id) : undefined });
+      ], remove: () => deletePortfolioProject(id), after: () => user ? load(user.id) : undefined, redoAfter: () => setProjects(prev => prev.filter(p => p.id !== id)) });
       setProjects(prev => prev.filter(p => p.id !== id));
       toast('Project removed', 'success');
     } catch (err: any) {
@@ -166,7 +166,7 @@ export default function ManagePortfolioPage() {
     if (!await confirm('Remove this media item? Ctrl/⌘ Z brings it back.')) return;
     try {
       await undoableDelete({ label: 'Removed a portfolio media item', sources: [{ table: 'portfolio_media', column: 'id', value: mediaId }],
-        remove: () => deletePortfolioMedia(mediaId), after: () => user ? load(user.id) : undefined });
+        remove: () => deletePortfolioMedia(mediaId), after: () => user ? load(user.id) : undefined, redoAfter: () => setProjects(prev => prev.map(p => p.id === projectId ? { ...p, portfolio_media: p.portfolio_media.filter(m => m.id !== mediaId) } : p)) });
       setProjects(prev => prev.map(p => p.id === projectId ? { ...p, portfolio_media: p.portfolio_media.filter(m => m.id !== mediaId) } : p));
     } catch (err: any) {
       toast(err.message || 'Failed to remove media', 'error');

@@ -177,7 +177,7 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
       if (before) {
         const back: LocationPatch = {};
         for (const k of Object.keys(patch) as Array<keyof LocationPatch>) (back as Record<string, unknown>)[k] = (before as unknown as Record<string, unknown>)[k] ?? null;
-        pushUndo(`Changed ${row.name}`, async () => { onSaved(await studio.saveLocation(project.id, row.name, back)); }, origin);
+        pushUndo(`Changed ${row.name}`, async () => { onSaved(await studio.saveLocation(project.id, row.name, back)); }, origin, undefined, async () => { onSaved(await studio.saveLocation(project.id, row.name, patch)); });
       }
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not save the location', 'error'); }
@@ -196,7 +196,7 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
   };
   const remove = async () => {
     if (!rec || !(await confirm(`Remove the record for ${row.name}? ${row.scenes.length ? 'The scenes stay; the address, contact and permit go.' : ''} Ctrl/⌘ Z brings the record back.`))) return;
-    try { await undoableDelete({ label: `Removed the record for ${row.name}`, sources: [{ table: 'project_locations', column: 'id', value: rec.id }, { table: 'project_documents', column: 'location_id', value: rec.id, relink: true }, { table: 'scenes', column: 'location_id', value: rec.id, relink: true }], remove: () => studio.deleteLocation(rec.id), after: () => onSaved(rec) }); onRemoved(rec.id); }
+    try { await undoableDelete({ label: `Removed the record for ${row.name}`, sources: [{ table: 'project_locations', column: 'id', value: rec.id }, { table: 'project_documents', column: 'location_id', value: rec.id, relink: true }, { table: 'scenes', column: 'location_id', value: rec.id, relink: true }], remove: () => studio.deleteLocation(rec.id), after: () => onSaved(rec), redoAfter: () => onRemoved(rec.id) }); onRemoved(rec.id); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
   };
 

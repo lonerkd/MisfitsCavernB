@@ -189,7 +189,7 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
     if (!await confirm({ title: 'Delete this cut?', message: `“${c.title}” and all of its notes will be deleted. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete' })) return;
     try {
       await undoableDelete({ label: `Deleted the cut “${c.title}”`, sources: [{ table: 'post_cuts', column: 'id', value: c.id }, { table: 'post_notes', column: 'cut_id', value: c.id }],
-        remove: () => studio.deleteCut(c.id), after: () => Promise.all([cuts.reload(), postNotes.reload()]) });
+        remove: () => studio.deleteCut(c.id), after: () => Promise.all([cuts.reload(), postNotes.reload()]), redoAfter: () => { cuts.removeLocal(c.id); setCutId((cur) => (cur === c.id ? null : cur)); return postNotes.reload(); } });
       cuts.removeLocal(c.id); if (cutId === c.id) setCutId(null);
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not delete the cut', 'error'); }
@@ -401,7 +401,7 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
     const wasResolved = !!n.resolved_at;
     try {
       postNotes.upsertLocal(await studio.setPostNoteResolved(n.id, userId, !wasResolved));
-      pushUndo(wasResolved ? 'Reopened a note' : 'Resolved a note', async () => { postNotes.upsertLocal(await studio.setPostNoteResolved(n.id, userId, wasResolved)); }, origin);
+      pushUndo(wasResolved ? 'Reopened a note' : 'Resolved a note', async () => { postNotes.upsertLocal(await studio.setPostNoteResolved(n.id, userId, wasResolved)); }, origin, undefined, async () => { postNotes.upsertLocal(await studio.setPostNoteResolved(n.id, userId, !wasResolved)); });
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not update the note', 'error'); }
   };
@@ -411,7 +411,7 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
     if (!await confirm(canUndo ? 'Delete this note? Ctrl/⌘ Z brings it back.' : 'Delete this note? It is resolved, so this cannot be undone.')) return;
     postNotes.removeLocal(n.id);
     try {
-      if (canUndo) await undoableDelete({ label: 'Deleted a note', sources: [{ table: 'post_notes', column: 'id', value: n.id }], remove: () => studio.deletePostNote(n.id), after: () => postNotes.upsertLocal(n) });
+      if (canUndo) await undoableDelete({ label: 'Deleted a note', sources: [{ table: 'post_notes', column: 'id', value: n.id }], remove: () => studio.deletePostNote(n.id), after: () => postNotes.upsertLocal(n), redoAfter: () => postNotes.removeLocal(n.id) });
       else await studio.deletePostNote(n.id);
     }
     catch (e) { postNotes.upsertLocal(n); toast(e instanceof Error ? e.message : 'Could not delete the note', 'error'); }
@@ -519,7 +519,7 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
   const remove = async (item: PostItem) => {
     if (!await confirm(`Remove “${item.title}”? Ctrl/⌘ Z brings it back.`)) return;
     items.removeLocal(item.id);
-    try { await undoableDelete({ label: `Removed “${item.title}”`, sources: [{ table: 'post_items', column: 'id', value: item.id }], remove: () => studio.deletePostItem(item.id), after: () => items.upsertLocal(item) }); }
+    try { await undoableDelete({ label: `Removed “${item.title}”`, sources: [{ table: 'post_items', column: 'id', value: item.id }], remove: () => studio.deletePostItem(item.id), after: () => items.upsertLocal(item), redoAfter: () => items.removeLocal(item.id) }); }
     catch (e) { items.upsertLocal(item); toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };
 

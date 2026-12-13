@@ -325,7 +325,7 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
       // Only an edit to a sheet that already existed can be taken back: the first save creates the sheet, and undoing that would
       // delete a sheet (and any calls on it), which is not what Ctrl/⌘ Z on one field should do.
       if (!row || !before) return;
-      pushUndo(`Changed the call sheet's ${key.replace(/_/g, ' ')}`, async () => { onSheet(await studio.revertSheetField(before, row, key)); }, origin);
+      pushUndo(`Changed the call sheet's ${key.replace(/_/g, ' ')}`, async () => { onSheet(await studio.revertSheetField(before, row, key)); }, origin, undefined, async () => { onSheet(await studio.revertSheetField(row, before, key)); });
     });
   };
   const commitTime = (key: 'general_call' | 'shooting_call' | 'estimated_wrap') => (next: string) => field(key, next);
@@ -340,11 +340,11 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
       onCall(saved, existing?.id);
       // A cleared call goes back as the same row; a changed one goes back to what it was, unless it has changed since.
       if (existing && !saved) {
-        pushUndo('Cleared a call', async () => { onCall(await studio.restoreCall(existing)); }, origin);
+        pushUndo('Cleared a call', async () => { onCall(await studio.restoreCall(existing)); }, origin, undefined, async () => { await studio.removeCallIf(existing); onCall(null, existing.id); });
       } else if (existing && saved) {
-        pushUndo('Changed a call', async () => { onCall(await studio.revertCall(existing, saved)); }, origin);
+        pushUndo('Changed a call', async () => { onCall(await studio.revertCall(existing, saved)); }, origin, undefined, async () => { onCall(await studio.revertCall(saved, existing)); });
       } else if (saved) {
-        pushUndo('Added a call', async () => { await studio.removeCallIf(saved); onCall(null, saved.id); }, origin);
+        pushUndo('Added a call', async () => { await studio.removeCallIf(saved); onCall(null, saved.id); }, origin, undefined, async () => { onCall(await studio.restoreCall(saved)); });
       }
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not save the call', 'error'); }
