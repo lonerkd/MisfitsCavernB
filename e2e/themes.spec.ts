@@ -86,4 +86,29 @@ test.describe('Themes (local Supabase)', () => {
     await page.reload();
     await expect.poll(() => theme(page)).toBe('misfit');
   });
+
+  test('house defaults reset and cursor presets land the Dec 12 numbers', async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page, owner.email);
+    await page.goto('/settings');
+    // A stored choice is never silently overwritten: seed old values, reload,
+    // they survive until the explicit House defaults reset.
+    await page.evaluate(() => {
+      localStorage.setItem('mc_cursor_size', '1.2');
+      localStorage.setItem('mc_grain_amount', '0.04');
+    });
+    await page.reload();
+    await expect(page.getByLabel('Cursor size')).toHaveValue('1.2');
+    await page.getByRole('button', { name: 'Reset' }).click({ timeout: 30_000 });
+    await expect(page.getByLabel('Cursor size')).toHaveValue('0.8');
+    await expect(page.getByLabel('Cursor trail')).toHaveValue('0.25');
+    await expect(page.getByLabel('Film grain amount')).toHaveValue('0.016');
+    await expect(page.getByLabel('Film grain speed')).toHaveValue('0.55');
+    // Presets set the dials and stay editable after.
+    await page.getByRole('button', { name: 'Discreet' }).click();
+    await expect(page.getByLabel('Cursor size')).toHaveValue('0.6');
+    await expect(page.getByLabel('Cursor style')).toHaveValue('dot');
+    await page.getByRole('button', { name: 'House' }).click();
+    await expect(page.getByLabel('Cursor size')).toHaveValue('0.8');
+  });
 });

@@ -13,12 +13,12 @@ import { LoadingText } from '@/components/ui/Skeleton';
 
 const panelStyle: React.CSSProperties = {
   position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 400px)', background: 'var(--surface)',
-  paddingTop: 'var(--mc-safe-top)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'blur(24px)', zIndex: 200, display: 'flex',
+  paddingTop: 'var(--mc-safe-top)', paddingRight: 'var(--mc-safe-right)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'blur(24px)', zIndex: 200, display: 'flex',
   flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)',
 };
 const headStyle: React.CSSProperties = { padding: '14px 18px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
 const titleStyle: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)', display: 'inline-flex', alignItems: 'center', gap: 6 };
-const closeStyle: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' };
+const closeStyle: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: -12 };
 /** The panel shell: a tap-out scrim (phones — .mc-lounge-backdrop in globals.css; the panel used to start at
  *  the very top of the screen with its header under the clock and no way out but its small close button), the
  *  slide-in, and a place on the overlay stack so the bars' back chevron closes the panel before it navigates

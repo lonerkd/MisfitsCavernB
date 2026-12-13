@@ -16,14 +16,10 @@ import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 import { usePillZone } from '@/lib/os/PillContext';
 import { usePresence } from '@/lib/os/PresenceContext';
 
-/**
- * Entrance stagger, capped (Dec 12 2026): uncapped, scene 184's card faded
- * in after 7.4 s on the board (5.5 s in the outline) and read as missing
- * scenes. The first dozen stagger; the rest arrive with them.
- */
-export function staggerDelay(index: number, step: number): number {
-  return Math.min(index, 12) * step;
-}
+// Entrance stagger, capped: the motion vocabulary's helper (lib/ui/motion).
+// Uncapped, scene 184's card faded in after 7.4 s and read as missing.
+import { staggerDelay } from '@/lib/ui/motion';
+export { staggerDelay };
 
 /**
  * Each scene's [start, end) line range, aligned with scenesList, in one
@@ -139,7 +135,7 @@ function SceneBoardCard({
       { label: 'Words', value: `${wordCount}`, color: cardColor },
     ],
     actions: [
-      { id: 'jump-scene', label: '→ Jump to Scene', onClick: onJump },
+      { id: 'jump-scene', slot: 'open', label: '→ Jump to Scene', onClick: onJump },
     ],
   }, 2);
 

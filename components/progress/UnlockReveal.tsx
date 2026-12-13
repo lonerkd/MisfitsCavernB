@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import type { Place, ToolState } from '@/lib/os/progress';
 import { Brick } from './Bricks';
 import p from './progress.module.css';
+import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 
 /**
  * The moment a project reaches a new phase: its tools snap into place.
@@ -20,12 +21,11 @@ export function UnlockReveal({ phaseLabel, tools, projectId, style, onClose, onN
   onClose: () => void;
   onNavigate?: (place: Place) => boolean;
 }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
+    focusDialogOnOpen(dialogRef.current);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
       if (e.key !== 'Tab' || !dialogRef.current) return;
@@ -34,7 +34,7 @@ export function UnlockReveal({ phaseLabel, tools, projectId, style, onClose, onN
       if (!items.length) return;
       const first = items[0];
       const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey);
@@ -51,6 +51,7 @@ export function UnlockReveal({ phaseLabel, tools, projectId, style, onClose, onN
         aria-modal="true"
         aria-labelledby="unlock-title"
         aria-describedby="unlock-text"
+        tabIndex={-1}
         className={p.reveal}
         initial={{ opacity: 0, y: 24, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -76,7 +77,7 @@ export function UnlockReveal({ phaseLabel, tools, projectId, style, onClose, onN
             ))}
           </div>
         )}
-        <button ref={closeRef} type="button" className={p.primary} onClick={onClose}>Let’s build</button>
+        <button type="button" className={p.primary} onClick={onClose}>Let’s build</button>
       </motion.div>
     </motion.div>
     </div>,

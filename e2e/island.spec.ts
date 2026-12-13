@@ -152,7 +152,7 @@ test.describe('The island (local Supabase)', () => {
     await capsOff(page);
     await capsKey(page, 'CapsLock');
     await shape(page, 'caps'); // a fresh Caps Lock brings it back
-    await capsKey(page, '1'); // the first app: Home
+    await capsKey(page, 'Q'); // the first app on the Q–P row: Home
     await page.waitForURL((u) => u.pathname === '/');
     await capsOff(page);
     await shape(page, 'rest');

@@ -37,6 +37,7 @@ import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/
 import { closeTopOverlay } from '@/lib/os/overlayStack';
 import { shouldDismiss } from './sheetDrag';
 import { lockScroll } from '@/lib/ui/scrollLock';
+import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 
 const TOOLS = [
   { href: '/editor', label: 'Script', icon: FileText },
@@ -88,10 +89,10 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
   const { projects, activeProject } = useProject();
   const switchProject = useSwitchProject();
   const { activeDescriptor } = usePill();
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    closeRef.current?.focus();
+    focusDialogOnOpen(sheetRef.current);
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', esc);
     const unlock = lockScroll();
@@ -104,7 +105,6 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
 
   // Swipe down on the handle or the title to put it away (a sheet that a swipe does not close feels stuck). Pointer events, so a finger
   // and a mouse behave the same; a press on a button inside (Close) is left to the button.
-  const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number } | null>(null);
   const pull = (e: React.PointerEvent) => Math.max(0, e.clientY - (drag.current?.y ?? e.clientY));
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -128,12 +128,12 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
   return createPortal(
     <>
       <div className={m.scrim} onClick={onClose} aria-hidden />
-      <div ref={sheetRef} className={m.sheet} role="dialog" aria-modal="true" aria-labelledby="mc-more-title">
+      <div ref={sheetRef} className={m.sheet} role="dialog" aria-modal="true" aria-labelledby="mc-more-title" tabIndex={-1}>
         <div className={m.dragZone} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} data-testid="sheet-drag">
           <div className={m.grip} aria-hidden />
           <div className={m.sheetHead}>
             <h2 id="mc-more-title" className={m.sheetTitle}>Everything</h2>
-            <button ref={closeRef} type="button" className={m.close} onClick={onClose} aria-label="Close"><X size={18} aria-hidden /></button>
+            <button type="button" className={m.close} onClick={onClose} aria-label="Close"><X size={18} aria-hidden /></button>
           </div>
         </div>
 

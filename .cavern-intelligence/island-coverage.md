@@ -19,11 +19,11 @@
 | `app/(suite)/projects/page.tsx` | stage | Projects | `Total` | — | — | — |
 | `app/(suite)/studio/page.tsx` | stage | Studio | `Section` | `(computed)` (computed) | — | — |
 | `components/audio/SceneTimeline.tsx` | stage | Sound | `Scenes` · `No music` · `Playing (conditional)` | — | — | — |
-| `components/editor/EditorCenterViews.tsx` | zone | (computed) | `Cast` · `Words` | — | — | **Q** `jump-scene` → Jump to Scene |
+| `components/editor/EditorCenterViews.tsx` | zone | (computed) | `Cast` · `Words` | — | — | **2** `jump-scene` → Jump to Scene |
 | `components/lounge/useLounge.ts` | stage | (computed) | `Online` · `Msgs` · `Unread (conditional)` | — | — | — |
 | `components/projects/hub/HubIslandControls.tsx` | stage | (none) | — | `need:…` (computed) (conditional) · `suggestion:…` (computed) (conditional) | — | — |
-| `components/studio/CrewBoards.tsx` | zone | (computed) | `Role` · `Status` | — | — | **Y** `message-crew` → Message in Lounge |
+| `components/studio/CrewBoards.tsx` | zone | (computed) | `Role` · `Status` | — | — | **5** `message-crew` → Message in Lounge |
 
-**Stages carry no controls** (owner, 2026-12-11: the island switches, workflows control): a stage publishes fields and **jumps** (go-fix-this switching verbs, no deck letter key — pressed, or arrows + Enter). Only a **zone** (the hovered thing) may publish toggles/actions, and those take the **deck keys** (bold): an action with a slot (`lib/island/slots.ts`) has the same key wherever its zone is; the rest fill the free keys Q/R/T/Y/U/I. W (the Map), ~ (search), P (project), \ (split), O (undo) and 1–5 (apps) are the island's own verbs and are never handed out. A `≈` means a conditional control comes before an unslotted one, so its key can move.
+**Stages carry no controls** (owner, 2026-12-11: the island switches, workflows control): a stage publishes fields and **jumps** (go-fix-this switching verbs, no deck letter key — pressed, or arrows + Enter). Only a **zone** (the hovered thing) may publish toggles/actions, and those take the **deck keys** (bold): an action with a slot (`lib/island/slots.ts`) has the same key wherever its zone is; the rest fill the free digits, then the Shift row (⇧1–⇧9). Tab (project), Q–P (apps), ~ (search), \ (split), 0 (the Map) and Z (undo) are the island's own verbs and are never handed out. A `≈` means a conditional control comes before an unslotted one, so its key can move.
 
 Titles and labels shown as `…` or `(computed)` are built at run time (a count, a name); the table lists what the source says.

@@ -26,6 +26,9 @@ import {
   writeCursorTrail,
   writeCursorColour,
   writeCursorLabels,
+  CURSOR_SIZE_STEP, CURSOR_TRAIL_STEP,
+  clampCursorRingWeight, clampCursorPress, clampCursorCustomColour, resolveCursorAccent,
+  applyCursorPreset, CURSOR_PRESETS,
   type RingState,
 } from './cursor';
 
@@ -40,10 +43,15 @@ describe('cursor constants', () => {
     expect(CURSOR_EVENT).toBe('mc-cursor-pref-change');
   });
 
-  it('the size range runs 0.8× to 1.4× around the shipped size', () => {
-    expect(CURSOR_SIZE_MIN).toBe(0.8);
+  it('house defaults (Dec 12 2026): 0.80x, floor 0.50x, trail 25%', () => {
+    expect(CURSOR_SIZE_MIN).toBe(0.5);
     expect(CURSOR_SIZE_MAX).toBe(1.4);
-    expect(CURSOR_SIZE_DEFAULT).toBe(1);
+    expect(CURSOR_SIZE_DEFAULT).toBe(0.8);
+    expect(CURSOR_TRAIL_DEFAULT).toBe(0.25);
+    // Defaults sit on their slider grids.
+    expect((CURSOR_SIZE_DEFAULT - CURSOR_SIZE_MIN) / CURSOR_SIZE_STEP).toBeCloseTo(6);
+    expect(CURSOR_TRAIL_DEFAULT / CURSOR_TRAIL_STEP).toBeCloseTo(5);
+    expect(cursorSpring(CURSOR_TRAIL_DEFAULT).stiffness).toBeCloseTo(407.5);
   });
 
   it('the trail range runs from snap to floaty', () => {
@@ -65,6 +73,8 @@ describe('clamps', () => {
     expect(clampCursorColour('ink')).toBe('ink');
     expect(clampCursorColour('accent')).toBe('accent');
     expect(clampCursorColour('#ff00ff')).toBe('accent');
+    expect(clampCursorColour('project')).toBe('project');
+    expect(clampCursorColour('custom')).toBe('custom');
     expect(clampCursorColour(null)).toBe('accent');
   });
 
@@ -144,7 +154,8 @@ describe('read and write', () => {
   it('reads the defaults when nothing is stored', () => {
     expect(readCursorEnabled()).toBe(true);
     expect(readCursorPrefs()).toEqual({
-      style: 'classic', size: 1, trail: CURSOR_TRAIL_DEFAULT, colour: 'accent', labels: true,
+      style: 'classic', size: 0.8, trail: 0.25, colour: 'accent', labels: true,
+      ringWeight: 'standard', customColour: '#e8431a', press: 'shrink', stretch: true, hideWhileTyping: false,
     });
   });
 
@@ -161,7 +172,7 @@ describe('read and write', () => {
     writeCursorTrail(0.85);
     writeCursorColour('ink');
     writeCursorLabels(false);
-    expect(readCursorPrefs()).toEqual({ style: 'pixel', size: 1.3, trail: 0.85, colour: 'ink', labels: false });
+    expect(readCursorPrefs()).toMatchObject({ style: 'pixel', size: 1.3, trail: 0.85, colour: 'ink', labels: false });
   });
 
   it('writes are clamped before they are stored', () => {
@@ -187,13 +198,31 @@ describe('read and write', () => {
     expect(dispatched.map(e => e.type)).toEqual([CURSOR_EVENT, CURSOR_EVENT, CURSOR_EVENT, CURSOR_EVENT, CURSOR_EVENT]);
   });
 
+  it('new dials clamp, resolve and preset', () => {
+    expect(clampCursorRingWeight('bold')).toBe('bold');
+    expect(clampCursorRingWeight('chunky')).toBe('standard');
+    expect(clampCursorPress('ripple')).toBe('ripple');
+    expect(clampCursorPress('explode')).toBe('shrink');
+    expect(clampCursorCustomColour('#AABBCC')).toBe('#aabbcc');
+    expect(clampCursorCustomColour('red')).toBe('#e8431a');
+    expect(resolveCursorAccent('project', '#111111', '#22CC88')).toBe('#22cc88');
+    expect(resolveCursorAccent('project', '#111111', 'not-a-colour')).toBe('var(--accent)');
+    expect(resolveCursorAccent('custom', '#123456')).toBe('#123456');
+    expect(resolveCursorAccent('ink', '#123456')).toBe('var(--fg)');
+    const discreet = applyCursorPreset('discreet');
+    expect(discreet).toMatchObject({ style: 'dot', size: 0.6, trail: 0.15, labels: false });
+    expect(applyCursorPreset('house')).toMatchObject({ style: 'classic', size: 0.8, trail: 0.25 });
+    expect(Object.keys(CURSOR_PRESETS)).toEqual(['house', 'discreet', 'bold', 'pixel']);
+  });
+
   it('junk in storage reads as the defaults, never as a crash', () => {
     store.set(CURSOR_STYLE_KEY, 'sparkly');
     store.set(CURSOR_SIZE_KEY, 'huge');
     store.set(CURSOR_TRAIL_KEY, 'forever');
     store.set(CURSOR_COLOUR_KEY, '#123456');
     expect(readCursorPrefs()).toEqual({
-      style: 'classic', size: 1, trail: CURSOR_TRAIL_DEFAULT, colour: 'accent', labels: true,
+      style: 'classic', size: 0.8, trail: 0.25, colour: 'accent', labels: true,
+      ringWeight: 'standard', customColour: '#e8431a', press: 'shrink', stretch: true, hideWhileTyping: false,
     });
   });
 });

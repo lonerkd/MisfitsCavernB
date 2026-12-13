@@ -15,11 +15,18 @@ export const DEFAULT_QUIET_HOURS: QuietHours = { on: false, start: '22:00', end:
  */
 export const SWITCHABLE_KINDS = ['mention', 'task', 'note', 'review', 'signing', 'casting', 'permit', 'call_sheet_stale', 'cut_notes', 'budget', 'budget_changed', 'milestone_near', 'hub'] as const;
 export const ALWAYS_ON_KINDS = ['call_sheet', 'crew', 'support', 'report'] as const;
+const ALWAYS_ON_SET: ReadonlySet<string> = new Set(ALWAYS_ON_KINDS);
+/** Whether a kind has no switch and reaches the person even from a muted project. */
+export function isAlwaysOn(type: string): boolean { return ALWAYS_ON_SET.has(type); }
 const SWITCHABLE: ReadonlySet<string> = new Set(SWITCHABLE_KINDS);
 
 
-export interface NotificationPrefs { replies: boolean; jobs: boolean; product: boolean; leak_check: boolean; quiet: QuietHours; kinds: Record<string, boolean> }
-export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = { replies: true, jobs: true, product: false, leak_check: true, quiet: DEFAULT_QUIET_HOURS, kinds: {} };
+/** `muted` holds the ids of projects the person muted (BACKLOG 3.53): nothing from them reaches the bell or the phone but an always-on kind. */
+export interface NotificationPrefs { replies: boolean; jobs: boolean; product: boolean; leak_check: boolean; quiet: QuietHours; kinds: Record<string, boolean>; muted: string[] }
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = { replies: true, jobs: true, product: false, leak_check: true, quiet: DEFAULT_QUIET_HOURS, kinds: {}, muted: [] };
+/** How many projects one account can mute; past it the oldest drop off, so the stored list stays small. */
+export const MAX_MUTED = 200;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const HHMM = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
 const validZone = (tz: string) => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
@@ -38,9 +45,23 @@ export function typeEnabled(type: string, prefs: NotificationPrefs = DEFAULT_NOT
   return true;
 }
 
+/** Whether one notification reaches the person: its kind is on, and it is not from a project they muted (an always-on kind still is). */
+export function notificationWanted(n: { type: string; project_id?: string | null }, prefs: NotificationPrefs = DEFAULT_NOTIFICATION_PREFS): boolean {
+  if (!typeEnabled(n.type, prefs)) return false;
+  if (n.project_id && !isAlwaysOn(n.type) && (prefs.muted ?? []).includes(n.project_id.toLowerCase())) return false;
+  return true;
+}
+
+/** The muted list with one project added (newest last, capped) or taken out. */
+export function withMuted(muted: readonly string[], projectId: string, on: boolean): string[] {
+  const id = projectId.toLowerCase();
+  const rest = muted.filter((m) => m !== id);
+  return on ? [...rest, id].slice(-MAX_MUTED) : rest;
+}
+
 /** A stored prefs value (any shape) over the defaults. Only real booleans for known keys are taken, and a quiet-hours block only when its parts are valid; anything else keeps the default. */
 export function readPrefs(stored: unknown): NotificationPrefs {
-  const prefs: NotificationPrefs = { ...DEFAULT_NOTIFICATION_PREFS, quiet: { ...DEFAULT_QUIET_HOURS }, kinds: {} };
+  const prefs: NotificationPrefs = { ...DEFAULT_NOTIFICATION_PREFS, quiet: { ...DEFAULT_QUIET_HOURS }, kinds: {}, muted: [] };
   if (!stored || typeof stored !== 'object') return prefs;
   const src = stored as Record<string, unknown>;
   for (const key of ['replies', 'jobs', 'product', 'leak_check'] as const) {
@@ -50,6 +71,11 @@ export function readPrefs(stored: unknown): NotificationPrefs {
   const k = src.kinds;
   if (k && typeof k === 'object' && !Array.isArray(k)) {
     for (const [type, v] of Object.entries(k as Record<string, unknown>)) if (SWITCHABLE.has(type) && v === false) prefs.kinds[type] = false;
+  }
+  // Only project ids, once each, at most MAX_MUTED (the newest kept).
+  if (Array.isArray(src.muted)) {
+    const ids = src.muted.filter((m): m is string => typeof m === 'string' && UUID.test(m)).map((m) => m.toLowerCase());
+    prefs.muted = [...new Set(ids)].slice(-MAX_MUTED);
   }
   const q = src.quiet;
   if (q && typeof q === 'object') {

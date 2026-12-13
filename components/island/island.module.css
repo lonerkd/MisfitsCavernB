@@ -9,7 +9,7 @@
   --island-scale: 1;
   --island-text: max(var(--text-2xs), calc(var(--text-2xs) * var(--island-scale)));
   --island-title: max(var(--text-2xs), calc(var(--text-sm) * var(--island-scale)));
-  position: fixed; left: 0; right: 0; bottom: calc(var(--mc-dock-gap) + var(--mc-safe-bottom)); z-index: 9999;
+  position: fixed; left: 0; right: 0; top: auto; bottom: calc(var(--mc-dock-gap) + var(--mc-safe-bottom)); z-index: 9999;
   display: flex; justify-content: center; padding: 0 max(12px, var(--mc-safe-right)) 0 max(12px, var(--mc-safe-left));
   pointer-events: none;
 }
@@ -18,7 +18,7 @@
   --island-accent: var(--accent);
   position: relative; pointer-events: auto;
   display: flex; flex-direction: column; align-items: stretch;
-  max-width: 100%;
+  max-width: 100%; min-width: 0; overflow: visible;
   color: var(--fg);
   background: var(--surface);
   backdrop-filter: blur(28px) saturate(1.6); -webkit-backdrop-filter: blur(28px) saturate(1.6);
@@ -56,7 +56,12 @@
 }
 .island[data-near='true'] .handle { height: calc(44px * var(--island-scale)); padding: 0 calc(20px * var(--island-scale)) 0 calc(17px * var(--island-scale)); }
 .island[data-mode='context'] .handle, .island[data-mode='live'] .handle { height: calc(46px * var(--island-scale)); }
-.island[data-mode='dot'] .handle { height: calc(26px * var(--island-scale)); padding: 0 calc(8px * var(--island-scale)); }
+.island[data-mode='dot'] .handle { height: calc(18px * var(--island-scale)); padding: 0 calc(6px * var(--island-scale)); }
+.island[data-mode='dot'] .dot { width: calc(7px * var(--island-scale)); height: calc(7px * var(--island-scale)); }
+/* Something waits behind the dot (an activity, a notice): it breathes in that tone instead of
+   expanding over the words; hover still opens it at once. */
+.island[data-mode='dot'][data-waiting='true'] .dot { animation: islandPulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .island[data-mode='dot'][data-waiting='true'] .dot { animation: none; } }
 .island[data-deck='true'] .handle { height: calc(46px * var(--island-scale)); padding: 0 10px 0 8px; }
 .handle:focus-visible, .btn:focus-visible, .chip:focus-visible, .toggle:focus-visible { outline: 2px solid var(--island-accent); outline-offset: 2px; }
 
@@ -129,18 +134,22 @@
 
 /* ── Everything else in the suite ────────────────────── */
 /* Always mounted (the audio player lives here and must keep playing); only shown on the deck. */
-.nav { display: none; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 2px; padding: calc(7px * var(--island-scale)) 10px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); }
+.nav { display: none; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 2px; padding: calc(7px * var(--island-scale)) 16px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); }
 .island[data-deck='true'] .nav { display: flex; }
 /* On the deck the strip is the card's top row, and the dots that ride its buttons — the projects pip,
    the bell's count — sit at the buttons' top corners, hard against the card's top edge, where the
    border and the corner curve cut them (the owner's landscape shot, Dec 3, 2026). The open deck gives
    the row headroom inside the card; the resting bar keeps its slim padding. */
-.island[data-deck='true'] .nav { padding-top: calc(12px * var(--island-scale)); }
+.island[data-deck='true'] .nav { padding-top: calc(16px * var(--island-scale)); }
 .strip { display: flex; align-items: center; gap: 2px; }
-/* The icon row never wraps (an orphaned icon on its own line). Where the viewport cannot hold it at full size,
-   the buttons tighten, and below that the least important one (the front page) steps aside. */
+/* The icon row never wraps (an orphaned icon on its own line). The Q–P app row made it long
+   (owner, 2026-12-12): where the viewport cannot hold it at full size the buttons tighten,
+   and below that the row scrolls sideways like the compact dock instead of clipping. */
 @media (max-width: 1100px) { .nav .btn { width: calc(40px * var(--island-scale)); height: calc(40px * var(--island-scale)); } }
-@media (max-width: 900px) { .nav .slot[data-tip='Front page'] { display: none; } }
+@media (max-width: 900px) {
+  .nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; justify-content: flex-start; }
+  .nav::-webkit-scrollbar { display: none; }
+}
 .slot { position: relative; display: inline-flex; }
 
 .btn {
@@ -150,8 +159,8 @@
   transition: transform 0.22s var(--ease-spring), background 0.2s, color 0.2s;
 }
 /* The strip swells under the pointer, and a little either side of it. */
-.btn:hover { color: var(--fg); background: rgba(var(--ink-rgb), 0.07); transform: translateY(-5px) scale(1.16); }
-.slot:has(+ .slot .btn:hover) .btn, .slot:has(.btn:hover) + .slot .btn { transform: translateY(-2px) scale(1.06); }
+.btn:hover { color: var(--fg); background: rgba(var(--ink-rgb), 0.07); transform: translateY(-3px) scale(1.12); }
+.slot:has(+ .slot .btn:hover) .btn, .slot:has(.btn:hover) + .slot .btn { transform: translateY(-1px) scale(1.04); }
 .btn:active { transform: scale(0.94); }
 .btn[aria-current='page'], .btn[aria-expanded='true'] {
   color: var(--btn-accent, var(--island-accent));
@@ -162,12 +171,14 @@
   background: currentColor; box-shadow: 0 0 6px currentColor;
 }
 .btn svg { width: calc(19px * var(--island-scale)); height: calc(19px * var(--island-scale)); }
-.btn .key { position: absolute; top: 1px; right: 1px; }
+.nav .mapBtn { width: calc(46px * var(--island-scale)); height: calc(46px * var(--island-scale)); padding: 0; }
+.nav .mapBtn svg { width: calc(19px * var(--island-scale)); height: calc(19px * var(--island-scale)); }
+.btn .key { position: absolute; top: 2px; right: 2px; z-index: 1; background: color-mix(in srgb, var(--surface) 88%, transparent); }
 /* The bell sizes itself inline; bring it along with the rest of the strip. */
 .bell { display: inline-flex; }
 .bell button { width: calc(46px * var(--island-scale)) !important; height: calc(46px * var(--island-scale)) !important; }
 .bell button > svg { width: calc(19px * var(--island-scale)); height: calc(19px * var(--island-scale)); }
-.pip { position: absolute; top: 9px; right: 9px; width: 5px; height: 5px; border-radius: 50%; }
+.pip { position: absolute; top: 8px; right: 8px; width: 5px; height: 5px; border-radius: 50%; }
 
 /* Names, on hover or keyboard focus. */
 .slot[data-tip]::after {
@@ -181,6 +192,10 @@
 }
 .slot[data-tip]:hover::after, .slot[data-tip]:focus-within::after { opacity: 1; transform: translate(-50%, 0); }
 .slot[data-open='true']::after { display: none; }
+.nav > .slot:first-child[data-tip]::after, .strip > .slot:first-child[data-tip]::after { left: 0; transform: translate(0, 4px); }
+.nav > .slot:first-child[data-tip]:hover::after, .strip > .slot:first-child[data-tip]:hover::after { transform: translate(0, 0); }
+.nav > .slot:last-child[data-tip]::after { left: auto; right: 0; transform: translate(0, 4px); }
+.nav > .slot:last-child[data-tip]:hover::after { transform: translate(0, 0); }
 /* On a phone there is no hover to ask for a name, and a tap leaves focus behind — the name pill then
    stands on the row below (the owner's close-up, 2026-11-26: "Winter Quarters" laid over the strip,
    clipping Search). The buttons keep their accessible names; the pill is a pointer courtesy only. */
@@ -196,8 +211,9 @@
   display: grid; place-items: center; background: var(--fg); color: var(--bg); -webkit-tap-highlight-color: transparent;
 }
 .captureBtn:active { transform: scale(0.95); }
+.island[data-mode='dot'] .captureBtn { width: 40px; height: auto; aspect-ratio: 1; margin-left: 4px; }
 .captureBtn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.captureWaiting { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--limit); color: var(--on-accent); font: 800 var(--text-xs)/20px var(--ui); text-align: center; border: 2px solid var(--bg); }
+.captureWaiting { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--limit); color: var(--on-accent); font: 800 var(--text-xs)/20px var(--ui); text-align: center; border: 2px solid var(--bg); }
 
 /* The compact dock fits a phone in both orientations: desk furniture (key
    badges, the Caps hints row) goes away, the deck's strip scrolls sideways instead of wrapping or clipping,
@@ -218,7 +234,7 @@
    the + sat alone under "Winter Quarters — final · Scene 4/4" and the panel ate two rows of script).
    Open (the deck up) is exempt: stacking is its shape. */
 .dock[data-compact='true']:not([data-island='open']) .main { flex-wrap: nowrap; }
-.dock[data-compact='true']:not([data-island='open']) .inline { flex-wrap: nowrap; overflow: hidden; }
+.dock[data-compact='true']:not([data-island='open']) .inline { flex-wrap: nowrap; overflow: hidden; padding-top: 4px; padding-bottom: 4px; margin-top: -4px; margin-bottom: -4px; }
 /* Open, the deck's main row wraps and centres — and Capture, riding in that flow, wrapped onto a
    centred line of its own under the controls, a white disc wedged in the middle of the card (the
    owner's landscape shot, Dec 3, 2026: "capture alone caused this"). On the compact surface the open
@@ -266,9 +282,9 @@
 .activityHead .activityTitle { min-width: 0; }
 .activityTitle {
   font-family: var(--mono); font-size: var(--island-text); letter-spacing: var(--caps-track); text-transform: var(--caps);
-  color: var(--fg); white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis;
+  color: var(--fg); white-space: nowrap; max-width: min(340px, 52vw); overflow: hidden; text-overflow: ellipsis;
 }
-.activityDetail { font-family: var(--mono); font-size: var(--island-text); color: var(--fg-muted); white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+.activityDetail { font-family: var(--mono); font-size: var(--island-text); color: var(--fg-muted); white-space: nowrap; max-width: min(340px, 52vw); overflow: hidden; text-overflow: ellipsis; }
 .progress { display: block; height: 2px; margin-top: 3px; border-radius: 2px; background: rgba(var(--ink-rgb), 0.12); overflow: hidden; }
 .progress > span { display: block; height: 100%; background: var(--island-accent); transition: width 0.3s; }
 .activityControls { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 0; }

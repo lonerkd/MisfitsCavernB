@@ -5,14 +5,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
 import { Bell, Check, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { Notification, fetchNotifications, markRead, markAllRead, deleteNotification, getNotificationPrefs, typeEnabled } from '@/lib/supabase/notifications';
+import { Notification, fetchNotifications, markRead, markAllRead, deleteNotification, getNotificationPrefs, notificationWanted } from '@/lib/supabase/notifications';
+import { isAlwaysOn } from '@/lib/notifications/prefs';
 import { useToast } from '@/components/ui/Toast';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { awaitOSUser } from '@/lib/os';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { deliveryNote } from '@/lib/notifications/delivery';
+
+const MuteProjectButton = React.lazy(() => import('./MuteProjectButton'));
 
 function timeAgo(iso: string): string {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -52,14 +56,15 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   // wraps and the bell lands near an edge, and a 320px panel anchored there ran off the screen (the
   // owner's shots). There each spans the screen instead — the island's one floating just above the
   // island (--island-room is the island's own measure of the space over it), the top bar's just under it.
-  const compact = useIslandSurface() === 'compact-dock';
+  const landscape = useMediaQuery('(pointer: coarse) and (max-height: 500px)');
+  const compact = useIslandSurface() === 'compact-dock' || landscape;
   const panelFit: React.CSSProperties = compact
     ? placement === 'up'
       ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto', maxWidth: 'none' }
       : { position: 'fixed', left: 12, right: 12, top: 'calc(58px + env(safe-area-inset-top, 0px))', width: 'auto', maxWidth: 'none' }
     : placement === 'up'
-      ? { position: 'absolute', bottom: '100%', right: 0, marginBottom: 12, width: 320, maxWidth: '92vw' }
-      : { position: 'absolute', top: '100%', right: 0, marginTop: 12, width: 320, maxWidth: '92vw' };
+      ? { position: 'absolute', bottom: '100%', right: 0, marginBottom: 12, width: 320, maxWidth: 'calc(100vw - 24px)' }
+      : { position: 'absolute', top: '100%', right: 0, marginTop: 12, width: 320, maxWidth: 'calc(100vw - 24px)' };
   const rise = placement === 'up' ? 10 : -10;
 
   const unread = items.filter(n => !n.read).length;
@@ -88,7 +93,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
         // The person's own switches, read now (they may have just changed): without them a switched-off kind still arrived live,
         // and one switched on that is off by default never did.
         const show = () => setItems(prev => [n, ...prev.filter(x => x.id !== n.id)].slice(0, 30));
-        getNotificationPrefs(userId).then((prefs) => { if (typeEnabled(n.type, prefs)) show(); }, () => { if (typeEnabled(n.type)) show(); });
+        getNotificationPrefs(userId).then((prefs) => { if (notificationWanted(n, prefs)) show(); }, () => { if (notificationWanted(n)) show(); });
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -121,6 +126,13 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
     }
     setOpen(false);
     if (n.link) router.push(n.link);
+  };
+
+  // Mute the project a notification is about (3.53): its notifications leave the bell now and stop reaching the phone, except the
+  // kinds that are always on. Settings › Notifications lists muted projects and brings one back.
+  const projectMuted = (projectId: string) => {
+    setWhyOpen(null);
+    setItems(prev => prev.filter(x => x.project_id !== projectId || isAlwaysOn(x.type)));
   };
 
   const clearOne = async (e: React.MouseEvent, id: string) => {
@@ -217,6 +229,9 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                     <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)' }}>{timeAgo(n.created_at)}</div>
                     <button type="button" aria-expanded={whyOpen === n.id} onClick={(e) => toggleWhy(e, n)} style={{ background: 'none', border: 'none', padding: '4px 0 0', color: 'var(--fg-dim)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Why this?</button>
                     {whyOpen === n.id && <div data-testid="why-this" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>{whyText ?? <Skeleton height={11} width="80%" radius="sm" label="Loading why this was sent" />}</div>}
+                    {whyOpen === n.id && userId && n.project_id && !isAlwaysOn(n.type) && (
+                      <React.Suspense fallback={null}><MuteProjectButton userId={userId} projectId={n.project_id} onMuted={projectMuted} /></React.Suspense>
+                    )}
                   </div>
                   <button aria-label="Dismiss" onClick={(e) => clearOne(e, n.id)} title="Dismiss" style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', flexShrink: 0, height: 'fit-content' }}>
                     <X size={13} />

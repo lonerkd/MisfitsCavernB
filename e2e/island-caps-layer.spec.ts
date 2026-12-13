@@ -1,0 +1,74 @@
+import { randomUUID } from 'node:crypto';
+import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import type { Page } from '@playwright/test';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// The Caps layer (owner, 2026-12-12): Tab is the project, Q–P are every
+// suite app in spine order, 1–9 belong to the hovered/selected thing, and
+// the Map lives on 0. Opt-in: E2E_LOCAL_STACK=1.
+const PASSWORD = randomUUID();
+const TAG = Date.now().toString(36);
+
+const capsKey = (page: Page, key: string) =>
+  page.evaluate((k) => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, modifierCapsLock: true, bubbles: true, cancelable: true })); }, key);
+const capsOff = (page: Page) =>
+  page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'CapsLock', modifierCapsLock: false, bubbles: true })); });
+
+test.describe('The Caps layer (local Supabase)', () => {
+  test.skip(!stackEnabled, stackSkipReason);
+  let admin: SupabaseClient;
+  const owner = { id: '', email: `caps.${TAG}@journey.test` };
+
+  test.beforeAll(async ({ stack }) => {
+    admin = stack.admin;
+    owner.id = (await stack.createUser({ email: owner.email, password: PASSWORD, username: `caps${TAG}` })).id;
+    await admin.from('projects').insert({ title: `Caps ${TAG}`, creator_id: owner.id, status: 'production' });
+  });
+  test.afterAll(async () => {
+    if (!admin) return;
+    await admin.from('projects').delete().eq('creator_id', owner.id);
+  });
+
+  test('Q–P switch apps, Tab opens projects, 0 opens the Map, digits do not switch apps', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/community');
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
+
+    await capsKey(page, 'CapsLock');
+    await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
+    // The whole app row is on the deck, named.
+    for (const name of ['Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Office', 'Lounge', 'Portfolio']) {
+      await expect(page.locator('[data-taskbar]').getByRole('link', { name, exact: true })).toBeVisible();
+    }
+
+    // A digit is not an app any more: 1 with nothing hovered stays put.
+    const url = page.url();
+    await capsKey(page, '1');
+    await page.waitForTimeout(500);
+    expect(page.url()).toBe(url);
+
+    // W is Write.
+    await capsKey(page, 'W');
+    await page.waitForURL((u) => u.pathname === '/editor', { timeout: 15_000 });
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
+
+    // Tab is the project picker; Escape closes it without switching.
+    await capsKey(page, 'Tab');
+    const list = page.getByRole('listbox', { name: 'Projects' });
+    await expect(list).toBeVisible({ timeout: 15_000 });
+    await capsKey(page, 'Escape');
+    await expect(list).toBeHidden();
+
+    // 0 is the Map (Escape put the deck away, so Caps Lock engages afresh).
+    await capsOff(page);
+    await capsKey(page, 'CapsLock');
+    await capsKey(page, '0');
+    await expect(page.locator('[data-tool-map]')).toBeVisible({ timeout: 15_000 });
+    await capsKey(page, 'Escape');
+    await capsOff(page);
+    await ctx.close();
+  });
+});

@@ -1,10 +1,10 @@
 {
   "literalColoursTsx": 215,
   "literalColoursCss": 150,
-  "literalColoursLib": 219,
+  "literalColoursLib": 212,
   "accentLiterals": 35,
   "scrimLiterals": 22,
-  "offScaleSpacing": 828,
+  "offScaleSpacing": 827,
   "rawButton": 947,
   "rawInput": 338,
   "rawSelect": 102,
@@ -20,7 +20,10 @@
   "deadTokens": 0,
   "adHocLoaders": 0,
   "textOnlyLoading": 0,
+  "loneSlabs": 0,
   "adHocSkeletons": 0,
+  "bareDurations": 158,
+  "blurRadii": 66,
   "designSuppressions": 37,
   "suppressionsTotal": 417
 }

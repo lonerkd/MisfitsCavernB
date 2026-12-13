@@ -5,6 +5,7 @@ import { AnimatePresence } from 'framer-motion';
 import { ToolMap } from '@/components/island/ToolMap';
 import { SplitIsland, type SplitIslandProject } from '@/components/split/SplitIsland';
 import { currentPlaceId, recordPlace } from '@/lib/island/places';
+import { readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
 import { ACTIVE_PROJECT_KEY, useProject } from '@/lib/os';
 import { SWITCH_PROJECT_EVENT, projectNamedBy, repointHref, type SwitchProjectDetail } from '@/lib/os/project-switch';
 import { useSearchParams } from 'next/navigation';
@@ -65,7 +66,7 @@ function Split({ search }: { search: string }) {
   // The split island's two switching surfaces (Map, project list).
   const [mapOpen, setMapOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
-  const { projects, activeProject, setActiveProject } = useProject();
+  const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
   const [frames] = useState(() => ({ a: createRef<HTMLIFrameElement>(), b: createRef<HTMLIFrameElement>() }));
   const wrapRef = useRef<HTMLDivElement>(null);
   const dragRatio = useRef<number | null>(null);
@@ -137,9 +138,9 @@ function Split({ search }: { search: string }) {
     return () => window.removeEventListener('blur', onBlur);
   }, [frames]);
 
-  // Caps+W / Caps+P on the split page itself: the same switching verbs the
-  // island answers everywhere else (a pane relays its own — PaneShell).
-  // Never while typing in the Map's filter: there W is a letter, Esc closes.
+  // Caps+0 / Caps+Tab on the split page itself: the same switching verbs
+  // the island answers everywhere else (a pane relays its own — PaneShell).
+  // Never while typing in the Map's filter: there letters are letters, Esc closes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -147,8 +148,9 @@ function Split({ search }: { search: string }) {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       const key = e.key.toLowerCase();
-      if (key === 'w') { e.preventDefault(); setProjectOpen(false); setMapOpen((v) => !v); }
-      else if (key === 'p') { e.preventDefault(); setMapOpen(false); setProjectOpen((v) => !v); }
+      const verbs = resolveKeymap(readKeymapOverrides()).islandKeys;
+      if (key === verbs.map) { e.preventDefault(); setProjectOpen(false); setMapOpen((v) => !v); }
+      else if (key === verbs.project && !e.shiftKey) { e.preventDefault(); setMapOpen(false); setProjectOpen((v) => !v); }
       else if (key === 'escape') { setMapOpen(false); setProjectOpen(false); }
     };
     window.addEventListener('keydown', onKey);
@@ -365,6 +367,7 @@ function Split({ search }: { search: string }) {
         linked={layout.linked}
         onLinked={(next) => update({ linked: next })}
         projects={projects}
+        projectsLoading={projectsLoading}
         activeProjectId={islandProjectId}
         focusedLabel={surfaceOf(focusedHref)?.label ?? 'page'}
         mapOpen={mapOpen}

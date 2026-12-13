@@ -230,6 +230,44 @@ test.describe('The suite on a phone (local Supabase)', () => {
     await ctx.close();
   });
 
+  // Part D lane 3 (Dec 12): loading never reads as empty, a sheet opened by
+  // touch does not ring its close X, and a tab row hiding tabs fades its edge.
+  test('no false empty, Capture focus is the dialog, tab rows fade', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const ctx = await browser.newContext(PHONE);
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/community');
+    const dock = page.locator('nav.mc-dock');
+    await expect(dock).toBeVisible({ timeout: 30_000 });
+    // The owner's project is there; "No projects yet" must never have been
+    // the loading state, and is not the settled state either.
+    await expect(page.getByText(`Tidewater ${TAG}`).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('No projects yet')).toHaveCount(0);
+
+    // Capture by touch: focus lands on the dialog, modality is touch, and
+    // the close button wears no focus ring. Tab makes it keyboard again.
+    await dock.getByRole('button', { name: 'Capture' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Capture' });
+    await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-labelledby'))).toBe('mc-capture-title');
+    await expect(page.locator('html[data-input="touch"]')).toHaveCount(1);
+    const closeOutline = await dialog.getByRole('button', { name: 'Close' }).evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(closeOutline).toBe('none');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('html[data-input="keyboard"]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden({ timeout: 10_000 });
+
+    // Studio's section row hides tabs on a phone: the right edge fades.
+    await page.goto('/studio');
+    const strip = page.getByRole('tablist', { name: 'Studio sections' });
+    await expect(strip).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    await expect(strip).toHaveAttribute('data-more-right', 'true');
+    await ctx.close();
+  });
+
   test('on a desk the dock stays and the tab bar does not show', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();

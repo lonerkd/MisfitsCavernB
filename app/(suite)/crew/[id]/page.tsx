@@ -1,5 +1,6 @@
 'use client';
 
+import { PanelLoading } from '@/components/ui/Loading';
 import { ReportButton } from '@/components/ui/ReportButton';
 import React, { useState, useEffect, useEffectEvent } from 'react';
 import { MapPin, MessageSquare, Film, User } from 'lucide-react';
@@ -97,8 +98,8 @@ export default function CrewMemberPage() {
   // ── Loading state ────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING...</div>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
+        <PanelLoading label="Loading the profile" minHeight={320} />
       </div>
     );
   }

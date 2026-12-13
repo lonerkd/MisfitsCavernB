@@ -8,7 +8,7 @@
 
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, Check, Columns2, Compass, ChevronLeft, Undo2, Plus, Map as MapIcon } from 'lucide-react';
+import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, Check, Columns2, Compass, ChevronLeft, Undo2, Plus, Map as MapIcon, Library, ClipboardList, Clapperboard, Scissors, Send, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { splitHref } from '@/lib/split/pane';
@@ -16,9 +16,8 @@ import { useProject, useSession } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
 import { closeTopOverlay } from '@/lib/os/overlayStack';
 import { usePill, capsLockOn } from '@/lib/os/PillContext';
-import { getProjectModules, type EcosystemModules } from '@/lib/types/settings';
 import { useTransientContext } from '@/lib/island/transientContext';
-import { islandMode, isDeck, isEditable, isTypingKey } from '@/lib/island/mode';
+import { islandMode, isDeck, isEditable, isTypingKey, isTypingTarget } from '@/lib/island/mode';
 import { ON_SET_HREF } from '@/lib/island/onset';
 import { useBackPlan } from '@/lib/island/useBackPlan';
 import { useOnSet } from '@/lib/island/useOnSet';
@@ -26,13 +25,14 @@ import { useIslandCondition } from '@/lib/island/useIslandCondition';
 import { useActivities } from '@/lib/island/activities';
 import { ActivityBridges } from '@/components/island/ActivityBridges';
 import { ACTIVITY_TONE_COLOR, ActivityControls, ActivityLabel } from '@/components/island/IslandActivity';
-import { CONTROL_KEYS, islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
-import { assignKeys, deckKeyForEvent, FIND_ALIAS_KEY, type PillSlot } from '@/lib/island/slots';
+import { islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
+import { assignDeckKeys, deckKeyForEvent, type PillSlot } from '@/lib/island/slots';
+import { KEYMAP_EVENT, SUITE_APPS, readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
 import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
 import { ISLAND_SCALE_EVENT, islandReserve, readIslandScale } from '@/lib/island/scale';
 import { SPLIT_BUTTON_EVENT, readSplitButtonPref, splitButtonVisible } from '@/lib/island/splitButton';
-import { ISLAND_PREFS_EVENT, applyIslandPrefs, readIslandPrefs, DEFAULT_ISLAND_PREFS } from '@/lib/island/prefs';
+import { ISLAND_PREFS_EVENT, applyIslandPrefs, readIslandPrefs } from '@/lib/island/prefs';
 import { readable } from '@/lib/util/color';
 import NotificationBell from './NotificationBell';
 import { useIslandPopover } from '@/lib/island/popover';
@@ -45,18 +45,25 @@ import { CaptureSheet, fromShare, useOutbox, type CaptureStart } from '@/compone
 import { CAPTURE_OPEN_EVENT } from '@/lib/pocket/recorder';
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import { ToolMap } from '@/components/island/ToolMap';
-import { Button } from '@/components/ui/Button';
 import { currentPlaceId, recordPlace } from '@/lib/island/places';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { Button } from '@/components/ui/Button';
 
 const GlobalAudioWidget = dynamic(() => import('@/components/shell/GlobalAudioWidget'), { ssr: false });
 
-const APPS: { id: IslandApp; name: string; icon: typeof Home; path: string; color: string; module?: keyof EcosystemModules }[] = [
+const APPS: { id: IslandApp; name: string; icon: typeof Home; path: string; color: string }[] = [
   { id: 'home',      name: 'Home',      icon: Home,          path: '/'         , color: 'var(--accent)' },
-  { id: 'editor',    name: 'ScriptOS',  icon: FileText,      path: '/editor',    color: 'var(--accent)', module: 'scriptos' },
-  { id: 'studio',    name: 'Studio',    icon: LayoutGrid,    path: '/studio',    color: 'var(--violet)', module: 'studio' },
-  { id: 'lounge',    name: 'Lounge',    icon: MessageSquare, path: '/lounge',    color: 'var(--ok)', module: 'lounge' },
-  { id: 'portfolio', name: 'Portfolio', icon: Briefcase,     path: '/portfolio', color: 'var(--warn)', module: 'portfolio' },
+  { id: 'editor',    name: 'ScriptOS',  icon: FileText,      path: '/editor',    color: 'var(--accent)' },
+  { id: 'studio',    name: 'Studio',    icon: LayoutGrid,    path: '/studio',    color: 'var(--violet)' },
+  { id: 'lounge',    name: 'Lounge',    icon: MessageSquare, path: '/lounge',    color: 'var(--ok)' },
+  { id: 'portfolio', name: 'Portfolio', icon: Briefcase,     path: '/portfolio', color: 'var(--warn)' },
 ];
+
+/** The Q–P row's glyphs, by suite-app id (lib/island/keymap.ts owns the row itself: order, keys, hrefs). */
+const APP_ICONS: Record<string, typeof Home> = {
+  home: Home, write: FileText, library: Library, prep: ClipboardList, shoot: Clapperboard,
+  post: Scissors, release: Send, office: Wallet, lounge: MessageSquare, portfolio: Briefcase,
+};
 
 const MORPH = { type: 'spring', stiffness: 420, damping: 34, mass: 0.9 } as const;
 /** How close the pointer gets before the island leans in. */
@@ -66,12 +73,12 @@ const LEAVE_MS = 260;
 const INTENT_MS = 350;
 /** After the pill opens under the pointer, a click where the pill was still means "open", not whatever slid in there. */
 const ARRIVE_MS = 700;
-const TYPING_MS = 2500;
+const TYPING_MS = 6000;
 
 interface Control {
   id: string;
   kind: 'toggle' | 'action' | 'link' | 'jump';
-  /** A jump (go fix this) takes no deck letter key: those belong to contextual zone controls. */
+  /** A jump (go fix this) takes no deck digit: those belong to contextual zone controls. */
   keyless?: boolean;
   label: string;
   slot?: PillSlot;
@@ -81,7 +88,7 @@ interface Control {
 }
 
 function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose: () => void; highlight?: number; compact?: boolean }) {
-  const { projects, activeProject, setActiveProject } = useProject();
+  const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
   const switchProject = useSwitchProject();
   const router = useRouter();
   // On a phone the list spans the screen above the island, like the bell's panel — centred on its button
@@ -104,6 +111,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
         backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)',
         borderRadius: 14,
         padding: 10,
+        maxWidth: 'calc(100vw - 24px)',
         maxHeight: 'min(60dvh, 420px, var(--island-room, 60dvh))',
         overflowY: 'auto',
         zIndex: 10,
@@ -131,8 +139,8 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
       </div>
 
       {projects.length === 0 && (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '10px 8px', letterSpacing: 'var(--caps-track)' }}>
-          No projects yet.
+        <div role={projectsLoading ? 'status' : undefined} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '10px 8px', letterSpacing: 'var(--caps-track)' }}>
+          {projectsLoading ? 'Loading projects…' : 'No projects yet.'}
         </div>
       )}
       {highlight >= 0 && projects.length > 0 && (
@@ -191,7 +199,7 @@ export default function EcosystemTaskbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { activeProject } = useProject();
-  const { activeDescriptor, zoneActive, zoneChain, transient, kbActive, kbActiveRef, clearPin, emit } = usePill();
+  const { activeDescriptor, zoneActive, zoneChain, contextSource, transient, kbActive, kbActiveRef, clearPin, emit } = usePill();
 
   const { status } = useSession();
   // Public pages carry no app chrome (lib/island/routes.ts islandHidden):
@@ -206,6 +214,11 @@ export default function EcosystemTaskbar() {
   const dockRef = useRef<HTMLElement>(null);
   const surface = useIslandSurface();
   const compact = surface === 'compact-dock';
+  // A phone on its side gets the desk dock at landscape width, where the strip scrolls sideways —
+  // a panel anchored to its button is then clipped by that scroller and runs off the edge. Its
+  // panels (projects, Map; the bell and Sound read the same query) take the phone sheet instead.
+  const landscape = useMediaQuery('(pointer: coarse) and (max-height: 500px)');
+  const sheet = compact || landscape;
 
   // On a phone the island carries Capture beside it — the one thing people do
   // on set, a single tap away (it lived on the tab bar's pill before the
@@ -235,7 +248,7 @@ export default function EcosystemTaskbar() {
     return () => window.removeEventListener(CAPTURE_OPEN_EVENT, open);
   }, [compact]);
   // Its size is this device's choice (Settings › Island size); it follows the slider as it moves.
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(() => readIslandScale());
   useEffect(() => {
     const read = () => setScale(readIslandScale());
     read();
@@ -245,7 +258,7 @@ export default function EcosystemTaskbar() {
   }, []);
 
   // The split-screen button is this device's choice too (Settings › Appearance); it follows the setting as it changes.
-  const [splitPref, setSplitPref] = useState<boolean | null>(null);
+  const [splitPref, setSplitPref] = useState<boolean | null>(() => readSplitButtonPref());
   useEffect(() => {
     const read = () => setSplitPref(readSplitButtonPref());
     read();
@@ -298,11 +311,17 @@ export default function EcosystemTaskbar() {
     return () => { window.removeEventListener('resize', measure); ro?.disconnect(); root.style.removeProperty('--island-height'); };
   }, [noDock, scale, surface]);
 
-  const projectSettings = activeProject?.settings;
-  const visibleApps = useMemo(() => {
-    const modules = getProjectModules(projectSettings);
-    return APPS.filter(app => !app.module || modules[app.module]);
-  }, [projectSettings]);
+  // The person's keymap (Settings › Appearance): house map unless rebound
+  // on this device. The deck, the hints and the handler all read this one
+  // resolution, so a shown key is always the bound key.
+  const [keymap, setKeymap] = useState(() => resolveKeymap({}));
+  useEffect(() => {
+    const read = () => setKeymap(resolveKeymap(readKeymapOverrides()));
+    read();
+    window.addEventListener(KEYMAP_EVENT, read);
+    window.addEventListener('storage', read);
+    return () => { window.removeEventListener(KEYMAP_EVENT, read); window.removeEventListener('storage', read); };
+  }, []);
 
   // ── What the person is doing ─────────────────────────────────────────────
   const islandRef = useRef<HTMLDivElement>(null);
@@ -331,10 +350,9 @@ export default function EcosystemTaskbar() {
   const activities = useActivities();
   const [pick, setPick] = useState(0);
   const shownIndex = activities.length ? pick % activities.length : 0;
-  const activity = activities[shownIndex] ?? null;
 
   // Which states this person has switched off (Settings › Appearance), per device.
-  const [statePrefs, setStatePrefs] = useState(DEFAULT_ISLAND_PREFS);
+  const [statePrefs, setStatePrefs] = useState(() => readIslandPrefs());
   useEffect(() => {
     const read = () => setStatePrefs(readIslandPrefs());
     read();
@@ -342,6 +360,9 @@ export default function EcosystemTaskbar() {
     window.addEventListener('storage', read);
     return () => { window.removeEventListener(ISLAND_PREFS_EVENT, read); window.removeEventListener('storage', read); };
   }, []);
+  // "Running things" off means off everywhere: no shape, and no label, controls, tone or pulse
+  // leaking onto the open deck or the typing dot either.
+  const activity = statePrefs.activity ? activities[shownIndex] ?? null : null;
   const engaged = hover || held || kbFocus || pinned || projectsOpen;
   // The context shape is a moment: it expands when the place or the thing under the pointer changes, then rests.
   const contextShown = useTransientContext(zoneActive ? `${pathname}|${zoneChain.map((z) => z.title).join(' › ')}` : '', engaged);
@@ -352,7 +373,7 @@ export default function EcosystemTaskbar() {
   }, statePrefs));
   const deck = isDeck(mode);
   /** Every control on the deck answers to a key while Caps Lock is on. */
-  const keys = deck && kbActive && !capsDismissed;
+  const keys = deck && kbActive && !capsDismissed && statePrefs.caps;
 
   useEffect(() => () => {
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
@@ -383,17 +404,36 @@ export default function EcosystemTaskbar() {
     return () => document.removeEventListener('mousedown', handler, true);
   }, [projectsOpen, held, pinned]);
 
-  // Typing shrinks it to a dot; it comes back when the keys stop.
+  // Typing shrinks it to a dot. Keys are only one way text arrives — paste,
+  // IME composition, dictation, autofill and phone keyboards (key
+  // "Unidentified") all land as input/composition events — so those count
+  // too. The dot holds through a thinking pause (6s idle) and lets go at
+  // once when focus leaves the field, instead of flapping back mid-sentence.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const onKey = (e: KeyboardEvent) => {
-      if (!isTypingKey(e)) return;
+    const hold = () => {
       setTyping(true);
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => setTyping(false), TYPING_MS);
     };
+    const onKey = (e: KeyboardEvent) => { if (isTypingKey(e)) hold(); };
+    const onInput = (e: Event) => { if (isTypingTarget(e.target)) hold(); };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!isTypingTarget(e.target) || isTypingTarget(e.relatedTarget)) return;
+      if (timer) clearTimeout(timer);
+      setTyping(false);
+    };
     window.addEventListener('keydown', onKey, true);
-    return () => { window.removeEventListener('keydown', onKey, true); if (timer) clearTimeout(timer); };
+    window.addEventListener('input', onInput, true);
+    window.addEventListener('compositionstart', onInput, true);
+    window.addEventListener('focusout', onFocusOut, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('input', onInput, true);
+      window.removeEventListener('compositionstart', onInput, true);
+      window.removeEventListener('focusout', onFocusOut, true);
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   // It leans in as the pointer comes close.
@@ -418,7 +458,7 @@ export default function EcosystemTaskbar() {
   // Switching project is worth a word.
   const lastProject = useRef<string | null>(null);
   const projectId = activeProject?.id ?? null;
-  // What O would take back here, if anything: the label of the newest undoable action in this tool.
+  // What Z would take back here, if anything: the label of the newest undoable action in this tool.
   const undoLabel = useSyncExternalStore(subscribeUndo, () => peekUndo(scopeOf(pathname))?.label ?? null, () => null);
   const projectTitle = activeProject?.title;
   useEffect(() => {
@@ -451,14 +491,14 @@ export default function EcosystemTaskbar() {
     ...(activeDescriptor?.jumps ?? []).map((j): Control => ({ id: j.id, kind: 'jump', keyless: true, label: j.label, run: j.onClick })),
     ...(activeDescriptor?.toggles ?? []).map((t): Control => ({ id: t.id, kind: 'toggle', label: t.label, active: t.active, run: t.onToggle })),
     ...(activeDescriptor?.actions ?? []).map((a): Control => ({ id: a.id, kind: 'action', label: a.label, slot: a.slot, run: a.onClick })),
-  ].slice(0, CONTROL_KEYS.length + 2), [activeDescriptor]);
+  ].slice(0, 20), [activeDescriptor]); // nine digits + the Shift overflow row, plus keyless jumps
 
-  // Each contextual control's deck key: an action with a slot has the same key wherever its zone is; the rest fill what is free.
+  // Each contextual control's deck digit: a verb slot keeps its digit wherever its zone is; the rest fill what is free, then the Shift row.
   const deckKeys = useMemo(() => {
     const keyed = controls.filter((c) => !c.keyless);
-    const assigned = assignKeys(keyed);
+    const assigned = assignDeckKeys(keyed, keymap.verbKeys);
     return controls.map((c) => (c.keyless ? undefined : assigned[keyed.indexOf(c)]));
-  }, [controls]);
+  }, [controls, keymap]);
 
   useOnChange(keys, (k) => { if (!k) setKbFocusIndex(-1); });
   useOnChange(controls.length, () => setKbFocusIndex(-1));
@@ -467,14 +507,26 @@ export default function EcosystemTaskbar() {
   const openSearch = () => window.dispatchEvent(new Event('mc-open-command-palette'));
   const openSplit = () => router.push(splitHref(window.location.pathname + window.location.search));
 
-  // The Map (tool switching, Caps+W): where you are is lit, where you were
-  // is pre-highlighted, so W then Enter bounces back. Standing in a place
+  // The Map (tool switching, Caps+0): where you are is lit, where you were
+  // is pre-highlighted, so 0 then Enter bounces back. Standing in a place
   // records it in the bounce ring.
   const [mapOpen, setMapOpen] = useState(false);
   const locationSearch = useLocationSearch();
   const herePlace = currentPlaceId(pathname, locationSearch);
   useEffect(() => { if (herePlace) recordPlace(herePlace); }, [herePlace]);
   useOnChange(pathname, () => setMapOpen(false));
+  // The Map is one island popover among the others: opening it closes the
+  // bell, Sound and projects, and opening any of those closes it — two
+  // panels stacked over each other was the overlap. Escape and a press
+  // outside close it (the popover hook), and when the island itself puts
+  // itself away the Map goes with it instead of floating on as a remnant —
+  // unless focus is in its filter, where typing is the point.
+  const { rootRef: mapRootRef, buttonRef: mapButtonRef } = useIslandPopover<HTMLDivElement>('map', mapOpen, () => setMapOpen(false));
+  useOnChange(mode, (m) => {
+    if (m === 'open' || m === 'caps') return;
+    if (document.activeElement?.closest('[data-tool-map]')) return;
+    setMapOpen(false);
+  });
   // One project verb: surfaces that name the project (Studio header) open
   // this switcher instead of carrying their own dropdown.
   useEffect(() => {
@@ -489,7 +541,7 @@ export default function EcosystemTaskbar() {
     // Caps Lock changed: the tracked state is written synchronously by the pill context's own listener,
     // so the first key after Caps Lock engages is heard — it cannot fall between the deck showing
     // (a render) and its keys being heard (what used to be a separate effect's subscription).
-    if (noDock || capsDismissed || !capsLockOn(kbActiveRef.current, e)) return;
+    if (noDock || capsDismissed || !statePrefs.caps || !capsLockOn(kbActiveRef.current, e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || isEditable(e.target)) return;
     const key = deckKeyForEvent(e);
     const done = () => { e.preventDefault(); };
@@ -502,22 +554,28 @@ export default function EcosystemTaskbar() {
       if (key === 'enter') { done(); pick(Math.max(0, projIdx)); return; }
       if (key >= '1' && key <= '9') { done(); pick(parseInt(key, 10) - 1); return; }
     }
-    if (key >= '1' && key <= '9') {
-      const target = visibleApps[parseInt(key, 10) - 1];
-      if (target) { done(); router.push(target.path); }
-      return;
+    // The Caps layer (owner, 2026-12-12; lib/island/keymap.ts): Tab is the
+    // project, Q–P are the suite apps, 1–9 are the selected/hovered
+    // thing's controls. Every key here reads the person's resolved map.
+    const verbs = keymap.islandKeys;
+    if (key === verbs.project && !e.shiftKey) { done(); setMapOpen(false); setProjectsOpen(v => !v); return; }
+    // Search is ~: the suite-wide palette. (E was its silent alias; E is
+    // Library now, like every other app-row key.)
+    if (key === verbs.search) { done(); openSearch(); return; }
+    if (key === verbs.split) { done(); openSplit(); return; }
+    // The Map lives on 0 (W is Write now): tool switching modelled on
+    // project switching, 0 then Enter bounces back.
+    if (key === verbs.map) { done(); setProjectsOpen(false); setMapOpen(v => !v); return; }
+    if (key === verbs.undo) { done(); window.dispatchEvent(new Event('mc-undo')); return; }
+    if (!e.shiftKey) {
+      const app = SUITE_APPS.find((a) => keymap.appKeys[a.id] === key);
+      if (app) { done(); setProjectsOpen(false); setMapOpen(false); router.push(app.href); return; }
     }
-    // Search is ~ (E its silent alias): the suite-wide palette. A page's own
-    // find lives in its workflow now, not on the island.
-    if (key === '~' || key === FIND_ALIAS_KEY) { done(); openSearch(); return; }
-    if (key === '\\') { done(); openSplit(); return; }
-    if (key === 'o') { done(); window.dispatchEvent(new Event('mc-undo')); return; }
-    if (key === 'p') { done(); setProjectsOpen(v => !v); return; }
-    // W is jump: the Map, tool switching modelled on project switching.
-    if (key === 'w') { done(); setProjectsOpen(false); setMapOpen(v => !v); return; }
 
-    const byKey = key.length === 1 ? controls[deckKeys.indexOf(key)] : undefined;
-    if (byKey) { done(); countKeyUse(key, byKey.id); byKey.run(); return; }
+    const byKey = key.length === 1
+      ? controls[deckKeys.findIndex((d) => d?.key === key && d.shift === e.shiftKey)]
+      : undefined;
+    if (byKey) { done(); countKeyUse(`${e.shiftKey ? 'shift+' : ''}${key}`, byKey.id); byKey.run(); return; }
 
     if (!controls.length) return;
     if (key === 'arrowright' || key === ']') { done(); setKbFocusIndex(i => (i + 1) % controls.length); return; }
@@ -606,7 +664,7 @@ export default function EcosystemTaskbar() {
   };
 
   const renderControl = (c: Control, i: number) => {
-    const hint = keys && deckKeys[i] ? <Key>{deckKeys[i]}</Key> : null;
+    const hint = keys && deckKeys[i] ? <Key>{deckKeys[i]!.shift ? `⇧${deckKeys[i]!.key}` : deckKeys[i]!.key}</Key> : null;
     const kb = focusedId === c.id ? 'true' : undefined;
     if (c.kind === 'toggle') {
       return (
@@ -647,14 +705,14 @@ export default function EcosystemTaskbar() {
   const hasControls = (deck || mode === 'context') && (fields.length > 0 || shown.length > 0);
 
   return (
-    <nav ref={dockRef} aria-label="Suite" className={`mc-dock ${s.dock}`} data-taskbar data-island={mode} data-compact={surface === 'compact-dock' ? 'true' : undefined} style={{ '--island-scale': scale } as React.CSSProperties}>
+    <nav ref={(el) => { dockRef.current = el; mapRootRef.current = el as HTMLDivElement | null; }} aria-label="Suite" className={`mc-dock ${s.dock}`} data-taskbar data-island={mode} data-compact={surface === 'compact-dock' ? 'true' : undefined} style={{ '--island-scale': scale } as React.CSSProperties}>
       <ActivityBridges />
       <AnimatePresence>
         {mapOpen && (
           <ToolMap
             current={herePlace}
             projectId={activeProject?.id ?? null}
-            compact={compact}
+            compact={sheet}
             onGo={(href) => router.push(href)}
             onClose={() => setMapOpen(false)}
           />
@@ -662,8 +720,8 @@ export default function EcosystemTaskbar() {
       </AnimatePresence>
       <motion.div
         layoutRoot
-        initial={{ y: 80, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
         transition={{ delay: 0.3, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         style={{ display: 'flex', justifyContent: 'center', maxWidth: '100%' }}
       >
@@ -674,6 +732,7 @@ export default function EcosystemTaskbar() {
           className={`mc-taskbar ${s.island}`}
           data-mode={mode}
           data-busy={activity?.tone === 'busy'}
+          data-waiting={mode === 'dot' && (!!activity || !!transient) ? 'true' : undefined}
           data-deck={deck}
           data-near={near && !deck && mode !== 'dot'}
           style={{ borderRadius: 28, '--island-accent': (mode === 'activity' || mode === 'dot') && activity?.tone ? ACTIVITY_TONE_COLOR[activity.tone] : accent } as React.CSSProperties}
@@ -690,35 +749,21 @@ export default function EcosystemTaskbar() {
         >
           {/* The suite. Always mounted — the audio player lives here and must keep playing — and shown on the deck. */}
           <motion.div ref={navRef} layout="position" className={s.nav}>
-            <span className={s.slot} data-tip="Search · Caps Lock, then ~">
-              <button type="button" className={s.btn} aria-label="Search (Caps Lock, then tilde)" onClick={openSearch}>
-                <Search size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>~</Key>}
-              </button>
-            </span>
-            {splitShown && (
-              <span className={s.slot} data-tip="Split screen · Ctrl \">
-                <button type="button" className={s.btn} aria-label="Split screen (Control-Backslash)" onClick={openSplit}>
-                  <Columns2 size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>\</Key>}
-                </button>
-              </span>
-            )}
-
-            <span className={s.slot} data-tip="Tool map · Caps Lock, then W">
-              <Button variant="icon" size="md" type="button" className={s.btn} aria-label="Tool map (Caps Lock, then W)" aria-haspopup="dialog" aria-expanded={mapOpen} onClick={() => setMapOpen(v => !v)}>
-                <MapIcon size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>W</Key>}
-              </Button>
-            </span>
-
-            <span className={s.rule} aria-hidden />
-
-            <div className={`mc-app-strip ${s.strip}`}>
-              {visibleApps.map((a, i) => {
-                const Icon = a.icon;
-                const isActive = pathApp?.id === a.id;
+            {/* Switching first, in the order it is used: the apps (Q–P), the Map of tools, the project.
+                Then the verbs (search, split, undo), then the personal cluster. The island
+                switches places; direct controls live in their workflows. */}
+            <div className={`mc-app-strip ${s.strip}`} role="group" aria-label="Suite apps (Caps Lock, then Q to P)">
+              {SUITE_APPS.map((a) => {
+                const Icon = APP_ICONS[a.id] ?? Compass;
+                const [aPath, aQuery] = a.href.split('?');
+                const here = new URLSearchParams(locationSearch);
+                const isActive = a.href === '/'
+                  ? pathname === '/'
+                  : pathname.startsWith(aPath) && (!aQuery || [...new URLSearchParams(aQuery)].every(([k, v]) => here.get(k) === v));
                 return (
-                  <span key={a.id} className={s.slot} data-tip={a.name}>
-                    <Link href={a.path} prefetch={false} className={s.btn} aria-label={a.id === 'home' && hubUnread ? `${a.name}, ${hubUnread} new` : a.name} aria-current={isActive ? 'page' : undefined} style={{ '--btn-accent': a.color } as React.CSSProperties}>
-                      <Icon size={19} strokeWidth={1.5} aria-hidden />{keys && <Key>{i + 1}</Key>}
+                  <span key={a.id} className={s.slot} data-tip={`${a.name} · Caps Lock, then ${keymap.appKeys[a.id].toUpperCase()}`}>
+                    <Link href={a.href} prefetch={false} className={s.btn} aria-label={a.id === 'home' && hubUnread ? `${a.name}, ${hubUnread} new` : a.name} aria-current={isActive ? 'page' : undefined}>
+                      <Icon size={19} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.appKeys[a.id].toUpperCase()}</Key>}
                       {a.id === 'home' && hubUnread > 0 && !keys && <span className={s.pip} style={{ background: 'var(--accent)' }} aria-hidden />}
                     </Link>
                   </span>
@@ -726,15 +771,11 @@ export default function EcosystemTaskbar() {
               })}
             </div>
 
-            <span className={s.rule} aria-hidden />
-
-            {undoLabel && (
-              <span className={s.slot} data-tip={`Undo: ${undoLabel}`}>
-                <button type="button" className={s.btn} aria-label={`Undo: ${undoLabel}`} onClick={() => window.dispatchEvent(new Event('mc-undo'))}>
-                  <Undo2 size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>O</Key>}
-                </button>
-              </span>
-            )}
+            <span className={s.slot} data-tip="Tool map · Caps Lock, then 0">
+              <Button ref={mapButtonRef} variant="icon" size="md" type="button" className={`${s.btn} ${s.mapBtn}`} aria-label="Tool map (Caps Lock, then 0)" aria-haspopup="dialog" aria-expanded={mapOpen} onClick={() => { setProjectsOpen(false); setMapOpen(v => !v); }}>
+                <MapIcon size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.map.toUpperCase()}</Key>}
+              </Button>
+            </span>
 
             <span ref={projectsRoot} className={s.slot} data-tip={activeProject ? activeProject.title : 'Projects'} data-open={projectsOpen}>
               <button
@@ -749,12 +790,35 @@ export default function EcosystemTaskbar() {
               >
                 <FolderOpen size={18} strokeWidth={1.5} aria-hidden />
                 {activeProject && !keys && <span className={s.pip} style={{ background: activeProject.accent_color || 'var(--accent)' }} aria-hidden />}
-                {keys && <Key>P</Key>}
+                {keys && <Key>Tab</Key>}
               </button>
               <AnimatePresence>
-                {projectsOpen && <ProjectSwitcher onClose={() => setProjectsOpen(false)} highlight={keys ? projIdx : -1} compact={compact} />}
+                {projectsOpen && <ProjectSwitcher onClose={() => setProjectsOpen(false)} highlight={keys ? projIdx : -1} compact={sheet} />}
               </AnimatePresence>
             </span>
+
+            <span className={s.rule} aria-hidden />
+
+            <span className={s.slot} data-tip="Search · Caps Lock, then ~">
+              <button type="button" className={s.btn} aria-label="Search (Caps Lock, then tilde)" onClick={openSearch}>
+                <Search size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>~</Key>}
+              </button>
+            </span>
+            {splitShown && (
+              <span className={s.slot} data-tip="Split screen · Ctrl \">
+                <button type="button" className={s.btn} aria-label="Split screen (Control-Backslash)" onClick={openSplit}>
+                  <Columns2 size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>\</Key>}
+                </button>
+              </span>
+            )}
+
+            {undoLabel && (
+              <span className={s.slot} data-tip={`Undo: ${undoLabel}`}>
+                <button type="button" className={s.btn} aria-label={`Undo: ${undoLabel}`} onClick={() => window.dispatchEvent(new Event('mc-undo'))}>
+                  <Undo2 size={18} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.undo.toUpperCase()}</Key>}
+                </button>
+              </span>
+            )}
 
             <span className={s.rule} aria-hidden />
 
@@ -798,7 +862,7 @@ export default function EcosystemTaskbar() {
               </Link>
             )}
             {/* The change of context is announced even after the shape has gone back to rest. */}
-            <span role="status" aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{zoneActive && crumbs ? zoneChain.map((z) => z.title).join(' › ') : ''}</span>
+            <span role="status" aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{statePrefs.context && zoneActive && crumbs ? zoneChain.map((z) => z.title).join(' › ') : ''}</span>
             <button
               type="button"
               className={s.handle}
@@ -851,11 +915,13 @@ export default function EcosystemTaskbar() {
 
           {mode === 'caps' && (
             <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.05 }} className={s.hints}>
-              <span><Key>1</Key>–<Key>{visibleApps.length}</Key> apps</span>
-              {controls.length > 0 && <span>{CONTROL_KEYS.filter((k) => deckKeys.includes(k)).map((k) => <Key key={k}>{k}</Key>)}{deckKeys.some(Boolean) ? ' or ' : ''}<Key>←</Key><Key>→</Key><Key>↵</Key> {controls.some((c) => c.kind === 'jump') && !controls.some((c) => !c.keyless) ? 'next up' : 'controls'}</span>}
+              <span><Key>Tab</Key> project</span>
+              <span><Key>Q</Key>–<Key>P</Key> apps</span>
+              {controls.length > 0 && <span>{deckKeys.filter(Boolean).map((d, i) => <Key key={i}>{d!.shift ? `⇧${d!.key}` : d!.key}</Key>)}{deckKeys.some(Boolean) ? ' ' : ''}{contextSource === 'page' ? 'next up' : `${contextSource === 'selected' ? 'selected' : 'hovered'}: ${title}`}</span>}
+              <span><Key>0</Key> map</span>
               <span><Key>~</Key> search</span>
-              <span><Key>\</Key> split</span>
-              <span><Key>P</Key> project</span>
+              {splitShown && <span><Key>\</Key> split</span>}
+              {undoLabel && <span><Key>{keymap.islandKeys.undo.toUpperCase()}</Key> undo</span>}
               <span><Key>Esc</Key> put away</span>
             </motion.div>
           )}

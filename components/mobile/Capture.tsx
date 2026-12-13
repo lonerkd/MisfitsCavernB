@@ -20,6 +20,7 @@ import { recorder, speechRecognition } from '@/lib/pocket/recorder';
 import { capture, discard, flush, listOutbox, OUTBOX_EVENT, type FlushResult } from '@/lib/pocket/outbox';
 import m from './mobile.module.css';
 import { lockScroll } from '@/lib/ui/scrollLock';
+import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 import { shouldDismiss } from './sheetDrag';
 
 type Mode = 'pick' | 'voice' | 'note' | 'link';
@@ -143,7 +144,7 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
   const router = useRouter();
   const { toast } = useToast();
   const { userId } = useSession();
-  const { projects, activeProject, setActiveProject } = useProject();
+  const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
   const [projectId, setProjectId] = useState(activeProject?.id ?? projects[0]?.id ?? '');
   // A recording already running (the sheet was closed while it went on) opens on the recorder.
   const [mode, setMode] = useState<Mode>(() => start?.mode ?? (recorder.getSnapshot().state === 'recording' ? 'voice' : 'pick'));
@@ -153,14 +154,13 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string[]>([]);
   const waiting = useOutbox();
-  const closeRef = useRef<HTMLButtonElement>(null);
   const photo = useRef<HTMLInputElement>(null), clip = useRef<HTMLInputElement>(null), files = useRef<HTMLInputElement>(null);
   const project = projects.find((p) => p.id === projectId) ?? null;
 
   useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); }, []);
 
   useEffect(() => {
-    closeRef.current?.focus();
+    focusDialogOnOpen(sheetRef.current);
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') requestClose(); };
     window.addEventListener('keydown', esc);
     const unlock = lockScroll();
@@ -225,21 +225,23 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
       .then(() => setMode((md) => (md === 'voice' ? 'pick' : md)));
   }, [rec.finished, userId, projectId]);
 
-  const noProject = !projects.length;
+  const noProject = !projectsLoading && !projects.length;
 
   return createPortal(
     <>
       <div ref={scrimRef} className={m.scrim} onClick={requestClose} aria-hidden />
-      <div ref={sheetRef} className={m.sheet} role="dialog" aria-modal="true" aria-labelledby="mc-capture-title">
+      <div ref={sheetRef} className={m.sheet} role="dialog" aria-modal="true" aria-labelledby="mc-capture-title" tabIndex={-1}>
         <div className={m.dragZone} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} data-testid="sheet-drag">
           <div className={m.grip} aria-hidden />
           <div className={m.sheetHead}>
             <h2 id="mc-capture-title" className={m.sheetTitle}>Capture</h2>
-            <button ref={closeRef} type="button" className={m.close} onClick={requestClose} aria-label="Close"><X size={18} aria-hidden /></button>
+            <button type="button" className={m.close} onClick={requestClose} aria-label="Close"><X size={18} aria-hidden /></button>
           </div>
         </div>
 
-        {noProject ? (
+        {projectsLoading && !projects.length ? (
+          <p className={m.captureHint} role="status">Loading your projects…</p>
+        ) : noProject ? (
           <p className={m.captureHint}>Captures go into a project’s library. Start a project first — then anything you see, hear or think of on the go lands there.</p>
         ) : (
           <>

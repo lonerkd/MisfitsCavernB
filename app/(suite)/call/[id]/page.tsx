@@ -23,7 +23,7 @@ import {
 } from '@/lib/studio';
 import c from './call.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 
 type SceneLite = CallSheetScene;
@@ -142,7 +142,7 @@ export default function CallSheetPage() {
   };
 
   if (state === 'loading') {
-    return <div className={c.page}><div className={c.frame}><Skeleton height={180} radius="md" label="Loading the call sheet" /></div></div>;
+    return <div className={c.page}><div className={c.frame}><SkeletonList label="Loading the call sheet" rows={4} height={44} gap={10} /></div></div>;
   }
   if (state === 'error') {
     return (

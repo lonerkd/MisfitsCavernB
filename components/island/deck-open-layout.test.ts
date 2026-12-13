@@ -26,8 +26,8 @@ describe('the open deck composes on a phone', () => {
   });
 
   it('the open deck gives the strip headroom, so the dots on its buttons clear the card’s top edge', () => {
-    expect(css).toContain(".island[data-deck='true'] .nav { padding-top: calc(12px * var(--island-scale)); }");
+    expect(css).toContain(".island[data-deck='true'] .nav { padding-top: calc(16px * var(--island-scale)); }");
     // The resting bar keeps the slim padding — the headroom belongs to the open deck only.
-    expect(css).toContain('gap: 2px; padding: calc(7px * var(--island-scale)) 10px;');
+    expect(css).toContain('gap: 2px; padding: calc(7px * var(--island-scale)) 16px;');
   });
 });

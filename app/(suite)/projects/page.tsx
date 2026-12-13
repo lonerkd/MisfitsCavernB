@@ -1,6 +1,7 @@
 'use client';
 
 import { stepTarget, focusSelector } from '@/lib/util/reorderKeys';
+import { DUR, EASE_EXPO, staggerDelay } from '@/lib/ui/motion';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Plus, ArrowUpRight, Clock, Archive, ArchiveRestore, Search } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
@@ -46,7 +47,7 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
     <AnimatePresence>
       {open && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}
-          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}>
           <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} onClick={e => e.stopPropagation()}
             style={{ width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 28 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)', marginBottom: 6 }}>New Production</div>
@@ -369,7 +370,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ delay: i * 0.07, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ delay: staggerDelay(i, 0.07), duration: DUR.slow, ease: EASE_EXPO }}
             >
               <ProjectCard project={p} canArchive={canArchive(p)} onArchive={onArchive} onMove={(id, to) => { onDropProject(id, to); focusSelector(`[data-project-card="${id}"] a`); }} />
             </motion.div>

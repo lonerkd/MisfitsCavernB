@@ -1,6 +1,7 @@
 'use client';
 
 import { applicationStatusLabel } from '@/lib/jobs/applicationStatus';
+import { DUR, EASE_EXPO, staggerDelay } from '@/lib/ui/motion';
 import { ReportButton } from '@/components/ui/ReportButton';
 import { FadeClamp } from '@/components/ui/fades';
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
@@ -79,7 +80,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
       data-testid="job-card"
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ delay: staggerDelay(index, 0.05), duration: DUR.slow, ease: EASE_EXPO }}
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
       onClick={openDetail}
@@ -253,7 +254,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
     <motion.div
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05, duration: 0.4 }}
+      transition={{ delay: staggerDelay(index, 0.05), duration: DUR.slow, ease: EASE_EXPO }}
       style={{
         background: 'var(--glass)',
         border: '1px solid var(--hairline)',

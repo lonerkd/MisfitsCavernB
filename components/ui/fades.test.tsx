@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { FadeClamp, clampFadeMask, useClampFade, useEdgeFades, FADE_CLAMP_PX, FADE_EDGE_PX } from './fades';
+import { EdgeFadeScroller, FadeClamp, clampFadeMask, useClampFade, useEdgeFades, FADE_CLAMP_PX, FADE_EDGE_PX } from './fades';
 
 afterEach(() => {
   cleanup();
@@ -98,6 +97,26 @@ describe('the house fade kit (suite polish P5)', () => {
     const el = screen.getByTestId('probe');
     expect(el.dataset.left).toBeUndefined();
     expect(el.dataset.right).toBe('true');
+  });
+
+  it('useEdgeFades: a scroller that mounts late still gets its fade (the second tab row)', () => {
+    function Probe({ show }: { show: boolean }) {
+      const { ref, right } = useEdgeFades<HTMLDivElement>();
+      return show ? <div ref={ref} data-testid="probe" data-right={right || undefined} /> : null;
+    }
+    mockMetrics({ scrollWidth: 700, clientWidth: 300 });
+    const { rerender } = render(<Probe show={false} />);
+    rerender(<Probe show />);
+    expect(screen.getByTestId('probe').dataset.right).toBe('true');
+  });
+
+  it('EdgeFadeScroller wears the house fade and names the hidden side', () => {
+    mockMetrics({ scrollWidth: 700, clientWidth: 300 });
+    render(<EdgeFadeScroller data-testid="row" role="tablist" aria-label="Parts"><span>a</span></EdgeFadeScroller>);
+    const el = screen.getByTestId('row');
+    expect(el.className).toContain('mc-edge-fade');
+    expect(el.dataset.moreRight).toBe('true');
+    expect(el.dataset.moreLeft).toBeUndefined();
   });
 
   it('useEdgeFades: a scroller that fits hides nothing on either side', () => {

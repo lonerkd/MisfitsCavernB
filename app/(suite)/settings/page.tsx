@@ -1,13 +1,16 @@
 'use client';
 
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
 import React, { useState, useEffect } from 'react';
 import { User, Bell, Palette, ShieldCheck, LogOut, Check, Download, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { collectMyData } from '@/lib/supabase/profiles';
-import { getNotificationPrefs, saveNotificationPrefs, DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from '@/lib/supabase/notifications';
+import { getNotificationPrefs, mutedProjects, saveNotificationPrefs, setProjectMuted, DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from '@/lib/supabase/notifications';
 import { DEFAULT_QUIET_HOURS, type QuietHours } from '@/lib/notifications/prefs';
 import { KIND_SWITCHES, type KindSwitch } from '@/lib/notifications/kinds';
 import { checkHibpBreach, checkPasswordComplexity, checkPasswordWeakness, PASSWORD_RULES_HINT } from '@/lib/account/password-strength';
@@ -23,12 +26,13 @@ import dynamic from 'next/dynamic';
 import styles from './settings.module.css';
 import { OfflineChanges, useOfflineChanges } from '@/components/settings/OfflineChanges';
 import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting';
-import { ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
-import { ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, ISLAND_SCALE_STEP, readIslandScale, writeIslandScale } from '@/lib/island/scale';
-import { GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_STEP, GRAIN_SPEED_MAX, GRAIN_SPEED_MIN, GRAIN_SPEED_STEP, readGrainAmount, readGrainSpeed, writeGrainAmount, writeGrainSpeed } from '@/lib/ui/grain';
-import { CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, readCursorColour, readCursorLabels, readCursorSize, readCursorStyle, readCursorTrail, writeCursorColour, writeCursorLabels, writeCursorSize, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorStyle } from '@/lib/ui/cursor';
+import { DEFAULT_ISLAND_PREFS, ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
+import { ISLAND_SCALE_DEFAULT, ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, ISLAND_SCALE_STEP, readIslandScale, writeIslandScale } from '@/lib/island/scale';
+import { GRAIN_AMOUNT_DEFAULT, GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_STEP, GRAIN_SPEED_DEFAULT, GRAIN_SPEED_MAX, GRAIN_SPEED_MIN, GRAIN_SPEED_STEP, readGrainAmount, readGrainSpeed, writeGrainAmount, writeGrainSpeed } from '@/lib/ui/grain';
+import { CURSOR_SIZE_DEFAULT, CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_DEFAULT, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, applyCursorPreset, readCursorPrefs, writeCursorColour, writeCursorCustomColour, writeCursorHideWhileTyping, writeCursorLabels, writeCursorPress, writeCursorRingWeight, writeCursorSize, writeCursorStretch, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorPreset, type CursorPress, type CursorRingWeight, type CursorStyle } from '@/lib/ui/cursor';
 import { readSplitButtonPref, splitButtonVisible, writeSplitButtonPref } from '@/lib/island/splitButton';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
+import { KeymapSettings } from '@/components/settings/KeymapSettings';
 import { forgetMyCopies } from '@/lib/studio/live';
 
 const PREF_KEYS = {
@@ -58,7 +62,7 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
         <span className={styles.sectionIcon} aria-hidden>{icon}</span>
         <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)' }}>{title}</h2>
       </div>
-      <div style={{ background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, overflow: 'hidden' }}>
+      <div className="mc-container" style={{ background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, overflow: 'hidden' }}>
         {children}
       </div>
     </section>
@@ -67,7 +71,7 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
 
 function Row({ label, hint, control }: { label: string; hint?: string; control: React.ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', flexWrap: 'wrap' }}>
+    <div className="mc-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', flexWrap: 'wrap' }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 13, color: 'var(--fg)' }}>{label}</div>
         {hint && <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>{hint}</div>}
@@ -123,11 +127,8 @@ export default function SettingsPage() {
   const [islandScale, setIslandScale] = useState(readIslandScale);
   const [grainAmount, setGrainAmount] = useState(readGrainAmount);
   const [grainSpeed, setGrainSpeed] = useState(readGrainSpeed);
-  const [cursorStyle, setCursorStyle] = useState(readCursorStyle);
-  const [cursorSize, setCursorSize] = useState(readCursorSize);
-  const [cursorTrail, setCursorTrail] = useState(readCursorTrail);
-  const [cursorColour, setCursorColour] = useState(readCursorColour);
-  const [cursorLabels, setCursorLabels] = useState(readCursorLabels);
+  const [cursorPrefs, setCursorPrefs] = useState(readCursorPrefs);
+  const { style: cursorStyle, size: cursorSize, trail: cursorTrail, colour: cursorColour, labels: cursorLabels } = cursorPrefs;
   const [islandStates, setIslandStates] = useState(readIslandPrefs);
   const [splitBtnPref, setSplitBtnPref] = useState(readSplitButtonPref);
   const islandSurface = useIslandSurface();
@@ -137,6 +138,8 @@ export default function SettingsPage() {
   const [leakCheck, setLeakCheck] = useState(true);
   const [quiet, setQuiet] = useState<QuietHours>(DEFAULT_QUIET_HOURS);
   const [kinds, setKinds] = useState<Record<string, boolean>>({});
+  // Projects whose notifications the person muted from the bell (3.53), with each one's title when they can still open it.
+  const [muted, setMuted] = useState<{ id: string; title: string | null }[]>([]);
   const { prefs: uiPrefs, save: saveUiPrefs } = useUiPrefs();
   const [editingGuide, setEditingGuide] = useState(false);
   const guide = uiPrefs.guide;
@@ -158,6 +161,7 @@ export default function SettingsPage() {
       setNotifyProduct(prefs.product);
       setLeakCheck(prefs.leak_check);
       setKinds(prefs.kinds);
+      setMuted(await mutedProjects(prefs.muted));
       // A window never saved has no zone yet: use this device's, so "22:00" means the person's own night.
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || prefs.quiet.tz;
       setQuiet({ ...prefs.quiet, tz: prefs.quiet.on ? prefs.quiet.tz : zone });
@@ -187,6 +191,16 @@ export default function SettingsPage() {
     setKinds(next);
     saveNotificationPrefs(user.id, { kinds: next }).catch((e: unknown) => { setKinds(before); flash(e instanceof Error ? e.message : 'Could not save that setting', false); });
   };
+  const unmute = async (projectId: string) => {
+    if (!user) return;
+    try {
+      await setProjectMuted(user.id, projectId, false);
+      setMuted((m) => m.filter((x) => x.id !== projectId));
+      flash('Its notifications reach you again.');
+    } catch (e: unknown) {
+      flash(e instanceof Error ? e.message : 'Could not unmute that project', false);
+    }
+  };
   // Quiet hours: show the change, put it back if the save fails (the zone is this device's whenever it is changed).
   const saveQuiet = (patch: Partial<QuietHours>) => {
     if (!user) return;
@@ -209,11 +223,23 @@ export default function SettingsPage() {
   const setIslandScalePref = (v: number) => setIslandScale(writeIslandScale(v));
   const setGrainAmountPref = (v: number) => setGrainAmount(writeGrainAmount(v));
   const setGrainSpeedPref = (v: number) => setGrainSpeed(writeGrainSpeed(v));
-  const setCursorStylePref = (v: CursorStyle) => setCursorStyle(writeCursorStyle(v));
-  const setCursorSizePref = (v: number) => setCursorSize(writeCursorSize(v));
-  const setCursorTrailPref = (v: number) => setCursorTrail(writeCursorTrail(v));
-  const setCursorColourPref = (v: CursorColour) => setCursorColour(writeCursorColour(v));
-  const setCursorLabelsPref = (v: boolean) => setCursorLabels(writeCursorLabels(v));
+  const refreshCursorPrefs = () => setCursorPrefs(readCursorPrefs());
+  const setCursorStylePref = (v: CursorStyle) => { writeCursorStyle(v); refreshCursorPrefs(); };
+  const setCursorSizePref = (v: number) => { writeCursorSize(v); refreshCursorPrefs(); };
+  const setCursorTrailPref = (v: number) => { writeCursorTrail(v); refreshCursorPrefs(); };
+  const setCursorColourPref = (v: CursorColour) => { writeCursorColour(v); refreshCursorPrefs(); };
+  const setCursorLabelsPref = (v: boolean) => { writeCursorLabels(v); refreshCursorPrefs(); };
+  const setCursorPreset = (v: CursorPreset) => setCursorPrefs(applyCursorPreset(v));
+  // House defaults: the Dec 12 numbers, one tap. Stored choices are only
+  // ever overwritten by this explicit reset, never silently.
+  const resetHouseDefaults = () => {
+    setCursorPrefs(applyCursorPreset('house'));
+    setGrainAmount(writeGrainAmount(GRAIN_AMOUNT_DEFAULT));
+    setGrainSpeed(writeGrainSpeed(GRAIN_SPEED_DEFAULT));
+    setIslandScale(writeIslandScale(ISLAND_SCALE_DEFAULT));
+    setIslandStates(writeIslandPrefs({ ...DEFAULT_ISLAND_PREFS }));
+    flash('House defaults restored on this device.');
+  };
 
   const changeEmail = async () => {
     if (!newEmail || newEmail === user?.email) return;
@@ -371,7 +397,7 @@ export default function SettingsPage() {
               <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{cursorTrail === 0 ? 'Snap' : `${Math.round(cursorTrail * 100)}%`}</span>
             </div>
           } />
-          <Row label="Cursor colour" hint="What the cursor's accent moments are drawn in, on this device: the theme's accent, or plain ink." control={
+          <Row label="Cursor colour" hint="What the cursor's accent moments are drawn in, on this device: the theme's accent, plain ink, the active project's accent, or your own colour." control={
             <select
               aria-label="Cursor colour"
               value={cursorColour}
@@ -380,9 +406,55 @@ export default function SettingsPage() {
             >
               <option value="accent">Theme accent</option>
               <option value="ink">Ink</option>
+              <option value="project">Project accent</option>
+              <option value="custom">Custom colour</option>
             </select>
           } />
           <Row label="Cursor labels" hint="The little word chips inside the ring — DRAG over something draggable, VIEW over media. On this device." control={<Toggle on={cursorLabels} onChange={setCursorLabelsPref} />} />
+          {cursorColour === 'custom' && (
+            <Row label="Cursor custom colour" hint="Your colour for the cursor's accent moments, on this device." control={
+              <Input type="color" aria-label="Cursor custom colour" value={cursorPrefs.customColour} size="sm"
+                onChange={e => { writeCursorCustomColour(e.target.value); refreshCursorPrefs(); }}
+                style={{ width: 56 }} />
+            } />
+          )}
+          <Row label="Cursor ring weight" hint="How heavy the ring's line is, on this device." control={
+            <Select aria-label="Cursor ring weight" value={cursorPrefs.ringWeight} size="sm" style={{ width: 200 }}
+              onChange={e => { writeCursorRingWeight(e.target.value as CursorRingWeight); refreshCursorPrefs(); }}>
+              <option value="hairline">Hairline</option>
+              <option value="standard">Standard</option>
+              <option value="bold">Bold</option>
+            </Select>
+          } />
+          <Row label="Cursor press" hint="What a click does to the ring, on this device: it shrinks, ripples, or stays put." control={
+            <Select aria-label="Cursor press" value={cursorPrefs.press} size="sm" style={{ width: 200 }}
+              onChange={e => { writeCursorPress(e.target.value as CursorPress); refreshCursorPrefs(); }}>
+              <option value="shrink">Shrink</option>
+              <option value="ripple">Ripple</option>
+              <option value="none">None</option>
+            </Select>
+          } />
+          <Row label="Cursor stretch" hint="The ring leans into fast travel and settles as it arrives. On this device." control={
+            <Toggle on={cursorPrefs.stretch} onChange={v => { writeCursorStretch(v); refreshCursorPrefs(); }} />
+          } />
+          <Row label="Hide cursor while typing" hint="The cursor fades while you type in a field, and returns when you stop. On this device." control={
+            <Toggle on={cursorPrefs.hideWhileTyping} onChange={v => { writeCursorHideWhileTyping(v); refreshCursorPrefs(); }} />
+          } />
+          <Row label="Cursor presets" hint="One tap sets the cursor dials; every dial stays editable after. The preview follows your size and colour." control={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span aria-hidden style={{ position: 'relative', width: 44, height: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: Math.round(34 * cursorSize), height: Math.round(34 * cursorSize), borderRadius: '50%', border: '1.5px solid rgba(var(--ink-rgb), 0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transition: 'width var(--dur) var(--ease-expo), height var(--dur) var(--ease-expo)' }}>
+                  <span style={{ width: Math.max(5, Math.round(8 * cursorSize)), height: Math.max(5, Math.round(8 * cursorSize)), borderRadius: '50%', background: cursorColour === 'custom' ? cursorPrefs.customColour : cursorColour === 'ink' ? 'var(--fg)' : 'var(--accent)' }} />
+                </span>
+              </span>
+              {(['house', 'discreet', 'bold', 'pixel'] as CursorPreset[]).map(name => (
+                <Button key={name} type="button" variant="quiet" size="sm" onClick={() => setCursorPreset(name)}>{name[0].toUpperCase() + name.slice(1)}</Button>
+              ))}
+            </div>
+          } />
+          <Row label="House defaults" hint={`Cursor ${CURSOR_SIZE_DEFAULT.toFixed(2)}x with ${Math.round(CURSOR_TRAIL_DEFAULT * 100)}% trail, film grain 20% at ${GRAIN_SPEED_DEFAULT.toFixed(2)}x, island ${ISLAND_SCALE_DEFAULT.toFixed(2)}x with every island state on — on this device. Your stored choices change only when you tap this.`} control={
+            <Button type="button" variant="quiet" size="sm" onClick={resetHouseDefaults}>Reset</Button>
+          } />
           <Row label="Reduce motion" hint="Minimise animations and transitions across the app." control={<Toggle on={motion} onChange={setMotionPref} />} />
           <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
             <div style={{ padding: '14px 16px 0' }}>
@@ -444,6 +516,9 @@ export default function SettingsPage() {
               <Toggle on={islandStates[key]} onChange={(v) => setIslandStates(writeIslandPrefs({ ...islandStates, [key]: v }))} />
             } />
           ))}
+          <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
+            <KeymapSettings />
+          </div>
         </Section>
 
         <Section icon={<Bell />} title="Notifications">
@@ -460,6 +535,12 @@ export default function SettingsPage() {
           {kindRows('account', kinds, setKindPref)}
           <Row label="Product news" hint="Occasional news about new tools and features." control={<Toggle on={notifyProduct} onChange={v => setNotifyPref('product', v)} />} />
           <Row label="Always on" hint="Call sheets, crew invitations, your support cases and the outcome of a report have no switch: each says where you work or waits on your answer." control={null} />
+          <KindGroup title="Muted projects" hint={muted.length ? 'Nothing from these reaches the bell or your phone, except the kinds that are always on.' : 'None. Under a notification, Why this? lets you mute the project it is about.'} />
+          {muted.map((m) => (
+            <Row key={m.id} label={m.title ?? 'A project you can no longer open'} control={
+              <Button variant="quiet" size="sm" aria-label={`Unmute ${m.title ?? 'this project'}`} onClick={() => void unmute(m.id)}>Unmute</Button>
+            } />
+          ))}
           <KindGroup title="Delivery" />
           <Row label="Push on this device" hint={PUSH_HINT[push.state]} control={push.switchable ? <Toggle on={push.state === 'on'} onChange={(v) => void push.toggle(v)} /> : null} />
           <Row label="Quiet hours" hint={quiet.on ? `No pushes to your phone from ${quiet.start} to ${quiet.end} (${quiet.tz}). They wait in the bell. A call sheet for a shoot always gets through.` : 'Pause pushes to your phone overnight. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={quiet.on} onChange={v => saveQuiet({ on: v })} />} />

@@ -3,7 +3,7 @@
 // is what is bound; the rest (the editor's own keys, the plot board) are written here.
 
 import { CHORDS, chordText, type Chord } from './chords';
-import { SLOT_KEYS, type PillSlot } from '@/lib/island/slots';
+import { SUITE_APPS, VERB_GRAMMAR } from '@/lib/island/keymap';
 
 export interface Shortcut {
   group: string;
@@ -13,15 +13,6 @@ export interface Shortcut {
   /** Other words someone might type to find it (`cmd`, `command`). */
   aliases?: string;
 }
-
-const SLOT_WORDS: Record<PillSlot, string> = {
-  create: 'Create, on the thing you are hovering',
-  view: 'Change the view, on the thing you are hovering',
-  share: 'Share or export, on the thing you are hovering',
-  people: 'People: message this person',
-  note: 'Add a note, on the thing you are hovering',
-  live: 'The live thing, on the thing you are hovering',
-};
 
 const chordShortcut = (c: Chord, mac: boolean): Shortcut => ({
   group: c.scope === 'editor' ? 'ScriptOS editor' : 'Global',
@@ -39,17 +30,24 @@ export function shortcuts(mac: boolean): Shortcut[] {
     { group: 'Global', keys: '?', desc: 'Show this shortcuts panel' },
     { group: 'Global', keys: 'Esc', desc: 'Close any dialog or palette', aliases: 'escape' },
     { group: 'The island (Caps Lock on)', keys: 'Caps Lock', desc: 'Hold the island open, with a key on every control', aliases: 'capslock' },
-    { group: 'The island (Caps Lock on)', keys: '1  2  3 …', desc: 'Go to the app with that number in the island', aliases: 'number numbers app apps' },
-    { group: 'The island (Caps Lock on)', keys: 'W', desc: 'The Map: switch tool or place (W then Enter goes back)', aliases: 'map jump tool switch bounce' },
+    { group: 'The island (Caps Lock on)', keys: 'Tab', desc: 'Switch project (then arrows, 1–9, Enter)', aliases: 'project projects tab' },
+    // The app row, read from the registry so the panel cannot drift from the deck.
+    ...SUITE_APPS.map((a) => ({
+      group: 'The island (Caps Lock on)', keys: `Caps Lock ${a.key.toUpperCase()}`,
+      desc: `Go to ${a.name}`, aliases: `${a.id} app apps capslock`,
+    })),
+    { group: 'The island (Caps Lock on)', keys: '0', desc: 'The Map: switch tool or place (0 then Enter goes back)', aliases: 'map jump tool switch bounce zero' },
     { group: 'The island (Caps Lock on)', keys: '~', desc: 'Search', aliases: 'tilde backquote grave' },
     { group: 'The island (Caps Lock on)', keys: '\\', desc: 'Split screen', aliases: 'backslash' },
-    { group: 'The island (Caps Lock on)', keys: 'P', desc: 'Switch project' },
+    { group: 'The island (Caps Lock on)', keys: 'Z', desc: 'Undo the last thing done in this tool', aliases: 'undo capslock' },
     { group: 'The island (Caps Lock on)', keys: '← →  ·  Enter', desc: 'Move between the page’s controls and run one', aliases: 'arrows' },
     { group: 'The island (Caps Lock on)', keys: 'Esc', desc: 'Put the island away until Caps Lock is next turned on', aliases: 'escape' },
-    // Contextual keys: only while hovering a thing that offers the control.
-    ...(Object.keys(SLOT_KEYS) as PillSlot[]).map((s) => ({
-      group: 'The island (Caps Lock on)', keys: `Caps Lock ${SLOT_KEYS[s].toUpperCase()}`, desc: SLOT_WORDS[s], aliases: `${s} capslock`,
+    // Contextual digits: only while hovering or selecting a thing that offers the control.
+    ...VERB_GRAMMAR.map((v) => ({
+      group: 'The island (Caps Lock on)', keys: `Caps Lock ${v.key}`,
+      desc: `${v.meaning}, on the thing you hover or select`, aliases: `${v.verb} capslock number numbers`,
     })),
+    { group: 'The island (Caps Lock on)', keys: 'Caps Lock Shift 1–9', desc: 'Controls past the ninth on the hovered or selected thing', aliases: 'shift overflow capslock' },
     ...editor,
     { group: 'ScriptOS editor', keys: 'Tab', desc: 'Smart element insert (scene / dialogue)' },
     { group: 'ScriptOS editor', keys: 'Escape, then Tab', desc: 'Leave the script (move to the next control)' },

@@ -15,6 +15,7 @@ import { listReleases } from '@/lib/supabase/campaigns';
 import { useEffect } from 'react';
 import { ProtectedPage } from '@/lib/os';
 import { usePillStage } from '@/lib/os/PillContext';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import { awaitOSUser } from '@/lib/os';
 import { videoEmbed } from '@/lib/studio/media-kind';
 import { usePhoneLayout } from '@/lib/os/usePhone';
@@ -186,12 +187,12 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
           background: 'var(--surface)',
           backdropFilter: 'blur(40px)',
           overflowY: 'auto',
-          padding: '80px 20px',
+          padding: 'calc(var(--s-12) + var(--s-7) + var(--mc-safe-top)) max(var(--s-8), var(--mc-safe-right)) calc(var(--s-12) + var(--s-7) + var(--mc-safe-bottom)) max(var(--s-8), var(--mc-safe-left))',
         }}
         onClick={onClose}
       >
         <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto' }} onClick={e => e.stopPropagation()}>
-          <button onClick={onClose} style={{ position: 'fixed', top: 32, right: 32, background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
+          <button onClick={onClose} style={{ position: 'fixed', top: 'calc(32px + var(--mc-safe-top))', right: 'max(32px, var(--mc-safe-right))', background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
             <X size={18} /> Close Bible
           </button>
 
@@ -475,16 +476,16 @@ export default function PortfolioPage() {
           <SectionLabel text={`The Work — ${videosList.length} ${videosList.length === 1 ? 'Project' : 'Projects'}`} />
         </AnimatedSection>
 
-        {videosList.length === 0 ? (
+        {loading && videosList.length === 0 ? (
+          <SkeletonList label="Loading published work" rows={3} height={120} gap={16} />
+        ) : videosList.length === 0 ? (
           <div style={{ padding: '80px 0', textAlign: 'center', border: '1px dashed var(--line)', borderRadius: 14 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 10 }}>
-              {loading ? 'LOADING…' : loadError ? `⚠ ${loadError}` : 'NO PUBLISHED WORK YET'}
+              {loadError ? `⚠ ${loadError}` : 'NO PUBLISHED WORK YET'}
             </div>
-            {!loading && (
-              <div style={{ fontFamily: 'var(--serif)', fontSize: 14, color: 'var(--fg-dim)'}}>
-                Published portfolio projects will appear here.
-              </div>
-            )}
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 14, color: 'var(--fg-dim)'}}>
+              Published portfolio projects will appear here.
+            </div>
           </div>
         ) : (
           <>

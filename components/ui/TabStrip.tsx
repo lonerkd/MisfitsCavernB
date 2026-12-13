@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import p from './primitives.module.css';
+import { useEdgeFades } from './fades';
 
 export interface TabOption<T extends string> {
   value: T;
@@ -32,12 +33,18 @@ export function TabStrip<T extends string>({ label, value, onChange, options, cl
   // On a phone the strip scrolls sideways; the open tab is kept in view, so a
   // deep link to a later section never lands with its tab off-screen.
   const stripRef = useRef<HTMLDivElement>(null);
+  // The right-edge fade (and left, once scrolled): a strip that hides tabs
+  // must say so — the second tab row cut its last tab off with no signal
+  // (owner, Dec 12). `fit` strips never scroll, so they never fade.
+  const { ref: fadeRef, left: fadeLeft, right: fadeRight } = useEdgeFades<HTMLDivElement>();
   useEffect(() => {
     const open = stripRef.current?.querySelector('[aria-selected="true"]');
     if (open && 'scrollIntoView' in open) open.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [value]);
   return (
-    <div ref={stripRef} role="tablist" aria-label={label} className={`${p.tabStrip} ${fit ? p.tabStripFit : ''} ${className}`.trim()} style={style}>
+    <div ref={(el) => { stripRef.current = el; fadeRef(el); }} role="tablist" aria-label={label}
+      data-more-left={!fit && fadeLeft || undefined} data-more-right={!fit && fadeRight || undefined}
+      className={`${p.tabStrip} ${fit ? p.tabStripFit : 'mc-edge-fade'} ${className}`.trim()} style={style}>
       {options.map((option) => {
         const on = option.value === value;
         const classes = `${p.tab} ${fit ? p.tabFit : ''} ${on ? p.tabOn : ''}`.trim();

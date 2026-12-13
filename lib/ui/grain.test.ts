@@ -32,7 +32,7 @@ describe('grain constants', () => {
   it('the amount range runs from gone to full strength', () => {
     expect(GRAIN_AMOUNT_MIN).toBe(0);
     expect(GRAIN_AMOUNT_MAX).toBe(0.08);
-    expect(GRAIN_AMOUNT_STEP).toBe(0.0025);
+    expect(GRAIN_AMOUNT_STEP).toBe(0.0008);
   });
 
   it('the speed range runs from a slow drift to frantic', () => {
@@ -41,11 +41,14 @@ describe('grain constants', () => {
     expect(GRAIN_SPEED_STEP).toBe(0.05);
   });
 
-  it('the defaults reproduce the look the suite has always shipped', () => {
-    expect(GRAIN_AMOUNT_DEFAULT).toBe(0.025);
-    expect(GRAIN_SPEED_DEFAULT).toBe(1);
+  it('the defaults are the house look (20%, 0.55x, 0.909s cycle)', () => {
+    // House defaults (Dec 12 2026): 20% of max, 0.55x.
+    expect(GRAIN_AMOUNT_DEFAULT).toBe(0.016);
+    expect(GRAIN_AMOUNT_DEFAULT / GRAIN_AMOUNT_MAX).toBeCloseTo(0.2);
+    expect(GRAIN_AMOUNT_DEFAULT / GRAIN_AMOUNT_STEP).toBeCloseTo(20);
+    expect(GRAIN_SPEED_DEFAULT).toBe(0.55);
     expect(GRAIN_CYCLE_SECONDS).toBe(0.5);
-    expect(grainCycleSeconds(GRAIN_SPEED_DEFAULT)).toBe(0.5);
+    expect(grainCycleSeconds(GRAIN_SPEED_DEFAULT)).toBe(0.909);
   });
 });
 
@@ -73,11 +76,11 @@ describe('clampGrainAmount', () => {
 });
 
 describe('clampGrainSpeed', () => {
-  it('returns 1 for missing or junk input', () => {
-    expect(clampGrainSpeed(undefined)).toBe(1);
-    expect(clampGrainSpeed(null)).toBe(1);
-    expect(clampGrainSpeed('fast')).toBe(1);
-    expect(clampGrainSpeed(-Infinity)).toBe(1);
+  it('returns the house default for missing or junk input', () => {
+    expect(clampGrainSpeed(undefined)).toBe(GRAIN_SPEED_DEFAULT);
+    expect(clampGrainSpeed(null)).toBe(GRAIN_SPEED_DEFAULT);
+    expect(clampGrainSpeed('fast')).toBe(GRAIN_SPEED_DEFAULT);
+    expect(clampGrainSpeed(-Infinity)).toBe(GRAIN_SPEED_DEFAULT);
   });
 
   it('clamps to the slider range', () => {
@@ -103,8 +106,8 @@ describe('grainCycleSeconds', () => {
     expect(grainCycleSeconds(GRAIN_SPEED_MAX)).toBe(0.167);
   });
 
-  it('junk speed falls back to the stock cycle', () => {
-    expect(grainCycleSeconds('junk')).toBe(0.5);
+  it('junk speed falls back to the house cycle', () => {
+    expect(grainCycleSeconds('junk')).toBe(0.909);
   });
 });
 
