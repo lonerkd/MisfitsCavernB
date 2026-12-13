@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
@@ -89,7 +91,7 @@ export function Modal({
         initial={sheet ? { y: 24, opacity: 0 } : { scale: 0.97, y: 8, opacity: 0 }}
         animate={sheet ? { y: 0, opacity: 1 } : { scale: 1, y: 0, opacity: 1 }}
         exit={sheet ? { y: 24, opacity: 0 } : { scale: 0.97, opacity: 0 }}
-        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: DUR.base, ease: EASE_EXPO }}
         className={`${p.panel} ${wide ? p.panelWide : ''} ${sheet ? p.panelSheet : ''}`}
         style={typing ? { maxHeight: phone.height - 16 } : undefined}
       >

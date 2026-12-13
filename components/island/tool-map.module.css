@@ -29,8 +29,8 @@
   border-radius: 20px;
   border: 1px solid rgba(var(--ink-rgb), 0.1);
   background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: var(--frost, blur(18px));
-  -webkit-backdrop-filter: var(--frost, blur(18px));
+  backdrop-filter: var(--frost, var(--blur-md));
+  -webkit-backdrop-filter: var(--frost, var(--blur-md));
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
@@ -136,7 +136,7 @@
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: opacity 0.15s, background 0.15s, color 0.15s;
+  transition: opacity var(--dur-med), background var(--dur-med), color var(--dur-med);
 }
 .cell:hover { color: var(--fg); }
 .cell[aria-selected='true'] {

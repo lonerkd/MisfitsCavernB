@@ -1,5 +1,7 @@
 'use client';
 
+import { EASE_EXPO } from '@/lib/ui/motion';
+
 import React from 'react';
 import { motion } from 'framer-motion';
 
@@ -37,7 +39,7 @@ export default function AnimatedSection({
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: '-100px' }}
-      transition={{ duration, delay, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration, delay, ease: EASE_EXPO }}
       variants={variants}
       style={style}
     >

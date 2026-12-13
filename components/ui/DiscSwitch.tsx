@@ -41,7 +41,7 @@ export function Lamp({ on, lit = 'var(--accent)', small }: { on: boolean; lit?: 
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
         <circle cx={c} cy={c} r={ringR} fill="none" strokeWidth={2}
-          stroke={on ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke 0.2s' }} />
+          stroke={on ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke var(--dur)' }} />
         {/* The track the lamp travels, and the tick at its destination. */}
         <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 0 ${arcEnd.x} ${arcEnd.y}`}
           fill="none" strokeWidth={small ? 1.5 : 2} strokeLinecap="round"
@@ -51,16 +51,16 @@ export function Lamp({ on, lit = 'var(--accent)', small }: { on: boolean; lit?: 
           fill="none" strokeWidth={small ? 1.5 : 2} strokeLinecap="round" pathLength={100}
           stroke={`color-mix(in srgb, ${lit} 55%, transparent)`}
           strokeDasharray={100} strokeDashoffset={on ? 0 : 100}
-          style={{ transition: 'stroke-dashoffset 0.22s var(--ease-disc)' }} />
+          style={{ transition: 'stroke-dashoffset var(--dur) var(--ease-disc)' }} />
         <line x1={c} y1={small ? 2.5 : 3.5} x2={c} y2={small ? 5 : 7} strokeWidth={small ? 1.5 : 2} strokeLinecap="round"
           stroke={on ? lit : 'rgba(var(--ink-rgb), 0.35)'}
           style={{ transition: `stroke 0.2s ${on ? '0.16s' : '0s'}` }} />
         <g style={{
           transform: `rotate(${lampAngle}deg)`, transformOrigin: `${c}px ${c}px`,
-          transition: 'transform 0.22s var(--ease-spring)',
+          transition: 'transform var(--dur) var(--ease-spring)',
         }}>
           <circle cx={c} cy={c - trackR} r={dot / 2} fill={on ? lit : 'var(--fg-dim)'}
-            style={{ transition: 'r 0.22s var(--ease-disc), fill 0.2s' }} />
+            style={{ transition: 'r var(--dur) var(--ease-disc), fill var(--dur)' }} />
         </g>
       </svg>
     </span>
@@ -121,7 +121,7 @@ export function DiscSwitch({
       {!hideState && (
         <span aria-hidden style={{
           fontFamily: 'var(--ui)', fontSize: 11, fontWeight: 600, minWidth: 16, textAlign: 'left',
-          color: on ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color 0.2s',
+          color: on ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color var(--dur)',
         }}>
           {on ? 'On' : 'Off'}
         </span>
@@ -225,7 +225,7 @@ export function SteppedDisc<T extends string>({
       >
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
           <circle cx={c} cy={c} r={ringR} fill="none" strokeWidth={2}
-            stroke={idx > 0 ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke 0.2s' }} />
+            stroke={idx > 0 ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke var(--dur)' }} />
           <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 1 0 ${arcEnd.x} ${arcEnd.y}`}
             fill="none" strokeWidth={2} strokeLinecap="round"
             stroke="rgba(var(--ink-rgb), 0.16)" />
@@ -242,16 +242,16 @@ export function SteppedDisc<T extends string>({
           })}
           <g style={{
             transform: `rotate(${lampAngle}deg)`, transformOrigin: `${c}px ${c}px`,
-            transition: 'transform 0.22s var(--ease-spring)',
+            transition: 'transform var(--dur) var(--ease-spring)',
           }}>
             <circle cx={c} cy={c - trackR} r={compact ? 2.5 : 3.5} fill={idx > 0 ? lit : 'var(--fg-dim)'}
-              style={{ transition: 'fill 0.2s' }} />
+              style={{ transition: 'fill var(--dur)' }} />
           </g>
         </svg>
       </span>
       <span aria-hidden style={{
         fontFamily: 'var(--ui)', fontSize: 11, fontWeight: 600, minWidth: 16, textAlign: 'left',
-        color: idx > 0 ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color 0.2s',
+        color: idx > 0 ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color var(--dur)',
       }}>
         {options[idx]?.label}
       </span>
