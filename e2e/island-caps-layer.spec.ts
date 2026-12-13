@@ -113,4 +113,25 @@ test.describe('The Caps layer (local Supabase)', () => {
     await capsOff(page);
     await ctx.close();
   });
+
+  test('a rebound Caps key is saved and the sync state is said plainly', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/settings');
+    const writeKey = page.getByLabel('Write key');
+    await expect(writeKey).toBeVisible({ timeout: 30_000 });
+    // Swap Write onto Q (Home's key): the swap keeps one key, one app.
+    await writeKey.selectOption('q');
+    await expect(page.getByLabel('Home key')).toHaveValue('w');
+    // The binding follows the account when the keymap migration is applied;
+    // before that, Settings says it saved on this device only — never silent.
+    await expect(page.getByText(/Synced with your account|Saved on this device only/).first())
+      .toBeVisible({ timeout: 15_000 });
+    // Reload: the device cache paints the same binding instantly.
+    await page.reload();
+    await expect(page.getByLabel('Write key')).toHaveValue('q', { timeout: 30_000 });
+    await ctx.close();
+  });
 });

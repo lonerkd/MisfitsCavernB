@@ -1,12 +1,14 @@
 'use client';
 
 // The keymap editor (Settings › Appearance): the Caps layer is yours to
-// rebind on this device. Choosing a key another app (or verb) holds swaps
+// rebind, and the binding follows your account (ui_prefs.keymap) with this
+// device as cache/fallback. Choosing a key another app (or verb) holds swaps
 // the two, so the map can never collide; presets and the house reset are
 // one tap. The registry (lib/island/keymap.ts) resolves and refuses any
 // stored map that would mean two things with one key.
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { loadUiPrefs, saveUiPrefs } from '@/lib/os/uiPrefs';
 import {
   APP_ROW_KEYS, CONTROL_KEYS, KEYMAP_PRESETS, SUITE_APPS, VERB_GRAMMAR,
   readKeymapOverrides, resolveKeymap, writeKeymapOverrides,
@@ -17,11 +19,27 @@ import { Select } from '@/components/ui/Select';
 
 export function KeymapSettings() {
   const [overrides, setOverrides] = useState<KeymapOverrides>(() => readKeymapOverrides());
+  const [syncNote, setSyncNote] = useState<string | null>(null);
   const resolved = resolveKeymap(overrides);
+
+  // The account's binding is the truth; this device's cache paints first.
+  useEffect(() => {
+    let alive = true;
+    loadUiPrefs().then((prefs) => {
+      if (!alive || !prefs.keymap) return;
+      writeKeymapOverrides(prefs.keymap);
+      setOverrides(prefs.keymap);
+      setSyncNote('Synced with your account — the same keys on every device.');
+    }).catch(() => { if (alive) setSyncNote('Saved on this device; account sync could not be read just now.'); });
+    return () => { alive = false; };
+  }, []);
 
   const apply = (next: KeymapOverrides) => {
     writeKeymapOverrides(next);
     setOverrides(next);
+    saveUiPrefs({ keymap: next })
+      .then(() => setSyncNote('Synced with your account — the same keys on every device.'))
+      .catch(() => setSyncNote('Saved on this device only — account sync is not available yet (the keymap migration may still need applying).'));
   };
 
   /** Rebind an app to a row key, swapping with whoever holds it. */
@@ -45,8 +63,9 @@ export function KeymapSettings() {
       <div style={{ fontSize: 13, color: 'var(--fg)' }}>Caps Lock keys</div>
       <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, lineHeight: 1.4 }}>
         Tab is the project, Q–P are the apps, 1–9 control the thing you hover or select.
-        Rebind them here, on this device; choosing a taken key swaps the two.
+        Rebind them here; choosing a taken key swaps the two.
       </div>
+      {syncNote && <div role="status" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 6 }}>{syncNote}</div>}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
         {KEYMAP_PRESETS.map((preset) => (

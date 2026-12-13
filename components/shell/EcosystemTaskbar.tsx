@@ -27,7 +27,8 @@ import { ActivityBridges } from '@/components/island/ActivityBridges';
 import { ACTIVITY_TONE_COLOR, ActivityControls, ActivityLabel } from '@/components/island/IslandActivity';
 import { islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
 import { assignDeckKeys, deckKeyForEvent, type PillSlot } from '@/lib/island/slots';
-import { KEYMAP_EVENT, SUITE_APPS, readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
+import { KEYMAP_EVENT, SUITE_APPS, readKeymapOverrides, resolveKeymap, writeKeymapOverrides } from '@/lib/island/keymap';
+import { loadUiPrefs } from '@/lib/os/uiPrefs';
 import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
 import { ISLAND_SCALE_EVENT, islandReserve, readIslandScale } from '@/lib/island/scale';
@@ -311,13 +312,18 @@ export default function EcosystemTaskbar() {
     return () => { window.removeEventListener('resize', measure); ro?.disconnect(); root.style.removeProperty('--island-height'); };
   }, [noDock, scale, surface]);
 
-  // The person's keymap (Settings › Appearance): house map unless rebound
-  // on this device. The deck, the hints and the handler all read this one
-  // resolution, so a shown key is always the bound key.
+  // The person's keymap (Settings › Appearance): the account's binding
+  // (ui_prefs.keymap) is the truth on every device; this device's cache is
+  // the instant paint and the offline fallback. The deck, the hints and the
+  // handler all read this one resolution, so a shown key is the bound key.
   const [keymap, setKeymap] = useState(() => resolveKeymap({}));
   useEffect(() => {
     const read = () => setKeymap(resolveKeymap(readKeymapOverrides()));
     read();
+    // Account wins when it answers; a failed/absent read keeps the device map.
+    loadUiPrefs().then((prefs) => {
+      if (prefs.keymap) writeKeymapOverrides(prefs.keymap);
+    }).catch(() => { /* device map stands */ });
     window.addEventListener(KEYMAP_EVENT, read);
     window.addEventListener('storage', read);
     return () => { window.removeEventListener(KEYMAP_EVENT, read); window.removeEventListener('storage', read); };
