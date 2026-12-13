@@ -73,8 +73,11 @@ export default function PrivacyPage() {
         <li><strong>Have I Been Pwned</strong> — when you choose a password, only the first five characters of
           its fingerprint (a hash, never the password) are sent to check whether it has appeared in a data
           breach. You can turn this check off in Settings.</li>
-        <li><strong>Reference search and embeds</strong> — searching for reference images sends your search
-          words to Openverse (images) or Wikidata (films, by title, director or cinematographer). Links and videos you add from services such as YouTube, Vimeo, Pinterest, Google
+        <li><strong>Reference search and embeds</strong> — searching for references sends your search
+          words to Openverse (images), Wikidata (films, by title, director or cinematographer), and the
+          Internet Archive or YouTube (clips, films and music videos). Searches built from your script
+          send only derived words — a scene&rsquo;s mood, place and time, shown on the button before you
+          press it — never dialogue or character names. Links and videos you add from services such as YouTube, Vimeo, Pinterest, Google
           Maps or Google Drive load from those services when you view them, under their own privacy policies.</li>
       </ul>
       <p>
