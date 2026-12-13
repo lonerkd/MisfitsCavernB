@@ -18,7 +18,8 @@ describe('StageHint', () => {
     expect(screen.getByText(/You are shaping/)).toBeTruthy();
   });
   it('stays quiet past Writing', () => {
-    const { container } = renderHint({ scripts: 1, budget_lines: 1, locations: 1 });
+    // Past Writing is the owner phase now: prep evidence alone no longer leaps the stage.
+    const { container } = renderHint({ status: 'pre-production', scripts: 1, budget_lines: 1, locations: 1 });
     expect(container.textContent).toBe('');
   });
 });

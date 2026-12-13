@@ -89,7 +89,7 @@ export const FACT_SOURCES: {
     campaigns: progress('person', 'Promotion campaigns'),
     boards: progress('person', 'Mood boards (read from the boards list, not the progress count)'),
     world_entries: progress('person', 'World entries: locations, lore, rules and timeline (read from the world, not the progress count)'),
-    pitch_boards: progress('person', 'Pitch boards made from the project (read from the portfolio, not the progress count)'),
+    pitch_boards: progress('person', 'Pitch boards made from the project: portfolio rows linked to it that carry pages (portfolio_blocks); a plain portfolio entry earns no pitch rung'),
     job_posts_open: progress('person', 'Open Jobs posts for the project (read from Jobs, not the progress count)'),
     casting_candidates: progress('person', 'Casting candidates (read from the casting board, not the progress count)'),
     campaigns_live: progress('person', 'Campaigns live now (read from Promos, not the progress count)'),

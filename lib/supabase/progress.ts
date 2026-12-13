@@ -81,6 +81,22 @@ function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: St
 type DevelopmentFacts = Pick<ProjectSignals, 'boards' | 'world_entries' | 'pitch_boards' | 'job_posts_open' | 'casting_candidates' | 'campaigns_live' | 'campaigns_dated'>;
 
 /**
+ * Pitch boards made from this project. A pitch board is a portfolio row with
+ * pages (`portfolio_blocks`, seeded with a cover when the board starts); a
+ * plain portfolio entry or credit linked back to the project has none, and
+ * must not earn the pitch rung (Dec 12: one portfolio entry faked both).
+ * Any read that fails counts as nothing.
+ */
+async function readPitchBoards(projectId: string): Promise<number> {
+  const { data: rows, error } = await supabase.from('portfolio_projects').select('id').eq('source_project_id', projectId);
+  if (error || !rows?.length) return 0;
+  const { data: blocks, error: blocksError } = await supabase.from('portfolio_blocks')
+    .select('portfolio_project_id').in('portfolio_project_id', rows.map((r) => r.id));
+  if (blocksError || !blocks) return 0;
+  return new Set(blocks.map((b) => b.portfolio_project_id)).size;
+}
+
+/**
  * The fleshing-out the progress count cannot see (Run D D2): mood boards, the
  * world's entries and pitch boards. Each read that fails counts as nothing, so
  * the lifecycle never claims material it could not read.
@@ -89,7 +105,7 @@ async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts
   const [boards, world, pitch, posts, candidates, campaigns] = await Promise.all([
     supabase.from('mood_boards').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
     supabase.from('worlds').select('locations, lore, rules, timeline').eq('project_id', projectId).maybeSingle(),
-    supabase.from('portfolio_projects').select('id', { count: 'exact', head: true }).eq('source_project_id', projectId),
+    readPitchBoards(projectId),
     supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('project_id', projectId).eq('status', 'open'),
     supabase.from('casting_candidates').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
     supabase.from('campaigns').select('status, start_date').eq('project_id', projectId),
@@ -99,7 +115,7 @@ async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts
     boards: boards.error ? 0 : boards.count ?? 0,
     world_entries: world.error || !world.data ? 0
       : rows(world.data.locations) + rows(world.data.lore) + rows(world.data.rules) + rows(world.data.timeline),
-    pitch_boards: pitch.error ? 0 : pitch.count ?? 0,
+    pitch_boards: pitch,
     job_posts_open: posts.error ? 0 : posts.count ?? 0,
     casting_candidates: candidates.error ? 0 : candidates.count ?? 0,
     campaigns_live: campaigns.error ? 0 : (campaigns.data ?? []).filter((c) => c.status === 'live').length,
