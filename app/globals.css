@@ -319,12 +319,25 @@ body.custom-cursor-active * {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: 16px !important; }
 }
 
-/* The script's selection in the theme's accent (Write's text is drawn by the layer under the textarea). */
-.mc-script-area::selection { background: var(--script-select); }
+/* The script's selection in the theme's accent (Write's text is drawn by the layer under the textarea).
+   The glyphs must stay transparent in the selection too: without a colour here the browser paints the
+   selected textarea text in its default selection foreground, drawing a second copy of every selected
+   line over the highlight layer's ink (the garbled double text, Dec 12 2026). */
+.mc-script-area::selection { background: var(--script-select); color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
 
-@media (max-width: 820px) {
-  .mc-editor-header { overflow-x: auto; gap: 10px; scrollbar-width: none; }
-  .mc-editor-header::-webkit-scrollbar { display: none; }
+/* Write's two layers — the highlight div under the textarea — must wrap at the same column or their
+   lines drift apart down a long script. Both reserve the scrollbar gutter: the highlight layer
+   scrolls (overflow-y: scroll in WriteView) so its gutter is the same width as the textarea's,
+   and `stable` keeps the textarea's gutter reserved even on a script too short to scroll. */
+.mc-script-area, .mc-script-highlight { scrollbar-gutter: stable; }
+
+/* The editor header collapses by width, never scrolls sideways (Dec 12):
+   pill labels yield first, the identity block last. */
+@media (max-width: 1100px) {
+  .mc-editor-header .mc-pill-wide { display: none; }
+}
+@media (max-width: 1000px) {
+  .mc-editor-header .mc-pill-label { display: none; }
 }
 
 /* The script's own scrollbar, on a phone (either way up): the global rule further down gives every
@@ -333,8 +346,10 @@ body.custom-cursor-active * {
    already knows where it is in the script — the island names the scene — so the script scrolls
    barless here, like the editor header above. The desk keeps its bar. */
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
-  .mc-script-area { scrollbar-width: none; }
-  .mc-script-area::-webkit-scrollbar { display: none; }
+  /* Both layers go barless and gutterless together, or the highlight layer keeps a gutter the
+     textarea no longer has and the two wrap at different columns again. */
+  .mc-script-area, .mc-script-highlight { scrollbar-width: none; scrollbar-gutter: auto; }
+  .mc-script-area::-webkit-scrollbar, .mc-script-highlight::-webkit-scrollbar { display: none; }
 }
 
 /* A small control keeps its look but gets a thumb-sized touch area. */

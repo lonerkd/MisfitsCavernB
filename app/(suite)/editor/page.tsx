@@ -33,6 +33,7 @@ import type { ScriptLine, Scene as ParsedScene } from '@/lib/scriptos/types';
 import { useToast } from '@/components/ui/Toast';
 import { useScriptSync } from '@/lib/scriptos/sync';
 import { useProject } from '@/lib/os';
+import { useSwitchProject } from '@/lib/os/project-switch';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { audioRefUrl, listAudioRefs } from '@/lib/supabase/audio';
 import { useOSGate } from '@/lib/os';
@@ -45,7 +46,8 @@ import { toolState, type ToolId } from '@/lib/os/progress';
 import { usePillStage } from '@/lib/os/PillContext';
 import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
 import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
-import { ScriptAnalytics } from '@/components/editor/ScriptAnalytics';
+// Analytics (with the timing table) loads on first open: /editor is at its bundle budget.
+const ScriptAnalytics = dynamic(() => import('@/components/editor/ScriptAnalytics').then((m) => m.ScriptAnalytics), { ssr: false });
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
@@ -73,6 +75,7 @@ import { useEditorScenes } from '@/components/editor/useEditorScenes';
 import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreakdown';
 import { BreakdownPanel } from '@/components/editor/breakdown/BreakdownPanel';
 import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
+import { PanelResizeHandle, useEditorRails } from '@/components/editor/panelResize';
 import type { DiffKind } from '@/components/editor/DiffModal';
 import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 
@@ -85,7 +88,7 @@ const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').th
 const PhoneToolStrip = dynamic(loadPhoneToolStrip, { ssr: false });
 const CompareVersions = dynamic(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { ssr: false });
 import { EditorHeader } from '@/components/editor/EditorHeader';
-import { WriteView } from '@/components/editor/WriteView';
+import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
 import { PhoneSyncLine } from '@/components/editor/SyncStatusChip';
 import { PreviewView } from '@/components/editor/PreviewView';
@@ -128,7 +131,8 @@ import {
 
 export default function EditorPage() {
   const { user: sessionUser } = useOSGate();
-  const { activeProject } = useProject();
+  const { activeProject, projects } = useProject();
+  const switchProject = useSwitchProject();
   const { playUri } = useSpotify();
 
   const [projectAudioRefs, setProjectAudioRefs] = useState<any[]>([]);
@@ -254,12 +258,17 @@ export default function EditorPage() {
   const { playing: tableReadPlaying, lineIdx: tableReadLineIdx, start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead } =
     useTableRead({ lines, scriptId: currentScript?.id, saveReadRef, textareaRef });
 
-  const [scripts, setScripts] = useState<StoredScript[]>([]);
+  const [_scripts, setScripts] = useState<StoredScript[]>([]);
   // The screenplays to pick from (titles only: a long script is never read to fill a list).
   const [scriptChoices, setScriptChoices] = useState<ScriptChoice[]>([]);
 
-  const [showSidebar, setShowSidebar] = useState(true);
-  const [showRightSidebar, setShowRightSidebar] = useState(true);
+  // Resizable rails (Dec 12): stored widths + open state per device, the pair
+  // clamped so the script column keeps its floor (panelResize).
+  const rails = useEditorRails();
+  const showSidebar = rails.open.left;
+  const showRightSidebar = rails.open.right;
+  const setShowSidebar = useCallback((v: boolean) => rails.setOpen('left', v), [rails.setOpen]);
+  const setShowRightSidebar = useCallback((v: boolean) => rails.setOpen('right', v), [rails.setOpen]);
   // The phone has its own layout (a slim bar, bottom sheets, an element strip over the keyboard), chosen by size and touch, not by a breakpoint alone.
   const phone = usePhoneLayout();
   const isMobile = phone.phone;
@@ -285,7 +294,7 @@ export default function EditorPage() {
   const closeSheet = () => setSheet(null);
   const [showFormatMenu, setShowFormatMenu] = useState(false);
   // Autosave, Save now, and the on-device-only sync state (components/editor/useScriptSaving).
-  const { saving, syncPending, handleSave } = useScriptSaving({ currentScript, content, setCurrentScript, toast, toastRef });
+  const { saving, syncPending, handleSave, flushSave } = useScriptSaving({ currentScript, content, setCurrentScript, toast, toastRef });
   // Preview first (owner, Dec 11 2026): the page is the primary surface, editing
   // serves it. A deep link that names a line/scene/note is an editing intent, so
   // it lands in Write where the caret can go.
@@ -348,7 +357,7 @@ export default function EditorPage() {
 
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
-  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef });
+  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, toast, toastRef, flushSave });
   const choicesProjectId = activeProject?.id;
   const openScriptId = currentScript?.id;
   const openScriptTitle = currentScript?.title;
@@ -358,7 +367,26 @@ export default function EditorPage() {
     return () => { cancelled = true; };
   }, [choicesProjectId, openScriptId, openScriptTitle]);
   // New screenplays (the nav's New Script and templates) belong to the open project, with the text they start from.
-  const createScriptHere = useCallback((title: string, initialContent?: string) => saveScript({ title, content: initialContent ?? '', project_id: activeProject?.id }), [activeProject?.id]);
+  const createScriptHere = useCallback((title: string, initialContent?: string) => saveScript({ title, content: initialContent ?? '', project_id: currentScript?.project_id ?? activeProject?.id }), [activeProject?.id, currentScript?.project_id]);
+  const templateChoices = [
+    { key: 'feature', label: 'Feature', description: 'FADE IN, opening scenes', content: TEMPLATES['feature'] },
+    { key: 'short', label: 'Short', description: 'One room, one night, FADE OUT', content: TEMPLATES['short'] },
+    { key: 'tv-cold-open', label: 'TV cold open', description: 'Cold open into main titles', content: TEMPLATES['tv-cold-open'] },
+  ];
+  // Create-and-open flushes the open script first (the ≤2s loss window).
+  const createAndOpenScript = useCallback(async (title: string, initialContent?: string) => {
+    const flushed = await flushSave();
+    if (flushed === 'failed') { toast('Last edits could not be saved — script not created. Save first.', 'error'); return; }
+    if (flushed === 'device') toast('Saved on this device — it will sync when the server is reachable.', 'info');
+    const created = await createScriptHere(title, initialContent);
+    if (created) {
+      setScripts((prev) => [...prev, created]);
+      openScript(created);
+      toast(`Now editing ${activeProject?.title ?? 'your project'} › ${created.title}`, 'success');
+    } else {
+      toast('Could not create script — check your connection', 'error');
+    }
+  }, [flushSave, createScriptHere, openScript, toast, activeProject?.title]);
 
   useEffect(() => {
     if (!currentScript) return;
@@ -374,19 +402,18 @@ export default function EditorPage() {
   }, [currentScript, toast]);
 
   useEffect(() => {
-    if (typewriterMode && activeView === 'write' && textareaRef.current) {
-      const textarea = textareaRef.current;
-      const { selectionStart } = textarea;
-
-      const lineHeight = 26;
-      const linesBefore = textarea.value.substr(0, selectionStart).split('\n').length;
-      const targetScroll = (linesBefore * lineHeight) - (window.innerHeight * 0.3);
-
-      textarea.scrollTo({
-        top: targetScroll,
-        behavior: 'smooth'
-      });
-    }
+    // Typewriter keeps the caret line near the top third, measured from the
+    // highlight layer's real layout (wrapped lines and page padding counted),
+    // and only while the writer holds the caret — a remote edit must not
+    // smooth-scroll the page out from under them.
+    if (!typewriterMode || activeView !== 'write' || !textareaRef.current) return;
+    const textarea = textareaRef.current;
+    if (document.activeElement !== textarea) return;
+    const line = textarea.value.substring(0, textarea.selectionStart).split('\n').length - 1;
+    const lh = parseFloat(window.getComputedStyle(textarea).lineHeight || '25.6') || 25.6;
+    const top = lineScrollTop(highlightRef.current, line, lh, 0);
+    if (top == null) return;
+    textarea.scrollTo({ top: Math.max(0, top - textarea.clientHeight * 0.3), behavior: 'smooth' });
   }, [content, typewriterMode, activeView]);
 
   // The writing loop: words typed today, the streak, sprints (lib/writing).
@@ -715,6 +742,15 @@ export default function EditorPage() {
   /** Where the caret was before a jump, for Alt + ← / →. */
   const rememberPlace = () => setNavHistory((h) => rememberJump(h, cursorLine));
 
+  /** Scroll Write so a line sits three lines below the top, by the highlight layer's real layout. */
+  const scrollWriteToLine = (lineIndex: number) => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const lh = parseFloat(window.getComputedStyle(ta).lineHeight || '25.6') || 25.6;
+    ta.scrollTop = lineScrollTop(highlightRef.current, lineIndex, lh) ?? Math.max(0, (lineIndex - 3) * lh);
+    if (highlightRef.current) highlightRef.current.scrollTop = ta.scrollTop;
+  };
+
   const jumpToScene = (sceneIndex: number, remember = true, focus = true) => {
     if (remember) rememberPlace();
     if (activeView === 'preview') {
@@ -731,10 +767,9 @@ export default function EditorPage() {
       // never steals the keyboard from the pane the person is working in.
       if (focus) textarea.focus();
       textarea.setSelectionRange(idx, idx);
-      const linesBefore = content.substring(0, idx).split('\n').length;
-      setCursorLine(linesBefore);
-      const lh = parseFloat(window.getComputedStyle(textarea).lineHeight || '28') || 28;
-      textarea.scrollTop = Math.max(0, (linesBefore - 3) * lh);
+      const lineIndex = content.substring(0, idx).split('\n').length - 1;
+      setCursorLine(lineIndex);
+      scrollWriteToLine(lineIndex);
     }, 60);
   };
 
@@ -751,8 +786,7 @@ export default function EditorPage() {
       textarea.focus();
       textarea.setSelectionRange(idx, idx);
       setCursorLine(lineIndex);
-      const lh = parseFloat(window.getComputedStyle(textarea).lineHeight || '28') || 28;
-      textarea.scrollTop = Math.max(0, (lineIndex - 3) * lh);
+      scrollWriteToLine(lineIndex);
     }, 60);
   };
 
@@ -993,8 +1027,7 @@ export default function EditorPage() {
     ta.focus();
     ta.setSelectionRange(at, at);
     setCursorLine(line);
-    const lh = parseFloat(window.getComputedStyle(ta).lineHeight || '28') || 28;
-    ta.scrollTop = Math.max(0, (line - 3) * lh);
+    scrollWriteToLine(line);
     setCutNoteLine(line);
   });
   useEffect(() => {
@@ -1041,18 +1074,27 @@ export default function EditorPage() {
   const scriptProjectId = currentScript?.project_id ?? null;
   const toolOpen = (id: ToolId) => !scriptProjectId || !!(editorProgress.progress && toolState(editorProgress.progress, id)?.unlocked);
   const tools = { revisions: toolOpen('revisions'), breakdown: toolOpen('breakdown') };
-  const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue: { ...cue, ...cueVerbs }, bd, openBreakdown, openFind: () => setShowFindReplace(true), openNotes, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode };
+  const editorCtx: EditorCtx = { multi, tools, cutNotes, gutter, cue: { ...cue, ...cueVerbs }, bd, openBreakdown, openFind: () => setShowFindReplace(true), openNotes, activeProject, activeView, annotationDraft, annotations, broadcastCursor, content, currentSceneIdx, currentScript, cursorLine, focusMode, handleEditorChange, handleCopyChange, handleEditorKeyDown, handleExport, handleLockRevision, handleNormalize, handleSave, highlightRef, lines, nightModePreview, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, saving, sceneWordCounts, scenesList, sessionWordsWritten, setActiveView, setAnnotationDraft, setCurrentScript, setCursorLine, setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar, setShowSidebar, showFormatMenu, showRightSidebar, showSceneNumbers, showSidebar, showWatermark, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, titlePage, toggleDualDialogue, typewriterMode,
+    projects, scriptChoices, notesCount: annotations.length, syncPending,
+    onOpenScript: (id: string) => { void openScriptById(id); },
+    onSwitchProject: (project: Parameters<typeof switchProject>[0]) => { void flushSave().then((r) => { if (r !== 'failed') switchProject(project); }); },
+    onCreateScript: (title: string, initialContent?: string) => { void createAndOpenScript(title, initialContent); },
+    onImportScript: () => fileInputRef.current?.click(),
+    onTitlePage: () => setShowTitleEditor(true),
+    templateChoices,
+  };
 
   const leftNavEl = (
     <EditorLeftNav
-      scripts={scripts} setScripts={setScripts} createNewScript={createScriptHere}
-      scriptChoices={scriptChoices} currentScriptId={currentScript?.id ?? null} onCreated={openScript} onOpenScript={(id: string) => { void openScriptById(id); if (isMobile) closeSheet(); }}
-      setCurrentScript={setCurrentScript} setContent={setContent} toast={toast}
+      onCreateScript={(title: string, initialContent?: string) => { void createAndOpenScript(title, initialContent); if (isMobile) closeSheet(); }}
+      onImportScript={() => fileInputRef.current?.click()}
+      onTitlePage={() => setShowTitleEditor(true)}
+      templateChoices={templateChoices}
       fileInputRef={fileInputRef} handleImportFile={handleImportFile}
-      showTitleEditor={showTitleEditor} setShowTitleEditor={setShowTitleEditor}
-      templates={TEMPLATES}
-      scenesList={scenesList} sceneWordCounts={sceneWordCounts} currentSceneIdx={currentSceneIdx}
-      sceneTypeColor={sceneTypeColor} getSceneType={getSceneType} sceneCharMap={sceneCharMap}
+      scenesList={scenesList} sceneWordCounts={sceneWordCounts}
+      sceneRuntimes={timing.scenes.map((x) => x.runtime)} sceneEighths={timing.scenes.map((x) => x.eighths)}
+      currentSceneIdx={currentSceneIdx}
+      sceneTypeColor={sceneTypeColor} sceneCharMap={sceneCharMap}
       actStructure={actStructure}
       jumpToScene={(i: number) => { jumpToScene(i); if (isMobile) closeSheet(); }} reorderScenes={reorderScenes}
       dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx}
@@ -1082,10 +1124,10 @@ export default function EditorPage() {
         onCompare={() => setShowCompare(true)}
         branchesPanel={<ScriptBranches script={currentScript} content={content} onApply={applyWholeText} onOpen={openScriptById} toast={toast} />}
         onViewRevision={(revisionId) => { setDiffRevisionId(revisionId); setShowDiff(true); }}
-        setContent={setContent} toast={toast}
+        setContent={applyWholeText} toast={toast}
         showSceneNumbers={showSceneNumbers} setShowSceneNumbers={setShowSceneNumbers}
         showWatermark={showWatermark} setShowWatermark={setShowWatermark}
-        lintIssues={lintIssues}
+        lintIssues={lintIssues} onJumpToLine={jumpToLine}
         stash={stash} textareaRef={textareaRef}
         currentScript={currentScript}
         analyticsPanel={
@@ -1208,19 +1250,20 @@ export default function EditorPage() {
         <AnimatePresence>
           {showSidebar && !focusMode && !isMobile && (
             <motion.div
-              initial={{ x: -260, opacity: 0 }}
+              initial={{ x: -rails.widths.left, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -260, opacity: 0 }}
+              exit={{ x: -rails.widths.left, opacity: 0 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               style={{
-                width: 248,
+                width: rails.widths.left,
                 background: 'var(--surface)',
                 borderRight: '1px solid rgba(var(--ink-rgb), 0.05)',
-                display: 'flex', flexDirection: 'column', flexShrink: 0,
-                ...(isMobile ? { position: 'absolute', top: 0, bottom: 0, left: 0, zIndex: 60, boxShadow: '20px 0 60px rgba(var(--scrim-rgb), 0.6)' } : {}),
+                display: 'flex', flexDirection: 'column', flexShrink: 0, position: 'relative',
+                containerType: 'inline-size',
               }}
             >
               {leftNavEl}
+              <PanelResizeHandle side="left" width={rails.widths.left} otherWidth={showRightSidebar ? rails.widths.right : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('left', w)} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -1277,12 +1320,13 @@ export default function EditorPage() {
         <AnimatePresence>
           {showRightSidebar && !focusMode && !isMobile && (
             <motion.div
-              initial={{ x: 272, opacity: 0 }}
+              initial={{ x: rails.widths.right, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 272, opacity: 0 }}
+              exit={{ x: rails.widths.right, opacity: 0 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              style={{ width: 272, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', ...(isMobile ? { position: 'absolute', top: 0, bottom: 0, right: 0, zIndex: 60, boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)' } : {}) }}
+              style={{ width: rails.widths.right, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', overflowX: 'hidden', position: 'relative', flexShrink: 0, containerType: 'inline-size' }}
             >
+              <PanelResizeHandle side="right" width={rails.widths.right} otherWidth={showSidebar ? rails.widths.left : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('right', w)} />
               {rightPanelsEl}
             </motion.div>
           )}
@@ -1378,7 +1422,7 @@ export default function EditorPage() {
       </EditorErrorBoundary>
 
       <EditorStatusBar
-        title={currentScript?.title || 'Untitled'} revisionMode={revisionMode} sprint={sprint}
+        sprint={sprint}
         pageEst={pageEst} sceneCount={scenesList.length} wordCount={wordCount}
         collaborators={collaborators} isSyncing={isSyncing} hidden={typing}
       />
@@ -1395,7 +1439,7 @@ export default function EditorPage() {
       )}
       {isMobile && (
         <>
-          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Scripts and scenes" keyboard={phone.keyboard} full>{leftNavEl}</BottomSheet>
+          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Scenes" keyboard={phone.keyboard} full>{leftNavEl}</BottomSheet>
           <BottomSheet open={sheet === 'views'} onClose={closeSheet} title="View" keyboard={phone.keyboard}>
             <div role="group" aria-label="View" style={{ display: 'grid', gap: 8 }}>
               {(Object.keys(VIEW_LABELS) as Array<keyof typeof VIEW_LABELS>).map((v) => (

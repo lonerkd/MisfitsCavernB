@@ -5,14 +5,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
 import { Bell, Check, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { Notification, fetchNotifications, markRead, markAllRead, deleteNotification, getNotificationPrefs, typeEnabled } from '@/lib/supabase/notifications';
+import { Notification, fetchNotifications, markRead, markAllRead, deleteNotification, getNotificationPrefs, notificationWanted } from '@/lib/supabase/notifications';
+import { isAlwaysOn } from '@/lib/notifications/prefs';
 import { useToast } from '@/components/ui/Toast';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { awaitOSUser } from '@/lib/os';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { deliveryNote } from '@/lib/notifications/delivery';
-import { whyThis } from '@/lib/notifications/why';
+
+const MuteProjectButton = React.lazy(() => import('./MuteProjectButton'));
 
 function timeAgo(iso: string): string {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -33,6 +36,18 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [whyOpen, setWhyOpen] = useState<string | null>(null);
+  // "Why this?" text is loaded when first asked for: its words for every kind stay out of the bundle every page loads.
+  const [whyText, setWhyText] = useState<string | null>(null);
+  const toggleWhy = (e: React.MouseEvent, n: Notification) => {
+    e.stopPropagation();
+    if (whyOpen === n.id) { setWhyOpen(null); return; }
+    setWhyOpen(n.id);
+    setWhyText(null);
+    import('@/lib/notifications/why').then(
+      (m) => setWhyText(m.whyThis(n.type)),
+      () => setWhyText('Could not load why this was sent. Try again.'),
+    );
+  };
   const { rootRef, buttonRef } = useIslandPopover<HTMLDivElement>('notifications', open, () => setOpen(false));
   // The bell lives in two homes: the island (foot of the screen, panel rises) and the top bar (panel must
   // drop — it rose there too, off the top of the screen, until the owner caught it, Nov 26, 2026; the top
@@ -76,7 +91,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
         // The person's own switches, read now (they may have just changed): without them a switched-off kind still arrived live,
         // and one switched on that is off by default never did.
         const show = () => setItems(prev => [n, ...prev.filter(x => x.id !== n.id)].slice(0, 30));
-        getNotificationPrefs(userId).then((prefs) => { if (typeEnabled(n.type, prefs)) show(); }, () => { if (typeEnabled(n.type)) show(); });
+        getNotificationPrefs(userId).then((prefs) => { if (notificationWanted(n, prefs)) show(); }, () => { if (notificationWanted(n)) show(); });
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -109,6 +124,13 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
     }
     setOpen(false);
     if (n.link) router.push(n.link);
+  };
+
+  // Mute the project a notification is about (3.53): its notifications leave the bell now and stop reaching the phone, except the
+  // kinds that are always on. Settings › Notifications lists muted projects and brings one back.
+  const projectMuted = (projectId: string) => {
+    setWhyOpen(null);
+    setItems(prev => prev.filter(x => x.project_id !== projectId || isAlwaysOn(x.type)));
   };
 
   const clearOne = async (e: React.MouseEvent, id: string) => {
@@ -203,8 +225,11 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                     {n.body && <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>{n.body}</div>}
                     {deliveryNote(n) && <div data-testid="delivery-note" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, fontStyle: 'italic' }}>{deliveryNote(n)}</div>}
                     <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)' }}>{timeAgo(n.created_at)}</div>
-                    <button type="button" aria-expanded={whyOpen === n.id} onClick={(e) => { e.stopPropagation(); setWhyOpen(whyOpen === n.id ? null : n.id); }} style={{ background: 'none', border: 'none', padding: '4px 0 0', color: 'var(--fg-dim)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Why this?</button>
-                    {whyOpen === n.id && <div data-testid="why-this" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>{whyThis(n.type)}</div>}
+                    <button type="button" aria-expanded={whyOpen === n.id} onClick={(e) => toggleWhy(e, n)} style={{ background: 'none', border: 'none', padding: '4px 0 0', color: 'var(--fg-dim)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Why this?</button>
+                    {whyOpen === n.id && <div data-testid="why-this" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>{whyText ?? <Skeleton height={11} width="80%" radius="sm" label="Loading why this was sent" />}</div>}
+                    {whyOpen === n.id && userId && n.project_id && !isAlwaysOn(n.type) && (
+                      <React.Suspense fallback={null}><MuteProjectButton userId={userId} projectId={n.project_id} onMuted={projectMuted} /></React.Suspense>
+                    )}
                   </div>
                   <button aria-label="Dismiss" onClick={(e) => clearOne(e, n.id)} title="Dismiss" style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', flexShrink: 0, height: 'fit-content' }}>
                     <X size={13} />

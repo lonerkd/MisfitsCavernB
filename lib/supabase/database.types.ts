@@ -3506,6 +3506,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           link: string | null;
+          project_id: string | null;
           push_skipped: string | null;
           pushed_at: string | null;
           read: boolean;
@@ -3521,6 +3522,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           link?: string | null;
+          project_id?: string | null;
           push_skipped?: string | null;
           pushed_at?: string | null;
           read?: boolean;
@@ -3535,6 +3537,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           link?: string | null;
+          project_id?: string | null;
           push_skipped?: string | null;
           pushed_at?: string | null;
           read?: boolean;
@@ -3549,6 +3552,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
             referencedColumns: ["id"];
           },
           {
@@ -3853,10 +3863,13 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string | null;
+          deliverable_key: string | null;
           id: string;
+          kind: string;
           locked_at: string | null;
           locked_by: string | null;
           media_id: string | null;
+          parent_cut_id: string | null;
           project_id: string;
           title: string;
           url: string | null;
@@ -3865,10 +3878,13 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by?: string | null;
+          deliverable_key?: string | null;
           id?: string;
+          kind?: string;
           locked_at?: string | null;
           locked_by?: string | null;
           media_id?: string | null;
+          parent_cut_id?: string | null;
           project_id: string;
           title: string;
           url?: string | null;
@@ -3876,10 +3892,13 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string | null;
+          deliverable_key?: string | null;
           id?: string;
+          kind?: string;
           locked_at?: string | null;
           locked_by?: string | null;
           media_id?: string | null;
+          parent_cut_id?: string | null;
           project_id?: string;
           title?: string;
           url?: string | null;
@@ -3904,6 +3923,13 @@ export type Database = {
             columns: ["media_id", "project_id"];
             isOneToOne: false;
             referencedRelation: "media";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "post_cuts_parent_fkey";
+            columns: ["parent_cut_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "post_cuts";
             referencedColumns: ["id", "project_id"];
           },
           {

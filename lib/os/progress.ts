@@ -82,12 +82,23 @@ export interface ProjectSignals {
   boards: number;
   /** World entries: locations + lore + rules + timeline rows (folded in by readSignals). */
   world_entries: number;
-  /** Pitch boards made from the project (folded in by readSignals). */
+  /** Pitch boards made from the project: linked portfolio rows with pages, not plain portfolio entries (folded in by readSignals). */
   pitch_boards: number;
   /** Open Jobs posts for this project (folded in by readSignals, Run D D3). */
   job_posts_open: number;
   /** Casting candidates on the project (folded in by readSignals). */
   casting_candidates: number;
+  /** Campaigns live right now, and campaigns with a start date (folded in, Run D D4). */
+  campaigns_live: number;
+  campaigns_dated: number;
+  /** Distribution deals signed, and pitched/offered (folded from settings, Run D D5). Counts only — parties stay owner-only. */
+  deals_signed: number;
+  deals_open: number;
+  /** Festivals planned and accepted (folded from the tracker). */
+  festivals_planned: number;
+  festivals_accepted: number;
+  /** The nearest selling deadline in words ("answer due in 5 days"), folded in; null when none is dated. */
+  selling_deadline: string | null;
   festivals_submitted: number;
   portfolio: number;
   /** Open-kind items (episodes, guests, levels…): `project_items`. The state read carries it, not the progress count. */
@@ -105,7 +116,7 @@ export const EMPTY_SIGNALS: ProjectSignals = {
   scripts: 0, characters: 0, scenes: 0, scenes_wrapped: 0, scenes_read: 0, documents: 0, documents_done: 0, documents_open: 0, beats: 0, media: 0, media_shared: 0,
   crew: 0, crew_confirmed: 0, castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
   cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [], answers: {}, packs: [],
-  campaigns: 0, boards: 0, world_entries: 0, pitch_boards: 0, job_posts_open: 0, casting_candidates: 0, festivals_submitted: 0, portfolio: 0, items: 0, offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
+  campaigns: 0, boards: 0, world_entries: 0, pitch_boards: 0, job_posts_open: 0, casting_candidates: 0, campaigns_live: 0, campaigns_dated: 0, deals_signed: 0, deals_open: 0, festivals_planned: 0, festivals_accepted: 0, selling_deadline: null, festivals_submitted: 0, portfolio: 0, items: 0, offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
 };
 
 /** Where a milestone or tool is worked on. `hub` is the project page. */
@@ -317,8 +328,9 @@ export const TOOLS: ToolDef[] = [
   { id: 'post', label: 'Cut review & delivery', blurb: 'Cuts, timecoded notes, the post pipeline.', phase: 'post-production',
     place: { kind: 'studio', tab: 'post' }, early: (s) => s.cuts > 0 || s.stages > 0 || s.deliverables > 0 },
 
-  { id: 'promos', label: 'Promos & campaigns', blurb: 'Plan the release.', phase: 'delivery',
-    place: { kind: 'studio', tab: 'library', section: 'promos' }, early: (s) => s.campaigns > 0 },
+  // Promotion is planned while the work is shaped, not after it is finished (Run D D4).
+  { id: 'promos', label: 'Promos & campaigns', blurb: 'Plan how it will be promoted, from the idea on.', phase: 'development',
+    place: { kind: 'studio', tab: 'library', section: 'promos' } },
   { id: 'festivals', label: 'Festivals', blurb: 'Submissions and results.', phase: 'delivery',
     place: { kind: 'hub', anchor: 'production' }, early: (s) => s.festivals_submitted > 0 },
   { id: 'portfolio', label: 'Portfolio', blurb: 'Show the finished work.', phase: 'delivery',

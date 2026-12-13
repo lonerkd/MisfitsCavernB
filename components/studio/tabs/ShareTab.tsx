@@ -14,6 +14,8 @@ import { DeliverablesPanel } from '@/components/ad/DeliverablesPanel';
 import { BrandKitPanel } from '@/components/ad/BrandKitPanel';
 import { Toggle, cx } from '../ui';
 import { TabHeader } from '../TabHeader';
+import { useProgressContext } from '@/components/progress/LockedTool';
+import { promoAssets } from '@/lib/os/lifecycle';
 import { MediaThumbVisual } from '../media/MediaThumb';
 import s from '../studio.module.css';
 
@@ -110,6 +112,7 @@ export function ShareTab() {
         {!isOwner && <p className={s.hint} style={{ marginTop: 10 }}>Only the project owner can change this.</p>}
       </div>
 
+      <ShareAssets />
       <CaseStudyConsent projectId={project.id} isOwner={isOwner} />
 
       <ReviewPanel />
@@ -171,5 +174,27 @@ export function ShareTab() {
         )}
       </div>
     </section>
+  );
+}
+
+/** Press kit and screener, once the finishing path has them done (Run D D4). */
+function ShareAssets() {
+  const signals = useProgressContext()?.signals;
+  if (!signals) return null;
+  const ready = promoAssets(signals).filter((a) => (a.key === 'press-kit' || a.key === 'screener') && a.state === 'done');
+  if (!ready.length) return null;
+  return (
+    <div className={s.panel} role="group" aria-label="Press assets ready">
+      <div className={s.panelTitle}>Ready to send</div>
+      <div className={s.stack} style={{ gap: 6 }}>
+        {ready.map((a) => (
+          <div key={a.key} className={s.row} style={{ justifyContent: 'space-between' }}>
+            <span>✓ {a.label}</span>
+            <span className={s.hint}>done on the finishing path</span>
+          </div>
+        ))}
+      </div>
+      <p className={s.hint} style={{ marginTop: 8 }}>The press kit and screener live with the finishing deliverables in Post; send them with the share link above.</p>
+    </div>
   );
 }
