@@ -52,6 +52,11 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate }: 
       {life.then.length > 0 && (
         <div className={p.summary}>Then: {life.then.map((t) => t.label).join(' · ')}</div>
       )}
+      {life.stageIndex <= 2 && (
+        <div className={p.summary} data-rungs>
+          Fleshing out: {life.rungs.map((r) => `${r.done ? '✓ ' : ''}${r.label} · ${r.evidence}`).join(' · ')}
+        </div>
+      )}
       <div className={p.nextPressTracks}>
         {life.tracks.map((t) => (
           <span key={t.id} data-track={t.id} data-state={t.state}>

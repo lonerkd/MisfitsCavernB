@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
+import { StageHint } from '@/components/progress/StageHint';
 import { BookOpen, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { useToast } from '@/components/ui/Toast';
@@ -105,7 +106,7 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
             {beats.map((beat, i) => <BeatCard key={beat.id} beat={beat} index={i} onDelete={remove} onPush={push} pushing={pushing === beat.id} />)}
           </div>
         ) : (
-          <EmptyState icon={<BookOpen size={26} />} title="No beats yet" subtitle="Break the story into beats." />
+          <><EmptyState icon={<BookOpen size={26} />} title="No beats yet" subtitle="Break the story into beats." /><StageHint surface="story" /></>
         )}
       </div>
       {onOpenCharacters && (
