@@ -58,6 +58,9 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
     await expect(page.getByRole('search', { name: 'Find references' })).toBeVisible();
     // Find starts from the script: the brief panel leads, whatever state the script is in.
     await expect(page.getByText('From your script')).toBeVisible();
+    // One surface: References leads with the same panel, in the same words.
+    await page.goto('/studio?tab=library');
+    await expect(page.getByText('From your script')).toBeVisible({ timeout: 30_000 });
 
     // Characters is its own Story section, a peer of Scenes and World.
     await page.goto('/studio?tab=story&section=characters');

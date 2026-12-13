@@ -63,6 +63,17 @@ describe('FindReferences from the script', () => {
     expect(onAdded).toHaveBeenCalled();
   });
 
+  it('a scene search chosen on References runs once when Find opens', async () => {
+    render(<FindReferences projectId="p1" userId="u1" existingUrls={new Set()} onAdded={vi.fn()}
+      initialSearch={{ kind: 'films', query: 'horror film kitchen night', scene: 1 }} />);
+    expect(await screen.findByText('Nosferatu')).toBeTruthy();
+    expect(mocks.searchVideos).toHaveBeenCalledTimes(1);
+    expect(mocks.searchVideos).toHaveBeenCalledWith('horror film kitchen night', 'films');
+    // The shared panel still leads Find, in the same words as References.
+    expect(await screen.findByText('From your script')).toBeTruthy();
+    expect(screen.getByText(/What you keep lands in References/)).toBeTruthy();
+  });
+
   it('Stills runs the image search on the scene words', async () => {
     render(<FindReferences projectId="p1" userId="u1" existingUrls={new Set()} onAdded={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: /Stills/ }));
