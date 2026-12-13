@@ -68,7 +68,7 @@ export function FileCheck({ url, mastering, answers }: { url: string | null; mas
 
   return (
     <div style={{ margin: '4px 0 0 23px' }}>
-      <button type="button" className={cx(s.btn, s.small)} onClick={() => void run()} disabled={state?.busy} aria-label="Check the file’s picture and sound"><Gauge size={11} /> {state?.busy ? 'Checking…' : 'Check codec, frame rate and loudness'}</button>
+      <button type="button" className={cx(s.btn, s.small)} onClick={() => void run()} disabled={state?.busy} aria-label="Check the file’s picture and sound"><Gauge size={12} /> {state?.busy ? 'Checking…' : 'Check codec, frame rate and loudness'}</button>
       {state && !state.busy && (
         <div data-testid="file-check" className={s.hint} style={{ marginTop: 4 }}>
           {state.error && <p role="alert" style={{ margin: 0 }}>{state.error}</p>}

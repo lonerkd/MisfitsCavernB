@@ -366,12 +366,12 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           { value: 'dood', label: 'Day out of days' },
         ]} />
         <div className={b.stepper} role="group" aria-label="Pages per shoot day">
-          <button type="button" className={b.stepBtn} aria-label="Shorter day" disabled={!isOwner || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={11} /></button>
+          <button type="button" className={b.stepBtn} aria-label="Shorter day" disabled={!isOwner || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={12} /></button>
           <span className={b.stepValue} title={isOwner ? 'How many pages the crew shoots in a day' : 'Set by the project owner'}>{pages(capacity)} pp / day</span>
-          <button type="button" className={b.stepBtn} aria-label="Longer day" disabled={!isOwner || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={11} /></button>
+          <button type="button" className={b.stepBtn} aria-label="Longer day" disabled={!isOwner || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={12} /></button>
         </div>
-        <button type="button" className={cx(s.btn, s.small)} onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={11} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</button>
-        <button type="button" className={cx(s.btn, s.small)} onClick={print} disabled={!list.length}><Printer size={11} aria-hidden /> Print</button>
+        <button type="button" className={cx(s.btn, s.small)} onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={12} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</button>
+        <button type="button" className={cx(s.btn, s.small)} onClick={print} disabled={!list.length}><Printer size={12} aria-hidden /> Print</button>
         {list.length > 0 && (
           <div role="group" aria-label="One-liner report" className={b.report}>
             <span className={b.summary}>One-liner</span>
@@ -455,7 +455,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                       ) : n.kind === 'no-place' ? (
                         <Link key={n.kind} href="/studio?tab=production&view=locations" className={b.lightLink}>{lightNoteBrief(n)}</Link>
                       ) : (
-                        <div key={n.kind} className={b.limit} title={lightNoteText(n)}><AlertTriangle size={11} aria-hidden /> {lightNoteBrief(n)}</div>
+                        <div key={n.kind} className={b.limit} title={lightNoteText(n)}><AlertTriangle size={12} aria-hidden /> {lightNoteBrief(n)}</div>
                       )))}
                     </div>
                   )}

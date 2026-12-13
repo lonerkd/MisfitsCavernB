@@ -47,7 +47,7 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
     <AnimatePresence>
       {open && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}
-          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}>
+          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'var(--blur-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}>
           <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} onClick={e => e.stopPropagation()}
             style={{ width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 28 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)', marginBottom: 6 }}>New Production</div>
@@ -207,9 +207,9 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
           {!canArchive && (
           <motion.div
             animate={{ opacity: hovered ? 1 : 0, x: hovered ? 0 : 4 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: DUR.base }}
           >
-            <ArrowUpRight size={13} color="rgba(var(--ink-rgb), 0.4)" />
+            <ArrowUpRight size={14} color="rgba(var(--ink-rgb), 0.4)" />
           </motion.div>
           )}
         </div>
@@ -251,7 +251,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
               initial={{ width: 0 }}
               whileInView={{ width: `${pct}%` }}
               viewport={{ once: true }}
-              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 1.2, ease: EASE_EXPO }}
               style={{ height: '100%', background: `linear-gradient(90deg, ${phase}88, ${phase})`, borderRadius: 4 }}
             />
           </div>
@@ -293,7 +293,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
             fontFamily: 'var(--mono)', fontSize: 11,
             color: overdue ? 'var(--danger)' : days < 30 ? 'var(--warn)' : 'var(--fg-dim)',
           }}>
-            <Clock size={9} />
+            <Clock size={12} />
             {overdue ? `${Math.abs(days)}d overdue` : days === 0 ? 'Today' : `${days}d`}
           </div>
           )}
@@ -588,7 +588,7 @@ export default function ProjectsPage() {
             (e.currentTarget as HTMLElement).style.boxShadow = 'none';
           }}
         >
-          <Plus size={11} strokeWidth={2.5} />
+          <Plus size={12} strokeWidth={2} />
           New Project
         </button>
       </header>
@@ -619,7 +619,7 @@ export default function ProjectsPage() {
             />
           </div>
         ) : loaded && user && projectsList.length === 0 ? (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.slower }}
             style={{ minHeight: '60dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 20 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>Welcome to the cavern</div>
             <h2 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2.4rem, 6vw, 4rem)', letterSpacing: '-0.02em', lineHeight: 1, margin: 0, fontWeight: 400 }}>Start your first<br />production</h2>
@@ -652,7 +652,7 @@ export default function ProjectsPage() {
               background: showArchived ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', color: showArchived ? 'var(--fg)' : 'var(--fg-muted)',
               fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
             }}>
-            <Archive size={11} aria-hidden /> Archived{archived.length ? ` (${archived.length})` : ''}
+            <Archive size={12} aria-hidden /> Archived{archived.length ? ` (${archived.length})` : ''}
           </button>
           <span aria-live="polite" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>
             {query.trim() ? `${shown.length} match${shown.length === 1 ? '' : 'es'}` : ''}
@@ -682,7 +682,7 @@ export default function ProjectsPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: DUR.slower, ease: EASE_EXPO }}
           style={{
             display: 'flex',
             gap: 18,

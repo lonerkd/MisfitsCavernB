@@ -249,7 +249,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
         exit={{ opacity: 0 }}
         style={{
           position: 'fixed', inset: 0, zIndex: 100000,
-          background: 'var(--surface)', backdropFilter: 'blur(10px)',
+          background: 'var(--surface)', backdropFilter: 'var(--blur-sm)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: 'calc(24px + var(--mc-safe-top)) calc(24px + var(--mc-safe-right)) calc(24px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(24px + var(--mc-safe-left))',
         }}

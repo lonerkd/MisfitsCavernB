@@ -95,7 +95,7 @@ export function ProductionReportView() {
                 {f.dayShots.length > 0 && <span className={s.hint}>{f.dayShots.filter((sh) => sh.status === 'shot').length}/{f.dayShots.length} shots</span>}
                 {!r.sheet && <span className={s.hint}>no call sheet</span>}
                 <button type="button" className={cx(s.btn, s.small)} style={{ marginLeft: 'auto' }} onClick={() => printReport(r.day, r.sheet, r.wrap, r.extra)}>
-                  <Printer size={11} aria-hidden /> Print report
+                  <Printer size={12} aria-hidden /> Print report
                 </button>
               </div>
               <WrapNotes key={r.wrap?.id ?? `new-${r.day}`} day={r.day} wrap={r.wrap} canWrite={wraps.canWrite} onSave={(fields) => saveWrap(r.day, r.sheet, r.wrap, fields)} />

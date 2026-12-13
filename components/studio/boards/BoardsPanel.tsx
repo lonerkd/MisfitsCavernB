@@ -553,7 +553,7 @@ export function BoardsPanel() {
                 </div>
               )}
               {colours.length > 0 && (
-                <div className={b.swatches} aria-label="Colours on this board"><Palette size={13} aria-hidden /> Colours
+                <div className={b.swatches} aria-label="Colours on this board"><Palette size={14} aria-hidden /> Colours
                   {colours.map((c) => <span key={c} className={b.sw} style={{ background: c }} title={c} />)}
                 </div>
               )}

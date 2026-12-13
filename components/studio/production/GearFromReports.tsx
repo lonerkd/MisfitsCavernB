@@ -73,7 +73,7 @@ export function GearFromReports({ items, save }: { items: GearEntry[]; save: (ne
               <div style={{ fontSize: 13, fontWeight: 500 }}>{c.item} <span className={s.tagText}>{c.category}</span></div>
               <div className={s.hint} style={{ fontSize: 12 }}>Named in {c.reports} report{c.reports === 1 ? '' : 's'}.</div>
             </div>
-            <button type="button" className={s.btn} disabled={busy} onClick={() => void add([c])}><Plus size={11} /> Add</button>
+            <button type="button" className={s.btn} disabled={busy} onClick={() => void add([c])}><Plus size={12} /> Add</button>
           </li>
         ))}
       </ul>

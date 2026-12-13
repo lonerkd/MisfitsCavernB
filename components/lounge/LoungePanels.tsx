@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 // The Lounge's side panels: search across everything you can read, and a
 // channel's pinned messages. Both hand a message back to the page to jump to.
 
@@ -13,7 +15,7 @@ import { LoadingText } from '@/components/ui/Skeleton';
 
 const panelStyle: React.CSSProperties = {
   position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 400px)', background: 'var(--surface)',
-  paddingTop: 'var(--mc-safe-top)', paddingRight: 'var(--mc-safe-right)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'blur(24px)', zIndex: 200, display: 'flex',
+  paddingTop: 'var(--mc-safe-top)', paddingRight: 'var(--mc-safe-right)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'var(--blur-lg)', zIndex: 200, display: 'flex',
   flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)',
 };
 const headStyle: React.CSSProperties = { padding: '14px 18px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
@@ -28,7 +30,7 @@ function SidePanel({ label, onClose, children }: { label: string; onClose: () =>
   return (
     <>
       <div aria-hidden className="mc-lounge-backdrop" onClick={onClose} />
-      <motion.aside role="dialog" aria-label={label} initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} style={panelStyle}
+      <motion.aside role="dialog" aria-label={label} initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={panelStyle}
         onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
         {children}
       </motion.aside>
@@ -168,7 +170,7 @@ export function PinnedPanel({ channel, refreshKey, canUnpin, onUnpin, onClose, o
             {canUnpin && (
               <button type="button" onClick={() => { onUnpin(r.id); setRows((prev) => prev?.filter((x) => x.id !== r.id) ?? null); }} aria-label="Unpin" title="Unpin"
                 style={{ background: 'none', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: 4, display: 'inline-flex' }}>
-                <PinOff size={11} />
+                <PinOff size={12} />
               </button>
             )}
           </div>

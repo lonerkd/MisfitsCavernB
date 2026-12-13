@@ -20,10 +20,10 @@ import { MediaThumbVisual } from '../media/MediaThumb';
 import s from '../studio.module.css';
 
 const ICON: Record<ProjectVisibility, React.ReactNode> = {
-  private: <Lock size={13} />,
-  team: <Users size={13} />,
-  link: <Link2 size={13} />,
-  public: <Globe size={13} />,
+  private: <Lock size={14} />,
+  team: <Users size={14} />,
+  link: <Link2 size={14} />,
+  public: <Globe size={14} />,
 };
 
 /**

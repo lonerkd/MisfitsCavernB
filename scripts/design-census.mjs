@@ -153,6 +153,16 @@ export function census(files, suppressions) {
     // these counts may only shrink.
     bareDurations: count(`${tsxText}\n${cssText}`, /(?:transition|animation)[^;{}]*?\b\d+(?:\.\d+)?(?:ms|s)\b/g),
     blurRadii: count(`${tsxText}\n${cssText}`, /blur\(\d+(?:\.\d+)?px\)/g),
+    // Ease/framer/stroke drift (design pass §1/§6): cubic-bezier re-typed
+    // instead of --ease-*, the framer expo array re-typed instead of
+    // EASE_EXPO, bare framer duration numbers instead of DUR, and icon
+    // stroke widths outside the two voices (1.5 chrome, 2 content;
+    // 3 reserved for tiny check glyphs). Shrink-only.
+    easeLiterals: count(`${tsxText}\n${cssText}`, /cubic-bezier\([^)]+\)/g)
+      + count(tsxText, /ease:\s*\[0\.16,\s*1,\s*0\.3,\s*1\]/g),
+    framerDurations: count(tsxText, /duration:\s*0?\.\d+/g),
+    iconStrokeLiterals: [...tsxText.matchAll(/strokeWidth=\{(\d+(?:\.\d+)?)\}/g)]
+      .filter((m) => ![1.5, 2, 3].includes(Number(m[1]))).length,
     designSuppressions,
     suppressionsTotal,
   };

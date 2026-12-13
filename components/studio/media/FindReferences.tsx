@@ -142,7 +142,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     const done = isKept(url);
     return (
       <Button variant={done ? 'quiet' : 'primary'} size="sm" disabled={done || pending.has(key)} onClick={onKeep}>
-        {done ? <><Check size={11} /> In library</> : pending.has(key) ? 'Adding…' : <><Plus size={11} /> {label}</>}
+        {done ? <><Check size={12} /> In library</> : pending.has(key) ? 'Adding…' : <><Plus size={12} /> {label}</>}
       </Button>
     );
   };
@@ -206,7 +206,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
                 {f.genres.length > 0 && <div className={s.hint}>{f.genres.slice(0, 3).join(', ')}</div>}
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <Button variant="quiet" size="sm" onClick={() => findStills(f)}><ImageIcon size={11} /> Find stills</Button>
+                <Button variant="quiet" size="sm" onClick={() => findStills(f)}><ImageIcon size={12} /> Find stills</Button>
                 {keepButton(f.id, f.url, () => void addFilm(f), 'Keep')}
               </div>
             </li>

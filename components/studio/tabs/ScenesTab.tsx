@@ -119,7 +119,7 @@ export function ScenesTab() {
         <div className={s.row}>
           {pill}
           <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void sceneSync.run()} disabled={sceneSync.state === 'syncing'}>
-            <RefreshCw size={11} /> Re-read
+            <RefreshCw size={12} /> Re-read
           </button>
         </div>
       </div>
@@ -258,7 +258,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
             <ScenePassport sceneId={scene.id} compact />
           </div>
           <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => openInScript(scene)} aria-label={`In script — open scene ${scene.scene_number}`}>
-            <FileText size={11} aria-hidden /> In script
+            <FileText size={12} aria-hidden /> In script
           </button>
           <div className={s.swatches} role="group" aria-label="Scene colour">
             {CARD_COLORS.map((c) => (
@@ -281,7 +281,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
               <button type="button" className={s.refOpen} onClick={() => onOpen(m.id)} aria-label={`Open ${m.title || 'reference'}`} title={m.title}>
                 <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
               </button>
-              <button type="button" className={s.refRemove} onClick={() => void unlink(m.id)} aria-label={`Unlink ${m.title || 'reference'}`}><X size={10} /></button>
+              <button type="button" className={s.refRemove} onClick={() => void unlink(m.id)} aria-label={`Unlink ${m.title || 'reference'}`}><X size={12} /></button>
             </div>
           ))}
           <button type="button" className={s.addRef} onClick={onAdd}>

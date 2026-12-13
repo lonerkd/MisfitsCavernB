@@ -74,6 +74,17 @@ test.describe('Themes (local Supabase)', () => {
     await other.close();
   });
 
+  test('swept surfaces render on the token scale (hub icons on 12/14/16/20/28)', async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page, owner.email);
+    await page.goto(`/projects/${projectId}`);
+    await expect(page.getByRole('heading', { name: /Lantern Road/ })).toBeVisible({ timeout: 30_000 });
+    const offScale = await page.evaluate(() =>
+      [...document.querySelectorAll('svg.lucide')].map((s) => Number(s.getAttribute('width')))
+        .filter((w) => w > 0 && ![12, 14, 16, 20, 28].includes(w)));
+    expect(offScale).toEqual([]);
+  });
+
   test('System follows the device between Misfit and Paper', async ({ page }) => {
     test.setTimeout(90_000);
     await signIn(page, owner.email);

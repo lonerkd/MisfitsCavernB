@@ -225,7 +225,7 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
                 return (
                   <div key={c.id} className={cx(s.cutRow, c.id === cut?.id && s.cutRowOn)}>
                     <button type="button" className={s.cutPick} onClick={() => setCutId(c.id)} aria-pressed={c.id === cut?.id}>
-                      <span className={s.cutTitle}>{c.locked_at && <Lock size={11} aria-label="Locked" style={{ marginRight: 4 }} />}{c.title}</span>
+                      <span className={s.cutTitle}>{c.locked_at && <Lock size={12} aria-label="Locked" style={{ marginRight: 4 }} />}{c.title}</span>
                       <span className={s.hint}>{new Date(c.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {open} open note{open === 1 ? '' : 's'}{lineage ? ` · ${lineage}` : ''}{deliverable ? ` · for ${deliverable}` : ''}</span>
                     </button>
                     {isOwner && (
@@ -280,7 +280,7 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
             <option value="">Satisfies: no deliverable</option>
             {DELIVERABLE_KEYS.map((k) => <option key={k} value={k}>{FINISH_STEPS[k].label}</option>)}
           </Select>
-          <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void addCut()} disabled={!source.trim()}><Plus size={11} /> Add cut</button>
+          <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void addCut()} disabled={!source.trim()}><Plus size={12} /> Add cut</button>
         </div>
       </section>
 
@@ -448,7 +448,7 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
                     {sc?.script_id && (
                       <button type="button" className={s.noteScript} onClick={() => openInScript(sc, n.id)}
                         aria-label={`In script: open ${n.line_text ? 'the line' : `scene ${sc.scene_number}`}`}>
-                        <FileText size={10} aria-hidden /> In script
+                        <FileText size={12} aria-hidden /> In script
                       </button>
                     )}
                   </div>
@@ -456,7 +456,7 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
                   <div className={s.noteBody}>{n.body}</div>
                 </div>
                 <button type="button" className={s.iconBtnPlain} onClick={() => void toggle(n)} aria-label={n.resolved_at ? 'Reopen note' : 'Resolve note'} title={n.resolved_at ? 'Reopen' : 'Resolve'}>
-                  {n.resolved_at ? <CheckCircle2 size={15} color="var(--ok)" /> : <Circle size={15} />}
+                  {n.resolved_at ? <CheckCircle2 size={16} color="var(--ok)" /> : <Circle size={16} />}
                 </button>
                 {(n.created_by === userId || isOwner) && (
                   <button type="button" className={s.refRemoveInline} onClick={() => void remove(n)} aria-label="Delete note"><Trash2 size={12} /></button>
@@ -553,7 +553,7 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
         <label className={s.srOnly} htmlFor={`add-${kind}`}>Add to {title.toLowerCase()}</label>
         <input id={`add-${kind}`} className={s.input} style={{ flex: 1 }} placeholder={kind === 'stage' ? 'Add a stage…' : 'Add a deliverable…'} value={draft} maxLength={200}
           onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
-        <button aria-label="Add" type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!draft.trim()}><Plus size={11} /></button>
+        <button aria-label="Add" type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!draft.trim()}><Plus size={12} /></button>
       </div>
     </div>
   );

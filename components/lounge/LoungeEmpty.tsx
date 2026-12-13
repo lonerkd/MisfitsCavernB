@@ -24,7 +24,7 @@ export function LoungeWelcome() {
       </p>
       <button type="button" onClick={() => writeDeviceValue(WELCOME_KEY, '1')} aria-label="Got it, hide this welcome"
         style={{ ...button, minHeight: 32, padding: '4px 10px', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg-muted)', flexShrink: 0 }}>
-        Got it <X size={11} aria-hidden />
+        Got it <X size={12} aria-hidden />
       </button>
     </aside>
   );
@@ -49,7 +49,7 @@ export function PaneEmptyState({ l }: { l: Lounge }) {
           ))}
         </dl>
         <div style={{ marginTop: 20 }}>
-          <Link href="/#updates" style={{ ...button, background: 'var(--accent)', color: 'var(--on-accent)' }}><BookOpen size={13} aria-hidden /> Open Learn</Link>
+          <Link href="/#updates" style={{ ...button, background: 'var(--accent)', color: 'var(--on-accent)' }}><BookOpen size={14} aria-hidden /> Open Learn</Link>
         </div>
       </div>
     );
@@ -74,7 +74,7 @@ export function PaneEmptyState({ l }: { l: Lounge }) {
           </p>
           <div style={{ marginTop: 14 }}>
             <button type="button" onClick={() => setShowManage(true)} style={{ ...button, background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg-strong)' }}>
-              <SettingsIcon size={13} aria-hidden /> Manage #{name}
+              <SettingsIcon size={14} aria-hidden /> Manage #{name}
             </button>
           </div>
         </>
