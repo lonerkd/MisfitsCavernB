@@ -57,7 +57,7 @@ export function SoundRoom({ project, userId }: {
   project: Pick<Project, 'id' | 'title' | 'creator_id'> | null;
   userId: string | null;
 }) {
-  const { isAuthenticated, playUri } = useSpotify();
+  const { isAuthenticated, isPremium, playUri } = useSpotify();
   const { toast } = useToast();
   const phone = usePhoneLayout().phone;
   const canTag = useCanShape(project?.id, !!userId && project?.creator_id === userId);
@@ -175,7 +175,7 @@ export function SoundRoom({ project, userId }: {
   const connectSpotify = (
     <div className="flex items-center gap-4 flex-wrap p-4 mb-6 rounded-xl border border-dashed border-[rgba(var(--ink-rgb),0.1)]">
       <Disc size={20} className="opacity-40 shrink-0" />
-      <p className="mc-text text-sm text-[var(--fg-dim)] flex-1 min-w-[12rem]">Connect Spotify to search and play music. Your scenes, tags and library work without it.</p>
+      <p className="mc-text text-sm text-[var(--fg-dim)] flex-1 min-w-[12rem]">Connect Spotify to search music and hear it here. Premium plays full songs in the app; a Free account hears previews. Your scenes, tags and library work without it.</p>
       <Button variant="solid" onClick={async () => { const problem = await redirectToSpotifyAuth(); if (problem) toast(problem, 'error'); }} className="gap-2 px-6 min-h-[44px]">
         <Disc size={16} /> Connect Spotify
       </Button>
@@ -256,7 +256,9 @@ export function SoundRoom({ project, userId }: {
               {filledFor && filledFor === project?.id && <p className="mc-text text-xs text-[var(--fg-dim)] -mt-4 mb-6">Filled from {project.title}’s script. Change it to search for anything.</p>}
 
               {project?.id && searchResults.length > 0 && <ProjectMatches projectId={project.id} query={searchQuery} />}
-              <p className="mc-text text-xs text-[var(--fg-dim)] mb-3">Play needs Spotify Premium. Preview opens Spotify’s own player under the row: a clip unless you are signed in to Spotify in this browser.</p>
+              <p className="mc-text text-xs text-[var(--fg-dim)] mb-3">{isPremium === false
+                ? 'This Spotify account is Free, so rows play as previews: Preview opens Spotify’s own player under the row. Premium would play full songs in the app.'
+                : 'Play plays the full song in the app (Spotify Premium). Preview opens Spotify’s own player under the row instead.'}</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {searchResults.map((item) => (
                   <SpotifyPreview key={item.id} kind={item.type === 'playlist' ? 'playlist' : item.type === 'album' ? 'album' : 'track'} id={item.id} label={item.name}>{(previewButton, previewFrame) => (
@@ -278,12 +280,12 @@ export function SoundRoom({ project, userId }: {
                     </div>
                     <div className="flex items-center gap-2">
                       {previewButton}
-                      <Button type="button" variant="icon" aria-label="Play"
+                      {isPremium !== false && <Button type="button" variant="icon" aria-label="Play"
                         className="w-11 h-11 md:w-8 md:h-8 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100 hover:bg-[rgba(var(--ok-rgb),0.2)] text-[var(--ok)] transition-all"
                         onClick={() => playUri(item.uri)}
                       >
                         <Play size={16} />
-                      </Button>
+                      </Button>}
                       <Button type="button" variant="icon" aria-label="Save to the library"
                         className="w-11 h-11 md:w-8 md:h-8 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100 hover:bg-[rgba(var(--ink-rgb),0.1)] text-[var(--fg-dim)] hover:text-[var(--fg-strong)] transition-all"
                         title="Save to the library"
