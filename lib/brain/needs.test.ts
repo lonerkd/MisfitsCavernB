@@ -434,3 +434,25 @@ describe('the brief need goes to where its answer is felt', () => {
     expect(asked(q('tone', [{ id: 'a', label: 'A' }]))?.place).toEqual({ kind: 'hub', anchor: 'brief' });
   });
 });
+
+describe('staffing (Run D D3)', () => {
+  it('missing crafts and waiting posts become needs placed at Crew and Jobs', () => {
+    const r = projectNeeds([scene('a')], input({
+      staffing: { missingCrafts: ['Gaffer', 'Sound mixer'], openPosts: 2, candidates: 0 },
+    }));
+    const crafts = byId(r.needs, 'staffing:crafts');
+    expect(crafts).toMatchObject({ domain: 'staffing', count: 2 });
+    expect(crafts?.detail).toContain('Gaffer');
+    expect(crafts?.place).toEqual({ kind: 'studio', tab: 'production', view: 'crew' });
+    expect(byId(r.needs, 'staffing:posts')?.detail).toContain('2 open posts');
+  });
+
+  it('candidates in play quiet the posts need; no staffing input, no claim', () => {
+    const withCandidates = projectNeeds([scene('a')], input({
+      staffing: { missingCrafts: [], openPosts: 1, candidates: 3 },
+    }));
+    expect(withCandidates.needs.filter((n) => n.domain === 'staffing')).toEqual([]);
+    const without = projectNeeds([scene('a')], input());
+    expect(without.needs.filter((n) => n.domain === 'staffing')).toEqual([]);
+  });
+});

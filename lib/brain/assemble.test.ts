@@ -97,19 +97,19 @@ beforeEach(() => {
 });
 
 describe('the shared assembly (global brain, layer 1)', () => {
-  it('feeds all six domains when every bundle loads', async () => {
+  it('feeds all seven domains when every bundle loads', async () => {
     const assembly = await fetchBrainInput('p1', { viewer: OWNER });
     expect(assembly).not.toBeNull();
     const read = projectNeeds(assembly!.scenes, assembly!.input);
     const domains = new Set(read.needs.map((n) => n.domain));
     expect(domains).toEqual(new Set(['scenes', 'casting', 'paperwork', 'budget', 'brief', 'guide']));
     expect(domainsRead(assembly!.input)).toEqual(
-      new Set(['scenes', 'casting', 'paperwork', 'budget', 'brief', 'guide']),
+      new Set(['scenes', 'casting', 'paperwork', 'budget', 'brief', 'guide', 'staffing']),
     );
     const rooms = cavernRooms(read.needs, domainsRead(assembly!.input));
     expect(rooms.map((r) => [r.domain, r.state])).toEqual([
       ['scenes', 'blocked'], ['casting', 'blocked'], ['paperwork', 'blocked'],
-      ['budget', 'blocked'], ['brief', 'blocked'], ['guide', 'blocked'],
+      ['budget', 'blocked'], ['brief', 'blocked'], ['guide', 'blocked'], ['staffing', 'flowing'],
     ]);
   });
 

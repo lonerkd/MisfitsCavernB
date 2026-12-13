@@ -66,6 +66,8 @@ test.describe('Phases v2 (local Supabase)', () => {
     // the first undone ladder milestone, whole card is the link.
     await expect(page.getByText(/Next press · Writing/)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('link', { name: /Next press:/ })).toBeVisible();
+    // Run D D2: the fleshing-out rungs ride the card in the early stages.
+    await expect(page.getByText(/Fleshing out:.*World/)).toBeVisible();
   });
 
   test('a tool’s first visit gets one line, once', async ({ page }) => {

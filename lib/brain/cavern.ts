@@ -40,6 +40,7 @@ export const CAVERN_ROOMS: Array<{ domain: NeedDomain; label: string; home: Plac
   { domain: 'budget', label: 'Budget', home: { kind: 'studio', tab: 'production', view: 'money' } },
   { domain: 'brief', label: 'Brief', home: { kind: 'hub', anchor: 'brief' } },
   { domain: 'guide', label: 'Guide', home: { kind: 'hub', anchor: 'guide' } },
+  { domain: 'staffing', label: 'Staffing', home: { kind: 'studio', tab: 'production', view: 'crew' } },
 ];
 
 /**
@@ -56,6 +57,7 @@ export function domainsRead(input: ProjectNeedsInput): ReadonlySet<NeedDomain> {
   if (input.budget !== undefined) read.add('budget');
   if (input.brief !== undefined) read.add('brief');
   if (input.guide != null) read.add('guide');
+  if (input.staffing !== undefined) read.add('staffing');
   return read;
 }
 

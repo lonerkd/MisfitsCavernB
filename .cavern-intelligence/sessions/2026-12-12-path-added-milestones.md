@@ -16,4 +16,4 @@
 
 ## Page weight
 
-The path rules engine runs in the client brain on the project page, the projects list and the Lounge, so reading added milestones and steps there costs about 1.5 kB. `SECTIONS_BY_TAB` moved to a data-only `lib/os/studio-sections.ts` so the checker no longer pulls in the Studio's address logic (that saved about 0.6 kB), and `performance-budget.json` was raised on purpose for the rest: /projects 398 to 400 and /lounge 436 to 437 (the project page stayed inside its budget once main trimmed its reads).
+The path rules engine runs in the client brain on the project page, the projects list and the Lounge, so reading added milestones and steps there costs about 1.5 kB. `SECTIONS_BY_TAB` moved to a data-only `lib/os/studio-tab-sections.ts` (main has its own `studio-sections.ts` for the Studio's seven sections) so the checker no longer pulls in the Studio's address logic (that saved about 0.6 kB), and `performance-budget.json` was raised on purpose for the rest: /studio 454 to 456, /lounge 438 to 440 and /projects/[id] 531 to 532.
