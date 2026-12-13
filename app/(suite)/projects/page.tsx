@@ -1,6 +1,7 @@
 'use client';
 
 import { stepTarget, focusSelector } from '@/lib/util/reorderKeys';
+import { DUR, EASE_EXPO, staggerDelay } from '@/lib/ui/motion';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Plus, ArrowUpRight, Clock, Archive, ArchiveRestore, Search } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
@@ -369,7 +370,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ delay: i * 0.07, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ delay: staggerDelay(i, 0.07), duration: DUR.slow, ease: EASE_EXPO }}
             >
               <ProjectCard project={p} canArchive={canArchive(p)} onArchive={onArchive} onMove={(id, to) => { onDropProject(id, to); focusSelector(`[data-project-card="${id}"] a`); }} />
             </motion.div>
