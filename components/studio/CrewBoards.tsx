@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { staggerDelay } from '@/lib/ui/motion';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -22,7 +23,7 @@ export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4 }}
-      transition={{ delay: index * 0.05 }}
+      transition={{ delay: staggerDelay(index, 0.05) }}
       style={{
         padding: 20,
         background: 'rgba(var(--ink-rgb), 0.03)',
@@ -100,7 +101,7 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
       whileHover={{ x: 2 }}
-      transition={{ delay: index * 0.05 }}
+      transition={{ delay: staggerDelay(index, 0.05) }}
       style={{
         display: 'flex',
         alignItems: 'center',

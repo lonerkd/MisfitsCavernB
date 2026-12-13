@@ -100,7 +100,7 @@ export function census(files, suppressions) {
   // floor, the ambient triple themes publish) is defined for adoption by
   // later waves; an unused step is not a lie in the doc. Everything else
   // defined-but-unused counts.
-  const scaleVocabulary = /^--(s-\d+|dur(-fast|-slow|-slower)?|icon-(xs|sm|md|lg|display|stroke)|shadow-[1-4]|shadow-glow|display-[1-4]|mc-min-font|ambient-[rgb]|(accent|secondary|ok|warn|info|danger|violet)-rgb)$/;
+  const scaleVocabulary = /^--(s-\d+|dur(-fast|-med|-slow|-slower)?|ease-(expo|spring|disc)|blur-(sm|md|lg|island)|icon-(xs|sm|md|lg|display|stroke)|shadow-[1-4]|shadow-glow|display-[1-4]|mc-min-font|ambient-[rgb]|(accent|secondary|ok|warn|info|danger|violet)-rgb)$/;
   let deadTokens = 0;
   for (const tok of defined) {
     if (scaleVocabulary.test(tok)) continue;
@@ -147,6 +147,12 @@ export function census(files, suppressions) {
     // Hand-rolled skeleton blocks outside the primitive (3.68 slice 3): every
     // ghost composes <Skeleton> so radius, a11y and the shimmer stay one dialect.
     adHocSkeletons: count(tsx.filter((x) => !x.startsWith('components/ui/')).map((x) => files.get(x)).join('\n'), /className=(?:"[^"]*\bskeleton\b|\{['`][^'`]*\bskeleton\b|\{cx\('skeleton'|\{t\.skeleton\})/g),
+    // Motion/blur drift (design pass, Dec 12 2026): bare duration literals
+    // in transition/animation declarations and hard-coded blur radii.
+    // Tokens (--dur-*, --blur-*) and lib/ui/motion.ts are the vocabulary;
+    // these counts may only shrink.
+    bareDurations: count(`${tsxText}\n${cssText}`, /(?:transition|animation)[^;{}]*?\b\d+(?:\.\d+)?(?:ms|s)\b/g),
+    blurRadii: count(`${tsxText}\n${cssText}`, /blur\(\d+(?:\.\d+)?px\)/g),
     designSuppressions,
     suppressionsTotal,
   };

@@ -53,16 +53,23 @@ describe('Lamp (the disc without a button, for chips that carry their own words)
     expect(lamp.getAttribute('aria-hidden')).toBe('true');
     expect(lamp.style.width).toBe('18px');
     expect(lamp.dataset.state).toBe('off');
+    // Arc-true travel (Dec 12 2026): the lamp is drawn at twelve and its
+    // group rotates about the centre — -135deg (seven o'clock) off, 0 on —
+    // instead of cx/cy cutting the chord through the disc.
+    const groupOff = lamp.querySelector('g') as SVGGElement;
+    expect(groupOff.style.transform).toBe('rotate(-135deg)');
     const dotOff = lamp.querySelectorAll('circle')[1];
-    const off = { cx: Number(dotOff.getAttribute('cx')), cy: Number(dotOff.getAttribute('cy')), r: Number(dotOff.getAttribute('r')) };
-    expect(off.cx).toBeLessThan(9); // resting bottom-left, not centred like an eyeball
-    expect(off.cy).toBeGreaterThan(9);
+    const rOff = Number(dotOff.getAttribute('r'));
+    expect(Number(dotOff.getAttribute('cx'))).toBe(9);
+    expect(Number(dotOff.getAttribute('cy'))).toBeLessThan(9);
+    const arcOff = lamp.querySelectorAll('path')[1];
+    expect(arcOff.getAttribute('stroke-dashoffset')).toBe('100');
     rerender(<Lamp on small />);
     expect(lamp.dataset.state).toBe('on');
+    expect((lamp.querySelector('g') as SVGGElement).style.transform).toBe('rotate(0deg)');
+    expect(lamp.querySelectorAll('path')[1].getAttribute('stroke-dashoffset')).toBe('0');
     const dotOn = lamp.querySelectorAll('circle')[1];
-    expect(Number(dotOn.getAttribute('cx'))).toBe(9); // twelve o'clock
-    expect(Number(dotOn.getAttribute('cy'))).toBeLessThan(9);
-    expect(Number(dotOn.getAttribute('r'))).toBeGreaterThan(off.r);
+    expect(Number(dotOn.getAttribute('r'))).toBeGreaterThan(rOff);
   });
 });
 
