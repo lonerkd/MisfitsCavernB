@@ -1,16 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, Check, Clapperboard, ExternalLink, Image as ImageIcon, Music, Plus, Search, Video } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Check, Clapperboard, ExternalLink, Image as ImageIcon, Plus, Search, Video } from 'lucide-react';
 import { searchReferences, type ReferenceResult } from '@/lib/references/search';
 import { FILM_SEARCH_BY, FILM_SEARCH_LABEL, filmLabel, filmNotes, searchFilms, stillNotes, stillsQueries, type FilmResult, type FilmSearchBy } from '@/lib/references/films';
 import { studio, type Media } from '@/lib/studio';
-import { getLatestScript } from '@/lib/supabase/audio';
-import { scriptBrief, REFERENCE_KIND_LABEL, type ReferenceKind, type SceneBrief, type ScriptBrief } from '@/lib/references/script-brief';
+import { REFERENCE_KIND_LABEL } from '@/lib/references/script-brief';
+import { FromYourScript, type BriefSearch } from './FromYourScript';
 import { searchVideos, videoNotes, type VideoKind, type VideoResult } from '@/lib/references/videos';
-import { soundHref } from '@/lib/audio/links';
-import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -25,8 +22,9 @@ type SearchState = 'idle' | 'loading' | 'done' | 'error';
 const FILM_BOARD = 'Film references';
 
 /**
- * Find references, a section of the Library (it was a pop-up until
- * 2026-12-12). Two searches, each keeping its own results so switching
+ * Find, one surface with References in the Library (it was a pop-up until
+ * 2026-12-12): the shared From your script panel leads, and what is kept
+ * lands in References. Two searches, each keeping its own results so switching
  * between them loses nothing. Films: look a film up by its title, its
  * director or its cinematographer (Wikidata) and keep it in the library with
  * who made it and how it looks. From a film, Find stills searches openly
@@ -35,7 +33,7 @@ const FILM_BOARD = 'Film references';
  * search for a mood, a look or a place directly. Added images keep their
  * creator and source in the notes, for credit.
  */
-export function FindReferences({ projectId, userId, existingUrls, board, onAdded, onSeeLibrary }: {
+export function FindReferences({ projectId, userId, existingUrls, board, onAdded, onSeeLibrary, initialSearch }: {
   projectId: string;
   userId: string;
   existingUrls: Set<string>;
@@ -43,6 +41,8 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   onAdded: (m: Media) => void;
   /** Go to References to see what was kept. */
   onSeeLibrary?: () => void;
+  /** A scene search chosen on References, run once when Find opens. */
+  initialSearch?: BriefSearch | null;
 }) {
   const [mode, setMode] = useState<Mode>('films');
   const [filmQuery, setFilmQuery] = useState('');
@@ -62,31 +62,6 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const [videoKind, setVideoKind] = useState<VideoKind>('clips');
   const [videoQuery, setVideoQuery] = useState('');
   const [videoProvider, setVideoProvider] = useState<string | null>(null);
-  // The script brief: the project's latest script read into scenes, each with
-  // its five searches. `&scene=<n>` (the editor's scene panel links here)
-  // opens on that scene.
-  const sceneParam = useSearchParam('scene');
-  const [brief, setBrief] = useState<ScriptBrief | null>(null);
-  const [briefState, setBriefState] = useState<'loading' | 'ready' | 'none' | 'error'>('loading');
-  const [briefScene, setBriefScene] = useState<number | null>(null);
-  useEffect(() => {
-    let live = true;
-    getLatestScript(projectId)
-      .then((script) => {
-        if (!live) return;
-        const read = script?.content?.trim() ? scriptBrief(script.content) : null;
-        if (!read || read.scenes.length === 0) { setBriefState('none'); return; }
-        setBrief(read);
-        setBriefState('ready');
-        const wanted = Number(sceneParam);
-        setBriefScene(read.scenes.some((sc) => sc.number === wanted) ? wanted : read.scenes[0].number);
-      })
-      .catch(() => { if (live) setBriefState('error'); });
-    return () => { live = false; };
-    // sceneParam is read once, when the brief lands; changing it later is the picker's job.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId]);
-  const scene: SceneBrief | null = brief?.scenes.find((sc) => sc.number === briefScene) ?? brief?.scenes[0] ?? null;
   const [error, setError] = useState<string | null>(null);
 
   const runFilms = async (q: string) => {
@@ -137,12 +112,20 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     setVideoState(answer.unavailable ? 'error' : 'done');
   };
 
-  /** One of the scene's five searches, run where it belongs. Music lives in Sound, with the query in the address. */
-  const briefSearch = (kind: ReferenceKind) => {
-    if (!scene) return;
-    if (kind === 'stills') { setMode('images'); void runImages([scene.queries.stills], null); }
-    else if (kind !== 'music') void runVideos(scene.queries[kind], kind);
+  /** One of the scene's searches, run where it belongs. Music lives in Sound, with the query in the address. */
+  const briefSearch = ({ kind, query }: BriefSearch) => {
+    if (kind === 'stills') { setMode('images'); void runImages([query], null); }
+    else void runVideos(query, kind);
   };
+  // A search chosen on References runs once, when Find opens on it.
+  const ranInitial = useRef(false);
+  useEffect(() => {
+    if (!initialSearch || ranInitial.current) return;
+    ranInitial.current = true;
+    briefSearch(initialSearch);
+    // briefSearch reads only the search it is given.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSearch]);
 
   const search = (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,7 +143,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
 
   const mark = (key: string, on: boolean) => setPending((p) => { const n = new Set(p); if (on) n.add(key); else n.delete(key); return n; });
 
-  const addImage = async (ref: ReferenceResult) => {
+  const keepImage = async (ref: ReferenceResult) => {
     mark(ref.id, true);
     setError(null);
     try {
@@ -175,7 +158,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     }
   };
 
-  const addFilm = async (f: FilmResult) => {
+  const keepFilm = async (f: FilmResult) => {
     mark(f.id, true);
     setError(null);
     try {
@@ -190,7 +173,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     }
   };
 
-  const addVideo = async (v: VideoResult) => {
+  const keepVideo = async (v: VideoResult) => {
     mark(v.id, true);
     setError(null);
     try {
@@ -218,56 +201,14 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     const done = isKept(url);
     return (
       <Button variant={done ? 'quiet' : 'primary'} size="sm" disabled={done || pending.has(key)} onClick={onKeep}>
-        {done ? <><Check size={12} /> In library</> : pending.has(key) ? 'Adding…' : <><Plus size={12} /> {label}</>}
+        {done ? <><Check size={12} /> In library</> : pending.has(key) ? 'Keeping…' : <><Plus size={12} /> {label}</>}
       </Button>
     );
   };
 
   return (
     <div>
-      {/* From your script: the scene in view, its mood, place and people, and the five searches they make.
-          The exact words are on show — derived terms only, never dialogue or names. */}
-      <section aria-label="From your script" className={s.card} style={{ cursor: 'default', padding: 16, marginBottom: 16 }}>
-        <div className={s.cardTitle} style={{ marginBottom: 6 }}>From your script</div>
-        {briefState === 'loading' && <p className={s.hint}>Reading your script…</p>}
-        {briefState === 'none' && <p className={s.hint}>No script with scenes yet. Once there is one, each scene brings its own searches for music, stills, clips, films and music videos.</p>}
-        {briefState === 'error' && <p className={s.hint}>Your script could not be read just now. The searches below still work by hand.</p>}
-        {briefState === 'ready' && brief && scene && (
-          <>
-            <p className={s.hint} style={{ marginBottom: 10 }}>
-              {brief.scenes.length} scenes · mostly {brief.topMood}
-              {brief.locations[0] ? ` · ${brief.locations[0].name} ×${brief.locations[0].scenes}` : ''}
-              {brief.characters.length ? ` · ${brief.characters.slice(0, 4).map((c) => c.name).join(', ')}` : ''}
-            </p>
-            <div className={s.row} style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-              <Select size="sm" aria-label="Scene" value={String(scene.number)} onChange={(e) => setBriefScene(Number(e.target.value))} style={{ flex: '1 1 260px' }}>
-                {brief.scenes.map((sc) => (
-                  <option key={sc.number} value={sc.number}>{sc.number} · {sc.heading} · {sc.mood}</option>
-                ))}
-              </Select>
-            </div>
-            <p className={s.hint} style={{ marginBottom: 10 }}>
-              <span aria-hidden style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: scene.moodColor, marginRight: 6 }} />
-              {scene.mood}{scene.location ? ` · ${scene.location}` : ''}{scene.timeOfDay ? ` · ${scene.timeOfDay}` : ''}
-              {scene.characters.length ? ` · ${scene.characters.join(', ')}` : ' · nobody speaks'}
-            </p>
-            <div className={s.row} style={{ flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Searches for this scene">
-              <Link href={`${soundHref('search')}&q=${encodeURIComponent(scene.queries.music)}`} title={scene.queries.music}
-                className={s.hint} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 12px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', textDecoration: 'none' }}>
-                <Music size={12} aria-hidden /> {REFERENCE_KIND_LABEL.music}
-              </Link>
-              {(['stills', 'clips', 'films', 'music-videos'] as const).map((kind) => (
-                <Button key={kind} variant="quiet" size="sm" title={scene.queries[kind]} onClick={() => briefSearch(kind)}>
-                  {kind === 'stills' ? <ImageIcon size={12} aria-hidden /> : <Video size={12} aria-hidden />} {REFERENCE_KIND_LABEL[kind]}
-                </Button>
-              ))}
-            </div>
-            <p className={s.hint} style={{ marginTop: 8 }}>
-              Searches run on derived words only — mood, place, time, how many people speak — shown on each button. Dialogue and names never leave the page.
-            </p>
-          </>
-        )}
-      </section>
+      <FromYourScript projectId={projectId} onSearch={briefSearch} />
       <div className={s.row} style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 12 }}>
         <SegmentedControl<Mode>
           label="What to search"
@@ -316,7 +257,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
       </form>
 
       {error && <p className={cx(s.hint, s.queueError)} role="alert" style={{ marginBottom: 12 }}>{error}</p>}
-      {state === 'idle' && mode === 'images' && <p className={s.hint}>Openly licensed images from Openverse. Added images keep their creator and source in the notes, for credit.</p>}
+      {state === 'idle' && mode === 'images' && <p className={s.hint}>Openly licensed images from Openverse. Kept images keep their creator and source in the notes, for credit.</p>}
       {state === 'idle' && mode === 'films' && <p className={s.hint}>Look a film up by its title, its director or its cinematographer (open data from Wikidata). Keep it in the library with who made it and how it looks, then find stills from it.</p>}
       {state === 'idle' && mode === 'videos' && <p className={s.hint}>Clips, films and music videos from the Internet Archive&rsquo;s open collections{videoProvider ? ` (last search: ${videoProvider})` : ''}. Kept videos land in References as links with their source.</p>}
       {state === 'error' && <p className={s.hint}>Search is unavailable right now. Try again shortly.</p>}
@@ -335,7 +276,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <Button variant="quiet" size="sm" onClick={() => findStills(f)}><ImageIcon size={12} /> Find stills</Button>
-                {keepButton(f.id, f.url, () => void addFilm(f), 'Keep')}
+                {keepButton(f.id, f.url, () => void keepFilm(f), 'Keep')}
               </div>
             </li>
           ))}
@@ -345,8 +286,8 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
       {mode === 'images' && stillsOf && (
         <div className={s.row} style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8 }} aria-label="Stills from a film">
           <Button variant="ghost" size="sm" onClick={() => { setMode('films'); setStillsOf(null); setResults([]); setImageState('idle'); }}><ArrowLeft size={12} /> Back to films</Button>
-          <span className={s.hint}>Stills from <strong>{filmLabel(stillsOf)}</strong>. A still you add names its film and lands beside it.</span>
-          {!isKept(stillsOf.url) && keepButton(stillsOf.id, stillsOf.url, () => void addFilm(stillsOf), 'Keep the film too')}
+          <span className={s.hint}>Stills from <strong>{filmLabel(stillsOf)}</strong>. A still you keep names its film and lands beside it.</span>
+          {!isKept(stillsOf.url) && keepButton(stillsOf.id, stillsOf.url, () => void keepFilm(stillsOf), 'Keep the film too')}
         </div>
       )}
 
@@ -361,7 +302,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
               <div className={s.cardBody}>
                 <div className={s.cardTitle} title={ref.title}>{ref.title}</div>
                 <div className={s.hint} style={{ fontSize: 11 }}>{[ref.creator, ref.source].filter(Boolean).join(' · ')}</div>
-                {keepButton(ref.id, ref.url, () => void addImage(ref), 'Add')}
+                {keepButton(ref.id, ref.url, () => void keepImage(ref), 'Keep')}
               </div>
             </div>
           ))}
@@ -384,7 +325,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
                   <div className={s.cardTitle} title={v.title}>{v.title}</div>
                   <div className={s.hint} style={{ fontSize: 11 }}>{[v.creator, v.year, v.source].filter(Boolean).join(' · ')}</div>
                   <div className={s.row} style={{ gap: 6, flexWrap: 'wrap' }}>
-                    {keepButton(v.id, v.url, () => void addVideo(v), 'Keep')}
+                    {keepButton(v.id, v.url, () => void keepVideo(v), 'Keep')}
                     <Button variant="ghost" size="sm" onClick={() => window.open(v.url, '_blank', 'noopener,noreferrer')}>
                       <ExternalLink size={12} aria-hidden /> Watch
                     </Button>
