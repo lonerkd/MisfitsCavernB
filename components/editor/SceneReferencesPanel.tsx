@@ -154,9 +154,14 @@ export function SceneReferencesPanel({
         </div>
       </div>
 
-      <Link href="/studio?tab=story&section=scenes" style={{ ...hint, color: 'var(--violet)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <ExternalLink size={12} /> All scenes in the Studio
-      </Link>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <Link href={`/studio?tab=library&section=find&scene=${sceneNumber}`} style={{ ...hint, color: 'var(--violet)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <ExternalLink size={12} /> Find references for scene {sceneNumber} — stills, clips, films, music
+        </Link>
+        <Link href="/studio?tab=story&section=scenes" style={{ ...hint, color: 'var(--violet)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <ExternalLink size={12} /> All scenes in the Studio
+        </Link>
+      </div>
 
       {picking && row && (
         <MediaPicker

@@ -14,7 +14,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Disc, Search, ShieldAlert, Play, Plus, Wand2 } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { redirectToSpotifyAuth } from '@/lib/spotify/auth';
-import { searchSpotify, generateContextualSearchQuery } from '@/lib/spotify/search';
+import { searchSpotify } from '@/lib/spotify/search';
+import { scriptBrief, type ScriptBrief } from '@/lib/references/script-brief';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
 import { SoundDeck } from '@/components/audio/SoundDeck';
 import { useCanShape } from '@/lib/brief';
@@ -25,6 +26,7 @@ import { TagToScene, type SceneChoice } from '@/components/audio/TagToScene';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { awaitOSUser, type Project } from '@/lib/os';
 import { usePhoneLayout } from '@/lib/os/usePhone';
@@ -79,7 +81,11 @@ export function SoundRoom({ project, userId }: {
     window.history.replaceState(null, '', url);
   }, []);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  // `&q=` arrives from Find's script panel (a scene's music search): the box
+  // opens with those words and, once Spotify is connected, runs them once.
+  const qParam = useSearchParam('q');
+  const [searchQuery, setSearchQuery] = useState(() => qParam ?? '');
+  const [ranQ, setRanQ] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<SpotifyItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
@@ -99,7 +105,7 @@ export function SoundRoom({ project, userId }: {
 
   // "Find music for this scene": the scene's mood becomes the search, and Find opens with its tracks.
   const [findSceneId, setFindSceneId] = useState<string | null>(null);
-  const findForScene = async (query: string, sceneId: string) => {
+  const findForScene = async (query: string, sceneId: string | null) => {
     setFindSceneId(sceneId);
     selectTab('search');
     setSearchQuery(query);
@@ -122,7 +128,8 @@ export function SoundRoom({ project, userId }: {
     try {
       const content = (await getLatestScript(projectId))?.content;
       if (!content || !content.trim()) { if (!quiet) toast('This project has no script content yet to read mood from', 'error'); return; }
-      const query = await generateContextualSearchQuery(content);
+      const query = scriptBrief(content).queries?.music;
+      if (!query) { if (!quiet) toast('This script has no scenes to read mood from yet', 'error'); return; }
       setSearchQuery(query);
       setSearchResults(((await searchSpotify(query, 'track')) || []) as SpotifyItem[]);
       setFilledFor(projectId);
@@ -133,10 +140,22 @@ export function SoundRoom({ project, userId }: {
     }
   }, [toast]);
   useEffect(() => {
+    if (activeTab !== 'search' || !isAuthenticated || !qParam || ranQ === qParam) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- runs the linked search once Spotify connects
+    setRanQ(qParam);
+    setSearchQuery(qParam);
+    setIsSearching(true);
+    searchSpotify(qParam, 'track')
+      .then((results) => setSearchResults((results || []) as SpotifyItem[]))
+      .catch((err) => toast('Search failed: ' + messageOf(err), 'error'))
+      .finally(() => setIsSearching(false));
+  }, [activeTab, isAuthenticated, qParam, ranQ, toast]);
+  useEffect(() => {
+    if (qParam) return; // a linked search is the person's; do not overwrite it from the script
     if (activeTab !== 'search' || !isAuthenticated || !project?.id || filledFor === project.id) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the script's mood once per project
     void fillFromScript(project.id, true);
-  }, [activeTab, isAuthenticated, project?.id, filledFor, fillFromScript]);
+  }, [activeTab, isAuthenticated, project?.id, filledFor, fillFromScript, qParam]);
 
   // The scenes a Find result can be tagged to (owners and writers only; RLS decides the rest).
   const [scenes, setScenes] = useState<{ projectId: string; list: SceneChoice[] } | null>(null);
@@ -150,6 +169,22 @@ export function SoundRoom({ project, userId }: {
     return () => { live = false; };
   }, [canTag, project?.id, scenes?.projectId, toast]);
   const sceneList = scenes && scenes.projectId === project?.id ? scenes.list : [];
+
+  // The script brief for the scene picker: each scene's mood, place and people
+  // make its music search (the same brief Find uses for stills and clips).
+  const [brief, setBrief] = useState<{ projectId: string; read: ScriptBrief } | null>(null);
+  const [briefScene, setBriefScene] = useState(1);
+  useEffect(() => {
+    const pid = project?.id;
+    if (activeTab !== 'search' || !pid || brief?.projectId === pid) return;
+    let live = true;
+    getLatestScript(pid)
+      .then((script) => { if (live && script?.content?.trim()) setBrief({ projectId: pid, read: scriptBrief(script.content) }); })
+      .catch(() => { /* the picker just stays away; search by hand still works */ });
+    return () => { live = false; };
+  }, [activeTab, project?.id, brief?.projectId]);
+  const briefScenes = brief && brief.projectId === project?.id ? brief.read.scenes : [];
+  const briefPick = briefScenes.find((sc) => sc.number === briefScene) ?? briefScenes[0] ?? null;
 
   const saveToProject = async (item: SpotifyItem) => {
     if (!project?.id) {
@@ -235,6 +270,24 @@ export function SoundRoom({ project, userId }: {
           {activeTab === 'search' && !isAuthenticated && connectSpotify}
           {activeTab === 'search' && isAuthenticated && (
             <div className="max-w-4xl">
+              {briefPick && (
+                <div className="flex flex-wrap items-center gap-3 mb-6">
+                  <label className="mc-text text-xs text-[var(--fg-dim)]" htmlFor="sound-brief-scene">Music for a scene</label>
+                  <Select id="sound-brief-scene" aria-label="Scene" value={String(briefPick.number)} onChange={(e) => setBriefScene(Number(e.target.value))}
+                    style={{ flex: '1 1 260px', maxWidth: '100%' }}>
+                    {briefScenes.map((sc) => (
+                      <option key={sc.number} value={sc.number}>{sc.number} · {sc.heading} · {sc.mood}</option>
+                    ))}
+                  </Select>
+                  <Button type="button" variant="outline" className="min-h-[44px] px-5" title={briefPick.queries.music}
+                    onClick={() => void findForScene(briefPick.queries.music, sceneList[briefPick.number - 1]?.id ?? null)}>
+                    <Wand2 size={16} className="mr-2" /> Find for scene {briefPick.number}
+                  </Button>
+                  <span className="mc-text text-xs text-[var(--fg-dim)]">
+                    {briefPick.mood}{briefPick.characters.length ? ` · ${briefPick.characters.join(', ')}` : ''} · “{briefPick.queries.music}”
+                  </span>
+                </div>
+              )}
               <form className={`flex ${phone ? 'flex-col items-stretch gap-3 mb-4' : 'gap-4 items-end mb-8'}`} onSubmit={handleSearch}>
                 <div className="flex-1">
                   <Input
