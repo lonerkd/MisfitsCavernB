@@ -69,6 +69,28 @@ describe('useScriptSaving', () => {
     await act(async () => { await result.current.handleSave(); });
     expect(toast).toHaveBeenCalledWith('Could not save — you appear to be signed out.', 'error');
   });
+
+  it('flushSave writes the last keystrokes immediately, before a switch (the 2s loss window)', async () => {
+    saveScript.mockResolvedValue({ ...script, content: 'typed just now', syncPending: false });
+    const { result } = setup('typed just now');
+    // No debounce wait: switching now must not lose the edit.
+    let flushed: string | undefined;
+    await act(async () => { flushed = await result.current.flushSave(); });
+    expect(saveScript).toHaveBeenCalledWith({ id: 's1', title: 'Test Script', content: 'typed just now' });
+    expect(flushed).toBe('saved');
+    // A second flush with nothing new does not save again.
+    await act(async () => { await result.current.flushSave(); });
+    expect(saveScript).toHaveBeenCalledTimes(1);
+  });
+
+  it('flushSave reports a device-only save so the caller can switch anyway', async () => {
+    saveScript.mockResolvedValue({ ...script, syncPending: true });
+    const { result } = setup('offline words');
+    let flushed: string | undefined;
+    await act(async () => { flushed = await result.current.flushSave(); });
+    expect(flushed).toBe('device');
+    expect(result.current.syncPending).toBe(true);
+  });
 });
 
 describe('flushSave (flush-before-switch, Dec 12 2026)', () => {

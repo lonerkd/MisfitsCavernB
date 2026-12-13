@@ -67,7 +67,7 @@ test.describe.serial('Editor find & replace and casting (local Supabase)', () =>
     const script = await openEditor(page);
     await expect(script).toBeVisible();
 
-    await page.getByTitle('Character Bible').click();
+    await page.getByRole('button', { name: 'Characters', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Open MAYA' })).toBeVisible();
     await page.getByRole('button', { name: 'Open MAYA' }).click();
     await expect(page.getByRole('button', { name: "Jump to MAYA's first line" })).toBeVisible();

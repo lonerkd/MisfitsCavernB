@@ -3,12 +3,9 @@ import { SyncStatusChip } from '@/components/editor/SyncStatusChip';
 import type { useScriptSync } from '@/lib/scriptos/sync';
 import type { useSprint } from '@/components/editor/WritingLoop';
 
-// The editor's status bar (restructure phase 7 — moved out of the editor
-// page unchanged): title and draft state on the left, counts, collaborators
-// and the sync state on the right. One line at every width.
-export function EditorStatusBar({ title, revisionMode, sprint, pageEst, sceneCount, wordCount, collaborators, isSyncing, hidden }: {
-  title: string;
-  revisionMode: boolean;
+// The editor's status bar: counts, collaborators and sync. The title and
+// draft state moved to the header identity block (Dec 12) — one home each.
+export function EditorStatusBar({ sprint, pageEst, sceneCount, wordCount, collaborators, isSyncing, hidden }: {
   sprint: Pick<ReturnType<typeof useSprint>, 'active' | 'running' | 'left' | 'words'>;
   pageEst: number;
   sceneCount: number;
@@ -31,18 +28,8 @@ export function EditorStatusBar({ title, revisionMode, sprint, pageEst, sceneCou
       color: 'var(--fg-dim)',
       zIndex: 50, flexShrink: 0,
     }}>
-      {/* One line at every width: the title gives way (ellipsis), the counts don't wrap. */}
+      {/* Counts and sync only: the title and draft state live in the header identity block (Dec 12). */}
       <div style={{ display: 'flex', gap: 'clamp(8px, 3vw, 20px)', alignItems: 'center', minWidth: 0, flex: 1, whiteSpace: 'nowrap' }}>
-        <span title={title} style={{ color: 'var(--fg-muted)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
-        <span style={{
-          flexShrink: 0,
-          padding: '1px 7px', borderRadius: 4,
-          background: revisionMode ? 'rgba(99,102,241,0.12)' : 'rgba(var(--ink-rgb), 0.04)',
-          color: revisionMode ? 'var(--violet)' : 'var(--fg-dim)',
-          letterSpacing: 'var(--caps-track)',
-        }}>
-          {revisionMode ? 'REVISION' : 'DRAFT'}
-        </span>
         {(sprint.active || sprint.running) && (
           <span style={{ color: 'var(--violet)', letterSpacing: 'var(--caps-track)' }}>
             ◉ {Math.floor(sprint.left / 60).toString().padStart(2, '0')}:{(sprint.left % 60).toString().padStart(2, '0')} · {sprint.words}w
