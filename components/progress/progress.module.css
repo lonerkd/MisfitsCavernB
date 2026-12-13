@@ -173,7 +173,7 @@
 .badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 4px; }
 .badgesLabel { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 .badgeList { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.badge { font-size: 11px; font-family: var(--mono); padding: 3px 8px; border-radius: 9999px; border: 1px solid rgba(var(--ink-rgb), 0.08); color: var(--fg-muted); }
+.badge { font-size: 11px; font-family: var(--mono); padding: 4px 8px; border-radius: 9999px; border: 1px solid rgba(var(--ink-rgb), 0.08); color: var(--fg-muted); }
 .badgeOn { border-color: color-mix(in srgb, var(--ok) 55%, transparent); color: var(--ok); }
 .lockedActions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
@@ -242,16 +242,58 @@
   .rail::-webkit-scrollbar { display: none; }
 }
 
-.nextPress { display: block; text-decoration: none; color: inherit; }
+/* Next Press: one stage word, one count, quiet receipts. The card clears
+   the island when scrolled to (scroll-margin), and its content sits above
+   the panel glow so the Open cue is never clipped by it. */
+.nextPress {
+  display: block; text-decoration: none; color: inherit;
+  scroll-margin-bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom) + 16px);
+}
+/* Content above the panel glow (::before), so nothing reads clipped. */
+.nextPress div { position: relative; }
 a.nextPress:hover { border-color: var(--pa-line, var(--line)); }
 .nextPressPhase { color: var(--fg-dim); }
-.nextPressLadder { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 16px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); }
-.nextPressStage { color: var(--fg-dim); }
+.nextPressSpine {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 12px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
+}
+.nextPressStage { color: var(--fg-dim); white-space: nowrap; }
 .nextPressStage[data-state='done'] { color: var(--fg-muted); }
+.nextPressStage[data-state='open'] { color: var(--fg-muted); }
 .nextPressStage[data-state='current'] { color: var(--pa, var(--accent)); }
-.nextPressLabel { font-family: var(--display); font-size: clamp(1.3rem, 2.6vw, 1.8rem); line-height: 1.1; color: var(--fg); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.nextPressOpen { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--pa, var(--accent)); }
-.nextPressHint { color: var(--fg-muted); margin-top: 6px; font-size: 13px; line-height: 1.5; }
-.nextPressTracks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
-.nextPressTracks [data-state='ready'] { color: var(--fg); }
+.nextPressSub { color: inherit; opacity: 0.75; }
+.nextPressFraction { opacity: 0.75; letter-spacing: 0; }
+.nextPressLabel {
+  font-family: var(--display); font-size: clamp(1.3rem, 2.6vw, 1.8rem); line-height: 1.15; color: var(--fg);
+  display: flex; align-items: baseline; gap: 10px 12px; flex-wrap: wrap; min-width: 0;
+}
+.nextPressTitle { min-width: 0; overflow-wrap: anywhere; }
+.nextPressCount {
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
+  color: var(--fg-muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; white-space: nowrap;
+}
+.nextPressOpen {
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
+  color: var(--pa, var(--accent)); white-space: nowrap; flex: 0 0 auto; margin-left: auto; padding-right: 2px;
+}
+.nextPressHint { color: var(--fg-muted); margin-top: 6px; font-size: 13px; line-height: 1.5; max-width: 62ch; }
+.nextPressDetail { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); margin-top: 6px; }
+.nextPressReceipts { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); margin-top: 12px; line-height: 1.6; }
+.nextPressQuiet {
+  display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px;
+  font-family: var(--mono); font-size: 11px; color: var(--fg-dim); line-height: 1.6;
+}
+.nextPressTracks {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px;
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11px; color: var(--fg-muted);
+}
+.nextPressTrack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nextPressTrackName { letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
+.nextPressTrack[data-state='ready'] .nextPressTrackName { color: var(--fg); }
+.nextPressTrackEvidence { line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .nextPressTracks { grid-template-columns: 1fr 1fr; }
+  .nextPressOpen { margin-left: 0; }
+}
 .stageHint { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--fg-muted); }

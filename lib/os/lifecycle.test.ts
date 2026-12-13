@@ -37,23 +37,103 @@ describe('lifecycleOf', () => {
     expect(l.then.map((t) => t.milestoneId)).toEqual(['characters', 'references']);
   });
 
-  it('one prep record is not Prep; two independent evidences are', () => {
+  it('stage band is the owner phase band: prep evidence in Development is still Writing', () => {
     expect(life({ scripts: 1, budget_lines: 1 }).stage).toBe('writing');
-    expect(life({ scripts: 1, budget_lines: 1, locations: 2 }).stage).toBe('prep');
+    expect(life({ scripts: 1, budget_lines: 1, locations: 2, breakdown_elements: 40 }).stage).toBe('writing');
+    expect(life({ status: 'pre-production', scripts: 1, budget_lines: 1, locations: 2 }).stage).toBe('prep');
   });
 
-  it('shoot starts on the day, not before; wrapped scenes count regardless', () => {
+  it('a shoot date never moves the stage; the owner phase does', () => {
     expect(life({ scripts: 1, shoot_start: '2026-12-13' }).stage).toBe('writing');
-    expect(life({ scripts: 1, shoot_start: '2026-12-12' }).stage).toBe('shoot');
-    expect(life({ scenes: 10, scenes_wrapped: 1 }).stage).toBe('shoot');
+    expect(life({ scripts: 1, shoot_start: '2026-12-01' }).stage).toBe('writing');
+    expect(life({ status: 'pre-production', scenes: 10, scenes_wrapped: 1, shoot_start: '2026-12-01' }).stage).toBe('prep');
+    expect(life({ status: 'production' }).stage).toBe('shoot');
   });
 
-  it('post, finishing, release by furthest evidence; campaigns and visibility alone never release', () => {
-    expect(life({ cuts: 1 }).stage).toBe('post');
-    expect(life({ cuts: 1, cuts_locked: 1 }).stage).toBe('finishing');
-    expect(life({ deliverables: 2, deliverables_done: 2 }).stage).toBe('release');
+  it('post, finishing, release subdivide their phases; stray evidence never leaps', () => {
+    expect(life({ status: 'post-production', cuts: 1 }).stage).toBe('post');
+    expect(life({ status: 'post-production', cuts: 1, cuts_locked: 1 }).stage).toBe('finishing');
+    expect(life({ status: 'post-production', stages: 7, stages_done: 0 }).stage).toBe('post');
+    expect(life({ status: 'delivery', deliverables: 2, deliverables_done: 2 }).stage).toBe('release');
     expect(life({ campaigns: 3 }).stage).not.toBe('release');
     expect(life({ visibility: 'public' }).stage).not.toBe('release');
+    expect(life({ cuts: 1, cuts_locked: 1 }).stage).toBe('spark');
+  });
+
+  it('portfolio and festival are track evidence only, never a stage', () => {
+    expect(life({ portfolio: 1 }).stage).toBe('spark');
+    const prep = life({ status: 'pre-production', scripts: 1, portfolio: 1, festivals_submitted: 2 });
+    expect(prep.stage).toBe('prep');
+    expect(prep.tracks.find((x) => x.id === 'selling')!.evidence).toContain('in the portfolio');
+    expect(prep.evidence.join(' ')).not.toContain('portfolio');
+    expect(life({ status: 'delivery', portfolio: 1 }).stage).toBe('release');
+  });
+
+  it('a key-art step done in Prep is Assets started, not Finishing', () => {
+    const l = life({
+      status: 'pre-production', scripts: 1,
+      finish: [{ id: '1', key: 'key-art', kind: 'deliverable', status: 'done', assigned_to: null, blockers: [] }] as ProjectSignals['finish'],
+    });
+    expect(l.stage).toBe('prep');
+    expect(l.tracks.find((x) => x.id === 'assets')!.state).toBe('started');
+    // The master path moving in Post is Finishing; an asset step alone is not.
+    const assetOnly = life({
+      status: 'post-production', cuts: 1,
+      finish: [{ id: '1', key: 'key-art', kind: 'deliverable', status: 'done', assigned_to: null, blockers: [] }] as ProjectSignals['finish'],
+    });
+    expect(assetOnly.stage).toBe('post');
+    const masterPath = life({
+      status: 'post-production', cuts: 1,
+      finish: [{ id: '1', key: 'picture-lock', kind: 'stage', status: 'done', assigned_to: null, blockers: [] }] as ProjectSignals['finish'],
+    });
+    expect(masterPath.stage).toBe('finishing');
+  });
+
+  it('Femme Fatale shape reads Prep, next press Bring in your crew (Dec 12 regression)', () => {
+    const l = life({
+      status: 'pre-production', logline: true, scripts: 1, scenes: 184, characters: 77,
+      media: 1, media_shared: 1, cast_roles: 77, cast_roles_cast: 0,
+      budget_lines: 19, breakdown_elements: 300, deliverables: 9, deliverables_done: 0, portfolio: 1,
+    });
+    expect(l.stage).toBe('prep');
+    expect(l.stageLabel).toBe('Prep');
+    expect(l.next?.milestoneId).toBe('crew');
+    expect(l.next?.label).toBe('Bring in your crew');
+    expect(l.then.map((x) => x.milestoneId)).toEqual(['casting', 'casting-complete']);
+    // No tick that was not earned: Writing is open at 2/5 (beats, references).
+    const writing = l.stages.find((s) => s.id === 'writing')!;
+    expect(writing).toMatchObject({ state: 'open', earned: false, done: 3, total: 5 });
+    expect(l.stages.filter((s) => s.state === 'done').map((s) => s.id)).toEqual(['spark']);
+    expect(l.spine.find((b) => b.id === 'prep')).toMatchObject({ state: 'current', done: 2, total: 12 });
+    expect(l.spine.find((b) => b.id === 'write')).toMatchObject({ state: 'open', done: 3, total: 5 });
+    expect(l.behind.map((b) => b.milestoneId)).toEqual(['beats', 'references']);
+    expect(l.evidence[0]).toContain('breakdown elements');
+    expect(l.evidence.join(' ')).toContain('0 of 77 roles cast');
+    expect(l.phaseLabel).toBeNull();
+  });
+
+  it('invariant: stage band always equals the owner phase band; a tick is always earned', () => {
+    const bandOf: Record<string, string[]> = {
+      concept: ['spark', 'shaping', 'writing'], 'pre-production': ['prep'], production: ['shoot'],
+      'post-production': ['post', 'finishing'], delivery: ['release', 'selling'],
+    };
+    const patches: Array<Partial<ProjectSignals>> = [
+      {}, { portfolio: 2, festivals_submitted: 1, deals_signed: 1, campaigns_live: 1 },
+      { cuts: 2, cuts_locked: 1, stages: 7, stages_done: 7, deliverables: 9, deliverables_done: 9 },
+      { scripts: 1, scenes: 50, scenes_wrapped: 50, shoot_start: '2020-01-01', breakdown_elements: 9, budget_lines: 9 },
+      { logline: true, media: 9, beats: 3, characters: 4, festivals_accepted: 1 },
+    ];
+    for (const status of Object.keys(bandOf)) {
+      for (const patch of patches) {
+        const l = life({ ...patch, status });
+        expect(bandOf[status], `${status} ${JSON.stringify(patch)}`).toContain(l.stage);
+        for (const s of l.stages) {
+          if (s.state === 'done') expect(s.earned, s.id).toBe(true);
+          if (s.earned) expect(s.done).toBe(s.total);
+        }
+        for (const b of l.spine) if (b.state === 'done') expect(b.earned, b.id).toBe(true);
+      }
+    }
   });
 
   it('format-skipped milestones are skipped; unphased format has no lifecycle', () => {
@@ -101,13 +181,15 @@ describe('lifecycleOf', () => {
     expect(people.evidence).toContain('3 candidates');
   });
 
-  it('D5: Selling is signed/accepted/live — never a merely planned campaign', () => {
-    expect(life({ deals_signed: 1 }).stage).toBe('selling');
-    expect(life({ festivals_accepted: 1 }).stage).toBe('selling');
-    expect(life({ campaigns: 2, campaigns_live: 1 }).stage).toBe('selling');
-    expect(life({ campaigns: 2 }).stage).not.toBe('selling');
-    expect(life({ deals_open: 1, festivals_planned: 2 }).stage).not.toBe('selling');
-    const l = life({ deals_signed: 1, selling_deadline: 'answer due in 5 days' });
+  it('D5: Selling subdivides Delivery — signed/accepted/live, never a merely planned campaign', () => {
+    expect(life({ status: 'delivery', deals_signed: 1 }).stage).toBe('selling');
+    expect(life({ status: 'delivery', festivals_accepted: 1 }).stage).toBe('selling');
+    expect(life({ status: 'delivery', campaigns: 2, campaigns_live: 1 }).stage).toBe('selling');
+    expect(life({ status: 'delivery', campaigns: 2 }).stage).toBe('release');
+    expect(life({ status: 'delivery', deals_open: 1, festivals_planned: 2 }).stage).toBe('release');
+    // A signed deal before Delivery is track evidence, not a stage leap.
+    expect(life({ status: 'pre-production', deals_signed: 1 }).stage).toBe('prep');
+    const l = life({ status: 'delivery', deals_signed: 1, selling_deadline: 'answer due in 5 days' });
     expect(l.stageLabel).toBe('Selling');
     expect(l.stages).toHaveLength(9);
     expect(l.next?.detail).toContain('answer due in 5 days');

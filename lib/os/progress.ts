@@ -82,7 +82,7 @@ export interface ProjectSignals {
   boards: number;
   /** World entries: locations + lore + rules + timeline rows (folded in by readSignals). */
   world_entries: number;
-  /** Pitch boards made from the project (folded in by readSignals). */
+  /** Pitch boards made from the project: linked portfolio rows with pages, not plain portfolio entries (folded in by readSignals). */
   pitch_boards: number;
   /** Open Jobs posts for this project (folded in by readSignals, Run D D3). */
   job_posts_open: number;

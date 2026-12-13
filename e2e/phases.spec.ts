@@ -66,8 +66,10 @@ test.describe('Phases v2 (local Supabase)', () => {
     // the first undone ladder milestone, whole card is the link.
     await expect(page.getByText(/Next press · Writing/)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('link', { name: /Next press:/ })).toBeVisible();
-    // Run D D2: the fleshing-out rungs ride the card in the early stages.
-    await expect(page.getByText(/Fleshing out:.*World/)).toBeVisible();
+    // Dec 12 redesign: the spine row names the band and sub-state, and the
+    // fleshing-out rungs folded into the Story track line.
+    await expect(page.getByText(/Write · Writing/)).toBeVisible();
+    await expect(page.getByText(/Story · started/)).toBeVisible();
     // Run D D7: one voice — never both the guide card and the lifecycle card.
     await expect(page.getByTestId('next-card')).toHaveCount(0);
   });
