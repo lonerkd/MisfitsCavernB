@@ -189,7 +189,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
                 return (
                   <div key={sid} className={s.linkedItem}>
                     <span>{sc ? `${sceneLabel(sc)}. ${sc.heading ?? sc.title}` : 'A scene in another script'}</span>
-                    <button type="button" className={s.iconBtn} onClick={() => unlink(sid)} aria-label="Unlink from scene"><X size={13} /></button>
+                    <button type="button" className={s.iconBtn} onClick={() => unlink(sid)} aria-label="Unlink from scene"><X size={14} /></button>
                   </div>
                 );
               })}
@@ -209,7 +209,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
               <div className={s.divider} />
               <div className={s.row} style={{ justifyContent: 'space-between' }}>
                 <div>
-                  <div className={s.optionName}><Globe size={13} /> Include in share link</div>
+                  <div className={s.optionName}><Globe size={14} /> Include in share link</div>
                   <div className={s.hint}>{item.lifecycle === 'archived' ? 'Archived items are not shared. Restore it first.' : isOwner ? 'Viewers of your share link see this item (never the notes).' : 'Only the project owner decides what is shared.'}</div>
                 </div>
                  <Toggle on={item.shared} disabled={!isOwner || item.lifecycle === 'archived'} label="Include in share link" onChange={(next) => void save({ shared: next })} />

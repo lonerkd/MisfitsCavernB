@@ -182,7 +182,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
                       <td style={cell}>
                         <Button variant="ghost" size="sm" type="button" onClick={() => onRead(s.index)} aria-label={`Table read from scene ${s.index + 1}`} title="Table read from here"
                           style={{ width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, border: '1px solid rgba(var(--fg-rgb), 0.14)', background: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>
-                          <Play size={11} aria-hidden />
+                          <Play size={12} aria-hidden />
                         </Button>
                       </td>
                     </tr>

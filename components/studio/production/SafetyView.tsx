@@ -121,7 +121,7 @@ export function SafetyView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && canWrite && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={11} /> Add hazard</button>}</>} />
+      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && canWrite && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={12} /> Add hazard</button>}</>} />
 
       {canWrite && <SafetyFromScript items={items} save={save} />}
 
@@ -178,7 +178,7 @@ export function SafetyView() {
                     <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => setEditing(item.id)}>Edit</button>
                     )}
                     {canWrite && (
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void removeItem(item.id)} aria-label="Remove"><Trash2 size={11} /></button>
+                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void removeItem(item.id)} aria-label="Remove"><Trash2 size={12} /></button>
                     )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4, fontSize: 12 }}>

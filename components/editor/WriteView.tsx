@@ -390,7 +390,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   position: 'absolute', top: 16, left: 16, zIndex: 5,
                   display: 'flex', alignItems: 'center', gap: 8,
                   background: 'var(--surface)', border: '1px solid rgba(var(--accent-rgb), 0.35)',
-                  borderRadius: 20, padding: '6px 12px', backdropFilter: 'blur(12px)',
+                  borderRadius: 20, padding: '6px 12px', backdropFilter: 'var(--blur-md)',
                   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)',
                 }}>
                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} aria-hidden />
@@ -404,14 +404,14 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   position: 'absolute', top: 16, right: 16, zIndex: 5,
                   display: 'flex', alignItems: 'center', gap: 6,
                   background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
-                  borderRadius: 20, padding: '6px 10px', backdropFilter: 'blur(12px)',
+                  borderRadius: 20, padding: '6px 10px', backdropFilter: 'var(--blur-md)',
                 }}>
                   <button type="button" aria-label={tableReadPlaying ? 'Pause table read' : 'Resume table read'}
                     onClick={() => (tableReadPlaying ? pauseTableRead() : (tableReadLineIdx != null ? resumeTableRead() : startTableRead(0)))}
                     title={tableReadPlaying ? 'Pause table read' : 'Play table read'}
                     style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                   >
-                    {tableReadPlaying ? <Pause size={15} /> : <Play size={15} />}
+                    {tableReadPlaying ? <Pause size={16} /> : <Play size={16} />}
                   </button>
                   {tableReadLineIdx != null && (
                     <button aria-label="Stop table read"

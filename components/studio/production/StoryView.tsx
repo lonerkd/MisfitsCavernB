@@ -87,7 +87,7 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
       <div>
         <div className={s.toolbar}>
           <div className={s.panelTitle} style={{ marginBottom: 0 }}><BookOpen size={14} /> Beat board · {beats.length}</div>
-          <button type="button" className={cx(s.btn, s.small)} aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus size={11} /> New beat</button>
+          <button type="button" className={cx(s.btn, s.small)} aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus size={12} /> New beat</button>
         </div>
         {adding && (
           <form onSubmit={add} className={s.panel} style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>

@@ -13,7 +13,7 @@
   "shadowDeclarations": 70,
   "iconSizes": 27,
   "iconDeclarations": 1114,
-  "offScaleIcons": 445,
+  "offScaleIcons": 225,
   "tintAlphas": 38,
   "sub11FontSizes": 0,
   "remFontSizes": 13,
@@ -22,8 +22,11 @@
   "textOnlyLoading": 0,
   "loneSlabs": 0,
   "adHocSkeletons": 0,
-  "bareDurations": 158,
-  "blurRadii": 66,
+  "bareDurations": 147,
+  "blurRadii": 44,
+  "easeLiterals": 36,
+  "framerDurations": 42,
+  "iconStrokeLiterals": 3,
   "designSuppressions": 37,
   "suppressionsTotal": 417
 }

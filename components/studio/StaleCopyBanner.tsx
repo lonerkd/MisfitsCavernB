@@ -12,7 +12,7 @@ export function StaleCopyBanner() {
   const at = new Date(oldest).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return (
     <p className={s.hint} role="status" data-testid="stale-copy" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 12px' }}>
-      <CloudOff size={13} aria-hidden />
+      <CloudOff size={14} aria-hidden />
       <span>No connection: this is the copy saved on this device{count > 1 ? ` (${count} lists, the oldest from ${at})` : ` from ${at}`}. You can read it; changes are saved once you are back online.</span>
     </p>
   );

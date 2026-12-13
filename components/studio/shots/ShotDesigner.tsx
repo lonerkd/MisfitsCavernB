@@ -75,7 +75,7 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
       <div className={s.shotsHead}>
         <span className={s.hint}>Shots · {list.length}</span>
         <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void add()} disabled={adding}>
-          <Plus size={11} aria-hidden /> Shot
+          <Plus size={12} aria-hidden /> Shot
         </button>
       </div>
       {list.length > 0 && (
@@ -206,7 +206,7 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
       </div>
 
       <button type="button" className={d.camera} onClick={() => setCamera(true)} aria-haspopup="dialog" aria-label={`Camera for shot ${label}: ${cameraLine || 'Set the camera'}`}>
-        <Camera size={11} aria-hidden /> {cameraLine || 'Set the camera'}
+        <Camera size={12} aria-hidden /> {cameraLine || 'Set the camera'}
       </button>
 
       <label className={d.descLabel}>
@@ -226,7 +226,7 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
       <div className={d.tags} aria-label={`Tags for shot ${label}`}>
         {tags.map((t) => (
           <span key={t} className={d.tag}>{t}
-            <button type="button" className={d.tagX} onClick={() => void save({ frame_tags: tags.filter((x) => x !== t) })} aria-label={`Remove the tag ${t} from shot ${label}`}><X size={10} aria-hidden /></button>
+            <button type="button" className={d.tagX} onClick={() => void save({ frame_tags: tags.filter((x) => x !== t) })} aria-label={`Remove the tag ${t} from shot ${label}`}><X size={12} aria-hidden /></button>
           </span>
         ))}
         {tags.length < MAX_TAGS && (
@@ -245,25 +245,25 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
 
       {note && (
         <button type="button" className={d.fromScript} onClick={() => openInScript(scene)} title="Open this scene in the script">
-          <FileText size={10} aria-hidden /> From the script: “{note.text.length > 60 ? `${note.text.slice(0, 60)}…` : note.text}”
+          <FileText size={12} aria-hidden /> From the script: “{note.text.length > 60 ? `${note.text.slice(0, 60)}…` : note.text}”
         </button>
       )}
 
       <div className={d.actions}>
         <button type="button" className={d.icon} onClick={onPickFrame} aria-label={shot.frame_media_id ? `Change the frame of shot ${label}` : `Add a storyboard frame to shot ${label}`} title="Storyboard frame">
-          <ImagePlus size={13} aria-hidden />
+          <ImagePlus size={14} aria-hidden />
         </button>
         <button type="button" className={d.icon} onClick={() => onDrawing(!drawing)} aria-pressed={drawing} aria-label={drawing ? `Done drawing arrows on shot ${label}` : `Draw arrows on shot ${label}`} title={drawing ? 'Done drawing' : 'Draw arrows: drag on the frame'}>
-          <MoveUpRight size={13} aria-hidden />
+          <MoveUpRight size={14} aria-hidden />
         </button>
         {arrows.length > 0 && <button type="button" className={d.textBtn} onClick={() => void save({ frame_arrows: [] })}>Clear arrows</button>}
         {shot.frame_media_id && (
           <button type="button" className={d.textBtn} onClick={() => void save({ frame_media_id: null })}>Use framing</button>
         )}
         <span className={d.spacer} />
-        <button type="button" className={d.icon} onClick={() => onMove(-1)} disabled={first} aria-label={`Move shot ${label} earlier`}><ArrowLeft size={13} aria-hidden /></button>
-        <button type="button" className={d.icon} onClick={() => onMove(1)} disabled={last} aria-label={`Move shot ${label} later`}><ArrowRight size={13} aria-hidden /></button>
-        <button type="button" className={d.icon} onClick={() => void remove()} aria-label={`Delete shot ${label}`}><X size={13} aria-hidden /></button>
+        <button type="button" className={d.icon} onClick={() => onMove(-1)} disabled={first} aria-label={`Move shot ${label} earlier`}><ArrowLeft size={14} aria-hidden /></button>
+        <button type="button" className={d.icon} onClick={() => onMove(1)} disabled={last} aria-label={`Move shot ${label} later`}><ArrowRight size={14} aria-hidden /></button>
+        <button type="button" className={d.icon} onClick={() => void remove()} aria-label={`Delete shot ${label}`}><X size={14} aria-hidden /></button>
       </div>
 
       {camera && <CameraDialog shot={shot} label={label} onSave={save} onClose={() => setCamera(false)} />}

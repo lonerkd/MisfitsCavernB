@@ -363,8 +363,8 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
               </span>
               <span style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{money(Number(x.amount))}</span>
               <span className={s.hint} style={{ color: x.status === 'paid' ? 'var(--ok)' : undefined }}>{x.status === 'paid' ? 'Paid' : 'Committed'}</span>
-              {x.status !== 'paid' && <button type="button" className={cx(s.btn, s.small)} onClick={() => void markPaid(x)}><Check size={11} /> Mark paid</button>}
-              <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${x.description}`} onClick={() => void remove(x)}><Trash2 size={11} /></button>
+              {x.status !== 'paid' && <button type="button" className={cx(s.btn, s.small)} onClick={() => void markPaid(x)}><Check size={12} /> Mark paid</button>}
+              <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${x.description}`} onClick={() => void remove(x)}><Trash2 size={12} /></button>
             </li>
           ))}
         </ul>
@@ -437,12 +437,12 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
                   <>
                     <input className={s.input} type="number" min={0} step="0.01" placeholder="Rate $/h" aria-label={`Hourly rate for ${who} on ${t.work_date}`}
                       value={rates[t.id] ?? (t.rate != null ? String(t.rate) : '')} onChange={(e) => setRates((r) => ({ ...r, [t.id]: e.target.value }))} style={{ width: 100 }} />
-                    <button type="button" className={cx(s.btn, s.small)} onClick={() => void decide(t, 'approved')}><Check size={11} /> Approve</button>
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void decide(t, 'rejected')}><X size={11} /> Reject</button>
+                    <button type="button" className={cx(s.btn, s.small)} onClick={() => void decide(t, 'approved')}><Check size={12} /> Approve</button>
+                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void decide(t, 'rejected')}><X size={12} /> Reject</button>
                   </>
                 )}
                 {(canShape || (t.user_id === userId && t.status === 'submitted')) && (
-                  <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${who}’s hours on ${t.work_date}`} onClick={() => void remove(t)}><Trash2 size={11} /></button>
+                  <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${who}’s hours on ${t.work_date}`} onClick={() => void remove(t)}><Trash2 size={12} /></button>
                 )}
               </li>
             );

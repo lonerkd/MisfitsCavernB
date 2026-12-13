@@ -138,7 +138,7 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
                 {top.detail}
               </Link>
               {next.items.length > 1 && <span style={{ color: 'var(--fg-dim)' }}> · +{next.items.length - 1} more</span>}
-              <ArrowRight size={13} aria-hidden style={{ marginLeft: 6, verticalAlign: '-2px', color: 'var(--fg-dim)' }} />
+              <ArrowRight size={14} aria-hidden style={{ marginLeft: 6, verticalAlign: '-2px', color: 'var(--fg-dim)' }} />
               {onDismiss && (
                 <button
                   type="button"

@@ -73,8 +73,8 @@ export function PaperEdit() {
           {selects.length} select{selects.length === 1 ? '' : 's'} · about {formatStamp(ms)}{untimed ? ` + ${untimed} untimed` : ''}{saving ? ' · saving…' : ''}
         </span>
         <div className={s.row}>
-          <button type="button" className={cx(s.btn, s.small)} onClick={copy}><Copy size={11} aria-hidden /> Copy</button>
-          <button type="button" className={cx(s.btn, s.small)} onClick={download}><Download size={11} aria-hidden /> Download .txt</button>
+          <button type="button" className={cx(s.btn, s.small)} onClick={copy}><Copy size={12} aria-hidden /> Copy</button>
+          <button type="button" className={cx(s.btn, s.small)} onClick={download}><Download size={12} aria-hidden /> Download .txt</button>
         </div>
       </div>
       <ol className={t.paper}>
@@ -88,9 +88,9 @@ export function PaperEdit() {
               <p className={t.words}>{l.speaker && <span className={t.speaker}>{l.speaker}</span>}{l.text}</p>
             </div>
             <span className={t.acts}>
-              <button type="button" className={s.iconBtn} disabled={i === 0 || saving} onClick={() => void save(moveSelect(ids, l.id, -1))} aria-label={`Move select ${i + 1} up`}><ArrowUp size={13} aria-hidden /></button>
-              <button type="button" className={s.iconBtn} disabled={i === selects.length - 1 || saving} onClick={() => void save(moveSelect(ids, l.id, 1))} aria-label={`Move select ${i + 1} down`}><ArrowDown size={13} aria-hidden /></button>
-              <button type="button" className={s.iconBtn} disabled={saving} onClick={() => void save(ids.filter((x) => x !== l.id))} aria-label={`Take select ${i + 1} out`}><X size={13} aria-hidden /></button>
+              <button type="button" className={s.iconBtn} disabled={i === 0 || saving} onClick={() => void save(moveSelect(ids, l.id, -1))} aria-label={`Move select ${i + 1} up`}><ArrowUp size={14} aria-hidden /></button>
+              <button type="button" className={s.iconBtn} disabled={i === selects.length - 1 || saving} onClick={() => void save(moveSelect(ids, l.id, 1))} aria-label={`Move select ${i + 1} down`}><ArrowDown size={14} aria-hidden /></button>
+              <button type="button" className={s.iconBtn} disabled={saving} onClick={() => void save(ids.filter((x) => x !== l.id))} aria-label={`Take select ${i + 1} out`}><X size={14} aria-hidden /></button>
             </span>
           </li>
         ))}

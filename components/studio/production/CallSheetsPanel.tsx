@@ -261,7 +261,7 @@ function IssueBar({ sheet, state, crew, acks, onIssued }: {
               <span key={m.user_id}>
                 {i > 0 && ', '}
                 <span style={{ color: current ? 'var(--on-paper)' : undefined, fontWeight: current ? 700 : undefined }}>
-                  {current && <Check size={10} aria-hidden style={{ verticalAlign: -1, marginRight: 2 }} />}
+                  {current && <Check size={12} aria-hidden style={{ verticalAlign: -1, marginRight: 2 }} />}
                   {m.username || 'Crew'}{a && !current ? ` (saw v${a.version})` : ''}
                 </span>
                 {current && <span className="sr-only"> (confirmed)</span>}

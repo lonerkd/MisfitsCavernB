@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import { KeepOffline } from '@/components/projects/KeepOffline';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -193,7 +195,7 @@ export default function ProjectHubPage() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: DUR.slower, ease: EASE_EXPO }}
           style={{ marginBottom: 24 }}
         >
           <TwoPanesOffer projectId={id} phase={progressState.progress?.current.id ?? project.phase} />
@@ -202,7 +204,7 @@ export default function ProjectHubPage() {
             {!inPane && !phone.phone && (
               <Link href={`/split${projectPairSearch(id, progressState.progress?.current.id ?? project.phase, readPartner(id))}`} title="The project in one pane, the tool this phase works in beside it. Tools you open from the toolkit come up beside the project."
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 12px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.12)', color: 'var(--fg-strong)', textDecoration: 'none' }}>
-                <Columns2 size={13} aria-hidden /> Two panes
+                <Columns2 size={14} aria-hidden /> Two panes
               </Link>
             )}
             {me?.id && <KeepOffline projectId={id} userId={me.id} />}
@@ -221,7 +223,7 @@ export default function ProjectHubPage() {
             the phase, brief and guide panels too): what needs this viewer first, the tracking below it, as Home does. */}
         {brainWaiting && <CavernSkeleton phone={phone.phone} />}
         {brain.rooms && brain.read && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
             <ProjectCavern
               projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color}
               onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
@@ -243,7 +245,7 @@ export default function ProjectHubPage() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.1, duration: DUR.slower, ease: EASE_EXPO }}
           style={{ marginBottom: 24 }}
         >
           <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
@@ -253,7 +255,7 @@ export default function ProjectHubPage() {
         {/* The Path (BACKLOG 3.57): the Brief and the Guide as one panel, led by the one step to take now (the shoot day's own
             when a call sheet is dated today), with the whole path and the brief a tap away. */}
         {isRealProject && progressState.signals && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }} style={{ marginBottom: 24 }}>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
             <PathPanel projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
               structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
               accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null}

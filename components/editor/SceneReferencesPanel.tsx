@@ -98,7 +98,7 @@ export function SceneReferencesPanel({
                 <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
               </button>
               <button type="button" onClick={() => void unlink(m)} aria-label={`Unlink ${m.title || 'reference'}`} style={{ position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: '50%', border: 0, background: 'rgba(var(--scrim-rgb), 0.7)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <X size={11} />
+                <X size={12} />
               </button>
             </div>
           ))}
@@ -108,7 +108,7 @@ export function SceneReferencesPanel({
             onClick={() => setPicking(true)}
             style={{ aspectRatio: '16 / 10', borderRadius: 8, border: '1px dashed rgba(99,102,241,0.45)', background: 'transparent', color: 'var(--violet)', cursor: row ? 'pointer' : 'not-allowed', opacity: row ? 1 : 0.5, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}
           >
-            <ImagePlus size={15} /> Add
+            <ImagePlus size={16} /> Add
           </button>
         </div>
       </div>
@@ -155,7 +155,7 @@ export function SceneReferencesPanel({
       </div>
 
       <Link href="/studio?tab=story&section=scenes" style={{ ...hint, color: 'var(--violet)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <ExternalLink size={11} /> All scenes in the Studio
+        <ExternalLink size={12} /> All scenes in the Studio
       </Link>
 
       {picking && row && (
