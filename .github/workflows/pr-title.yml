@@ -12,12 +12,18 @@ name: PR title
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
+  # The merge queue needs the required `conventional` check on its temporary branch; the title
+  # was checked on the PR before it could enter the queue, so there the job only reports success.
+  merge_group:
 
 jobs:
   conventional:
     runs-on: ubuntu-latest
     steps:
+      - if: github.event_name == 'merge_group'
+        run: echo "Title checked on the pull request before it entered the merge queue."
       - name: The title is a conventional commit
+        if: github.event_name == 'pull_request'
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |

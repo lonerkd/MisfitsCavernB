@@ -41,7 +41,6 @@ export const MAP_COLUMNS: readonly MapColumn[] = [
       { id: 'story', label: PRODUCTION_VIEW_LABELS.story, place: studio('story', { view: 'story' }), aliases: 'beats outline treatment' },
       { id: 'characters', label: 'Characters', place: studio('story', { section: 'characters' }), aliases: 'character bible cast people who' },
       { id: 'scenes', label: 'Scenes', place: studio('story', { section: 'scenes' }) },
-      { id: 'breakdown', label: PRODUCTION_VIEW_LABELS.breakdown, place: studio('story', { section: 'breakdown' }), aliases: 'elements tags' },
       { id: 'world', label: PRODUCTION_VIEW_LABELS.world, place: studio('story', { view: 'world' }), aliases: 'canon lore' },
       view('revisions'),
       view('director'),
@@ -57,7 +56,7 @@ export const MAP_COLUMNS: readonly MapColumn[] = [
     ],
   },
   {
-    id: 'prep-plan', label: 'Prep · plan', places: [view('readiness'), view('continuity'), view('shots'), view('schedule'), view('dood')] },
+    id: 'prep-plan', label: 'Prep · plan', places: [{ ...view('breakdown'), aliases: 'elements tags' }, view('readiness'), view('continuity'), view('shots'), view('schedule'), view('dood')] },
   {
     id: 'prep-places', label: 'Places & people', places: [view('locations'), view('scout'), view('permit'), view('cast'), view('crew'), view('rehearsal')] },
   {
@@ -102,7 +101,7 @@ export function currentPlaceId(pathname: string, search: string): string | null 
   const section = q.get('section');
   const v = q.get('view');
   if (tab === 'story') {
-    if (section === 'characters' || section === 'scenes' || section === 'breakdown') return section;
+    if (section === 'characters' || section === 'scenes' || section === 'breakdown') return section; // breakdown: an address from Dec 10–12
     return v === 'world' ? 'world' : 'story';
   }
   if (tab === 'library') return section === 'sound' ? 'soundtrack' : section && BY_ID.has(section) ? section : 'references';
