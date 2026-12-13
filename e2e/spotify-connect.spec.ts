@@ -29,6 +29,8 @@ test.describe('Spotify connect (local Supabase)', () => {
     await signInAs(page, { email: me.email, password: PASSWORD });
 
     await page.goto(`/studio?project=${projectId}&tab=library&section=sound&sound=search`);
+    // Before consent, the deal is stated: Premium plays full songs in the app, Free hears previews.
+    await expect(page.getByText(/Premium plays full songs in the app; a Free account hears previews/)).toBeVisible({ timeout: 20_000 });
     await page.getByRole('button', { name: /Connect Spotify/ }).first().click();
 
     // Either Spotify isn't configured in this build, or this address isn't one Spotify accepts:
