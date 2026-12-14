@@ -10,7 +10,7 @@ export const studioProjectHeader = (page: Page) =>
 
 /** The island's project switcher button, and the pill that names the active project (its tip). */
 const islandSwitch = (page: Page) => page.locator('[data-taskbar]').getByRole('button', { name: 'Switch project', exact: true });
-const islandProjectTip = (page: Page, title: string) => page.locator(`[data-taskbar] [data-tip="${title.replace(/"/g, '\\"')}"]`);
+const islandProjectTip = (page: Page, title: string) => page.locator(`[data-taskbar] [data-tip=${JSON.stringify(title)}]`);
 
 /**
  * Make `projectId` the active project. Call it on a Studio page; it stays on the same tab.
