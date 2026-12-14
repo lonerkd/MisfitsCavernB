@@ -1,13 +1,16 @@
 import { expect, type Page } from '@playwright/test';
 
-// One project verb (3.67 slice 5, 3.69): the Studio's native project select is
-// gone. Its header names the project and opens the island's switcher; a link
-// carrying ?project=<id> opens that project (the Studio applies it, then strips
-// it from the address). Specs choose their project through that link.
+// One project verb (3.67 slice 5, 3.69): the Studio's native project select and its project bar are gone (owner, 2026-12-12:
+// switching lives in the island). A link carrying ?project=<id> opens that project (the Studio applies it, then strips it from
+// the address). Specs choose their project through that link.
 
-/** The Studio header's project button (it opens the island's project switcher). */
+/** The Studio is showing its project: the section tabs are up, or it is asking which project to open. */
 export const studioProjectHeader = (page: Page) =>
-  page.getByRole('button', { name: /^(Active project: .+\. Switch project|Choose a project)$/ });
+  page.getByRole('tablist', { name: 'Studio sections' }).or(page.getByRole('heading', { name: 'Choose a project' }));
+
+/** The island's project switcher button, and the pill that names the active project (its tip). */
+const islandSwitch = (page: Page) => page.locator('[data-taskbar]').getByRole('button', { name: 'Switch project', exact: true });
+const islandProjectTip = (page: Page, title: string) => page.locator(`[data-taskbar] [data-tip="${title.replace(/"/g, '\\"')}"]`);
 
 /**
  * Make `projectId` the active project. Call it on a Studio page; it stays on the same tab.
@@ -31,12 +34,12 @@ export async function chooseProject(page: Page, projectId: string, opts: { timeo
 /** The same switch through the island's project list, by the project's title — what a person does from the Studio header. */
 export async function chooseProjectNamed(page: Page, title: string, opts: { timeout?: number } = {}): Promise<void> {
   const timeout = opts.timeout ?? 20_000;
-  const header = studioProjectHeader(page);
-  await header.waitFor({ timeout });
-  if ((await header.getAttribute('aria-label')) === `Active project: ${title}. Switch project`) return;
-  await header.click();
+  await studioProjectHeader(page).waitFor({ timeout });
+  if (await islandProjectTip(page, title).count()) return;
+  await page.locator('[data-taskbar] .mc-taskbar').hover();
+  await islandSwitch(page).click();
   await page.getByRole('listbox', { name: 'Projects' }).getByRole('option', { name: title }).first().click();
-  await expect(page.getByRole('button', { name: `Active project: ${title}. Switch project`, exact: true })).toBeVisible({ timeout });
+  await expect(islandProjectTip(page, title)).toBeAttached({ timeout });
 }
 
 /** The project this device has active (what the Studio and the editor open). */

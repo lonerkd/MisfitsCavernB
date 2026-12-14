@@ -47,9 +47,10 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     const hidden = await admin.from('projects').insert({ title: `Hidden Film ${TAG}`, creator_id: owner.id, status: 'pre-production', visibility: 'private' });
     if (hidden.error) throw hidden.error;
     // Library images the owner can pick a cover from: a linked still, and an upload that is not published yet.
+    const stillId = randomUUID();
     const library = await admin.from('media').insert([
-      { project_id: film.data.id, kind: 'image', title: 'Harbour cover still', external_url: 'https://images.example.com/harbour.jpg', created_by: owner.id },
-      { project_id: film.data.id, kind: 'image', title: 'Unpublished still', storage_path: 'pier/unpublished.jpg', shared: false, created_by: owner.id },
+      { id: randomUUID(), project_id: film.data.id, kind: 'image', title: 'Harbour cover still', external_url: 'https://images.example.com/harbour.jpg', shared: false, created_by: owner.id },
+      { project_id: film.data.id, kind: 'image', title: 'Unpublished still', id: stillId, storage_path: `${film.data.id}/${stillId}/unpublished.jpg`, shared: false, created_by: owner.id },
     ]);
     if (library.error) throw library.error;
   });
