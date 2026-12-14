@@ -116,7 +116,7 @@ export default function StudioPage() {
   const tabListRef = useRef<HTMLDivElement>(null);
   const { ref: tabFadeRef, left: tabMoreLeft, right: tabMoreRight } = useEdgeFades<HTMLDivElement>();
   // One stable ref for the tab strip: an inline function is a new ref every render, which React detaches and re-attaches each time,
-  // and the fade hook's setState then loops (React #185 on Post › Cut review).
+  // and the fade hook's setState then loops (React max update depth on Post › Cut review).
   const setTabList = useCallback((el: HTMLDivElement | null) => { tabListRef.current = el; tabFadeRef(el); }, [tabFadeRef]);
   // The section the address is in, and its tools (lib/os/studio-sections.ts).
   const sections = visibleStudioSections(tabs);
