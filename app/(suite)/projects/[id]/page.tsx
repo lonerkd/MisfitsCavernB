@@ -201,8 +201,8 @@ export default function ProjectHubPage() {
         >
           <TwoPanesOffer projectId={id} phase={progressState.progress?.current.id ?? project.phase} />
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
-            {/* On a phone the split only stacks its two panes, which the pill and the tool header already do better. */}
-            {!inPane && !phone.phone && (
+            {/* On a phone the split is one full-width pane at a time, switched at the thumb — a real entry, not a squeeze. */}
+            {!inPane && (
               <Link href={`/split${projectPairSearch(id, progressState.progress?.current.id ?? project.phase, readPartner(id))}`} title="The project in one pane, the tool this phase works in beside it. Tools you open from the toolkit come up beside the project."
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 12px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.12)', color: 'var(--fg-strong)', textDecoration: 'none' }}>
                 <Columns2 size={14} aria-hidden /> Two panes
