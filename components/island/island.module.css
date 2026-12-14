@@ -146,7 +146,10 @@
    border and the corner curve cut them (the owner's landscape shot, Dec 3, 2026). The open deck gives
    the row headroom inside the card; the resting bar keeps its slim padding. */
 .island[data-deck='true'] .nav { padding-top: calc(16px * var(--island-scale)); }
-.strip { display: flex; align-items: center; gap: 2px; }
+/* The middle window (owner, 2026-12-13): 2–6 apps, width animated by the
+   deck; clipped sideways only, so name pills still rise above the row.
+   pan-y leaves horizontal drags/swipes to the window, vertical to the page. */
+.strip { display: flex; align-items: center; gap: 2px; flex: none; overflow-x: clip; overflow-y: visible; cursor: ew-resize; touch-action: pan-y; }
 /* The icon row never wraps (an orphaned icon on its own line). The Q–P app row made it long
    (owner, 2026-12-12): where the viewport cannot hold it at full size the buttons tighten,
    and below that the row scrolls sideways like the compact dock instead of clipping. */

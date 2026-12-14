@@ -42,10 +42,41 @@ test.describe('The Caps layer (local Supabase)', () => {
 
     await capsKey(page, 'CapsLock');
     await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
-    // The whole app row is on the deck, named.
-    for (const name of ['Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Office', 'Lounge', 'Portfolio']) {
+    // The middle window stands collapsed (2 apps) between the fixed
+    // anchors and the right cluster; Home leads, named.
+    await expect(page.locator('[data-taskbar]').getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+    await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '2');
+
+    // The deck stands in the owner's order (2026-12-13): Home, Projects,
+    // Search | Tool Map, Split | the apps in workflow order |
+    // Notifications, Profile, Sound, Settings furthest right.
+    const deckLabels = await page.locator('[data-taskbar]').evaluate((nav) =>
+      [...nav.querySelectorAll('a[aria-label], button[aria-label]')]
+        .map((el) => el.getAttribute('aria-label') ?? '')
+        .filter((label) => /^(Home|Switch project|Search \(|Tool map|Split screen|Write|Library|Prep|Shoot|Post|Release|Office|Lounge|Portfolio|Notifications|Profile|Sound|Connect Spotify|Spotify|Settings)/.test(label))
+        .map((label) => label.replace(/, \d+ (new|unread)$/, '').replace(/ \(.*$/, '')));
+    expect(deckLabels).toEqual([
+      'Home', 'Switch project', 'Search', 'Tool map', 'Split screen',
+      'Write', 'Library',
+      'Notifications', 'Profile', expect.stringMatching(/^(Sound|Connect Spotify|Spotify)/), 'Settings',
+    ]);
+
+    // Hovering the middle with the mouse expands it to 6; leaving collapses
+    // it back to the remembered count. A hidden app's Caps key still works
+    // either way (P is Portfolio, past the window).
+    await page.locator('.mc-app-strip').hover();
+    await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '6');
+    for (const name of ['Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release']) {
       await expect(page.locator('[data-taskbar]').getByRole('link', { name, exact: true })).toBeVisible();
     }
+    await page.mouse.move(10, 10);
+    await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '2');
+    await capsKey(page, 'P');
+    await page.waitForURL((u) => u.pathname === '/portfolio', { timeout: 15_000 });
+    await page.goto('/community');
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
+    await capsKey(page, 'CapsLock');
+    await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
 
     // A digit is not an app any more: 1 with nothing hovered stays put.
     const url = page.url();

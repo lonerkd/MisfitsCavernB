@@ -69,15 +69,19 @@ describe('anchoring and dismissal', () => {
     expect(taskbar).toContain('pinned || projectsOpen || mapOpen');
   });
 
-  it('switching comes first on the deck: apps, Map, project, then verbs', () => {
-    const apps = taskbar.indexOf('mc-app-strip');
-    const map = taskbar.indexOf('data-tip="Tool map');
+  it('the owner’s deck order: Home, project, search, then the Map and Split, then the apps', () => {
+    const home = taskbar.indexOf('renderSuiteApp(SUITE_APPS[0])');
     const projects = taskbar.indexOf('ref={projectsRoot}');
     const search = taskbar.indexOf('data-tip="Search');
-    expect(apps).toBeGreaterThan(-1);
-    expect(apps).toBeLessThan(map);
-    expect(map).toBeLessThan(projects);
+    const map = taskbar.indexOf('data-tip="Tool map');
+    const split = taskbar.indexOf('data-tip="Split screen');
+    const apps = taskbar.indexOf('mc-app-strip');
+    expect(home).toBeGreaterThan(-1);
+    expect(home).toBeLessThan(projects);
     expect(projects).toBeLessThan(search);
+    expect(search).toBeLessThan(map);
+    expect(map).toBeLessThan(split);
+    expect(split).toBeLessThan(apps);
   });
 
   it('the Map button takes the island row size, badge inside it', () => {

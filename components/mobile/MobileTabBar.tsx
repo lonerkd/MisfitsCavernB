@@ -3,8 +3,10 @@
 // The island on a phone (design-language.md). One pill at the foot, where the
 // tab bar was: where you are (the project, the page, an unread dot) and, beside
 // it, Capture — the one thing people do on set, kept a single tap away. The
-// pill opens a sheet: Today, Projects and the Lounge, whatever the page in view
-// offers ("On this page"), search, every tool and the project to work on, so
+// pill opens a sheet in the deck's order (owner, 2026-12-13): Home, Projects,
+// search, every tool in workflow order, then Updates, Profile, Sound and
+// Settings — whatever the page in view offers ("On this page") first, and
+// the project to work on last, so
 // nothing on the desk is out of reach. Phone widths only (CSS); the pill
 // slides away while typing so the keyboard gets the room.
 
@@ -39,25 +41,29 @@ import { shouldDismiss } from './sheetDrag';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 
+// Workflow order, then the personal tail in the deck's order:
+// Notifications (Updates) · Profile · Sound · Settings, Settings last.
 const TOOLS = [
   { href: '/editor', label: 'Script', icon: FileText },
   { href: '/studio', label: 'Studio', icon: LayoutGrid },
   { href: '/jobs', label: 'Jobs', icon: Briefcase },
   { href: '/crew', label: 'Crew', icon: Users },
+  { href: '/lounge', label: 'Lounge', icon: MessageSquare },
   { href: '/portfolio', label: 'Portfolio', icon: Film },
-  { href: '/studio?tab=library&section=sound', label: 'Sound', icon: Music },
   { href: '/#updates', label: 'Updates', icon: Bell },
   { href: '/profile', label: 'Profile', icon: User },
+  { href: '/studio?tab=library&section=sound', label: 'Sound', icon: Music },
   { href: '/settings', label: 'Settings', icon: Settings },
 ] as const;
 
 /** Pages that are the whole screen, or for people outside the suite. */
 const hiddenOn = (path: string) => path === '/auth' || path === '/login' || path === '/privacy' || path === '/terms' || path === '/split' || path === '/showcase' || path.startsWith('/editor') || /^\/(shared|p|s|call)\//.test(path);
 
+// The deck's left cluster: Home, then Projects (Search follows below).
+// Lounge stands with the tools, where it stands on the deck.
 const PLACES: { href: string; label: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
   { href: '/', label: 'Home', icon: Sun, match: (p) => p === '/' || p.startsWith('/community') || p.startsWith('/hub') },
   { href: '/projects', label: 'Projects', icon: FolderOpen, match: (p) => p.startsWith('/projects') || p.startsWith('/studio') || p.startsWith('/editor') },
-  { href: '/lounge', label: 'Lounge', icon: MessageSquare, match: (p) => p.startsWith('/lounge') },
 ];
 
 /**
@@ -160,7 +166,6 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
               <Link key={href} href={href} prefetch={false} className={`${m.tile} ${on ? m.tileOn : ''}`} aria-current={on ? 'page' : undefined} onClick={onClose}>
                 <Icon size={20} className={m.tileIcon} aria-hidden />
                 {label}
-                {label === 'Lounge' && unread > 0 && <span className={m.tileBadge} aria-label={`${unread} unread`}>{unread > 99 ? '99+' : unread}</span>}
               </Link>
             );
           })}
@@ -178,6 +183,7 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
               <Link key={href} href={href} prefetch={false} className={`${m.tile} ${on ? m.tileOn : ''}`} aria-current={on ? 'page' : undefined} onClick={onClose}>
                 <Icon size={20} className={m.tileIcon} aria-hidden />
                 {label}
+                {label === 'Lounge' && unread > 0 && <span className={m.tileBadge} aria-label={`${unread} unread`}>{unread > 99 ? '99+' : unread}</span>}
               </Link>
             );
           })}
