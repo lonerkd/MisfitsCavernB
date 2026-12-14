@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  APP_ROW_KEYS, CONTROL_KEYS, ISLAND_VERBS, KEYMAP_PRESETS,
+  APP_ROW_KEYS, CONTROL_KEYS, DECK_ORDER, ISLAND_VERBS, KEYMAP_PRESETS,
   SLOT_KEYS, SUITE_APPS, VERB_GRAMMAR,
   readKeymapOverrides, resolveContextSource, resolveKeymap, writeKeymapOverrides,
 } from './keymap';
@@ -10,13 +10,30 @@ import { LAYERS, PAGE_CONTEXTS, STUDIO_CONTEXTS, contextForPath } from './keymap
 import { areasOf } from './coverage';
 
 describe('the Caps layer (owner, 2026-12-12)', () => {
-  it('puts every suite app on the Q–P row, spine order, one app per key', () => {
+  it('puts every suite app on the Q–P row, workflow order, one app per key', () => {
     expect(SUITE_APPS.map((a) => a.key)).toEqual([...APP_ROW_KEYS]);
     expect(SUITE_APPS.map((a) => a.name)).toEqual([
       'Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Office', 'Lounge', 'Portfolio',
     ]);
     expect(new Set(SUITE_APPS.map((a) => a.href)).size).toBe(SUITE_APPS.length);
     expect(SUITE_APPS.every((a) => a.href.startsWith('/'))).toBe(true);
+  });
+
+  it('the deck stands in the owner’s order (2026-12-13), no app dropped or doubled', () => {
+    expect([...DECK_ORDER]).toEqual([
+      'home', 'projects', 'search', '|',
+      'map', 'split', '|',
+      'write', 'library', 'prep', 'shoot', 'post', 'release', 'office', 'lounge', 'portfolio', 'undo', '|',
+      'notifications', 'profile', 'sound', 'settings',
+    ]);
+    // The apps on the deck are exactly the Q–P row, in the same sequence:
+    // Home leads, the rest follow Map/Split — order is the map.
+    const deckApps = DECK_ORDER.filter((id) => SUITE_APPS.some((a) => a.id === id));
+    expect(deckApps).toEqual(SUITE_APPS.map((a) => a.id));
+    expect(new Set(deckApps).size).toBe(SUITE_APPS.length);
+    // Rebinds are keyed by app id, so a stored swap still means the same
+    // apps after the deck moved around them.
+    expect(resolveKeymap({ apps: { lounge: 'q', home: 'o' } }).appKeys).toMatchObject({ lounge: 'q', home: 'o', write: 'w' });
   });
 
   it('Tab is the project, 0 the Map, Z undo, ~ search, \\ split, S sync, ? cheat sheet', () => {

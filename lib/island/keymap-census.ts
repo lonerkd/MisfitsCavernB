@@ -31,7 +31,7 @@ export const LAYERS: readonly KeyLayer[] = [
     id: 'caps', label: 'Caps Lock (base)', enteredBy: 'Caps Lock on — the deck opens with a key on every control',
     bindings: [
       live('Tab', 'Project picker (the Tab layer)'),
-      live('Q–P', 'Suite apps: Home Write Library Prep Shoot Post Release Office Lounge Portfolio'),
+      live('Q–P', 'Suite apps in deck order (owner, 2026-12-13): Home leads, then Write Library Prep Shoot Post Release Office Lounge Portfolio after Map/Split'),
       live('1–9', 'Controls of the selected / hovered thing, by the verb grammar'),
       live('~', 'Search everything'),
       live('\\', 'Split screen'),

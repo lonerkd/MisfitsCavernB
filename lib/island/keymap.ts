@@ -2,7 +2,9 @@
 // reads, so what the deck shows is what the keys do.
 //
 //   Tab          the project picker (the Tab layer: arrows / 1–9 / Enter)
-//   Q W E R T Y U I O P   every suite app, in sidebar-spine order
+//   Q W E R T Y U I O P   every suite app, in production-workflow order —
+//                the order IS the map: Home (Q) leads the deck, the rest
+//                (W–P) follow the Map/Split cluster in the same sequence
 //   1–9          the controls of the thing you hover or have selected —
 //                a verb grammar, the same digit meaning the same verb in
 //                every tool (selection > hover > page default)
@@ -33,7 +35,16 @@ export interface SuiteApp {
   door: { label: string; href: string };
 }
 
-/** Every suite app on the Q–P row: the sidebar spine (Home → Office), then Lounge and Portfolio. Fixed order forever — muscle memory is the point; rebinding swaps keys, never positions in this list. */
+/**
+ * Every suite app on the Q–P row, in production-workflow order (owner,
+ * 2026-12-13 deck order): Home, then Write → Library (references) → Prep →
+ * Shoot → Post → Release (the making spine), Office (money/paperwork closes
+ * a production), Lounge (crew/community), Portfolio (the public showcase —
+ * the final outward step). This list is both the visual app order on the
+ * deck and the key row, so the two cannot drift; rebinding swaps keys by
+ * app id, never positions in this list, and a stored rebind keeps meaning
+ * the same app whatever the house order.
+ */
 export const SUITE_APPS: readonly SuiteApp[] = [
   { id: 'home', name: 'Home', key: 'q', href: '/', door: { label: 'Your day', href: '/#today-set' } },
   { id: 'write', name: 'Write', key: 'w', href: '/editor', door: { label: 'Scenes', href: '/studio?tab=story&section=scenes' } },
@@ -45,6 +56,21 @@ export const SUITE_APPS: readonly SuiteApp[] = [
   { id: 'office', name: 'Office', key: 'i', href: '/studio?tab=production&view=money', door: { label: 'Paperwork', href: '/studio?tab=production&view=paperwork' } },
   { id: 'lounge', name: 'Lounge', key: 'o', href: '/lounge', door: { label: 'Crew', href: '/crew' } },
   { id: 'portfolio', name: 'Portfolio', key: 'p', href: '/portfolio', door: { label: 'Manage works', href: '/portfolio/manage' } },
+];
+
+/**
+ * The deck, left to right (owner, 2026-12-13, from his Lounge shot):
+ * Home · Projects · Search | Tool Map · Split | the remaining suite apps
+ * in workflow order (Undo, when there is one, rides after them) |
+ * Notifications · Profile · Sound · Settings. `|` is a divider rule.
+ * The compact phone dock is the same row scrolled sideways; the phone
+ * sheet follows the same clusters. Tests hold the render to this order.
+ */
+export const DECK_ORDER: readonly string[] = [
+  'home', 'projects', 'search', '|',
+  'map', 'split', '|',
+  ...SUITE_APPS.slice(1).map((a) => a.id), 'undo', '|',
+  'notifications', 'profile', 'sound', 'settings',
 ];
 
 /** The island's own verbs on the Caps layer. Never handed to a zone control. */

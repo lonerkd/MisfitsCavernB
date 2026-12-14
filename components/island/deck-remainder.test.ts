@@ -10,12 +10,31 @@ const taskbar = readFileSync(join(process.cwd(), 'components', 'shell', 'Ecosyst
 const bell = readFileSync(join(process.cwd(), 'components', 'shell', 'NotificationBell.tsx'), 'utf8');
 const audio = readFileSync(join(process.cwd(), 'components', 'shell', 'GlobalAudioWidget.tsx'), 'utf8');
 
-describe('the deck switches first', () => {
-  it('apps, Map and project stand before search/split/undo and the personal cluster', () => {
-    const order = ['Suite apps (Caps Lock', 'Tool map (Caps Lock', 'Switch project', 'Search (Caps Lock', 'Split screen (Control', '<NotificationBell />', '<GlobalAudioWidget />', "name: 'Settings'"];
+describe('the deck stands in the owner’s order (2026-12-13)', () => {
+  it('Home, Projects, Search | Map, Split | apps, Undo | Notifications, Profile, Sound, Settings', () => {
+    // Source order is render order here; the compact phone dock is this
+    // same row scrolled sideways, so one pin covers desktop and phone.
+    const order = [
+      'renderSuiteApp(SUITE_APPS[0])', 'Switch project', 'Search (Caps Lock',
+      'Tool map (Caps Lock', 'Split screen (Control',
+      'Suite apps (Caps Lock, then W to P)', 'deckShownApps.map(renderSuiteApp)',
+      'Undo:', '<NotificationBell />', "renderPersonalLink('Profile'",
+      '<GlobalAudioWidget />', "renderPersonalLink('Settings'",
+    ];
     const at = order.map((s) => taskbar.indexOf(s));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // Three divider rules in the nav row: after Search, after Split, before the tail.
+    const nav = taskbar.slice(taskbar.indexOf('className={s.nav}'), taskbar.indexOf('className={s.main}'));
+    expect(nav.split('className={s.rule}').length - 1).toBe(3);
+  });
+
+  it('the middle is a 2–6 window: hover opens, drag snaps and remembers, anchors stand', () => {
+    expect(taskbar).toContain('data-deck-apps={deckTargetCount}');
+    expect(taskbar).toContain('deckWindow(middleApps, currentAppIndex');
+    expect(taskbar).toContain('writeDeckApps(snapDeckCount(');
+    expect(taskbar).toContain('deckWidthTransition(reducedMotion, deckDragWidth !== null)');
+    expect(css).toContain('.strip { display: flex; align-items: center; gap: 2px; flex: none; overflow-x: clip;');
   });
 });
 

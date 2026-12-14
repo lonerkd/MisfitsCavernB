@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { shortcuts, matchesShortcut, looksLikeKeys } from './shortcuts';
 import { CHORDS } from './chords';
+import { SUITE_APPS } from '@/lib/island/keymap';
 
 const find = (q: string, mac = false) => shortcuts(mac).filter((s) => matchesShortcut(q, s));
 
@@ -35,6 +36,14 @@ describe('shortcuts', () => {
     expect(find('project').some((s) => s.keys === 'Tab')).toBe(true);
     expect(find('tilde').some((s) => s.keys === '~' && s.desc === 'Search')).toBe(true);
     expect(find('~').some((s) => s.keys === '~' && s.desc === 'Search')).toBe(true);
+  });
+
+  it('the cheat sheet’s app row is the deck’s app order, key for key, doors included', () => {
+    const island = shortcuts(false).filter((x) => x.group === 'The island (Caps Lock on)');
+    expect(island.filter((x) => /^Go to /.test(x.desc)).map((x) => [x.keys, x.desc]))
+      .toEqual(SUITE_APPS.map((a) => [`Caps Lock ${a.key.toUpperCase()}`, `Go to ${a.name}`]));
+    expect(island.filter((x) => /secondary door/.test(x.desc)).map((x) => [x.keys, x.desc]))
+      .toEqual(SUITE_APPS.map((a) => [`Caps Lock Shift ${a.key.toUpperCase()}`, `${a.name}’s secondary door: ${a.door.label}`]));
   });
 
   it('an empty query matches everything and nonsense matches nothing', () => {

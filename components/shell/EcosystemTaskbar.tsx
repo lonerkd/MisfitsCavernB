@@ -29,12 +29,17 @@ import { ActivityBridges } from '@/components/island/ActivityBridges';
 import { ACTIVITY_TONE_COLOR, ActivityControls, ActivityLabel } from '@/components/island/IslandActivity';
 import { islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
 import { assignDeckKeys, deckKeyForEvent, type PillSlot } from '@/lib/island/slots';
-import { KEYMAP_EVENT, SUITE_APPS, readKeymapOverrides, resolveKeymap, writeKeymapOverrides } from '@/lib/island/keymap';
+import { KEYMAP_EVENT, SUITE_APPS, readKeymapOverrides, resolveKeymap, writeKeymapOverrides, type SuiteApp } from '@/lib/island/keymap';
 import { loadUiPrefs } from '@/lib/os/uiPrefs';
 import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
 import { ISLAND_SCALE_EVENT, islandReserve, readIslandScale } from '@/lib/island/scale';
 import { SPLIT_BUTTON_EVENT, readSplitButtonPref, splitButtonVisible } from '@/lib/island/splitButton';
+import {
+  DECK_APPS_EVENT, DECK_APPS_MAX, deckDragSuppressesClick, deckRenderCount,
+  deckWidthForCount, deckWidthTransition, deckWindow, dragDeckWidth,
+  readDeckApps, snapDeckCount, writeDeckApps,
+} from '@/lib/island/deckWindow';
 import { ISLAND_PREFS_EVENT, applyIslandPrefs, dotIdleMs, readIslandPrefs } from '@/lib/island/prefs';
 import { readable } from '@/lib/util/color';
 import NotificationBell from './NotificationBell';
@@ -274,6 +279,41 @@ export default function EcosystemTaskbar() {
   }, []);
   const splitShown = splitButtonVisible(splitPref, compact);
 
+  // The middle window (owner, 2026-12-13): 2–6 suite apps between the fixed
+  // anchors and the right cluster. The count is this device's choice,
+  // remembered like the island's size; hovering with a mouse opens it to 6,
+  // dragging/swiping it snaps between detents and remembers where it lands.
+  const [deckApps, setDeckApps] = useState(() => readDeckApps());
+  useEffect(() => {
+    const read = () => setDeckApps(readDeckApps());
+    read();
+    window.addEventListener(DECK_APPS_EVENT, read);
+    window.addEventListener('storage', read);
+    return () => { window.removeEventListener(DECK_APPS_EVENT, read); window.removeEventListener('storage', read); };
+  }, []);
+  const [deckHover, setDeckHover] = useState(false);
+  const [deckDragWidth, setDeckDragWidth] = useState<number | null>(null);
+  const [deckPitch, setDeckPitch] = useState(46);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const deckDrag = useRef<{ pointerId: number; startX: number; startWidth: number; captured: boolean } | null>(null);
+  const deckSuppressClick = useRef(false);
+  const [deckHoverSuppressed, setDeckHoverSuppressed] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const read = () => setReducedMotion(mq.matches);
+    read();
+    mq.addEventListener('change', read);
+    return () => mq.removeEventListener('change', read);
+  }, []);
+  /** One app button's real width (island size, narrow windows) — the detent pitch. */
+  const measureDeckPitch = () => {
+    const first = stripRef.current?.firstElementChild as HTMLElement | null;
+    const w = first?.offsetWidth ?? 0;
+    if (w > 0) setDeckPitch((prev) => (Math.abs(prev - w) > 0.5 ? w : prev));
+    return w > 0 ? w : deckPitch;
+  };
+
   // A scrollable strip keeps the page you are on in reach: when the route changes, the current app
   // is centred in the strip instead of sitting off its edge.
   useEffect(() => {
@@ -384,6 +424,9 @@ export default function EcosystemTaskbar() {
     zone: zoneActive && contextShown, live: !!transient, activity: !!activity,
   }, statePrefs));
   const deck = isDeck(mode);
+  // The middle window's detents are measured from a real button once the
+  // deck stands (it is display:none at rest) and when the size changes.
+  useEffect(() => { if (deck) measureDeckPitch(); }, [deck, scale]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Every control on the deck answers to a key while Caps Lock is on. */
   const keys = deck && kbActive && !capsDismissed && statePrefs.caps;
 
@@ -775,6 +818,76 @@ export default function EcosystemTaskbar() {
   const shown = deck ? controls : controls.filter(c => c.kind !== 'link');
   const hasControls = (deck || mode === 'context') && (fields.length > 0 || shown.length > 0);
 
+  const appIsActive = (a: SuiteApp) => {
+    const [aPath, aQuery] = a.href.split('?');
+    const here = new URLSearchParams(locationSearch);
+    return a.href === '/'
+      ? pathname === '/'
+      : pathname.startsWith(aPath) && (!aQuery || [...new URLSearchParams(aQuery)].every(([k, v]) => here.get(k) === v));
+  };
+
+  // The middle window: the current app and what follows it, 2–6 wide.
+  // Hovering (mouse) opens it fully; a drag holds the width in the hand
+  // and snaps to a detent on release, remembering the count. Caps keys
+  // and the Map reach every app whatever the window shows.
+  const middleApps = SUITE_APPS.slice(1);
+  const currentAppIndex = middleApps.findIndex(appIsActive);
+  const deckTargetCount = deckHover && !deckHoverSuppressed ? DECK_APPS_MAX : deckApps;
+  const deckWidth = deckDragWidth ?? deckWidthForCount(deckTargetCount, deckPitch);
+  const deckShownApps = deckWindow(middleApps, currentAppIndex, deckRenderCount(deckWidth, deckPitch, middleApps.length));
+  const onStripPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const pitch = measureDeckPitch();
+    deckDrag.current = { pointerId: e.pointerId, startX: e.clientX, startWidth: deckWidthForCount(deckTargetCount, pitch), captured: false };
+  };
+  const onStripPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = deckDrag.current;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.captured) {
+      if (!deckDragSuppressesClick(dx)) return;
+      drag.captured = true;
+      deckSuppressClick.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    setDeckDragWidth(dragDeckWidth(drag.startWidth, dx, deckPitch));
+  };
+  const onStripPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = deckDrag.current;
+    deckDrag.current = null;
+    if (!drag || e.pointerId !== drag.pointerId || !drag.captured) return;
+    // Land on the nearest detent and remember it; hover does not reopen
+    // the window until the pointer has left and come back.
+    setDeckHoverSuppressed(true);
+    setDeckApps(writeDeckApps(snapDeckCount(deckDragWidth ?? drag.startWidth, deckPitch)));
+    setDeckDragWidth(null);
+  };
+
+  // One suite-app button, wherever it stands on the deck: Home leads the
+  // row (owner, 2026-12-13), the rest follow the Map/Split cluster — both
+  // read the same registry, so order and keycaps cannot drift apart.
+  const renderSuiteApp = (a: SuiteApp) => {
+    const Icon = APP_ICONS[a.id] ?? Compass;
+    const isActive = appIsActive(a);
+    return (
+      <span key={a.id} className={s.slot} data-tip={`${a.name} · Caps Lock ${keymap.appKeys[a.id].toUpperCase()} · Shift for ${a.door.label}`}>
+        <Link href={a.href} prefetch={false} className={s.btn} aria-label={a.id === 'home' && hubUnread ? `${a.name}, ${hubUnread} new` : a.name} aria-current={isActive ? 'page' : undefined}>
+          <Icon size={20} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.appKeys[a.id].toUpperCase()}</Key>}
+          {a.id === 'home' && hubUnread > 0 && !keys && <span className={s.pip} style={{ background: 'var(--accent)' }} aria-hidden />}
+        </Link>
+      </span>
+    );
+  };
+
+  // Profile and Settings, the personal cluster's links (Sound stands between them).
+  const renderPersonalLink = (name: string, path: string, Icon: typeof User) => (
+    <span className={s.slot} data-tip={name}>
+      <Link href={path} prefetch={false} className={s.btn} aria-label={name} aria-current={pathname.startsWith(path) ? 'page' : undefined}>
+        <Icon size={20} strokeWidth={1.5} aria-hidden />
+      </Link>
+    </span>
+  );
+
   return (
     <nav ref={(el) => { dockRef.current = el; mapRootRef.current = el as HTMLDivElement | null; }} aria-label="Suite" className={`mc-dock ${s.dock}`} data-taskbar data-island={mode} data-compact={surface === 'compact-dock' ? 'true' : undefined} style={{ '--island-scale': scale } as React.CSSProperties}>
       <ActivityBridges />
@@ -831,33 +944,12 @@ export default function EcosystemTaskbar() {
         >
           {/* The suite. Always mounted — the audio player lives here and must keep playing — and shown on the deck. */}
           <motion.div ref={navRef} layout="position" className={s.nav}>
-            {/* Switching first, in the order it is used: the apps (Q–P), the Map of tools, the project.
-                Then the verbs (search, split, undo), then the personal cluster. The island
-                switches places; direct controls live in their workflows. */}
-            <div className={`mc-app-strip ${s.strip}`} role="group" aria-label="Suite apps (Caps Lock, then Q to P)">
-              {SUITE_APPS.map((a) => {
-                const Icon = APP_ICONS[a.id] ?? Compass;
-                const [aPath, aQuery] = a.href.split('?');
-                const here = new URLSearchParams(locationSearch);
-                const isActive = a.href === '/'
-                  ? pathname === '/'
-                  : pathname.startsWith(aPath) && (!aQuery || [...new URLSearchParams(aQuery)].every(([k, v]) => here.get(k) === v));
-                return (
-                  <span key={a.id} className={s.slot} data-tip={`${a.name} · Caps Lock ${keymap.appKeys[a.id].toUpperCase()} · Shift for ${a.door.label}`}>
-                    <Link href={a.href} prefetch={false} className={s.btn} aria-label={a.id === 'home' && hubUnread ? `${a.name}, ${hubUnread} new` : a.name} aria-current={isActive ? 'page' : undefined}>
-                      <Icon size={20} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.appKeys[a.id].toUpperCase()}</Key>}
-                      {a.id === 'home' && hubUnread > 0 && !keys && <span className={s.pip} style={{ background: 'var(--accent)' }} aria-hidden />}
-                    </Link>
-                  </span>
-                );
-              })}
-            </div>
-
-            <span className={s.slot} data-tip="Tool map · Caps Lock, then 0">
-              <Button ref={mapButtonRef} variant="icon" size="md" type="button" className={`${s.btn} ${s.mapBtn}`} aria-label="Tool map (Caps Lock, then 0)" aria-haspopup="dialog" aria-expanded={mapOpen} onClick={() => { setProjectsOpen(false); setMapOpen(v => !v); }}>
-                <MapIcon size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.map.toUpperCase()}</Key>}
-              </Button>
-            </span>
+            {/* The owner's deck order (2026-12-13; DECK_ORDER in lib/island/keymap.ts):
+                Home · Projects · Search | Tool Map · Split | the remaining suite apps
+                in workflow order (W–P; Undo rides after them when there is one) |
+                Notifications · Profile · Sound · Settings. The compact phone dock
+                is this same row scrolled sideways. */}
+            {renderSuiteApp(SUITE_APPS[0])}
 
             <span ref={projectsRoot} className={s.slot} data-tip={activeProject ? activeProject.title : 'Projects'} data-open={projectsOpen}>
               <button
@@ -879,13 +971,20 @@ export default function EcosystemTaskbar() {
               </AnimatePresence>
             </span>
 
-            <span className={s.rule} aria-hidden />
-
             <span className={s.slot} data-tip="Search · Caps Lock, then ~">
               <button type="button" className={s.btn} aria-label="Search (Caps Lock, then tilde)" onClick={openSearch}>
                 <Search size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>~</Key>}
               </button>
             </span>
+
+            <span className={s.rule} aria-hidden />
+
+            <span className={s.slot} data-tip="Tool map · Caps Lock, then 0">
+              <Button ref={mapButtonRef} variant="icon" size="md" type="button" className={`${s.btn} ${s.mapBtn}`} aria-label="Tool map (Caps Lock, then 0)" aria-haspopup="dialog" aria-expanded={mapOpen} onClick={() => { setProjectsOpen(false); setMapOpen(v => !v); }}>
+                <MapIcon size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.map.toUpperCase()}</Key>}
+              </Button>
+            </span>
+
             {splitShown && (
               <span className={s.slot} data-tip="Split screen · Ctrl \">
                 <button type="button" className={s.btn} aria-label="Split screen (Control-Backslash)" onClick={openSplit}>
@@ -893,6 +992,27 @@ export default function EcosystemTaskbar() {
                 </button>
               </span>
             )}
+
+            <span className={s.rule} aria-hidden />
+
+            <motion.div
+              ref={stripRef}
+              className={`mc-app-strip ${s.strip}`}
+              role="group"
+              aria-label={`Suite apps (Caps Lock, then W to P) — showing ${deckTargetCount} of ${middleApps.length}; drag or swipe to show 2 to 6`}
+              data-deck-apps={deckTargetCount}
+              animate={{ width: deckWidth }}
+              transition={deckWidthTransition(reducedMotion, deckDragWidth !== null)}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') { measureDeckPitch(); setDeckHover(true); } }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse') { setDeckHover(false); setDeckHoverSuppressed(false); } }}
+              onPointerDown={onStripPointerDown}
+              onPointerMove={onStripPointerMove}
+              onPointerUp={onStripPointerEnd}
+              onPointerCancel={onStripPointerEnd}
+              onClickCapture={(e) => { if (deckSuppressClick.current) { deckSuppressClick.current = false; e.preventDefault(); e.stopPropagation(); } }}
+            >
+              {deckShownApps.map(renderSuiteApp)}
+            </motion.div>
 
             {undoLabel && (
               <span className={s.slot} data-tip={`Undo: ${undoLabel}`}>
@@ -905,21 +1025,12 @@ export default function EcosystemTaskbar() {
             <span className={s.rule} aria-hidden />
 
             <span className={s.bell}><NotificationBell /></span>
+
+            {renderPersonalLink('Profile', '/profile', User)}
+
             <GlobalAudioWidget />
 
-            {([
-              { id: 'profile', name: 'Profile', icon: User, path: '/profile' },
-              { id: 'settings', name: 'Settings', icon: Settings, path: '/settings' },
-            ] as const).map(item => {
-              const Icon = item.icon;
-              return (
-                <span key={item.id} className={s.slot} data-tip={item.name}>
-                  <Link href={item.path} prefetch={false} className={s.btn} aria-label={item.name} aria-current={pathname.startsWith(item.path) ? 'page' : undefined}>
-                    <Icon size={20} strokeWidth={1.5} aria-hidden />
-                  </Link>
-                </span>
-              );
-            })}
+            {renderPersonalLink('Settings', '/settings', Settings)}
           </motion.div>
 
           <motion.div layout="position" className={s.main}>
