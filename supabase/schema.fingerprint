@@ -3442,8 +3442,6 @@ policy storage.objects "sfx_library: delete own" PERMISSIVE DELETE to authentica
 policy storage.objects "sfx_library: read own" PERMISSIVE SELECT to authenticated using ((bucket_id = 'sfx_library'::text) AND (owner_id = (( SELECT auth.uid() AS uid))::text)) check -
 policy storage.objects "sfx_library: upload to own folder" PERMISSIVE INSERT to authenticated using - check ((bucket_id = 'sfx_library'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))
 realtime public.activity_feed
-realtime public.ad_references
-realtime public.brand_rules
 realtime public.breakdown_categories
 realtime public.breakdown_dismissals
 realtime public.breakdown_elements
@@ -3456,7 +3454,6 @@ realtime public.casting_candidates
 realtime public.character_castings
 realtime public.character_media
 realtime public.characters
-realtime public.deliverables
 realtime public.entities
 realtime public.expenses
 realtime public.links
@@ -3486,7 +3483,6 @@ realtime public.scene_states
 realtime public.scenes
 realtime public.script_characters
 realtime public.script_stash
-realtime public.scripts
 realtime public.set_log
 realtime public.shoot_days
 realtime public.shots
