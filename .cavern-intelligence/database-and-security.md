@@ -237,6 +237,7 @@ live catalog) and every change is a new, never-edited file after it. Production
 is changed *only* by applying those files — never by ad-hoc SQL.
 
 1. **Write it:** `npx supabase migration new <name>` → edit the new file.
+   A new table with an `updated_at` column gets `CREATE TRIGGER <table>_touch_updated_at BEFORE UPDATE … EXECUTE FUNCTION internal.ad_touch_updated_at()` in the same file: the offline write queue's stale guard reads that column, and `lib/studio/updated-at-triggers.test.ts` fails without it (a row only one person writes is named in its exemption list).
 2. **Build it locally:** `npm run db:start` (once) → `npm run db:reset`
    (rebuilds from all migrations).
 3. **Snapshot it:** `npm run db:drift -- --update` rewrites
