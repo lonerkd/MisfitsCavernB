@@ -47,7 +47,17 @@ export function PaneReporter() {
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('popstate', report);
-    return () => { clearInterval(t); window.removeEventListener('popstate', report); window.removeEventListener('keydown', onKey); };
+    // Typing in a pane: the split page cannot see focus inside the frame, so
+    // the pane says so — on a phone its chrome steps aside for the keyboard.
+    const typable = (el: EventTarget | null) => {
+      const t = el as HTMLElement | null;
+      return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    };
+    const onFocusIn = (e: FocusEvent) => { if (typable(e.target)) postToSplit({ type: 'typing', typing: true }); };
+    const onFocusOut = () => { setTimeout(() => { if (!typable(document.activeElement)) postToSplit({ type: 'typing', typing: false }); }, 0); };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => { clearInterval(t); window.removeEventListener('popstate', report); window.removeEventListener('keydown', onKey); document.removeEventListener('focusin', onFocusIn); document.removeEventListener('focusout', onFocusOut); };
   }, []);
   return null;
 }

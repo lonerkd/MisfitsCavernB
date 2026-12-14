@@ -15,7 +15,9 @@ export type SplitMessage =
   /** A global chord pressed inside a pane, where there is no search or shortcuts panel of its own: the split page opens it. `map`/`project` are the island's switching verbs (Caps+0 / Caps+Tab), answered by the split island. */
   | { type: 'chord'; id: 'palette' | 'help' | 'map' | 'project' }
   /** Open this page in the OTHER pane (a tile or link in one pane brings its tool up beside it, whether or not the panes are linked). */
-  | { type: 'open-beside'; href: string };
+  | { type: 'open-beside'; href: string }
+  /** A field in this pane took or lost focus: on a phone the split frame's chrome steps aside for the keyboard. */
+  | { type: 'typing'; typing: boolean };
 
 export function isSplitMessage(data: unknown): data is SplitMessage {
   if (!data || typeof data !== 'object' || !(data as Record<string, unknown>)[SPLIT_KEY]) return false;
@@ -28,6 +30,7 @@ export function isSplitMessage(data: unknown): data is SplitMessage {
     case 'open-script': return str(d.scriptId);
     case 'chord': return d.id === 'palette' || d.id === 'help' || d.id === 'map' || d.id === 'project';
     case 'open-beside': return str(d.href) && safePanePath(d.href as string, '') !== '';
+    case 'typing': return typeof d.typing === 'boolean';
     default: return false;
   }
 }

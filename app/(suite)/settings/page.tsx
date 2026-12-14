@@ -606,7 +606,7 @@ export default function SettingsPage() {
               <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{islandScale.toFixed(2)}x</span>
             </div>
           } />
-          <Row label="Split screen button" hint="The split-screen button in the island's deck, on this device. It starts off on phones, where the panes squeeze; the keyboard shortcut still opens a split either way." control={
+          <Row label="Split screen button" hint="The split-screen button in the island's deck, on this device. On a phone the split shows one pane at a time at full width, switched from the bar at your thumb; the keyboard shortcut opens a split either way." control={
             <Toggle on={splitButtonVisible(splitBtnPref, islandSurface === 'compact-dock')} onChange={(v) => setSplitBtnPref(writeSplitButtonPref(v))} />
           } />
           {ISLAND_STATE_LABELS.map(({ key, label, hint }) => (

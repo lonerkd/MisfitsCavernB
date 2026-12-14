@@ -20,7 +20,9 @@ export interface SplitIslandProject {
   accent_color?: string | null;
 }
 
-export function SplitIsland({ linked, onLinked, projects, projectsLoading = false, activeProjectId, focusedLabel, mapOpen, onToggleMap, projectOpen, onProjectOpenChange, onPickProject }: {
+export function SplitIsland({ phone = false, linked, onLinked, projects, projectsLoading = false, activeProjectId, focusedLabel, mapOpen, onToggleMap, projectOpen, onProjectOpenChange, onPickProject }: {
+  /** On a phone the island sits in flow above the thumb switcher, never over the pane. */
+  phone?: boolean;
   linked: boolean;
   onLinked: (next: boolean) => void;
   projects: SplitIslandProject[];
@@ -51,7 +53,7 @@ export function SplitIsland({ linked, onLinked, projects, projectsLoading = fals
   const pick = (p: SplitIslandProject) => { onProjectOpenChange(false); onPickProject(p); };
 
   return (
-    <div ref={rootRef} className={`${s.island} island-popover`} role="navigation" aria-label="Split island" data-split-island>
+    <div ref={rootRef} className={`${s.island} ${phone ? s.phone : ''} island-popover`} role="navigation" aria-label="Split island" data-split-island>
       <Button
         type="button"
         variant="ghost"
