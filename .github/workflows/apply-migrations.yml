@@ -23,6 +23,10 @@ on:
     paths: ['supabase/migrations/**']
   workflow_dispatch:
 
+# Reads the repository only; the databases are reached through the secrets.
+permissions:
+  contents: read
+
 concurrency:
   group: apply-migrations
   cancel-in-progress: false
