@@ -115,6 +115,9 @@ export default function StudioPage() {
   const [tab, view, section, setTabRaw] = useTab(tabs);
   const tabListRef = useRef<HTMLDivElement>(null);
   const { ref: tabFadeRef, left: tabMoreLeft, right: tabMoreRight } = useEdgeFades<HTMLDivElement>();
+  // One stable ref for the tab strip: an inline function is a new ref every render, which React detaches and re-attaches each time,
+  // and the fade hook's setState then loops (React max update depth on Post › Cut review).
+  const setTabList = useCallback((el: HTMLDivElement | null) => { tabListRef.current = el; tabFadeRef(el); }, [tabFadeRef]);
   // The section the address is in, and its tools (lib/os/studio-sections.ts).
   const sections = visibleStudioSections(tabs);
   const current = studioSectionOf({ tab, view, section });
@@ -243,7 +246,7 @@ export default function StudioPage() {
 
       {activeProject && (
         <nav className={page.tabs} aria-label="Studio sections">
-          <div ref={(el) => { tabListRef.current = el; tabFadeRef(el); }} className={page.tabList} role="tablist" aria-label="Studio sections" data-more-left={tabMoreLeft || undefined} data-more-right={tabMoreRight || undefined}>
+          <div ref={setTabList} className={page.tabList} role="tablist" aria-label="Studio sections" data-more-left={tabMoreLeft || undefined} data-more-right={tabMoreRight || undefined}>
             {sections.map((id) => {
               const lock = sectionLock(id);
               return (
