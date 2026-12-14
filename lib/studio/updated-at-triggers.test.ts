@@ -30,9 +30,12 @@ function bumpers(): Set<string> {
   const names = new Set<string>();
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql'))) {
     const text = readFileSync(join(dir, file), 'utf8');
-    for (const m of text.matchAll(/create\s+(?:or\s+replace\s+)?function\s+([\w."]+)\s*\([^)]*\)[\s\S]*?(\$\w*\$)([\s\S]*?)\2/gi)) {
-      if (/new\.updated_at\s*:?=/i.test(m[3])) names.add(m[1].replace(/"/g, '').split('.').pop() as string);
-      else names.delete(m[1].replace(/"/g, '').split('.').pop() as string);
+    // The body is the dollar-quoted block that follows the signature's own attributes (no `;` or `$` between them), so
+    // a function can never borrow the next function's body. A bump is a statement that assigns the column (`:=` or `=` starting a line), not a comparison inside an `if`.
+    for (const m of text.matchAll(/create\s+(?:or\s+replace\s+)?function\s+([\w."]+)\s*\([^)]*\)[^;$]*?\bas\s+(\$\w*\$)([\s\S]*?)\2/gi)) {
+      const name = m[1].replace(/"/g, '').split('.').pop() as string;
+      if (/(?:^|;)[ \t]*new\.updated_at[ \t]*:?=/im.test(m[3])) names.add(name);
+      else names.delete(name);
     }
   }
   return names;
@@ -46,8 +49,9 @@ const BUMPING = bumpers();
 
 function bumped(table: string): boolean {
   return fingerprint.some((l) => {
-    const m = l.match(/^trigger CREATE TRIGGER \S+ (BEFORE [A-Z ]*UPDATE[A-Z ,]*?) ON public\.([a-z_0-9]+) .* EXECUTE FUNCTION ([\w.]+)\(\)$/);
-    return !!m && m[2] === table && BUMPING.has(m[3].split('.').pop() as string);
+    // Every change counts: a BEFORE trigger on UPDATE, not limited to some columns (`UPDATE OF`) or rows (`WHEN`).
+    const m = l.match(/^trigger CREATE TRIGGER \S+ (BEFORE [A-Z ,]*UPDATE[A-Z ,]*?) ON public\.([a-z_0-9]+) FOR EACH ROW (?:WHEN .* )?EXECUTE FUNCTION ([\w.]+)\(\)$/);
+    return !!m && m[2] === table && !/ UPDATE OF /.test(l) && !/ WHEN /.test(l) && BUMPING.has(m[3].split('.').pop() as string);
   });
 }
 
