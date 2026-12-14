@@ -68,6 +68,7 @@ decision). Promote, don't duplicate.
   function body when pasting it makes the drift run fail on that function (it
   did on 2026-10-27, `add_review_comment` / `decide_review`). Copy the file
   as merged; if a body does differ, `CREATE OR REPLACE` it from the file.
+- **Paste the merged file, not the draft.** A migration applied by hand from a pre-merge draft (2026-12-12, `post_cut_kinds`) passed as "applied" for two days while the app wrote values its check refused. Re-read the file at merge time; `list_migrations` omits some hand-applies, so the `production-drift.yml` dispatch is the proof.
 - **The Supabase connector reads production but times out on writes** — a
   tool limit, not a bug; don't "fix" it.
 - **Entry files are generated.** After touching RULES.md, run
