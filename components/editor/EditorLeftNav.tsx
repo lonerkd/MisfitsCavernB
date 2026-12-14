@@ -197,7 +197,6 @@ export function EditorLeftNav({
                 data-reorder="nav" data-index={i}
                 onKeyDown={(e) => { const to = moveTarget(e.key, e.altKey, i, scenesList.length); if (to === null) return; e.preventDefault(); reorderScenes(i, to); focusMoved('nav', to); }}
                 title={`${scene.text} — drag, or Alt + ↑/↓, to reorder · click to jump`}
-                aria-label={`Scene ${i + 1}: ${scene.text}`}
                 onDragStart={(e) => { setDragSceneIdx(i); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; }}
                 onDragOver={(e) => { e.preventDefault(); if (dropSceneIdx !== i) setDropSceneIdx(i); }}
                 onDragEnd={() => { setDragSceneIdx(null); setDropSceneIdx(null); }}
@@ -214,8 +213,9 @@ export function EditorLeftNav({
                 }}
               >
                 <span style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+                  {/* The button's name is its own content (no aria-label to disagree with it): "Scene 1: <heading> …". */}
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700, color: readable(color), flexShrink: 0, minWidth: 22 }}>
-                    {i + 1}
+                    <span className="sr-only">Scene</span>{' '}{i + 1}<span className="sr-only">:</span>{' '}
                   </span>
                   <span style={{
                     fontFamily: 'var(--mono)', fontSize: 11, lineHeight: 1.45,

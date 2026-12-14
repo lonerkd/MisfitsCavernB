@@ -71,7 +71,7 @@ test.describe('Studio journey (local Supabase)', () => {
     expect(uploaded!.storage_path).toMatch(new RegExp(`^${projectId}/${uploaded!.id}/firelight\\.png$`));
 
     // 2. The Scenes tab has read the screenplay; link the still to scene 1.
-    await page.getByRole('tab', { name: 'Scenes' }).click();
+    await page.goto('/studio?tab=story&section=scenes'); // Scenes is a section of Story now
     await expect(page.getByRole('status').filter({ hasText: 'In step with the script · 2 scenes' })).toBeVisible();
     const scene1 = page.getByRole('article', { name: 'Scene 1: INT. CAVE - NIGHT' });
     await scene1.getByRole('button', { name: 'Reference' }).click();

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import p from './primitives.module.css';
 import { useEdgeFades } from './fades';
@@ -37,12 +37,14 @@ export function TabStrip<T extends string>({ label, value, onChange, options, cl
   // must say so — the second tab row cut its last tab off with no signal
   // (owner, Dec 12). `fit` strips never scroll, so they never fade.
   const { ref: fadeRef, left: fadeLeft, right: fadeRight } = useEdgeFades<HTMLDivElement>();
+  // Stable: an inline ref is a new function every render, so React detaches and re-attaches it and the fade hook's setState loops.
+  const setStrip = useCallback((el: HTMLDivElement | null) => { stripRef.current = el; fadeRef(el); }, [fadeRef]);
   useEffect(() => {
     const open = stripRef.current?.querySelector('[aria-selected="true"]');
     if (open && 'scrollIntoView' in open) open.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [value]);
   return (
-    <div ref={(el) => { stripRef.current = el; fadeRef(el); }} role="tablist" aria-label={label}
+    <div ref={setStrip} role="tablist" aria-label={label}
       data-more-left={!fit && fadeLeft || undefined} data-more-right={!fit && fadeRight || undefined}
       className={`${p.tabStrip} ${fit ? p.tabStripFit : 'mc-edge-fade'} ${className}`.trim()} style={style}>
       {options.map((option) => {

@@ -21,7 +21,7 @@ test.describe('Idea to delivery (local Supabase)', () => {
     await page.setViewportSize({ width: 1400, height: 1000 });
 
     // Idea: the story tools read the script.
-    await page.goto(`/studio?project=${project.id}&tab=story&view=story`);
+    await page.goto(`/studio?project=${project.id}&tab=story&section=characters`);
     await expect(page.getByTestId('character-insights')).toBeVisible({ timeout: 40_000 });
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', project.id).is('removed_at', null)).data?.length, { timeout: 40_000 }).toBe(2);
 

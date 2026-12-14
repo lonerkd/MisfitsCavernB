@@ -74,7 +74,9 @@ test.describe('The island (local Supabase)', () => {
     await shape(page, 'open');
     await expect(island(page).getByRole('button', { name: '+ New Project' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'New Project', exact: true })).toBeVisible();
-    for (const name of ['Home', 'ScriptOS', 'Studio', 'Lounge', 'Portfolio', 'Profile', 'Settings']) {
+    await page.getByRole('group', { name: /^Suite apps/ }).hover();
+    // The deck's middle window shows 2 of the apps at rest and opens to 6 under a hovering mouse (owner, 2026-12-13; lib/island/deckWindow.ts).
+    for (const name of ['Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Profile', 'Settings']) {
       await expect(island(page).getByRole('link', { name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole('button', { name: 'Search (Caps Lock, then tilde)' })).toBeVisible();
@@ -120,8 +122,9 @@ test.describe('The island (local Supabase)', () => {
 
     // An app from the strip.
     await surface(page).hover();
-    await island(page).getByRole('link', { name: 'Lounge', exact: true }).click();
-    await page.waitForURL(/\/lounge/);
+    await island(page).getByRole('link', { name: 'Library', exact: true }).click();
+    await page.waitForURL(/\/studio/);
+    await page.goto('/lounge');
     await page.mouse.move(10, 10);
     await shape(page, 'rest');
 

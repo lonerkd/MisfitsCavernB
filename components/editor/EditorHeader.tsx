@@ -235,7 +235,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
         </Button>
 
         <Button variant="ghost" size="sm" style={pill()} onClick={handleSave}
-          aria-label={saving ? 'Saving…' : 'Save now'} title="Save now (⌘S)">
+          aria-label={saving ? 'Saving…' : `${syncPending ? 'On this device' : 'Saved'}. Save now`} title="Save now (⌘S)">
           {saving ? <Loader size={14} style={{ animation: 'spin 1s linear infinite' }} aria-hidden /> : null}
           <span className="mc-pill-label">{saving ? 'Saving…' : syncPending ? 'On this device' : 'Saved'}</span>
         </Button>
