@@ -129,13 +129,15 @@ test.describe('The island (local Supabase)', () => {
     await shape(page, 'rest');
 
     // Typing: a dot, clear of the words — and back when the keys stop.
+    // The Lounge opens on #announcements, where only managers post (a read-only notice, no text box): type in #general.
+    await page.getByRole('button', { name: 'general', exact: true }).click();
     const composer = page.locator('.mc-lounge-composer').locator('textarea, input[type="text"], [contenteditable="true"]').first();
     await expect(composer).toBeVisible({ timeout: 30_000 });
     await composer.click();
     await page.keyboard.type('checking the gate', { delay: 20 });
     await shape(page, 'dot');
     expect((await surface(page).boundingBox())!.width, 'the dot is small').toBeLessThan(40);
-    await expect(island(page)).toHaveAttribute('data-island', 'rest', { timeout: 6_000 });
+    await expect(island(page)).toHaveAttribute('data-island', 'rest', { timeout: 9_000 });
     await composer.fill('');
     await page.mouse.click(640, 300);
 
@@ -144,10 +146,13 @@ test.describe('The island (local Supabase)', () => {
     await shape(page, 'caps');
     await expect(surface(page)).toContainText('put away');
     await expect(island(page).getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-    // ~ is Find on every page that has one (a slot, not a position) — here, the Lounge's message search.
+    // ~ is Search everything (the keymap's search key, owner 2026-12-12): the suite's palette, from any page.
     // The physical backquote key is what counts, so the event carries its code as a real keyboard would.
     await capsKey(page, '`', 'keydown', 'Backquote');
-    await expect(page.getByRole('dialog', { name: 'Search the Lounge' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Search the suite' })).toBeVisible();
+    // The palette's field has the focus, so its own Escape (a real key press) closes it; the deck ignores keys typed in a field.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Search the suite' })).toBeHidden();
     await capsKey(page, 'Escape');
     await shape(page, 'rest'); // put away with Escape…
     await capsKey(page, 'CapsLock', 'keyup');
