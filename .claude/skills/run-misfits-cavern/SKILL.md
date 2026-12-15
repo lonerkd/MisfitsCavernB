@@ -65,6 +65,9 @@ This container has Chromium but **no ffmpeg**, and the repo's config records vid
 
 ## Gotchas learned the hard way
 
+- **The images come from GitHub's registry in a cloud container (checked 2026-12-15).** Amazon's public registry answers "Data limit exceeded" and Docker Hub 429s, so run `SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io npm run db:start`. That needs the host `pkg-containers.githubusercontent.com` on the environment's network list (a personal environment for this repository has it; the Default does not). The whole stack, with every migration applied, is up in about two minutes after `dockerd` starts.
+- **Playwright's `fill` and clicks work, but read the screenshot and `error-context.md`** the throwaway config leaves in its `outputDir`: they name the focused element and the page's accessibility tree, which is how the Lounge's read-only `#announcements` composer was found.
+
 - **A split opened by a link used to ignore its `?a=&b=`** because the page read `window.location`, which is stale during a client-side navigation. Read the address from the router (`useSearchParams`) in a page that is reached by `<Link>` / `router.push`. A spec that visits the URL directly (a full load) will not see this bug.
 - **Compound shell commands**: `( cmd & ); sleep` and `nohup bash -c '...'` inside one tool call can trip the safety check (it reads them as a possible removal). Use separate calls.
 - **`git push --force` is blocked by a hook.** If a branch with no PR has been rebased, push it under a new name instead. If a hook blocks a command that begins with `git add` / `git commit`, the whole command is blocked, so the commit did not happen: check `git status`.

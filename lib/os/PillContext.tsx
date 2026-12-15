@@ -164,9 +164,23 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
   const pushZone = useCallback((z: PillZone) => {
     setZones(prev => [...prev.filter(p => p.id !== z.id), z]);
   }, []);
+  // A zone's owner re-renders with a fresh descriptor object every time (its
+  // handlers are new closures), and tells the island while the zone is held.
+  // If that re-render is caused by this very state, the two feed each other
+  // without end. So a descriptor that says the same thing (JSON drops the
+  // functions) only swaps its handlers in place, which render nothing, and
+  // state changes only when what the island would show has changed.
   const updateZone = useCallback((id: string, d: PillZoneDescriptor) => {
-    setZones(prev => prev.map(p => (p.id === id ? { ...p, descriptor: d } : p)));
-    setPinnedZone(prev => (prev && prev.id === id ? { ...prev, descriptor: d } : prev));
+    const next = JSON.stringify(d);
+    const refresh = (z: PillZone): PillZone => {
+      if (JSON.stringify(z.descriptor) === next) { z.descriptor = d; return z; }
+      return { ...z, descriptor: d };
+    };
+    setZones(prev => {
+      const mapped = prev.map(p => (p.id === id ? refresh(p) : p));
+      return mapped.every((z, i) => z === prev[i]) ? prev : mapped;
+    });
+    setPinnedZone(prev => (prev && prev.id === id ? refresh(prev) : prev));
   }, []);
   const popZone = useCallback((id: string) => {
     setZones(prev => prev.filter(p => p.id !== id));

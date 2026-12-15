@@ -112,10 +112,14 @@ export function dayOutOfDays(board: BoardDay[]): Array<{ name: string; cells: Do
  * holds new scenes there until someone schedules them), so it says that rather
  * than "1 shoot day".
  */
+export function isUnsplitBoard(scenes: Array<{ shoot_day?: number | null }>): boolean {
+  return scenes.length >= 2 && new Set(scenes.map((s) => s.shoot_day ?? 1)).size <= 1;
+}
+
 export function scheduleSummary(scenes: Array<{ shoot_day?: number | null }>): string {
   const n = scenes.length;
   const sceneWord = `${n} ${n === 1 ? 'scene' : 'scenes'}`;
   const days = new Set(scenes.map((s) => s.shoot_day ?? 1)).size;
-  if (n >= 2 && days <= 1) return `${sceneWord} · not split into days yet`;
+  if (isUnsplitBoard(scenes)) return `${sceneWord} · not split into days yet`;
   return `${sceneWord} · ${days} ${days === 1 ? 'shoot day' : 'shoot days'}`;
 }
