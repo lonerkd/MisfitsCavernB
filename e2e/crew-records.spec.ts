@@ -61,7 +61,7 @@ test.describe('Crew records (local Supabase)', () => {
   test('crew log a scout, it survives a reload, and the owner sees it', async ({ browser }) => {
     const page = await signIn(browser, crew);
     await openView(page, 'Location scouts');
-    await page.getByLabel('Location').fill('Pier 9');
+    await page.getByRole('textbox', { name: 'Location' }).fill('Pier 9');
     await page.getByRole('button', { name: /^log/i }).click();
     await expect(page.getByText('Pier 9')).toBeVisible();
     await page.reload();
