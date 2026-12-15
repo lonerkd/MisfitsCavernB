@@ -192,7 +192,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
           <button type="button" onClick={() => void add()} disabled={busy || !name.trim()} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Shortlist</button>
         </div>
       )}
-      {canEdit && <TapeRequests projectId={projectId} character={character} onShortlisted={() => { void load(); onChanged?.(); }} />}
+      {canEdit && <TapeRequests projectId={projectId} character={character} characterId={characterId} onShortlisted={() => { void load(); onChanged?.(); }} />}
     </div>
   );
 }

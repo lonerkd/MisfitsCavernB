@@ -1411,6 +1411,7 @@ export type Database = {
       };
       casting_tape_requests: {
         Row: {
+          character_id: string | null;
           character_name: string;
           created_at: string;
           created_by: string | null;
@@ -1422,6 +1423,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           character_name: string;
           created_at?: string;
           created_by?: string | null;
@@ -1432,6 +1434,7 @@ export type Database = {
           token?: string;
         };
         Update: {
+          character_id?: string | null;
           character_name?: string;
           created_at?: string;
           created_by?: string | null;
@@ -1442,6 +1445,13 @@ export type Database = {
           token?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "casting_tape_requests_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "casting_tape_requests_created_by_fkey";
             columns: ["created_by"];
@@ -1460,6 +1470,7 @@ export type Database = {
       };
       casting_tape_submissions: {
         Row: {
+          character_id: string | null;
           character_name: string;
           created_at: string;
           id: string;
@@ -1474,6 +1485,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           character_name: string;
           created_at?: string;
           id?: string;
@@ -1487,6 +1499,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          character_id?: string | null;
           character_name?: string;
           created_at?: string;
           id?: string;
@@ -1500,6 +1513,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "casting_tape_submissions_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "casting_tape_submissions_request_fkey";
             columns: ["request_id", "project_id"];
