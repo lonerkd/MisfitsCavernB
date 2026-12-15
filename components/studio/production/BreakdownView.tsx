@@ -19,7 +19,7 @@ import { breakdown, BUDGET_PREFIX, costByCategory, costByScene, costOfScenes, us
 import { useProject } from '@/lib/os';
 import { announceProgressChange } from '@/lib/supabase/progress';
 import { eighthsOf } from '@/lib/studio/shoot-days';
-import { pages, stripKind, STRIP_LABEL } from '@/lib/studio/stripboard';
+import { isUnsplitBoard, pages, stripKind, STRIP_LABEL } from '@/lib/studio/stripboard';
 import type { SceneRow } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { useOnChange } from '@/lib/hooks/useOnChange';
@@ -267,12 +267,13 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   // The scene sheets as grouped for movement (Run C): script order, shoot
   // day, or location — sticky headers name the group being scrolled through.
   const placeOf = placeResolver(places.rows);
+  const unsplit = isUnsplitBoard(scenes.rows);
   const sheetGroups = sheetGroup === 'order'
     ? (scenes.rows.length ? [{ key: 'order', label: 'Script order', items: scenes.rows }] : [])
     : groupLongList(
         [...scenes.rows].sort((a, b) => a.scene_number - b.scene_number),
         (sc) => (sheetGroup === 'day' ? String(sc.shoot_day ?? 1) : placeOf(sc)),
-        (key) => (sheetGroup === 'day' ? `Day ${key}` : key || 'No location'),
+        (key) => (sheetGroup === 'day' ? (unsplit ? 'Not split into days yet' : `Day ${key}`) : key || 'No location'),
         sheetGroup === 'day' ? (a, b) => Number(a) - Number(b) : (a, b) => a.localeCompare(b),
       );
   const jumpToScene = (query: string): boolean => {
@@ -421,10 +422,10 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
               <div className={v.sheets}>
                 <p className={s.hint} style={{ marginTop: 0 }}>What each shoot day needs, at each element’s price or its category’s unit cost. An element used by two scenes on one day counts once; day costs can add up to more than the total when an element is needed on several days.</p>
                 {dayCost.map(({ day, sceneIds, line }) => (
-                  <section key={day} className={v.sheet} aria-label={`Day ${day} cost`}>
+                  <section key={day} className={v.sheet} aria-label={unsplit ? 'Cost, days not split yet' : `Day ${day} cost`}>
                     <div className={v.sheetHead}>
                       <span className={v.sheetNum}>{day}</span>
-                      <span className={v.sheetHeading}>Day {day} · {sceneIds.length} {sceneIds.length === 1 ? 'scene' : 'scenes'}</span>
+                      <span className={v.sheetHeading}>{unsplit ? 'Not split into days yet' : `Day ${day}`} · {sceneIds.length} {sceneIds.length === 1 ? 'scene' : 'scenes'}</span>
                       <span className={v.sheetMeta}>{money(line.amount)}{line.unpriced > 0 ? ` · ${line.unpriced} unpriced` : ''}</span>
                     </div>
                     {labour.get(day) && (
