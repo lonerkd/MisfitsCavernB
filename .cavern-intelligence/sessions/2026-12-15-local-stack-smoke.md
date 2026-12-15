@@ -1,0 +1,9 @@
+# 2026-12-15 — The local stack runs in a cloud container; two red smoke specs reproduced
+
+**The stack.** `db:start` failed from a cloud container for want of images: Amazon's registry answers "Data limit exceeded", Docker Hub 429s. GitHub's registry works once the environment allows `pkg-containers.githubusercontent.com` (a personal environment `MisfitsCavernB` was made for this repository, the owner approved it): `SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io npm run db:start` applied every migration in about two minutes. Then a production build against it and the browser specs ran (about 3 minutes to build, 15 to 45 s a spec). The skill and STATE say so now.
+
+**island.spec.ts.** The Lounge opens on `#announcements` ("only managers post"), so the test user gets the read-only notice and the spec never found a text box: it now opens `#general` first. Its idle assertion gave the 6 s idle timer exactly 6 s: now 9 s. `~` is the suite's Search everything (owner, 2026-12-12), not the Lounge's message search: the spec expects "Search the suite" and closes it with a real Escape (the palette's field has focus, and the deck ignores keys typed in a field). Still red at the last step: see backlog 3.78 (a soft navigation from the Lounge stalls).
+
+**studio-journey.spec.ts.** Reproduced: at step 7 the Add-link field stays empty after `fill` and after real typing (the same element, not remounted), so the button stays disabled. Not fixed: it looks like the page not committing React updates, the same suspect as the island's stalled navigation. One run failed earlier, at step 3.
+
+Verified: the island spec's first three failures are gone on a local stack with a production build (it now reaches its Caps Lock + Q step); the rest was reproduced, not fixed. Not verified: a fix for the navigation stall or the empty field.
