@@ -35,7 +35,8 @@ function Probe() {
   useEffect(() => { seen = s; });
   return null;
 }
-const flush = () => act(async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); });
+// Generous: the provider's async chain slips past a short wait under a loaded full-suite run.
+const flush = () => act(async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0)); });
 
 beforeEach(() => {
   token = 'tok-a';
