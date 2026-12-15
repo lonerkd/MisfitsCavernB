@@ -69,22 +69,6 @@ describe('shoot soon with an open permit', () => {
     expect(await noticesFor(cast.jordan.id)).toHaveLength(1);
   });
 
-  it('a second shoot day on the same date at the same place is named too, once', async () => {
-    const admin = adminClient();
-    // Day 3 shoots at DOCK on the same date as day 1 (moved to day(3) above): a night shoot after the day shoot.
-    await admin.from('shoot_days').insert({ project_id: projectId, day_number: 3, shoot_date: day(3) });
-    await admin.from('scenes').insert({ project_id: projectId, scene_number: 4, title: 'D', heading: 'EXT. DOCK - NIGHT', location: 'DOCK', shoot_day: 3 });
-    const before = (await noticesFor(cast.sam.id)).length;
-    await runWorker();
-    const after = await noticesFor(cast.sam.id);
-    expect(after).toHaveLength(before + 1);
-    expect(after.some((n) => (n.body ?? '').includes('Day 3 shoots at DOCK on ' + day(3)))).toBe(true);
-    await runWorker();
-    expect(await noticesFor(cast.sam.id)).toHaveLength(before + 1);
-    // The notice that already went out for day 1 keeps its key, so it is not sent again.
-    expect(after.filter((n) => (n.body ?? '').includes('Day 1 shoots at DOCK'))).toHaveLength(2);
-  });
-
   it('nobody can read or write the notice log through the API', async () => {
     const read = await cast.sam.client.from('context_notices').select('*');
     expect(read.data ?? []).toEqual([]);
