@@ -4,4 +4,6 @@
 
 **The scheduled e2e on `a3676bc` (2026-12-15 23:50 UTC) had 71 failures**, down from about 159 on 12-14. Shards ran 33-57 minutes because each failure waits out its full 90-240 s timeout and is retried. The largest single cause: ten specs click `getByRole('button', { name: 'Script' })` in the editor's Tools rail, which has been a `TabStrip` (`role="tab"`) since #1117. That locator change is on its own branch, `claude/e2e-editor-script-tab`, and goes into a PR once the ten specs have run on a local stack (this session's network could not pull the stack's images). The other failures are scattered single specs, not read one by one.
 
-Verified: `performance-budget.json` parses and only the 13 route numbers and the note changed; the 13 routes and their margins come from the budget tables of CI on `bcef90a` and `dd154e4`; the repository's pre-push unit suite passed.
+**STATE's handoff moved to 2026-12-16.** `check-state-freshness` failed this PR's first push because the handoff was dated 2026-12-12 and this note is 2026-12-16. Item 1 of "Resume here" now gives main's head, the size drift, the nightly e2e count and the open PRs and issues; the Dec 14 text moved to STATE-history.md.
+
+Verified: `performance-budget.json` parses and only the 13 route numbers and the note changed; the 13 routes and their margins come from the budget tables of CI on `bcef90a` and `dd154e4`; `check-state-freshness`, `check-state-facts`, `sync-intel --check` and the bible inventory check pass locally; the repository's pre-push unit suite passed.
