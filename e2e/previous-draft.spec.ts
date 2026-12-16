@@ -48,7 +48,7 @@ test.describe('The previous draft as evidence (local Supabase)', () => {
 
     await page.goto(`/editor?view=write&script=${withDraft}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(PASTED, { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Script', exact: true }).click();
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
     await page.getByText('What the reader knows').click();
     const section = page.getByRole('region', { name: 'Previous draft' });
     await expect(section).toContainText('Lines read the same way as in the previous draft', { timeout: 30_000 });
@@ -58,7 +58,7 @@ test.describe('The previous draft as evidence (local Supabase)', () => {
 
     await page.goto(`/editor?view=write&script=${withoutDraft}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(PASTED, { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Script', exact: true }).click();
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Previous draft' })).toHaveCount(0);
   });
 });
