@@ -26,7 +26,7 @@ test.describe('Script branches in the editor (local Supabase)', () => {
     await expect(editor).toHaveValue(BASE, { timeout: 30_000 });
 
     // Branch it: a new script row, linked to its source, opens in the editor.
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Branch this script' }).click();
     await expect.poll(async () => (await stack.admin.from('scripts').select('id').eq('branch_of', script)).data?.length ?? 0, { timeout: 30_000 }).toBe(1);
     const branch = (await stack.admin.from('scripts').select('id, title, branch_base').eq('branch_of', script).single()).data!;

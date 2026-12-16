@@ -21,7 +21,7 @@ test.describe('Locked scene numbers (local Supabase)', () => {
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(SCRIPT, { timeout: 30_000 });
 
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Validation' }).click();
     const lock = page.getByRole('group', { name: 'Scene number lock' });
     await lock.getByRole('button', { name: 'Lock scene numbers' }).click();

@@ -46,7 +46,7 @@ test.describe('The suite as priors (local Supabase)', () => {
     await expect.poll(async () => ((await admin.from('characters').select('name').eq('project_id', projectId)).data ?? []).map((c: { name: string }) => c.name).sort(), { timeout: 30_000 }).toEqual(['MAYA']);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(TEXT, { timeout: 30_000 });
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByText('What the reader knows').click();
     const section = page.getByRole('region', { name: 'From the project' });
     await expect(section).toContainText('BRIEFCASE · Props in the breakdown, so not read as a speaker', { timeout: 30_000 });

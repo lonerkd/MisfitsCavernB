@@ -20,7 +20,7 @@ test.describe('Snippet expansion in the editor (local Supabase)', () => {
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(start, { timeout: 30_000 });
 
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: /The Stash/ }).first().click();
     await page.getByRole('button', { name: 'Give this snippet a trigger' }).click();
     await page.getByRole('textbox', { name: 'Trigger word for this snippet' }).fill('Cold');

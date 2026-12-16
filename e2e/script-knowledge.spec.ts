@@ -35,7 +35,7 @@ test.describe('What the reader knows (local Supabase)', () => {
     await chooseProject(page, projectId);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(SCRIPT, { timeout: 30_000 });
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByText('What the reader knows').click();
     await expect(page.getByRole('region', { name: 'Languages' })).toContainText('Spanish');
     await expect(page.getByRole('region', { name: 'Languages' })).toContainText('ABUELA');

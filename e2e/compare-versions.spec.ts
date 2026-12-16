@@ -37,7 +37,7 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     await expect(editor).toHaveValue(V1, { timeout: 30_000 });
 
     // Lock the first revision, through the editor.
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Lock Current' }).click();
     await expect.poll(async () => (await stack.admin.from('script_revisions').select('id').eq('script_id', script)).data?.length ?? 0, { timeout: 30_000 }).toBe(1);
 
@@ -115,7 +115,7 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(draft, { timeout: 30_000 });
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Compare', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Compare script versions' });
     await dialog.getByRole('button', { name: 'Review into draft…' }).click();
@@ -164,7 +164,7 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.goto(`/editor?view=write&script=${script}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Compare', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Compare script versions' });
     await expect(dialog.getByRole('button', { name: /INT\. ATTIC - NIGHT/ })).toBeVisible();
