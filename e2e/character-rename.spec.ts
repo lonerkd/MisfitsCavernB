@@ -29,7 +29,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
     const cast = await admin.from('character_castings').insert({ project_id: project.id, character_id: maya, character_name: 'MAYA', crew_user_id: actor.id, created_by: owner.id });
     expect(cast.error).toBeNull();
 
-    await page.getByRole('button', { name: 'Script', exact: true }).click();
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Analytics', exact: true }).click();
     await expect(page.getByText('Who speaks')).toBeVisible();
     await page.getByRole('button', { name: 'MAYA details' }).click();
@@ -83,7 +83,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
       await b.press('Control+End');
       await b.pressSequentially('\nTHE END.');
 
-      await page.getByRole('button', { name: 'Script', exact: true }).click();
+      await page.getByRole('tab', { name: 'Script', exact: true }).click();
       await page.getByRole('button', { name: /Character Report/ }).click();
       await page.getByRole('button', { name: 'Rename MAYA' }).click();
       await page.getByLabel('New name for MAYA').fill('Mia');
