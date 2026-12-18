@@ -55,6 +55,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 3. Upgrades (scoped — in suggested order)
 
+- **3.79** The shared core: every record links to the real things it names — L (owner, 2026-12-16: "build a EXTREMELY strong core beforehand"; "GO" 2026-12-17)
 - **3.72** Design upgrade — the waves after primitives — L (owner, 2026-12-10)
 - **3.42** Information architecture and the sound desk — L (owner, 2026-11-07)
 - **3.44** The portfolio — an audit and an upgrade — L (owner, 2026-11-08: "the next major upgrade needed")

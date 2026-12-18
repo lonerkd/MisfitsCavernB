@@ -89,3 +89,71 @@ export function scenesWithoutCharacter(
   }
   return out;
 }
+
+// ── Places, people, shoot days, vendors and budget lines ─────────────────────────────────────────────────────────────────
+// The same rule as scenes: a record links to the real row (`location_id`, `person_id`, `shoot_day_id`, `vendor_id`,
+// `budget_item_id`) and keeps the typed text as its label. The link wins when it resolves; a cleared link falls back to the label.
+
+/** One thing a record can link to, as a picker lists it. */
+export interface LinkOption { id: string; label: string; hint?: string }
+
+/** The name a record shows for a link: the linked row's label when it resolves, else the typed text. */
+export function linkedName(id: string | null | undefined, text: unknown, options: ReadonlyMap<string, LinkOption>): string {
+  const linked = id ? options.get(id)?.label : undefined;
+  return linked ?? (typeof text === 'string' ? text.trim() : '');
+}
+
+const norm = (t: string) => t.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * The one option typed text names (ignoring case and spacing), or null when none or several do. Lets a person who types a name
+ * that already exists get the link without choosing it, and never guesses between two.
+ */
+export function matchOption(text: string, options: ReadonlyArray<LinkOption>): LinkOption | null {
+  const key = norm(text);
+  if (!key) return null;
+  const hits = options.filter((o) => norm(o.label) === key);
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** "Day 3 · Jan 10": how a shoot day is named in a picker and on a record (the date only when it is set). */
+export function shootDayLabel(day: { day_number: number; shoot_date: string | null }): string {
+  if (!day.shoot_date) return `Day ${day.day_number}`;
+  const d = new Date(`${day.shoot_date}T12:00:00`);
+  const when = Number.isNaN(d.getTime()) ? day.shoot_date : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `Day ${day.day_number} · ${when}`;
+}
+
+/** The shoot day a date falls on, when exactly one day of the schedule has that date. */
+export function shootDayOn(date: string, days: ReadonlyArray<{ id: string; shoot_date: string | null }>): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const hits = days.filter((d) => d.shoot_date === date);
+  return hits.length === 1 ? hits[0].id : null;
+}
+
+/** What the tools are called where a place, a person or a day counts the records that name it. */
+export const LINKED_KIND_LABEL: Record<string, string> = {
+  ...RECORD_KIND_LABEL,
+  scouts: 'Scouts', permits: 'Permits', gear: 'Gear', purchaseOrders: 'Purchase orders', mediaOffloads: 'Media offloads',
+  wraps: 'Wrap reports', comms: 'Comms', claims: 'Claims',
+};
+
+/** For each linked row (a place, a person, a day…), how many records of each tool name it; tools in a fixed order. */
+export function recordsByTarget<C extends string>(rows: ReadonlyArray<{ kind: string } & { [K in C]?: string | null }>, column: C): Map<string, KindCount[]> {
+  const counts = new Map<string, Map<string, number>>();
+  for (const r of rows) {
+    const id = r[column];
+    if (!id) continue;
+    const per = counts.get(id) ?? new Map<string, number>();
+    per.set(r.kind, (per.get(r.kind) ?? 0) + 1);
+    counts.set(id, per);
+  }
+  const order = Object.keys(LINKED_KIND_LABEL);
+  const out = new Map<string, KindCount[]>();
+  for (const [id, per] of counts) {
+    out.set(id, [...per.entries()]
+      .sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99))
+      .map(([kind, count]) => ({ kind, label: LINKED_KIND_LABEL[kind] ?? kind, count })));
+  }
+  return out;
+}

@@ -4,6 +4,8 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
+import { LinkField, useLinkTargets } from './RecordLinks';
+import { linkedName } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import { RiskFromScript } from './RiskFromScript';
 import s from '../studio.module.css';
@@ -11,7 +13,7 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-type RiskEntry = { id: string; risk: string; category: string; probability: 'low' | 'medium' | 'high'; impact: 'low' | 'medium' | 'high'; mitigation: string; owner: string; status: 'open' | 'mitigated' | 'closed'; scene_ids?: string[]; scene?: string };
+type RiskEntry = { id: string; risk: string; category: string; probability: 'low' | 'medium' | 'high'; impact: 'low' | 'medium' | 'high'; mitigation: string; owner: string; person_id?: string | null; status: 'open' | 'mitigated' | 'closed'; scene_ids?: string[]; scene?: string };
 
 type Level = 'low' | 'medium' | 'high';
 const LEVELS: Level[] = ['low', 'medium', 'high'];
@@ -19,6 +21,7 @@ const STATUSES: RiskEntry['status'][] = ['open', 'mitigated', 'closed'];
 
 export function RiskRegisterView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('risks');
+  const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<RiskEntry, 'id'>>({
     risk: '',
     category: 'schedule',
@@ -78,10 +81,8 @@ export function RiskRegisterView() {
               options={LEVELS.map((l) => ({ value: l, label: l }))}
               onChange={(l) => setDraft({ ...draft, impact: l })} />
           </span>
-          <label className={s.field} style={{ flex: '0 0 130px' }}>
-            <span className={s.label}>Owner</span>
-            <input className={s.input} value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} placeholder="Name" />
-          </label>
+          <LinkField label="Owner" options={links.people} id={draft.person_id} text={draft.owner} placeholder="Name" otherLabel="Someone not on the crew…" flex="0 0 160px"
+            onChange={(n) => setDraft({ ...draft, person_id: n.id, owner: n.text })} />
           <button className={s.btnPrimary} onClick={add} disabled={!draft.risk.trim()}>
             <Plus size={12} /> Add
           </button>
@@ -100,7 +101,7 @@ export function RiskRegisterView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{r.risk}</span>
               <span className={s.tagText}>{r.category}</span>
               <span className={s.hint}>P:{r.probability} I:{r.impact}</span>
-              {r.owner && <span className={s.hint}>{r.owner}</span>}
+              {linkedName(r.person_id, r.owner, links.personById) && <span className={s.hint}>{linkedName(r.person_id, r.owner, links.personById)}</span>}
               <SteppedDisc compact label={`Status of ${r.risk}`} value={r.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(r.id, st)} />
               {canWrite && (

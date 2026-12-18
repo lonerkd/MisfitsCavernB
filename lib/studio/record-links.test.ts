@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterName, recordsByScene, recordTotal, sceneChip, sceneLabelFor, sceneOption, scenesWithoutCharacter, type LinkableScene } from './record-links';
+import { characterName, linkedName, matchOption, recordsByScene, recordsByTarget, recordTotal, sceneChip, sceneLabelFor, sceneOption, scenesWithoutCharacter, shootDayLabel, shootDayOn, type LinkableScene, type LinkOption } from './record-links';
 
 const sc = (id: string, n: number, heading: string | null = null, title = ''): LinkableScene => ({ id, scene_number: n, heading, title });
 const scenes = new Map([sc('a', 12, 'INT. KITCHEN - DAY'), sc('b', 14, null, 'GARDEN'), sc('c', 3)].map((s) => [s.id, s]));
@@ -56,5 +56,48 @@ describe('record links', () => {
       expect(scenesWithoutCharacter({ scene_ids: ['c'], character_id: 'c1' }, scenes, chars, castOf)).toEqual([]);
       expect(scenesWithoutCharacter({ scene_ids: ['a'], character_id: 'gone' }, scenes, chars, castOf)).toEqual([]);
     });
+  });
+});
+
+describe('links to places, people, days, vendors and budget lines', () => {
+  const places: LinkOption[] = [{ id: 'p1', label: 'Warehouse' }, { id: 'p2', label: 'Diner' }, { id: 'p3', label: 'diner ' }];
+  const byId = new Map(places.map((o) => [o.id, o]));
+
+  it('shows the linked row by its current name, and the typed text when the link is gone or never set', () => {
+    expect(linkedName('p1', 'old name', byId)).toBe('Warehouse');
+    expect(linkedName('gone', ' Typed place ', byId)).toBe('Typed place');
+    expect(linkedName(null, 'Rental house', byId)).toBe('Rental house');
+    expect(linkedName(undefined, 42, byId)).toBe('');
+  });
+
+  it('links typed text to the one option it names, ignoring case and spacing, and never guesses between two', () => {
+    expect(matchOption('  warehouse ', places)?.id).toBe('p1');
+    expect(matchOption('DINER', places)).toBeNull(); // two options say "diner"
+    expect(matchOption('Bowling alley', places)).toBeNull();
+    expect(matchOption('   ', places)).toBeNull();
+  });
+
+  it('names a shoot day by number, with its date when set', () => {
+    expect(shootDayLabel({ day_number: 3, shoot_date: '2027-01-10' })).toBe('Day 3 · Jan 10');
+    expect(shootDayLabel({ day_number: 4, shoot_date: null })).toBe('Day 4');
+  });
+
+  it('finds the shoot day a date falls on only when exactly one day has it', () => {
+    const days = [{ id: 'd1', shoot_date: '2027-01-10' }, { id: 'd2', shoot_date: '2027-01-11' }, { id: 'd3', shoot_date: '2027-01-11' }, { id: 'd4', shoot_date: null }];
+    expect(shootDayOn('2027-01-10', days)).toBe('d1');
+    expect(shootDayOn('2027-01-11', days)).toBeNull();
+    expect(shootDayOn('2027-01-12', days)).toBeNull();
+    expect(shootDayOn('Jan 10', days)).toBeNull();
+  });
+
+  it('counts the records that name each row, by tool, in a fixed order', () => {
+    const rows = [
+      { kind: 'permits', location_id: 'p1' }, { kind: 'safety', location_id: 'p1' }, { kind: 'permits', location_id: 'p1' },
+      { kind: 'scouts', location_id: 'p2' }, { kind: 'rehearsals', location_id: null },
+    ];
+    const by = recordsByTarget(rows, 'location_id');
+    expect(by.get('p1')).toEqual([{ kind: 'safety', label: 'Safety', count: 1 }, { kind: 'permits', label: 'Permits', count: 2 }]);
+    expect(by.get('p2')).toEqual([{ kind: 'scouts', label: 'Scouts', count: 1 }]);
+    expect(by.size).toBe(2);
   });
 });

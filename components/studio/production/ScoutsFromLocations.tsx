@@ -9,7 +9,7 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 
 export type ScoutEntry = {
-  id: string; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected';
+  id: string; location_id?: string | null; person_id?: string | null; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected';
   /** The site checklist (optional; older entries have none): what a crew needs to know before it arrives. */
   parking?: string; power?: string; noise?: string; light?: string; permits?: string;
 };
@@ -36,8 +36,9 @@ export function ScoutsFromLocations({ items, save }: { items: ScoutEntry[]; save
   const suggestions = useMemo(() => {
     // A scout logged for a room ("HOUSE - KITCHEN") counts for its place too.
     const logged = new Set(items.flatMap((i) => [locationKey(i.locationName), placeName(i.locationName)]));
+    const linked = new Set(items.map((i) => i.location_id).filter(Boolean));
     return locationRows(scenes.rows, records.rows)
-      .filter((r) => r.scenes.length > 0 && !logged.has(locationKey(r.name)))
+      .filter((r) => r.scenes.length > 0 && !logged.has(locationKey(r.name)) && !(r.record && linked.has(r.record.id)))
       .sort((a, b) => Number(b.exterior) - Number(a.exterior));
   }, [scenes.rows, records.rows, items]);
 
@@ -46,7 +47,7 @@ export function ScoutsFromLocations({ items, save }: { items: ScoutEntry[]; save
     setBusy(true);
     try {
       const next = suggestions.filter((r) => names.includes(r.name)).map((r): ScoutEntry => ({
-        id: `sc-${crypto.randomUUID()}`, locationName: r.name, date: '', scout: '', photos: '', notes: '', status: 'scouted',
+        id: `sc-${crypto.randomUUID()}`, location_id: r.record?.id ?? null, locationName: r.name, date: '', scout: '', photos: '', notes: '', status: 'scouted',
       }));
       if (await save([...items, ...next])) toast(next.length === 1 ? 'Added to scouts' : `${next.length} locations added to scouts`, 'success');
     } finally { setBusy(false); }

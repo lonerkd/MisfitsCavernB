@@ -7,8 +7,8 @@ import { useToast } from '@/components/ui/Toast';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
-import { SceneLinkField, useRecordTargets } from './RecordLinks';
-import { sceneChip } from '@/lib/studio/record-links';
+import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets, type LinkTargets } from './RecordLinks';
+import { linkedName, sceneChip } from '@/lib/studio/record-links';
 import { SafetyFromScript } from './SafetyFromScript';
 import { cx } from '../ui';
 import { useStudio } from '../StudioContext';
@@ -23,9 +23,11 @@ interface SafetyItem {
   id: string;
   hazard: string;
   location: string;
+  location_id?: string | null;
   severity: Severity;
   mitigation: string;
   owner: string;
+  person_id?: string | null;
   status: ItemStatus;
   scene_ids?: string[];
   scene?: string;
@@ -38,23 +40,26 @@ const STATUS_COLOR: Record<ItemStatus, string> = { identified: 'var(--danger)', 
 
 /** One hazard being edited: severity and status are ordered states, so they
     are stepped discs; the words stay fields, saved together on Save. */
-function SafetyEditForm({ item, onSave, onCancel }: {
+function SafetyEditForm({ item, links, onSave, onCancel }: {
   item: SafetyItem;
+  links: LinkTargets;
   onSave: (patch: Partial<SafetyItem>) => void;
   onCancel: () => void;
 }) {
   const [severity, setSeverity] = useState<Severity>(item.severity);
   const [status, setStatus] = useState<ItemStatus>(item.status);
+  const [place, setPlace] = useState({ id: item.location_id ?? null, text: linkedName(item.location_id, item.location, links.placeById) });
+  const [owner, setOwner] = useState({ id: item.person_id ?? null, text: linkedName(item.person_id, item.owner, links.personById) });
   return (
-    <form className={s.stack} style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); onSave({ hazard: String(fd.get('hazard') ?? ''), location: String(fd.get('location') ?? ''), severity, mitigation: String(fd.get('mitigation') ?? ''), owner: String(fd.get('owner') ?? ''), status }); }}>
+    <form className={s.stack} style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); onSave({ hazard: String(fd.get('hazard') ?? ''), location: place.text, location_id: place.id, severity, mitigation: String(fd.get('mitigation') ?? ''), owner: owner.text, person_id: owner.id, status }); }}>
       <input name="hazard" className={s.input} defaultValue={item.hazard} aria-label="Hazard" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, alignItems: 'end' }}>
-        <input name="location" className={s.input} defaultValue={item.location} placeholder="Location" aria-label="Location" />
+        <LinkField label="Location" options={links.places} id={place.id} text={place.text} placeholder="Where" otherLabel="A place not in Locations yet…" onChange={setPlace} />
         <span className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Severity</span>
           <SteppedDisc compact label={`Severity of ${item.hazard}`} value={severity}
             options={(['low', 'medium', 'high'] as Severity[]).map((sv) => ({ value: sv, label: SEV_LABEL[sv] }))}
             onChange={setSeverity} /></span>
-        <input name="owner" className={s.input} defaultValue={item.owner} placeholder="Owner" aria-label="Owner" />
+        <LinkField label="Owner" options={links.people} id={owner.id} text={owner.text} placeholder="Who's responsible" otherLabel="Someone not on the crew…" onChange={setOwner} />
         <span className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Status</span>
           <SteppedDisc compact label={`Status of ${item.hazard}`} value={status}
             options={(['identified', 'mitigated', 'resolved'] as ItemStatus[]).map((st) => ({ value: st, label: STATUS_LABEL[st] }))}
@@ -72,6 +77,7 @@ function SafetyEditForm({ item, onSave, onCancel }: {
 export function SafetyView() {
   const { scenes } = useStudio();
   const t = useRecordTargets();
+  const links = useLinkTargets();
   const { items, shown, save, canWrite, readOnlyReason } = useSettingsList('safety');
   const { toast } = useToast();
   const [adding, setAdding] = useState(false);
@@ -87,7 +93,7 @@ export function SafetyView() {
     if (!draft.hazard.trim()) return;
     const item: SafetyItem = { ...draft, id: crypto.randomUUID() };
     await saveItems([...items, item]);
-    setDraft({ hazard: '', location: '', severity: 'medium', mitigation: '', owner: '', status: 'identified' });
+    setDraft({ hazard: '', location: '', location_id: null, severity: 'medium', mitigation: '', owner: '', person_id: null, status: 'identified' });
     setAdding(false);
   };
 
@@ -132,10 +138,8 @@ export function SafetyView() {
               <span className={s.hint}>Hazard</span>
               <input className={s.input} autoFocus placeholder="e.g. Stunt fall, pyrotechnics, working at height" value={draft.hazard} onChange={(e) => setDraft({ ...draft, hazard: e.target.value })} />
             </label>
-            <label className={s.stack} style={{ gap: 4 }}>
-              <span className={s.hint}>Location</span>
-              <input className={s.input} placeholder="Where" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} />
-            </label>
+            <LinkField label="Location" options={links.places} id={draft.location_id} text={draft.location} placeholder="Where" otherLabel="A place not in Locations yet…"
+              onChange={(n) => setDraft({ ...draft, location_id: n.id, location: n.text })} />
             <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene ?? ''} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
             <span className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Severity</span>
@@ -143,10 +147,8 @@ export function SafetyView() {
                 options={(['low', 'medium', 'high'] as Severity[]).map((sv) => ({ value: sv, label: SEV_LABEL[sv] }))}
                 onChange={(sv) => setDraft({ ...draft, severity: sv })} />
             </span>
-            <label className={s.stack} style={{ gap: 4 }}>
-              <span className={s.hint}>Owner</span>
-              <input className={s.input} placeholder="Who's responsible" value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} />
-            </label>
+            <LinkField label="Owner" options={links.people} id={draft.person_id} text={draft.owner} placeholder="Who's responsible" otherLabel="Someone not on the crew…"
+              onChange={(n) => setDraft({ ...draft, person_id: n.id, owner: n.text })} />
           </div>
           <label className={s.stack} style={{ gap: 4 }}>
             <span className={s.hint}>Mitigation</span>
@@ -166,7 +168,7 @@ export function SafetyView() {
           return (
             <li key={item.id} className={s.panel} style={{ padding: 12, borderLeft: '3px solid ' + SEV_COLOR[item.severity] }}>
               {isEditing ? (
-                <SafetyEditForm item={item} onSave={(patch) => void updateItem(item.id, patch)} onCancel={() => setEditing(null)} />
+                <SafetyEditForm item={item} links={links} onSave={(patch) => void updateItem(item.id, patch)} onCancel={() => setEditing(null)} />
               ) : (
                 <>
                   <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -183,8 +185,8 @@ export function SafetyView() {
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4, fontSize: 12 }}>
                     {sceneChip(item, t.sceneById) && <span className={s.hint}>Scene: {sceneChip(item, t.sceneById)}</span>}
-                    {item.location && <span className={s.hint}>Location: {item.location}</span>}
-                    {item.owner && <span className={s.hint}>Owner: {item.owner}</span>}
+                    {linkedName(item.location_id, item.location, links.placeById) && <span className={s.hint}>Location: {linkedName(item.location_id, item.location, links.placeById)}</span>}
+                    {linkedName(item.person_id, item.owner, links.personById) && <span className={s.hint}>Owner: {linkedName(item.person_id, item.owner, links.personById)}</span>}
                     {item.mitigation && <span className={s.hint}>Mitigation: {item.mitigation}</span>}
                   </div>
                 </>
