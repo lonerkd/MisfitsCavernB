@@ -728,6 +728,7 @@ column post_paths.project_id uuid not null
 column post_paths.set_up_at timestamp with time zone default now() not null
 column production_record_departments.department text not null
 column production_record_departments.kind text not null
+column production_records.budget_item_id uuid
 column production_records.character_id uuid
 column production_records.created_at timestamp with time zone default now() not null
 column production_records.created_by uuid default auth.uid()
@@ -735,9 +736,13 @@ column production_records.data jsonb default '{}'::jsonb not null
 column production_records.id uuid default gen_random_uuid() not null
 column production_records.item_id text not null
 column production_records.kind text not null
+column production_records.location_id uuid
+column production_records.person_id uuid
 column production_records.project_id uuid not null
 column production_records.scene_ids uuid[] default '{}'::uuid[] not null
+column production_records.shoot_day_id uuid
 column production_records.updated_at timestamp with time zone default now() not null
+column production_records.vendor_id uuid
 column profiles.avatar_url text
 column profiles.bio text
 column profiles.created_at timestamp with time zone default now()
@@ -1757,15 +1762,20 @@ constraint post_paths.post_paths_project_id_fkey FOREIGN KEY (project_id) REFERE
 constraint production_record_departments.production_record_departments_department_len CHECK (((char_length(btrim(department)) >= 1) AND (char_length(btrim(department)) <= 40)))
 constraint production_record_departments.production_record_departments_kind_len CHECK (((char_length(btrim(kind)) >= 1) AND (char_length(btrim(kind)) <= 40)))
 constraint production_record_departments.production_record_departments_pkey PRIMARY KEY (kind, department)
+constraint production_records.production_records_budget_item_fkey FOREIGN KEY (budget_item_id, project_id) REFERENCES budget_items(id, project_id) ON DELETE SET NULL (budget_item_id)
 constraint production_records.production_records_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint production_records.production_records_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint production_records.production_records_data_check CHECK (((jsonb_typeof(data) = 'object'::text) AND (pg_column_size(data) <= 20000)))
 constraint production_records.production_records_item_check CHECK (((char_length(item_id) >= 1) AND (char_length(item_id) <= 80)))
 constraint production_records.production_records_kind_check CHECK ((kind = ANY (ARRAY['safety'::text, 'comms'::text, 'gear'::text, 'wraps'::text, 'rehearsals'::text, 'scouts'::text, 'directorNotes'::text, 'risks'::text, 'cameraReports'::text, 'soundReports'::text, 'vfxShots'::text, 'costumes'::text, 'permits'::text, 'scriptNotes'::text, 'purchaseOrders'::text, 'mediaOffloads'::text, 'makeup'::text, 'stills'::text, 'extras'::text, 'editorial'::text, 'claims'::text, 'cues'::text, 'spotting'::text])))
+constraint production_records.production_records_location_fkey FOREIGN KEY (location_id, project_id) REFERENCES project_locations(id, project_id) ON DELETE SET NULL (location_id)
+constraint production_records.production_records_person_fkey FOREIGN KEY (person_id) REFERENCES profiles(id) ON DELETE SET NULL
 constraint production_records.production_records_pkey PRIMARY KEY (id)
 constraint production_records.production_records_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint production_records.production_records_scene_ids_check CHECK ((cardinality(scene_ids) <= 50))
+constraint production_records.production_records_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint production_records.production_records_unique UNIQUE (project_id, kind, item_id)
+constraint production_records.production_records_vendor_fkey FOREIGN KEY (vendor_id, project_id) REFERENCES vendors(id, project_id) ON DELETE SET NULL (vendor_id)
 constraint profiles.profiles_daily_word_goal_check CHECK (((daily_word_goal >= 50) AND (daily_word_goal <= 20000)))
 constraint profiles.profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint profiles.profiles_pkey PRIMARY KEY (id)
@@ -2191,6 +2201,8 @@ function internal.post_notes_guard() body=b1e66dd8d22ccaed960bda9b54dc1dfb
 function internal.post_notes_lock_guard() body=13d130d16173c011e242c93b8c8355db
 function internal.production_records_guard() body=9400f898c173a52968123c0fb5bb741c
 function internal.production_records_links_guard() body=1e5a6ac38b8ea9d29952704cfa3cf8d3
+function internal.production_records_person_guard() body=2f306b7cf1df8133e101c8faff786674
+function internal.production_records_unlink_person() body=3b1cb138e71875c0fb7681337a2fbba0
 function internal.production_records_unlink_scene() body=266ac80dd59d6dd7555b8d770f832771
 function internal.profiles_guard() body=fafcaa92335c9a977106f2e782030c28
 function internal.project_brief_guard() body=446c06f877347d3cb988f20f008791d8
@@ -2426,6 +2438,8 @@ grant function internal.post_notes_guard() postgres,service_role
 grant function internal.post_notes_lock_guard() postgres
 grant function internal.production_records_guard() postgres
 grant function internal.production_records_links_guard() postgres
+grant function internal.production_records_person_guard() postgres
+grant function internal.production_records_unlink_person() postgres
 grant function internal.production_records_unlink_scene() postgres
 grant function internal.profiles_guard() postgres,service_role
 grant function internal.project_brief_guard() postgres
@@ -2787,10 +2801,15 @@ index CREATE INDEX post_notes_cut_idx ON public.post_notes USING btree (cut_id, 
 index CREATE INDEX post_notes_project_idx ON public.post_notes USING btree (project_id)
 index CREATE INDEX post_notes_resolved_by_idx ON public.post_notes USING btree (resolved_by)
 index CREATE INDEX post_notes_scene_fkey_idx ON public.post_notes USING btree (scene_id, project_id)
+index CREATE INDEX production_records_budget_item_idx ON public.production_records USING btree (budget_item_id, project_id) WHERE (budget_item_id IS NOT NULL)
 index CREATE INDEX production_records_character_idx ON public.production_records USING btree (character_id, project_id)
 index CREATE INDEX production_records_created_by_idx ON public.production_records USING btree (created_by)
+index CREATE INDEX production_records_location_idx ON public.production_records USING btree (location_id, project_id) WHERE (location_id IS NOT NULL)
+index CREATE INDEX production_records_person_idx ON public.production_records USING btree (person_id) WHERE (person_id IS NOT NULL)
 index CREATE INDEX production_records_project_idx ON public.production_records USING btree (project_id, kind)
 index CREATE INDEX production_records_scene_ids_idx ON public.production_records USING gin (scene_ids)
+index CREATE INDEX production_records_shoot_day_idx ON public.production_records USING btree (shoot_day_id, project_id) WHERE (shoot_day_id IS NOT NULL)
+index CREATE INDEX production_records_vendor_idx ON public.production_records USING btree (vendor_id, project_id) WHERE (vendor_id IS NOT NULL)
 index CREATE INDEX profiles_role_idx ON public.profiles USING btree (role)
 index CREATE INDEX profiles_sample_idx ON public.profiles USING btree (id) WHERE is_sample
 index CREATE INDEX project_audio_references_added_by_fkey_idx ON public.project_audio_references USING btree (added_by)
@@ -3841,6 +3860,8 @@ trigger CREATE TRIGGER post_notes_guard BEFORE UPDATE ON public.post_notes FOR E
 trigger CREATE TRIGGER post_notes_lock_guard BEFORE INSERT ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_lock_guard()
 trigger CREATE TRIGGER production_records_guard BEFORE UPDATE ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_guard()
 trigger CREATE TRIGGER production_records_links_guard BEFORE INSERT OR UPDATE OF scene_ids, project_id ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_links_guard()
+trigger CREATE TRIGGER production_records_person_guard BEFORE INSERT OR UPDATE OF person_id, project_id ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_person_guard()
+trigger CREATE TRIGGER production_records_unlink_person AFTER DELETE ON public.project_crew FOR EACH ROW EXECUTE FUNCTION internal.production_records_unlink_person()
 trigger CREATE TRIGGER production_records_unlink_scene AFTER DELETE ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.production_records_unlink_scene()
 trigger CREATE TRIGGER profiles_guard BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION internal.profiles_guard()
 trigger CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at()

@@ -4,21 +4,26 @@ import React, { useMemo, useState } from 'react';
 import { Sparkles, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
-import { SceneLinkField, useRecordTargets } from './RecordLinks';
-import { sceneChip } from '@/lib/studio/record-links';
+import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
+import { linkedName, sceneChip } from '@/lib/studio/record-links';
+import { useMyCapabilities } from '@/lib/roles/capabilities';
+import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-type VfxEntry = { id: string; scene_ids?: string[]; character_id?: string | null; shot: string; scene: string; vendor: string; plateReq: string; status: 'identified' | 'shot' | 'delivered' | 'approved' };
+type VfxEntry = { id: string; vendor_id?: string | null; scene_ids?: string[]; character_id?: string | null; shot: string; scene: string; vendor: string; plateReq: string; status: 'identified' | 'shot' | 'delivered' | 'approved' };
 
 const STATUSES: VfxEntry['status'][] = ['identified', 'shot', 'delivered', 'approved'];
 
 export function VfxView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('vfxShots');
   const t = useRecordTargets();
+  const { project } = useStudio();
+  // Vendors are budget rows: someone who reads the budget picks one; anyone else types the name (a label, no link).
+  const links = useLinkTargets({ money: useMyCapabilities(project.id).can('budget.read') });
   const [draft, setDraft] = useState<Omit<VfxEntry, 'id'>>({
     shot: '',
     scene: '',
@@ -33,7 +38,7 @@ export function VfxView() {
   const add = async () => {
     if (!draft.shot.trim()) return;
     if (!(await save([...items, { ...draft, id: `vfx-${Date.now()}` }]))) return;
-    setDraft({ shot: '', scene: '', vendor: '', plateReq: '', status: 'identified' });
+    setDraft({ shot: '', scene: '', vendor: '', vendor_id: null, plateReq: '', status: 'identified' });
   };
 
   const updateStatus = async (id: string, status: VfxEntry['status']) => {
@@ -52,10 +57,8 @@ export function VfxView() {
             <input className={s.input} value={draft.shot} onChange={(e) => setDraft({ ...draft, shot: e.target.value })} placeholder="VFX-001" />
           </label>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
-          <label className={s.field} style={{ flex: '1 1 160px' }}>
-            <span className={s.label}>Vendor</span>
-            <input className={s.input} value={draft.vendor} onChange={(e) => setDraft({ ...draft, vendor: e.target.value })} placeholder="Vendor name" />
-          </label>
+          <LinkField label="Vendor" options={links.vendors} id={draft.vendor_id} text={draft.vendor} placeholder="Vendor name" otherLabel="A vendor not in the budget yet…"
+            onChange={(n) => setDraft({ ...draft, vendor_id: n.id, vendor: n.text })} />
           <label className={s.field} style={{ flex: '1 1 200px' }}>
             <span className={s.label}>Plate requirements</span>
             <input className={s.input} value={draft.plateReq} onChange={(e) => setDraft({ ...draft, plateReq: e.target.value })} placeholder="HDRI, lidar, clean plate" />
@@ -73,7 +76,7 @@ export function VfxView() {
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600 }}>{v.shot}</span>
               {sceneChip(v, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(v, t.sceneById)}</span>}
-              {v.vendor && <span className={s.hint}>{v.vendor}</span>}
+              {linkedName(v.vendor_id, v.vendor, links.vendorById) && <span className={s.hint}>{linkedName(v.vendor_id, v.vendor, links.vendorById)}</span>}
               {v.plateReq && <span className={s.hint} style={{ fontSize: 11 }}>{v.plateReq}</span>}
               <SteppedDisc compact label={`Status of ${v.shot}`} value={v.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(v.id, st)} />

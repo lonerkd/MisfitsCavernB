@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { Send, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
-import { SceneLinkField, useRecordTargets } from './RecordLinks';
+import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
+import { linkedName } from '@/lib/studio/record-links';
 import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import { EditorPackagePanel } from './EditorPackagePanel';
@@ -12,7 +13,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; due: string; status: 'pending' | 'sent' | 'received'; notes: string };
+type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; person_id?: string | null; due: string; status: 'pending' | 'sent' | 'received'; notes: string };
 const STATUSES: Entry['status'][] = ['pending', 'sent', 'received'];
 const EMPTY: Omit<Entry, 'id'> = { scene: '', item: '', version: '', recipient: '', due: '', status: 'pending', notes: '' };
 
@@ -20,6 +21,7 @@ const EMPTY: Omit<Entry, 'id'> = { scene: '', item: '', version: '', recipient: 
 export function EditorialView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('editorial');
   const t = useRecordTargets();
+  const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<Entry, 'id'>>(EMPTY);
 
   const add = async () => {
@@ -45,10 +47,8 @@ export function EditorialView() {
             <span className={s.label}>Version</span>
             <input className={s.input} value={draft.version} onChange={(e) => setDraft({ ...draft, version: e.target.value })} placeholder="v1" />
           </label>
-          <label className={s.field} style={{ flex: '1 1 140px' }}>
-            <span className={s.label}>To</span>
-            <input className={s.input} value={draft.recipient} onChange={(e) => setDraft({ ...draft, recipient: e.target.value })} placeholder="Editor" />
-          </label>
+          <LinkField label="To" options={links.people} id={draft.person_id} text={draft.recipient} placeholder="Editor" otherLabel="Someone off the crew (an outside editor)…" flex="1 1 160px"
+            onChange={(n) => setDraft({ ...draft, person_id: n.id, recipient: n.text })} />
           <label className={s.field} style={{ flex: '0 0 140px' }}>
             <span className={s.label}>Due</span>
             <input className={s.input} type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} />
@@ -69,7 +69,7 @@ export function EditorialView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{m.item}</span>
               {sceneChip(m, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(m, t.sceneById)}</span>}
               {m.version && <span className={s.tagText}>{m.version}</span>}
-              {m.recipient && <span className={s.hint}>to {m.recipient}</span>}
+              {linkedName(m.person_id, m.recipient, links.personById) && <span className={s.hint}>to {linkedName(m.person_id, m.recipient, links.personById)}</span>}
               {m.due && <span className={s.hint}>due {m.due}</span>}
               <SteppedDisc compact label={`Status of ${m.item}`} value={m.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />

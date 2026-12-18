@@ -53,6 +53,9 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 3. Upgrades (scoped — in suggested order)
 
+### 3.79 The shared core: every record links to the real things it names — L (owner, 2026-12-16: "build a EXTREMELY strong core beforehand"; "GO" 2026-12-17)
+The owner wants every tool and backend process to read what the project already knows, do what it can by itself and suggest the rest, before an AI layer sits on top. _(full text: `backlog-detail.md`, 3.79)_
+
 ### 3.72 Design upgrade — the waves after primitives — L (owner, 2026-12-10)
 _Numbered 3.66 until 2026-12-12 (the number was also Studio IA's). _(full text: `backlog-detail.md`, 3.72)_
 
