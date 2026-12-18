@@ -153,7 +153,7 @@ describe('production records', () => {
       const other = await createCrewedProject(cast, 'Elsewhere too');
       const must = (r: { data: { id: string } | null; error: unknown }) => { if (r.error || !r.data) throw r.error ?? new Error('no row'); return r.data; };
       placeId = must(await cast.sam.client.from('project_locations').insert({ project_id: projectId, name: 'PIER 9' }).select('id').single()).id;
-      dayId = must(await cast.sam.client.from('shoot_days').insert({ project_id: projectId, day_number: 1, shoot_date: '2027-01-10' }).select('id').single()).id;
+      dayId = must(await cast.sam.client.from('shoot_days').insert({ project_id: projectId, day_number: 91, shoot_date: '2027-03-01' }).select('id').single()).id;
       vendorId = must(await cast.sam.client.from('vendors').insert({ project_id: projectId, name: 'Lens House' }).select('id').single()).id;
       lineId = must(await cast.sam.client.from('budget_items').insert({ project_id: projectId, category: 'Camera', description: 'Lenses', amount: 100 }).select('id').single()).id;
       foreignPlaceId = must(await cast.sam.client.from('project_locations').insert({ project_id: other.projectId, name: 'GARDEN' }).select('id').single()).id;
