@@ -175,8 +175,8 @@ The owner will open a new repository at launch and wants it to stand up to inves
 ### 3.75 The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 The direction (a Claude Doc the owner approved, written from four parallel reviews of the whole Studio plus a walk of the live suite): **seven sections** Home, Write, Library, Prep, Shoot, Post and Release, plus an Office drawer for the business tools;… _(full text: `backlog-detail.md`, 3.75)_
 
-### 3.78 The smoke e2e specs: one left (writing-loop) — S (found 2026-12-14, nightly review #1207)
-Session notes: sessions/2026-12-14-e2e-red-smoke.md, sessions/2026-12-15-local-stack-smoke.md, sessions/2026-12-15-pill-zone-loop.md. _(full text: `backlog-detail.md`, 3.78)_
+### 3.78 Close the two red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207)
+Session notes: sessions/2026-12-15-pill-zone-loop.md, sessions/2026-12-15-e2e-spec-drift.md. _(full text: `backlog-detail.md`, 3.78)_
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 

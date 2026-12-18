@@ -14,17 +14,17 @@ const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime()
 
 /** A role's self-tape requests: make a link a performer opens (they sign in and paste a link to their tape), and the tapes that came
  *  back, which the team adds to the shortlist or dismisses. Only people who decide casting see this. */
-export function TapeRequests({ projectId, character, onShortlisted }: { projectId: string; character: string; onShortlisted?: () => void }) {
+export function TapeRequests({ projectId, character, characterId, onShortlisted }: { projectId: string; character: string; characterId?: string | null; onShortlisted?: () => void }) {
   const { toast } = useToast();
   const confirm = useConfirm();
   const [links, setLinks] = useState<TapeRequest[]>([]);
   const [tapes, setTapes] = useState<TapeSubmission[]>([]);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => Promise.all([listTapeRequests(projectId, character), listTapeSubmissions(projectId, character)]).then(
+  const load = useCallback(() => Promise.all([listTapeRequests(projectId, character, characterId), listTapeSubmissions(projectId, character, characterId)]).then(
     ([l, t]) => { setLinks(l.filter((x) => !x.revoked_at && new Date(x.expires_at).getTime() > Date.now())); setTapes(t); },
     (e) => { toast(e instanceof Error ? e.message : 'Could not load the self-tape requests', 'error'); },
-  ), [projectId, character, toast]);
+  ), [projectId, character, characterId, toast]);
   useEffect(() => { void load(); }, [load]);
 
   const copy = async (token: string) => {
