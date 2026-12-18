@@ -6,6 +6,11 @@ const save = vi.fn(async () => true);
 const items = [{ id: 'sc-1', locationName: 'PIER 9', date: '2026-12-19', scout: 'Sam', photos: '', notes: '', status: 'scouted', parking: 'Two trucks on the north lot', power: '' }];
 vi.mock('./useSettingsList', () => ({ useSettingsList: () => ({ items, shown: items, save, remove: vi.fn(), canWrite: true, readOnlyReason: null }) }));
 vi.mock('./ScoutsFromLocations', async (orig) => ({ ...(await orig<typeof import('./ScoutsFromLocations')>()), ScoutsFromLocations: () => null }));
+// The link pickers read the studio's project; with nothing to pick, each one is a plain typed field.
+vi.mock('./RecordLinks', async (orig) => {
+  const none = new Map();
+  return { ...(await orig<typeof import('./RecordLinks')>()), useLinkTargets: () => ({ places: [], placeById: none, people: [], personById: none, shootDays: [], shootDayById: none, vendors: [], vendorById: none, budgetLines: [], budgetLineById: none }) };
+});
 vi.mock('../ToolHeader', () => ({ ToolHeader: ({ title }: { title: string }) => <h2>{title}</h2> }));
 import { ScoutView } from './ScoutView';
 

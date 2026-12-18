@@ -23,11 +23,11 @@ ALTER TABLE public.production_records
   ADD CONSTRAINT production_records_person_fkey FOREIGN KEY (person_id)
     REFERENCES public.profiles (id) ON DELETE SET NULL;
 
-CREATE INDEX production_records_location_idx ON public.production_records (location_id, project_id) WHERE location_id IS NOT NULL;
-CREATE INDEX production_records_person_idx ON public.production_records (person_id) WHERE person_id IS NOT NULL;
-CREATE INDEX production_records_shoot_day_idx ON public.production_records (shoot_day_id, project_id) WHERE shoot_day_id IS NOT NULL;
-CREATE INDEX production_records_vendor_idx ON public.production_records (vendor_id, project_id) WHERE vendor_id IS NOT NULL;
-CREATE INDEX production_records_budget_item_idx ON public.production_records (budget_item_id, project_id) WHERE budget_item_id IS NOT NULL;
+CREATE INDEX production_records_location_idx ON public.production_records (location_id, project_id);
+CREATE INDEX production_records_person_idx ON public.production_records (person_id);
+CREATE INDEX production_records_shoot_day_idx ON public.production_records (shoot_day_id, project_id);
+CREATE INDEX production_records_vendor_idx ON public.production_records (vendor_id, project_id);
+CREATE INDEX production_records_budget_item_idx ON public.production_records (budget_item_id, project_id);
 
 -- A person can carry no project in a foreign key: the linked person must be on the record's project (its owner, or crew who
 -- have not declined). Linking anyone else would put a stranger's name on the project's records.
