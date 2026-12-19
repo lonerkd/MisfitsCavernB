@@ -57,7 +57,8 @@ import { useScriptCasting } from '@/components/editor/useScriptCasting';
 import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
 import { SoundPanel } from '@/components/editor/SoundPanel';
-import { StoryInterview } from '@/components/story/StoryInterview';
+// The interview opens on a tap: its questions for every form load then, not with the editor.
+const StoryInterview = dynamic(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview), { ssr: false });
 import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
@@ -346,7 +347,7 @@ export default function EditorPage() {
 
   const [sessionStartWords, setSessionStartWords] = useState(0);
   const [showStoryInterview, setShowStoryInterview] = useState(false);
-  const storyChoice = useStoryChoice(currentScript?.project_id ?? null);
+  const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? (activeProject.project_type ?? activeProject.type) : null);
   const [showGoToScene, setShowGoToScene] = useState(false);
   const [goToSceneNum, setGoToSceneNum] = useState('');
   const [showCompare, setShowCompare] = useState(false);
@@ -820,10 +821,10 @@ export default function EditorPage() {
   }, [lines, scenesList, timing.pages]);
 
   const applySkeleton = (scenes: SkeletonScene[]) => {
-    const { text, added, skipped } = skeletonFountain(scenes, content);
+    const { text, added, skipped, fill, unit } = skeletonFountain(scenes, content, readingFormat(scriptFormat), storyChoice.form);
     if (added === 0) { toast('Every beat of this skeleton is already in the script.', 'info'); setShowStoryInterview(false); return; }
     setContent((prev) => (prev.trim() ? prev.replace(/\s+$/, '') + '\n\n' + text : text));
-    toast(`Added ${added} scene${added === 1 ? '' : 's'} to the script${skipped ? ` (${skipped} already there)` : ''}. Replace each TBD with the real place.`, 'success');
+    toast(`Added ${added} ${unit}${added === 1 ? '' : 's'} to the script${skipped ? ` (${skipped} already there)` : ''}. ${fill}`, 'success');
     setShowStoryInterview(false);
   };
 
@@ -1393,7 +1394,7 @@ export default function EditorPage() {
           {showStoryInterview && (
             <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--mc-safe-top)) calc(16px + var(--mc-safe-right)) calc(16px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(16px + var(--mc-safe-left))' }} onClick={() => setShowStoryInterview(false)}>
               <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 20, padding: 32, width: 640, maxWidth: '100%', maxHeight: '90dvh', overflowY: 'auto' }}>
-                <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} />
+                <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} scriptFormat={readingFormat(scriptFormat)} />
               </div>
             </div>
           )}
