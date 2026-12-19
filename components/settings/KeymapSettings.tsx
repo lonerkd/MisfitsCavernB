@@ -14,6 +14,7 @@ import {
   readKeymapOverrides, resolveKeymap, writeKeymapOverrides,
   type KeymapOverrides, type PillSlot,
 } from '@/lib/island/keymap';
+import { LAYER_HOLD_KEYS, layerHoldLabel, type LayerHoldKey } from '@/lib/island/layerHold';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 
@@ -65,6 +66,43 @@ export function KeymapSettings() {
         Tab is the project, Q–P are the apps, 1–9 control the thing you hover or select.
         Rebind them here; choosing a taken key swaps the two.
       </div>
+
+      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12, fontSize: 12, color: 'var(--fg)' }}>
+        <span>
+          Caps Lock
+          <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>
+            {resolved.capsLock ? 'Caps Lock turns the keys on.' : 'Caps Lock only types capitals.'}
+          </span>
+        </span>
+        <Select
+          size="sm"
+          aria-label="What Caps Lock does"
+          value={resolved.capsLock ? 'on' : 'off'}
+          onChange={(e) => apply({ ...overrides, island: { ...(overrides.island ?? {}), caps: e.target.value } })}
+        >
+          <option value="on">Turns the keys on</option>
+          <option value="off">Types capitals only</option>
+        </Select>
+      </label>
+
+      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12, fontSize: 12, color: 'var(--fg)' }}>
+        <span>
+          Hold a key
+          <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>
+            {resolved.layerHold === 'off'
+              ? (resolved.capsLock ? 'Only Caps Lock turns the keys on.' : 'Nothing turns the keys on. Pick Caps Lock or a key to hold.')
+              : `Hold ${layerHoldLabel(resolved.layerHold)} on its own for half a second, then let go: the same keys work until you press Esc or tap ${layerHoldLabel(resolved.layerHold)} again.`}
+          </span>
+        </span>
+        <Select
+          size="sm"
+          aria-label="Key to hold for the keys"
+          value={resolved.layerHold}
+          onChange={(e) => apply({ ...overrides, island: { ...(overrides.island ?? {}), hold: e.target.value as LayerHoldKey } })}
+        >
+          {LAYER_HOLD_KEYS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+        </Select>
+      </label>
       {syncNote && <div role="status" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 6 }}>{syncNote}</div>}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
