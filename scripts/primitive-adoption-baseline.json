@@ -684,9 +684,6 @@
     "input": 4,
     "textarea": 1
   },
-  "components/studio/NextSteps.tsx": {
-    "button": 1
-  },
   "components/studio/PitchDeck.tsx": {
     "button": 5
   },

@@ -11,7 +11,7 @@ import {
 // never reaches the browser); otherwise the Internet Archive's open
 // collections do, no key needed. The search words are the brief's derived
 // terms; the privacy page says where they go.
-const UA = 'MisfitsCavern/1.0 (reference search; https://misfits-cavern-b.vercel.app)';
+const UA = 'MisfitsCavern/1.0 (reference search; https://misfitscavern.com)';
 const empty = (kind: VideoKind, unavailable = false): VideoSearchResponse =>
   ({ results: [], kind, provider: null, ...(unavailable ? { unavailable: true } : {}) });
 
