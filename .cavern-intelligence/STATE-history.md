@@ -2,6 +2,10 @@
 
 Archive of past sessions, moved out of STATE.md to keep session context small. Read on demand.
 
+## 2026-12-16 — moved out of STATE.md's "Resume here" (handoff of 2026-12-14)
+
+1. **Handoff, 2026-12-14 (main `c002c13`, #1210).** Everything merged is on `main`; each PR has its note in `sessions/` and `git log` is the full list. Dec 12–13 added Run D D2–D7, the Studio's seven sections, the Caps zones and layers, split screen's phone form (#1209), the island's owner deck order (#1210), Sign in with Google, moderation of shared links, notification switches and per-project mute, print suite hub and redo coverage. **Open PRs:** #1181, #1171, #1168, #1160, #1159. **Open issues (these come before the backlog, RULES):** #1091 `e2e-red` (since Dec 10), #1099 `smoke-red` (since Dec 11), #1207 the nightly review; neither red is reproduced (a cloud container cannot run e2e). **Migrations:** production and staging match `main` through `20261215130000` and the drift check is green (3817 objects, 2026-12-14, run 49421706353); see item 2 for what the 2026-12-14 reconciliation fixed. The older handoff text (Dec 12) moved to [STATE-history.md](STATE-history.md).
+
 ## 2026-12-12 — moved out of STATE.md's "Resume here" (handoff of 2026-12-09)
 
 The handoff item and the migration record as they stood on 2026-12-09, kept for the history of what was applied when.
