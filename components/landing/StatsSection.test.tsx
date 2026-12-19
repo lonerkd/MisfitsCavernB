@@ -18,9 +18,9 @@ describe('StatsSection', () => {
   it('shows the labelled skeleton while the totals load', () => {
     render(<StatsSection stats={null} />);
     expect(screen.getByText('Creators')).toBeTruthy();
-    expect(screen.getByText('Screenplays')).toBeTruthy();
-    expect(screen.getByText('Productions')).toBeTruthy();
-    expect(screen.getByText('Concept Assets')).toBeTruthy();
+    expect(screen.getByText('Scripts')).toBeTruthy();
+    expect(screen.getByText('Projects')).toBeTruthy();
+    expect(screen.getByText('References & Media')).toBeTruthy();
   });
 
   it('renders the real totals once loaded', () => {
@@ -33,13 +33,13 @@ describe('StatsSection', () => {
   it('hides the Creators tile while the people total is small', () => {
     render(<StatsSection stats={{ creators: 0, scripts: 42, projects: 7, concepts: 9 }} />);
     expect(screen.queryByText('Creators')).toBeNull();
-    expect(screen.getByText('Screenplays')).toBeTruthy();
+    expect(screen.getByText('Scripts')).toBeTruthy();
   });
 
   it('gives a zero total no tile — no 0/0/0 stat boxes', () => {
     render(<StatsSection stats={{ creators: 0, scripts: 42, projects: 0, concepts: 0 }} />);
-    expect(screen.getByText('Screenplays')).toBeTruthy();
-    expect(screen.queryByText('Productions')).toBeNull();
+    expect(screen.getByText('Scripts')).toBeTruthy();
+    expect(screen.queryByText('Projects')).toBeNull();
     expect(screen.queryByText('References & Media')).toBeNull();
     expect(screen.queryByText('0')).toBeNull();
   });

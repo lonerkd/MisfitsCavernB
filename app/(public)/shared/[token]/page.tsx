@@ -19,6 +19,7 @@ import AskToBeCredited from './AskToBeCredited';
 import ReportSharedLink from '@/components/ui/ReportSharedLink';
 import s from './shared.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { NAME_AND_TAGLINE } from '@/components/landing/words';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +67,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const leadSrc = lead ? srcOf(lead) : null;
   const base = await origin();
   const image = leadSrc ? (leadSrc.startsWith('/') ? `${base}${leadSrc}` : leadSrc) : undefined;
-  const description = project.description || `A project by ${project.creator_username ?? 'a filmmaker on The Cavern'}.`;
+  const description = project.description || `A project by ${project.creator_username ?? 'someone on The Cavern'}.`;
   return {
     title: `${project.title} — The Cavern`,
     description,
@@ -176,12 +177,13 @@ export default async function SharedProjectPage({ params }: { params: Promise<{ 
 
       {lookbook.media.length === 0 && (
         <section className={s.section} aria-label="References">
-          <p className={s.logline}>No references published yet — the cast and crew are below.</p>
+          <p className={s.logline}>No references published yet — the credits are below.</p>
         </section>
       )}
 
       <section className={s.section} aria-labelledby="credits-title">
-        <h2 id="credits-title" className={s.sectionTitle}>Cast &amp; crew</h2>
+        {/* A film's credits read cast and crew; a project with no cast (an album, a book, a brand) reads credits. */}
+        <h2 id="credits-title" className={s.sectionTitle}>{credits.some((sec) => sec.heading === 'Cast') ? 'Cast & crew' : 'Credits'}</h2>
         <AskToBeCredited token={token} />
         {credits.length > 0 && (
           <div className={s.credits}>
@@ -203,7 +205,7 @@ export default async function SharedProjectPage({ params }: { params: Promise<{ 
       </section>
 
       <footer className={s.footer}>
-        <span>Made in The Cavern — the production suite for indie filmmakers, by Misfits Cavern.</span>
+        <span>Made in {NAME_AND_TAGLINE} By Misfits Cavern.</span>
         <span className={s.footerEnd}>
           <ReportSharedLink kind="project" token={token} />
           <Link href="/auth" className={s.cta}>Join the Cavern</Link>

@@ -30,7 +30,7 @@ export function ModuleGrid({
 
         <ModuleTile
           title="ScriptOS"
-          tag="Screenplay Editor"
+          tag="Scripts & Writing"
           color="var(--accent)"
           href="/editor"
           index={0}
@@ -48,7 +48,7 @@ export function ModuleGrid({
                 ))}
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginLeft: 6 }}>{live.latestScriptTitle ?? 'ScriptOS'}</span>
               </div>
-              <ScriptOSPreview lines={live.scriptLines} caption={loggedIn ? 'Your latest script appears here' : 'Screenplay formatting as you type'} />
+              <ScriptOSPreview lines={live.scriptLines} caption={loggedIn ? 'Your latest script appears here' : 'Scripts, outlines and prose, formatted as you type'} />
             </div>
           }
         />
@@ -64,18 +64,18 @@ export function ModuleGrid({
           />
           <ModuleTile
             title="Lounge"
-            tag="Crew Collaboration"
+            tag="Collaboration"
             color="var(--ok)"
             href="/lounge"
             index={2}
-            preview={<LoungePreview messages={live.messages} caption={loggedIn ? 'Your crew channels appear here' : 'Channels and calls with your crew'} />}
+            preview={<LoungePreview messages={live.messages} caption={loggedIn ? 'Your project channels appear here' : 'Channels and calls with the people you make with'} />}
           />
         </div>
       </div>
 
       <ModuleTile
         title="Portfolio"
-        tag="Cinematic Showcase"
+        tag="Showcase"
         color="var(--warn)"
         href="/portfolio"
         index={3}

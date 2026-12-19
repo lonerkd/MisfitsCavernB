@@ -27,7 +27,7 @@ import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
 import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
 import { analyzeCharacters, type CharacterStats } from '@/lib/scriptos/characters';
-import { saveTitlePage, getDefaultTitlePage, type TitlePage } from '@/lib/scriptos/titlepage';
+import { saveTitlePage, getDefaultTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
 import { validateScript, type LintIssue } from '@/lib/scriptos/validator';
 import type { CharacterProfile } from '@/lib/scriptos/bible';
 import type { ScriptLine, Scene as ParsedScene } from '@/lib/scriptos/types';
@@ -468,9 +468,11 @@ export default function EditorPage() {
 
   const handleImportFile = useScriptImport({ setScripts, setCurrentScript, setContent, toast });
 
-  const handleTitlePageChange = useCallback((field: keyof TitlePage, value: string) => {
+  const handleTitlePageChange = useCallback((field: TitlePageField, value: string) => {
     setTitlePage(prev => {
-      const updated = { ...prev, [field]: value };
+      const updated: TitlePage = { ...prev, [field]: value };
+      // Clearing the author is a choice that sticks; typing one takes it back.
+      if (field === 'author') updated.noAuthor = !value.trim();
       if (currentScript) saveTitlePage(currentScript.id, updated);
       return updated;
     });
