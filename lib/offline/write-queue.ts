@@ -72,11 +72,14 @@ const KEEP_HEADERS = new Set(['content-type', 'prefer', 'accept', 'accept-profil
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 
 /**
- * RPC saves that may wait offline: ones whose callers read nothing from the answer, so "it went through" can be said now,
- * and whose meaning does not depend on when they land. Add a name here only after checking both.
+ * RPC saves that may wait offline: ones whose callers read nothing from the answer (or build it themselves when the save
+ * waits), so "it went through" can be said now, and whose meaning does not depend on when they land. Add a name here only
+ * after checking both.
  * (`mark_lounge_read` is not one: replayed later it would mark messages read that arrived while offline and were never seen.)
+ * `set_my_ui_prefs` merges the keys it is sent over the account's preferences (a shallow `||`), so the same patch means
+ * the same later; `saveUiPrefs` builds the answer from the copy it holds when the save waits.
  */
-export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit']);
+export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit', 'set_my_ui_prefs']);
 
 /** The table a REST write is for (`rpc/<name>` for an allowed RPC), or null when this request is not one that can be queued. */
 export function queueableTable(method: string, url: string, restBase: string): string | null {
@@ -283,7 +286,7 @@ export async function judge(res: Response, method: string = 'POST'): Promise<Sen
   try { const j = await res.json() as { message?: string; code?: string }; if (j.message) message = j.message; code = j.code ?? ''; } catch { /* no body */ }
   // A duplicate key means it was already written (the reply to an earlier try was lost).
   if (res.status === 409 && code === '23505') return { kind: 'sent' };
-  // A reorder replayed with the moment it was made, refused because a row it moves changed after (20261212000900).
+  // A reorder replayed with the moment it was made, refused because a row it moves changed after (20261219080500).
   if (res.status === 409 && code === 'PT409') return { kind: 'refused', message: STALE_MESSAGE };
   return { kind: 'refused', message };
 }

@@ -69,6 +69,24 @@ describe('shoot soon with an open permit', () => {
     expect(await noticesFor(cast.jordan.id)).toHaveLength(1);
   });
 
+  it('two days at one place on one date are named in the one notice', async () => {
+    const admin = adminClient();
+    await admin.from('shoot_days').insert([
+      { project_id: projectId, day_number: 3, shoot_date: day(1) },
+      { project_id: projectId, day_number: 4, shoot_date: day(1) },
+    ]);
+    await admin.from('scenes').insert([
+      { project_id: projectId, scene_number: 4, title: 'D', heading: 'EXT. DOCK - NIGHT', location: 'DOCK', shoot_day: 3 },
+      { project_id: projectId, scene_number: 5, title: 'E', heading: 'EXT. DOCK - DAY', location: 'DOCK', shoot_day: 4 },
+    ]);
+    await runWorker();
+    const both = (await noticesFor(cast.sam.id)).filter((n) => (n.body ?? '').includes(day(1)));
+    expect(both).toHaveLength(1);
+    expect(both[0].body).toContain('Days 3 and 4 shoot at DOCK on ' + day(1));
+    await runWorker();
+    expect((await noticesFor(cast.sam.id)).filter((n) => (n.body ?? '').includes(day(1)))).toHaveLength(1);
+  });
+
   it('nobody can read or write the notice log through the API', async () => {
     const read = await cast.sam.client.from('context_notices').select('*');
     expect(read.data ?? []).toEqual([]);
