@@ -125,14 +125,6 @@ const inputStyle: React.CSSProperties = {
   padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)',
   color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, borderRadius: 8, outline: 'none', width: 200,
 };
-const btnStyle: React.CSSProperties = {
-  padding: '8px 14px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8,
-  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', fontWeight: 600,
-};
-const ghostBtn: React.CSSProperties = {
-  padding: '8px 14px', background: 'transparent', color: 'var(--fg-muted)', border: '1px solid rgba(var(--ink-rgb), 0.12)',
-  borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer',
-};
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -427,17 +419,17 @@ export default function SettingsPage() {
           <Row label="Email address" hint="Changing this sends a confirmation link to the new address." control={
             <div style={{ display: 'flex', gap: 8 }}>
               <input type="email" aria-label="New email address" autoComplete="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} style={inputStyle} />
-              <button style={btnStyle} onClick={changeEmail} disabled={busy === 'email'}>{busy === 'email' ? '…' : 'UPDATE'}</button>
+              <Button size="sm" onClick={changeEmail} isLoading={busy === 'email'} disabled={busy === 'email'}>Update</Button>
             </div>
           } />
           <Row label="Password" hint={PASSWORD_RULES_HINT} control={
             <div style={{ display: 'flex', gap: 8 }}>
               <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password" style={inputStyle} />
-              <button style={btnStyle} onClick={changePassword} disabled={busy === 'password'}>{busy === 'password' ? '…' : 'CHANGE'}</button>
+              <Button size="sm" onClick={changePassword} isLoading={busy === 'password'} disabled={busy === 'password'}>Change</Button>
             </div>
           } />
           <Row label="Public profile" hint="Edit your name, role, bio and availability." control={
-            <Link href="/profile" style={{ ...ghostBtn, textDecoration: 'none', display: 'inline-block' }}>EDIT PROFILE</Link>
+            <Button size="sm" variant="quiet" href="/profile">Edit profile</Button>
           } />
         </Section>
 
@@ -449,7 +441,7 @@ export default function SettingsPage() {
             <Toggle on={!uiPrefs.guidance.off} onChange={(v) => { void saveUiPrefs({ guidance: { ...uiPrefs.guidance, off: !v } }).catch((e) => flash(e instanceof Error ? e.message : 'Could not save that setting', false)); }} />
           } />
           <Row label="Project guides" hint={guideSummary} control={
-            <button type="button" style={ghostBtn} aria-label={editingGuide ? 'Close project guides' : 'Edit project guides'} aria-expanded={editingGuide} onClick={() => setEditingGuide((v) => !v)}>{editingGuide ? 'CLOSE' : 'EDIT'}</button>
+            <Button type="button" size="sm" variant="quiet" aria-label={editingGuide ? 'Close project guides' : 'Edit project guides'} aria-expanded={editingGuide} onClick={() => setEditingGuide((v) => !v)}>{editingGuide ? 'Close' : 'Edit'}</Button>
           } />
           {editingGuide && (
             <div style={{ padding: '0 16px 16px', ['--pa' as string]: 'var(--accent)', ['--pa-dim' as string]: 'color-mix(in srgb, var(--accent) 14%, transparent)', ['--pa-line' as string]: 'color-mix(in srgb, var(--accent) 45%, transparent)' }}>
@@ -710,27 +702,27 @@ export default function SettingsPage() {
         <Section icon={<ShieldCheck />} title="Data & Privacy" keywords="export password breach download">
               <Row label="Leaked-password detection" hint="Checks passwords against known data breaches (k-anonymity — only a hash prefix leaves your device)." control={<Toggle on={leakCheck} onChange={v => savePrefs({ leak_check: v }, setLeakCheck, v)} />} />
           <Row label="Export my data" hint="Download your profile, projects, scripts and jobs as JSON." control={
-            <button style={{ ...ghostBtn, display: 'flex', alignItems: 'center', gap: 6 }} onClick={exportData} disabled={busy === 'export'}>
-              {busy === 'export' ? 'PREPARING…' : 'EXPORT'}
-            </button>
+            <Button size="sm" variant="quiet" onClick={exportData} disabled={busy === 'export'}>
+              {busy === 'export' ? 'Preparing…' : 'Export'}
+            </Button>
           } />
         </Section>
 
         <Section icon={<MonitorSmartphone />} title="Sessions" keywords="sign out devices">
           <Row label="Sign out" hint="Sign out of this device only." control={
-            <button style={{ ...ghostBtn, display: 'flex', alignItems: 'center', gap: 6 }} onClick={signOut}><LogOut size={12} /> SIGN OUT</button>
+            <Button size="sm" variant="quiet" onClick={signOut} leftIcon={<LogOut size={12} />}>Sign out</Button>
           } />
           <Row label="Sign out everywhere" hint="End every active session on all devices." control={
-            <button style={{ ...ghostBtn, color: 'var(--danger)', borderColor: 'color-mix(in srgb, var(--danger) 35%, transparent)' }} onClick={signOutEverywhere} disabled={busy === 'global'}>
-              {busy === 'global' ? '…' : 'SIGN OUT ALL'}
-            </button>
+            <Button size="sm" variant="danger" onClick={signOutEverywhere} isLoading={busy === 'global'} disabled={busy === 'global'}>
+              Sign out all
+            </Button>
           } />
         </Section>
 
         {isAdmin && (
           <Section icon={<ShieldCheck />} title="Admin">
             <Row label="Admin area" hint="People, reports, support, errors and the catalogues. Only admins see this." control={
-              <Link href="/admin" style={{ ...ghostBtn, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>OPEN ADMIN</Link>
+              <Button size="sm" variant="quiet" href="/admin">Open admin</Button>
             } />
           </Section>
         )}
@@ -741,10 +733,10 @@ export default function SettingsPage() {
 
       </SettingsSearch.Provider>
         <div style={{ textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 40 }}>
-          THE CAVERN · {user.email}
+          The Cavern · {user.email}
           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18 }}>
-            <Link href="/privacy" style={{ color: 'inherit' }}>PRIVACY</Link>
-            <Link href="/terms" style={{ color: 'inherit' }}>TERMS</Link>
+            <Link href="/privacy" style={{ color: 'inherit' }}>Privacy</Link>
+            <Link href="/terms" style={{ color: 'inherit' }}>Terms</Link>
           </div>
         </div>
       </div>

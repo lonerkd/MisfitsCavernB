@@ -4,7 +4,7 @@
 
 **Found and fixed:**
 - **The blank gaps** (between Settings' sections, above its first section, on the project page): a bare global `section { padding: 90px 18px }` in `globals.css`, left from the marketing page, put 90 px above and below every `<section>` that did not set its own padding. Removed; a unit test keeps a bare element rule out of `globals.css`.
-- **The pill said the project twice in the Studio** ("Femme Fatale Femme Fatale"): the Studio's stage title was the project's name. It is "Studio" now (the Everything sheet reads "On this page · Studio").
+- **The pill said the project twice in the Studio** ("The Pier The Pier"): the Studio's stage title was the project's name. It is "Studio" now (the Everything sheet reads "On this page · Studio").
 - **The install hint was cut off** ("Add to Home Scree…"): it wraps now.
 - **Neon green and hard-coded violet:** the crew "Open" outline and filter, and the profile's Open to work, used pure `#00ff00`; the Jobs buttons used `#7c3aed` / `#8b5cf6`. All are theme tokens (`--ok`, `--violet`).
 
