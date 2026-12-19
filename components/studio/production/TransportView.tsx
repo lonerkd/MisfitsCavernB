@@ -107,7 +107,7 @@ export function TransportView() {
       </ul>
 
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Travel logistics derived from the schedule and locations. Add addresses and contacts in Production › Locations.
+        Travel logistics derived from the schedule and locations. Add addresses and contacts in Prep › Locations.
       </p>
     </div>
   );

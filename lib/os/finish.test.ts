@@ -136,7 +136,7 @@ describe('blockers', () => {
   });
 
   it('the pipeline is a place links can open on', () => {
-    expect(placeHref(PIPELINE, 'p1')).toBe('/studio?tab=post&section=pipeline');
+    expect(placeHref(PIPELINE, 'p1')).toBe('/studio?tab=post&section=pipeline&project=p1');
   });
 });
 

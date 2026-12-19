@@ -185,6 +185,9 @@ Session notes: sessions/2026-12-15-pill-zone-loop.md, sessions/2026-12-15-e2e-sp
 ### 3.81 A script Content-Security-Policy — M (security review, 2026-12-19)
 Every response now carries `base-uri 'self'; object-src 'none'; form-action 'self'` (and `frame-ancestors 'self'` outside the share pages), which cannot break a page. _(full text: `backlog-detail.md`, 3.81)_
 
+### 3.83 The live walk of 2026-12-19: what it found and did not fix — M (owner: "a full e2e and true depth on all", judged as design logic and workflow)
+The whole suite was walked live on misfitscavern.com (signed out, and signed in on a QA project), every Studio view and 39 pages swept for load and errors. _(full text: `backlog-detail.md`, 3.83)_
+
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 ### 4.1 The island: live activities

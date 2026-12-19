@@ -40,7 +40,7 @@ describe('ProjectCavern — the hub cavern', () => {
   it('a blocked room is a door to its top need’s fix', () => {
     render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
     const door = screen.getByRole('link', { name: /Cast MAYA/ });
-    expect(door.getAttribute('href')).toBe('/studio?tab=production&view=crew');
+    expect(door.getAttribute('href')).toBe('/studio?tab=production&view=crew&project=p1');
   });
 
   it('a flowing room is lit and says nothing blocks it', () => {
@@ -54,7 +54,7 @@ describe('ProjectCavern — the hub cavern', () => {
     expect(screen.getByText('Not read')).toBeTruthy();
     expect(screen.getByText('The brain has not read this room yet.')).toBeTruthy();
     const door = screen.getByRole('link', { name: /has not read this room/ });
-    expect(door.getAttribute('href')).toBe('/studio?tab=production&view=readiness');
+    expect(door.getAttribute('href')).toBe('/studio?tab=production&view=readiness&project=p1');
   });
 
   it('the also-open line speaks only when the ranking has something for this viewer', () => {
