@@ -4,6 +4,7 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { stepDiscTo } from './support/disc';
 
 // Paperwork in a real browser against a local stack: what's still needed
 // (insurance, a location's permit, a crew deal memo), one added in a click,
@@ -67,7 +68,8 @@ test.describe('Paperwork (local Supabase)', () => {
     await expect(needed.getByText('Filming permit — HARBOR')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Edit Filming permit — HARBOR' }).click();
-    await page.getByRole('radiogroup', { name: 'Filming permit — HARBOR status' }).getByRole('radio', { name: 'Granted' }).click();
+    // The status is a stepped disc (Needed → Applied for → Granted).
+    await stepDiscTo(page.getByRole('slider', { name: 'Filming permit — HARBOR status' }), 'Granted');
     await expect.poll(async () => (await admin.from('project_locations').select('permit').eq('id', locationId).single()).data?.permit).toBe('granted');
 
     await page.locator('input[type="file"]').first().setInputFiles({

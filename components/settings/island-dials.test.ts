@@ -23,7 +23,8 @@ describe('settings sections, search and House defaults', () => {
     expect(page.indexOf('aria-label="Search settings"')).toBeLessThan(page.indexOf('title="Account"'));
   });
   it('House defaults is a whole-card button above the sections, and resets everything it names', () => {
-    expect(page.indexOf('aria-label="Reset to house defaults"')).toBeLessThan(page.indexOf('title="Account"'));
+    expect(page.indexOf('onClick={resetHouseDefaults}')).toBeGreaterThan(-1);
+    expect(page.indexOf('onClick={resetHouseDefaults}')).toBeLessThan(page.indexOf('title="Account"'));
     expect(page).toContain('setSplitBtnPref(clearSplitButtonPref())');
     expect(page).toContain('writeIslandPrefs({ ...DEFAULT_ISLAND_PREFS })');
     expect(page).toContain('setCursorPref(true)'); // the cursor master switch is house-on too

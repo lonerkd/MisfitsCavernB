@@ -1,9 +1,11 @@
 'use client';
 
-// Review: save a script as a numbered version, send it to
-// a client by a link they open without an account, and see what they say. Anyone
-// on the project can save a version; people who shape the project send, make
-// links and confirm. A sent version never changes.
+// Review: save a script, a board or any thing in the project (a track, a scene,
+// a character, a cut in the Library) as a numbered version, send it to a client
+// by a link they open without an account, and see what they say. Each version
+// says what changed since the one before it. Anyone on the project can save a
+// version; people who shape the project send, make links and confirm. A sent
+// version never changes.
 
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Link2, Send, Trash2 } from 'lucide-react';
@@ -16,14 +18,31 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { useCanShape } from '@/lib/brief';
 import {
   addTeamComment, confirmVersion, createLink, deleteDraft, restoreDraft, linkLive, listComments, listLinks, listVersions, reviewUrl,
-  revokeLink, saveVersion, sendVersion, STATE_LABEL, versionState, type VersionRow,
+  revokeLink, saveVersion, sendVersion, STATE_LABEL, subjectKey, subjectOf, versionState, type VersionRow, type VersionSubject,
 } from '@/lib/review/versions';
+import { previousOf, readVersionData, thingFields, versionChanges } from '@/lib/review/compare';
+import { readableKind } from '@/lib/studio/canvas';
+import { listEntities } from '@/lib/film/links';
+import { studio } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 
+/** The things a version can be of, in the picker: everything but margin notes (they belong to their script) and deliverables (their copy is a script). */
+const PICKABLE = (kind: string) => kind !== 'note' && kind !== 'deliverable';
+
+type Choice = { value: string; label: string; subject: VersionSubject };
+type ChoiceGroup = { label: string; choices: Choice[] };
+
+const parseChoice = (value: string): VersionSubject | null => {
+  const [kind, id] = value.split(':');
+  if (!id) return null;
+  if (kind === 'script' || kind === 'board' || kind === 'thing') return { kind, id };
+  return null;
+};
+
 export function ReviewPanel() {
-  const { project, isOwner, scripts } = useStudio();
+  const { project, isOwner, scripts, cuts } = useStudio();
   const { toast } = useToast();
   const confirm = useConfirm();
   const canShape = useCanShape(project.id, isOwner);
@@ -31,8 +50,10 @@ export function ReviewPanel() {
   const versions = useLoad(key, () => listVersions(project.id));
   const links = useLoad(key && canShape ? `${key}:links` : null, () => listLinks(project.id));
   const comments = useLoad(key && versions.data ? `${key}:comments:${versions.data.map((v) => v.id).join(',')}` : null, () => listComments((versions.data ?? []).map((v) => v.id)));
+  const things = useLoad(`${key}:things`, () => listEntities(project.id));
+  const boards = useLoad(`${key}:boards`, () => studio.listMoodBoards(project.id));
   const [label, setLabel] = useState('');
-  const [scriptId, setScriptId] = useState('');
+  const [subjectValue, setSubjectValue] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [linkLabel, setLinkLabel] = useState('');
   const [audience, setAudience] = useState<ReviewLayer>('guest');
@@ -40,8 +61,40 @@ export function ReviewPanel() {
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const titleOf = useMemo(() => new Map(scripts.map((x) => [x.id, x.title])), [scripts]);
-  const chosen = scriptId || scripts[0]?.id || '';
+  const scriptTitle = useMemo(() => new Map(scripts.map((x) => [x.id, x.title])), [scripts]);
+  // What can be versioned: the scripts, the boards, the cuts (their file in the Library), and every thing the project keeps, by kind.
+  const groups = useMemo<ChoiceGroup[]>(() => {
+    const out: ChoiceGroup[] = [];
+    if (scripts.length) out.push({ label: 'Scripts', choices: scripts.map((x) => ({ value: `script:${x.id}`, label: x.title || 'Untitled script', subject: { kind: 'script', id: x.id } })) });
+    const boardRows = (boards.data ?? []).filter((b) => !b.folded_at);
+    if (boardRows.length) out.push({ label: 'Boards', choices: boardRows.map((b) => ({ value: `board:${b.id}`, label: b.name, subject: { kind: 'board', id: b.id } })) });
+    const cutRows = (cuts.rows ?? []).filter((c) => !!c.media_id);
+    if (cutRows.length) out.push({ label: 'Cuts', choices: cutRows.map((c) => ({ value: `thing:${c.media_id}`, label: c.title || 'Untitled cut', subject: { kind: 'thing', id: c.media_id as string } })) });
+    const cutMedia = new Set(cutRows.map((c) => c.media_id));
+    const byKind = new Map<string, Choice[]>();
+    for (const e of things.data ?? []) {
+      if (!PICKABLE(e.kind) || cutMedia.has(e.id)) continue;
+      const list = byKind.get(e.kind) ?? [];
+      list.push({ value: `thing:${e.id}`, label: e.label || 'Untitled', subject: { kind: 'thing', id: e.id } });
+      byKind.set(e.kind, list);
+    }
+    for (const [kind, list] of Array.from(byKind.entries()).sort((a, b) => readableKind(a[0]).localeCompare(readableKind(b[0])))) {
+      out.push({ label: kind === 'media' ? 'Library' : readableKind(kind), choices: list.sort((a, b) => a.label.localeCompare(b.label)) });
+    }
+    return out;
+  }, [scripts, boards.data, cuts.rows, things.data]);
+  const firstChoice = groups[0]?.choices[0]?.value ?? '';
+  const chosenValue = subjectValue && groups.some((g) => g.choices.some((c) => c.value === subjectValue)) ? subjectValue : firstChoice;
+  const chosen = parseChoice(chosenValue);
+
+  /** What a version is of, as its row says: the script's title, or the label the thing or board had when it was taken. */
+  const titleOf = (v: VersionRow): string => {
+    const subject = subjectOf(v);
+    if (subject.kind === 'script') return scriptTitle.get(subject.id) ?? 'Script';
+    const data = readVersionData(v.snapshot_data);
+    const kind = data?.type === 'board' ? 'Board' : data?.type === 'thing' ? (data.kind === 'media' ? 'Library' : readableKind(data.kind)) : 'Thing';
+    return `${kind}: ${data?.label || 'Untitled'}`;
+  };
 
   const reloadAll = () => { versions.reload(); links.reload(); comments.reload(); };
   const run = async (work: () => Promise<string | null>, ok: string, fail: string) => {
@@ -107,20 +160,31 @@ export function ReviewPanel() {
     if (await run(() => addTeamComment(v.id, text), 'Comment added', 'Could not add the comment')) setReply((r) => ({ ...r, [v.id]: '' }));
   };
 
-  const list = versions.data ?? [];
+  const list = useMemo(() => versions.data ?? [], [versions.data]);
   const sentList = list.filter((v) => v.status === 'sent');
   const commentsOf = (id: string) => (comments.data ?? []).filter((c) => c.version_id === id);
+  const keyed = useMemo(() => list.map((v) => ({ id: v.id, number: v.number, key: subjectKey(v), v })), [list]);
+  /** What changed since the version before it of the same thing (null for a first version). */
+  const changesOf = (v: VersionRow): { from: number; lines: string[] } | null => {
+    const mine = keyed.find((k) => k.id === v.id);
+    const prev = mine ? previousOf(keyed, mine) : null;
+    return prev ? { from: prev.number, lines: versionChanges(prev.v, v) } : null;
+  };
 
   return (
     <div className={s.panel}>
-      <div className={s.panelTitle}>Review with a client</div>
-      <p className={s.hint}>Save a script as a numbered version, send it, and give a client, investor, distributor or the press a link to read it — a client can also approve or ask for changes; the others read, and comment where their role allows. No account needed. A sent version never changes.</p>
+      <div className={s.panelTitle}>Versions and review</div>
+      <p className={s.hint}>Save a numbered version of a script, a board or anything in the project (a track, a scene, a character, a cut), see what changed since the last one, send it, and give a client, investor, distributor or the press a link to it. A client can also approve or ask for changes; the others read, and comment where their role allows. No account needed. A sent version never changes.</p>
 
-      <div className={s.linkBox} style={{ margin: '12px 0' }}>
-        <label className={s.srOnly} htmlFor="rv-script">Script</label>
-        <select id="rv-script" className={s.input} value={chosen} onChange={(e) => setScriptId(e.target.value)} disabled={scripts.length === 0}>
-          {scripts.length === 0 && <option value="">No scripts in this project</option>}
-          {scripts.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+      <div className={s.linkBox} style={{ margin: '12px 0', flexWrap: 'wrap' }}>
+        <label className={s.srOnly} htmlFor="rv-script">What to save a version of</label>
+        <select id="rv-script" className={s.input} value={chosenValue} onChange={(e) => setSubjectValue(e.target.value)} disabled={groups.length === 0}>
+          {groups.length === 0 && <option value="">Nothing in this project yet</option>}
+          {groups.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </optgroup>
+          ))}
         </select>
         <label className={s.srOnly} htmlFor="rv-label">Label</label>
         <input id="rv-label" className={s.input} placeholder="Label, e.g. Round 1" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} />
@@ -134,11 +198,32 @@ export function ReviewPanel() {
       <div className={s.stack} style={{ gap: 10 }}>
         {list.map((v) => {
           const state = versionState(v);
+          const changes = changesOf(v);
+          const data = readVersionData(v.snapshot_data);
+          const fields = data?.type === 'thing' ? thingFields(data) : [];
           return (
             <div key={v.id} className={s.publishRow} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-                <div className={s.cardTitle}>{titleOf.get(v.script_id) ?? 'Script'} · version {v.number}{v.label ? ` · ${v.label}` : ''}</div>
+                <div className={s.cardTitle}>{titleOf(v)} · version {v.number}{v.label ? ` · ${v.label}` : ''}</div>
                 <div className={s.hint}>{STATE_LABEL[state]}{v.guest_name && v.guest_decision ? ` — ${v.guest_name}` : ''}</div>
+                {changes && (
+                  <details style={{ marginTop: 6 }}>
+                    <summary className={s.hint} style={{ cursor: 'pointer' }}>
+                      {changes.lines.length === 0 ? `The same as version ${changes.from}` : `What changed since version ${changes.from} (${changes.lines.length})`}
+                    </summary>
+                    {changes.lines.length > 0 && <ul className={s.hint} style={{ margin: '4px 0 0', paddingLeft: 16 }}>{changes.lines.map((line, i) => <li key={i}>{line}</li>)}</ul>}
+                  </details>
+                )}
+                {data && (
+                  <details style={{ marginTop: 6 }}>
+                    <summary className={s.hint} style={{ cursor: 'pointer' }}>What this version holds</summary>
+                    {data.type === 'thing'
+                      ? (fields.length
+                        ? <dl className={s.hint} style={{ margin: '4px 0 0', display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '2px 10px' }}>{fields.map((f) => <React.Fragment key={f.key}><dt>{f.name}</dt><dd style={{ margin: 0 }}>{f.value}</dd></React.Fragment>)}</dl>
+                        : <p className={s.hint} style={{ margin: '4px 0 0' }}>Its name{data.media ? ' and its file' : ''}.</p>)
+                      : <p className={s.hint} style={{ margin: '4px 0 0' }}>{data.items.length} card{data.items.length === 1 ? '' : 's'}{data.groups.length ? ` in ${data.groups.length} frame${data.groups.length === 1 ? '' : 's'}` : ''}. People on the board are left out of what a link shows.</p>}
+                  </details>
+                )}
                 {commentsOf(v.id).map((c) => (
                   <div key={c.id} className={s.hint} style={{ marginTop: 6 }}><strong>{c.guest_name ?? 'Team'}:</strong> {c.body}</div>
                 ))}

@@ -41,7 +41,7 @@ import {
   readDeckApps, snapDeckCount, writeDeckApps,
 } from '@/lib/island/deckWindow';
 import { ISLAND_PREFS_EVENT, applyIslandPrefs, dotIdleMs, readIslandPrefs } from '@/lib/island/prefs';
-import { readable } from '@/lib/util/color';
+import { readable, readableText } from '@/lib/util/color';
 import NotificationBell from './NotificationBell';
 import { closeIslandPopovers, useIslandPopover } from '@/lib/island/popover';
 import dynamic from 'next/dynamic';
@@ -513,13 +513,17 @@ export default function EcosystemTaskbar() {
   }, [noDock, statePrefs.caps, keymap.layerHold, keymap.capsLock, kbActiveRef]);
 
   // A new page: put the island away.
-  useOnChange(pathname, () => { setProjectsOpen(false); setMapOpen(false); setPinned(false); setHeld(false); setKbFocus(false); closeIslandPopovers(); });
+  // A new place is the path and its query together: the Studio's tabs, a search result, Back and
+  // Forward all move the query and keep the path, and keying on the path alone left the island on the
+  // place before (the selected tab's controls and name after Back; every clicked tab outlined).
+  const place = `${pathname}?${search}`;
+  useOnChange(place, () => { setProjectsOpen(false); setMapOpen(false); setPinned(false); setHeld(false); setKbFocus(false); closeIslandPopovers(); });
   useEffect(() => {
     clearPin();
     holdRef.current?.release(); // the held layer ends with the page, as the selection does
     const active = document.activeElement as HTMLElement | null;
     if (active && islandRef.current?.contains(active)) active.blur();
-  }, [pathname, clearPin]);
+  }, [place, clearPin]);
 
   // Clicking away closes whatever the island had open.
   useEffect(() => {
@@ -861,7 +865,7 @@ export default function EcosystemTaskbar() {
   const renderFields = (max: number) => fields.slice(0, max).map(f => (
     <span key={f.label} className={s.field}>
       <small>{f.label}</small>
-      <span style={f.color ? { color: readable(f.color) } : undefined}>{f.value}</span>
+      <span style={f.color ? { color: readableText(f.color) } : undefined}>{f.value}</span>
     </span>
   ));
 
@@ -1138,7 +1142,7 @@ export default function EcosystemTaskbar() {
               {mode === 'rest' && <span className={s.glyph}><Glyph size={16} strokeWidth={1.5} aria-hidden /></span>}
               {(mode === 'rest' || mode === 'context' || deck || (mode === 'dot' && statePrefs.dot === 'slim')) && ((mode !== 'rest' && mode !== 'dot' && crumbs) || <span className={s.title}>{title}</span>)}{' '}
               {condition.label && mode !== 'dot' && <span className={s.condition} data-kind={condition.kind} role="status">{condition.label}</span>}{' '}
-              {mode === 'rest' && lead && <span className={s.lead}><small>{lead.label}</small>{' '}<span style={lead.color ? { color: readable(lead.color) } : undefined}>{lead.value}</span></span>}
+              {mode === 'rest' && lead && <span className={s.lead}><small>{lead.label}</small>{' '}<span style={lead.color ? { color: readableText(lead.color) } : undefined}>{lead.value}</span></span>}
             </button>
             {(mode === 'activity' || deck) && activity && <ActivityControls activity={activity} count={activities.length} onCycle={() => setPick(shownIndex + 1)} />}
             {onSet && mode === 'rest' && (

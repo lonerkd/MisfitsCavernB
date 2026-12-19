@@ -37,7 +37,7 @@ export function groupByProject(rows: PersonCredit[]): ProjectCredits[] {
 
 export interface KitCredit { user_id: string; username: string; kind: string; credit: string; character_name: string | null; department: string | null }
 
-/** The press kit's credit block: the filmmaker(s), crew by department, then cast. */
+/** The press kit's credit block: who made it (in words for any kind of project), crew by department, then cast. */
 export function pressKitSections(credits: KitCredit[]): Array<{ heading: string; people: Array<{ user_id: string; username: string; role: string }> }> {
   const sections: Array<{ heading: string; people: Array<{ user_id: string; username: string; role: string }> }> = [];
   const push = (heading: string, user_id: string, username: string, role: string) => {
@@ -46,7 +46,7 @@ export function pressKitSections(credits: KitCredit[]): Array<{ heading: string;
     if (!s.people.some((p) => p.user_id === user_id && p.role === role)) s.people.push({ user_id, username, role });
   };
   for (const c of credits) {
-    if (c.kind === 'creator') push('Filmmaker', c.user_id, c.username, c.credit);
+    if (c.kind === 'creator') push('Created by', c.user_id, c.username, c.credit);
     else if (c.kind === 'crew') push(c.department ?? 'Crew', c.user_id, c.username, c.credit);
   }
   for (const c of credits) if (c.kind === 'cast') push('Cast', c.user_id, c.username, c.character_name ?? 'Cast');

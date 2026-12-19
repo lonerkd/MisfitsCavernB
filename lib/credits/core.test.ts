@@ -28,7 +28,7 @@ describe('credits', () => {
       { user_id: 'u4', username: 'al', kind: 'crew', credit: 'Contributor', character_name: null, department: null },
     ]);
     expect(s).toEqual([
-      { heading: 'Filmmaker', people: [{ user_id: 'u1', username: 'sam', role: 'Director' }] },
+      { heading: 'Created by', people: [{ user_id: 'u1', username: 'sam', role: 'Director' }] },
       { heading: 'Lighting', people: [{ user_id: 'u2', username: 'jo', role: 'Gaffer' }] },
       { heading: 'Crew', people: [{ user_id: 'u4', username: 'al', role: 'Contributor' }] },
       { heading: 'Cast', people: [{ user_id: 'u3', username: 'ri', role: 'MAYA' }] },

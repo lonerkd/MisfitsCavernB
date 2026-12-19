@@ -103,7 +103,8 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
       projectId={projectId}
       onNavigate={onNavigate}
       className={`${p.panel} ${p.nextPress}`}
-      label={`Next press: ${winner.label}`}
+      // No aria-label: the card's name is the words it shows ("Next press · Writing", the press, its hint), so speech and
+      // voice control match the screen (WCAG 2.5.3; axe flagged the old "Next press: …" label).
     >
       <span style={accentVars(accent)} className={p.scope}>{body}</span>
     </PlaceLink>

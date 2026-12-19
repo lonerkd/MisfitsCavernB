@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Download, ExternalLink, Printer, Send } from 'lucide-react';
@@ -32,7 +33,11 @@ import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 import c from './callsheet.module.css';
+
 import { sceneLabel } from '@/lib/studio/scene-label';
+
+// The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
+const NearestHelp = dynamic(() => import('./NearestHelp').then((m) => m.NearestHelp), { ssr: false });
 
 type CrewMember = { user_id: string; role: string; username?: string };
 
@@ -465,6 +470,10 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
           {textField('hospital_address', 'Hospital address')}{textField('police_phone', 'Police')}
           {textField('medic', 'Set medic')}
         </div>
+        {film?.lightAt?.latitude != null && film.lightAt.longitude != null && (
+          <NearestHelp place={film.lightAt.name} latitude={film.lightAt.latitude} longitude={film.lightAt.longitude}
+            onUse={(patch) => { for (const [k, v] of Object.entries(patch)) field(k as keyof CallSheetPatch, v); }} />
+        )}
         {textField('notes', 'Notes', 'text', true, 'Parking, safety, catering')}
 
         <PaperHead aside={facts.pages ? `${facts.pages} pg` : undefined}>Scenes</PaperHead>

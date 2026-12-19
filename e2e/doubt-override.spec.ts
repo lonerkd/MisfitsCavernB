@@ -38,7 +38,7 @@ test.describe.serial('Settling a doubtful line (local Supabase)', () => {
     const script = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
 
-    await page.getByRole('button', { name: 'Script', exact: true }).click();
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
     const doubts = page.getByRole('region', { name: 'Doubtful reads' });
     await expect(doubts).toBeVisible({ timeout: 30_000 });
     const read = doubts.getByRole('button', { name: /Read as action/ });
@@ -52,7 +52,7 @@ test.describe.serial('Settling a doubtful line (local Supabase)', () => {
 
     await page.reload();
     await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Script', exact: true }).click();
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Doubtful reads' }).getByRole('button', { name: /Read as action/ })).toHaveCount(0, { timeout: 30_000 });
 
     // The override remembers its line's text, so it follows the line when lines are added above (it used to be by number alone).
@@ -60,7 +60,7 @@ test.describe.serial('Settling a doubtful line (local Supabase)', () => {
     await admin.from('scripts').update({ content: `A new opening line\n\n${SCRIPT}` }).eq('id', scriptId);
     await page.reload();
     await expect(script).toHaveValue(`A new opening line\n\n${SCRIPT}`, { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Script', exact: true }).click();
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Doubtful reads' }).getByRole('button', { name: /Read as action/ })).toHaveCount(0, { timeout: 30_000 });
   });
 });

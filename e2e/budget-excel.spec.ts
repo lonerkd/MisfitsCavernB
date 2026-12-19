@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { openPrintSuite } from './support/print';
 
 // The budget as an Excel-openable file (Studio › Production › Money › Excel): the file's grand total is the planned total on screen.
 // Opt-in: E2E_LOCAL_STACK=1 (or the staging variables; see e2e/support/stack.ts).
@@ -36,6 +37,7 @@ test.describe('Budget Excel export (local Supabase)', () => {
       }
       await expect(page.getByText('$750.50', { exact: true }).first()).toBeVisible();
 
+      await openPrintSuite(page, 'the budget');
       const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Excel: the budget' }).click()]);
       expect(download.suggestedFilename()).toBe(`budget-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}.xml`);
       const xml = readFileSync((await download.path())!, 'utf8');

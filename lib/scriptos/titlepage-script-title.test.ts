@@ -10,4 +10,11 @@ describe('withScriptTitle', () => {
     expect(withScriptTitle(getDefaultTitlePage(), '  ').title).toBe('Untitled Screenplay');
     expect(withScriptTitle(getDefaultTitlePage(), null).title).toBe('Untitled Screenplay');
   });
+
+  it('an unfilled draft date is the day the script was last saved, not today', () => {
+    const tp = withScriptTitle(getDefaultTitlePage(), 'Night Shift', '2026-03-04T12:00:00Z');
+    expect(tp.draftDate).toBe('March 4, 2026');
+    expect(withScriptTitle({ ...getDefaultTitlePage(), draftDate: 'Second draft' }, 'Night Shift', '2026-03-04T12:00:00Z').draftDate).toBe('Second draft');
+    expect(withScriptTitle(getDefaultTitlePage(), 'Night Shift', 'not a date').draftDate).toBe(getDefaultTitlePage().draftDate);
+  });
 });

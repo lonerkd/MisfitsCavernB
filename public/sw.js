@@ -59,7 +59,11 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => (isAuth ? offline() : caches.match(request).then((m) => m || offline()))),
+        .catch(() => (isAuth ? offline() : caches.match(request)
+          // The editor is one client page whatever its query (?view=, ?panel=, ?script=): a link
+          // to a kept script's Write view opens offline from the kept editor page.
+          .then((m) => m || (url.pathname === '/editor' ? caches.match(`${url.origin}/editor`) : undefined))
+          .then((m) => m || offline()))),
     );
     return;
   }

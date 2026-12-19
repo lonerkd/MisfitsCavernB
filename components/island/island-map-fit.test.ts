@@ -13,6 +13,11 @@ const islandCss = readFileSync(join(process.cwd(), 'components', 'island', 'isla
 const mapCss = readFileSync(join(process.cwd(), 'components', 'island', 'tool-map.module.css'), 'utf8');
 
 describe('the Map fits the screen it opens on', () => {
+  it('takes the pointer back from the dock it sits in, so a click on a cell is not the page under it', () => {
+    expect(islandCss).toMatch(/\.dock \{[^}]*pointer-events: none;/);
+    expect(mapCss).toMatch(/\.map \{[^}]*pointer-events: auto;/);
+  });
+
   it('centres by margins, not a transform framer-motion overwrites', () => {
     expect(mapCss).not.toMatch(/^\s*transform: translateX/m);
     expect(mapCss).toContain('margin-inline: auto;');
@@ -39,6 +44,14 @@ describe('the Caps Lock switch switches the keys', () => {
 
   it('running things off leaks no label, tone or pulse onto deck or dot', () => {
     expect(taskbar).toContain('const activity = statePrefs.activity ? activities[shownIndex] ?? null : null;');
+  });
+});
+
+describe('a new place puts the island away', () => {
+  it('keys on the path and the query together, so Back, a search pick and a Studio tab let go of the selection', () => {
+    expect(taskbar).toContain('const place = `${pathname}?${search}`;');
+    expect(taskbar).toMatch(/clearPin\(\);[\s\S]{0,400}\}, \[place, clearPin\]\);/);
+    expect(taskbar).toContain('useOnChange(place, () => { setProjectsOpen(false);');
   });
 });
 

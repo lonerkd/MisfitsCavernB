@@ -6,7 +6,11 @@ test.describe('Home Page Crash', () => {
 
     await expect(page.getByText(/something broke/i)).not.toBeVisible();
     await expect(page.getByText(/unexpected error/i)).not.toBeVisible();
-    await expect(page.locator('[data-taskbar]')).toBeVisible();
+    // Signed out, `/` is the landing: its heading and its own top bar, and no suite island (the island is off public
+    // pages since #1093, lib/island/routes.ts islandHidden).
+    await expect(page.getByRole('heading', { level: 1, name: /The Cavern/ })).toBeAttached();
+    await expect(page.getByRole('link', { name: 'Sign In', exact: true }).first()).toBeVisible();
+    await expect(page.locator('[data-taskbar]')).toHaveCount(0);
   });
 
   test('console has no postgres_changes subscription error on notifications channel', async ({ page }) => {

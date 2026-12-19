@@ -238,6 +238,12 @@
 .dock[data-compact='true'] .nav::-webkit-scrollbar { display: none; }
 .dock[data-compact='true'] .handle { min-width: 0; }
 .dock[data-compact='true'] .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A phone's rest pill with the On set link: the link says where the day is, so the page title and the lead step aside and
+   the link truncates before the row can push Capture past the screen's edge (a 320 px phone measured the row at 378 px). */
+.dock[data-compact='true'] .island:has(.onset) .handle .title,
+.dock[data-compact='true'] .island:has(.onset) .handle .lead { display: none; }
+.dock[data-compact='true'] .onset { min-width: 0; flex-shrink: 1; }
+.dock[data-compact='true'] .onsetLink { min-width: 0; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
 .dock[data-compact='true'] .activity { min-width: 0; }
 .dock[data-compact='true'] .activityTitle, .dock[data-compact='true'] .activityDetail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 /* Collapsed, the compact island is ONE row — the pill it replaced was one row. The face and its inline

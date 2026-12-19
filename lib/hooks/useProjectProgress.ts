@@ -18,8 +18,8 @@ export interface ProjectProgressState {
 
 /**
  * The project's phase, milestones and unlocked tools, read from its data.
- * Re-reads when the window regains focus (work done in another tab) and when
- * anything on the page announces a change (announceProgressChange).
+ * Re-reads when the window regains focus (work done in another tab; a read from the last few seconds is reused) and when
+ * anything on the page announces a change (announceProgressChange, always fresh).
  */
 export function useProjectProgress(projectId: string | null | undefined): ProjectProgressState {
   // The signals, tagged with their project: another project's are never shown,
@@ -64,7 +64,9 @@ export function useProjectProgress(projectId: string | null | undefined): Projec
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads from the database, an external system
     void reload(false);
     if (!projectId) return;
-    const onFocus = () => { if (document.visibilityState === 'visible') void reload(); };
+    // Coming back to the tab reads again, but through the shared read: focus and visibilitychange fire together, and a read
+    // from a few seconds ago is still good, so returning to the page no longer costs two or three fresh reads of everything.
+    const onFocus = () => { if (document.visibilityState === 'visible') void reload(false); };
     const onChange = (e: Event) => {
       const id = (e as CustomEvent<{ projectId?: string }>).detail?.projectId;
       if (!id || id === projectId) void reload();

@@ -8,13 +8,13 @@ import React, { useCallback, useDeferredValue, useEffect, useEffectEvent, useLay
 import { Minimize } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
-import { parseScript } from '@/lib/scriptos/parser';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
+import { useScriptReading } from '@/components/editor/useScriptReading';
 import { toggleDualCaret } from '@/lib/scriptos/dual';
 import { scenePositions as positionsOfScenes, reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, stepScene, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
 import { lineOffset, type GoToTarget } from '@/lib/scriptos/goto';
@@ -22,15 +22,12 @@ import { NO_HISTORY, remember as rememberJump, stepHistory, type HistoryState } 
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
 import { expandSnippet } from '@/lib/scriptos/snippets';
-import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
+import { insertSnippet, startElement, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
 import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
-import { analyzeCharacters, type CharacterStats } from '@/lib/scriptos/characters';
 import { saveTitlePage, getDefaultTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
-import { validateScript, type LintIssue } from '@/lib/scriptos/validator';
 import type { CharacterProfile } from '@/lib/scriptos/bible';
-import type { ScriptLine, Scene as ParsedScene } from '@/lib/scriptos/types';
 import { useToast } from '@/components/ui/Toast';
 import { useScriptSync } from '@/lib/scriptos/sync';
 import { useProject } from '@/lib/os';
@@ -57,7 +54,8 @@ import { useScriptCasting } from '@/components/editor/useScriptCasting';
 import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
 import { SoundPanel } from '@/components/editor/SoundPanel';
-import { StoryInterview } from '@/components/story/StoryInterview';
+// The interview opens on a tap: its questions for every form load then, not with the editor.
+const StoryInterview = dynamic(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview), { ssr: false });
 import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
@@ -123,6 +121,7 @@ import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
 import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
+import EditorLoading from './loading';
 import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
 import {
@@ -162,6 +161,7 @@ export default function EditorPage() {
   const caretAfterRemote = useRef<[number, number] | null>(null);
   // Where the caret goes once the text the editor itself reshaped (an opening parenthesis, a Tab, an inserted element) is on screen.
   const caretAfterEdit = useRef<number | null>(null);
+  const [cursorLine, setCursorLine] = useState(0);
   // Tab is a formatting key in the script. Escape hands it back, once, so a keyboard can leave the page.
   const tabLeavesScript = useRef(false);
   const highlightRef = useRef<HTMLDivElement>(null);
@@ -198,6 +198,9 @@ export default function EditorPage() {
       caretAfterEdit.current = null;
       ta.focus();
       ta.setSelectionRange(placed, placed);
+      // Say where the caret now is: a selection set from code is not always reported back as a select event
+      // (Chrome now fires selectionchange at the text field itself), and the phone strip lights the caret's line from this.
+      setCursorLine(ta.value.substring(0, placed).split('\n').length - 1);
     }
   }, [content]);
   const stash = useScriptStash(currentScript?.id ?? null);
@@ -231,16 +234,8 @@ export default function EditorPage() {
     locations.rows.map((l: { name: string }) => ({ name: l.name })),
     undefined, // previousDraftCues
   ), suitePriors.priors), earlierText, scriptFormat), [castings, corrections.rows, writerMemory, lineOverrides.rows, locations.rows, suitePriors.priors, earlierText, scriptFormat]);
-  const { lines, parsedScenes, charStats, lintIssues } = useMemo(() => {
-    if (!parseSource) return { lines: [] as ScriptLine[], parsedScenes: [] as ParsedScene[], charStats: [] as CharacterStats[], lintIssues: [] as LintIssue[] };
-    const result = parseScript(parseSource, readingFormat(scriptFormat), undefined, { context: readContext });
-    return {
-      lines: result.lines,
-      parsedScenes: result.scenes,
-      charStats: analyzeCharacters(result.lines, result.scenes),
-      lintIssues: validateScript(result.lines, result.scenes, result.characters),
-    };
-  }, [parseSource, readContext, scriptFormat]);
+  // A long script is read in a worker so typing never waits on it; a short one is read in place (useScriptReading.ts).
+  const { lines, parsedScenes, charStats, lintIssues } = useScriptReading(parseSource, readingFormat(scriptFormat), readContext, currentScript?.id);
   const doubts = useMemo(() => doubtfulReads(lines), [lines]);
   const knowledge = useMemo(() => scriptKnowledge({ lines, scenes: parsedScenes }), [lines, parsedScenes]);
   const previousDraftUsed = useMemo(() => previousDraftUse(lines), [lines]);
@@ -342,7 +337,7 @@ export default function EditorPage() {
 
   const [sessionStartWords, setSessionStartWords] = useState(0);
   const [showStoryInterview, setShowStoryInterview] = useState(false);
-  const storyChoice = useStoryChoice(currentScript?.project_id ?? null);
+  const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? (activeProject.project_type ?? activeProject.type) : null);
   const [showGoToScene, setShowGoToScene] = useState(false);
   const [goToSceneNum, setGoToSceneNum] = useState('');
   const [showCompare, setShowCompare] = useState(false);
@@ -354,12 +349,11 @@ export default function EditorPage() {
   const [dropSceneIdx, setDropSceneIdx] = useState<number | null>(null);
   const [showDiff, setShowDiff] = useState(false);
   const [diffRevisionId, setDiffRevisionId] = useState<string | null>(null);
-  const [cursorLine, setCursorLine] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
-  const { openScriptById, openScript, openScriptFromSplit } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, toast, toastRef, flushSave });
+  const { openScriptById, openScript, openScriptFromSplit, settled: scriptSettled } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, toast, toastRef, flushSave });
   const choicesProjectId = activeProject?.id;
   const openScriptId = currentScript?.id;
   const openScriptTitle = currentScript?.title;
@@ -487,6 +481,7 @@ export default function EditorPage() {
       caretAfterEdit.current = null;
       editor.focus();
       editor.setSelectionRange(caret, caret);
+      setCursorLine(editor.value.substring(0, caret).split('\n').length - 1);
     }, 0);
   };
 
@@ -545,7 +540,12 @@ export default function EditorPage() {
     const editor = textareaRef.current;
     if (!editor) return;
     const edit = setLineType(content, editor.selectionStart, type, transformLineForType);
-    if (edit === 'empty') { insertElement(type === 'slug' ? 'scene' : type); return; }
+    if (edit === 'empty') {
+      const start = startElement(content, editor.selectionStart, editor.selectionEnd, type === 'slug' ? 'scene' : type);
+      setContent(start.next);
+      placeCaret(editor, start.caret);
+      return;
+    }
     setContent(edit.next);
     placeCaret(editor, edit.caret);
   };
@@ -811,10 +811,10 @@ export default function EditorPage() {
   }, [lines, scenesList, timing.pages]);
 
   const applySkeleton = (scenes: SkeletonScene[]) => {
-    const { text, added, skipped } = skeletonFountain(scenes, content);
+    const { text, added, skipped, fill, unit } = skeletonFountain(scenes, content, readingFormat(scriptFormat), storyChoice.form);
     if (added === 0) { toast('Every beat of this skeleton is already in the script.', 'info'); setShowStoryInterview(false); return; }
     setContent((prev) => (prev.trim() ? prev.replace(/\s+$/, '') + '\n\n' + text : text));
-    toast(`Added ${added} scene${added === 1 ? '' : 's'} to the script${skipped ? ` (${skipped} already there)` : ''}. Replace each TBD with the real place.`, 'success');
+    toast(`Added ${added} ${unit}${added === 1 ? '' : 's'} to the script${skipped ? ` (${skipped} already there)` : ''}. ${fill}`, 'success');
     setShowStoryInterview(false);
   };
 
@@ -1228,6 +1228,10 @@ export default function EditorPage() {
   return (
     <div style={{ ...(typing ? { position: 'fixed', top: phone.offset, left: 0, right: 0, height: phone.height, paddingTop: 'var(--mc-safe-top)', paddingBottom: activeView === 'write' && !focusMode ? stripH : 0 /* room for the writing strip, measured */, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' } : { height: '100dvh', ...(isMobile ? { paddingBottom: phone.landscape ? 'calc(var(--mc-chrome-room-landscape) + var(--mc-safe-bottom))' : 'calc(var(--mc-chrome-room) + var(--mc-safe-bottom))' /* the island's room: the page's own foot is not added to a one-screen editor (globals.css) */ } : {}) }), boxSizing: 'border-box', overflow: 'hidden', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column' }}>
       <h1 className="sr-only">ScriptOS{currentScript?.title ? ` — ${currentScript.title}` : ''}</h1>
+      {/* Until the first script is in, the route's loading frame covers the editor: an editor without a script is an
+          empty "Untitled Script" with no scenes, which reads as the script having been lost (owner's walk, Dec 12).
+          It covers rather than replaces, so the editor's tree and refs are mounted and ready when the script lands. */}
+      {!currentScript && !scriptSettled && <div style={{ position: 'fixed', inset: 0, zIndex: 50 }}><EditorLoading /></div>}
 
       {!focusMode && !(phone.landscape && typing) && (isMobile
         ? <PhoneEditorBar ctx={editorCtx} slim={phone.landscape && typing} onScripts={() => setSheet('scripts')} onViews={() => setSheet('views')} onTools={() => { setRightPanel('scene'); setSheet('tools'); }} onMore={() => setSheet('more')} />
@@ -1384,7 +1388,7 @@ export default function EditorPage() {
           {showStoryInterview && (
             <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--mc-safe-top)) calc(16px + var(--mc-safe-right)) calc(16px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(16px + var(--mc-safe-left))' }} onClick={() => setShowStoryInterview(false)}>
               <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 20, padding: 32, width: 640, maxWidth: '100%', maxHeight: '90dvh', overflowY: 'auto' }}>
-                <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} />
+                <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} scriptFormat={readingFormat(scriptFormat)} />
               </div>
             </div>
           )}

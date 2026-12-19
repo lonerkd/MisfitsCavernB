@@ -36,7 +36,7 @@ test.describe('Keep a project offline (local Supabase)', () => {
     await editor.fill(EDITED);
     await expect(editor).toHaveValue(EDITED);
     // A panel loaded on demand, never opened on this device, still opens offline (its code was kept too).
-    await page.getByRole('button', { name: 'Script', exact: true }).click();
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
     await page.getByRole('button', { name: 'Compare', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Compare script versions' })).toBeVisible();
     await page.keyboard.press('Escape');

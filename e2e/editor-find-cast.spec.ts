@@ -95,6 +95,7 @@ test.describe.serial('Editor find & replace and casting (local Supabase)', () =>
     await openEditor(page);
     await page.goto(`/editor?script=${scriptId}`);
     await expect(page.locator('[data-preview-line="2"]')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Preview' }).first()).toBeVisible();
+    // The view switch is a TabStrip (3.70 S3): Preview is the selected tab.
+    await expect(page.getByRole('tablist', { name: 'Editor view' }).getByRole('tab', { name: /Preview/, selected: true })).toBeVisible();
   });
 });

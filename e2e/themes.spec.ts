@@ -119,7 +119,8 @@ test.describe('Themes (local Supabase)', () => {
     await page.getByRole('button', { name: 'Discreet' }).click();
     await expect(page.getByLabel('Cursor size')).toHaveValue('0.6');
     await expect(page.getByLabel('Cursor style')).toHaveValue('dot');
-    await page.getByRole('button', { name: 'House' }).click();
+    // The House preset (beside Discreet); "Reset to house defaults" and the keys' "House map" share the word.
+    await page.getByRole('button', { name: 'House', exact: true }).click();
     await expect(page.getByLabel('Cursor size')).toHaveValue('0.8');
   });
 });

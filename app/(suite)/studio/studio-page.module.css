@@ -159,6 +159,10 @@
 .crumbs button { all: unset; cursor: pointer; color: var(--fg-muted); }
 .crumbs button:hover, .crumbs button:focus-visible { color: var(--fg); text-decoration: underline; }
 .crumbs [aria-current='page'] { color: var(--fg); }
+/* The open project, in every section: as long as it fits, then cut with an ellipsis (the full name is its title). */
+.crumbProject { min-width: 0; max-width: min(40ch, 60vw); }
+.crumbProject a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); font-weight: 600; text-decoration: none; }
+.crumbProject a:hover, .crumbProject a:focus-visible { color: var(--fg); text-decoration: underline; }
 .toolStrip { margin: 0 0 16px; }
 
 @media (min-width: 1100px) {
