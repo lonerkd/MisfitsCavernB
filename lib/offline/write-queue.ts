@@ -72,11 +72,14 @@ const KEEP_HEADERS = new Set(['content-type', 'prefer', 'accept', 'accept-profil
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 
 /**
- * RPC saves that may wait offline: ones whose callers read nothing from the answer, so "it went through" can be said now,
- * and whose meaning does not depend on when they land. Add a name here only after checking both.
+ * RPC saves that may wait offline: ones whose callers read nothing from the answer (or build it themselves when the save
+ * waits), so "it went through" can be said now, and whose meaning does not depend on when they land. Add a name here only
+ * after checking both.
  * (`mark_lounge_read` is not one: replayed later it would mark messages read that arrived while offline and were never seen.)
+ * `set_my_ui_prefs` merges the keys it is sent over the account's preferences (a shallow `||`), so the same patch means
+ * the same later; `saveUiPrefs` builds the answer from the copy it holds when the save waits.
  */
-export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit']);
+export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit', 'set_my_ui_prefs']);
 
 /** The table a REST write is for (`rpc/<name>` for an allowed RPC), or null when this request is not one that can be queued. */
 export function queueableTable(method: string, url: string, restBase: string): string | null {
