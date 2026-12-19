@@ -52,10 +52,25 @@ export function loadUiPrefs(): Promise<UiPrefs> {
   return cache.then(withChosen);
 }
 
-/** Save part of the prefs; every open view hears about it. */
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+/** Save part of the prefs; every open view hears about it. Offline, the save waits on this device and is sent when the connection is back. */
 export async function saveUiPrefs(patch: Partial<UiPrefs>): Promise<UiPrefs> {
   const { data, error } = await supabase.rpc('set_my_ui_prefs', { p_patch: patch as Json });
   if (error) throw new Error(error.message);
+  // Offline, the save waits on this device (lib/offline/write-queue) and the answer is empty: the server merges the keys
+  // it is sent over what it holds, so the copy held here, with the patch on top, is what it will hold once the save lands.
+  // With nothing read on this page yet there is no copy to build on: answer with the patch over the defaults, but keep no
+  // copy and tell no view, so nothing shows defaults the account does not hold; the next read takes what the server has.
+  if (data == null && isOffline()) {
+    if (!cache) return withChosen({ ...DEFAULT_UI_PREFS, ...patch });
+    const held = await cache.catch(() => null);
+    if (!held) return withChosen({ ...DEFAULT_UI_PREFS, ...patch });
+    const merged: UiPrefs = { ...held, ...patch };
+    cache = Promise.resolve(merged);
+    announce(merged);
+    return withChosen(merged);
+  }
   const next = toPrefs(data);
   cache = Promise.resolve(next);
   announce(next);

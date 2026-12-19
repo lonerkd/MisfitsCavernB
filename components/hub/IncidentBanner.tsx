@@ -9,6 +9,7 @@ import { X } from 'lucide-react';
 import { useCurrentUser } from '@/lib/os';
 import { bannerIncident, listOpenIncidents, SEVERITY_LABEL } from '@/lib/hub/status';
 import type { HubPost } from '@/lib/hub/posts';
+import { inPane } from '@/lib/split/pane';
 
 const DISMISSED = 'mc_incident_dismissed';
 const COLOR = { minor: 'var(--warn)', major: 'var(--accent)', critical: 'var(--danger)' } as const;
@@ -24,7 +25,8 @@ export function IncidentBanner() {
   const [hidden, setHidden] = useState<string[]>(() => (typeof window === 'undefined' ? [] : dismissed()));
 
   useEffect(() => {
-    if (!userId) return;
+    // A split-screen pane: the split page around it shows the banner, so a pane neither asks nor shows it.
+    if (!userId || inPane()) return;
     let live = true;
     const load = () => {
       listOpenIncidents()
