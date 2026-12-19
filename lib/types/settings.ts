@@ -50,7 +50,7 @@ export interface ProjectSettings {
   /** Rehearsal schedule. */
   rehearsals?: Array<{ id: string; scene_ids?: string[]; character_id?: string | null; date: string; time: string; location: string; participants: string; scenes: string; notes: string }>;
   /** Location scout notes. */
-  scouts?: Array<{ id: string; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected' }>;
+  scouts?: Array<{ id: string; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected'; parking?: string; power?: string; noise?: string; light?: string; permits?: string }>;
   /** Director's notebook entries. */
   directorNotes?: Array<{ id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; notified_at?: string | null; notified_count?: number | null }>;
   /** Production risk register. */

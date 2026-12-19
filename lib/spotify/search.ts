@@ -1,32 +1,50 @@
-import { getValidToken } from './auth';
+import { getValidToken, refreshAccessToken } from './auth';
 import { describeSpotifyFailure } from './failure';
 import { parseScript } from '../scriptos/parser';
 
-export async function searchSpotify(query: string, type: 'track' | 'playlist' | 'album' = 'playlist', offset = 0) {
-  const token = await getValidToken();
-  if (!token) throw new Error('Not authenticated with Spotify');
+/**
+ * A Spotify Web API read as the connected listener. A token Spotify refuses
+ * (401) is refreshed and the call tried once more; any other refusal becomes
+ * the plain reason (lib/spotify/failure.ts): a Development Mode allowlist, the
+ * owner's Premium, the rate limit. Never the bare "search failed" it was.
+ */
+async function spotifyGet(url: string): Promise<unknown> {
+  let token = await getValidToken();
+  if (!token) throw new Error('Connect Spotify to search its catalogue.');
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    } catch {
+      throw new Error('Spotify could not be reached. Check your connection and try again.');
+    }
+    if (res.ok) return res.json();
+    if (res.status === 401 && attempt === 0) {
+      const fresh = await refreshAccessToken();
+      if (fresh) { token = fresh; continue; }
+    }
+    let body: { error?: { message?: string } | string } | null = null;
+    try { body = await res.json(); } catch { /* no body */ }
+    throw new Error(describeSpotifyFailure(res.status, body));
+  }
+}
+
+/** Spotify's search items; callers name the fields they read (`T`). */
+export async function searchSpotify<T = Record<string, unknown>>(query: string, type: 'track' | 'playlist' | 'album' = 'playlist', offset = 0): Promise<T[]> {
+  const q = query.trim();
+  if (!q) return [];
 
   const url = new URL('https://api.spotify.com/v1/search');
-  url.searchParams.append('q', query);
+  url.searchParams.append('q', q.slice(0, 200));
   url.searchParams.append('type', type);
   // Development Mode apps may ask for at most 10.
   url.searchParams.append('limit', '10');
   if (offset > 0) url.searchParams.append('offset', String(Math.min(offset, 90)));
 
-  const res = await fetch(url.toString(), {
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  });
-
-  if (!res.ok) {
-    throw new Error('Spotify search failed');
-  }
-
-  const data = await res.json();
+  const data = (await spotifyGet(url.toString())) as Record<string, { items?: unknown[] } | undefined>;
   const items = (type === 'playlist' ? data.playlists?.items : type === 'track' ? data.tracks?.items : data.albums?.items) ?? [];
   // Spotify returns null placeholders for items it won't serve (e.g. removed playlists).
-  return items.filter(Boolean);
+  return items.filter(Boolean) as T[];
 }
 
 /** The words the scene's content suggests (sound effects it names, and its mood), before any are chosen for a query. */

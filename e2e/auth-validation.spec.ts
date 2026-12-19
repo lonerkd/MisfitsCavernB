@@ -57,17 +57,26 @@ test.describe('Auth Validation', () => {
     await expect(page.locator('input[name="email"]')).toHaveValue('lost-event@example.com');
   });
 
-  // The sign-in choices behind their flags. google_signin is on everywhere since the Google client went into
-  // Supabase Auth (2026-12-13); Discord is off on previews, so a deployed check looks for Google only.
-  test('the sign-in page offers Continue with Google', async ({ page }) => {
+  // The sign-in choices are the project's own: a provider's button appears
+  // exactly when Supabase Auth says it is on (lib/auth/providers.ts), so the
+  // answer is set here rather than depending on which stack is behind the run.
+  const providersOn = async (page: import('@playwright/test').Page, external: Record<string, boolean>) => {
+    await page.route('**/auth/v1/settings', (route) => route.fulfill({ json: { external: { email: true, ...external } } }));
+  };
+
+  test('the sign-in page offers each provider the project has on, and only those', async ({ page }) => {
+    await providersOn(page, { google: true, github: true, discord: false, spotify: true });
     await page.goto('/auth');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with GitHub' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with Spotify' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /discord/i })).toHaveCount(0);
   });
 
-  test('a local build offers Continue with Google beside Discord', async ({ page }) => {
-    test.skip(!!(process.env.PLAYWRIGHT_BASE_URL || process.env.E2E_BASE_URL), 'Discord is off on previews.');
-    await page.goto('/auth');
-    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /discord/i })).toBeVisible();
+  test('a provider that comes back with a reason says it on the sign-in page', async ({ page }) => {
+    await providersOn(page, { google: true });
+    await page.goto('/auth/callback?error=access_denied&error_description=The+user+denied+the+request');
+    await expect(page).toHaveURL(/\/auth\?oauth_error=/);
+    await expect(page.getByText(/sign-in was cancelled/i)).toBeVisible();
   });
 });

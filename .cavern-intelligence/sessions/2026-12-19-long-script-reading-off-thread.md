@@ -15,7 +15,7 @@ were seen in the first half minute after opening). A 9,181-line test script read
   in the worker: one job in flight, only the newest text sent next, the last reading on screen until the next is ready.
   A worker that cannot start or fails sends the editor back to reading in place.
 - The editor page uses the hook instead of its inline `useMemo`.
-- `performance-budget.json`: /welcome 426 -> 427 (webpack's runtime gains the worker-URL helper on every page); /editor 607 -> 610 (measured 606.8, 3 kB headroom against build drift as on Dec 16).
+- `performance-budget.json`: no number raised; main's lines (/editor 612, /welcome 428) already cover the worker-URL helper webpack's runtime gains on every page (about 0.3 kB).
 
 ## Not done
 - The Write view still lays out every line (it costs little now that reading is off the thread); windowing it would
