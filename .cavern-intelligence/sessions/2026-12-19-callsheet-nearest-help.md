@@ -4,3 +4,5 @@
 - **Data:** OpenStreetMap through the public Overpass API (keyless, free), within 25 km; `lib/places/nearest.ts`, `app/api/places/nearest` (signed in, 10 a minute per caller, a week's cache per spot of about 100 m), identifying User-Agent.
 - **Tests:** `lib/places/nearest.test.ts`, `components/studio/production/NearestHelp.test.tsx`.
 - **Not verified:** a real answer from Overpass (this container's network blocks it) and a look on a real screen.
+
+Also in this PR: CodeQL flagged `lib/places/about.ts` (from #1256) for double unescaping: `&amp;` was decoded first, so `&amp;quot;` became a quote. It now decodes `&amp;` last, with a test. The text was only ever shown as React text, so nothing could run, but the credit line now reads as Commons wrote it.
