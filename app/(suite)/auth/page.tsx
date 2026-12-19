@@ -19,10 +19,11 @@ import { checkPasswordWeakness, checkHibpBreach } from '@/lib/account/password-s
 import { logPasswordBreach } from '@/lib/logging';
 import { RECOVERY_PATH, recoveryErrorMessage } from '@/lib/auth/recovery';
 import { safeRedirectTarget } from '@/lib/auth/redirect';
-import { startOAuthSignIn } from '@/lib/auth/oauth';
+import { OAUTH_PROVIDERS, oauthErrorMessage, startOAuthSignIn, type OAuthProvider } from '@/lib/auth/oauth';
+import { leaveAfterAuth } from '@/lib/auth/navigate';
 import { supabase } from '@/lib/supabase/client';
-import { useFlag } from '@/components/Flag';
-import { GoogleMark } from '@/components/auth/GoogleMark';
+import { ProviderMark } from '@/components/auth/ProviderMarks';
+import { useEnabledProviders } from '@/components/auth/useEnabledProviders';
 
 type Mode = AuthMode;
 
@@ -79,8 +80,27 @@ export default function AuthPage() {
   // Everything else requires at least one project and will bounce.
   // Existing accounts honour the redirect param (e.g. /studio after a gated visit).
   const redirectTo = safeRedirectTarget(raw);
-  const googleOn = useFlag('google_signin');
-  const discordOn = useFlag('discord_signin_preview');
+  // The providers this deployment has switched on in Supabase Auth: a button
+  // appears exactly when its sign-in works (lib/auth/providers.ts).
+  const providers = useEnabledProviders();
+  const [startingProvider, setStartingProvider] = useState<OAuthProvider | null>(null);
+  // Coming back with the browser's Back button from the provider's page restores this page as it was: free the buttons again.
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => { if (e.persisted) setStartingProvider(null); };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
+  // A sign-in that came back from a provider with a reason (the callback sends it here).
+  const oauthError = useSearchParam('oauth_error');
+  useEffect(() => {
+    if (!oauthError) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the URL, an external system
+    setError(oauthError);
+    // Shown once: a reload or a return to this address does not bring an old reason back.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('oauth_error');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [oauthError]);
   const isNewSurface = redirectTo === '/welcome' || redirectTo === '/' || redirectTo === '/community' || redirectTo === '/hub';
 
   // Navigate when the session is actually established in the OS store — not on a
@@ -95,9 +115,17 @@ export default function AuthPage() {
     if (isNewAccount.current && !isNewSurface) return '/';
     return isNewAccount.current && isNewSurface ? '/welcome' : redirectTo;
   }, [redirectTo, isNewSurface]);
+  // Once, whichever of the two notices first (leaveAfterAuth falls back to a
+  // full page load if the router leaves this page standing).
+  const left = useRef(false);
+  const leave = useCallback(() => {
+    if (left.current) return;
+    left.current = true;
+    leaveAfterAuth(router, landingTarget());
+  }, [router, landingTarget]);
   useEffect(() => {
-    if (status === 'authed') router.replace(landingTarget());
-  }, [status, landingTarget, router]);
+    if (status === 'authed') leave();
+  }, [status, leave]);
 
   // Every change (and the submit) takes all the fields from the form itself, not
   // just the one that changed: an input event can be lost while the page
@@ -192,7 +220,7 @@ export default function AuthPage() {
       // this page stranded whenever the store's transition was missed or
       // reset in between — signed in (theme, toast) but going nowhere until
       // a manual refresh. The effect still covers landing here already authed.
-      router.replace(landingTarget());
+      leave();
     } catch (err: any) {
       isNewAccount.current = false;
       const code = err.code || '';
@@ -310,7 +338,7 @@ export default function AuthPage() {
             padding: 3,
             borderRadius: 'var(--radius-sm)',
           }}>
-            {(['signin', 'signup'] as Mode[]).map(m => (
+            {(['signup', 'signin'] as Mode[]).map(m => (
               <button
                 key={m}
                 type="button"
@@ -449,7 +477,7 @@ export default function AuthPage() {
             )}
           </form>
 
-          {(googleOn || discordOn) && (
+          {providers && providers.length > 0 && (
           <>
           <div style={{ marginTop: 28, display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.05)' }} />
@@ -460,35 +488,26 @@ export default function AuthPage() {
           </div>
 
           <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {googleOn && (
+          {providers.map((provider) => (
             <Button
+              key={provider}
               type="button"
               variant="quiet"
               fullWidth
-              leftIcon={<GoogleMark />}
+              leftIcon={<ProviderMark provider={provider} />}
+              isLoading={startingProvider === provider}
+              disabled={startingProvider !== null}
               onClick={async () => {
-                const failed = await startOAuthSignIn('google', redirectTo);
-                if (failed) toast(failed, 'error');
+                setError('');
+                setStartingProvider(provider);
+                const failed = await startOAuthSignIn(provider, redirectTo);
+                // On success the browser is already leaving for the provider.
+                if (failed) { setStartingProvider(null); setError(oauthErrorMessage(failed, provider) ?? failed); }
               }}
             >
-              Continue with Google
+              Continue with {OAUTH_PROVIDERS[provider]}
             </Button>
-          )}
-
-          {discordOn && (
-          <button
-            type="button"
-            onClick={async () => {
-              const failed = await startOAuthSignIn('discord', redirectTo);
-              if (failed) toast(failed, 'error');
-            }}
-            style={{ width: '100%', padding: '14px', background: 'rgba(88,101,242,0.12)', border: '1px solid rgba(88,101,242,0.4)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, transition: 'all var(--dur)', borderRadius: 'var(--radius-sm)' }}
-            onMouseEnter={e => e.currentTarget.style.background = 'rgba(88,101,242,0.22)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'rgba(88,101,242,0.12)'}>
-            <svg width="16" height="12" viewBox="0 0 71 55" fill="#5865f2"><path d="M60.1 4.9A58.5 58.5 0 0045.6 0a40 40 0 00-1.8 3.7 54.1 54.1 0 00-16.2 0A38.5 38.5 0 0025.9 0 58.3 58.3 0 0011.3 5C1.6 19.6-1 33.8.3 47.9a58.8 58.8 0 0017.9 9 44 44 0 003.8-6.2 38.3 38.3 0 01-6-2.9l1.5-1.2a41.9 41.9 0 0036.2 0l1.5 1.2a38.3 38.3 0 01-6 2.9 44 44 0 003.8 6.2 58.6 58.6 0 0017.9-9C72 31.6 68.3 17.5 60.1 4.9zM23.7 39.4c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.2 6.4 7.2c0 4-2.8 7.2-6.4 7.2zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.2 6.4 7.2c0 4-2.9 7.2-6.4 7.2z"/></svg>
-            CONTINUE WITH DISCORD
-          </button>
-          )}
+          ))}
           </div>
           </>
           )}

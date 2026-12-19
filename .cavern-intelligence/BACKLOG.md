@@ -185,6 +185,9 @@ Session notes: sessions/2026-12-15-pill-zone-loop.md, sessions/2026-12-15-e2e-sp
 ### 3.81 A script Content-Security-Policy — M (security review, 2026-12-19)
 Every response now carries `base-uri 'self'; object-src 'none'; form-action 'self'` (and `frame-ancestors 'self'` outside the share pages), which cannot break a page. _(full text: `backlog-detail.md`, 3.81)_
 
+### 3.82 Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
+Session note: sessions/2026-12-19-sign-ins-and-search.md. _(full text: `backlog-detail.md`, 3.82)_
+
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 ### 4.1 The island: live activities
