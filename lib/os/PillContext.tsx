@@ -2,6 +2,9 @@
 
 import type { PillSlot } from '@/lib/island/slots';
 import { resolveContextSource, type ContextSource } from '@/lib/island/keymap';
+import { isEditable } from '@/lib/island/mode';
+import { overlayDepth } from '@/lib/os/overlayStack';
+import { pressHaptic } from '@/lib/os/haptic';
 import React, { createContext, useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -87,7 +90,14 @@ interface PillZone {
 
   depth: number;
   descriptor: PillZoneDescriptor;
+  /** Called when this zone stops being the selected one (another took over, it was let go): it clears its own outline. */
+  release?: () => void;
+  /** Called when the island takes this zone up from its linger (adoptLinger): it wears the selected outline again. */
+  adopt?: () => void;
 }
+
+/** How a zone came to be selected: a click (or Enter) or a deliberate hold (touch, pen or a held mouse button). */
+export type PinHow = 'click' | 'hold';
 
 export interface PillTransient {
   id: number;
@@ -115,10 +125,22 @@ interface PillContextValue {
   contextSource: ContextSource;
   pushZone: (z: PillZone) => void;
   updateZone: (id: string, descriptor: PillZoneDescriptor) => void;
-  popZone: (id: string) => void;
+  /** The pointer or focus left the zone. With `linger`, it can still be taken up by the island for a moment (adoptLinger). */
+  popZone: (id: string, opts?: { linger?: boolean }) => void;
+  /** The zone is gone (unmounted, or it has nothing to offer now): never shown again, and let go if it was selected. */
+  dropZone: (id: string) => void;
 
-  pinZone: (z: PillZone) => void;
-  clearPin: () => void;
+  pinZone: (z: PillZone, how?: PinHow) => void;
+  /** Let go of the selected thing (all of it, or only if it is `id`). */
+  clearPin: (id?: string) => void;
+  /** The selection came from a deliberate hold: the island keeps its controls up until it is let go. */
+  pinHeld: boolean;
+  /**
+   * The pointer or focus has just reached the island: the thing it left on
+   * the way (within LINGER_MS) becomes the selection, so what you hovered is
+   * what the island acts on when you get there. True if one was taken up.
+   */
+  adoptLinger: () => boolean;
   transient: PillTransient | null;
 
   emit: (label: string, tone?: PillTransient['tone']) => void;
@@ -161,9 +183,20 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const pushZone = useCallback((z: PillZone) => {
-    setZones(prev => [...prev.filter(p => p.id !== z.id), z]);
+  // A zone left on the way to the island lingers for a moment (adoptLinger).
+  const linger = useRef<{ zone: PillZone; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const dropLinger = useCallback((id?: string) => {
+    const l = linger.current;
+    if (!l || (id && l.zone.id !== id)) return;
+    clearTimeout(l.timer);
+    linger.current = null;
   }, []);
+  useEffect(() => () => dropLinger(), [dropLinger]);
+
+  const pushZone = useCallback((z: PillZone) => {
+    dropLinger(); // a new thing under the pointer: the one left behind is no longer on the way anywhere
+    setZones(prev => [...prev.filter(p => p.id !== z.id), z]);
+  }, [dropLinger]);
   // A zone's owner re-renders with a fresh descriptor object every time (its
   // handlers are new closures), and tells the island while the zone is held.
   // If that re-render is caused by this very state, the two feed each other
@@ -182,12 +215,72 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
     });
     setPinnedZone(prev => (prev && prev.id === id ? refresh(prev) : prev));
   }, []);
-  const popZone = useCallback((id: string) => {
+  // The live list, for popZone's linger (it needs the zone it is popping, not a stale render's).
+  const zonesRef = useRef<PillZone[]>([]);
+  useLayoutEffect(() => { zonesRef.current = zones; });
+  const popZone = useCallback((id: string, opts?: { linger?: boolean }) => {
+    const leaving = zonesRef.current.find(p => p.id === id);
+    if (opts?.linger && leaving) {
+      dropLinger();
+      linger.current = { zone: leaving, timer: setTimeout(() => { linger.current = null; }, LINGER_MS) };
+    }
     setZones(prev => prev.filter(p => p.id !== id));
-  }, []);
+  }, [dropLinger]);
 
-  const pinZone = useCallback((z: PillZone) => { setPinnedZone(z); }, []);
-  const clearPin = useCallback(() => { setPinnedZone(null); }, []);
+  // The selected zone, mirrored in a ref so letting go can tell the zone
+  // itself (its outline) without a side effect inside a state updater.
+  const pinnedRef = useRef<PillZone | null>(null);
+  const [pinHeld, setPinHeld] = useState(false);
+  const setPin = useCallback((z: PillZone | null, how: PinHow = 'click') => {
+    const prev = pinnedRef.current;
+    if (prev && prev.id !== z?.id) prev.release?.();
+    pinnedRef.current = z;
+    setPinnedZone(z);
+    setPinHeld(!!z && how === 'hold');
+  }, []);
+  const pinZone = useCallback((z: PillZone, how: PinHow = 'click') => { dropLinger(); setPin(z, how); }, [dropLinger, setPin]);
+  const clearPin = useCallback((id?: string) => {
+    if (id && pinnedRef.current?.id !== id) return;
+    if (pinnedRef.current) setPin(null);
+  }, [setPin]);
+  const dropZone = useCallback((id: string) => {
+    dropLinger(id);
+    setZones(prev => prev.filter(p => p.id !== id));
+    clearPin(id);
+  }, [dropLinger, clearPin]);
+  const adoptLinger = useCallback(() => {
+    const l = linger.current;
+    if (!l) return false;
+    clearTimeout(l.timer);
+    linger.current = null;
+    setPin(l.zone, 'click');
+    l.zone.adopt?.();
+    return true;
+  }, [setPin]);
+
+  // Letting go of the selection, the same for every input: Escape (outside
+  // a text field, with no dialog or menu open — Escape is theirs then), or
+  // a click or tap somewhere that is not the selected thing, the island, or
+  // a dialog/menu the thing's own control opened. A click on another zone
+  // lets go here and that zone's own click selects it a moment later. A
+  // scroll is not a click, so scrolling a phone never drops the selection.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !pinnedRef.current || isEditable(e.target) || overlayDepth() > 0) return;
+      clearPin();
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!pinnedRef.current) return;
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t) return;
+      if (t.closest('[data-mc-zone="selected"], [data-taskbar], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], [data-mc-keep-pin], [data-mc-haptic]')) return;
+      if (overlayDepth() > 0) return;
+      clearPin();
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('click', onClick, true);
+    return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick, true); };
+  }, [clearPin]);
 
   const topZone = zones.length
     ? zones.reduce((best, z) => (z.depth >= best.depth ? z : best), zones[0])
@@ -214,7 +307,7 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
       kbActive, kbActiveRef: kbRef,
       descriptor, setDescriptor,
       activeDescriptor, zoneChain, zoneActive: zones.length > 0 || !!pinnedZone, contextSource,
-      pushZone, updateZone, popZone, pinZone, clearPin,
+      pushZone, updateZone, popZone, dropZone, pinZone, clearPin, pinHeld, adoptLinger,
       transient, emit,
     }}>
       {children}
@@ -269,15 +362,24 @@ export function withLiveHandlers<T extends PillDescriptor>(d: T | null, current:
 let zoneSeq = 0;
 
 /**
- * The phone's zone press (owner, 2026-12-13: "make sure it's perfect" —
- * the audit found zone long-press did not exist; only the pill's cheat
- * sheet and the Map's places had one). A touch/pen hold on a zone is the
- * phone's hover+click: hold still and the zone pins, so the deck shows
- * that zone's controls exactly as a click-pin does, without firing the
- * tap. Constants are exported so tests and specs hold the same numbers.
+ * The zone press, one model for every pointer (owner, 2026-12-13 "make sure
+ * it's perfect"; 2026-12-19 "the 3D touch thing", touch, mouse and keyboard
+ * the same way). Holding still on a thing selects it without using it: the
+ * thing rings while the hold builds, then wears the selected outline, the
+ * device gives a tick where it can, and the island keeps that thing's
+ * controls up until you let go (Escape, a tap or click elsewhere, the ×
+ * on the island). A plain tap or click still does what it always did, and
+ * selects the thing as it does. Touch and pen hold for ZONE_LONG_PRESS_MS;
+ * a mouse holds longer (ZONE_MOUSE_HOLD_MS) so a slow click is never taken
+ * for a hold, and its ring waits ZONE_MOUSE_RING_MS so ordinary clicks do
+ * not flash. Constants are exported so tests and specs hold the same numbers.
  */
 export const ZONE_LONG_PRESS_MS = 480;
+export const ZONE_MOUSE_HOLD_MS = 700;
+export const ZONE_MOUSE_RING_MS = 200;
 export const ZONE_PRESS_MOVE_CANCEL_PX = 10;
+/** How long a thing the pointer (or focus) left can still be taken up by the island on arrival. */
+export const LINGER_MS = 900;
 /** How long the one-shot click suppressor waits for the synthetic click after a fired hold. */
 const ZONE_SUPPRESS_CLICK_MS = 700;
 
@@ -296,6 +398,8 @@ interface ZonePress {
   y: number;
   el: HTMLElement;
   timer: ReturnType<typeof setTimeout> | null;
+  /** The mouse ring's own delay. */
+  ringTimer: ReturnType<typeof setTimeout> | null;
   fired: boolean;
   /** Cancelled after firing (second finger, sliding off): the pin stands
    *  and the record stays until release, so the click is still swallowed. */
@@ -311,21 +415,57 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
   const pushZone = pill?.pushZone ?? noop;
   const updateZone = pill?.updateZone ?? noop;
   const popZone = pill?.popZone ?? noop;
+  const dropZone = pill?.dropZone ?? noop;
   const pinZone = pill?.pinZone ?? noop;
   const idRef = useRef<string>(`zone-${++zoneSeq}`);
   const hovered = useRef(false);
   const pinned = useRef(false);
+  /** The element wearing this zone's outline while it is selected. */
+  const pinnedEl = useRef<HTMLElement | null>(null);
   const latest = useRef(descriptor);
   useLayoutEffect(() => { latest.current = descriptor; });
 
+  // Let go (the provider calls this when another thing is selected or the
+  // selection is cleared): the outline goes back to hover, or off — before
+  // this, every thing ever selected kept its outline until the page changed.
+  const release = useCallback(() => {
+    pinned.current = false;
+    const el = pinnedEl.current;
+    pinnedEl.current = null;
+    if (el?.dataset.mcZone === 'selected') {
+      if (hovered.current) el.dataset.mcZone = 'hover';
+      else delete el.dataset.mcZone;
+    }
+  }, []);
+
+  /** The element last hovered or focused, for the island taking the thing up after the pointer left it. */
+  const lastEl = useRef<HTMLElement | null>(null);
+  const adopt = useCallback(() => {
+    pinned.current = true;
+    const el = lastEl.current;
+    if (el && el.isConnected) { el.dataset.mcZone = 'selected'; pinnedEl.current = el; }
+  }, []);
+
+  const pin = useCallback((el: HTMLElement | null, how: PinHow) => {
+    if (!latest.current) return;
+    if (pinnedEl.current && pinnedEl.current !== el && pinnedEl.current.dataset.mcZone === 'selected') delete pinnedEl.current.dataset.mcZone;
+    if (el) { el.dataset.mcZone = 'selected'; pinnedEl.current = el; }
+    pinned.current = true;
+    pinZone({ id: idRef.current, depth, descriptor: latest.current, release, adopt }, how);
+  }, [pinZone, depth, release, adopt]);
+
   useEffect(() => {
     if ((hovered.current || pinned.current) && descriptor) updateZone(idRef.current, descriptor);
-  }, [descriptor, updateZone]);
+    // A thing that has nothing to offer any more is no longer what the keys act on.
+    if (!descriptor && (hovered.current || pinned.current)) { hovered.current = false; release(); dropZone(idRef.current); }
+  }, [descriptor, updateZone, dropZone, release]);
 
   useEffect(() => {
     const id = idRef.current;
-    return () => { popZone(id); };
-  }, [popZone]);
+    // Gone from the page: never shown again, and let go if it was selected
+    // (the island once kept a deleted card's controls until the page changed).
+    return () => { dropZone(id); };
+  }, [dropZone]);
 
   // The thing itself says it owns the keys while hovered/selected
   // (data-mc-zone, styled in globals.css) — the user always knows what
@@ -333,56 +473,57 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
   const onMouseEnter = useCallback((e?: React.MouseEvent) => {
     if (!latest.current) return;
     hovered.current = true;
-    // Never downgrade a pin: after a phone's long-press the browser sends compatibility mouse events
-    // (and a focus) that would otherwise turn the selected outline back into hover.
-    if (e?.currentTarget instanceof HTMLElement && e.currentTarget.dataset.mcZone !== 'selected') e.currentTarget.dataset.mcZone = 'hover';
-    pushZone({ id: idRef.current, depth, descriptor: latest.current });
-  }, [pushZone, depth]);
+    if (e?.currentTarget instanceof HTMLElement) {
+      lastEl.current = e.currentTarget;
+      if (e.currentTarget.dataset.mcZone !== 'selected') e.currentTarget.dataset.mcZone = 'hover';
+    }
+    pushZone({ id: idRef.current, depth, descriptor: latest.current, release, adopt });
+  }, [pushZone, depth, release, adopt]);
 
+  // Leaving lingers for a moment: a pointer on its way to the island takes
+  // the thing with it (adoptLinger), so hovering a card and then using the
+  // island's controls acts on the card, not on the page.
   const onMouseLeave = useCallback((e?: React.MouseEvent) => {
     hovered.current = false;
     if (e?.currentTarget instanceof HTMLElement && e.currentTarget.dataset.mcZone === 'hover') delete e.currentTarget.dataset.mcZone;
-    popZone(idRef.current);
+    popZone(idRef.current, { linger: true });
   }, [popZone]);
 
   const onClick = useCallback((e?: React.MouseEvent) => {
-    if (!latest.current) return;
-    if (e?.currentTarget instanceof HTMLElement) e.currentTarget.dataset.mcZone = 'selected';
-    pinned.current = true;
-    pinZone({ id: idRef.current, depth, descriptor: latest.current });
-  }, [pinZone, depth]);
+    pin(e?.currentTarget instanceof HTMLElement ? e.currentTarget : null, 'click');
+  }, [pin]);
 
   // Keyboard focus is hover for people who tab: the focused thing owns the
   // digit row the same way, and lets go on blur (unless pinned by a click).
   const onFocus = useCallback((e?: React.FocusEvent) => {
     if (!latest.current) return;
     hovered.current = true;
-    // Never downgrade a pin: after a phone's long-press the browser sends compatibility mouse events
-    // (and a focus) that would otherwise turn the selected outline back into hover.
-    if (e?.currentTarget instanceof HTMLElement && e.currentTarget.dataset.mcZone !== 'selected') e.currentTarget.dataset.mcZone = 'hover';
-    pushZone({ id: idRef.current, depth, descriptor: latest.current });
-  }, [pushZone, depth]);
+    if (e?.currentTarget instanceof HTMLElement) {
+      lastEl.current = e.currentTarget;
+      if (e.currentTarget.dataset.mcZone !== 'selected') e.currentTarget.dataset.mcZone = 'hover';
+    }
+    pushZone({ id: idRef.current, depth, descriptor: latest.current, release, adopt });
+  }, [pushZone, depth, release, adopt]);
 
   const onBlur = useCallback((e?: React.FocusEvent) => {
     hovered.current = false;
     if (e?.currentTarget instanceof HTMLElement && e.currentTarget.dataset.mcZone === 'hover') delete e.currentTarget.dataset.mcZone;
-    popZone(idRef.current);
+    popZone(idRef.current, { linger: true });
   }, [popZone]);
 
-  // ── Long-press: the phone's way to pin a zone ──────────────────────────
-  // Tap is untouched (the child's own click, and the click-pin above).
-  // Hold still for ZONE_LONG_PRESS_MS and the zone pins — the same state
-  // a click-pin produces, so the deck shows this zone's controls — with a
-  // short vibrate pulse where the device offers one and the pressing
-  // ring/scale from globals.css ([data-mc-pressing], which also holds off
-  // text selection and the iOS callout for exactly the press). Sliding
-  // past the move threshold, a second finger, pointercancel or leaving
-  // the thing cancels into scroll/tap; releasing after a fired hold
-  // swallows the one synthetic click so the tap never also fires. Mouse
-  // never arms it: desktop hover/click-pin is already the whole story,
-  // and a mouse hold must not fight drags and text selection. A press
-  // that starts on a text field (input/textarea/select/contenteditable)
-  // is the field's, never the zone's.
+  // ── The hold: select without using ─────────────────────────────────────
+  // Tap/click is untouched (the child's own click, and the click-pin above).
+  // Hold still and the zone pins with how = 'hold', so the island keeps its
+  // controls up; the thing rings while the hold builds ([data-mc-pressing],
+  // globals.css) and the device ticks at the threshold (lib/os/haptic).
+  // Sliding past the move threshold, a second finger, pointercancel (a
+  // scroll or a native drag starting) or leaving the thing cancels; releasing
+  // after a fired hold swallows the one synthetic click so the tap never also
+  // fires. A press that starts on a text field (input/textarea/select/
+  // contenteditable) is the field's, never the zone's. A mouse holds only
+  // with the main button and no modifier (Shift/Ctrl/⌘-click are selection
+  // and new-tab gestures), longer than a finger, and never holds off text
+  // selection: a drag to select cancels the hold by moving.
   const press = useRef<ZonePress | null>(null);
   const pressOwner = useRef<object>({});
   const suppressor = useRef<{ el: HTMLElement; handler: (e: Event) => void; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -392,6 +533,7 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
     const p = press.current;
     if (!p) return;
     if (p.timer) clearTimeout(p.timer);
+    if (p.ringTimer) clearTimeout(p.ringTimer);
     delete p.el.dataset.mcPressing;
     press.current = null;
   }, []);
@@ -426,7 +568,9 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     if (!pill || !latest.current || e.defaultPrevented) return; // no island, no pin to offer — never swallow a tap for nothing
-    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    const mouse = e.pointerType === 'mouse';
+    if (!mouse && e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    if (mouse && (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey)) return;
     if (activeZonePress && activeZonePress.pointerId !== e.pointerId) {
       activeZonePress.cancel(); // a second finger cancels the hold, wherever it lands
       claimedPresses.add(e.nativeEvent);
@@ -437,21 +581,22 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
     if (!(e.currentTarget instanceof HTMLElement)) return;
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+    if (press.current) endPress(); // a stale record from a release no handler heard
     const el = e.currentTarget;
-    el.dataset.mcPressing = 'true';
-    const p: ZonePress = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, el, timer: null, fired: false, cancelled: false };
+    const p: ZonePress = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, el, timer: null, ringTimer: null, fired: false, cancelled: false };
+    // A finger hears its hold from touch-down; a mouse only once it is plainly a hold.
+    if (mouse) p.ringTimer = setTimeout(() => { if (press.current === p) el.dataset.mcPressing = 'mouse'; }, ZONE_MOUSE_RING_MS);
+    else el.dataset.mcPressing = 'true';
     p.timer = setTimeout(() => {
       if (press.current !== p || !latest.current) return;
       p.fired = true;
       p.timer = null;
-      el.dataset.mcZone = 'selected';
-      pinned.current = true;
-      pinZone({ id: idRef.current, depth, descriptor: latest.current });
-      try { navigator.vibrate?.(12); } catch { /* no haptics on this device — the ring already said it */ }
-    }, ZONE_LONG_PRESS_MS);
+      pin(el, 'hold');
+      pressHaptic();
+    }, mouse ? ZONE_MOUSE_HOLD_MS : ZONE_LONG_PRESS_MS);
     press.current = p;
     activeZonePress = { pointerId: e.pointerId, owner: pressOwner.current, cancel: cancelPress };
-  }, [pill, pinZone, depth, cancelPress]);
+  }, [pill, pin, cancelPress, endPress]);
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     const p = press.current;
@@ -484,8 +629,9 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
     if (press.current?.pointerId === e.pointerId) cancelPress();
   }, [cancelPress]);
 
-  // The browser's own long-press menu must not open over a zone hold;
-  // outside a press, a context menu is the child's business as before.
+  // The browser's own long-press menu (and iOS's link preview) must not
+  // open over a zone hold; outside a press, a context menu is the child's
+  // business as before.
   const onContextMenu = useCallback((e: React.MouseEvent) => {
     if (press.current) e.preventDefault();
   }, []);

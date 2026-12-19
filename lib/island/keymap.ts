@@ -23,6 +23,8 @@
 // `mapped` bindings have a reserved home and a named remainder in
 // backlog-detail.md — they are never shown as working keys.
 
+import { resolveLayerHold, type LayerHoldKey } from './layerHold';
+
 export const APP_ROW_KEYS = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'] as const;
 export type AppRowKey = (typeof APP_ROW_KEYS)[number];
 
@@ -136,7 +138,8 @@ export function resolveContextSource(input: { selected: boolean; hovered: boolea
 export interface KeymapOverrides {
   apps?: Record<string, string>;
   verbs?: Partial<Record<PillSlot, string>>;
-  island?: Partial<Record<IslandVerb, string>>;
+  /** Island verbs → key; `hold` is the key held on its own to bring the layer up without Caps Lock (lib/island/layerHold.ts). */
+  island?: Partial<Record<IslandVerb, string>> & { hold?: string; caps?: string };
 }
 
 export interface ResolvedKeymap {
@@ -145,6 +148,10 @@ export interface ResolvedKeymap {
   /** Verb → digit. */
   verbKeys: Record<PillSlot, string>;
   islandKeys: Record<IslandVerb, string>;
+  /** The key held on its own for the layer without Caps Lock ('off' for none). */
+  layerHold: LayerHoldKey;
+  /** Whether Caps Lock turns the layer on ('off' in island.caps leaves Caps Lock to type capitals only). */
+  capsLock: boolean;
   /** Human-readable conflicts; a conflicting override is not applied. */
   conflicts: string[];
 }
@@ -194,7 +201,7 @@ export function resolveKeymap(overrides: KeymapOverrides = {}): ResolvedKeymap {
     }
   }
 
-  return { appKeys, verbKeys, islandKeys, conflicts };
+  return { appKeys, verbKeys, islandKeys, layerHold: resolveLayerHold(overrides.island?.hold), capsLock: overrides.island?.caps !== 'off', conflicts };
 }
 
 function pickKnown<T extends Record<string, string | undefined>>(src: T | undefined, known: string[]): Record<string, string> {
