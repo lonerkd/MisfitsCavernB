@@ -15,7 +15,9 @@ entry below summarizes it.
 
 ## [Unreleased]
 
-_Nothing yet._
+No version has been tagged since the baseline. Until the first `v1.x` tag, every
+change is in the git log (one squash commit per pull request) and in a note per
+pull request in [`.cavern-intelligence/sessions/`](.cavern-intelligence/sessions/).
 
 ## [Baseline] — 2026-10-08
 
