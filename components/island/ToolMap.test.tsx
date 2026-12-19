@@ -14,7 +14,7 @@ describe('the Map', () => {
     const schedule = screen.getByRole('option', { name: /Schedule/ });
     expect(schedule.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(screen.getByLabelText('Filter places'), { key: 'Enter' });
-    expect(onGo).toHaveBeenCalledWith('/studio?tab=production&view=schedule');
+    expect(onGo).toHaveBeenCalledWith('/studio?tab=production&view=schedule&project=p1');
   });
 
   it('dims non-matches in place and Shift+Enter opens beside', () => {
@@ -39,7 +39,7 @@ describe('the Map', () => {
     const filter = screen.getByLabelText('Filter places');
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Breakdown/ }));
     fireEvent.keyDown(filter, { key: 'Enter', shiftKey: true });
-    expect(onGoBeside).toHaveBeenCalledWith('/studio?tab=production&view=breakdown');
+    expect(onGoBeside).toHaveBeenCalledWith('/studio?tab=production&view=breakdown&project=p1');
     expect(onGo).not.toHaveBeenCalled();
   });
 

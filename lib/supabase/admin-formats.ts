@@ -6,8 +6,12 @@ import { supabase } from './client';
 import type { FormatInput } from '@/lib/formats/check';
 import type { Json } from './database.types';
 
-/** A format input as the table's columns (the kinds are stored as json). */
-const toRow = <T extends Pick<FormatInput, 'kinds'>>({ kinds, ...rest }: T) => ({ ...rest, ...(kinds ? { kinds: kinds as unknown as NonNullable<Json> } : {}) });
+/** A format input as the table's columns (the kinds and the words are stored as json). */
+const toRow = <T extends Pick<FormatInput, 'kinds' | 'words'>>({ kinds, words, ...rest }: T) => ({
+  ...rest,
+  ...(kinds ? { kinds: kinds as unknown as NonNullable<Json> } : {}),
+  ...(words ? { words: words as unknown as NonNullable<Json> } : {}),
+});
 
 /** Add a format at the end of the list. Returns an error message, or null. */
 export async function addFormat(format: FormatInput, position: number): Promise<string | null> {
