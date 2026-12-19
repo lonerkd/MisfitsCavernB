@@ -30,7 +30,8 @@ export const FORM_WORDS: Readonly<Record<CreativeForm, FormWords>> = {
   blog: { unit: 'section', units: 'sections', whole: 'the piece', newOne: 'New piece?' },
   design: { unit: 'stage', units: 'stages', whole: 'the piece', newOne: 'New design?' },
   advertising: { unit: 'beat', units: 'beats', whole: 'the spot', newOne: 'New campaign?' },
-  other: { unit: 'part', units: 'parts', whole: 'the work', newOne: 'New project?' },
+  // A format the suite does not know is read as a screenplay, so its parts are scenes.
+  other: { unit: 'scene', units: 'scenes', whole: 'the work', newOne: 'New project?' },
 };
 
 // By lower-cased format name or pack id. Today's formats first, then the new packs' names and the kinds of project inside them.

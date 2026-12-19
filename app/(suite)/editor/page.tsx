@@ -810,10 +810,10 @@ export default function EditorPage() {
   }, [lines, scenesList, timing.pages]);
 
   const applySkeleton = (scenes: SkeletonScene[]) => {
-    const { text, added, skipped, fill } = skeletonFountain(scenes, content, readingFormat(scriptFormat));
+    const { text, added, skipped, fill, unit } = skeletonFountain(scenes, content, readingFormat(scriptFormat));
     if (added === 0) { toast('Every beat of this skeleton is already in the script.', 'info'); setShowStoryInterview(false); return; }
     setContent((prev) => (prev.trim() ? prev.replace(/\s+$/, '') + '\n\n' + text : text));
-    toast(`Added ${added} part${added === 1 ? '' : 's'} to the script${skipped ? ` (${skipped} already there)` : ''}. ${fill}`, 'success');
+    toast(`Added ${added} ${unit}${added === 1 ? '' : 's'} to the script${skipped ? ` (${skipped} already there)` : ''}. ${fill}`, 'success');
     setShowStoryInterview(false);
   };
 

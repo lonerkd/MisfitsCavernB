@@ -82,12 +82,13 @@ const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/\]+/g, ' ').t
  * The text a skeleton adds to a script, in the script's own reading format. A screenplay gets a real heading (its place is
  * "TBD" until the writer chooses one), a synopsis line and a note naming the beat, as it always has. An article or a treatment
  * gets a `#` heading per part; every other reader (podcast, video, game, lyrics, a brief) a forced heading with the part's
- * name. Beats already in the script are skipped, so applying twice never doubles it. `fill` is what to tell the writer.
+ * name. Beats already in the script are skipped, so applying twice never doubles it. `fill` is what to tell the writer, and
+ * `unit` what one added part is called in the message.
  */
 /** Whether a script format's skeleton writes place headings ("INT. TBD - DAY") for the writer to fill in. */
 export const writesPlaces = (format: ScriptFormat | string | null | undefined): boolean => !format || format === 'screenplay' || format === 'teleplay' || format === 'stage-play';
 
-export function skeletonFountain(skeleton: SkeletonScene[], existing: string, format: ScriptFormat | string = 'screenplay'): { text: string; added: number; skipped: number; fill: string } {
+export function skeletonFountain(skeleton: SkeletonScene[], existing: string, format: ScriptFormat | string = 'screenplay'): { text: string; added: number; skipped: number; fill: string; unit: string } {
   const fresh = skeleton.filter((s) => !existing.includes(beatMarker(oneLine(s.beat))));
   const screenplay = writesPlaces(format);
   const hash = format === 'prose' || format === 'treatment';
@@ -101,5 +102,5 @@ export function skeletonFountain(skeleton: SkeletonScene[], existing: string, fo
     })
     .join('\n\n');
   const fill = screenplay ? 'Replace each TBD with the real place.' : 'Each part has its heading and its beat in a note; write under it.';
-  return { text, added: fresh.length, skipped: skeleton.length - fresh.length, fill };
+  return { text, added: fresh.length, skipped: skeleton.length - fresh.length, fill, unit: screenplay ? 'scene' : 'part' };
 }
