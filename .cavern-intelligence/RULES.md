@@ -88,9 +88,10 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    Every push runs CI (and a push to `main` or a `preview/*` branch is a Vercel
    deployment), so **pushes are the scarce resource**: batch related changes into one PR; verify fully locally
    before the first push (typecheck, lint, tests, bible), so a PR takes **one
-   push to open and at most one refresh push, right before it merges**; keep
-   **2–3 PRs open** at a time and never chase a moving `main` with refresh
-   pushes — refresh once, at merge time. **A redo is a push to the same
+   push to open and at most one refresh push, right before it merges**. There
+   is **no cap on open PRs** (owner, 2026-12-19: `claude/*` branches start no
+   Vercel deployment), but never chase a moving `main` with refresh pushes:
+   refresh once, at merge time. **A redo is a push to the same
    branch, never a new branch** (`-v2`, `-v3`: a branch's first push always
    builds), and fix-ups found while CI runs are held and go up together, not
    one push per fix. **A migration, an auth change or

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Archive, BookOpen, Briefcase, ClipboardList, Film, Globe, LayoutGrid, Lock, Video, type LucideIcon } from 'lucide-react';
 import { FULL_SHAPE, sectionLabel, shapeShows, type PackShape, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
 import { Button } from '@/components/ui/Button';
@@ -171,17 +172,27 @@ export function SectionToolStrip({ section, tools, openTool, onTool }: {
   );
 }
 
-/** Studio › Section › Tool: where you are, and a way back to the section's start. */
-export function StudioBreadcrumb({ section, tool, onSection }: {
+/**
+ * Studio › Project › Section › Tool: where you are, and a way back to the section's start. The project's name is in every
+ * section (the walkthrough of 2026-12-19 found nothing outside Home said which project was open); it links to the project page.
+ */
+export function StudioBreadcrumb({ section, tool, onSection, project }: {
   section: StudioSectionId;
   tool: SectionTool | null;
   onSection: (id: StudioSectionId) => void;
+  project?: { id: string; title: string } | null;
 }) {
   const word = sectionLabel(section, usePackShape());
+  const name = project?.title?.trim() || 'Untitled project';
   return (
     <nav className={page.crumbs} aria-label="Breadcrumb">
       <ol>
         <li>Studio</li>
+        {project && (
+          <li className={page.crumbProject}>
+            <Link href={`/projects/${project.id}`} title={name}>{name}</Link>
+          </li>
+        )}
         <li>
           {tool ? (
             <Button type="button" variant="ghost" size="sm" onClick={() => onSection(section)}>{word}</Button>
