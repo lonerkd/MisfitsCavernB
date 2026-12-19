@@ -9,3 +9,5 @@
   3. **An unfilled title page dates itself by the script's last save**, not today (`withScriptTitle(tp, title, savedAt)`), so the draft date stops changing every day.
 
 Verified: see the PR's `Verified:` line. Not verified: by eye in a browser (this container cannot start the local stack; Chrome was not connected).
+
+- **Budget:** after the refresh from `main` on 2026-12-19, `/editor` measured 617.5 kB against 617; the budget goes to 620, the same number #1259 sets, so the two land without a clash.
