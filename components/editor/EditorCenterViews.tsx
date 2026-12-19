@@ -278,7 +278,7 @@ export function OutlineView({
           ? (story.error
             ? <><span role="alert" style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Could not load the story structure.</span><button type="button" onClick={story.retry} style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: 'rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-strong)', cursor: 'pointer' }}>Retry</button></>
             : <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Loading the story structure…</span>)
-          : <StructurePicker value={structureId} onChange={pickStructure} />}
+          : <StructurePicker value={structureId} onChange={pickStructure} form={story.form} />}
         {structure.id !== 'none' && (
           <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>
             {coveredCount}/{coverage.length} beats covered
