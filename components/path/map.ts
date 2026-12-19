@@ -6,11 +6,12 @@
 // It is for any kind of project. The stage names, the stages a format skips and the milestones it leaves out are the format's
 // (`project_formats`, its companion packs and the project's own stages, composed in readSignals). The tools are the pack's: a
 // pack that is not shot on a set does not see call sheets on its map unless the project adds a film pack beside it (decision 3),
-// through the `pack` lens, which reads the pack's Studio shape by the same tool keys the Studio uses (creative core B). A
+// through the `pack` lens (`packLens`), which reads the pack's Studio shape by the same tool keys the Studio uses (creative core B). A
 // project with no stages (Notes) has no map. Nothing here counts days or streaks, and nothing left behind is called late.
 
 import type { Phase } from '@/lib/os/phases';
 import { isPostView, type Place, type ProjectProgress, type ToolId } from '@/lib/os/progress';
+import { shapeShows, type PackShape } from '@/lib/os/studio-sections';
 
 /** What a pack shows and what it calls things, by Studio tool key (`production:schedule`, `library:boards`, `post:pipeline`). */
 export interface MapPack {
@@ -86,6 +87,11 @@ export function placeToolKey(place: Place): string | null {
       return isPostView(view) ? `post:${view}` : `production:${view}`;
     }
   }
+}
+
+/** The lens of a project's Studio shape (its format with its companion packs, `shapeForProject`): what it shows, in its words. */
+export function packLens(shape: PackShape): MapPack {
+  return { shows: (key) => shapeShows(shape, key), word: (key) => shape.words.tools[key] };
 }
 
 /** Does the pack show what lives at this place? With no pack lens (not loaded, or none yet), everything shows. */
