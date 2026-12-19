@@ -345,8 +345,8 @@ export function toPackShape(row: Parameters<typeof readPackShape>[0]): PackShape
 export function shapeForProject(formats: ReadonlyArray<ProjectFormat>, projectType: string | null | undefined, packs?: unknown): PackShape {
   const main = findFormat(formats as ProjectFormat[], projectType);
   if (!main) return FULL_SHAPE;
-  const companions = toPacks(packs, main.name).map((n) => findFormat(formats as ProjectFormat[], n)?.shape).filter((x): x is PackShape => !!x);
-  return composeShape(main.shape, companions);
+  const companions = toPacks(packs, main.name).map((n) => findFormat(formats as ProjectFormat[], n)).filter((f): f is ProjectFormat => !!f).map((f) => f.shape ?? FULL_SHAPE);
+  return composeShape(main.shape ?? FULL_SHAPE, companions);
 }
 
 /** The shape as the table stores it (for the pack editor's save). */

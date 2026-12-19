@@ -26,11 +26,13 @@ import { checkFormat, parseToolWords, toolWordsText } from '@/lib/formats/check'
 // Creative core B (plans/2026-12-19-creative-core.md): a pack shapes the Studio by layers, tools and words, and film renders
 // exactly as it did before the shape existed.
 
-const row = (patch: Record<string, unknown> = {}) => toProjectFormat({
+const row = (patch: Record<string, unknown> = {}) => withShape(toProjectFormat({
   name: 'Feature', blurb: '', icon: 'film', script_format: 'screenplay', phase_labels: {}, skip_phases: [], skip_milestones: [], position: 0,
   layers: ['core', 'story', 'production'], tools: [], words: {},
   ...patch,
-} as Parameters<typeof toProjectFormat>[0]);
+} as Parameters<typeof toProjectFormat>[0]));
+/** A row read from a server with the columns always has a shape. */
+const withShape = (f: ReturnType<typeof toProjectFormat>) => ({ ...f, shape: f.shape ?? FULL_SHAPE });
 
 /** Every label and section the Studio shows for a shape: what a person reads. */
 function studioAsShown(shape: PackShape | null) {

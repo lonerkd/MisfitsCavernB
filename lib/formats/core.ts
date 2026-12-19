@@ -15,8 +15,8 @@ export interface ProjectFormat {
   position: number;
   /** The kinds of thing a project in this format keeps (`project_formats.kinds`); empty: the built-in pack of its name, if any. */
   kinds: KindDef[];
-  /** The layers it takes, the tools it shows and its words for them (`layers`, `tools`, `words`; creative core B). */
-  shape: PackShape;
+  /** The layers it takes, the tools it shows and its words for them (`layers`, `tools`, `words`; creative core B). Absent: the whole Studio. */
+  shape?: PackShape;
 }
 
 /** A database row → a format, with anything malformed read as the default. */

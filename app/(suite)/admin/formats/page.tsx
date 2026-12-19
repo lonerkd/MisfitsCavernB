@@ -14,7 +14,7 @@ import { addFormat, removeFormat, updateFormat } from '@/lib/supabase/admin-form
 import { checkFormat, FORMAT_ICONS, FORMAT_SCRIPTS, GATEABLE_PHASES, PACK_MILESTONES, parseToolWords, SKIPPABLE_PHASES, toolWordsText, type FormatInput } from '@/lib/formats/check';
 import type { ProjectFormat } from '@/lib/formats/core';
 import { CREATIVE_STAGE_WORDS, PHASES } from '@/lib/os/phases';
-import { PACK_LAYERS, packToolList, shapeShows, STUDIO_SECTION_IDS, STUDIO_SECTION_LABELS, type PackLayer } from '@/lib/os/studio-sections';
+import { FULL_SHAPE, PACK_LAYERS, packToolList, shapeShows, STUDIO_SECTION_IDS, STUDIO_SECTION_LABELS, type PackLayer } from '@/lib/os/studio-sections';
 import { kindsText, parseKindsText } from '@/lib/os/kinds';
 import { FormatIcon } from '@/components/formats/FormatPicker';
 import { Button } from '@/components/ui/Button';
@@ -40,7 +40,7 @@ const toInput = (f: ProjectFormat): FormatInput => ({
   skip_phases: f.rules.skip_phases as FormatInput['skip_phases'], approval_gates: (f.rules.approval_gates ?? []) as FormatInput['approval_gates'],
   phase_labels: f.rules.phase_labels, skip_milestones: f.rules.skip_milestones, phased: f.rules.phased !== false,
   ...(f.kinds.length ? { kinds: f.kinds } : {}),
-  layers: f.shape.layers, tools: f.shape.tools, words: f.shape.words,
+  layers: (f.shape ?? FULL_SHAPE).layers, tools: (f.shape ?? FULL_SHAPE).tools, words: (f.shape ?? FULL_SHAPE).words,
 });
 
 export default function AdminFormatsPage() {
@@ -80,7 +80,7 @@ export default function AdminFormatsPage() {
     setToolWordsInput('');
     loaded.reload();
   };
-  const startEdit = (f: ProjectFormat) => { setEditing(f.name); setDraft(toInput(f)); setKindsInput(f.kinds.length ? kindsText(f.kinds) : null); setToolWordsInput(toolWordsText(f.shape.words.tools)); window.scrollTo?.({ top: 0 }); };
+  const startEdit = (f: ProjectFormat) => { setEditing(f.name); setDraft(toInput(f)); setKindsInput(f.kinds.length ? kindsText(f.kinds) : null); setToolWordsInput(toolWordsText((f.shape ?? FULL_SHAPE).words.tools)); window.scrollTo?.({ top: 0 }); };
   const cancelEdit = () => { setEditing(null); setDraft({ ...EMPTY }); setKindsInput(null); setToolWordsInput(''); };
 
   // The Studio shape: layers, the tools shown (empty: every tool of the layers) and the section words.
@@ -220,7 +220,7 @@ export default function AdminFormatsPage() {
             <li key={f.name} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14 }}>
               <FormatIcon icon={f.icon} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14 }}>{f.name} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {f.script_format}{f.rules.phased === false ? ' · no phases' : ''}{f.rules.skip_phases.length ? ` · skips ${f.rules.skip_phases.join(', ')}` : ''}{f.rules.skip_milestones.length ? ` · ${f.rules.skip_milestones.length} milestone${f.rules.skip_milestones.length === 1 ? '' : 's'} off` : ''}{f.rules.approval_gates?.length ? ` · client approves ${f.rules.approval_gates.join(', ')}` : ''}{f.shape.layers.length < PACK_LAYERS.length ? ` · ${f.shape.layers.join(' + ')}` : ''}{f.shape.tools.length ? ` · ${f.shape.tools.length} tools` : ''}</span></div>
+                <div style={{ fontSize: 14 }}>{f.name} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {f.script_format}{f.rules.phased === false ? ' · no phases' : ''}{f.rules.skip_phases.length ? ` · skips ${f.rules.skip_phases.join(', ')}` : ''}{f.rules.skip_milestones.length ? ` · ${f.rules.skip_milestones.length} milestone${f.rules.skip_milestones.length === 1 ? '' : 's'} off` : ''}{f.rules.approval_gates?.length ? ` · client approves ${f.rules.approval_gates.join(', ')}` : ''}{f.shape && f.shape.layers.length < PACK_LAYERS.length ? ` · ${f.shape.layers.join(' + ')}` : ''}{f.shape?.tools.length ? ` · ${f.shape.tools.length} tools` : ''}</span></div>
                 {f.blurb && <div style={{ fontSize: 13, color: 'var(--fg-muted)' }}>{f.blurb}</div>}
               </div>
               <button type="button" aria-label={`Edit ${f.name}`} onClick={() => startEdit(f)} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><Pencil size={14} aria-hidden /></button>
