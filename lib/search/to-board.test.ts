@@ -5,11 +5,11 @@ const hit = (kind: Parameters<typeof boardCardFor>[0]['kind'], project_id: strin
 
 describe('boardCardFor', () => {
   it('makes a thing card for the project’s things and a library card for its Library items', () => {
-    for (const k of ['scene', 'character', 'location', 'task', 'document', 'item'] as const) expect(boardCardFor(hit(k), 'p')).toEqual({ entity_id: `${k}-1` });
+    for (const k of ['scene', 'location', 'task', 'document', 'item'] as const) expect(boardCardFor(hit(k), 'p')).toEqual({ entity_id: `${k}-1` });
     expect(boardCardFor(hit('media'), 'p')).toEqual({ media_id: 'media-1' });
   });
-  it('offers nothing for scripts, projects, jobs, people and cut notes', () => {
-    for (const k of ['script', 'project', 'job', 'person', 'note'] as const) expect(boardCardFor(hit(k), 'p')).toBeNull();
+  it('offers nothing for scripts, projects, jobs, people, cut notes and a script’s character bible entries', () => {
+    for (const k of ['script', 'project', 'job', 'person', 'note', 'character'] as const) expect(boardCardFor(hit(k), 'p')).toBeNull();
   });
   it('offers nothing from another project, or with no project open', () => {
     expect(boardCardFor(hit('scene', 'other'), 'p')).toBeNull();

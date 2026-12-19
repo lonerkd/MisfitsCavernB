@@ -7,10 +7,12 @@ import type { SearchHit } from './search';
 /** What a card holds for a found result: a thing (its entities row shares the row's id) or a Library item. */
 export type BoardCardRef = { entity_id: string } | { media_id: string };
 
-// The kinds whose rows have an entities row under their own id (internal.entity_sync): scenes, characters, places,
-// tasks, paperwork and the project's own things. Cut notes, scripts, projects, jobs and people do not go on a board
-// from search (people are placed from the board's own team list, so a stranger never lands on one).
-const THING_KINDS: ReadonlySet<SearchHit['kind']> = new Set(['scene', 'character', 'location', 'task', 'document', 'item']);
+// The kinds whose search result is a row with an entities row under its own id (internal.entity_sync): scenes, places,
+// tasks, paperwork and the project's own things. A character result is a script's character bible entry
+// (script_characters), not the project's character, so it has no entity to put on a board; the board's own Add from
+// project places characters. Cut notes, scripts, projects, jobs and people do not go on a board from search either
+// (people are placed from the board's own team list, so a stranger never lands on one).
+const THING_KINDS: ReadonlySet<SearchHit['kind']> = new Set(['scene', 'location', 'task', 'document', 'item']);
 
 /** The card a result would make on one of the open project's boards, or null when it cannot go on one from here. */
 export function boardCardFor(hit: Pick<SearchHit, 'kind' | 'id' | 'project_id'>, activeProjectId: string | null): BoardCardRef | null {

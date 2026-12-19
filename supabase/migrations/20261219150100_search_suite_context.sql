@@ -2,9 +2,10 @@
 --
 -- search_suite gains two optional arguments: p_project, the project open now,
 -- whose results lead (+3), and p_board, the Library board in view, whose items
--- lead within the Library (+1). It also searches the project's own things
--- (project_items: any kind a pack or its owner names), by label, kind and
--- fields. Everything else is as before: the caller's rights (SECURITY INVOKER,
+-- lead within the Library (+1, inside the Library's own ranking, so they are
+-- among its six). It also searches the project's own things (project_items:
+-- any kind a pack or its owner names), by label, kind and the values of their
+-- fields (not the field names). Everything else is as before: the caller's rights (SECURITY INVOKER,
 -- so each table's policy decides), project work only from projects the caller
 -- owns or is confirmed crew on, open jobs and non-sample people.
 --
@@ -71,6 +72,7 @@ AS $function$
     (select 'media', m.id, m.project_id, m.title, m.notes,
             ts_rank(to_tsvector('simple'::regconfig, m.title || ' ' || coalesce(m.notes, '')), w.q) + 0.5
               + case when m.project_id = p_project then 3 else 0 end
+              + case when p_board is not null and m.board = p_board then 1 else 0 end
        from words w join public.media m on m.project_id in (select id from mine)
       where to_tsvector('simple'::regconfig, m.title || ' ' || coalesce(m.notes, '')) @@ w.q
       order by 6 desc limit 6)
@@ -104,10 +106,12 @@ AS $function$
       order by 6 desc limit 6)
     union all
     (select 'item', it.id, it.project_id, it.label, it.kind,
-            ts_rank(to_tsvector('simple'::regconfig, it.label || ' ' || it.kind || ' ' || it.fields::text), w.q) + 0.5
+            ts_rank(to_tsvector('simple'::regconfig, it.label || ' ' || it.kind)
+                      || jsonb_to_tsvector('simple'::regconfig, it.fields, '["string", "numeric"]'), w.q) + 0.5
               + case when it.project_id = p_project then 3 else 0 end
        from words w join public.project_items it on it.project_id in (select id from mine)
-      where to_tsvector('simple'::regconfig, it.label || ' ' || it.kind || ' ' || it.fields::text) @@ w.q
+      where (to_tsvector('simple'::regconfig, it.label || ' ' || it.kind)
+             || jsonb_to_tsvector('simple'::regconfig, it.fields, '["string", "numeric"]')) @@ w.q
       order by 6 desc limit 6)
     union all
     (select 'job', j.id, j.project_id, j.title, j.role,
@@ -122,13 +126,10 @@ AS $function$
       where to_tsvector('simple'::regconfig, pr.username || ' ' || coalesce(pr.role, '')) @@ w.q
       order by 6 desc limit 6)
   )
-  -- Context: what is in the project open now leads (its +3 is in each group's
-  -- rank, so a group's six are the open project's first), and a library item
-  -- on the board in view leads within the Library.
-  select h.kind, h.id, h.project_id, h.title, h.detail,
-         (h.rank
-           + case when h.kind = 'media' and p_board is not null
-                   and exists (select 1 from public.media mb where mb.id = h.id and mb.board = p_board) then 1 else 0 end)::real as rank
+  -- Context: what is in the project open now leads, and a library item on the
+  -- board in view leads within the Library; both are in each group's own rank,
+  -- so a group's six are the ones that lead.
+  select h.kind, h.id, h.project_id, h.title, h.detail, h.rank::real as rank
     from hits h
    order by 6 desc, h.title
    limit least(greatest(coalesce(p_limit, 30), 1), 60);

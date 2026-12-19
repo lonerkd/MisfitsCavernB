@@ -85,6 +85,8 @@ describe('search_suite', () => {
     expect(await lead(projectId)).toBe(projectId);
     const thing = (await search(cast.sam.client, `${TAG} minor`)).find((h) => h.kind === 'item');
     expect(thing).toMatchObject({ project_id: projectId, detail: 'track' });
+    // The values of a thing's fields are searched, not their names: "key" is the field, "D minor" its value.
+    expect((await search(cast.sam.client, `${TAG} key`)).some((h) => h.kind === 'item')).toBe(false);
   });
 
   it('crew find the production’s things; outsiders do not', async () => {

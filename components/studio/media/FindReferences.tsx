@@ -34,6 +34,9 @@ type SearchState = 'idle' | 'loading' | 'done' | 'error';
 
 /** The board a film and its stills land on when no board is chosen: they belong together. */
 const FILM_BOARD = 'Film references';
+/** The address a kept open-source result is saved under: an artwork's picture, a book's page. Kept and Keep read the same one. */
+const keptUrlOf = (r: OpenResult): string =>
+  r.source === 'Art Institute of Chicago' && r.thumbnail ? r.thumbnail.replace('/full/400,/', '/full/843,/') : r.url;
 
 /**
  * Find, one surface with References in the Library (it was a pop-up until
@@ -174,11 +177,15 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     setWikiMore(answer.more && answer.results.length > 0);
   };
 
+  // The newest search per source: a slower, older answer is dropped instead of replacing a newer one.
+  const openAsk = useRef<Record<OpenSource, number>>({ books: 0, art: 0 });
   const runOpen = async (source: OpenSource, q: string) => {
     if (!q.trim()) return;
+    const ask = ++openAsk.current[source];
     setOpenState((st) => ({ ...st, [source]: 'loading' }));
     setError(null);
     const answer = await searchOpen(source, q);
+    if (ask !== openAsk.current[source]) return;
     setOpenResults((r) => ({ ...r, [source]: answer.results }));
     setOpenState((st) => ({ ...st, [source]: answer.unavailable ? 'error' : 'done' }));
   };
@@ -218,6 +225,11 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     if (!q || !askedMode || ranAsked.current === `${askedMode}:${q}`) return;
     if (!(modes as string[]).includes(askedMode)) return;
     ranAsked.current = `${askedMode}:${q}`;
+    // Asked once: the address drops it, so coming back to Find (or a reload) does not run it over a later search.
+    const here = new URL(window.location.href);
+    here.searchParams.delete('find');
+    here.searchParams.delete('q');
+    window.history.replaceState(window.history.state, '', `${here.pathname}${here.search}${here.hash}`);
     const m = askedMode as Mode;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a search arrives in the address, once
     setMode(m);
@@ -298,11 +310,12 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     setError(null);
     try {
       // An artwork comes in as its picture; a book as a link to its page, with its cover-bearing notes.
+      const url = keptUrlOf(r);
       const m = r.source === 'Art Institute of Chicago' && r.thumbnail
-        ? await studio.addLink(projectId, userId, { url: r.thumbnail.replace('/full/400,/', '/full/843,/'), title: r.title, board: board ?? null, notes: openNotes(r) })
-        : await studio.addLink(projectId, userId, { url: r.url, title: r.creator ? `${r.title} — ${r.creator}` : r.title, board: board ?? null, notes: openNotes(r) });
+        ? await studio.addLink(projectId, userId, { url, title: r.title, board: board ?? null, notes: openNotes(r) })
+        : await studio.addLink(projectId, userId, { url, title: r.creator ? `${r.title} — ${r.creator}` : r.title, board: board ?? null, notes: openNotes(r) });
       onAdded(m);
-      setAdded((prev) => new Set(prev).add(r.url));
+      setAdded((prev) => new Set(prev).add(url));
       setKept((n) => n + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not add');
@@ -480,7 +493,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
                   <div className={s.cardTitle} title={r.title}>{r.title}</div>
                   <div className={s.hint} style={{ fontSize: 11 }}>{[r.creator, r.year].filter(Boolean).join(' · ')}</div>
                   <div className={s.row} style={{ gap: 6, flexWrap: 'wrap' }}>
-                    {keepButton(r.id, r.url, () => void keepOpen(r), 'Keep')}
+                    {keepButton(r.id, keptUrlOf(r), () => void keepOpen(r), 'Keep')}
                     <Button variant="ghost" size="sm" onClick={() => window.open(r.url, '_blank', 'noopener,noreferrer')}>Open</Button>
                   </div>
                 </div>
