@@ -82,7 +82,7 @@ const docs: Record<string, () => string> = {
   'records-gear': () => printHtml(recordsDoc({ kind: 'gear', project: base.project, generated: base.generated, rows: range(N).map((i) => ({ id: `${i}`, item: `Camera package number ${i + 1} with extended accessories`, notes: LONG, status: 'ready' })) as never })),
   'records-scriptnotes': () => printHtml(recordsDoc({ kind: 'scriptNotes', project: base.project, generated: base.generated, rows: range(N).map((i) => ({ id: `${i}`, scene: `${i + 1}`, take: `${i}A`, from_line: 3, to_line: 9, circle: i % 2 === 0, notes: LONG })) as never })),
   'records-camerareports': () => printHtml(recordsDoc({ kind: 'cameraReports', project: base.project, generated: base.generated, rows: range(N).map((i) => ({ id: `${i}`, scene: `${i + 1}`, notes: LONG })) as never })),
-  boards: () => boardPrintHtml({ name: 'Look board — the harbour at dawn' }, range(16).map((i) => ({ id: `i${i}`, board_id: 'b', project_id: 'p', media_id: i % 2 ? 'm' : null, note: LONG, x: (i % 4) * 24, y: Math.floor(i / 4) * 24, w: 22, z: i, created_by: null, created_at: '', updated_at: '' })),
+  boards: () => boardPrintHtml({ name: 'Look board — the harbour at dawn' }, range(16).map((i) => ({ id: `i${i}`, board_id: 'b', project_id: 'p', media_id: i % 2 ? 'm' : null, note: LONG, entity_id: null, person_id: null, group_id: null, x: (i % 4) * 24, y: Math.floor(i / 4) * 24, w: 22, z: i, created_by: null, created_at: '', updated_at: '' })),
     { titleOf: () => 'A long title for a reference still', srcOf: () => null, palette: ['#0f766e', '#b45309', '#1e3a8a'] }),
 };
 

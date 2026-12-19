@@ -71,8 +71,12 @@ export interface SharedBoardItem {
   /** Annotation pins, oldest first (absent in a link read before pins existed). */
   pins?: { id: string; x: number; y: number; text: string }[];
   media: { id: string; kind: string; title: string; storage_path: string | null; external_url: string | null; mime_type: string | null; width: number | null; height: number | null } | null;
+  /** A thing of the project on the canvas: its kind and name (absent in a link read before the canvas). */
+  entity?: { kind: string; label: string } | null;
 }
-export interface SharedBoard { name: string; template: BoardTemplate; project_title: string; items: SharedBoardItem[] }
+/** A frame on a shared board (absent in a link read before frames). */
+export interface SharedBoardGroup { id: string; label: string; x: number; y: number; w: number; h: number }
+export interface SharedBoard { name: string; template: BoardTemplate; project_title: string; items: SharedBoardItem[]; groups?: SharedBoardGroup[] }
 
 /** The address of a board's public page. */
 export const boardShareUrl = (origin: string, token: string) => `${origin.replace(/\/$/, '')}/b/${token}`;
