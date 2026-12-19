@@ -111,7 +111,7 @@ ignores manifest shortcuts and `share_target`. BACKLOG 3.13.
 - Next.js 16 (webpack), React 19.2, TypeScript, Tailwind, framer-motion.
 - `npx tsc --noEmit`, `npm run lint` (React Compiler rules as errors),
   `npm test` (472 unit), `npm run test:integration` (local Supabase),
-  `npm run e2e` (39 specs).
+  `npm run test:e2e` (39 specs).
 - CI (`.github/workflows/ci.yml`): `changes` → `checks` (lint, types, unit,
   build) · `database` (rebuild from migrations, drift, types, integration,
   studio journey). Docs-only PRs skip the database job. Full e2e (5 shards by

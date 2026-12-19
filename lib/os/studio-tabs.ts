@@ -7,6 +7,7 @@ import {
   type StudioSection,
   type StudioTab,
 } from '@/lib/os/progress';
+import { SECTIONS_BY_TAB } from '@/lib/os/studio-tab-sections';
 
 /** The Studio tabs, in order (owner, 2026-12-10: six tabs; the rest are sections inside Story and Library). */
 export const STUDIO_TAB_IDS: readonly StudioTab[] = ['overview', 'story', 'library', 'production', 'post', 'share'];
@@ -61,13 +62,7 @@ export interface StudioAddress {
   section: StudioSection | null;
 }
 
-const SECTIONS_BY_TAB: Partial<Record<StudioTab, readonly StudioSection[]>> = {
-  story: ['characters', 'scenes'],
-  library: ['find', 'boards', 'sound', 'pitch', 'promos'],
-  post: ['pipeline', 'review', 'paper'],
-  // The print suite hub lives in the Office drawer, on the Production tab.
-  production: ['print'],
-};
+export { SECTIONS_BY_TAB };
 
 /**
  * The address a Studio link means, including every address the suite used to
