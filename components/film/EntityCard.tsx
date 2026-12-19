@@ -22,6 +22,7 @@ import { kindDefOf, kindsFor } from '@/lib/os/kinds';
 import { SkeletonList } from '@/components/ui/Skeleton';
 const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
+import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 
@@ -151,6 +152,7 @@ export function EntityCardHost() {
           {/* The card's actions: Branch from here, and others' tools beside it (the "Stuck?" help, workstream G). */}
           <div data-card-actions style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
             <Button variant="quiet" size="sm" leftIcon={<GitBranch aria-hidden />} onClick={() => void branch()}>Branch from here</Button>
+            <UnstuckPanel projectId={project.id} format={project.type} entity={{ id: card.id, kind: card.kind, label: card.title }} status={typeof currentItem?.fields.status === 'string' ? currentItem.fields.status : null} entities={entities.rows} links={links.rows} scenes={scenes.rows} onOpen={(id) => setTrail((t) => [...t, id])} />
           </div>
           {currentItem && (editing
             ? <ItemEditor item={currentItem} def={kindDefOf(kinds, currentItem.kind)} onDone={() => setEditing(false)} onRemoved={() => { void entities.reload(); void links.reload(); closeCard(); }} />

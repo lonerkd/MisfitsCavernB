@@ -235,10 +235,20 @@ export function studioTabFor(tab: StudioTab, view: ProductionView | null | undef
   return tab;
 }
 
+/**
+ * The address of a place in one project. A Studio address names the project
+ * (`&project=`), because the Studio otherwise opens whichever project was
+ * active last: the project page's Next press, a milestone's Go or a line on
+ * Home took a person to another project's stripboard (found on the live walk,
+ * 2026-12-19). The Studio opens the named project and takes the name off the
+ * address. A path (the editor, Jobs) carries no project; PlaceLink makes the
+ * project active before it goes there.
+ */
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
   if (place.kind === 'studio') {
-    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}`;
+    const project = projectId ? `&project=${encodeURIComponent(projectId)}` : '';
+    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}${project}`;
   }
   return place.path;
 }

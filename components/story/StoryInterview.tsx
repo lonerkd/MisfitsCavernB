@@ -1,7 +1,9 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
-import { INTERVIEW_QUESTIONS, answeredCount, firstUnanswered, isComplete, buildSkeleton, type InterviewAnswers, type SkeletonScene } from '@/lib/story/interview';
-import { getStructure } from '@/lib/story/structures';
+import { INTERVIEW_QUESTIONS, answeredCount, firstUnanswered, isComplete, writesPlaces, buildSkeleton, type InterviewAnswers, type SkeletonScene } from '@/lib/story/interview';
+import { interviewQuestions } from '@/lib/story/interview-forms';
+import { defaultStructure, getStructure } from '@/lib/story/structures';
+import { FORM_WORDS } from '@/lib/story/forms';
 import { StructurePicker } from '@/components/story/StructurePicker';
 import { getInterview, saveInterview } from '@/lib/supabase/story';
 import type { StoryChoice } from '@/lib/story/useStoryChoice';
@@ -18,11 +20,13 @@ type Saved = 'idle' | 'saving' | 'saved';
  * A guided path from idea to skeleton, one question at a time, each with the reason it is asked.
  * Answers save to the project (resumable); the skeleton is applied to the script by the caller.
  */
-export function StoryInterview({ projectId, choice, onApply }: { projectId: string; choice: StoryChoice; onApply: (scenes: SkeletonScene[]) => void }) {
+export function StoryInterview({ projectId, choice, onApply, scriptFormat }: { projectId: string; choice: StoryChoice; onApply: (scenes: SkeletonScene[]) => void; /** The script's reading format: a screenplay's skeleton has places to fill in, other formats have headings. */ scriptFormat?: string | null }) {
   const { toast } = useToast();
   const [answers, setAnswers] = useState<Partial<InterviewAnswers>>({ turningPoints: [] });
-  // The project's one choice, shared with the Outline. Never chosen reads as three-act.
-  const structureId = choice.shown ?? 'three-act';
+  // The project's one choice, shared with the Outline. Never chosen reads as the form's first structure (three-act for film).
+  const structureId = choice.shown ?? defaultStructure(choice.form);
+  const questions = interviewQuestions(choice.form);
+  const words = FORM_WORDS[choice.form];
   const firstStructure = choice.loaded && choice.stored === null ? structureId : undefined;
   const { noteSaved } = choice;
   const [step, setStep] = useState(0); // 0..n-1 a question, n the review
@@ -87,7 +91,7 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
   const complete = isComplete(answers);
   const structure = getStructure(structureId) ?? getStructure('none')!;
   const skeleton = complete ? buildSkeleton(answers, structure.beats) : [];
-  const q = INTERVIEW_QUESTIONS[step];
+  const q = questions[step];
   const done = answeredCount(answers);
 
   return (
@@ -127,7 +131,7 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
         <div style={{ display: 'grid', gap: 10 }}>
           <label style={{ display: 'grid', gap: 4 }}>
             <span style={{ fontWeight: 600 }}>Structure to lay the story over</span>
-            <StructurePicker value={structureId} onChange={pickStructure} />
+            <StructurePicker value={structureId} onChange={pickStructure} form={choice.form} />
             <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{structure.description}</span>
           </label>
           {complete ? (
@@ -136,9 +140,12 @@ export function StoryInterview({ projectId, choice, onApply }: { projectId: stri
                 {skeleton.map((s) => <li key={s.beat}><strong>{s.beat}</strong>: {s.title}</li>)}
               </ol>
               <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>
-                Each becomes a scene heading in your script with its beat in a note; you replace &ldquo;TBD&rdquo; with the real place. Nothing you have written is changed, and a beat already in the script is skipped.
+                {writesPlaces(scriptFormat, choice.form)
+                  ? <>Each becomes a scene heading in your script with its beat in a note; you replace &ldquo;TBD&rdquo; with the real place.</>
+                  : <>Each becomes a {words.unit} heading in your script with its beat in a note.</>}
+                {' '}Nothing you have written is changed, and a beat already in the script is skipped.
               </p>
-              <div><button type="button" style={primary} onClick={() => onApply(skeleton)}>Add {skeleton.length} scenes to the script</button></div>
+              <div><button type="button" style={primary} onClick={() => onApply(skeleton)}>Add {skeleton.length} {skeleton.length === 1 ? words.unit : words.units} to the script</button></div>
             </>
           ) : (
             <p style={{ margin: 0, color: 'var(--fg-muted)' }}>Answer every question to build the skeleton ({last - done} left).</p>

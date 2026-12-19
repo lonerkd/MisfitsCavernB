@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Archive, BookOpen, Briefcase, ClipboardList, Film, Globe, LayoutGrid, Lock, Video, type LucideIcon } from 'lucide-react';
-import { STUDIO_SECTION_LABELS, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
+import { FULL_SHAPE, sectionLabel, shapeShows, type PackShape, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
 import { Button } from '@/components/ui/Button';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { cx } from './ui';
@@ -13,6 +13,18 @@ import page from '@/app/(suite)/studio/studio-page.module.css';
 // "Ok on ur plan"). A wide screen shows them as a side rail with the open
 // section's tools under it; a narrow one as the strip of sections at the top,
 // with the tools in a row under it where the section has no row of its own.
+
+/**
+ * The open project's pack shape (creative core B): which layers and tools its format shows and what it calls them. The Studio
+ * page provides it; the tabs' own tool rows read it so a hidden tool is hidden there too. Outside a Studio: today's whole Studio.
+ */
+export const PackShapeContext = React.createContext<PackShape>(FULL_SHAPE);
+export const usePackShape = () => React.useContext(PackShapeContext);
+/** Does the open project's pack show this tool (by its key, `lib/os/studio-sections.ts`)? */
+export function useShowsTool(): (key: string) => boolean {
+  const shape = usePackShape();
+  return React.useCallback((key: string) => shapeShows(shape, key), [shape]);
+}
 
 export const SECTION_ICONS: Record<StudioSectionId, LucideIcon> = {
   home: LayoutGrid,
@@ -54,12 +66,14 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
   /** The lifecycle band the work is in (§6.4): its section carries the marker + fraction. Home/Library/Office are places, never stages. */
   stage?: { section: StudioSectionId; label: string; done: number; total: number } | null;
 }) {
+  const shape = usePackShape();
+  const L = (id: StudioSectionId) => sectionLabel(id, shape);
   const main = sections.filter((id) => id !== 'office');
   const office = sections.includes('office');
   const tab = (id: StudioSectionId) => {
     const lock = lockOf(id);
     return (
-      <PillZone key={id} descriptor={{ module: 'studio', title: STUDIO_SECTION_LABELS[id], fields: [{ label: 'Section', value: current === id ? 'Open' : lock ? `Opens in ${lock.phaseLabel}` : 'Studio' }], actions: [{ id: `open-section-${id}`, slot: 'open', label: `→ Open ${STUDIO_SECTION_LABELS[id]}`, onClick: () => onSection(id) }] }}>
+      <PillZone key={id} descriptor={{ module: 'studio', title: L(id), fields: [{ label: 'Section', value: current === id ? 'Open' : lock ? `Opens in ${lock.phaseLabel}` : 'Studio' }], actions: [{ id: `open-section-${id}`, slot: 'open', label: `→ Open ${L(id)}`, onClick: () => onSection(id) }] }}>
       <Button
         type="button"
         variant="ghost"
@@ -69,7 +83,7 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
         className={cx(page.railItem, page.railSection, current === id && page.railItemOn)}
         onClick={() => onSection(id)}
       >
-        <SectionIcon id={id} /> {STUDIO_SECTION_LABELS[id]}
+        <SectionIcon id={id} /> {L(id)}
         {stage && stage.section === id && (
           <span aria-label={`current stage ${stage.label}, ${stage.done} of ${stage.total} milestones`} style={{ marginLeft: 'auto', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
             ● {stage.done}/{stage.total}
@@ -86,7 +100,7 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
     const last = groups[groups.length - 1];
     if (last && last.name === t.group) last.tools.push(t); else groups.push({ name: t.group, tools: [t] });
   }
-  const label = STUDIO_SECTION_LABELS[current];
+  const label = L(current);
   return (
     <aside className={page.rail}>
       <nav className={page.railNav} aria-label="Studio sections">
@@ -143,11 +157,12 @@ export function SectionToolStrip({ section, tools, openTool, onTool }: {
   openTool: SectionTool | null;
   onTool: (tool: SectionTool) => void;
 }) {
+  const shape = usePackShape();
   if (!(section === 'prep' || section === 'shoot' || section === 'office' || section === 'release') || tools.length < 2) return null;
   return (
     <div className={page.toolStrip}>
       <TabStrip
-        label={`${STUDIO_SECTION_LABELS[section]} tools`}
+        label={`${sectionLabel(section, shape)} tools`}
         value={openTool?.key ?? ''}
         onChange={(key) => { const t = tools.find((x) => x.key === key); if (t) onTool(t); }}
         options={tools.map((t) => ({ value: t.key, label: t.label }))}
@@ -162,15 +177,16 @@ export function StudioBreadcrumb({ section, tool, onSection }: {
   tool: SectionTool | null;
   onSection: (id: StudioSectionId) => void;
 }) {
+  const word = sectionLabel(section, usePackShape());
   return (
     <nav className={page.crumbs} aria-label="Breadcrumb">
       <ol>
         <li>Studio</li>
         <li>
           {tool ? (
-            <Button type="button" variant="ghost" size="sm" onClick={() => onSection(section)}>{STUDIO_SECTION_LABELS[section]}</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => onSection(section)}>{word}</Button>
           ) : (
-            <span aria-current="page">{STUDIO_SECTION_LABELS[section]}</span>
+            <span aria-current="page">{word}</span>
           )}
         </li>
         {tool && <li><span aria-current="page">{tool.label}</span></li>}

@@ -99,6 +99,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.78** Close the two red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207)
 - **3.81** A script Content-Security-Policy — M (security review, 2026-12-19)
 - **3.82** Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
+- **3.83** The live walk of 2026-12-19: what it found and did not fix — M (owner: "a full e2e and true depth on all", judged as design logic and workflow)
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 

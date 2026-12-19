@@ -42,6 +42,14 @@ describe('the Caps Lock switch switches the keys', () => {
   });
 });
 
+describe('a new place puts the island away', () => {
+  it('keys on the path and the query together, so Back, a search pick and a Studio tab let go of the selection', () => {
+    expect(taskbar).toContain('const place = `${pathname}?${search}`;');
+    expect(taskbar).toMatch(/clearPin\(\);[\s\S]{0,400}\}, \[place, clearPin\]\);/);
+    expect(taskbar).toContain('useOnChange(place, () => { setProjectsOpen(false);');
+  });
+});
+
 describe('the typing dot', () => {
   it('hears input and composition, holds through a pause, lets go on blur', () => {
     expect(taskbar).toContain("window.addEventListener('input', onInput, true);");
