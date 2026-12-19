@@ -16,7 +16,6 @@ duplicated — adapters are thin pointers.
 |---|---|---|
 | **Claude Code** | `CLAUDE.md` | `AGENTS.md` + `.cavern-intelligence/` |
 | **GitHub Copilot** | `.github/copilot-instructions.md` | `AGENTS.md` |
-| **Perch** | `.perch/PERCH.md` | `AGENTS.md` (read natively) + `.cavern-intelligence/` |
 | Cursor / Windsurf / Cline / Zed / Codex / Gemini | `AGENTS.md` (native) | `.cavern-intelligence/` |
 
 Start-of-session routing: **`INDEX.md`** (this directory) is the front door —
@@ -113,10 +112,12 @@ Server-only (**never** `NEXT_PUBLIC_`): `SUPABASE_SERVICE_ROLE_KEY` — used by
 `app/api/discord/notify` to read `discord_integrations.webhook_url` (a table
 with no client-readable RLS policy by design). Also server-only: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GOOGLE_TOKEN_KEY` (seals people's Google tokens; changing it disconnects everyone) and
-`GOOGLE_MAPS_API_KEY` (Places, through a server route): `lib/google/config.ts` reads them,
+`GOOGLE_MAPS_API_KEY` (dormant; place search uses `GEOAPIFY_API_KEY`, below): `lib/google/config.ts` reads them,
 and with any of the first three missing Google stays off (Settings says it is not set up).
 The service role also reaches `google_tokens` for `app/api/google/*`
-(`plans/2026-12-12-google-in-the-cavern.md`).
+(`plans/2026-12-12-google-in-the-cavern.md`). Server-only too: `GEOAPIFY_API_KEY`, place search in Locations on
+OpenStreetMap data through `app/api/places` (`lib/places/search.ts`; Geoapify's free plan, no card, owner's choice
+2026-12-19 over Google, which needs billing).
 
 CI (`.github/workflows/ci.yml`) reads `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Actions **variables** (`vars.*`) — they are
@@ -226,7 +227,12 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
   (a describe-level helper can call it); `createUser` also takes an explicit
   `email`, `password` and `username`. `npm run typecheck` also type-checks `e2e/`
   (`e2e/tsconfig.json`).
-- **Vercel previews are budgeted** (free plan: 100 deployments a day). `vercel.json`'s
+- **Vercel previews are budgeted** (free plan: 100 deployments a day, and a deployment the skip rule cancels **still
+  counts**: on 2026-12-19, 43 of the 100 that ran out the cap by 09:29 UTC were cancelled ones). So since 2026-12-19
+  `vercel.json`'s `git.deploymentEnabled` starts **no deployment at all** for `claude/**`, `dependabot/**`,
+  `worktree-agent-*` and the merge queue's `gh-readonly-queue/**` branches (owner's yes): pull requests get no automatic
+  preview, and `main` still deploys production. To look at a change before it merges, push it to a `preview/<name>`
+  branch, which still deploys. For what does deploy, `vercel.json`'s
   `ignoreCommand` runs `scripts/vercel-ignore.sh` (it prints why it built or skipped in the build log):
   tests, e2e, migrations, dev scripts, docs, dependency-bot branches and the merge queue's `gh-readonly-queue/*` branches never cost one. `main` builds
   production when a file that goes into the app changed since the last production deployment. A branch
@@ -275,41 +281,18 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
 
 ---
 
-## 8. Agent workflows (GitHub)
+## 8. Automated reviews on GitHub
 
-The loop that turns the BACKLOG into pull requests without a person typing each prompt. Everything runs in GitHub; nothing needs a local machine.
-
-```
-BACKLOG.md ──backlog-to-issues──▶ issues (label backlog, size/*, needs-owner)
-   owner reads an issue, adds `agent-ready`
-      ──▶ worker: Claude (agent-claude.yml) or Copilot (assign the issue)
-      ──▶ pull request on a claude/* or copilot/* branch
-      ──▶ CI (checks, database, Vercel preview)  ──▶ the owner merges
-agent-status.yml ──checks every 6 h, writes only on change──▶ the "Agent status" issue (counts, agent PRs and their CI, main's CI)
-```
+Work is done by Claude sessions (the Claude Duet channel's threads and Claude Code), not by agents that GitHub issues start. The issue-driven pipeline (`backlog-to-issues`, the `agent-ready` label, the Claude issue worker, the daily Copilot autopilot and the "Agent status" issue) was removed on 2026-12-19: none of it had run since early November, and the Copilot worker never had quota to run. Two automated pieces stay:
 
 | Piece | What it does |
 |---|---|
-| `scripts/backlog-to-issues.mjs` | Makes one issue per open BACKLOG §3 item. Dry run by default; `--create` makes them and the labels. Idempotent (a hidden `backlog-id` marker); never edits or closes anything. |
-| `scripts/check-bookkeeping.mjs` | Is the paperwork still true? Reports done-but-open `[BACKLOG x]` issues, BACKLOG items with no issue, duplicate numbers, a stale "Last audited". Advice (exit 0) unless `--strict`; `--offline` skips GitHub. Run it at the start of a session. |
-| `.github/workflows/agent-status.yml` | Keeps one issue current with real data: issues by label, open agent PRs with CI state, last merges, main's CI. Checks every 6 hours but only rewrites the issue when the state actually changed (no timestamp churn). No AI, no secrets. |
-| `.github/workflows/agent-claude.yml` | When the **repository owner** adds `agent-ready` to an issue, Claude (Anthropic's `claude-code-action`) works it and opens a PR. Dormant until the secret below exists. |
-| `.github/workflows/nightly-review.yml` + `scripts/nightly-review-*.mjs` | Every night (07:37 UTC, after the e2e and the drift check) Claude reviews everything that changed that day: merged PRs, commits, unmerged branches, production deployments, failed runs, the diff on `main`. It posts one issue labelled `nightly-review` whose unchecked boxes are the next day's first task (the SessionStart hook prints them). No Copilot credits; read-only tools; starts only on a schedule or by hand. Dormant until `CLAUDE_CODE_OAUTH_TOKEN` is set. Plan: [plans/2026-11-11-nightly-review.md](plans/2026-11-11-nightly-review.md). |
-| `.github/workflows/agent-autopilot.yml` | Once explicitly enabled, daily dispatches at most one owner-approved issue to Copilot, stopping at the configured active-issue or open-agent-PR cap. |
-| `.github/workflows/pr-risk.yml` + `scripts/pr-risk.mjs` | Sorts every same-repository pull request into `risk/low` (docs, notes, tests), `risk/medium` (app code) or `risk/high` (database, access, CI and agent workflows, the rules agents follow, dependencies, deployment, legal) from the files it changes, labels it and keeps one comment current. High means a Claude session reviews it and it is never merged on a green CI alone. No AI, no cost. It requests Copilot's (one) review of a medium PR only when the repository variable `PR_RISK_REQUEST_COPILOT` is `true`; set that **after** turning Copilot's automatic review off, or every PR is reviewed twice. |
-| `scripts/agent-run-stats.mjs` | At the end of each Claude worker run, comments on the issue: turns, time, size at API prices, refused tool calls (a subscription run draws on its usage limits, so the dollar figure is a measure of size, not a bill). `scripts/agent-status.mjs` adds the last 14 days up in the status issue; only comments by `github-actions[bot]` count. |
+| `.github/workflows/nightly-review.yml` + `scripts/nightly-review-*.mjs` | Every night (07:37 UTC, after the e2e and the drift check) Claude reviews everything that changed that day: merged PRs, commits, unmerged branches, production deployments, failed runs, the diff on `main`. It posts one issue labelled `nightly-review` whose unchecked boxes are the next day's first task (the SessionStart hook prints them). Read-only tools; starts only on a schedule or by hand; runs on the owner's Claude plan through `CLAUDE_CODE_OAUTH_TOKEN`. Plan: [plans/2026-11-11-nightly-review.md](plans/2026-11-11-nightly-review.md). |
 
-Labels: `backlog`, `size/S|M|L|XL`, `needs-owner` (waiting on a decision), `agent-ready` (read by the owner; an agent may take it), `agent-working`, `agent-status`.
+**The nightly review's token** (owner, once, or to rotate it): install the Claude GitHub App on the repository; run `claude setup-token` locally and store the result with `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. It runs on the owner's Claude plan and shares its limits (`--max-turns 40`, one run a night).
+| `.github/workflows/pr-risk.yml` + `scripts/pr-risk.mjs` | Sorts every same-repository pull request into `risk/low` (docs, notes, tests), `risk/medium` (app code) or `risk/high` (database, access, CI workflows, the rules agents follow, dependencies, deployment, legal) from the files it changes, labels it and keeps one comment current. High means a Claude session reviews it and it is never merged on a green CI alone. No AI, no cost. It requests Copilot's review of a medium PR only when the repository variable `PR_RISK_REQUEST_COPILOT` is `true` (it is not set). |
 
-**Turn on the Claude worker** (owner, once): install the Claude GitHub App on the repository; run `claude setup-token` locally and store the result with `gh secret set CLAUDE_CODE_OAUTH_TOKEN`; then label an issue `agent-ready`. It runs on the owner's Claude plan, so it shares that plan's limits; each run is capped (`--max-turns 40`, 45 minutes, one run at a time).
-
-**Turn on the Copilot worker** (owner, when a Copilot plan that includes the coding agent exists): assign the issue to Copilot. No workflow is needed; `.github/copilot-instructions.md` already points it at the rules.
-
-**Optional daily Copilot autopilot** (only after the owner trusts a successful end-to-end trial): add a fine-grained token from a Copilot-licensed account as the `COPILOT_ASSIGN_PAT` Actions secret (Issues: read and write), then set the `AGENT_AUTOPILOT_ENABLED` repository variable to `true`. `GITHUB_TOKEN` cannot start Copilot assignments. The workflow runs daily at 14:00 UTC; it only picks an unassigned open issue carrying both `backlog` and `agent-ready`, and excludes `needs-owner` and `agent-working`. It assigns `@copilot` and adds `agent-working`. The cap defaults to one; set `AGENT_AUTOPILOT_MAX_OPEN_PRS` to an integer from 1–100 to change it. Dispatch stops when either that many agent-working issues or agent PRs are open. The workflow is inert until the owner enables the variable, and can be run manually after enabling.
-
-**Safety.** The repository is public, so issue and comment text is untrusted: only the owner's label starts a run, the prompt tells the agent to treat issue text as a description, and the allowed commands cannot push anywhere except `claude/*` branches. Agents never merge and never push `main`; the owner's merge and CI are the gate.
-
-**What does not exist any more.** GitHub Models (the free model quota for Actions) was retired on 2026-07-30, and the earlier local daemon was removed, so there is no free AI worker; the pipeline around it is free.
+**Copilot's automatic code review** is a GitHub setting, not part of this repository. It is on for the owner's pull requests and, as of 2026-12-19, every review it posts says the quota ran out, so it adds nothing; turning it off is the owner's (GitHub › Settings › Copilot, or the repository's Copilot code review rule).
 
 ## 9. The merge gate and the lint ratchet (same for every author)
 
