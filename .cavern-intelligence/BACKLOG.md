@@ -178,6 +178,9 @@ The direction (a Claude Doc the owner approved, written from four parallel revie
 ### 3.78 Close the two red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207)
 Session notes: sessions/2026-12-15-pill-zone-loop.md, sessions/2026-12-15-e2e-spec-drift.md. _(full text: `backlog-detail.md`, 3.78)_
 
+### 3.81 Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
+Session note: sessions/2026-12-19-sign-ins-and-search.md. _(full text: `backlog-detail.md`, 3.81)_
+
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 ### 4.1 The island: live activities
