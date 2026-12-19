@@ -41,8 +41,8 @@ export function NewChannelModal({ projectTitle, scope, onClose, onCreate }: {
       <div style={{ marginBottom: 16 }}>
         <span style={label}>Type</span>
         <SegmentedControl label="Channel type" layoutId="new-channel-type" value={type} onChange={setType} options={[
-          { value: 'text', label: <><Hash size={13} aria-hidden /> Text</> },
-          { value: 'voice', label: <><Volume2 size={13} aria-hidden /> Voice</> },
+          { value: 'text', label: <><Hash size={14} aria-hidden /> Text</> },
+          { value: 'voice', label: <><Volume2 size={14} aria-hidden /> Voice</> },
         ]} />
       </div>
 
@@ -281,7 +281,7 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
                   on={m.can_post} disabled={busy} onChange={() => toggle(m, 'can_post')} />
                 <DiscSwitch compact hideState label={`Can manage: ${m.profiles?.username || 'member'}`} text="Manage" title="Can manage"
                   on={m.can_manage} disabled={busy} onChange={() => toggle(m, 'can_manage')} />
-                <Button variant="icon" size="sm" aria-label="Remove" title="Remove" disabled={busy} onClick={() => doRemove(m)}><X size={13} aria-hidden /></Button>
+                <Button variant="icon" size="sm" aria-label="Remove" title="Remove" disabled={busy} onClick={() => doRemove(m)}><X size={14} aria-hidden /></Button>
               </div>
             </div>
           ))}

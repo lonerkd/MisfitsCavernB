@@ -101,7 +101,10 @@ test.describe.serial('Continuity (local Supabase)', () => {
   test('shoot order sits beside story order, and the wardrobe sheet can be printed', async ({ page }) => {
     test.setTimeout(120_000);
     await open(page);
-    await expect(page.getByRole('button', { name: /Print \/ PDF: the wardrobe and make-up sheet/ })).toBeVisible({ timeout: 30_000 });
+    // Print lives behind one "Print suite" button per document (owner, 2026-12-13); the dialog offers Print / PDF and CSV.
+    await expect(page.getByRole('button', { name: 'Print suite: the wardrobe and make-up sheet' })).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Print suite: the wardrobe and make-up sheet' }).click();
+    await expect(page.getByRole('button', { name: /Print \/ PDF: the wardrobe and make-up sheet/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /CSV: the wardrobe and make-up sheet/ })).toBeVisible();
     // Every scene says when it is shot (the script has three scenes; none is scheduled in this project).
     await expect(page.getByText(/^(Shoots day \d+|Not scheduled)$/)).toHaveCount(3);

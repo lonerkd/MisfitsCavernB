@@ -1,6 +1,7 @@
 
 
 import { setCacheItem, getCacheItem } from '@/lib/storage/cache-versioning';
+import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 import { supabase } from '@/lib/supabase/client';
 import { awaitOSUser } from '@/lib/os';
 
@@ -20,10 +21,8 @@ export interface CharacterProfile {
 
 const PROFILE_KEY = 'scriptos_char_profiles';
 
-const PROFILE_COLORS = [
-  '#e8431a', '#0099ff', '#00cc66', '#ff6b9d', '#ffd43b',
-  '#a855f7', '#f97316', '#06b6d4', '#ec4899', '#84cc16',
-];
+// The scene-card palette, plus two: one list, so a colour change lands once.
+const PROFILE_COLORS = [...CARD_COLORS, '#ec4899', '#84cc16'];
 
 export function getDefaultProfile(name: string, index: number): CharacterProfile {
   return {

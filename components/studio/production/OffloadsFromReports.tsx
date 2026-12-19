@@ -69,7 +69,7 @@ export function OffloadsFromReports({ items, save }: { items: OffloadEntry[]; sa
               <div style={{ fontSize: 13, fontWeight: 500 }}>{c.card} {c.camera && <span className={s.hint}>· from {c.camera}</span>}</div>
               <div className={s.hint} style={{ fontSize: 12 }}>Named in {c.reports} camera report{c.reports === 1 ? '' : 's'}.</div>
             </div>
-            <button type="button" className={s.btn} disabled={busy} onClick={() => void add([c])}><Plus size={11} /> Add</button>
+            <button type="button" className={s.btn} disabled={busy} onClick={() => void add([c])}><Plus size={12} /> Add</button>
           </li>
         ))}
       </ul>

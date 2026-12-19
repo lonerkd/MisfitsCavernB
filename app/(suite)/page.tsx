@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { DUR } from '@/lib/ui/motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import Navigation from '@/components/shell/Navigation';
 import { useProject } from '@/lib/os';
@@ -71,7 +72,7 @@ export default function Home() {
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: DUR.slower }}
             style={{ display: 'flex', alignItems: 'center', gap: 0 }}
           >
             {STAGES.map((stage, i) => (

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { UndoRefused, clearUndo, peekUndo, pushUndo, scopeOf, setUndoContext, subscribeUndo, undoDepth, undoLast, undoOrigin } from './undo';
+import { UndoRefused, clearUndo, peekRedo, peekUndo, pushUndo, redoDepth, redoLast, scopeOf, setUndoContext, subscribeUndo, undoDepth, undoLast, undoOrigin } from './undo';
 
 beforeEach(() => clearUndo());
 
@@ -136,5 +136,47 @@ describe('the undo stack', () => {
     for (let i = 0; i < 51; i++) pushUndo(`n${i}`, () => {}, { scope: 'studio' }, () => forgotten.push(`n${i}`));
     expect(forgotten).toEqual(['refused', 'cleared', 'n0']);
     clearUndo();
+  });
+});
+
+describe('redo (Shift+Z, the sync layer)', () => {
+  it('redoes only what declared a redo, and the redone action is undoable again', async () => {
+    const order: string[] = [];
+    pushUndo('task done', () => { order.push('undo'); }, { scope: 'hub' }, undefined, () => { order.push('redo'); });
+    pushUndo('no redo declared', () => { order.push('undo2'); }, { scope: 'hub' });
+    expect(await redoLast('hub')).toEqual({ status: 'empty' });
+    await undoLast('hub'); // no redo declared: nothing becomes redoable
+    expect(redoDepth('hub')).toBe(0);
+    await undoLast('hub');
+    expect(peekRedo('hub')?.label).toBe('task done');
+    expect(await redoLast('hub')).toEqual({ status: 'redone', label: 'task done' });
+    expect(order).toEqual(['undo2', 'undo', 'redo']);
+    expect(peekUndo('hub')?.label).toBe('task done');
+  });
+
+  it('a failed redo is kept for one retry, then let go; a refused redo is let go at once and forgotten', async () => {
+    const forgotten: string[] = [];
+    let attempts = 0;
+    pushUndo('flaky redo', () => {}, { scope: 'hub' }, () => forgotten.push('flaky'), () => { if (++attempts < 3) throw new Error('network down'); });
+    await undoLast('hub');
+    expect(await redoLast('hub')).toMatchObject({ status: 'failed', message: 'network down Press again to retry.' });
+    expect(redoDepth('hub')).toBe(1);
+    expect(await redoLast('hub')).toMatchObject({ status: 'failed', message: 'network down' });
+    expect(redoDepth('hub')).toBe(0);
+    expect(forgotten).toEqual(['flaky']);
+    pushUndo('refused redo', () => {}, { scope: 'hub' }, () => forgotten.push('refused'), () => { throw new UndoRefused('changed since'); });
+    await undoLast('hub');
+    expect(await redoLast('hub')).toMatchObject({ status: 'failed', message: 'changed since' });
+    expect(redoDepth('hub')).toBe(0);
+    expect(forgotten).toEqual(['flaky', 'refused']);
+  });
+
+  it('a new action forks history: the redo stack for that tool is dropped', async () => {
+    pushUndo('a', () => {}, { scope: 'hub' }, undefined, () => {});
+    await undoLast('hub');
+    expect(redoDepth('hub')).toBe(1);
+    pushUndo('b', () => {}, { scope: 'hub' });
+    expect(redoDepth('hub')).toBe(0);
+    expect(await redoLast('hub')).toEqual({ status: 'empty' });
   });
 });

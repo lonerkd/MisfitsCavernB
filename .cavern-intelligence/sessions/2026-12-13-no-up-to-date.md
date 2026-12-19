@@ -2,7 +2,7 @@
 
 **What:** #1167 added `merge_group` triggers for GitHub's merge queue, but the queue option is not
 offered here: GitHub has it only for repositories owned by an organization, and
-`lonerkd/MisfitsCavernB` belongs to a personal account. The owner chose instead to turn off
+`lonerkd/MisfitsCavernB` belongs to a personal account. The owner chose instead (2026-12-13; switched off 2026-12-19) to turn off
 "Require branches to be up to date before merging" in the `main-2` ruleset (a setting only the owner
 can change; the cloud proxy refuses ruleset writes). This PR corrects `STATE.md` and
 `tools-and-access.md`, which said to use the queue.

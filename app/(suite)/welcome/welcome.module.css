@@ -32,7 +32,7 @@
   width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px; align-items: center; gap: 14px;
   padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(var(--ink-rgb), 0.02);
   color: var(--fg); text-decoration: none; text-align: left; cursor: pointer; font: inherit;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color var(--dur), background var(--dur);
 }
 .path:hover { border-color: var(--pa-line); background: var(--pa-dim); }
 .pathIcon {

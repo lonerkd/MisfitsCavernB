@@ -59,3 +59,24 @@ describe('typedWords changed-span counting (3.70 perf)', () => {
     expect(typedWords(before, after)).toBe(0);
   });
 });
+
+describe('typedWords is additive over batched typing (3.78)', () => {
+  // The same sentence typed in any chunking, from several starting texts, adds up to its true word count:
+  // the over-count the writing-loop e2e saw (7 for 6 words) is not in this function.
+  it('sums to the real growth however the edit is split', () => {
+    const s = 'Sam lights a match and waits. ';
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (const base of ['', 'INT. ROOM - DAY\n\n', 'x', 'INT. ROOM - DAY\n\nSam ']) {
+      const real = (base + s).match(/\S+/g)!.length - (base.match(/\S+/g) ?? []).length;
+      for (let n = 0; n < 300; n++) {
+        let cur = base;
+        let total = 0;
+        for (let i = 1; i <= s.length; i++) {
+          if (i === s.length || rnd() < 0.3) { const next = base + s.slice(0, i); total += typedWords(cur, next); cur = next; }
+        }
+        expect(total).toBe(real);
+      }
+    }
+  });
+});

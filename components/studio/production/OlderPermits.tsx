@@ -77,7 +77,7 @@ export function OlderPermits({ locations, onAdded }: { locations: Pick<ProjectLo
       <ul style={{ listStyle: 'none', margin: '0 0 10px', padding: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
         {left.map((p) => <li key={p.id}>{p.location}{p.permitType ? ` · ${p.permitType}` : ''} <span className={s.hint}>({p.status}{p.expiry ? `, ends ${p.expiry}` : ''})</span></li>)}
       </ul>
-      {canWrite ? <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void copy()} disabled={busy}><FileUp size={11} /> {busy ? 'Copying…' : `Copy ${left.length === 1 ? 'it' : `all ${left.length}`} into Paperwork`}</button> : <ReadOnlyNote reason={readOnlyReason} />}
+      {canWrite ? <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void copy()} disabled={busy}><FileUp size={12} /> {busy ? 'Copying…' : `Copy ${left.length === 1 ? 'it' : `all ${left.length}`} into Paperwork`}</button> : <ReadOnlyNote reason={readOnlyReason} />}
     </section>
   );
 }

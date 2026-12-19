@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useRef, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 
 // Resizable editor rails (owner, Dec 12 2026): one mechanism, both sides,
@@ -71,6 +71,9 @@ export function PanelResizeHandle({ side, width, otherWidth, viewportW, onWidth 
   onWidth: (w: number) => void;
 }) {
   const drag = useRef<{ startX: number; startW: number } | null>(null);
+  // A drag that ends by the rail unmounting (a route change mid-drag) must
+  // not leave the whole page wearing the resize cursor with text unselectable.
+  useEffect(() => () => { document.body.style.cursor = ''; document.body.style.userSelect = ''; }, []);
   const clamp = (w: number) => clampRailWidth(side, w, viewportW, otherWidth);
   return (
     <div
@@ -95,6 +98,7 @@ export function PanelResizeHandle({ side, width, otherWidth, viewportW, onWidth 
         else if (e.key === 'End') { e.preventDefault(); onWidth(clamp(Number.MAX_SAFE_INTEGER)); }
       }}
       onPointerDown={(e) => {
+        if (e.button !== 0) return; // a right-press is the context menu's, not a drag
         drag.current = { startX: e.clientX, startW: width };
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         document.body.style.cursor = 'col-resize';

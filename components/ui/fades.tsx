@@ -19,7 +19,7 @@
 // content itself, so it stays honest over frosted and themed surfaces where
 // a gradient to one guessed surface colour would paint an opaque wedge.
 
-import React, { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
+import React, { useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import { scrollEdges } from '@/lib/studio/scroll-edges';
 
 /** How much of a sideways scroller dissolves at an edge — the tab list's 36px. */
@@ -100,10 +100,14 @@ export function FadeClamp({ as = 'div', fade, style, children, ...rest }: FadeCl
  * .mc-edge-fade class (app/globals.css) — or read them directly.
  */
 export function useEdgeFades<T extends HTMLElement = HTMLDivElement>() {
-  const ref = useRef<T | null>(null);
+  // A callback ref, not an object ref: scrollers that mount late (the Studio
+  // tab list waits for a project, a second row waits for its tabs) must still
+  // get wired when they appear — an effect-once object ref never saw them,
+  // and their right edge cut tabs off with no fade at all.
+  const [el, setEl] = useState<T | null>(null);
+  const ref = useCallback((node: T | null) => setEl(node), []);
   const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const update = () => setEdges((prev) => {
       const next = scrollEdges(el.scrollLeft, el.clientWidth, el.scrollWidth);
@@ -111,12 +115,51 @@ export function useEdgeFades<T extends HTMLElement = HTMLDivElement>() {
     });
     update();
     el.addEventListener('scroll', update, { passive: true });
+    // Every trigger that can move an edge without a scroll: the frame resizing, the contents
+    // resizing or being replaced (a second tab row whose tabs arrive late), fonts landing
+    // (labels widen), and a rotation — visualViewport resize + orientationchange, which a
+    // ResizeObserver on the row alone can miss when the row's own box is unchanged but the
+    // safe-area insets around it swap sides. The fade must never lie about hidden tabs.
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
     ro?.observe(el);
-    if (el.firstElementChild) ro?.observe(el.firstElementChild);
-    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(update) : null;
-    mo?.observe(el, { childList: true, subtree: true });
-    return () => { el.removeEventListener('scroll', update); ro?.disconnect(); mo?.disconnect(); };
-  }, []);
+    for (const child of Array.from(el.children)) ro?.observe(child);
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(() => {
+      if (ro) for (const child of Array.from(el.children)) ro.observe(child);
+      update();
+    }) : null;
+    mo?.observe(el, { childList: true, subtree: true, characterData: true });
+    void document.fonts?.ready.then(update);
+    window.addEventListener('resize', update);
+    window.addEventListener('orientationchange', update);
+    window.visualViewport?.addEventListener('resize', update);
+    return () => {
+      el.removeEventListener('scroll', update);
+      ro?.disconnect(); mo?.disconnect();
+      window.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', update);
+      window.visualViewport?.removeEventListener('resize', update);
+    };
+  }, [el]);
   return { ref, left: edges.left, right: edges.right };
+}
+
+/**
+ * A sideways scroller wearing the house edge fade, wired: spread nothing,
+ * remember nothing. For tab/chip rows that are not the TabStrip (which
+ * carries the fade itself). The caller's className/style/role pass through;
+ * `mc-edge-fade` and the data-more-* answers are added here.
+ */
+export function EdgeFadeScroller({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  const { ref, left, right } = useEdgeFades<HTMLDivElement>();
+  return (
+    <div
+      ref={ref}
+      className={className ? `mc-edge-fade ${className}` : 'mc-edge-fade'}
+      data-more-left={left || undefined}
+      data-more-right={right || undefined}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
 }

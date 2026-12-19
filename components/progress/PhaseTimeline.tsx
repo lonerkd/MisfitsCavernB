@@ -1,0 +1,65 @@
+'use client';
+
+// The one timeline (LIFECYCLE-RUN-D §6.4): the sidebar spine —
+// Write / Prep / Shoot / Post / Release — with sub-states and earned-only
+// fractions, replacing PhasePanel's ring + abbreviation rail and Next
+// Press's duplicate spine row. Each word is a button selecting that
+// phase's milestones below; a band ticks only when its milestones are
+// all done, a past-but-open band shows its fraction, never a tick.
+
+import React from 'react';
+import { Check } from 'lucide-react';
+import type { LifecycleSpine } from '@/lib/os/lifecycle';
+import type { Phase } from '@/lib/os/phases';
+import type { ProjectProgress } from '@/lib/os/progress';
+import p from './progress.module.css';
+import { Button } from '@/components/ui/Button';
+
+const BAND_PHASE: Record<LifecycleSpine['id'], Phase> = {
+  write: 'development',
+  prep: 'pre-production',
+  shoot: 'production',
+  post: 'post-production',
+  release: 'delivery',
+};
+
+export function PhaseTimeline({ spine, progress, selectedIndex, onSelect }: {
+  spine: LifecycleSpine[];
+  progress: ProjectProgress;
+  selectedIndex: number;
+  onSelect: (phaseIndex: number) => void;
+}) {
+  return (
+    <ol className={p.timeline} aria-label="Project timeline">
+      {spine.map((band, i) => {
+        const phaseIndex = progress.phases.findIndex((ph) => ph.id === BAND_PHASE[band.id]);
+        const phase = phaseIndex >= 0 ? progress.phases[phaseIndex] : null;
+        const current = band.state === 'current';
+        const label = `${band.label}${band.subLabel ? `, ${band.subLabel}` : ''}: ${band.done} of ${band.total} milestones${current ? ', current' : ''}${band.earned && !current ? ', earned' : ''}`;
+        return (
+          <li key={band.id} className={p.timelineItem}>
+            <Button
+              variant="ghost" size="sm"
+              data-spine={band.id}
+              data-state={band.state}
+              style={{ fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', textTransform: 'uppercase', borderRadius: 9999 }}
+              className={[p.timelineBtn, current && p.railCurrent, phaseIndex === selectedIndex && p.railSelected].filter(Boolean).join(' ')}
+              aria-pressed={phaseIndex >= 0 && phaseIndex === selectedIndex}
+              aria-current={current ? 'step' : undefined}
+              aria-label={label}
+              disabled={phaseIndex < 0}
+              title={phase ? `${phase.label} milestones` : `${band.label} is skipped for this format`}
+              onClick={() => { if (phaseIndex >= 0) onSelect(phaseIndex); }}
+            >
+              {band.earned && !current && <Check size={12} aria-hidden />}
+              {band.label}
+              {band.subLabel && <span className={p.nextPressSub}>· {band.subLabel}</span>}
+              {band.total > 0 && <span className={p.railCount} aria-hidden>{band.done}/{band.total}</span>}
+            </Button>
+            {i < spine.length - 1 && <span aria-hidden className={`${p.railLine} ${band.earned ? p.railLineDone : ''}`} />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

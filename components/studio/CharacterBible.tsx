@@ -92,7 +92,10 @@ export function CharacterBible() {
       pushUndo('Took a look off a character', async () => {
         await studio.linkCharacterMedia(project.id, userId, characterId, mediaId, was?.position);
         await looks.reload();
-      }, origin);
+      }, origin, undefined, async () => {
+        await studio.unlinkCharacterMedia(characterId, mediaId);
+        looks.removeLocal(characterMediaKey({ character_id: characterId, media_id: mediaId }));
+      });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
     }

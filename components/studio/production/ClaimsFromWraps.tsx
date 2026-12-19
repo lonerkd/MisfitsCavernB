@@ -60,7 +60,7 @@ export function ClaimsFromWraps({ items, save }: { items: ClaimEntry[]; save: (n
               <div style={{ fontSize: 13, fontWeight: 500 }}>{w.incidents.trim().slice(0, INCIDENT_LIMIT)} <span className={s.hint}>· {w.date}</span></div>
               <div className={s.hint} style={{ fontSize: 12 }}>From the wrap report for day {w.dayNumber}</div>
             </div>
-            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([w])}><Plus size={11} /> Add</button>
+            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([w])}><Plus size={12} /> Add</button>
           </li>
         ))}
       </ul>

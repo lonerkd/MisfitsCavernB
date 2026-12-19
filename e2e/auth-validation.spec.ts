@@ -57,10 +57,15 @@ test.describe('Auth Validation', () => {
     await expect(page.locator('input[name="email"]')).toHaveValue('lost-event@example.com');
   });
 
-  // The sign-in choices behind their flags: on a local build both are on (google_signin is off on previews and
-  // production until the owner adds the Google client to Supabase Auth, so it is checked here only).
+  // The sign-in choices behind their flags. google_signin is on everywhere since the Google client went into
+  // Supabase Auth (2026-12-13); Discord is off on previews, so a deployed check looks for Google only.
+  test('the sign-in page offers Continue with Google', async ({ page }) => {
+    await page.goto('/auth');
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  });
+
   test('a local build offers Continue with Google beside Discord', async ({ page }) => {
-    test.skip(!!(process.env.PLAYWRIGHT_BASE_URL || process.env.E2E_BASE_URL), 'A deployed site keeps google_signin off.');
+    test.skip(!!(process.env.PLAYWRIGHT_BASE_URL || process.env.E2E_BASE_URL), 'Discord is off on previews.');
     await page.goto('/auth');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
     await expect(page.getByRole('button', { name: /discord/i })).toBeVisible();

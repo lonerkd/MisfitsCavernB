@@ -34,10 +34,10 @@ const STATUS_LABEL: Record<PostStatus, string> = { todo: 'To do', in_progress: '
 const STATE_LABEL: Record<StepState, string> = { done: 'Done', lapsed: 'Proof gone', ready: 'Ready to tick', waiting: 'Waiting', needs: 'Work left' };
 
 function StateIcon({ state }: { state: StepState }) {
-  if (state === 'done') return <CheckCircle2 size={15} aria-hidden style={{ color: 'var(--ok)' }} />;
-  if (state === 'lapsed') return <AlertTriangle size={15} aria-hidden style={{ color: 'var(--warn)' }} />;
-  if (state === 'ready') return <Circle size={15} aria-hidden style={{ color: 'var(--accent)' }} />;
-  return <CircleDashed size={15} aria-hidden style={{ color: 'var(--fg-dim)' }} />;
+  if (state === 'done') return <CheckCircle2 size={16} aria-hidden style={{ color: 'var(--ok)' }} />;
+  if (state === 'lapsed') return <AlertTriangle size={16} aria-hidden style={{ color: 'var(--warn)' }} />;
+  if (state === 'ready') return <Circle size={16} aria-hidden style={{ color: 'var(--accent)' }} />;
+  return <CircleDashed size={16} aria-hidden style={{ color: 'var(--fg-dim)' }} />;
 }
 
 /** The steps whose file is a video or sound the header can describe; the first four are held to a mastering codec. */
@@ -171,7 +171,7 @@ export function FinishingPath({ items, people, onNavigate }: {
           )}
           {missing.length > 0 && canAddSteps(items.rows, isOwner, setUpBefore) && (
             <button type="button" className={cx(s.btn, s.small)} onClick={() => void seed()} disabled={seeding}>
-              <Plus size={11} /> Add {missing.length} missing step{missing.length === 1 ? '' : 's'}
+              <Plus size={12} /> Add {missing.length} missing step{missing.length === 1 ? '' : 's'}
             </button>
           )}
         </div>
@@ -263,7 +263,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   const remove = async () => {
     if (!await confirm({ title: `Remove “${step.label}”?`, message: step.optional ? 'Remove it if this film has none. Set up the path again to bring it back. Ctrl/⌘ Z does too.' : 'It leaves the path; “Add missing steps” brings it back. Ctrl/⌘ Z does too.', confirmLabel: 'Remove' })) return;
     items.removeLocal(row.id);
-    try { await undoableDelete({ label: `Removed “${step.label}”`, sources: [{ table: 'post_items', column: 'id', value: row.id }], remove: () => studio.deletePostItem(row.id), after: () => { items.upsertLocal(row); announceProgressChange(project.id); } }); announceProgressChange(project.id); }
+    try { await undoableDelete({ label: `Removed “${step.label}”`, sources: [{ table: 'post_items', column: 'id', value: row.id }], remove: () => studio.deletePostItem(row.id), after: () => { items.upsertLocal(row); announceProgressChange(project.id); }, redoAfter: () => { items.removeLocal(row.id); announceProgressChange(project.id); } }); announceProgressChange(project.id); }
     catch (e) { items.upsertLocal(row); toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };
   const attachLink = async () => {
@@ -307,17 +307,17 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
         <div className={s.pathAsset}>
           {asset || row.asset_url ? (
             <span className={s.hint} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Paperclip size={11} aria-hidden />
+              <Paperclip size={12} aria-hidden />
               {asset ? (asset.title || 'Library file') : <a href={row.asset_url!} target="_blank" rel="noreferrer noopener" style={{ color: 'var(--fg)' }}>{row.asset_url}</a>}
-              <button type="button" className={s.refRemoveInline} onClick={() => void detach()} aria-label={`Take the file off ${step.label}`}><X size={11} /></button>
+              <button type="button" className={s.refRemoveInline} onClick={() => void detach()} aria-label={`Take the file off ${step.label}`}><X size={12} /></button>
             </span>
           ) : (
             <div className={s.row} style={{ gap: 6, flexWrap: 'wrap' }}>
-              <button type="button" className={cx(s.btn, s.small)} onClick={() => setPicking(true)}><Paperclip size={11} /> From the library</button>
+              <button type="button" className={cx(s.btn, s.small)} onClick={() => setPicking(true)}><Paperclip size={12} /> From the library</button>
               <label className={s.srOnly} htmlFor={`asset-${row.id}`}>Link to {FILE_WORD(step)}</label>
               <input id={`asset-${row.id}`} className={s.input} style={{ flex: 1, minWidth: 160, height: 30 }} placeholder="…or an https link" value={link} maxLength={2000}
                 onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void attachLink(); }} />
-              <button type="button" className={cx(s.btn, s.small)} onClick={() => void attachLink()} disabled={!link.trim() || linking} aria-label={`Attach the link to ${step.label}`}><Link2 size={11} /></button>
+              <button type="button" className={cx(s.btn, s.small)} onClick={() => void attachLink()} disabled={!link.trim() || linking} aria-label={`Attach the link to ${step.label}`}><Link2 size={12} /></button>
             </div>
           )}
         </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import { matchChord } from '@/lib/os/chords';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,9 +21,9 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 import { readRecent, rememberCommand, withRecent } from '@/lib/os/recent-commands';
 
 const HIT_ICON: Record<HitKind, React.ReactNode> = {
-  project: <Film size={15} />, script: <FileText size={15} />, scene: <Clapperboard size={15} />, character: <UserRound size={15} />,
-  media: <LayoutGrid size={15} />, location: <MapPin size={15} />, document: <FileCheck2 size={15} />, task: <ListChecks size={15} />,
-  note: <MessageSquareText size={15} />, job: <Briefcase size={15} />, person: <Users size={15} />,
+  project: <Film size={16} />, script: <FileText size={16} />, scene: <Clapperboard size={16} />, character: <UserRound size={16} />,
+  media: <LayoutGrid size={16} />, location: <MapPin size={16} />, document: <FileCheck2 size={16} />, task: <ListChecks size={16} />,
+  note: <MessageSquareText size={16} />, job: <Briefcase size={16} />, person: <Users size={16} />,
 };
 
 interface Command {
@@ -120,27 +122,27 @@ export default function CommandPalette() {
   const commands = useMemo<Command[]>(() => {
     const go = (path: string) => () => { router.push(path); setOpen(false); };
     const nav: Command[] = [
-      { id: 'nav-editor', label: 'Open ScriptOS', hint: 'Screenplay editor', icon: <FileText size={15} />, run: go('/editor'), group: 'Navigate', keywords: 'write script screenplay' },
-      { id: 'nav-studio', label: 'Open Studio', hint: 'Production suite', icon: <LayoutGrid size={15} />, run: go('/studio'), group: 'Navigate', keywords: 'production board schedule' },
-      { id: 'nav-home', label: 'Go home', hint: "Your day, what's new, crew, music", icon: <Home size={15} />, run: go('/'), group: 'Navigate', keywords: 'home dashboard today hub news updates newsletter learn guides crew lounge music' },
-      { id: 'nav-lounge', label: 'Open Lounge', hint: 'Community feed', icon: <MessageSquare size={15} />, run: go('/lounge'), group: 'Navigate', keywords: 'chat community feed' },
-      { id: 'nav-projects', label: 'Open Projects', icon: <FolderOpen size={15} />, run: go('/projects'), group: 'Navigate', keywords: 'films' },
-      { id: 'nav-portfolio', label: 'Open Portfolio', icon: <Briefcase size={15} />, run: go('/portfolio'), group: 'Navigate', keywords: 'work showcase' },
-      { id: 'nav-portfolios', label: 'Browse Portfolios', hint: 'Filmmakers who have published their work', icon: <Briefcase size={15} />, run: go('/portfolios'), group: 'Navigate', keywords: 'directory people find filmmakers crew work' },
-      { id: 'nav-jobs', label: 'Browse Jobs', icon: <Briefcase size={15} />, run: go('/jobs'), group: 'Navigate', keywords: 'casting hire gigs' },
-      { id: 'act-split', label: 'Split screen', hint: 'This page and another, side by side (Ctrl \\)', icon: <Columns2 size={15} />, group: 'Navigate', keywords: 'side by side multitask two panes editor studio', run: () => { setOpen(false); router.push(splitHref(window.location.pathname + window.location.search)); } },
-      { id: 'nav-profile', label: 'Edit Profile', icon: <User size={15} />, run: go('/profile'), group: 'Account' },
-      { id: 'nav-settings', label: 'Open Settings', icon: <Settings size={15} />, run: go('/settings'), group: 'Account', keywords: 'preferences password email' },
+      { id: 'nav-editor', label: 'Open ScriptOS', hint: 'Screenplay editor', icon: <FileText size={16} />, run: go('/editor'), group: 'Navigate', keywords: 'write script screenplay' },
+      { id: 'nav-studio', label: 'Open Studio', hint: 'Production suite', icon: <LayoutGrid size={16} />, run: go('/studio'), group: 'Navigate', keywords: 'production board schedule' },
+      { id: 'nav-home', label: 'Go home', hint: "Your day, what's new, crew, music", icon: <Home size={16} />, run: go('/'), group: 'Navigate', keywords: 'home dashboard today hub news updates newsletter learn guides crew lounge music' },
+      { id: 'nav-lounge', label: 'Open Lounge', hint: 'Community feed', icon: <MessageSquare size={16} />, run: go('/lounge'), group: 'Navigate', keywords: 'chat community feed' },
+      { id: 'nav-projects', label: 'Open Projects', icon: <FolderOpen size={16} />, run: go('/projects'), group: 'Navigate', keywords: 'films' },
+      { id: 'nav-portfolio', label: 'Open Portfolio', icon: <Briefcase size={16} />, run: go('/portfolio'), group: 'Navigate', keywords: 'work showcase' },
+      { id: 'nav-portfolios', label: 'Browse Portfolios', hint: 'Filmmakers who have published their work', icon: <Briefcase size={16} />, run: go('/portfolios'), group: 'Navigate', keywords: 'directory people find filmmakers crew work' },
+      { id: 'nav-jobs', label: 'Browse Jobs', icon: <Briefcase size={16} />, run: go('/jobs'), group: 'Navigate', keywords: 'casting hire gigs' },
+      { id: 'act-split', label: 'Split screen', hint: 'This page and another, side by side (Ctrl \\)', icon: <Columns2 size={16} />, group: 'Navigate', keywords: 'side by side multitask two panes editor studio', run: () => { setOpen(false); router.push(splitHref(window.location.pathname + window.location.search)); } },
+      { id: 'nav-profile', label: 'Edit Profile', icon: <User size={16} />, run: go('/profile'), group: 'Account' },
+      { id: 'nav-settings', label: 'Open Settings', icon: <Settings size={16} />, run: go('/settings'), group: 'Account', keywords: 'preferences password email' },
       // Only an admin is offered the admin area (the server turns anyone else away from it either way).
-      ...(isAdmin ? [{ id: 'nav-admin', label: 'Open Admin', hint: 'Run the platform: people, reports, catalogues', icon: <ShieldCheck size={15} />, run: go('/admin'), group: 'Account', keywords: 'admin moderation users reports support errors' } as Command] : []),
-      { id: 'act-shortcuts', label: 'Keyboard shortcuts', icon: <Keyboard size={15} />, group: 'Account', keywords: 'help keys hotkeys', run: () => { setOpen(false); setTimeout(() => window.dispatchEvent(new Event('mc-open-shortcuts')), 60); } },
-      { id: 'act-signout', label: 'Sign out', icon: <LogOut size={15} />, group: 'Account', keywords: 'log out logout', run: async () => { setOpen(false); const { forgetThisDevicePush } = await import('@/lib/push/client'); await forgetThisDevicePush(); const { forgetMyCopies } = await import('@/lib/studio/live'); await forgetMyCopies(); await supabase.auth.signOut(); router.replace('/auth'); } },
+      ...(isAdmin ? [{ id: 'nav-admin', label: 'Open Admin', hint: 'Run the platform: people, reports, catalogues', icon: <ShieldCheck size={16} />, run: go('/admin'), group: 'Account', keywords: 'admin moderation users reports support errors' } as Command] : []),
+      { id: 'act-shortcuts', label: 'Keyboard shortcuts', icon: <Keyboard size={16} />, group: 'Account', keywords: 'help keys hotkeys', run: () => { setOpen(false); setTimeout(() => window.dispatchEvent(new Event('mc-open-shortcuts')), 60); } },
+      { id: 'act-signout', label: 'Sign out', icon: <LogOut size={16} />, group: 'Account', keywords: 'log out logout', run: async () => { setOpen(false); const { forgetThisDevicePush } = await import('@/lib/push/client'); await forgetThisDevicePush(); const { forgetMyCopies } = await import('@/lib/studio/live'); await forgetMyCopies(); await supabase.auth.signOut(); router.replace('/auth'); } },
     ];
     const proj: Command[] = projects.map(p => ({
       id: `proj-${p.id}`,
       label: p.title,
       hint: 'Switch project · stays where you are',
-      icon: <Film size={15} />,
+      icon: <Film size={16} />,
       group: 'Projects',
       keywords: 'switch open',
       // One project verb, the island row's: switching is not opening.
@@ -153,7 +155,7 @@ export default function CommandPalette() {
         id: `script-${s.id}`,
         label: s.title || 'Untitled Script',
         hint: projMatch ? `Script in ${projMatch.title}` : 'Script',
-        icon: <FileText size={15} />,
+        icon: <FileText size={16} />,
         group: 'Scripts',
         keywords: 'script screenplay write',
         run: () => {
@@ -170,7 +172,7 @@ export default function CommandPalette() {
         id: `asset-${a.id}`,
         label: a.title || 'Untitled',
         hint: projMatch ? `Library · ${projMatch.title}` : 'Library',
-        icon: <LayoutGrid size={15} />,
+        icon: <LayoutGrid size={16} />,
         group: 'Studio Library',
         keywords: 'asset reference image video file library media',
         run: () => {
@@ -213,7 +215,7 @@ export default function CommandPalette() {
     // Shortcuts are found by their keys or their name (Ctrl Z, cmd k, caps q, undo): the first few, and Enter opens the panel on them.
     const keys: Command[] = query.trim()
       ? shortcuts(isMac()).filter((x) => matchesShortcut(query, x)).slice(0, 6).map((x, i) => ({
-          id: `kb-${i}`, label: x.desc, hint: x.keys, icon: <Keyboard size={15} />, group: 'Shortcuts', found: true,
+          id: `kb-${i}`, label: x.desc, hint: x.keys, icon: <Keyboard size={16} />, group: 'Shortcuts', found: true,
           run: () => { setOpen(false); setTimeout(() => window.dispatchEvent(new CustomEvent('mc-open-shortcuts', { detail: { query } })), 60); },
         }))
       : [];
@@ -260,11 +262,11 @@ export default function CommandPalette() {
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onMouseDown={() => setOpen(false)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', backdropFilter: 'blur(4px)', zIndex: 100000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 'calc(14dvh + var(--mc-safe-top))', paddingLeft: 'calc(12px + var(--mc-safe-left))', paddingRight: 'calc(12px + var(--mc-safe-right))', paddingBottom: 'calc(12px + var(--mc-safe-bottom) + var(--kb, 0px))' }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', backdropFilter: 'var(--blur-sm)', zIndex: 100000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 'calc(14dvh + var(--mc-safe-top))', paddingLeft: 'calc(12px + var(--mc-safe-left))', paddingRight: 'calc(12px + var(--mc-safe-right))', paddingBottom: 'calc(12px + var(--mc-safe-bottom) + var(--kb, 0px))' }}
         >
           <motion.div
             initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: DUR.base, ease: EASE_EXPO }}
             onMouseDown={e => e.stopPropagation()}
             role="dialog" aria-modal="true" aria-label="Search the suite"
             style={{ width: 'min(560px, 100%)', maxHeight: '100%', display: 'flex', flexDirection: 'column', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, boxShadow: '0 32px 90px rgba(var(--scrim-rgb), 0.7)', overflow: 'hidden' }}
@@ -302,7 +304,7 @@ export default function CommandPalette() {
                         style={{
                           width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 10px', borderRadius: 8,
                           background: active ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left',
-                          color: active ? 'var(--fg)' : 'rgba(var(--ink-rgb), 0.75)', transition: 'background 0.12s',
+                          color: active ? 'var(--fg)' : 'rgba(var(--ink-rgb), 0.75)', transition: 'background var(--dur-fast)',
                         }}
                       >
                         <span style={{ color: active ? 'var(--accent)' : 'var(--fg-dim)', display: 'flex' }}>{c.icon}</span>
@@ -311,7 +313,7 @@ export default function CommandPalette() {
                           {c.detail && <span style={{ fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.detail}</span>}
                         </span>
                         {c.hint && <span style={{ fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--mono)' }}>{c.hint}</span>}
-                        {active && <CornerDownLeft size={13} color="rgba(var(--ink-rgb), 0.4)" />}
+                        {active && <CornerDownLeft size={14} color="rgba(var(--ink-rgb), 0.4)" />}
                       </button>
                     );
                   })}

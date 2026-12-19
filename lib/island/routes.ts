@@ -110,5 +110,5 @@ export function islandHidden(pathname: string, status: string): boolean {
   return /^\/(shared|p|s)\//.test(pathname);
 }
 
-/** Keys the Caps Lock layer gives contextual (zone) controls, left to right. W/~/P/\\/O/1-5 are the island's own switching verbs and are never handed out. */
-export const CONTROL_KEYS = ['q', 'r', 't', 'y', 'u', 'i'] as const;
+/** Keys the Caps Lock layer gives contextual (zone) controls: the 1–9 verb grammar (lib/island/keymap.ts). Q–P apps, Tab project, ~ search, \\ split, 0 Map and Z undo are the island's own verbs and are never handed out. */
+export { CONTROL_KEYS } from './keymap';

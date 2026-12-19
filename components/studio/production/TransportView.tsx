@@ -80,7 +80,7 @@ export function TransportView() {
                           </div>
                           {rec?.address && (
                             <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(rec.address)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}>
-                              <Route size={11} /> Map
+                              <Route size={12} /> Map
                             </a>
                           )}
                         </div>

@@ -1,18 +1,24 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
 import { Bell, Check, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { Notification, fetchNotifications, markRead, markAllRead, deleteNotification, getNotificationPrefs, typeEnabled } from '@/lib/supabase/notifications';
+import { Notification, fetchNotifications, markRead, markAllRead, deleteNotification, getNotificationPrefs, notificationWanted } from '@/lib/supabase/notifications';
+import { isAlwaysOn } from '@/lib/notifications/prefs';
 import { useToast } from '@/components/ui/Toast';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { awaitOSUser } from '@/lib/os';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { deliveryNote } from '@/lib/notifications/delivery';
+
+const MuteProjectButton = React.lazy(() => import('./MuteProjectButton'));
 
 function timeAgo(iso: string): string {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -52,14 +58,17 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   // wraps and the bell lands near an edge, and a 320px panel anchored there ran off the screen (the
   // owner's shots). There each spans the screen instead — the island's one floating just above the
   // island (--island-room is the island's own measure of the space over it), the top bar's just under it.
-  const compact = useIslandSurface() === 'compact-dock';
+  const landscape = useMediaQuery('(pointer: coarse) and (max-height: 500px)');
+  // At 900px and under the deck's strip scrolls sideways and would clip a button-anchored panel.
+  const narrowDeck = useMediaQuery('(max-width: 900px)');
+  const compact = useIslandSurface() === 'compact-dock' || landscape || narrowDeck;
   const panelFit: React.CSSProperties = compact
     ? placement === 'up'
       ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto', maxWidth: 'none' }
       : { position: 'fixed', left: 12, right: 12, top: 'calc(58px + env(safe-area-inset-top, 0px))', width: 'auto', maxWidth: 'none' }
     : placement === 'up'
-      ? { position: 'absolute', bottom: '100%', right: 0, marginBottom: 12, width: 320, maxWidth: '92vw' }
-      : { position: 'absolute', top: '100%', right: 0, marginTop: 12, width: 320, maxWidth: '92vw' };
+      ? { position: 'absolute', bottom: '100%', right: 0, marginBottom: 12, width: 320, maxWidth: 'calc(100vw - 24px)' }
+      : { position: 'absolute', top: '100%', right: 0, marginTop: 12, width: 320, maxWidth: 'calc(100vw - 24px)' };
   const rise = placement === 'up' ? 10 : -10;
 
   const unread = items.filter(n => !n.read).length;
@@ -88,7 +97,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
         // The person's own switches, read now (they may have just changed): without them a switched-off kind still arrived live,
         // and one switched on that is off by default never did.
         const show = () => setItems(prev => [n, ...prev.filter(x => x.id !== n.id)].slice(0, 30));
-        getNotificationPrefs(userId).then((prefs) => { if (typeEnabled(n.type, prefs)) show(); }, () => { if (typeEnabled(n.type)) show(); });
+        getNotificationPrefs(userId).then((prefs) => { if (notificationWanted(n, prefs)) show(); }, () => { if (notificationWanted(n)) show(); });
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -121,6 +130,13 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
     }
     setOpen(false);
     if (n.link) router.push(n.link);
+  };
+
+  // Mute the project a notification is about (3.53): its notifications leave the bell now and stop reaching the phone, except the
+  // kinds that are always on. Settings › Notifications lists muted projects and brings one back.
+  const projectMuted = (projectId: string) => {
+    setWhyOpen(null);
+    setItems(prev => prev.filter(x => x.project_id !== projectId || isAlwaysOn(x.type)));
   };
 
   const clearOne = async (e: React.MouseEvent, id: string) => {
@@ -161,12 +177,12 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
         style={{
           width: 46, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: open ? 'rgba(var(--accent-rgb), 0.10)' : hovered ? 'rgba(var(--ink-rgb), 0.06)' : 'transparent', border: 'none', cursor: 'pointer',
-          color: open ? 'var(--accent)' : hovered ? 'rgba(var(--fg-rgb), 0.7)' : 'rgba(var(--fg-rgb), 0.3)', transition: 'background 0.25s, color 0.25s', position: 'relative',
+          color: open ? 'var(--accent)' : hovered ? 'rgba(var(--fg-rgb), 0.7)' : 'rgba(var(--fg-rgb), 0.3)', transition: 'background var(--dur), color var(--dur)', position: 'relative',
         }}
       >
-        <Bell size={19} strokeWidth={1.5} />
+        <Bell size={20} strokeWidth={1.5} />
         {unread > 0 && (
-          <span style={{ position: 'absolute', top: 8, right: 8, minWidth: 15, height: 15, padding: '0 4px', borderRadius: 9999, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', boxShadow: '0 0 8px rgba(var(--accent-rgb), 0.6)' }}>
+          <span data-badge style={{ position: 'absolute', top: 8, right: 8, minWidth: 15, height: 15, padding: '0 4px', borderRadius: 9999, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', boxShadow: '0 0 8px rgba(var(--accent-rgb), 0.6)' }}>
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -176,7 +192,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
         {open && (
           <motion.div
             initial={{ opacity: 0, y: rise, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: rise, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: DUR.base, ease: EASE_EXPO }}
             className="notif-panel"
             data-island-popover="notifications"
             style={{ ...panelFit, maxHeight: 'min(380px, var(--island-room, 70dvh))', borderRadius: 14, overflow: 'hidden', zIndex: 20 }}
@@ -187,7 +203,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
               </span>
               {unread > 0 && (
                 <button onClick={allRead} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'transparent', border: 'none', color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer' }}>
-                  <Check size={11} /> MARK ALL
+                  <Check size={12} /> MARK ALL
                 </button>
               )}
             </div>
@@ -201,7 +217,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
               )}
               {items.length === 0 ? (loadFailed ? null : (
                 <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--fg-dim)', fontSize: 12, fontFamily: 'var(--mono)' }}>
-                  <Bell size={22} style={{ opacity: 0.3, marginBottom: 8 }} /><br />You&apos;re all caught up.
+                  <Bell size={20} style={{ opacity: 0.3, marginBottom: 8 }} /><br />You&apos;re all caught up.
                 </div>
               )) : items.map(n => (
                 <div
@@ -217,9 +233,12 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                     <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)' }}>{timeAgo(n.created_at)}</div>
                     <button type="button" aria-expanded={whyOpen === n.id} onClick={(e) => toggleWhy(e, n)} style={{ background: 'none', border: 'none', padding: '4px 0 0', color: 'var(--fg-dim)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Why this?</button>
                     {whyOpen === n.id && <div data-testid="why-this" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>{whyText ?? <Skeleton height={11} width="80%" radius="sm" label="Loading why this was sent" />}</div>}
+                    {whyOpen === n.id && userId && n.project_id && !isAlwaysOn(n.type) && (
+                      <React.Suspense fallback={null}><MuteProjectButton userId={userId} projectId={n.project_id} onMuted={projectMuted} /></React.Suspense>
+                    )}
                   </div>
                   <button aria-label="Dismiss" onClick={(e) => clearOne(e, n.id)} title="Dismiss" style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', flexShrink: 0, height: 'fit-content' }}>
-                    <X size={13} />
+                    <X size={14} />
                   </button>
                 </div>
               ))}

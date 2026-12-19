@@ -85,7 +85,8 @@ apps (live in production since 2026-10-25; `lib/push/`, ADR 0004); no email.
 | Spotify | connect, search, play, save to project | `lib/spotify`, `/auth/spotify-callback` |
 | YouTube / Vimeo | embeds, real titles via oEmbed, player seek for cut notes | `lib/integrations/links.ts`, `CutPlayer` |
 | Pinterest | a public board's latest pins into the library | `/api/links` |
-| Openverse | reference search with credit | `/api/references/search` |
+| Openverse | reference image search with credit | `/api/references/search` |
+| Internet Archive / YouTube | clip, film and music-video reference search (YouTube only when `YOUTUBE_API_KEY` is set, server-only; Archive otherwise) | `/api/references/videos`, `lib/references/videos.ts` |
 | Discord | sign-in; channel → webhook bridge | `/auth`, `/api/discord/*` |
 | Google Maps | directions from call sheets and Today | links only |
 | Browser speech | table read; transcript dictation | `lib/scriptos/tableRead.ts` |

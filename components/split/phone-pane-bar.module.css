@@ -1,0 +1,101 @@
+/* The phone split switcher: frosted, in flow at the foot of the page (never
+   over the pane), thumb-reachable, clear of the home indicator and of the
+   landscape side insets. Slim, never growing a bar for clearance: the safe
+   inset is padding under the controls, not height added to them. */
+
+.bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px max(8px, var(--mc-safe-right)) calc(6px + var(--mc-safe-bottom)) max(8px, var(--mc-safe-left));
+  border-top: 1px solid rgba(var(--fg-rgb), 0.08);
+  background: var(--surface);
+  backdrop-filter: var(--frost, none);
+  -webkit-backdrop-filter: var(--frost, none);
+}
+
+.card {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--mc-touch) + 8px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--fg-rgb), 0.14);
+  background: rgba(var(--fg-rgb), 0.03);
+  color: var(--fg-muted);
+  cursor: pointer;
+  font-weight: 400;
+  white-space: normal;
+  text-align: left;
+  transition: border-color var(--dur-med), background var(--dur-med), color var(--dur-med);
+}
+
+.cardOn {
+  border-color: rgba(var(--accent-rgb), 0.6);
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--fg);
+}
+
+.cardLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: var(--caps-track);
+  text-transform: var(--caps);
+}
+
+.cardSub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+.dot {
+  width: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.action {
+  flex-shrink: 0;
+  min-width: var(--mc-touch);
+  min-height: calc(var(--mc-touch) + 8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--fg-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+/* The icon token, sized past the primitive's svg rule. */
+.action .icon { width: var(--icon-md); height: var(--icon-md); }
+
+.action:active { background: rgba(var(--fg-rgb), 0.06); color: var(--fg); }
+
+.card:focus-visible, .action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

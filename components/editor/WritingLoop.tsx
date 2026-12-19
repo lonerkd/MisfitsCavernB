@@ -82,7 +82,7 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
         <div style={{ ...title, justifyContent: 'space-between', marginBottom: 8 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Target size={14} /> Today</span>
           {!editing && (
-            <button type="button" style={iconBtn} aria-label="Change the daily goal" onClick={() => { setDraft(String(loop.goal)); setEditing(true); }}><Pencil size={11} /></button>
+            <button type="button" style={iconBtn} aria-label="Change the daily goal" onClick={() => { setDraft(String(loop.goal)); setEditing(true); }}><Pencil size={12} /></button>
           )}
         </div>
         {editing ? (
@@ -127,7 +127,7 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
           <span>Sprint</span>
           <span style={{ display: 'flex', gap: 4 }}>
             <button type="button" style={{ ...iconBtn, color: sprint.active ? 'var(--accent)' : 'var(--info)' }} aria-label={sprint.active ? 'Pause sprint' : 'Start sprint'}
-              onClick={sprint.active ? sprint.pause : sprint.start}>{sprint.active ? <Pause size={13} /> : <Play size={13} />}</button>
+              onClick={sprint.active ? sprint.pause : sprint.start}>{sprint.active ? <Pause size={14} /> : <Play size={14} />}</button>
             <button type="button" style={iconBtn} aria-label="Reset sprint" onClick={sprint.reset} disabled={!sprint.running && !sprint.active}><RotateCcw size={12} /></button>
           </span>
         </div>

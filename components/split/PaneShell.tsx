@@ -4,6 +4,7 @@ import { matchChord } from '@/lib/os/chords';
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { postToSplit, splitHref } from '@/lib/split/pane';
+import { readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
 
 /**
  * In a pane: tell the split page where this pane is, so its bar can name it
@@ -30,22 +31,33 @@ export function PaneReporter() {
         postToSplit({ type: 'chord', id });
         return;
       }
-      // The island's switching verbs, Caps+W (the Map) and Caps+P (project):
-      // a pane has no island of its own, so the split island answers. Never
-      // while typing — Caps Lock W in the script is a capital letter, exactly
-      // as on the full-screen island.
+      // The island's switching verbs, Caps+0 (the Map) and Caps+Tab
+      // (project): a pane has no island of its own, so the split island
+      // answers. Never while typing — Caps Lock letters in the script are
+      // capital letters, exactly as on the full-screen island.
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (typeof e.getModifierState !== 'function' || !e.getModifierState('CapsLock')) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       const key = e.key.toLowerCase();
-      if (key !== 'w' && key !== 'p') return;
+      const verbs = resolveKeymap(readKeymapOverrides()).islandKeys;
+      if (key !== verbs.map && !(key === verbs.project && !e.shiftKey)) return;
       e.preventDefault();
-      postToSplit({ type: 'chord', id: key === 'w' ? 'map' : 'project' });
+      postToSplit({ type: 'chord', id: key === verbs.map ? 'map' : 'project' });
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('popstate', report);
-    return () => { clearInterval(t); window.removeEventListener('popstate', report); window.removeEventListener('keydown', onKey); };
+    // Typing in a pane: the split page cannot see focus inside the frame, so
+    // the pane says so — on a phone its chrome steps aside for the keyboard.
+    const typable = (el: EventTarget | null) => {
+      const t = el as HTMLElement | null;
+      return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    };
+    const onFocusIn = (e: FocusEvent) => { if (typable(e.target)) postToSplit({ type: 'typing', typing: true }); };
+    const onFocusOut = () => { setTimeout(() => { if (!typable(document.activeElement)) postToSplit({ type: 'typing', typing: false }); }, 0); };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => { clearInterval(t); window.removeEventListener('popstate', report); window.removeEventListener('keydown', onKey); document.removeEventListener('focusin', onFocusIn); document.removeEventListener('focusout', onFocusOut); };
   }, []);
   return null;
 }

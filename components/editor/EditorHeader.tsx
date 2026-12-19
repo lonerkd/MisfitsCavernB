@@ -25,7 +25,7 @@ import type { EditorCtx } from './editorCtx';
  */
 export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
   const {
-    tools, openFind, openNotes, activeProject, projects = [], scriptChoices = [], notesCount = 0,
+    tools, openFind, openNotes, activeProject, projects = [], projectsLoading = false, scriptChoices = [], notesCount = 0,
     activeView, currentScript, handleExport, handleLockRevision, handleNormalize, handleSave,
     revisionMode, saving, syncPending = false, sessionWordsWritten, setActiveView, setCurrentScript,
     setFocusMode, setRevisionMode, setShowCharBible, setShowFormatMenu, setShowRightSidebar,
@@ -58,6 +58,13 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [menu]);
+
+  // Shift+Tab on the Caps layer opens the script picker (Tab is the project).
+  useEffect(() => {
+    const open = () => { setMenuAt({ top: 64, left: 12 }); setMenu('script'); };
+    window.addEventListener('mc-open-script-picker', open);
+    return () => window.removeEventListener('mc-open-script-picker', open);
+  }, []);
 
   const openMenu = (which: NonNullable<typeof menu>) => (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -93,7 +100,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
   });
   const menuShell: React.CSSProperties = {
     position: 'fixed', top: menuAt?.top, left: menuAt?.left, right: menuAt?.right,
-    background: 'var(--surface)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+    background: 'var(--surface)', backdropFilter: 'var(--blur-md)', WebkitBackdropFilter: 'var(--blur-md)',
     border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14, padding: 6,
     minWidth: 280, maxWidth: 'min(380px, 92vw)', maxHeight: '70dvh', overflowY: 'auto', zIndex: 1000,
     boxShadow: '0 16px 40px rgba(var(--scrim-rgb), 0.55)',
@@ -120,7 +127,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
   return (
     <header className="mc-editor-header" style={{
       position: 'sticky', top: 0, background: 'var(--surface)',
-      backdropFilter: 'blur(24px) saturate(1.4)', WebkitBackdropFilter: 'blur(24px) saturate(1.4)',
+      backdropFilter: 'var(--blur-lg)', WebkitBackdropFilter: 'var(--blur-lg)',
       borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)',
       paddingLeft: 'max(16px, var(--mc-safe-left))', paddingRight: 'max(16px, var(--mc-safe-right))',
       minHeight: 58, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -128,7 +135,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
         <Link href="/" aria-label="Back to home" style={{ color: 'var(--fg-muted)', flexShrink: 0, display: 'inline-flex' }}>
-          <ArrowLeft size={18} />
+          <ArrowLeft size={16} />
         </Link>
         <Button variant="ghost" size="sm" onClick={() => setShowSidebar(!showSidebar)}
           aria-label={showSidebar ? 'Hide scenes panel' : 'Show scenes panel'} aria-pressed={showSidebar}
@@ -143,13 +150,13 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
               aria-haspopup="menu" aria-expanded={menu === 'project'}
               aria-label={scriptProjectId ? `Project: ${projectName}. Switch project` : 'No project. Switch or attach a project'}>
               <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', background: scriptProjectId ? accent : 'transparent', border: scriptProjectId ? 'none' : '1px solid var(--fg-dim)', flexShrink: 0 }} />
-              {scriptProjectId ? 'PROJECT' : 'NO PROJECT'} <ChevronDown size={11} aria-hidden />
+              {scriptProjectId ? 'PROJECT' : 'NO PROJECT'} <ChevronDown size={12} aria-hidden />
             </button>
             <span aria-hidden style={{ color: 'var(--fg-dim)', fontSize: 11 }}>›</span>
             <button type="button" style={chip('script')} onClick={openMenu('script')}
               aria-haspopup="menu" aria-expanded={menu === 'script'}
               aria-label={`Script: ${scriptName}. Switch script`}>
-              <FileText size={11} aria-hidden /> SCRIPT <ChevronDown size={11} aria-hidden />
+              <FileText size={12} aria-hidden /> SCRIPT <ChevronDown size={12} aria-hidden />
             </button>
             <span aria-live="polite" style={{ fontSize: 11, color: 'var(--fg-dim)', whiteSpace: 'nowrap' }} className="mc-pill-label">
               {saving ? 'Saving…' : syncPending ? 'On this device — will sync' : 'Saved'}
@@ -219,7 +226,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
 
         <Button size="sm" onClick={openMenu('export')} aria-expanded={menu === 'export'} aria-haspopup="menu"
           style={{ borderRadius: 9999, fontWeight: 700 }}>
-          <Download size={14} aria-hidden /> Export <ChevronDown size={11} aria-hidden />
+          <Download size={14} aria-hidden /> Export <ChevronDown size={12} aria-hidden />
         </Button>
 
         <Button variant="ghost" size="sm" style={pill()} onClick={openMenu('more')}
@@ -228,7 +235,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
         </Button>
 
         <Button variant="ghost" size="sm" style={pill()} onClick={handleSave}
-          aria-label={saving ? 'Saving…' : 'Save now'} title="Save now (⌘S)">
+          aria-label={saving ? 'Saving…' : `${syncPending ? 'On this device' : 'Saved'}. Save now`} title="Save now (⌘S)">
           {saving ? <Loader size={14} style={{ animation: 'spin 1s linear infinite' }} aria-hidden /> : null}
           <span className="mc-pill-label">{saving ? 'Saving…' : syncPending ? 'On this device' : 'Saved'}</span>
         </Button>
@@ -241,7 +248,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
             {menu === 'project' && (
               <>
                 <div style={menuHead}>Switch project — opens that project&rsquo;s script</div>
-                {projects.length === 0 && <div style={{ padding: '8px 10px', fontSize: 13, color: 'var(--fg-muted)' }}>No projects yet.</div>}
+                {projects.length === 0 && <div style={{ padding: '8px 10px', fontSize: 13, color: 'var(--fg-muted)' }} role={projectsLoading ? 'status' : undefined}>{projectsLoading ? 'Loading projects…' : 'No projects yet.'}</div>}
                 {projects.map((p) => {
                   const choices = projectScripts[p.id];
                   const willOpen = Array.isArray(choices) ? choices[0] : null;

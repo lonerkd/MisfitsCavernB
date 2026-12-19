@@ -42,8 +42,8 @@ export const FLAGS = {
   },
   google_signin: {
     local: true,
-    preview: false,
-    production: 'off',
+    preview: true,
+    production: 'on',
     since: '2026-12-12',
     note: 'Continue with Google on sign-in.',
   },

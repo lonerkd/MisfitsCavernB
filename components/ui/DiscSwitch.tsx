@@ -20,37 +20,48 @@ export function Lamp({ on, lit = 'var(--accent)', small }: { on: boolean; lit?: 
   const ringR = c - 1.5;
   const trackR = c - (small ? 4.5 : 6);
   const dot = on ? (small ? 5 : 7) : (small ? 3.5 : 5);
-  // Seven o'clock off, twelve on — the lamp travels the arc between them.
-  const angle = on ? -90 : 135;
-  const rad = (angle * Math.PI) / 180;
-  const dx = c + trackR * Math.cos(rad);
-  const dy = c + trackR * Math.sin(rad);
+  // Seven o'clock off, twelve on. The lamp is drawn at twelve and its group
+  // ROTATES about the centre (-135deg off, 0 on), so it rides the arc up
+  // the left side and settles into the detent — transitioning cx/cy, as
+  // before, cut the chord straight through the disc. (Design pass, Dec 12.)
+  const lampAngle = on ? 0 : -135;
   const arcStart = { x: c + trackR * Math.cos((135 * Math.PI) / 180), y: c + trackR * Math.sin((135 * Math.PI) / 180) };
   const arcEnd = { x: c, y: c - trackR };
   return (
     <span
       aria-hidden
       data-state={on ? 'on' : 'off'}
+      className="mc-disc-lamp"
       style={{
         position: 'relative', display: 'inline-block', flexShrink: 0, width: size, height: size,
         borderRadius: '50%', boxSizing: 'border-box',
         background: on ? `color-mix(in srgb, ${lit} 16%, transparent)` : 'rgba(var(--ink-rgb), 0.04)',
         boxShadow: on ? `0 0 ${small ? 8 : 14}px color-mix(in srgb, ${lit} 45%, transparent)` : 'none',
-        transition: 'background 0.2s, box-shadow 0.2s',
       }}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
         <circle cx={c} cy={c} r={ringR} fill="none" strokeWidth={2}
-          stroke={on ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke 0.2s' }} />
+          stroke={on ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke var(--dur)' }} />
         {/* The track the lamp travels, and the tick at its destination. */}
-        <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 1 ${arcEnd.x} ${arcEnd.y}`}
+        <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 0 ${arcEnd.x} ${arcEnd.y}`}
           fill="none" strokeWidth={small ? 1.5 : 2} strokeLinecap="round"
-          stroke={on ? `color-mix(in srgb, ${lit} 55%, transparent)` : 'rgba(var(--ink-rgb), 0.16)'}
-          style={{ transition: 'stroke 0.2s' }} />
+          stroke="rgba(var(--ink-rgb), 0.16)" />
+        {/* The lit fill follows the lamp along the same arc. */}
+        <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 0 ${arcEnd.x} ${arcEnd.y}`}
+          fill="none" strokeWidth={small ? 1.5 : 2} strokeLinecap="round" pathLength={100}
+          stroke={`color-mix(in srgb, ${lit} 55%, transparent)`}
+          strokeDasharray={100} strokeDashoffset={on ? 0 : 100}
+          style={{ transition: 'stroke-dashoffset var(--dur) var(--ease-disc)' }} />
         <line x1={c} y1={small ? 2.5 : 3.5} x2={c} y2={small ? 5 : 7} strokeWidth={small ? 1.5 : 2} strokeLinecap="round"
-          stroke={on ? lit : 'rgba(var(--ink-rgb), 0.35)'} style={{ transition: 'stroke 0.2s' }} />
-        <circle cx={dx} cy={dy} r={dot / 2} fill={on ? lit : 'var(--fg-dim)'}
-          style={{ transition: 'cx 0.22s cubic-bezier(.3,.9,.3,1), cy 0.22s cubic-bezier(.3,.9,.3,1), r 0.22s, fill 0.2s' }} />
+          stroke={on ? lit : 'rgba(var(--ink-rgb), 0.35)'}
+          style={{ transition: `stroke 0.2s ${on ? '0.16s' : '0s'}` }} />
+        <g style={{
+          transform: `rotate(${lampAngle}deg)`, transformOrigin: `${c}px ${c}px`,
+          transition: 'transform var(--dur) var(--ease-spring)',
+        }}>
+          <circle cx={c} cy={c - trackR} r={dot / 2} fill={on ? lit : 'var(--fg-dim)'}
+            style={{ transition: 'r var(--dur) var(--ease-disc), fill var(--dur)' }} />
+        </g>
       </svg>
     </span>
   );
@@ -88,7 +99,15 @@ export function DiscSwitch({
       aria-describedby={describedBy}
       title={title}
       disabled={disabled}
+      data-mc-disc="switch"
       onClick={() => onChange(!on)}
+      onKeyDown={(e) => {
+        // The disc layer: a focused disc takes ←/→ (off/on), 1/2 (off/on);
+        // Enter/Space flip it natively as a button.
+        if (disabled) return;
+        if (e.key === 'ArrowLeft' || e.key === '1') { e.preventDefault(); if (on) onChange(false); }
+        if (e.key === 'ArrowRight' || e.key === '2') { e.preventDefault(); if (!on) onChange(true); }
+      }}
       className="mc-disc"
       style={{
         display: 'inline-flex', alignItems: 'center', gap: compact ? 6 : 8, flexShrink: 0,
@@ -102,7 +121,7 @@ export function DiscSwitch({
       {!hideState && (
         <span aria-hidden style={{
           fontFamily: 'var(--ui)', fontSize: 11, fontWeight: 600, minWidth: 16, textAlign: 'left',
-          color: on ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color 0.2s',
+          color: on ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color var(--dur)',
         }}>
           {on ? 'On' : 'Off'}
         </span>
@@ -141,13 +160,16 @@ export function SteppedDisc<T extends string>({
   const ringR = c - 1.5;
   const trackR = c - (compact ? 4.5 : 6);
   // Stops along the same arc the two-state lamp travels: 135° (seven
-  // o'clock) to -90° (twelve), evenly spaced.
-  const angleAt = (i: number) => (n <= 1 ? -90 : 135 - (225 * i) / (n - 1));
+  // o'clock) up the left side to 270° (twelve) — a 135° climb, evenly
+  // spaced. (135 down to -90 was the 225° long way round, through the
+  // bottom and the right: the dial swept against the switch beside it.)
+  const angleAt = (i: number) => (n <= 1 ? 270 : 135 + (135 * i) / (n - 1));
   const pointAt = (i: number) => {
     const rad = (angleAt(i) * Math.PI) / 180;
     return { x: c + trackR * Math.cos(rad), y: c + trackR * Math.sin(rad) };
   };
-  const lamp = pointAt(idx);
+  // Lamp drawn at twelve, group rotates to the stop (arc-true, as Lamp).
+  const lampAngle = angleAt(idx) - 270; // drawn at twelve, like Lamp: -135 at the first stop, 0 at the last
   const arcStart = pointAt(0);
   const arcEnd = pointAt(n - 1);
   const step = (d: number, wrap: boolean) => {
@@ -174,10 +196,16 @@ export function SteppedDisc<T extends string>({
       aria-valuenow={idx}
       aria-valuetext={options[idx]?.label}
       disabled={disabled}
+      data-mc-disc="stepped"
       onClick={() => step(1, true)}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); step(1, false); }
         if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); step(-1, false); }
+        // The disc layer: 1–9 pick a stop by number (a disabled stop refuses).
+        const digit = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
+        if (digit >= 0 && digit < n && !options[digit].disabled && digit !== idx) { e.preventDefault(); onChange(options[digit].value); }
+        if (e.key === 'Home') { e.preventDefault(); const first = options.findIndex((o) => !o.disabled); if (first >= 0 && first !== idx) onChange(options[first].value); }
+        if (e.key === 'End') { e.preventDefault(); for (let i = n - 1; i >= 0; i--) if (!options[i].disabled) { if (i !== idx) onChange(options[i].value); break; } }
       }}
       className="mc-disc"
       style={{
@@ -189,20 +217,26 @@ export function SteppedDisc<T extends string>({
       <span
         aria-hidden
         data-state={options[idx]?.value}
+        className="mc-disc-lamp"
         style={{
           position: 'relative', display: 'inline-block', flexShrink: 0, width: size, height: size,
           borderRadius: '50%', boxSizing: 'border-box',
           background: `color-mix(in srgb, ${lit} ${8 + (n > 1 ? (14 * idx) / (n - 1) : 14)}%, transparent)`,
           boxShadow: idx > 0 ? `0 0 ${(compact ? 4 : 6) + idx * 4}px color-mix(in srgb, ${lit} 40%, transparent)` : 'none',
-          transition: 'background 0.2s, box-shadow 0.2s',
         }}
       >
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
           <circle cx={c} cy={c} r={ringR} fill="none" strokeWidth={2}
-            stroke={idx > 0 ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke 0.2s' }} />
-          <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 1 0 ${arcEnd.x} ${arcEnd.y}`}
+            stroke={idx > 0 ? lit : 'rgba(var(--ink-rgb), 0.28)'} style={{ transition: 'stroke var(--dur)' }} />
+          <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 0 ${arcEnd.x} ${arcEnd.y}`}
             fill="none" strokeWidth={2} strokeLinecap="round"
             stroke="rgba(var(--ink-rgb), 0.16)" />
+          {/* The lit fill climbs to the stop the lamp rests at, as Lamp's does. */}
+          <path d={`M ${arcStart.x} ${arcStart.y} A ${trackR} ${trackR} 0 0 0 ${arcEnd.x} ${arcEnd.y}`}
+            fill="none" strokeWidth={2} strokeLinecap="round" pathLength={100}
+            stroke={`color-mix(in srgb, ${lit} 55%, transparent)`}
+            strokeDasharray={100} strokeDashoffset={n > 1 ? 100 - (100 * idx) / (n - 1) : 0}
+            style={{ transition: 'stroke-dashoffset var(--dur) var(--ease-disc)' }} />
           {options.map((o, i) => {
             const p = pointAt(i);
             const rad = (angleAt(i) * Math.PI) / 180;
@@ -210,16 +244,22 @@ export function SteppedDisc<T extends string>({
             return (
               <line key={o.value} x1={inner.x} y1={inner.y} x2={p.x} y2={p.y}
                 strokeWidth={2} strokeLinecap="round"
-                stroke={i <= idx ? lit : 'rgba(var(--ink-rgb), 0.35)'} style={{ transition: 'stroke 0.2s' }} />
+                stroke={i <= idx ? lit : 'rgba(var(--ink-rgb), 0.35)'}
+                style={{ transition: `stroke 0.2s ${i <= idx ? `${i * 40}ms` : '0ms'}` }} />
             );
           })}
-          <circle cx={lamp.x} cy={lamp.y} r={compact ? 2.5 : 3.5} fill={idx > 0 ? lit : 'var(--fg-dim)'}
-            style={{ transition: 'cx 0.22s cubic-bezier(.3,.9,.3,1), cy 0.22s cubic-bezier(.3,.9,.3,1), fill 0.2s' }} />
+          <g style={{
+            transform: `rotate(${lampAngle}deg)`, transformOrigin: `${c}px ${c}px`,
+            transition: 'transform var(--dur) var(--ease-spring)',
+          }}>
+            <circle cx={c} cy={c - trackR} r={compact ? 2.5 : 3.5} fill={idx > 0 ? lit : 'var(--fg-dim)'}
+              style={{ transition: 'fill var(--dur)' }} />
+          </g>
         </svg>
       </span>
       <span aria-hidden style={{
         fontFamily: 'var(--ui)', fontSize: 11, fontWeight: 600, minWidth: 16, textAlign: 'left',
-        color: idx > 0 ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color 0.2s',
+        color: idx > 0 ? 'var(--fg)' : 'var(--fg-dim)', transition: 'color var(--dur)',
       }}>
         {options[idx]?.label}
       </span>

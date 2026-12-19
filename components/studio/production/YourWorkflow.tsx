@@ -39,7 +39,7 @@ export function YourWorkflow({ craft, department, openable, onView, projectId, s
   const prep = readySummary(readiness(w, 'Prep', ev));
   return (
     <details style={{ margin: '4px 0' }}>
-      <summary style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--accent)' }}><ListChecks size={13} aria-hidden /> Your workflow{craft ? ` as ${craft}` : ''}{prep ? ` · Prep: ${prep.ready} of ${prep.total} ready` : ''}</summary>
+      <summary style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--accent)' }}><ListChecks size={14} aria-hidden /> Your workflow{craft ? ` as ${craft}` : ''}{prep ? ` · Prep: ${prep.ready} of ${prep.total} ready` : ''}</summary>
       <div style={{ marginTop: 8, display: 'grid', gap: 10 }}>
         {STAGES.filter((st) => (w.stages[st] ?? []).length > 0).map((st) => (
           <section key={st} aria-label={st}>
@@ -47,7 +47,7 @@ export function YourWorkflow({ craft, department, openable, onView, projectId, s
             <ol style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 3 }}>
               {readiness(w, st, ev).map(({ step, done }) => (
                 <li key={step.text} style={{ fontSize: 13 }}>
-                  {done !== null && (done ? <CheckCircle2 size={13} aria-label="Ready" style={{ color: 'var(--accent)', verticalAlign: '-2px', marginRight: 4 }} /> : <Circle size={13} aria-label="Not started" style={{ color: 'var(--fg-muted)', verticalAlign: '-2px', marginRight: 4 }} />)}
+                  {done !== null && (done ? <CheckCircle2 size={14} aria-label="Ready" style={{ color: 'var(--accent)', verticalAlign: '-2px', marginRight: 4 }} /> : <Circle size={14} aria-label="Not started" style={{ color: 'var(--fg-muted)', verticalAlign: '-2px', marginRight: 4 }} />)}
                   {step.text}{' '}
                   {step.tool && openable.includes(step.tool) && <button type="button" className={cx(s.btn, s.small)} onClick={() => onView(step.tool as ProductionView)} aria-label={`${step.text} Open ${PRODUCTION_VIEW_LABELS[step.tool]}`}>Open {PRODUCTION_VIEW_LABELS[step.tool]}</button>}
                 </li>

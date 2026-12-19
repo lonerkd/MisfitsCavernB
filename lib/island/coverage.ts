@@ -1,7 +1,8 @@
 // What each part of the suite tells the island, read from the source (not remembered): which pages register a stage
 // (`usePillStage` — ambient fields and switching jumps only, never direct controls; owner, 2026-12-11), which areas
-// register a hover/focus zone (`usePillZone` — the only descriptors that may carry toggles/actions), and what each
-// descriptor offers. Pure: file contents in, a reference out; the test and `npm run island:coverage` read the files.
+// register a hover/focus zone (`usePillZone`, or the `<PillZone>` wrapper that clones the thing itself — the only
+// descriptors that may carry toggles/actions), and what each descriptor offers. Pure: file contents in, a
+// reference out; the test and `npm run island:coverage` read the files.
 
 export interface Registration {
   /** Path as given (app/(suite)/jobs/page.tsx). */
@@ -176,6 +177,41 @@ export function deckKeys(r: Pick<Registration, 'toggles' | 'actions'>): { toggle
   return { toggles: r.toggles.map((_, i) => keyAt(i)), actions: r.actions.map((_, i) => keyAt(r.toggles.length + i)) };
 }
 
+/** The descriptor objects handed to `<PillZone descriptor={...}>` in `src`: the JSX expression's braces are matched
+ *  (strings respected), then the object inside — a plain object, or the object branch of a conditional — is read.
+ *  A null descriptor registers nothing and yields nothing. */
+function pillZoneObjects(src: string): string[] {
+  const out: string[] = [];
+  const tag = /<PillZone\b/g;
+  for (let m = tag.exec(src); m; m = tag.exec(src)) {
+    const at = src.indexOf('descriptor=', m.index);
+    if (at < 0) continue;
+    // The descriptor prop belongs to this tag only if no other PillZone opens before it.
+    const next = src.indexOf('<PillZone', m.index + 1);
+    if (next >= 0 && next < at) continue;
+    let i = at + 'descriptor='.length;
+    if (src[i] !== '{') continue;
+    let depth = 0;
+    let quote: string | null = null;
+    const start = i;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (quote) {
+        if (c === '\\') i++;
+        else if (c === quote) quote = null;
+        continue;
+      }
+      if (c === '"' || c === "'" || c === '`') quote = c;
+      else if (c === '{') depth++;
+      else if (c === '}' && --depth === 0) break;
+    }
+    if (depth !== 0) continue;
+    const obj = objectAfter(src.slice(start + 1, i), 0);
+    if (obj && /\bmodule\s*:/.test(obj)) out.push(obj);
+  }
+  return out;
+}
+
 export function registrationsIn(file: string, rawSrc: string): Registration[] {
   const src = stripComments(rawSrc);
   const out: Registration[] = [];
@@ -190,6 +226,19 @@ export function registrationsIn(file: string, rawSrc: string): Registration[] {
     out.push({
       file,
       kind: m[1] === 'usePillStage' ? 'stage' : 'zone',
+      module: text(p.module),
+      title: text(p.title),
+      fields: entries(p, 'fields').map((e) => e.label),
+      jumps: entries(p, 'jumps').map((e) => ({ id: e.id, label: e.label })),
+      toggles: entries(p, 'toggles').map((e) => e.label),
+      actions: entries(p, 'actions'),
+    });
+  }
+  for (const obj of pillZoneObjects(src)) {
+    const p = props(obj);
+    out.push({
+      file,
+      kind: 'zone',
       module: text(p.module),
       title: text(p.title),
       fields: entries(p, 'fields').map((e) => e.label),
@@ -251,7 +300,7 @@ export function buildCoverage(input: { files: Record<string, string>; pageFiles:
     out.push(`| \`${r.file}\` | ${r.kind} | ${r.title} | ${list(r.fields)} | ${r.jumps.length ? r.jumps.map((j) => `\`${j.id || '?'}\` ${j.label}`).join(' · ') : '—'} | ${r.toggles.length ? r.toggles.map((t, i) => `**${k.toggles[i]}** \`${t}\``).join(' · ') : '—'} | ${r.actions.length ? r.actions.map((a, i) => `**${k.actions[i]}** \`${a.id || '?'}\` ${a.label}`).join(' · ') : '—'} |`);
   }
   out.push('');
-  out.push('**Stages carry no controls** (owner, 2026-12-11: the island switches, workflows control): a stage publishes fields and **jumps** (go-fix-this switching verbs, no deck letter key — pressed, or arrows + Enter). Only a **zone** (the hovered thing) may publish toggles/actions, and those take the **deck keys** (bold): an action with a slot (`lib/island/slots.ts`) has the same key wherever its zone is; the rest fill the free keys Q/R/T/Y/U/I. W (the Map), ~ (search), P (project), \\ (split), O (undo) and 1–5 (apps) are the island\'s own verbs and are never handed out. A `≈` means a conditional control comes before an unslotted one, so its key can move.');
+  out.push('**Stages carry no controls** (owner, 2026-12-11: the island switches, workflows control): a stage publishes fields and **jumps** (go-fix-this switching verbs, no deck letter key — pressed, or arrows + Enter). Only a **zone** (the hovered thing) may publish toggles/actions, and those take the **deck keys** (bold): an action with a slot (`lib/island/slots.ts`) has the same key wherever its zone is; the rest fill the free digits, then the Shift row (⇧1–⇧9). Tab (project), Q–P (apps), ~ (search), \\ (split), 0 (the Map) and Z (undo) are the island\'s own verbs and are never handed out. A `≈` means a conditional control comes before an unslotted one, so its key can move.');
   out.push('');
   out.push('Titles and labels shown as `…` or `(computed)` are built at run time (a count, a name); the table lists what the source says.');
   out.push('');

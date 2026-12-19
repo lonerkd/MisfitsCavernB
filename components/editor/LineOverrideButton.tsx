@@ -60,7 +60,7 @@ export function LineOverrideButton({ projectId, scriptId, lineIndex, lineText, c
         title="Force this line to a type"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 4, cursor: busy ? 'wait' : 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', color: 'var(--fg-muted)', fontSize: 11 }}
       >
-        <Lock size={10} /> Force type
+        <Lock size={12} /> Force type
       </button>
       {open && (
         <div style={{ position: 'absolute', top: '100%', left: 0, zIndex: 50, background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: 4, maxHeight: 240, overflow: 'auto', minWidth: 140 }}>

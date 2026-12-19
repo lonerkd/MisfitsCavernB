@@ -19,7 +19,7 @@ export function EditorStatusBar({ sprint, pageEst, sceneCount, wordCount, collab
       height: 26,
       overflow: 'hidden',
       background: 'var(--surface)',
-      backdropFilter: 'blur(12px)',
+      backdropFilter: 'var(--blur-md)',
       borderTop: '1px solid rgba(var(--ink-rgb), 0.04)',
       display: hidden ? 'none' : 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '0 clamp(12px, 4vw, 20px)',

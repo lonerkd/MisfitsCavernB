@@ -24,7 +24,7 @@
   .miniTitle { order: -1; flex: 1 0 100%; font-size: 14px; white-space: normal; }
   .miniBtn { width: 44px; height: 44px; border-radius: 22px; }
 }
-.fade { opacity: 1; transition: opacity 0.6s; }
+.fade { opacity: 1; transition: opacity var(--dur-slower); }
 .faded { opacity: 0; pointer-events: none; }
 .bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); background: linear-gradient(transparent, rgba(0, 0, 0, 0.65)); }
 .row { display: flex; align-items: center; gap: 16px; max-width: 720px; margin: 0 auto; }

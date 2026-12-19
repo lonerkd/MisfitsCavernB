@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import { motion } from 'framer-motion';
 
 interface SectionLabelProps {
@@ -20,14 +22,14 @@ export default function SectionLabel({ text, center = false }: SectionLabelProps
         initial={{ width: 0 }}
         whileInView={{ width: 32 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.9, ease: EASE_EXPO }}
         style={{ height: 1, background: 'var(--accent)', flexShrink: 0 }}
       />
       <motion.span
         initial={{ opacity: 0, x: -8 }}
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.7, delay: 0.2 }}
+        transition={{ duration: DUR.slower, delay: 0.2 }}
         style={{
           fontSize: 11,
           letterSpacing: 'var(--caps-track)',
@@ -44,7 +46,7 @@ export default function SectionLabel({ text, center = false }: SectionLabelProps
           initial={{ width: 0 }}
           whileInView={{ width: 32 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.9, ease: EASE_EXPO }}
           style={{ height: 1, background: 'var(--accent)', flexShrink: 0 }}
         />
       )}

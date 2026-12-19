@@ -1,6 +1,7 @@
 'use client';
 
 import { stepTarget, focusSelector } from '@/lib/util/reorderKeys';
+import { DUR, EASE_EXPO, staggerDelay } from '@/lib/ui/motion';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Plus, ArrowUpRight, Clock, Archive, ArchiveRestore, Search } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
@@ -33,6 +34,7 @@ import { logActivity } from '@/lib/supabase/activity';
 import { readable } from '@/lib/util/color';
 import { awaitOSUser, osUserId } from '@/lib/os';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PillZone } from '@/components/island/PillZone';
 
 function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boolean; initialType: string; onClose: () => void; onCreate: (title: string, type: string, logline: string) => Promise<void> }) {
   useEscapeKey(onClose, open);
@@ -46,7 +48,7 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
     <AnimatePresence>
       {open && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}
-          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'var(--blur-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}>
           <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} onClick={e => e.stopPropagation()}
             style={{ width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 28 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)', marginBottom: 6 }}>New Production</div>
@@ -133,7 +135,13 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
   const pct = percentOf(r);
 
   const phaseIds = PHASES.map((p) => p.id as Phase);
+  const router = useRouter();
   return (
+    <PillZone descriptor={{ module: 'projects', title: project.title, accent: phase, fields: [{ label: 'Phase', value: r?.phaseLabel || project.phase }, ...(pct !== null ? [{ label: 'Ready', value: `${pct}%` }] : [])], actions: [
+      { id: `open-project-${project.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${project.id}`) },
+      { id: `write-project-${project.id}`, slot: 'edit', label: '→ Write', onClick: () => router.push('/editor') },
+      ...(canArchive ? [{ id: `archive-project-${project.id}`, slot: 'more' as const, label: project.archived ? 'Restore to board' : 'Archive', onClick: () => onArchive(project) }] : []),
+    ] }}>
     <div
       style={{ position: 'relative' }}
       data-project-card={project.id}
@@ -179,7 +187,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
           position: 'relative',
           overflow: 'hidden',
           boxShadow: hovered ? `0 16px 48px rgba(var(--scrim-rgb), 0.7), 0 0 32px ${phase}12` : '0 2px 12px rgba(var(--scrim-rgb), 0.4)',
-          transition: 'border-color 0.3s, box-shadow 0.3s',
+          transition: 'border-color var(--dur-slow), box-shadow var(--dur-slow)',
           cursor: 'grab',
         }}
       >
@@ -197,7 +205,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
               border: `1px solid ${phase}33`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
-              <span style={{ color: readable(phase), display: 'flex' }}><FormatIcon icon={icon} size={13} /></span>
+              <span style={{ color: readable(phase), display: 'flex' }}><FormatIcon icon={icon} size={14} /></span>
             </div>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: readable(phase), textTransform: 'var(--caps)' }}>
               {project.type}
@@ -206,9 +214,9 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
           {!canArchive && (
           <motion.div
             animate={{ opacity: hovered ? 1 : 0, x: hovered ? 0 : 4 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: DUR.base }}
           >
-            <ArrowUpRight size={13} color="rgba(var(--ink-rgb), 0.4)" />
+            <ArrowUpRight size={14} color="rgba(var(--ink-rgb), 0.4)" />
           </motion.div>
           )}
         </div>
@@ -250,7 +258,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
               initial={{ width: 0 }}
               whileInView={{ width: `${pct}%` }}
               viewport={{ once: true }}
-              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 1.2, ease: EASE_EXPO }}
               style={{ height: '100%', background: `linear-gradient(90deg, ${phase}88, ${phase})`, borderRadius: 4 }}
             />
           </div>
@@ -292,7 +300,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
             fontFamily: 'var(--mono)', fontSize: 11,
             color: overdue ? 'var(--danger)' : days < 30 ? 'var(--warn)' : 'var(--fg-dim)',
           }}>
-            <Clock size={9} />
+            <Clock size={12} />
             {overdue ? `${Math.abs(days)}d overdue` : days === 0 ? 'Today' : `${days}d`}
           </div>
           )}
@@ -301,6 +309,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
       </motion.div>
     </Link>
     </div>
+    </PillZone>
   );
 }
 
@@ -359,7 +368,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
           border: dragOver ? `1px dashed ${color}33` : '1px solid transparent',
           borderRadius: 14,
           padding: 8,
-          transition: 'background 0.25s, border-color 0.25s'
+          transition: 'background var(--dur-slow), border-color var(--dur-slow)'
         }}
       >
         <AnimatePresence>
@@ -369,7 +378,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ delay: i * 0.07, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ delay: staggerDelay(i, 0.07), duration: DUR.slow, ease: EASE_EXPO }}
             >
               <ProjectCard project={p} canArchive={canArchive(p)} onArchive={onArchive} onMove={(id, to) => { onDropProject(id, to); focusSelector(`[data-project-card="${id}"] a`); }} />
             </motion.div>
@@ -576,7 +585,7 @@ export default function ProjectsPage() {
             fontFamily: 'var(--ui)', fontSize: 'var(--text-sm)', letterSpacing: 0,
             fontWeight: 700,
             padding: '8px 16px', cursor: 'pointer',
-            transition: 'transform 0.2s, box-shadow 0.3s',
+            transition: 'transform var(--dur), box-shadow var(--dur-slow)',
           }}
           onMouseEnter={e => {
             (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
@@ -587,7 +596,7 @@ export default function ProjectsPage() {
             (e.currentTarget as HTMLElement).style.boxShadow = 'none';
           }}
         >
-          <Plus size={11} strokeWidth={2.5} />
+          <Plus size={12} strokeWidth={2} />
           New Project
         </button>
       </header>
@@ -618,7 +627,7 @@ export default function ProjectsPage() {
             />
           </div>
         ) : loaded && user && projectsList.length === 0 ? (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.slower }}
             style={{ minHeight: '60dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 20 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>Welcome to the cavern</div>
             <h2 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2.4rem, 6vw, 4rem)', letterSpacing: '-0.02em', lineHeight: 1, margin: 0, fontWeight: 400 }}>Start your first<br />production</h2>
@@ -651,7 +660,7 @@ export default function ProjectsPage() {
               background: showArchived ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', color: showArchived ? 'var(--fg)' : 'var(--fg-muted)',
               fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
             }}>
-            <Archive size={11} aria-hidden /> Archived{archived.length ? ` (${archived.length})` : ''}
+            <Archive size={12} aria-hidden /> Archived{archived.length ? ` (${archived.length})` : ''}
           </button>
           <span aria-live="polite" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>
             {query.trim() ? `${shown.length} match${shown.length === 1 ? '' : 'es'}` : ''}
@@ -661,7 +670,7 @@ export default function ProjectsPage() {
         {showArchived ? (
           shown.length === 0 ? (
             <div style={{ maxWidth: 'var(--w-form)' }}>
-              <EmptyState icon={<Archive size={26} />}
+              <EmptyState icon={<Archive size={28} />}
                 title={query.trim() ? 'No archived project matches' : 'Nothing archived'}
                 subtitle={query.trim() ? 'Try other words, or clear the search.' : 'Archive a wrapped or paused project from its card.'}
                 action={<Button variant="outline" size="sm" onClick={() => { setShowArchived(false); setQuery(''); }}>Back to the board</Button>} />
@@ -673,7 +682,7 @@ export default function ProjectsPage() {
           )
         ) : query.trim() && shown.length === 0 ? (
           <div style={{ maxWidth: 'var(--w-form)' }}>
-            <EmptyState icon={<Search size={26} />} title={`No project matches “${query.trim()}”`}
+            <EmptyState icon={<Search size={28} />} title={`No project matches “${query.trim()}”`}
               subtitle={archived.some((p) => matches(p, query.trim())) ? 'An archived project does — look under Archived.' : 'Try other words.'}
               action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>} />
           </div>
@@ -681,7 +690,7 @@ export default function ProjectsPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: DUR.slower, ease: EASE_EXPO }}
           style={{
             display: 'flex',
             gap: 18,

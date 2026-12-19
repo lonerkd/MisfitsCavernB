@@ -100,7 +100,7 @@ export default function ResetPasswordPage() {
       <GrainOverlay />
       <div style={{ position: 'absolute', top: 28, left: 32 }}>
         <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', textDecoration: 'none' }}>
-          <ArrowLeft size={13} /> Sign in
+          <ArrowLeft size={14} /> Sign in
         </Link>
       </div>
 
@@ -114,7 +114,7 @@ export default function ResetPasswordPage() {
           </p>
         </div>
 
-        <div style={{ background: 'var(--glass)', border: '1px solid var(--hairline)', backdropFilter: 'blur(20px)', padding: '40px 36px', borderRadius: 'var(--radius-sm)' }}>
+        <div style={{ background: 'var(--glass)', border: '1px solid var(--hairline)', backdropFilter: 'var(--blur-md)', padding: '40px 36px', borderRadius: 'var(--radius-sm)' }}>
           {phase === 'checking' && (
             <p role="status" style={{ margin: 0, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
               CHECKING YOUR LINK…

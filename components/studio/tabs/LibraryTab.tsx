@@ -20,6 +20,7 @@ import { MediaDetail } from '../media/MediaDetail';
 import { useUploader } from '../media/useUploader';
 import { rememberBoard, rememberedBoard } from '../media/libraryMemory';
 import { FindReferences } from '../media/FindReferences';
+import { FromYourScript, type BriefSearch } from '../media/FromYourScript';
 import { BoardsPanel } from '../boards/BoardsPanel';
 import { PanelLoading } from '@/components/ui/Loading';
 import { TabStrip } from '@/components/ui/TabStrip';
@@ -42,12 +43,12 @@ export const LIBRARY_SECTION_LABELS: Record<LibrarySection, { label: string; ico
 };
 
 /**
- * The Library — the project's material layer: references and media, mood
- * boards, sound and the pitch, gathered at the desk or captured on a
- * phone and shared with all crew, live. Finding is first-class: Find is a
- * section of its own (films, their stills, openly-licensed images), the
- * references have search and filters by kind, board and where an item is
- * used, and an image or a link pasted onto References is kept (3.66 b).
+ * The Library — the project's material layer, one surface with one
+ * language: References is what is kept, Find is where more is found, and
+ * the shared From your script panel leads both, so a scene's searches
+ * start from either and what is kept lands in References with its credit.
+ * Mood boards, sound and the pitch sit beside them; an image or a link
+ * pasted onto References is kept the same way (3.66 b).
  */
 export function LibraryTab({ section, sections, onSection }: {
   section: StudioSection | null;
@@ -56,6 +57,8 @@ export function LibraryTab({ section, sections, onSection }: {
 }) {
   const { project, userId, media, scenesByMedia } = useStudio();
   const [openId, setOpenId] = useState<string | null>(null);
+  /** A scene search chosen on References, run when Find opens on it. */
+  const [pendingSearch, setPendingSearch] = useState<BriefSearch | null>(null);
   const [adding, setAdding] = useState(false);
   const [writing, setWriting] = useState(false);
   /** A pasted Pinterest board waits in the Add link form with its pins, so they are offered before any is added. */
@@ -91,7 +94,7 @@ export function LibraryTab({ section, sections, onSection }: {
         .then((r) => {
           if (r.kind === 'board') { setPastedLink({ url: got.url, board: r.board, pins: r.pins }); setAdding(true); setWriting(false); return; }
           c.onUploaded(r.media);
-          c.toast('Pasted link kept in the library', 'success');
+          c.toast('Kept in References', 'success');
         })
         .catch((err: unknown) => c.toast(err instanceof Error ? err.message : 'Could not keep the pasted link', 'error'));
     };
@@ -144,8 +147,9 @@ export function LibraryTab({ section, sections, onSection }: {
   if (open === 'find') {
     return (
       <section aria-labelledby="library-title">
-        <TabHeader id="library-title" title="Find references" tool={{ icon: <Search size={16} />, eyebrow: 'Library', purpose: 'Look up a film by its title, director or cinematographer, find stills from it, or search openly licensed images. What you keep lands in References with its credit.' }} />
+        <TabHeader id="library-title" title="Find references" tool={{ icon: <Search size={16} />, eyebrow: 'Library', purpose: 'Start from your script: each scene brings searches for music, stills, clips, films and music videos. Or look a film up by title, director or cinematographer. What you keep lands in References with its credit.' }} />
         {sectionChips}
+        {f.board && <p className={studioCss.hint} style={{ marginBottom: 12 }}>Keeping to the board “{f.board}” — the board References was showing. Clear it there to keep unfiled.</p>}
         <FindReferences
           projectId={project.id}
           userId={userId}
@@ -153,6 +157,7 @@ export function LibraryTab({ section, sections, onSection }: {
           existingUrls={new Set(media.rows.map((m) => m.external_url).filter(Boolean) as string[])}
           onAdded={onUploaded}
           onSeeLibrary={() => goTo('references')}
+          initialSearch={pendingSearch}
         />
       </section>
     );
@@ -166,7 +171,7 @@ export function LibraryTab({ section, sections, onSection }: {
         actions={
           <>
             <Button variant="quiet" size="sm" onClick={() => goTo('find')}>
-              <Search /> Find references
+              <Search /> Find
             </Button>
             <Button variant="quiet" size="sm" aria-expanded={writing} onClick={() => { setWriting((w) => !w); setAdding(false); }}>
               <StickyNote /> Note
@@ -179,6 +184,7 @@ export function LibraryTab({ section, sections, onSection }: {
         }
       />
       {sectionChips}
+      <FromYourScript projectId={project.id} onSearch={(search) => { setPendingSearch(search); goTo('find'); }} />
       {adding && <AddLinkForm key={pastedLink?.url ?? ''} projectId={project.id} userId={userId} board={f.board} initialUrl={pastedLink?.url} initialPinboard={pastedLink ?? undefined} onAdded={onUploaded} onCancel={() => { setAdding(false); setPastedLink(null); }} />}
       {writing && <AddNoteForm projectId={project.id} userId={userId} board={f.board} onAdded={onUploaded} onCancel={() => setWriting(false)} />}
       <UploadQueue queue={uploader.queue} onRetry={uploader.retry} onDismiss={uploader.dismiss} />
@@ -190,8 +196,8 @@ export function LibraryTab({ section, sections, onSection }: {
         <EmptyState
           icon={<Archive size={28} />}
           title="Nothing here yet"
-          subtitle="Find stills from a film you love, upload a file, or paste an image or a link anywhere here — then link it to scenes."
-          action={(<><Button variant="primary" size="sm" onClick={() => goTo('find')}><Search /> Find references</Button><UploadButton onFiles={(files) => void uploader.add(files)} label="Upload files" /></>)}
+          subtitle="Start from your script above, find stills from a film you love, upload a file, or paste an image or a link anywhere here — then link it to scenes."
+          action={(<><Button variant="primary" size="sm" onClick={() => goTo('find')}><Search /> Find</Button><UploadButton onFiles={(files) => void uploader.add(files)} label="Upload files" /></>)}
         />
       ) : (
         <>
@@ -199,7 +205,7 @@ export function LibraryTab({ section, sections, onSection }: {
           {f.filtered.length ? (
             <MediaGrid items={f.filtered} onOpen={(m) => setOpenId(m.id)} sceneCounts={scenesByMedia} />
           ) : (
-            <EmptyState icon={<Archive size={26} />} title="No matches" subtitle="Try another filter or search — or Find references to gather more." action={<Button variant="quiet" size="sm" onClick={() => goTo('find')}><Search /> Find references</Button>} />
+            <EmptyState icon={<Archive size={26} />} title="No matches" subtitle="Try another filter or search — or Find to gather more." action={<Button variant="quiet" size="sm" onClick={() => goTo('find')}><Search /> Find</Button>} />
           )}
         </>
       )}

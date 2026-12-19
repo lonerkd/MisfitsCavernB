@@ -535,12 +535,25 @@ export interface TapeSubmission { id: string; request_id: string; character_name
 /** The address a performer opens (the suite's own page; it asks them to sign in first). */
 export function tapeRequestUrl(token: string, origin: string): string { return `${origin.replace(/\/$/, '')}/cast/${token}`; }
 
-/** A role's request links, newest first (only people who decide casting can read them). */
-export async function listTapeRequests(projectId: string, characterName: string): Promise<TapeRequest[]> {
-  const { data, error } = await supabase.from('casting_tape_requests').select('id, character_name, token, expires_at, revoked_at')
-    .eq('project_id', projectId).eq('character_name', characterName.trim().toUpperCase()).order('created_at', { ascending: false });
+/** A role's request links, newest first (only people who decide casting can read them). Keyed by the character when its id is known,
+ *  so a renamed role keeps its links; a link made before the character existed is found by its name. */
+export async function listTapeRequests(projectId: string, characterName: string, characterId?: string | null): Promise<TapeRequest[]> {
+  const cols = 'id, character_name, token, expires_at, revoked_at, created_at';
+  const name = characterName.trim().toUpperCase();
+  const base = () => supabase.from('casting_tape_requests').select(cols).eq('project_id', projectId);
+  if (characterId && UUID.test(characterId)) {
+    const [linked, unlinked] = await Promise.all([base().eq('character_id', characterId), base().eq('character_name', name).is('character_id', null)]);
+    if (linked.error) throw linked.error;
+    if (unlinked.error) throw unlinked.error;
+    return newestFirst([...(linked.data ?? []), ...(unlinked.data ?? [])]) as unknown as TapeRequest[];
+  }
+  const { data, error } = await base().eq('character_name', name).order('created_at', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as TapeRequest[];
+  return (data ?? []) as unknown as TapeRequest[];
+}
+
+function newestFirst<T extends { created_at?: string | null }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
 }
 
 /** Makes a link for a role that is open for 30 days. */
@@ -557,13 +570,20 @@ export async function revokeTapeRequest(id: string) {
   changed(await supabase.from('casting_tape_requests').update({ revoked_at: new Date().toISOString() }).eq('id', id).select('id'), 'Could not close the link', DECIDES);
 }
 
-/** Tapes sent to a role's links that are not dismissed, newest first. */
-export async function listTapeSubmissions(projectId: string, characterName: string): Promise<TapeSubmission[]> {
-  const { data, error } = await supabase.from('casting_tape_submissions')
-    .select('id, request_id, character_name, name, url, note, status, user_id, created_at')
-    .eq('project_id', projectId).eq('character_name', characterName.trim().toUpperCase()).neq('status', 'dismissed').order('created_at', { ascending: false });
+/** Tapes sent to a role's links that are not dismissed, newest first (by the character when its id is known, else by name). */
+export async function listTapeSubmissions(projectId: string, characterName: string, characterId?: string | null): Promise<TapeSubmission[]> {
+  const cols = 'id, request_id, character_name, name, url, note, status, user_id, created_at';
+  const name = characterName.trim().toUpperCase();
+  const base = () => supabase.from('casting_tape_submissions').select(cols).eq('project_id', projectId).neq('status', 'dismissed');
+  if (characterId && UUID.test(characterId)) {
+    const [linked, unlinked] = await Promise.all([base().eq('character_id', characterId), base().eq('character_name', name).is('character_id', null)]);
+    if (linked.error) throw linked.error;
+    if (unlinked.error) throw unlinked.error;
+    return newestFirst([...(linked.data ?? []), ...(unlinked.data ?? [])]) as unknown as TapeSubmission[];
+  }
+  const { data, error } = await base().eq('character_name', name).order('created_at', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as TapeSubmission[];
+  return (data ?? []) as unknown as TapeSubmission[];
 }
 
 /** How many tapes performers sent that the team has not looked at yet, per role (character name, upper case). Casting readers only. */
