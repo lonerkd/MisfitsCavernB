@@ -7,6 +7,8 @@ import { toSignals, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
+import { guideDayFacts, type GuideAck, type GuideSheet } from '@/lib/guides/shoot-day-facts';
+import { todayLocal } from '@/lib/studio/day-path';
 import { dealList, dealWatch, deliverySummary } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
@@ -126,22 +128,28 @@ async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts
 type WorkFacts = Pick<ProjectSignals, 'offloads' | 'offloads_pending' | 'my_sheets_seen' | 'my_hours'>;
 
 /**
- * What the shoot-day steps of the Guide read: the card offloads logged, and the signed-in person's own acknowledged call sheets and
- * hours. Each read that fails (offline, refused) counts as nothing, so the step stays open rather than ticking on a guess.
+ * What the shoot-day steps of the Guide read, for the day that matters now (`lib/guides/shoot-day-facts.ts`): the card offloads
+ * dated the last day shot, whether the signed-in person acknowledged the sheet of their next day, and their hours on the last
+ * day shot. Each read that fails (offline, refused) counts as nothing, so the step stays open rather than ticking on a guess.
  */
 async function readWorkFacts(projectId: string): Promise<WorkFacts> {
-  const out: WorkFacts = { offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0 };
   const uid = await Promise.resolve(supabase.auth?.getUser?.()).then((r) => r?.data?.user?.id).catch(() => undefined);
-  const [rec, acks, hours] = await Promise.all([
+  const none = { data: [], error: null };
+  const [rec, days, sheets, acks, hours] = await Promise.all([
     listRecords(projectId, 'mediaOffloads').catch(() => []),
-    uid ? supabase.from('call_sheet_acks').select('call_sheet_id').eq('project_id', projectId).eq('user_id', uid) : Promise.resolve({ data: [], error: null }),
-    uid ? supabase.from('timesheets').select('id', { count: 'exact', head: true }).eq('project_id', projectId).eq('user_id', uid) : Promise.resolve({ count: 0, error: null }),
+    supabase.from('shoot_days').select('shoot_date').eq('project_id', projectId),
+    supabase.from('call_sheets').select('id, shoot_date, version').eq('project_id', projectId).gt('version', 0),
+    uid ? supabase.from('call_sheet_acks').select('call_sheet_id, version').eq('project_id', projectId).eq('user_id', uid) : Promise.resolve(none),
+    uid ? supabase.from('timesheets').select('work_date').eq('project_id', projectId).eq('user_id', uid) : Promise.resolve(none),
   ]);
-  out.offloads = rec.length;
-  out.offloads_pending = rec.filter((e) => (e as Record<string, unknown>).status === 'pending').length;
-  if (!acks.error) out.my_sheets_seen = (acks.data ?? []).length;
-  if (!hours.error) out.my_hours = hours.count ?? 0;
-  return out;
+  return guideDayFacts({
+    today: todayLocal(),
+    dayDates: days.error ? [] : ((days.data ?? []) as Array<{ shoot_date: string | null }>).map((d) => d.shoot_date),
+    sheets: sheets.error ? [] : (sheets.data ?? []) as GuideSheet[],
+    acks: acks.error ? [] : (acks.data ?? []) as GuideAck[],
+    hours: hours.error ? [] : (hours.data ?? []) as Array<{ work_date: string | null }>,
+    offloads: rec as Array<Record<string, unknown>>,
+  });
 }
 
 /** `projects_progress` reads at most this many ids per call. */
