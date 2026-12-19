@@ -7,6 +7,7 @@ import {
   sectionHome,
   sectionLabel,
   sectionTools,
+  shapeForProject,
   shapeShows,
   STUDIO_SECTION_IDS,
   toPackShape,
@@ -18,7 +19,7 @@ import {
 import { STUDIO_TAB_IDS } from '@/lib/os/studio-tabs';
 import { PRODUCTION_VIEWS } from '@/lib/os/progress';
 import { CREATIVE_STAGE_WORDS } from '@/lib/os/phases';
-import { formatPhases, shapeForProject, toProjectFormat } from '@/lib/formats/core';
+import { formatPhases, toProjectFormat } from '@/lib/formats/core';
 import { checkFormat, parseToolWords, toolWordsText } from '@/lib/formats/check';
 
 // Creative core B (plans/2026-12-19-creative-core.md): a pack shapes the Studio by layers, tools and words, and film renders

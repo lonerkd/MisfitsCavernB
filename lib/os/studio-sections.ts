@@ -10,6 +10,11 @@ import {
   type StudioTab,
 } from '@/lib/os/progress';
 import type { LibrarySection, StudioAddress } from '@/lib/os/studio-tabs';
+import { FULL_SHAPE, PACK_LAYERS, readPackShape, STUDIO_SECTION_IDS, type PackLayer, type PackShape, type PackWords, type StudioSectionId } from './pack-shape';
+import { findFormat, type ProjectFormat } from '@/lib/formats/core';
+import { toPacks } from './packs';
+
+export { FULL_SHAPE, PACK_LAYERS, type PackLayer, type PackShape, type PackWords } from './pack-shape';
 
 /**
  * The Studio's seven sections and its Office drawer (owner, 2026-12-12,
@@ -24,9 +29,7 @@ import type { LibrarySection, StudioAddress } from '@/lib/os/studio-tabs';
  * the promos; Write is the story, its characters and scenes, the world, the
  * revisions and the director's notebook.
  */
-export type StudioSectionId = 'home' | 'write' | 'library' | 'prep' | 'shoot' | 'post' | 'release' | 'office';
-
-export const STUDIO_SECTION_IDS: readonly StudioSectionId[] = ['home', 'write', 'library', 'prep', 'shoot', 'post', 'release', 'office'];
+export { STUDIO_SECTION_IDS, type StudioSectionId } from './pack-shape';
 
 export const STUDIO_SECTION_LABELS: Record<StudioSectionId, string> = {
   home: 'Home',
@@ -245,26 +248,6 @@ export function visibleStudioSections(tabs: readonly StudioTab[], opts: { librar
  *
  * Stage words are not here: they stay in `phase_labels`, their home since the formats table began.
  */
-export type PackLayer = 'core' | 'story' | 'production';
-export const PACK_LAYERS: readonly PackLayer[] = ['core', 'story', 'production'];
-
-export interface PackWords {
-  /** What the pack calls a section (Post is "Edit" for a podcast). */
-  sections: Partial<Record<StudioSectionId, string>>;
-  /** What the pack calls a tool, by its key (`production:schedule` is "Recording sessions"). */
-  tools: Record<string, string>;
-}
-
-export interface PackShape {
-  layers: PackLayer[];
-  /** Empty: every tool of its layers. Otherwise exactly these tool keys, which may borrow a tool from another layer. */
-  tools: string[];
-  words: PackWords;
-}
-
-/** Today's Studio: every layer, every tool, the standard words. A project whose format is unknown or not loaded yet gets it. */
-export const FULL_SHAPE: PackShape = { layers: [...PACK_LAYERS], tools: [], words: { sections: {}, tools: {} } };
-
 /** The layer a tool belongs to, by its key. */
 export function toolLayer(key: string): PackLayer {
   if (key === 'story' || key === 'characters' || key === 'scenes' || key === 'world') return 'story';
@@ -306,32 +289,24 @@ export function toolLabel(key: string, fallback: string, shape?: PackShape | nul
   return shape?.words.tools[key] ?? fallback;
 }
 
-const WORD_MAX = 30;
-const cleanWord = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, WORD_MAX) : '');
+/** A shape with every tool key checked against the Studio's tools (a key no section lists is dropped). */
+export function toPackShape(row: Parameters<typeof readPackShape>[0]): PackShape {
+  const shape = readPackShape(row);
+  if (shape === FULL_SHAPE) return shape;
+  const tools = PACK_TOOL_KEYS.filter((k) => shape.tools.includes(k));
+  const toolWords = Object.fromEntries(Object.entries(shape.words.tools).filter(([k]) => TOOL_KEY_SET.has(k)));
+  return { layers: shape.layers, tools, words: { sections: shape.words.sections, tools: toolWords } };
+}
 
-/** A row's `layers`, `tools` and `words`, read tolerantly: anything malformed is dropped, a missing column means the default. */
-export function toPackShape(row: { layers?: unknown; tools?: unknown; words?: unknown } | null | undefined): PackShape {
-  if (!row) return FULL_SHAPE;
-  const layers = Array.isArray(row.layers)
-    ? PACK_LAYERS.filter((l) => l === 'core' || (row.layers as unknown[]).includes(l))
-    : [...PACK_LAYERS];
-  const tools = Array.isArray(row.tools) ? PACK_TOOL_KEYS.filter((k) => (row.tools as unknown[]).includes(k)) : [];
-  const raw = row.words && typeof row.words === 'object' ? (row.words as { sections?: unknown; tools?: unknown }) : {};
-  const sections: PackWords['sections'] = {};
-  if (raw.sections && typeof raw.sections === 'object') {
-    for (const id of STUDIO_SECTION_IDS) {
-      const w = cleanWord((raw.sections as Record<string, unknown>)[id]);
-      if (w) sections[id] = w;
-    }
-  }
-  const toolWords: PackWords['tools'] = {};
-  if (raw.tools && typeof raw.tools === 'object') {
-    for (const [k, v] of Object.entries(raw.tools as Record<string, unknown>)) {
-      const w = cleanWord(v);
-      if (w && TOOL_KEY_SET.has(k)) toolWords[k] = w;
-    }
-  }
-  return { layers, tools, words: { sections, tools: toolWords } };
+/**
+ * The Studio shape of a project: its format's, with its companion packs alongside (`settings.packs`). A project whose format
+ * is not on the list (or the list has not loaded) gets today's whole Studio, never less.
+ */
+export function shapeForProject(formats: ReadonlyArray<ProjectFormat>, projectType: string | null | undefined, packs?: unknown): PackShape {
+  const main = findFormat(formats as ProjectFormat[], projectType);
+  if (!main) return FULL_SHAPE;
+  const companions = toPacks(packs, main.name).map((n) => findFormat(formats as ProjectFormat[], n)?.shape).filter((x): x is PackShape => !!x);
+  return composeShape(main.shape, companions);
 }
 
 /** The shape as the table stores it (for the pack editor's save). */

@@ -3,8 +3,7 @@
 
 import { type FormatRules, type PhaseDef, phasesFor, toFormatRules } from '@/lib/os/phases';
 import { toCustomKinds, type FormatKinds, type KindDef } from '@/lib/os/kinds';
-import { composeShape, FULL_SHAPE, toPackShape, type PackShape } from '@/lib/os/studio-sections';
-import { toPacks } from '@/lib/os/packs';
+import { readPackShape, type PackShape } from '@/lib/os/pack-shape';
 import { DEFAULT_SCRIPT_FORMAT, isScriptFormat, type ScriptFormat } from './script-formats';
 
 export interface ProjectFormat {
@@ -35,20 +34,10 @@ export function toProjectFormat(row: {
     position: row.position,
     kinds: toCustomKinds(row.kinds),
     // A server without the columns yet (the app deployed before the migration) reads as today's Studio.
-    shape: 'layers' in row || 'tools' in row || 'words' in row ? toPackShape(row) : FULL_SHAPE,
+    shape: readPackShape(row),
   };
 }
 
-/**
- * The Studio shape of a project: its format's, with its companion packs alongside (`settings.packs`). A project whose format
- * is not on the list (or the list has not loaded) gets today's whole Studio, never less.
- */
-export function shapeForProject(formats: ReadonlyArray<ProjectFormat>, projectType: string | null | undefined, packs?: unknown): PackShape {
-  const main = findFormat(formats as ProjectFormat[], projectType);
-  if (!main) return FULL_SHAPE;
-  const companions = toPacks(packs, main.name).map((n) => findFormat(formats as ProjectFormat[], n)?.shape).filter((x): x is PackShape => !!x);
-  return composeShape(main.shape, companions);
-}
 
 /** The formats' own kinds by lower-cased name, for `kindsFor`. */
 export function formatKindsOf(formats: ReadonlyArray<ProjectFormat>): FormatKinds {
