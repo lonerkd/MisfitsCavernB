@@ -27,7 +27,7 @@ vi.mock('@/lib/studio', () => ({
   useProjectScenes: () => ({ rows: SCENES }),
   useCharacters: () => ({ rows: CHARS }),
 }));
-import { CharacterLinkField, NotInSceneNote, SceneLinkField } from './RecordLinks';
+import { CharacterLinkField, LinkField, NotInSceneNote, SceneLinkField } from './RecordLinks';
 import { CostumeView } from './CostumeView';
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -107,5 +107,42 @@ describe('NotInSceneNote', () => {
     render(<NotInSceneNote record={{ scene_ids: ['s12'], character_id: 'c1' }} t={t} />);
     render(<NotInSceneNote record={{ character: 'Lead actress' }} t={t} />);
     expect(screen.queryByRole('note')).toBeNull();
+  });
+});
+
+describe('LinkField', () => {
+  const PLACES = [{ id: 'l1', label: 'Warehouse' }, { id: 'l2', label: 'Diner', hint: '12 Main St' }];
+  function Place({ onChange, start = { id: null, text: '' }, options = PLACES }: { onChange: (v: { id: string | null; text: string }) => void; start?: { id: string | null; text: string }; options?: typeof PLACES }) {
+    const [v, setV] = useState(start);
+    return <LinkField label="Location" options={options} id={v.id} text={v.text} onChange={(n) => { setV(n); onChange(n); }} />;
+  }
+
+  it('links a place picked from the project and carries its name as the label', () => {
+    const change = vi.fn();
+    render(<Place onChange={change} />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'l2' } });
+    expect(change).toHaveBeenLastCalledWith({ id: 'l2', text: 'Diner' });
+    expect(screen.getByRole('option', { name: 'Diner (12 Main St)' })).toBeTruthy();
+  });
+
+  it('Other lets a person type a name, and a typed name that matches one place links it', () => {
+    const change = vi.fn();
+    render(<Place onChange={change} />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '__other__' } });
+    const box = screen.getByLabelText('Location (typed)');
+    fireEvent.change(box, { target: { value: 'Bowling alley' } });
+    expect(change).toHaveBeenLastCalledWith({ id: null, text: 'Bowling alley' });
+    fireEvent.change(box, { target: { value: 'warehouse' } });
+    expect(change).toHaveBeenLastCalledWith({ id: 'l1', text: 'warehouse' });
+    expect(screen.getByRole('status').textContent).toContain('Linked to Warehouse');
+  });
+
+  it('a record saved with typed text and no link opens as typed text, and a project with no places falls back to typing', () => {
+    render(<Place onChange={vi.fn()} start={{ id: null, text: 'Old barn' }} />);
+    expect((screen.getByLabelText('Location (typed)') as HTMLInputElement).value).toBe('Old barn');
+    cleanup();
+    render(<Place onChange={vi.fn()} options={[]} />);
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.getByLabelText('Location (typed)')).toBeTruthy();
   });
 });

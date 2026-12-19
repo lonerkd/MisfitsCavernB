@@ -4318,6 +4318,7 @@ export type Database = {
       };
       production_records: {
         Row: {
+          budget_item_id: string | null;
           character_id: string | null;
           created_at: string;
           created_by: string | null;
@@ -4325,12 +4326,17 @@ export type Database = {
           id: string;
           item_id: string;
           kind: string;
+          location_id: string | null;
+          person_id: string | null;
           project_id: string;
           scene_ids: string[];
+          shoot_day_id: string | null;
           updated_at: string;
+          vendor_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          budget_item_id?: string | null;
           character_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -4338,11 +4344,16 @@ export type Database = {
           id?: string;
           item_id: string;
           kind: string;
+          location_id?: string | null;
+          person_id?: string | null;
           project_id: string;
           scene_ids?: string[];
+          shoot_day_id?: string | null;
           updated_at?: string;
+          vendor_id?: string | null;
         };
         Update: {
+          budget_item_id?: string | null;
           character_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -4350,11 +4361,22 @@ export type Database = {
           id?: string;
           item_id?: string;
           kind?: string;
+          location_id?: string | null;
+          person_id?: string | null;
           project_id?: string;
           scene_ids?: string[];
+          shoot_day_id?: string | null;
           updated_at?: string;
+          vendor_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "production_records_budget_item_fkey";
+            columns: ["budget_item_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "budget_items";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "production_records_character_fkey";
             columns: ["character_id", "project_id"];
@@ -4363,11 +4385,39 @@ export type Database = {
             referencedColumns: ["id", "project_id"];
           },
           {
+            foreignKeyName: "production_records_location_fkey";
+            columns: ["location_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "project_locations";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "production_records_person_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "production_records_project_id_fkey";
             columns: ["project_id"];
             isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "production_records_shoot_day_fkey";
+            columns: ["shoot_day_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "shoot_days";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "production_records_vendor_fkey";
+            columns: ["vendor_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "vendors";
+            referencedColumns: ["id", "project_id"];
           },
         ];
       };

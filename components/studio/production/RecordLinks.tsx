@@ -4,11 +4,15 @@
 // the project's own, so a renumbered scene or a renamed character follows); "Other…" lets a person name a scene that is not
 // written yet, which stays a label with no link (shoot notes often come before the script).
 import { sceneLabel } from '@/lib/studio/scene-label';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
-import { useProjectScenes, useCharacters } from '@/lib/studio';
-import { characterName, sceneLabelFor, sceneOption, scenesWithoutCharacter, type LinkableScene } from '@/lib/studio/record-links';
+import { studio, useProjectScenes, useCharacters, useProjectLocations, useShootDays } from '@/lib/studio';
+import { getProjectTeam } from '@/lib/supabase/crew-management';
+import { characterName, matchOption, sceneLabelFor, sceneOption, scenesWithoutCharacter, shootDayLabel, type LinkableScene, type LinkOption } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import s from '../studio.module.css';
 
 const OTHER = '__other__';
@@ -140,5 +144,109 @@ export function CharacterLinkField({ characters, id, text, onChange, placeholder
         <option value={OTHER}>Other…</option>
       </select>
     </label>
+  );
+}
+
+// ── Places, people, shoot days, vendors and budget lines ─────────────────────────────────────────────────────────────────
+
+const byId = (options: LinkOption[]) => new Map(options.map((o) => [o.id, o]));
+
+/**
+ * The project's places (Locations), people (the owner and crew), shoot days, and, for someone who reads the budget, its vendors
+ * and budget lines: what a record's other fields link to. A list that cannot be read is empty, and its field stays typed text.
+ */
+export function useLinkTargets({ money = false }: { money?: boolean } = {}) {
+  const { project } = useStudio();
+  const locations = useProjectLocations(project.id);
+  const days = useShootDays(project.id);
+  const [people, setPeople] = useState<LinkOption[]>([]);
+  const [vendors, setVendors] = useState<LinkOption[]>([]);
+  const [budgetLines, setBudgetLines] = useState<LinkOption[]>([]);
+  useEffect(() => {
+    let live = true;
+    getProjectTeam(project.id, project.creator_id).then(
+      (team) => { if (live) setPeople(team.map((m) => ({ id: m.id, label: m.name, hint: m.role }))); },
+      () => { if (live) setPeople([]); },
+    );
+    return () => { live = false; };
+  }, [project.id, project.creator_id]);
+  useEffect(() => {
+    if (!money) return;
+    let live = true;
+    studio.listVendors(project.id).then(
+      (rows) => { if (live) setVendors(rows.map((v) => ({ id: v.id, label: v.name, hint: v.category ?? undefined }))); },
+      () => { if (live) setVendors([]); },
+    );
+    studio.listBudgetLines(project.id).then(
+      (rows) => { if (live) setBudgetLines(rows.map((b) => ({ id: b.id, label: b.description ? `${b.category} · ${b.description}` : b.category, hint: b.category }))); },
+      () => { if (live) setBudgetLines([]); },
+    );
+    return () => { live = false; };
+  }, [project.id, money]);
+  const places = useMemo(() => locations.rows.map((l): LinkOption => ({ id: l.id, label: l.name })), [locations.rows]);
+  const shootDays = useMemo(() => days.rows.map((d): LinkOption & { shoot_date: string | null } => ({ id: d.id, label: shootDayLabel(d), shoot_date: d.shoot_date })), [days.rows]);
+  return useMemo(() => ({
+    places, placeById: byId(places),
+    people, personById: byId(people),
+    shootDays, shootDayById: byId(shootDays),
+    vendors, vendorById: byId(vendors),
+    budgetLines, budgetLineById: byId(budgetLines),
+  }), [places, people, shootDays, vendors, budgetLines]);
+}
+
+export type LinkTargets = ReturnType<typeof useLinkTargets>;
+
+interface LinkFieldProps {
+  label: string;
+  options: ReadonlyArray<LinkOption>;
+  id: string | null | undefined;
+  text: string;
+  onChange: (next: { id: string | null; text: string }) => void;
+  placeholder?: string;
+  /** What the typed choice is called in the list ("Someone else…"). */
+  otherLabel?: string;
+  flex?: string;
+}
+
+/**
+ * A field that links a record to a real row of the project (a place, a person, a shoot day, a vendor, a budget line), chosen
+ * from the project's own; "Other" types a name that is not in the list yet, kept as a label with no link. Typing a name that
+ * matches exactly one row links it, so a person who types never loses the link.
+ */
+export function LinkField({ label, options, id, text, onChange, placeholder, otherLabel = 'Other (type it)…', flex = '1 1 160px' }: LinkFieldProps) {
+  const [other, setOther] = useState(false);
+  const free = other || options.length === 0 || (!id && text.trim() !== '');
+  const linked = id ? options.find((o) => o.id === id) : undefined;
+  if (free) {
+    return (
+      <div className={s.field} style={{ flex }}>
+        <span className={s.label}>{label}</span>
+        <div className={s.row} style={{ gap: 6 }}>
+          <Input size="sm" style={{ flex: 1 }} aria-label={`${label} (typed)`} value={text} placeholder={placeholder}
+            onChange={(e) => { const hit = matchOption(e.target.value, options); onChange({ id: hit?.id ?? null, text: e.target.value }); }} />
+          {options.length > 0 && <Button variant="quiet" size="sm" onClick={() => { setOther(false); onChange({ id: null, text: '' }); }}>Pick</Button>}
+        </div>
+        {linked && <span className={s.hint} role="status">Linked to {linked.label}</span>}
+      </div>
+    );
+  }
+  return (
+    <div className={s.field} style={{ flex }}>
+      <span className={s.label} aria-hidden>{label}</span>
+      <Select
+        size="sm"
+        aria-label={label}
+        value={id ?? ''}
+        onChange={(e) => {
+          if (e.target.value === OTHER) { setOther(true); onChange({ id: null, text: '' }); return; }
+          const o = options.find((x) => x.id === e.target.value);
+          onChange({ id: o?.id ?? null, text: o?.label ?? '' });
+        }}
+      >
+        <option value="">{`Choose…`}</option>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.hint && o.hint !== o.label ? `${o.label} (${o.hint})` : o.label}</option>)}
+        <option value={OTHER}>{otherLabel}</option>
+      </Select>
+    </div>
   );
 }

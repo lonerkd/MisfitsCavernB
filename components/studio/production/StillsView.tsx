@@ -4,14 +4,15 @@ import React, { useState } from 'react';
 import { Images, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
-import { SceneLinkField, useRecordTargets } from './RecordLinks';
+import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
+import { linkedName } from '@/lib/studio/record-links';
 import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-type StillEntry = { id: string; scene_ids?: string[]; scene: string; frames: string; photographer: string; subject: string; status: 'shot' | 'selected' | 'delivered'; notes: string };
+type StillEntry = { id: string; scene_ids?: string[]; scene: string; frames: string; photographer: string; person_id?: string | null; subject: string; status: 'shot' | 'selected' | 'delivered'; notes: string };
 const STATUSES: StillEntry['status'][] = ['shot', 'selected', 'delivered'];
 const EMPTY: Omit<StillEntry, 'id'> = { scene: '', frames: '', photographer: '', subject: '', status: 'shot', notes: '' };
 
@@ -19,6 +20,7 @@ const EMPTY: Omit<StillEntry, 'id'> = { scene: '', frames: '', photographer: '',
 export function StillsView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('stills');
   const t = useRecordTargets();
+  const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<StillEntry, 'id'>>(EMPTY);
 
   const add = async () => {
@@ -44,10 +46,8 @@ export function StillsView() {
             <span className={s.label}>Frames</span>
             <input className={s.input} value={draft.frames} onChange={(e) => setDraft({ ...draft, frames: e.target.value })} placeholder="0412–0440" />
           </label>
-          <label className={s.field} style={{ flex: '1 1 140px' }}>
-            <span className={s.label}>Photographer</span>
-            <input className={s.input} value={draft.photographer} onChange={(e) => setDraft({ ...draft, photographer: e.target.value })} placeholder="Name" />
-          </label>
+          <LinkField label="Photographer" options={links.people} id={draft.person_id} text={draft.photographer} placeholder="Name" otherLabel="Someone not on the crew…" flex="1 1 160px"
+            onChange={(n) => setDraft({ ...draft, person_id: n.id, photographer: n.text })} />
           <button className={s.btnPrimary} onClick={add} disabled={!draft.subject.trim()}>
             <Plus size={12} /> Log
           </button>
@@ -66,7 +66,7 @@ export function StillsView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{m.subject}</span>
               {sceneChip(m, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(m, t.sceneById)}</span>}
               {m.frames && <span className={s.hint}>{m.frames}</span>}
-              {m.photographer && <span className={s.hint}>{m.photographer}</span>}
+              {linkedName(m.person_id, m.photographer, links.personById) && <span className={s.hint}>{linkedName(m.person_id, m.photographer, links.personById)}</span>}
               <SteppedDisc compact label={`Status of ${m.subject}`} value={m.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
               {canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
