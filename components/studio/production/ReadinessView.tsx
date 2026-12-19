@@ -7,7 +7,7 @@ import { useBreakdown } from '@/lib/breakdown';
 import { dateOfDayMap } from '@/lib/film/dates';
 import { placeResolver } from '@/lib/film/places';
 import { locationKey, useCallSheets, useCastings, useProjectLocations, useShootDays } from '@/lib/studio';
-import { nextShootDay, type CheckId, type ReadinessDay, type ReadinessInput, type SceneReadiness } from '@/lib/studio/readiness';
+import { READINESS_CHECKS, nextShootDay, type CheckId, type ReadinessDay, type ReadinessInput, type SceneReadiness } from '@/lib/studio/readiness';
 import { projectNeeds } from '@/lib/brain/needs';
 import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
@@ -245,6 +245,18 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
           ] },
         ]}
       />
+
+      {groups.length > 0 && (
+        <div className={r.pipKey} aria-hidden>
+          <span className={r.pipKeyTitle}>Each row&apos;s dots, left to right</span>
+          {READINESS_CHECKS.map((c) => (
+            <span key={c.id} className={r.pipKeyItem}>{c.label}{c.optional ? ' (optional)' : ''}</span>
+          ))}
+          <span className={r.pipKeyState}><Pip state="done" label="Done" /> done</span>
+          <span className={r.pipKeyState}><Pip state="todo" label="To do" /> to do</span>
+          <span className={r.pipKeyState}><Pip state="none" label="Not needed" /> not needed</span>
+        </div>
+      )}
 
       <div className={cx(r.list, density === 'compact' && r.compact)} onKeyDown={longListKeyDown}>
       {groups.length === 0 ? (

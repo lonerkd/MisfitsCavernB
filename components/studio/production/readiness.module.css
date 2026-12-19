@@ -91,10 +91,16 @@
 .row_blocked .why { color: var(--warn); }
 .row_ready .why { color: var(--ok); }
 .pips { display: flex; gap: 4px; }
+/* The key to the row dots: their order and what each state means, once above the list. */
+.pipKey { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0 10px; font-size: 11px; color: var(--fg-muted); counter-reset: pipkey; }
+.pipKeyTitle { color: var(--fg-dim); }
+.pipKeyItem { counter-increment: pipkey; }
+.pipKeyItem::before { content: counter(pipkey) ". "; color: var(--fg-dim); }
+.pipKeyState { display: inline-flex; align-items: center; gap: 6px; }
 .score { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); text-align: right; }
 .chev { color: var(--fg-dim); transition: transform 0.15s; }
 .chevOpen { transform: rotate(180deg); }
-@media (max-width: 640px) { .rowBtn { grid-template-columns: 28px minmax(0, 1fr) 36px 16px; } .pips { display: none; } }
+@media (max-width: 640px) { .rowBtn { grid-template-columns: 28px minmax(0, 1fr) 36px 16px; } .pips { display: none; } .pipKey { display: none; } }
 
 .pip { width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .pipDone { background: rgba(52, 199, 123, 0.2); color: var(--ok); }

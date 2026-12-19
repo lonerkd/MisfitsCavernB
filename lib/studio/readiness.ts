@@ -69,6 +69,17 @@ function locationCheck(scene: ReadinessScene, input: ReadinessInput): ReadinessC
   return { id: 'location', label: 'Location', state: r.ready ? 'done' : 'todo', detail: r.detail };
 }
 
+/** The checks every scene row shows, in the order its dots run; the key above the list reads from this. */
+export const READINESS_CHECKS: readonly { id: CheckId; label: string; optional?: boolean }[] = [
+  { id: 'cast', label: 'Cast' },
+  { id: 'location', label: 'Location' },
+  { id: 'elements', label: 'Breakdown' },
+  { id: 'shots', label: 'Shots' },
+  { id: 'date', label: 'Date' },
+  { id: 'refs', label: 'References', optional: true },
+  { id: 'script', label: 'Script read', optional: true },
+];
+
 export function sceneReadiness(scene: ReadinessScene, input: ReadinessInput): SceneReadiness {
   const characters = (input.castOf ?? (() => []))(scene);
   const uncast = characters.filter((c) => !input.cast.has(c));

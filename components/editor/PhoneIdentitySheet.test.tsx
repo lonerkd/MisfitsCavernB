@@ -7,21 +7,21 @@ vi.mock('@/lib/scriptos/storage', () => ({
   listScriptChoices: vi.fn(async (projectId: string) =>
     projectId === 'p2'
       ? [{ id: 's9', title: 'Ep. 3 — Cold Open', format: 'TV', updatedAt: '2026-12-01' }]
-      : [{ id: 's1', title: 'Femme Fatale', format: 'Feature', updatedAt: '2026-12-12' }]),
+      : [{ id: 's1', title: 'The Pier', format: 'Feature', updatedAt: '2026-12-12' }]),
 }));
 
 import { PhoneIdentitySheet } from './PhoneIdentitySheet';
 import type { EditorCtx } from './editorCtx';
 
 const ctx = (patch: Partial<EditorCtx> = {}): EditorCtx => ({
-  currentScript: { id: 's1', title: 'Femme Fatale', project_id: 'p1' },
+  currentScript: { id: 's1', title: 'The Pier', project_id: 'p1' },
   projects: [
-    { id: 'p1', title: 'Femme Fatale', accent_color: '#e8431a' },
+    { id: 'p1', title: 'The Pier', accent_color: '#e8431a' },
     { id: 'p2', title: 'Other Film', accent_color: null },
   ],
   scriptChoices: [
-    { id: 's1', title: 'Femme Fatale', format: 'Feature', updatedAt: '2026-12-12' },
-    { id: 's2', title: 'Femme Fatale — alt ending', format: 'Feature', updatedAt: '2026-12-10' },
+    { id: 's1', title: 'The Pier', format: 'Feature', updatedAt: '2026-12-12' },
+    { id: 's2', title: 'The Pier — alt ending', format: 'Feature', updatedAt: '2026-12-10' },
   ],
   saving: false, syncPending: false,
   onOpenScript: vi.fn(), onSwitchProject: vi.fn(), onCreateScript: vi.fn(),
@@ -36,7 +36,7 @@ describe('PhoneIdentitySheet — PROJECT / SCRIPT / SCENES', () => {
     const c = ctx();
     render(<PhoneIdentitySheet ctx={c} scenes={<div>Scene list</div>} onClose={onClose} />);
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
-    expect(headings).toEqual(['Project', 'Script in Femme Fatale', 'Scenes']);
+    expect(headings).toEqual(['Project', 'Script in The Pier', 'Scenes']);
     expect(screen.getByText('Saved')).toBeTruthy();
     // The script that will open is printed before the tap.
     await waitFor(() => expect(screen.getByText(/→ Ep\. 3 — Cold Open/)).toBeTruthy());
@@ -50,7 +50,7 @@ describe('PhoneIdentitySheet — PROJECT / SCRIPT / SCENES', () => {
     const onClose = vi.fn();
     const c = ctx();
     render(<PhoneIdentitySheet ctx={c} scenes={<div>Scene list</div>} onClose={onClose} />);
-    const current = screen.getByRole('button', { name: /^Femme Fatale Feature/ });
+    const current = screen.getByRole('button', { name: /^The Pier Feature/ });
     expect((current as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /alt ending/ }));
     expect(c.onOpenScript).toHaveBeenCalledWith('s2');
