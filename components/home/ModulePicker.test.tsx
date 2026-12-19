@@ -21,7 +21,7 @@ describe('the phone picker for the parts of the suite', () => {
   it('shows a demo when there is no work yet, and your own work when there is', () => {
     const empty = { scriptLines: [], assets: [], messages: [], works: [] };
     const out = render(<ModulePicker data={empty} loggedIn={false} />);
-    expect(out.container.textContent).toContain('Screenplay formatting as you type');
+    expect(out.container.textContent).toContain('Scripts, outlines and prose, formatted as you type');
     out.unmount();
     const mine = render(<ModulePicker data={data} loggedIn />);
     expect(mine.container.textContent).toContain('INT. HARBOUR - DAY');

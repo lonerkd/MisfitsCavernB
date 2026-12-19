@@ -86,7 +86,7 @@ test.describe('Community personas (Sam, Jordan, Riley)', () => {
     // The public parts load: the newsletter post and the section headings.
     const hub = page.locator('[aria-labelledby="home-hub"]');
     await expect(hub).toContainText(hubTitle, { timeout: 30_000 });
-    await expect(page.getByRole('heading', { name: 'Crew open to work' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'People open to work' })).toBeVisible();
 
     // Your day for an outsider is empty of Sam's work.
     await expect(page.locator('[aria-labelledby="today-lounge"]')).toContainText(/caught up/);
@@ -96,7 +96,7 @@ test.describe('Community personas (Sam, Jordan, Riley)', () => {
     await expect(page.locator('[aria-labelledby="today-invites"]')).toHaveCount(0);
     const text = await page.locator('#main-content').innerText();
     for (const secret of [title, taskTitle, secretName, 'Announcement ·', announcement, 'Budget talk']) expect(text).not.toContain(secret);
-    // Sam may appear in Crew open to work (a public directory of people); never beside the project.
+    // Sam may appear in People open to work (a public directory of people); never beside the project.
     const yourDay = await page.locator('#main-content').locator('[aria-labelledby^="today-"]').allInnerTexts();
     for (const block of yourDay) expect(block).not.toContain(sam.username);
   });

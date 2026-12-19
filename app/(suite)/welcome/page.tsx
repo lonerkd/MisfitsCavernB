@@ -2,8 +2,9 @@
 
 // After sign-up: what you do, how you work (experience, time, team — it sets
 // how deep the project guides go), what you came for, and — if it's to make
-// something — the project itself, where it's at, and the first few brief
-// questions for its format. Every path ends in a real place: the tool for the project's first
+// something — what you are making (a film, music, a book, a game, design…:
+// it picks the format), the project itself, where it's at in the words of
+// that work, and the first few brief questions for its format. Every path ends in a real place: the tool for the project's first
 // step, the Jobs board, the Lounge or the portfolio. Everything is optional
 // and can be changed later where it lives.
 
@@ -24,7 +25,9 @@ import { loadQuestions, visibleQuestions, type Answers, type BriefQuestion, type
 import { startProject } from '@/lib/onboarding/onboarding';
 import { splitAnswers } from '@/lib/onboarding/answers';
 import { useConfirm } from '@/components/ui/Confirm';
-import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
+import { PHASE_STATUS } from '@/lib/os/phases';
+import { findFormat, useFormats } from '@/lib/formats/formats';
+import { MAKING, formatForMaking, isFilmFormat, makingForFormat, phaseForStage, stagesFor } from './making';
 import { useUiPrefs } from '@/lib/os/uiPrefs';
 import { GuideSetup } from '@/components/guides/GuideSetup';
 import type { GuideProfile } from '@/lib/guides/profile';
@@ -34,22 +37,17 @@ import { PillZone } from '@/components/island/PillZone';
 
 type Step = 'craft' | 'guide' | 'why' | 'project';
 
-/** Where a new project is at, in plain words, and the phase it starts in. */
-const STAGES: Array<{ id: string; label: string; phase: Phase }> = [
-  { id: 'idea', label: 'Just an idea', phase: 'development' },
-  { id: 'writing', label: 'Writing it', phase: 'development' },
-  { id: 'planning', label: 'Planning the shoot', phase: 'pre-production' },
-  { id: 'shooting', label: 'Shooting', phase: 'production' },
-  { id: 'editing', label: 'In the edit', phase: 'post-production' },
-  { id: 'releasing', label: 'Getting it out there', phase: 'delivery' },
-];
-
 const PATHS = [
-  { id: 'make', icon: Clapperboard, title: 'Make something', body: 'Start a project — a script, a short, a feature, a series. The suite grows with it, phase by phase.' },
-  { id: 'work', icon: Briefcase, title: 'Find work on a crew', body: 'Roles productions are hiring for, matched to your craft.', href: '/jobs' },
-  { id: 'meet', icon: MessagesSquare, title: 'Meet filmmakers', body: 'The Lounge: start here, the FAQ, craft talk and crew calls.', href: '/lounge' },
-  { id: 'show', icon: Film, title: 'Show my work', body: 'Put finished work on your portfolio so productions can find you.', href: '/portfolio/manage' },
+  { id: 'make', icon: Clapperboard, title: 'Make something', body: 'Start a project: a film, an album, a book, a game, a brand, a show. The suite grows with it, stage by stage.' },
+  { id: 'work', icon: Briefcase, title: 'Find work', body: 'Roles people are hiring for, matched to your craft.', href: '/jobs' },
+  { id: 'meet', icon: MessagesSquare, title: 'Meet other creatives', body: 'The Lounge: start here, the FAQ, craft talk and calls for collaborators.', href: '/lounge' },
+  { id: 'show', icon: Film, title: 'Show my work', body: 'Put finished work on your portfolio so the people you want to work with can find you.', href: '/portfolio/manage' },
 ] as const;
+
+/** One choice in a radio group: the kind of work, and where it is now. */
+function Choice({ checked, disabled, className, onClick, children }: { checked: boolean; disabled?: boolean; className: string; onClick: () => void; children: React.ReactNode }) {
+  return <button type="button" role="radio" aria-checked={checked} className={className} disabled={disabled} onClick={onClick}>{children}</button>;
+}
 
 /** How many of the format's first brief questions to ask up front. */
 const FIRST_QUESTIONS = 3;
@@ -73,7 +71,30 @@ export default function WelcomePage() {
   const [catalogue, setCatalogue] = useState<BriefQuestion[]>([]);
   const [creating, setCreating] = useState(false);
   const [stage, setStage] = useState('idea');
+  const [making, setMaking] = useState<string | null>(null);
+  const { formats } = useFormats();
   const { prefs, save: savePrefs } = useUiPrefs();
+
+  // Where it is now, in the words of the work: a film keeps its shoot, everything else reads idea · making · finishing · sharing.
+  const rules = findFormat(formats, format)?.rules ?? null;
+  const stages = stagesFor(format, rules);
+  const kind = MAKING.find((k) => k.id === making) ?? null;
+
+  const chooseMaking = (id: string) => {
+    const k = MAKING.find((x) => x.id === id);
+    if (!k) return;
+    setMaking(id);
+    const name = formatForMaking(k, formats);
+    if (name) setFormat(name);
+    setStage('idea');
+  };
+  // A format picked by hand moves the kind of work with it, and a stage that the new format does not have goes back to the start.
+  const chooseFormat = (name: string) => {
+    setFormat(name);
+    const k = makingForFormat(name);
+    if (k) setMaking(k.id);
+    if (!stagesFor(name, findFormat(formats, name)?.rules).some((x) => x.id === stage)) setStage('idea');
+  };
 
   useOnChange(me?.role, (role) => { if (role) setCraft((c) => c ?? role); });
   useEffect(() => { loadQuestions().then(setCatalogue).catch(() => setCatalogue([])); }, []);
@@ -129,7 +150,7 @@ export default function WelcomePage() {
     }
     setCreating(true);
     try {
-      const phase = STAGES.find((x) => x.id === stage)?.phase ?? 'development';
+      const phase = phaseForStage(stages, stage, rules);
       const { project, unsaved, href } = await startProject(user.id, { title: title.trim(), format, logline: logline.trim(), answers: kept, status: PHASE_STATUS[phase] });
       setActiveProject(project as never);
       toast(unsaved ? 'Project created — some answers didn’t save; add them on the project page' : `“${project.title}” is ready`, unsaved ? 'info' : 'success');
@@ -150,7 +171,7 @@ export default function WelcomePage() {
         {step === 'craft' && (
           <section aria-labelledby="welcome-craft">
             <h1 id="welcome-craft" className={w.title}>What do you do?</h1>
-            <p className={w.lead}>Your craft goes on your profile. Jobs are matched to it, and productions can find you by it.</p>
+            <p className={w.lead}>Your craft goes on your profile. Jobs are matched to it, and the people you want to work with can find you by it.</p>
             <div className={w.field}>
               <CraftPicker id="welcome-craft-picker" label="Your craft" value={craft} onChange={setCraft} placeholder="Choose your craft" noneLabel="Not sure yet" />
             </div>
@@ -164,7 +185,7 @@ export default function WelcomePage() {
         {step === 'guide' && (
           <section aria-labelledby="welcome-guide">
             <h1 id="welcome-guide" className={w.title}>How do you work?</h1>
-            <p className={w.lead}>Every project gets a guide. These answers set how much it explains and how it paces the work — every step walked through for a first film, a checklist for a seasoned crew. Change them any time.</p>
+            <p className={w.lead}>Every project gets a guide. These answers set how much it explains and how it paces the work — every step walked through for a first project, a checklist for a seasoned team. Change them any time.</p>
             <GuideSetup initial={prefs.guide} onSave={saveGuide} idPrefix="welcome-guide"
               saveLabel={<>Continue <ArrowRight size={14} aria-hidden /></>} onCancel={() => setStep('why')} cancelLabel="Skip" />
             <div className={w.actions}>
@@ -209,20 +230,31 @@ export default function WelcomePage() {
 
         {step === 'project' && (
           <section aria-labelledby="welcome-project">
-            <h1 id="welcome-project" className={w.title}>Start your first project</h1>
-            <p className={w.lead}>A title and a format are enough. The rest is a head start: it shapes the roles, breakdown and delivery the suite suggests later.</p>
-            <form onSubmit={create} className={w.form}>
-              <Input autoFocus label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Femme Fatale" required />
-              <FormatPicker value={format} onChange={setFormat} />
+            <h1 id="welcome-project" className={w.title}>What are you making?</h1>
+            <p className={w.lead}>Pick the kind of work. The project takes its shape from it: its stages, its first questions and the tools it opens with. Everything can change later.</p>
+            <div className={w.kinds} role="radiogroup" aria-labelledby="welcome-project">
+              {MAKING.map((k) => (
+                <Choice key={k.id} checked={making === k.id} className={w.kind} disabled={creating} onClick={() => chooseMaking(k.id)}>
+                  <span className={w.kindLabel}>{k.label}</span>
+                  <span className={w.kindHint}>{k.hint}</span>
+                </Choice>
+              ))}
+            </div>
+            {kind && (
+            <form onSubmit={create} className={w.form} style={{ marginTop: 24 }}>
+              <Input autoFocus label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="A working title is fine" required />
+              <FormatPicker value={format} onChange={chooseFormat} />
+              {stages.length > 0 && (
               <fieldset className={w.stage}>
                 <legend className={w.stageLabel}>Where is it now?</legend>
                 <div className={w.stageChips} role="radiogroup" aria-label="Where is it now?">
-                  {STAGES.map((x) => (
-                    <button key={x.id} type="button" role="radio" aria-checked={stage === x.id} className={w.stageChip} disabled={creating} onClick={() => setStage(x.id)}>{x.label}</button>
+                  {stages.map((x) => (
+                    <Choice key={x.id} checked={stage === x.id} className={w.stageChip} disabled={creating} onClick={() => setStage(x.id)}>{x.label}</Choice>
                   ))}
                 </div>
               </fieldset>
-              <Textarea label="Logline (optional)" value={logline} onChange={(e) => setLogline(e.target.value)} placeholder="One sentence that sells the story." rows={2} />
+              )}
+              <Textarea label={isFilmFormat(format) ? 'Logline (optional)' : 'In one sentence (optional)'} value={logline} onChange={(e) => setLogline(e.target.value)} placeholder={kind.pitch} rows={2} />
               {questions.length > 0 && (
                 <div className={w.brief}>
                   <h2 className={w.briefTitle}>A few quick choices <span className={w.optional}>(optional)</span></h2>
@@ -237,9 +269,12 @@ export default function WelcomePage() {
                 <Button type="submit" isLoading={creating} disabled={creating || !title.trim()}>
                   {logline.trim().length >= 10 ? 'Create & start writing' : 'Create project'} <ArrowRight size={14} aria-hidden />
                 </Button>
-                <button type="button" className={w.skip} onClick={() => setStep('why')}><ArrowLeft size={12} aria-hidden /> Back</button>
               </div>
             </form>
+            )}
+            <div className={w.actions}>
+              <button type="button" className={w.skip} onClick={() => setStep('why')}><ArrowLeft size={12} aria-hidden /> Back</button>
+            </div>
           </section>
         )}
 

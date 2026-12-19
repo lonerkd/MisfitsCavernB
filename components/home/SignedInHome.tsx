@@ -1,7 +1,7 @@
 'use client';
 
 // What the home page shows once you are signed in, under the same 3D mark everyone sees: your day first (calls, tasks, the
-// Lounge's unread, updates, a way back into each project), then what is new from Misfits Cavern, who is open to work and the
+// Lounge's unread, updates, a way back into each project), then what is new from Misfits Cavern, who is open to work (any craft, not only crew) and the
 // house music. This was the Community page; the two pages said the same things in two layouts, so there is one now.
 
 import React from 'react';
@@ -31,7 +31,7 @@ export function SignedInHome() {
         <Section id="home-hub" icon={<Newspaper size={14} aria-hidden />} title="What's new">
           <HubFeed />
         </Section>
-        <Section id="home-crew" icon={<Users size={14} aria-hidden />} title="Crew open to work">
+        <Section id="home-crew" icon={<Users size={14} aria-hidden />} title="People open to work">
           <WhenNear><CrewStrip /></WhenNear>
         </Section>
         <Section id="home-music" icon={<Music size={14} aria-hidden />} title="Music from the Cavern">
