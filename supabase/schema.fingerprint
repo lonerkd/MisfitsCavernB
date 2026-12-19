@@ -1,9 +1,6 @@
-bucket assets public=true limit=- mime=-
 bucket project-media public=false limit=52428800 mime={image/*,video/*,audio/*,application/pdf}
 bucket project-papers public=false limit=20971520 mime={application/pdf,image/*}
-bucket sfx-library public=true limit=- mime=-
 bucket sfx_library public=true limit=20971520 mime={audio/*}
-bucket studio-assets public=true limit=- mime=-
 column activity_feed.action text not null
 column activity_feed.created_at timestamp with time zone default now()
 column activity_feed.id uuid default uuid_generate_v4() not null
