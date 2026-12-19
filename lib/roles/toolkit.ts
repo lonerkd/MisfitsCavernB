@@ -29,6 +29,16 @@ const WRITING = T(['story', 'revisions', 'world', 'continuity'], ['YouTube, arti
 const CAMERA = T(['shots', 'camera', 'gear', 'schedule'], ['No overhead / blocking diagram beside the shot list (R13)']);
 const LIGHT = T(['gear', 'schedule', 'safety', 'shots', 'scout']);
 const WARDROBE = T(['costume', 'makeup', 'continuity', 'breakdown']);
+// The creative core's crafts (BACKLOG 3.80): a record, a book, a design, a game or a channel. Most of their work is in the project's
+// own items, the Library and the script (lib/os/kinds, the Overview's Things); in Production they borrow only the tools whose work is
+// the same (a session schedule is a schedule, a split sheet is paperwork, money is money). What they still lack is on the record.
+const PACK_GAP = 'Works mostly in the project’s Things, Library and script, not in a Production tool of its own; the pack’s own tools beyond those are still to come (BACKLOG 3.80)';
+const MUSIC_MAKER = T(['schedule', 'gear', 'paperwork', 'money'], [PACK_GAP]);
+const STUDIO_ENGINEER = T(['schedule', 'gear', 'sound'], [PACK_GAP]);
+const BOOK_EDITOR = T(['revisions', 'continuity', 'story'], [PACK_GAP]);
+const DESIGNER = T(['revisions', 'paperwork'], [PACK_GAP]);
+const GAME_MAKER = T(['story', 'world', 'revisions', 'schedule'], [PACK_GAP]);
+const CREATOR = T(['schedule', 'shots', 'money', 'comms'], [PACK_GAP]);
 const POST = T(['editorial', 'mediaoffload', 'reports', 'revisions'], ['Review comments are not pinned to a picture version, and approval of a cut happens outside the suite (R18)']);
 
 /** By craft name (public.crafts). A craft not listed falls back to its department, then to the generic suite. */
@@ -89,6 +99,36 @@ export const TOOLKITS: Record<string, Toolkit> = {
   // Music
   'Composer': T(['cues', 'sound', 'editorial', 'revisions'], ['Spotify playback is verified with fakes only (R17)']),
   'Music supervisor': T(['cues', 'sound', 'editorial', 'revisions', 'paperwork'], ['Spotify playback is verified with fakes only (R17)']),
+  // Music, beyond film scoring: making a record
+  'Songwriter': T(['story', 'revisions', 'paperwork'], [PACK_GAP]),
+  'Record producer': MUSIC_MAKER,
+  'Recording engineer': STUDIO_ENGINEER,
+  'Mixing engineer': STUDIO_ENGINEER,
+  'Mastering engineer': T(['gear', 'sound'], [PACK_GAP]),
+  'Session musician': T(['schedule', 'gear'], [PACK_GAP]),
+  'Vocalist': T(['schedule', 'rehearsal'], [PACK_GAP]),
+  // Writing, for books
+  'Author': WRITING,
+  'Developmental editor': BOOK_EDITOR,
+  'Copy editor': BOOK_EDITOR,
+  'Proofreader': T(['revisions'], [PACK_GAP]),
+  // Design & illustration
+  'Graphic designer': DESIGNER,
+  'Illustrator': DESIGNER,
+  'Brand designer': DESIGNER,
+  'Book designer': DESIGNER,
+  'Comic artist': T(['story', 'revisions'], [PACK_GAP]),
+  'Letterer': T(['revisions'], [PACK_GAP]),
+  // Games
+  'Game designer': GAME_MAKER,
+  'Level designer': GAME_MAKER,
+  'Narrative designer': T(['story', 'world', 'revisions', 'continuity'], [PACK_GAP]),
+  'Game developer': T(['schedule', 'revisions'], [PACK_GAP]),
+  '3D artist': T(['props', 'world'], [PACK_GAP]),
+  // Content: channels, newsletters, shows online
+  'Host': CREATOR,
+  'Content strategist': T(['schedule', 'money', 'comms'], [PACK_GAP]),
+  'Social media manager': T(['schedule', 'comms'], [PACK_GAP]),
   // Performance: their surface is the call page, not the Studio
   'Actor': T(['rehearsal'], ['Calls, the call sheet and their own pages are on the call pages (My calls), with a Learn my lines mode; there is no self-tape tool, and nothing after the shoot day (R19)'], 'call'),
   'Stunt performer': T(['rehearsal', 'safety'], ['Calls and pages only; no stunt-specific plan or safety sign-off (R19)'], 'call'),
@@ -116,6 +156,9 @@ export const DEPARTMENT_DEFAULTS: Record<string, Toolkit> = {
   'Editorial & post': POST,
   'Music': T(['sound', 'editorial']),
   'Performance': T([], [], 'call'),
+  'Design & illustration': DESIGNER,
+  'Games': GAME_MAKER,
+  'Content': CREATOR,
   'Outside': T([], [], 'review'),
   'Other': T(['story', 'schedule', 'onset', 'crew']),
 };

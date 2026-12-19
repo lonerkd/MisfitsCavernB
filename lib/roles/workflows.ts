@@ -239,6 +239,47 @@ const MUSIC: Workflow = {
   hands: ['Cues and the licences (editor, producer)'],
 };
 
+// The creative core's crafts (BACKLOG 3.80): making a record, a design, a game or a channel. Their stages keep the suite's four
+// names; each step names a tool only where the work happens in one, and the rest (Things, the Library, the finishing path) is in words.
+const RECORD_MAKER: Workflow = {
+  stages: {
+    'Prep': [s('Write and demo the songs, keeping each track\'s status in Things.'), s('Settle who wrote what, and their shares, on the split sheet.', 'paperwork'), s('Book the recording sessions.', 'schedule')],
+    'On the day': [s('Track the takes, noting the instruments and gear used.', 'gear'), s('Log what was recorded in each session.', 'sound')],
+    'After the shoot': [s('Mix and master each track, then attach the release files on the finishing path.')],
+  },
+  receives: ['The songs and lyrics (songwriter)', 'The sessions booked (producer)'],
+  hands: ['The mixes and masters (mastering engineer, distributor)', 'The signed split sheet (everyone who wrote)'],
+};
+
+const DESIGNER: Workflow = {
+  stages: {
+    'Prep': [s('Read the brief and gather references on a board.'), s('Sketch concepts and track them in Things.')],
+    'On the day': [s('Send each round for feedback and keep every version.', 'revisions'), s('Record the sign-off and the terms of use.', 'paperwork')],
+    'After the shoot': [s('Attach the final files on the finishing path.')],
+  },
+  receives: ['The brief and the feedback (client, art director)'],
+  hands: ['The final artwork and the files to print or post (client)'],
+};
+
+const GAME_MAKER: Workflow = {
+  stages: {
+    'Prep': [s('Write the story and its branches.', 'story'), s('Build the world: its places, rules and history.', 'world')],
+    'On the day': [s('Track the build against the plan.', 'schedule'), s('Keep each draft of the script.', 'revisions')],
+  },
+  receives: ['The design and the story (game designer, narrative designer)'],
+  hands: ['Levels, quests and the build (the team, testers)'],
+};
+
+const CREATOR: Workflow = {
+  stages: {
+    'Prep': [s('Plan the upload calendar.', 'schedule'), s('Plan the shots for the video.', 'shots'), s('Settle the sponsor deals and their money.', 'money')],
+    'On the day': [s('Keep the team and sponsors told.', 'comms')],
+    'After the shoot': [s('Choose the thumbnail and cut the shorts, tracked in Things.')],
+  },
+  receives: ['Sponsor briefs (sponsors)', 'The edit (editor)'],
+  hands: ['The upload and the sponsor reads (audience, sponsors)'],
+};
+
 const PERFORMER: Workflow = {
   stages: {
     'Prep': [s('Accept your invitation and see your role.'), s('Learn your pages: they are on your call sheet.'), s('Come to rehearsals.', 'rehearsal')],
@@ -270,12 +311,16 @@ export const WORKFLOWS: Record<string, Workflow> = {
   'DIT': DIT,
   'Actor': PERFORMER, 'Stunt performer': PERFORMER, 'Voice actor': PERFORMER,
   'Client': OUTSIDE, 'Investor': OUTSIDE, 'Distributor or festival guest': OUTSIDE, 'Press': OUTSIDE,
+  // Making a record (the Music department's own default is scoring a film).
+  'Songwriter': RECORD_MAKER, 'Record producer': RECORD_MAKER, 'Recording engineer': RECORD_MAKER, 'Mixing engineer': RECORD_MAKER,
+  'Mastering engineer': RECORD_MAKER, 'Session musician': RECORD_MAKER, 'Vocalist': RECORD_MAKER,
 };
 
 /** The department a craft belongs to when it has no workflow of its own (crafts an admin adds later). */
 export const DEPARTMENT_WORKFLOWS: Record<string, Workflow> = {
   'Direction': DIRECTOR, 'Production': PRODUCTION_DEFAULT, 'Writing': WRITER, 'Camera': CAMERA, 'Lighting & grip': LIGHT_GRIP, 'Sound': SOUND,
   'Art': ART, 'Wardrobe, hair & makeup': WARDROBE, 'Editorial & post': POST, 'Music': MUSIC, 'Performance': PERFORMER, 'Outside': OUTSIDE, 'Other': GENERIC,
+  'Design & illustration': DESIGNER, 'Games': GAME_MAKER, 'Content': CREATOR,
 };
 
 export function workflowFor(craft: string | null | undefined, department?: string | null): Workflow {
