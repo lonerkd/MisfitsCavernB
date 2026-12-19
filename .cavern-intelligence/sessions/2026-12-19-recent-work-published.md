@@ -10,3 +10,7 @@
 ## Verified
 
 Typecheck and lint ran here. This container cannot pull the local Supabase images, so `schema.fingerprint` was written by hand: the new function's `pg_get_functiondef` text was built from staging's current definition (whose md5 matched the committed fingerprint, `ba3609…`) with the new body swapped in, and hashed the way `fingerprint.sql` does. CI's `database` job runs the drift check and the persona test. Backlog 3.83's first item is done.
+
+## Also
+
+`main` went red on the page budget: `/editor` measured 612.1 kB against 612 after #1246 and #1264 (the command palette, which every page loads, now carries the tool finder). Raised to 615, the measured weight plus the same small headroom #1230 gave other routes, so this PR and `main` go green.
