@@ -68,6 +68,9 @@ test.describe('Casting candidates (local Supabase)', () => {
     const printed = await page.evaluate(() => (window as unknown as { __printed: string[] }).__printed.join('\n'));
     for (const s of ['MAYA', 'Ana Reyes', 'callback', 'https://vimeo.com/123']) expect(printed).toContain(s);
     expect(printed).not.toContain('<b>tape</b>');
+    // The print suite stays open for its other choices; close it before going on.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: /Print suite/ })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Remove Ana Reyes' }).click();
     await page.getByRole('button', { name: 'CONFIRM' }).click();

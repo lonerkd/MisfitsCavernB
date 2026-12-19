@@ -53,6 +53,7 @@ test.describe('Editor gutter (local Supabase)', () => {
     await expect(page.getByRole('note', { name: 'story day 2, morning (read from the script)' })).toBeVisible();
 
     // The card for the scene being written says the same, for a screen too narrow for the margin.
+    await page.getByRole('tablist', { name: 'Tools' }).getByRole('tab', { name: 'Scene', exact: true }).click();
     await expect(page.getByText('Day 1 · night', { exact: true })).toBeVisible();
 
     // Every scene starts on day 1; that alone isn't a schedule, so no shoot day is shown.

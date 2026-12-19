@@ -6,7 +6,7 @@
 // on every device at once; with no signal it waits on this phone (the outbox)
 // and goes up by itself when the connection is back.
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
@@ -159,14 +159,17 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
 
   useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); }, []);
 
+  // Focus moves into the sheet once, when it opens. The host passes a fresh onClose on every render (the island
+  // re-renders often), and keying this to it put focus back on the sheet mid-typing: the note's words went nowhere.
+  const closeRef = useRef(requestClose);
+  useLayoutEffect(() => { closeRef.current = requestClose; });
   useEffect(() => {
     focusDialogOnOpen(sheetRef.current);
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') requestClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', esc);
     const unlock = lockScroll();
     return () => { window.removeEventListener('keydown', esc); unlock(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onClose]);
+  }, []);
 
   // Swipe down on the handle or the title to put it away — the same drag the More sheet has, from the first
   // pixel of movement (a sheet that will not move feels stuck; the owner said so, Nov 26). Pointer events, so

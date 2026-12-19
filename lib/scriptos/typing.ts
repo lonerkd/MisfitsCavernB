@@ -27,6 +27,15 @@ export function insertSnippet(content: string, start: number, end: number, type:
   return { next: content.substring(0, start) + snippet + content.substring(end), caret: start + snippet.length - 1 };
 }
 
+/**
+ * The phone strip's element word on an empty line: the same template as `insertSnippet`, but the caret lands at the
+ * end of the element's own text, so the caret's line is that element (the strip lights it) and typing goes on there.
+ */
+export function startElement(content: string, start: number, end: number, type: string): Edit {
+  const edit = insertSnippet(content, start, end, type);
+  return { next: edit.next, caret: start + (SNIPPETS[type] || '').trimEnd().length };
+}
+
 /** Replace [start, end) with a suggestion; the caret lands after it. */
 export function acceptCompletion(content: string, range: { start: number; end: number }, item: string): Edit {
   return { next: content.substring(0, range.start) + item + content.substring(range.end), caret: range.start + item.length };

@@ -69,8 +69,8 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/view=schedule/, { timeout: 15_000 });
 
-    // A press outside puts the Map away; it does not float on as a remnant.
-    await capsKey(page, 'W');
+    // A press outside puts the Map away; it does not float on as a remnant. (Caps 0 is the Map; Caps W is Write.)
+    await capsKey(page, '0');
     await expect(map).toBeVisible({ timeout: 15_000 });
     await page.evaluate(() => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
     await expect(map).toBeHidden();

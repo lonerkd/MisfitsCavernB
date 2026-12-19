@@ -35,7 +35,9 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
 
     // Seven sections and the Office drawer (owner, 2026-12-12), no Scenes/Pitch/Promos tabs of their own.
     const tabs = page.getByRole('tablist', { name: 'Studio sections' }).getByRole('tab');
-    await expect(tabs).toHaveText(['Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Office']);
+    // Each tab leads with its name; a tab may carry its stage marker after it (Prep's "● 0/12", one timeline #1188) or a
+    // hidden "(opens in …)" for a phase not reached yet.
+    await expect(tabs).toHaveText(['Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Office'].map((n) => new RegExp(`^\\s*${n}(?![a-z])`)));
     // Where you are, in words: Studio › Write › Scenes.
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Studio.*Write.*Scenes/);
 
@@ -57,10 +59,10 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
     await expect(page.getByRole('tab', { name: /Find/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('search', { name: 'Find references' })).toBeVisible();
     // Find starts from the script: the brief panel leads, whatever state the script is in.
-    await expect(page.getByText('From your script')).toBeVisible();
+    await expect(page.getByText('From your script', { exact: true })).toBeVisible();
     // One surface: References leads with the same panel, in the same words.
     await page.goto('/studio?tab=library');
-    await expect(page.getByText('From your script')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('From your script', { exact: true })).toBeVisible({ timeout: 30_000 });
 
     // The print suite hub lives in the Office drawer, grouped by the work.
     await page.goto('/studio?tab=production&section=print');

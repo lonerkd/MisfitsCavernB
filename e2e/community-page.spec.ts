@@ -30,7 +30,8 @@ test.describe('Community page (local Supabase)', () => {
       // /hub is the old address of the updates feed, so it lands on that part of home.
       await expect(page).toHaveURL(old === '/hub' ? /\/#updates$/ : /\/$/);
     }
-    await expect(page.getByRole('heading', { level: 1, name: /The Cavern/ })).toBeAttached();
+    // Signed in, `/` is Home (design upgrade Wave 3, #1093): its one h1 is "Home", under "The Cavern".
+    await expect(page.getByRole('heading', { level: 1, name: 'Home', exact: true })).toBeVisible({ timeout: 30_000 });
     for (const name of ["What's new", 'People open to work', 'Music from the Cavern']) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 30_000 });
     }

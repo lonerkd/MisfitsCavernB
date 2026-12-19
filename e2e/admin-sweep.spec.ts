@@ -69,8 +69,9 @@ test.describe('Admin sweep (local Supabase)', () => {
       await page.goto(sc.path);
       await expect(page.getByRole('heading', { name: sc.heading }).first(), `${sc.path} heading`).toBeVisible({ timeout: 30_000 });
       // The shell carries one tab set on every screen, with the current screen marked.
-      await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('link'), `${sc.path} shell tabs`).toHaveCount(SCREENS.length);
-      await expect(page.locator('nav[aria-label="Admin"] [aria-current="page"]'), `${sc.path} current tab`).toHaveCount(1);
+      // The tab set is a TabStrip of links (role tab, Run B #1111): one per screen, the current one selected.
+      await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('tab'), `${sc.path} shell tabs`).toHaveCount(SCREENS.length);
+      await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('tab', { selected: true }), `${sc.path} current tab`).toHaveCount(1);
       await expect(page.getByText(/something went wrong|could not load/i), `${sc.path} error state`).toHaveCount(0);
       const v = await axeViolations(page);
       if (v.length) problems.push(`axe ${sc.path}: ${v.join(' || ')}`);

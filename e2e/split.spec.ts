@@ -226,7 +226,7 @@ test.describe('Split screen (local Supabase)', () => {
     }
   });
 
-  test('the split island: Map acts on the focused pane, Shift+Enter on the other, Caps+W relays from a pane', async ({ page }) => {
+  test('the split island: Map acts on the focused pane, Shift+Enter on the other, Caps+0 relays from a pane', async ({ page }) => {
     await signInAs(page, { email: email, password: PASSWORD });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/split?a=${encodeURIComponent(`/projects/${projectId}`)}&b=${encodeURIComponent('/lounge')}`);
@@ -269,9 +269,10 @@ test.describe('Split screen (local Supabase)', () => {
     await expect.poll(() => new URL(page.url()).searchParams.get('b'), { timeout: 20_000 }).toContain('view=schedule');
     expect(new URL(page.url()).searchParams.get('a')).toContain('view=breakdown');
 
-    // Caps+W inside a pane (not typing) relays to the split island's Map.
+    // Caps+0 inside a pane (not typing) relays to the split island's Map (the Map's key since the Caps layer, #1187; W is
+    // the Write app now).
     await first.locator('body').evaluate(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'W', code: 'KeyW', modifierCapsLock: true, bubbles: true, cancelable: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '0', code: 'Digit0', modifierCapsLock: true, bubbles: true, cancelable: true }));
     });
     await expect(page.getByRole('dialog', { name: /Tool map/ })).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');

@@ -37,7 +37,7 @@ test.describe('View as a role (local Supabase)', () => {
     await page.goto(`/projects/${projectId}`);
     const group = page.getByRole('group', { name: 'View this project as' });
     await group.waitFor({ timeout: 30_000 });
-    await group.getByRole('tab', { name: 'Crew' }).click();
+    await group.getByRole('button', { name: 'Crew', exact: true }).click(); // Me · Crew · Outsider are pressed buttons (ViewAs.tsx)
     const pickRole = async (search: string, name: string) => {
       await group.getByRole('button', { name: /^Preview as craft/ }).click();
       await page.getByPlaceholder(/Search — e\.g\./).fill(search);
@@ -54,12 +54,12 @@ test.describe('View as a role (local Supabase)', () => {
     await openMoney();
     await expect(page.locator('#money-spend')).toBeVisible({ timeout: 30_000 });
     const mine = page.getByRole('tablist', { name: 'Your tools' });
-    await expect(mine.getByRole('button')).toHaveText(['Money', 'Purchase orders', 'Paperwork', 'Insurance claims']);
+    await expect(mine.getByRole('tab')).toHaveText(['Money', 'Purchase orders', 'Paperwork', 'Insurance claims']);
     await expect(page.getByRole('note', { name: /still lacks/ })).toContainText('No invoices, and nothing reads or writes Movie Magic Budgeting files');
 
     // The suite is a lens, not a wall: every other tool is still there.
     await page.getByRole('button', { name: /^All tools/ }).click();
-    await expect(page.getByRole('tab', { name: /Schedule/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Schedule/ }).first()).toBeVisible();
 
     // A casting director: no budget, so the screen says so and offers the ask; their own suite has casting, not money.
     await page.goto(`/projects/${projectId}`);

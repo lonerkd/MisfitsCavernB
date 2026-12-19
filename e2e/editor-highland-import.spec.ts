@@ -26,8 +26,11 @@ test.describe('Highland import (local Supabase)', () => {
     const owner = await stack.createUser({ label: 'highland' });
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.goto('/editor');
-    await expect(page.getByRole('button', { name: 'Import' }).first()).toBeVisible({ timeout: 30_000 });
+    await page.goto('/editor?view=write'); // the write view: the editor opens on Preview otherwise (3.70 S2)
+    // Import is a menu item now (the Script picker's and the scenes panel's New menu, panels part C2); the scenes panel
+    // holds the file input both use. Wait for the editor's header, then hand the input the file.
+    await expect(page.getByRole('button', { name: /^Script: / })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('input[type="file"][accept*=".highland"]')).toHaveCount(1);
 
     await page.locator('input[type="file"][accept*=".highland"]').setInputFiles({ name: 'Harbour.highland', mimeType: 'application/zip', buffer: highlandFile() });
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
