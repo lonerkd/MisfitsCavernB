@@ -10,7 +10,7 @@ vi.mock('@/lib/supabase/story', () => api);
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 
-const base: StoryChoice = { projectId: 'p1', loaded: true, error: null, retry: () => {}, stored: null, shown: null, unsaved: false, answered: false, choose: async () => {}, noteSaved: () => {} };
+const base: StoryChoice = { projectId: 'p1', form: 'film', loaded: true, error: null, retry: () => {}, stored: null, shown: null, unsaved: false, answered: false, choose: async () => {}, noteSaved: () => {} };
 
 /** Like the real hook: the first save stores the structure, which changes the choice. */
 function Host() {

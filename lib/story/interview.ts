@@ -2,6 +2,12 @@
 // Answers produce an ordered beat list and a scene skeleton (real rows,
 // editable afterwards). Pure data + builders; persistence/RLS live in
 // lib/supabase/story.ts and the story_interviews table.
+//
+// Every form asks its own seven questions (BACKLOG 3.80, stream G; `./interview-forms.ts`): a song is asked about its hook,
+// a game about its core verb. The answers keep the same seven keys whatever the form, so what is stored never depends on the
+// words it was asked in. Film's questions are INTERVIEW_QUESTIONS, unchanged.
+
+import type { ScriptFormat } from '@/lib/formats/script-formats';
 
 export type InterviewAnswers = {
   premise: string;
@@ -73,14 +79,27 @@ const beatMarker = (beat: string) => `[[Beat: ${beat}`;
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/\]+/g, ' ').trim();
 
 /**
- * The Fountain a skeleton adds to a script. Each scene is a real heading (its place is
- * "TBD" until the writer chooses one), a synopsis line and a note naming the beat. Beats
- * already in the script are skipped, so applying twice never doubles it.
+ * The text a skeleton adds to a script, in the script's own reading format. A screenplay gets a real heading (its place is
+ * "TBD" until the writer chooses one), a synopsis line and a note naming the beat, as it always has. An article or a treatment
+ * gets a `#` heading per part; every other reader (podcast, video, game, lyrics, a brief) a forced heading with the part's
+ * name. Beats already in the script are skipped, so applying twice never doubles it. `fill` is what to tell the writer.
  */
-export function skeletonFountain(skeleton: SkeletonScene[], existing: string): { text: string; added: number; skipped: number } {
+/** Whether a script format's skeleton writes place headings ("INT. TBD - DAY") for the writer to fill in. */
+export const writesPlaces = (format: ScriptFormat | string | null | undefined): boolean => !format || format === 'screenplay' || format === 'teleplay' || format === 'stage-play';
+
+export function skeletonFountain(skeleton: SkeletonScene[], existing: string, format: ScriptFormat | string = 'screenplay'): { text: string; added: number; skipped: number; fill: string } {
   const fresh = skeleton.filter((s) => !existing.includes(beatMarker(oneLine(s.beat))));
+  const screenplay = writesPlaces(format);
+  const hash = format === 'prose' || format === 'treatment';
   const text = fresh
-    .map((s) => `INT. TBD - DAY\n\n= ${oneLine(s.title)}\n\n${beatMarker(oneLine(s.beat))}. Change this heading to the real place.]]`)
+    .map((s) => {
+      const title = oneLine(s.title);
+      const beat = beatMarker(oneLine(s.beat));
+      if (screenplay) return `INT. TBD - DAY\n\n= ${title}\n\n${beat}. Change this heading to the real place.]]`;
+      if (hash) return `# ${title}\n\n${beat}. Write this part here.]]`;
+      return `.${title.toUpperCase()}\n\n${beat}. Write this part here.]]`;
+    })
     .join('\n\n');
-  return { text, added: fresh.length, skipped: skeleton.length - fresh.length };
+  const fill = screenplay ? 'Replace each TBD with the real place.' : 'Each part has its heading and its beat in a note; write under it.';
+  return { text, added: fresh.length, skipped: skeleton.length - fresh.length, fill };
 }

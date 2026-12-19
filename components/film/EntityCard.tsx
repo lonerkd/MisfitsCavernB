@@ -22,6 +22,7 @@ import { kindDefOf, kindsFor } from '@/lib/os/kinds';
 import { SkeletonList } from '@/components/ui/Skeleton';
 const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
+import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { useToast } from '@/components/ui/Toast';
 
 export function EntityCardHost() {
@@ -139,6 +140,7 @@ export function EntityCardHost() {
           {currentItem && (editing
             ? <ItemEditor item={currentItem} def={kindDefOf(kinds, currentItem.kind)} onDone={() => setEditing(false)} onRemoved={() => { void entities.reload(); void links.reload(); closeCard(); }} />
             : <button type="button" onClick={() => setEditing(true)} style={{ marginTop: 10, background: 'none', border: '1px solid var(--border-2)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>Edit details</button>)}
+          <UnstuckPanel projectId={project.id} format={project.type} entity={{ id: card.id, kind: card.kind, label: card.title }} status={typeof currentItem?.fields.status === 'string' ? currentItem.fields.status : null} entities={entities.rows} links={links.rows} scenes={scenes.rows} onOpen={(id) => setTrail((t) => [...t, id])} />
           {[...card.connected, ...card.attached].map((g) => (
             <section key={g.title} aria-label={g.title}>
               <h3 style={groupTitle}>{g.title}</h3>
