@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PHASES, type FormatRules } from '@/lib/os/phases';
 import { computeProgress, EMPTY_SIGNALS, MILESTONES, TOOLS, type ProjectSignals } from '@/lib/os/progress';
-import { packShows, pathMap, placeToolKey, regionLine, type MapPack } from './map';
+import { toPackShape, composeShape, FULL_SHAPE } from '@/lib/os/studio-sections';
+import { packLens, packShows, pathMap, placeToolKey, regionLine, type MapPack } from './map';
 
 const signals = (patch: Partial<ProjectSignals> = {}): ProjectSignals => ({ ...EMPTY_SIGNALS, status: 'concept', project_type: 'Short Film', ...patch });
 
@@ -109,5 +110,30 @@ describe('placeToolKey', () => {
     expect(placeToolKey({ kind: 'path', path: '/editor' })).toBeNull();
     expect(packShows(CORE_ONLY, { kind: 'path', path: '/portfolio' })).toBe(true);
     expect(packShows(null, { kind: 'studio', tab: 'production', view: 'schedule' })).toBe(true);
+  });
+});
+
+describe('packLens (creative core B shapes)', () => {
+  const podcast = toPackShape({ layers: ['core', 'story'], tools: [], words: { sections: { post: 'Edit' }, tools: { 'production:revisions': 'Drafts' } } });
+  const film = FULL_SHAPE;
+  const toolsOf = (lens: MapPack) => pathMap(computeProgress(signals({ project_type: 'Single', format: MUSIC })), lens)!.regions.flatMap((r) => r.tools);
+
+  it("a pack without the production layer loses the set tools and keeps its own names", () => {
+    const tools = toolsOf(packLens(podcast));
+    const ids = tools.map((t) => t.id);
+    for (const set of ['schedule', 'onset', 'breakdown', 'crew']) expect(ids).not.toContain(set);
+    expect(ids).toContain('story');
+    expect(tools.find((t) => t.id === 'revisions')?.label).toBe('Drafts');
+  });
+
+  it('a film companion brings the set tools back', () => {
+    const ids = toolsOf(packLens(composeShape(podcast, [film]))).map((t) => t.id);
+    expect(ids).toContain('schedule');
+    expect(ids).toContain('onset');
+  });
+
+  it("film's own shape shows every tool its stages open", () => {
+    const progress = computeProgress(signals());
+    expect(pathMap(progress, packLens(film))!.regions.flatMap((r) => r.tools.map((t) => t.id)).sort()).toEqual(TOOLS.map((t) => t.id).sort());
   });
 });
