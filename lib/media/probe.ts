@@ -1,16 +1,17 @@
 // Reading a master file's own header: its picture codec, frame rate and size, its sound's codec, channels and sample rate. MP4 and
 // MOV (the ISO base media file format) are what a delivery master usually is, and their header (`moov`) says all of this without
 // reading the picture, so a file of many gigabytes is probed by reading a few kilobytes of it. A Matroska or WebM file is read by
-// `matroska.ts` the same way. An MXF is named as one and reported as unreadable here, never guessed. Pure apart from the `read` it
+// `matroska.ts` the same way, and an MXF by `mxf.ts` from its header partition's descriptors. Pure apart from the `read` it
 // is handed: no fetch, no DOM, safe in tests.
 
 import { probeMatroska } from './matroska';
+import { probeMxf } from './mxf';
 
 export type Reader = (start: number, length: number) => Promise<Uint8Array>;
 
 export interface VideoInfo { codec: string; fourcc: string; width: number; height: number; fps: number | null; seconds: number | null }
 export interface AudioInfo { codec: string; fourcc: string; channels: number | null; sampleRate: number | null }
-export interface Probe { container: 'mp4' | 'mov' | 'mkv' | 'webm'; seconds: number | null; video: VideoInfo | null; audio: AudioInfo | null }
+export interface Probe { container: 'mp4' | 'mov' | 'mkv' | 'webm' | 'mxf'; seconds: number | null; video: VideoInfo | null; audio: AudioInfo | null }
 export type ProbeResult = { ok: true; probe: Probe } | { ok: false; reason: string };
 
 const MAX_MOOV = 64 * 1024 * 1024;
@@ -91,14 +92,14 @@ function parseTrak(b: Uint8Array, trak: Box): { kind: 'video' | 'audio' | null; 
   return { kind, info };
 }
 
-/** Read the header of an MP4, MOV, MKV or WebM file of `size` bytes through `read`. */
+/** Read the header of an MP4, MOV, MKV, WebM or MXF file of `size` bytes through `read`. */
 export async function probeMedia(read: Reader, size: number): Promise<ProbeResult> {
   if (size < 16) return { ok: false, reason: 'The file is too small to be a video.' };
   const magic = await read(0, 4);
   if (magic[0] === 0x1a && magic[1] === 0x45 && magic[2] === 0xdf && magic[3] === 0xa3) return probeMatroska(read, size);
   // SMPTE's universal label prefix, which every MXF file opens with.
   if (magic[0] === 0x06 && magic[1] === 0x0e && magic[2] === 0x2b && magic[3] === 0x34) {
-    return { ok: false, reason: 'This is an MXF file, which cannot be read here yet. Check its codec, frame rate and sound in your editing app.' };
+    return probeMxf(read, size);
   }
   let o = 0; let sawFtyp = false; let brand = '';
   while (o + 8 <= size) {
@@ -111,7 +112,7 @@ export async function probeMedia(read: Reader, size: number): Promise<ProbeResul
     else if (len === 0) len = size - o;
     if (len < 8) break;
     if (!sawFtyp) {
-      if (type !== 'ftyp' && type !== 'moov' && type !== 'mdat' && type !== 'wide' && type !== 'free') return { ok: false, reason: 'Not an MP4, MOV, MKV or WebM file; only those can be read here.' };
+      if (type !== 'ftyp' && type !== 'moov' && type !== 'mdat' && type !== 'wide' && type !== 'free') return { ok: false, reason: 'Not an MP4, MOV, MKV, WebM or MXF file; only those can be read here.' };
       if (type === 'ftyp') { sawFtyp = true; brand = head.length >= 12 ? fourcc(head, 8) : ''; }
     }
     if (type === 'moov') {

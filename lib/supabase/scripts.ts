@@ -61,10 +61,10 @@ export async function updateScriptCharacter(id: string, userId: string, patch: T
   return data;
 }
 
-/** The script this person edited last (title and text), or null. */
-export async function latestScriptEditedBy(userId: string): Promise<{ title: string; content: string | null } | null> {
-  const { data, error } = await supabase.from('scripts').select('title,content').eq('last_edited_by', userId)
-    .order('updated_at', { ascending: false }).limit(1);
+/** The title and opening (the first 4,000 characters) of the script the signed-in person edited last, or null. A database
+ *  function cuts the text, so a long draft is not read whole to show a few lines (Home's live preview). */
+export async function latestScriptPreview(): Promise<{ title: string; head: string } | null> {
+  const { data, error } = await supabase.rpc('my_latest_script_preview');
   if (error) throw error;
   return data?.[0] ?? null;
 }

@@ -2256,6 +2256,7 @@ function public.mark_lounge_read(p_channel uuid, p_partner uuid) body=57f11db548
 function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) body=c22b5386318855b8d952da68ba86c929
 function public.my_capabilities(pid uuid) body=631c2a58e495b45c74ad057fed46f411
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
+function public.my_latest_script_preview() body=7c0266c03b4fecf781c1a829c202d81d
 function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
 function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e1b308fa68bea295ecb87c1e84bd5af
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
@@ -2488,6 +2489,7 @@ grant function public.mark_lounge_read(p_channel uuid, p_partner uuid) authentic
 grant function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) authenticated,postgres,service_role
 grant function public.my_capabilities(pid uuid) authenticated,postgres,service_role
 grant function public.my_crew_invitations() authenticated,postgres,service_role
+grant function public.my_latest_script_preview() authenticated,postgres,service_role
 grant function public.my_record_kinds(pid uuid) authenticated,postgres,service_role
 grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) authenticated,postgres,service_role
 grant function public.pin_message(p_message uuid, p_pinned boolean) authenticated,postgres,service_role
