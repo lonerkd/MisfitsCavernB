@@ -11,10 +11,10 @@ import { EdgeFadeScroller, FadeClamp } from '@/components/ui/fades';
 
 type Part = 'editor' | 'studio' | 'lounge' | 'portfolio';
 const PARTS: { id: Part; name: string; tag: string; href: string }[] = [
-  { id: 'editor', name: 'ScriptOS', tag: 'Screenplay editor', href: '/editor' },
+  { id: 'editor', name: 'ScriptOS', tag: 'Scripts & writing', href: '/editor' },
   { id: 'studio', name: 'Studio', tag: 'Asset hub', href: '/studio' },
-  { id: 'lounge', name: 'Lounge', tag: 'Crew collaboration', href: '/lounge' },
-  { id: 'portfolio', name: 'Portfolio', tag: 'Cinematic showcase', href: '/portfolio' },
+  { id: 'lounge', name: 'Lounge', tag: 'Collaboration', href: '/lounge' },
+  { id: 'portfolio', name: 'Portfolio', tag: 'Showcase', href: '/portfolio' },
 ];
 
 export interface ModuleData {
@@ -49,9 +49,9 @@ export function ModulePicker({ data, loggedIn }: { data: ModuleData; loggedIn: b
       </EdgeFadeScroller>
       <div role="tabpanel" id="home-panel" aria-labelledby={`home-tab-${part}`} style={{ background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.05)', borderRadius: 14, overflow: 'hidden' }}>
         <FadeClamp style={{ maxHeight: 260, overflow: 'hidden' }}>
-          {part === 'editor' && <ScriptOSPreview lines={data.scriptLines} caption={loggedIn ? 'Your latest script appears here' : 'Screenplay formatting as you type'} />}
+          {part === 'editor' && <ScriptOSPreview lines={data.scriptLines} caption={loggedIn ? 'Your latest script appears here' : 'Scripts, outlines and prose, formatted as you type'} />}
           {part === 'studio' && <StudioPreview items={data.assets} caption={loggedIn ? 'Your references and media appear here' : 'Every reference, clip and track in one library'} />}
-          {part === 'lounge' && <LoungePreview messages={data.messages} caption={loggedIn ? 'Your crew channels appear here' : 'Channels and calls with your crew'} />}
+          {part === 'lounge' && <LoungePreview messages={data.messages} caption={loggedIn ? 'Your project channels appear here' : 'Channels and calls with the people you make with'} />}
           {part === 'portfolio' && <PortfolioPreview works={data.works} />}
         </FadeClamp>
         <Link href={cur.href} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', borderTop: '1px solid var(--hairline)', color: 'var(--fg)', textDecoration: 'none', fontSize: 14 }}>

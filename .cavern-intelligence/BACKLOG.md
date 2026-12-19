@@ -78,7 +78,7 @@ Plan, the eight-line gate and the audience matrix: [plans/2026-11-13-reveal-gate
 Plan and principles: [plans/2026-11-22-notification-system.md](plans/2026-11-22-notification-system.md). _(full text: `backlog-detail.md`, 3.53)_
 
 ### 3.80 The creative core: every kind of creative project, film as the richest pack — XL (owner, 2026-12-19: "the creative space for any and all creative to go to work on any part and all the hardest of a creative project of any kind")
-Plan: [plans/2026-12-19-creative-core.md](plans/2026-12-19-creative-core.md). _(full text: `backlog-detail.md`, 3.80)_
+<<<<<<< HEAD Plan: [plans/2026-12-19-creative-core.md](plans/2026-12-19-creative-core.md). _(full text: `backlog-detail.md`, 3.80)_
 
 ### 3.54 Play, and a suite that is not only film — a direction, L (owner, 2026-11-22)
 **Reframed 2026-12-19 by 3.80** (its open slices 2 to 5 are workstreams D, E and F there). _(full text: `backlog-detail.md`, 3.54)_
