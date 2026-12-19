@@ -21,11 +21,11 @@ export function CrewStrip() {
   if (loaded.error) {
     return (
       <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>
-        Could not load the crew. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
+        Could not load who is open to work. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
       </p>
     );
   }
-  if (waiting) return <SkeletonList label="Loading the crew" rows={2} height={56} />;
+  if (waiting) return <SkeletonList label="Loading who is open to work" rows={2} height={56} />;
 
   return (
     <div>
@@ -46,7 +46,7 @@ export function CrewStrip() {
           ))}
         </ul>
       )}
-      <Link href="/crew" style={{ color: 'var(--accent)', fontSize: 14 }}>Browse the whole crew →</Link>
+      <Link href="/crew" style={{ color: 'var(--accent)', fontSize: 14 }}>Browse the whole directory →</Link>
     </div>
   );
 }
