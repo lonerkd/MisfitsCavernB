@@ -257,7 +257,7 @@ export const BEAT_ASKS: Readonly<Record<string, Readonly<Record<string, string>>
     'What we think we know': 'What does the audience believe walking in?',
     'First complication': 'What fact or person cracks the common view?',
     'Following it': 'What do we see happen, not only hear explained?',
-    'The turn': 'What is found that the filmmakers did not expect?',
+    'The turn': 'What is found that nobody making the film expected?',
     'An answer': 'What does the audience leave believing, and what are they left asking?',
   },
 };
