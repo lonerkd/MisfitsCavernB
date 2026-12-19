@@ -8,9 +8,9 @@ afterEach(cleanup);
 
 describe('TypeCover', () => {
   it('sets the title large in the piece’s accent, with the mark', () => {
-    const { container } = render(<TypeCover title="Femme Fatale" accent="#e8431a" />);
+    const { container } = render(<TypeCover title="The Pier" accent="#e8431a" />);
     const cover = container.querySelector('[data-type-cover]') as HTMLElement;
-    expect(cover.textContent).toContain('Femme Fatale');
+    expect(cover.textContent).toContain('The Pier');
     expect(cover.getAttribute('aria-hidden')).not.toBeNull();
     expect(container.querySelector('svg')).not.toBeNull();
     expect(cover.style.getPropertyValue('--accent')).toBe('#e8431a');
