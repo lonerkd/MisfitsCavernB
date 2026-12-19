@@ -129,12 +129,12 @@ export default function CommandPalette() {
     const go = (path: string) => () => { router.push(path); setOpen(false); };
     const nav: Command[] = [
       { id: 'nav-editor', label: 'Open ScriptOS', hint: 'Screenplay editor', icon: <FileText size={16} />, run: go('/editor'), group: 'Navigate', keywords: 'write script screenplay' },
-      { id: 'nav-studio', label: 'Open Studio', hint: 'Production suite', icon: <LayoutGrid size={16} />, run: go('/studio'), group: 'Navigate', keywords: 'production board schedule' },
+      { id: 'nav-studio', label: 'Open Studio', hint: 'Your project, from idea to release', icon: <LayoutGrid size={16} />, run: go('/studio'), group: 'Navigate', keywords: 'production board schedule' },
       { id: 'nav-home', label: 'Go home', hint: "Your day, what's new, crew, music", icon: <Home size={16} />, run: go('/'), group: 'Navigate', keywords: 'home dashboard today hub news updates newsletter learn guides crew lounge music' },
       { id: 'nav-lounge', label: 'Open Lounge', hint: 'Community feed', icon: <MessageSquare size={16} />, run: go('/lounge'), group: 'Navigate', keywords: 'chat community feed' },
       { id: 'nav-projects', label: 'Open Projects', icon: <FolderOpen size={16} />, run: go('/projects'), group: 'Navigate', keywords: 'films' },
       { id: 'nav-portfolio', label: 'Open Portfolio', icon: <Briefcase size={16} />, run: go('/portfolio'), group: 'Navigate', keywords: 'work showcase' },
-      { id: 'nav-portfolios', label: 'Browse Portfolios', hint: 'Filmmakers who have published their work', icon: <Briefcase size={16} />, run: go('/portfolios'), group: 'Navigate', keywords: 'directory people find filmmakers crew work' },
+      { id: 'nav-portfolios', label: 'Browse Portfolios', hint: 'Creatives who have published their work', icon: <Briefcase size={16} />, run: go('/portfolios'), group: 'Navigate', keywords: 'directory people find creatives artists filmmakers crew work' },
       { id: 'nav-jobs', label: 'Browse Jobs', icon: <Briefcase size={16} />, run: go('/jobs'), group: 'Navigate', keywords: 'casting hire gigs' },
       { id: 'act-split', label: 'Split screen', hint: 'This page and another, side by side (Ctrl \\)', icon: <Columns2 size={16} />, group: 'Navigate', keywords: 'side by side multitask two panes editor studio', run: () => { setOpen(false); router.push(splitHref(window.location.pathname + window.location.search)); } },
       { id: 'nav-profile', label: 'Edit Profile', icon: <User size={16} />, run: go('/profile'), group: 'Account' },
