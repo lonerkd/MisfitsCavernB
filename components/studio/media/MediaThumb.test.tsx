@@ -6,7 +6,7 @@ import { MediaThumbVisual, THUMB_SRC_TIMEOUT_MS } from './MediaThumb';
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const media = (kind: string, extra: Record<string, unknown> = {}) =>
-  ({ kind, title: 'Femme Fatale Draft 1', external_url: null, storage_path: 'proj/file', ...extra }) as never;
+  ({ kind, title: 'The Pier Draft 1', external_url: null, storage_path: 'proj/file', ...extra }) as never;
 
 describe('MediaThumbVisual — no infinite spinner', () => {
   it('a PDF with a storage path and no signed URL shows its cover immediately', () => {
@@ -29,7 +29,7 @@ describe('MediaThumbVisual — no infinite spinner', () => {
     const { rerender } = render(<MediaThumbVisual media={media('image')} src={null} />);
     expect(screen.getByRole('status')).toBeTruthy();
     rerender(<MediaThumbVisual media={media('image')} src="https://signed.example/i.jpg" />);
-    expect(screen.getByAltText('Femme Fatale Draft 1')).toBeTruthy();
+    expect(screen.getByAltText('The Pier Draft 1')).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
   });
 
@@ -44,7 +44,7 @@ describe('MediaThumbVisual — no infinite spinner', () => {
 
   it('an image that fails to load falls back to its cover', () => {
     render(<MediaThumbVisual media={media('image')} src="https://signed.example/i.jpg" />);
-    fireEvent.error(screen.getByAltText('Femme Fatale Draft 1'));
+    fireEvent.error(screen.getByAltText('The Pier Draft 1'));
     expect(screen.getByText('Image')).toBeTruthy();
   });
 

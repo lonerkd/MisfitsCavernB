@@ -7,7 +7,7 @@ import type { TitlePage } from '@/lib/scriptos/titlepage';
 afterEach(cleanup);
 
 const page: TitlePage = {
-  title: 'Femme Fatale', credit: 'Written by', author: 'Peter Olowude', source: '',
+  title: 'The Pier', credit: 'Written by', author: 'Alex Writer', source: '',
   draftDate: 'December 12, 2026', contact: '', copyright: '', notes: '',
 };
 
@@ -15,8 +15,8 @@ describe('TitlePageModal (S5 preview-first)', () => {
   it('shows the page it produces, live, above the fields', () => {
     render(<TitlePageModal open onClose={() => {}} titlePage={page} onChange={() => {}} />);
     const preview = screen.getByTestId('title-page-preview');
-    expect(preview.textContent).toContain('Femme Fatale');
-    expect(preview.textContent).toContain('Peter Olowude');
+    expect(preview.textContent).toContain('The Pier');
+    expect(preview.textContent).toContain('Alex Writer');
     expect(preview.textContent).toContain('December 12, 2026');
   });
 
@@ -29,7 +29,7 @@ describe('TitlePageModal (S5 preview-first)', () => {
   it('typing reports the field', () => {
     const onChange = vi.fn();
     render(<TitlePageModal open onClose={() => {}} titlePage={page} onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText('Author'), { target: { value: 'P. Olowude' } });
-    expect(onChange).toHaveBeenCalledWith('author', 'P. Olowude');
+    fireEvent.change(screen.getByLabelText('Author'), { target: { value: 'A. Writer' } });
+    expect(onChange).toHaveBeenCalledWith('author', 'A. Writer');
   });
 });

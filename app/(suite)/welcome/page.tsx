@@ -212,7 +212,7 @@ export default function WelcomePage() {
             <h1 id="welcome-project" className={w.title}>Start your first project</h1>
             <p className={w.lead}>A title and a format are enough. The rest is a head start: it shapes the roles, breakdown and delivery the suite suggests later.</p>
             <form onSubmit={create} className={w.form}>
-              <Input autoFocus label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Femme Fatale" required />
+              <Input autoFocus label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. The Pier" required />
               <FormatPicker value={format} onChange={setFormat} />
               <fieldset className={w.stage}>
                 <legend className={w.stageLabel}>Where is it now?</legend>
