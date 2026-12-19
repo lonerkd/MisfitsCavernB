@@ -47,7 +47,7 @@ Only the backlog: [BACKLOG.md](BACKLOG.md) (the owner's list first, then the sco
 
 - Leaked-password protection is off (owner toggle; security advisor WARN).
 - *Production schema drift*: green on 2026-12-14 (dispatch run 49365054166) after the reconciliation above. A push-triggered run on a migration merge still fails until the file is applied by hand; apply, then dispatch. It logs in with a read-only catalog role (`tools-and-access.md` §7).
-- *Nightly e2e* is **red**: issue #1091 (`e2e-red`, failing since Dec 10, part 5 lists admin-actions, board-slideshow, call-sheet-safety, continuity, crew-records, editor-caret, editor-keyboard-reorder, editor-safety-net) and #1099 (`smoke-red`, since Dec 11: portfolio-page not-found, studio-journey share link, editor-project-script, island Caps Lock, shortcut-search). Not reproduced yet; a cloud container cannot run e2e (no local Supabase images).
+- *Nightly e2e* is **red** on `main` until `claude/e2e-green` merges (2026-12-19): the nightly on `dd154e45` had 64 failing tests, nearly all specs behind today's screens; the branch fixes them and the defects they caught, and its full runs are down to a few named in BACKLOG 3.78. Issue #1091 (`e2e-red`) closes after a green nightly; #1099 (smoke) is closed. A cloud session runs e2e by dispatching `e2e-scheduled.yml` on its branch and reading the job log (the failed pages' snapshots are printed there).
 - *Nightly review*: issue #1107 is the current review thread.
 - Main-CI `database` job flakes on `supabase db start` failing to bind host
   port 54322 ('address already in use') — 5th occurrence on #879's first
