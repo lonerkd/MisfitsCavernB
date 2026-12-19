@@ -5,47 +5,57 @@
 <h1 align="center">The Cavern</h1>
 
 <p align="center">
-  A production suite for independent filmmakers, from the first draft to the festival run.<br/>
+  The creative workspace for any project, from the first idea to the finished work.<br/>
   Made by <strong>Misfits Cavern</strong> in Calgary.
 </p>
 
 <p align="center">
   <a href="https://misfitscavern.com"><strong>misfitscavern.com</strong></a> ·
-  <a href="#what-you-can-do">What you can do</a> ·
+  <a href="#what-you-can-make">What you can make</a> ·
   <a href="#run-it-yourself">Run it yourself</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
 ---
 
-Most indie productions run on a script app, a spreadsheet for the schedule, a shared drive for
-call sheets and a group chat for everything else. Nothing knows about anything else, so a
-renamed character or a moved shoot day has to be fixed by hand in five places.
+Creative work rarely lives in one place. The writing is in one app, the plan in a spreadsheet,
+the references in a folder, the people in a group chat, and the hard parts (the schedule, the
+budget, keeping everyone on the same version) get done by hand. The Cavern is one workspace for
+all of it, for any kind of creative project, at every stage: shaping the idea, building it with
+other people, finishing it and putting it out.
 
-The Cavern keeps one record of the film. A scene you write in the editor is the same scene
-on the breakdown, the stripboard, the call sheet, the budget and the day on set. Characters,
-locations, shoot days and the cast are linked records, so a change shows up everywhere at once.
+## What you can make
+
+A project starts with what it is, and the workspace shapes itself around that: a feature, a
+short, a series, a documentary, a music video, a commercial, a YouTube channel, a podcast, a
+video game, a copywriting job, a newsletter, or plain notes. Each kind gets its own questions,
+its own path from start to finish and its own deliverables, and new kinds can be added.
+
+Film is the deepest case, because a film holds almost every creative form at once (writing,
+performance, image, sound, music, design) in service of one story, and every part has to line up.
+So the suite is built to carry that much, and every lighter project gets the same depth when it
+needs it.
 
 ## What you can do
 
-**Write.** A screenplay editor that reads Fountain, Final Draft (FDX) and PDF, and exports all
-three. Co-write live with your writing partner, lock revisions in the industry colours, compare
-any two drafts scene by scene, and hear a table read with a voice per character.
+**Shape the idea.** Write in an editor that reads Fountain, Final Draft (FDX) and PDF and exports
+all three, or start from notes, a beat board or a story interview that builds the skeleton with
+you. Collect references on boards, keep a bible of characters and places, co-write live, lock
+versions and compare any two drafts side by side.
 
-**Prepare.** Break the script down by department, price it, and push the costs into the budget.
-Build the stripboard and the schedule, plan locations with sunrise and sunset for each shoot
-day, cast roles from a shortlist with audition days, and send call sheets.
+**Plan the work.** Break the material down by department, price it, and turn it into a budget,
+a schedule and call sheets. Cast roles from a shortlist, bring in a crew, and see what each phase
+still needs before the next one opens.
 
-**Shoot.** On set works with no signal: the day's scenes, the call times and the shot list stay
-on your phone and sync when you're back online. Capture takes notes, photos and voice memos
-from anyone on the crew.
+**Make it.** The day's plan, the call times and the shot list stay on your phone with no signal
+and sync when you're back online. Anyone on the team can capture notes, photos and voice memos.
 
-**Finish and release.** A finishing path from picture lock to deliverables, cut review links for
-people outside the project, festival submissions with fees and deadlines, and a public portfolio
-page for every filmmaker.
+**Finish and share.** Each kind of project has its own finishing path, from locking the cut or
+the edit to the final masters and deliverables. Send review links to people outside the project,
+track festival submissions, and show your work on a public portfolio page.
 
-**Work together.** The Lounge has channels and voice rooms for each production, plus a jobs board
-and crew profiles. The project owner decides what each person on the crew can see.
+**Work together.** The Lounge has channels and voice rooms for every project, plus a jobs board
+and creative profiles. The project owner decides what each person can see.
 
 ## How it's built
 

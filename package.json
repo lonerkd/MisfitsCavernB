@@ -81,7 +81,7 @@
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
-  "description": "The Cavern by Misfits Cavern: a production suite for independent filmmakers, from the first draft to the festival run.",
+  "description": "The Cavern by Misfits Cavern: the creative workspace for any project, from the first idea to the finished work.",
   "repository": {
     "type": "git",
     "url": "https://github.com/lonerkd/MisfitsCavernB.git"

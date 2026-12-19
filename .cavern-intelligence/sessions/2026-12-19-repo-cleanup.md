@@ -5,7 +5,10 @@ out of date or out of sync, broken links, and writing that reads as machine-made
 right now, so this pass stays on the repository's surface and on code nothing imports.
 
 **What changed.**
-- `README.md` rewritten for someone landing on the repository: what the suite does, part by part, in plain words; the live
+- `README.md` rewritten for someone landing on the repository. The owner's frame (2026-12-19): the Cavern is the creative
+  space for any creative project, every part of it including the hardest, and film is the deepest example because it holds
+  most creative forms in service of one story, not the frame. The README names the kinds of project the suite already
+  shapes itself for (`lib/brief/formats.ts`, `lib/os/finish.ts`), then what you can do, part by part; the live
   site is `misfitscavern.com` (the production domain in Vercel), not the old `*.vercel.app` address. The logo is the SVG mark.
 - `CONTRIBUTING.md` named the wrong required checks (`e2e-local` and the Vercel preview are not required; `conventional`,
   `checks`, `database` and `gate` are). The PR template said a migration is applied before merging; it is applied after.
