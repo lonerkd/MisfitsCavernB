@@ -85,7 +85,7 @@ export function FromTheBreakdown({ keys, what }: { keys: readonly string[]; what
       <div className={s.row} style={{ gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <strong style={{ fontSize: 13 }}>From the breakdown</strong>
         <span className={s.hint} style={{ fontSize: 12 }}>
-          {dept.elements.length ? `${dept.ready} of ${dept.elements.length} ready · status is set in Production › Breakdown` : `No ${what.toLowerCase()} tagged in the breakdown yet.`}
+          {dept.elements.length ? `${dept.ready} of ${dept.elements.length} ready · status is set in Prep › Breakdown` : `No ${what.toLowerCase()} tagged in the breakdown yet.`}
         </span>
       </div>
       <BreakdownByScene dept={dept} />
