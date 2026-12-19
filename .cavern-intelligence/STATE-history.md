@@ -2,6 +2,76 @@
 
 Archive of past sessions, moved out of STATE.md to keep session context small. Read on demand.
 
+## 2026-12-19 — moved out of STATE.md to cut what every session loads
+
+The Project OS handoff of 2026-12-06, the old budget note (RULES 9 holds it) and the full known-issues record, as they stood.
+
+1a. **Project OS handoff, 2026-12-06 (nothing in flight; plan: [plans/2026-12-05-project-os.md](plans/2026-12-05-project-os.md), ledger: [asks-ledger.md](asks-ledger.md)).** Done and merged: slice 1 (one fact read, `project_state`), slice 2 (rule engine, rules as data, Admin › Path, "Why this?"), slice 3 steps 1-5 (answers in rules, ask in place with Undo, "About this project", answers in signals, Schedule ask), slice 4 step 1 (`lib/os/stages.ts`: a project skips or renames its own phases, `settings.stages`), and film launch gaps festival fee and days left, financing / insurance / distribution lists (`lib/projects/deals.ts`, owner only), cash flow by shoot day, deliverable spec checks (`lib/os/deliverable-specs.ts`). **Built since (2026-12-06, #1013):** the ask in place also appears in Cast and the Lounge; festival submissions keep a link and the fee total can become a "Festival fees" budget line; a signed distributor carries a delivery schedule; On set shows the shoot day's path (`lib/studio/day-path.ts`); Studio lists open offline from a per-account saved copy with a banner (`lib/studio/live-cache.ts`). **Open, each for a fresh thread:** (a) ~~slice 3 leftover~~ built 2026-12-06: a milestone has an "applies when" condition and the festival milestone reads the brief's goal (`sessions/2026-12-06-milestone-applies-when.md`; Admin › Path edits it); (b) slice 4 rest: **packs compose and the pack editor are built (#1012, `lib/os/packs.ts`, Admin › Formats edit); the database enforcing companions' approval gates is now the migration `20261206000300_companion_approval_gates.sql` (persona test in `approval-gates.test.ts`), applied (see item 2); (c) slice 5 rest (first step built, #1014: `project_items`, `lib/os/kinds.ts`, the Things panel): declared fields for the owner's own kinds, kinds as data in `project_formats`, item counts in `project_state` and the brain, a game pack; (d) slice 6 rest (first step built, #1014: `lib/os/intake.ts` proposes a script's speakers as guests or interviews): ~~treatments and outlines into the graph~~ (every pack's script has a reader, checked 2026-12-07), segment minutes are on the scene card; (e) film launch gaps in [plans/2026-12-05-film-launch-checklist.md](plans/2026-12-05-film-launch-checklist.md): loudness / frame rate / codec probing of deliverables, queued writes offline beyond On set, ~~the Guide's `crew-call`, `crew-hours` and `backup` steps reading the day's data~~ (built 2026-12-19, `lib/guides/shoot-day-facts.ts`), phone passes, a practitioner run. **A cloud container can run a migration's procedure and the e2e specs when its environment allows `pkg-containers.githubusercontent.com`** (2026-12-15: `SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io npm run db:start`, see the `run-misfits-cavern` skill); in the Default environment the images cannot be pulled, so a migration PR needs a personal environment with that host, or the owner. Habits that cost time: build the app with the local stack's env exported before an e2e run (else sign-in hangs); keep to 3 open PRs and refresh each at merge; a PR touching `lib/supabase/*` is rated high and needs `node scripts/claude-review.mjs --pr N --post approved --summary "..."` for its exact head.
+
+2b. **The budget** is RULES 9 — the push discipline lives there now (batch into one PR; one push to open, one refresh at merge time; 2–3 PRs open; migrations/auth/risk-high ride solo). The cap was hit 2026-11-15 and 2026-11-26, both times by many parallel PRs pushed repeatedly.
+
+### Known issues, as of 2026-12-16
+
+- Leaked-password protection is off (owner toggle; security advisor WARN).
+- *Production schema drift*: green on 2026-12-14 (dispatch run 49365054166) after the reconciliation above. A push-triggered run on a migration merge still fails until the file is applied by hand; apply, then dispatch. It logs in with a read-only catalog role (`tools-and-access.md` §7).
+- *Nightly e2e* is **red**: issue #1091 (`e2e-red`, failing since Dec 10, part 5 lists admin-actions, board-slideshow, call-sheet-safety, continuity, crew-records, editor-caret, editor-keyboard-reorder, editor-safety-net) and #1099 (`smoke-red`, since Dec 11: portfolio-page not-found, studio-journey share link, editor-project-script, island Caps Lock, shortcut-search). Not reproduced yet; a cloud container cannot run e2e (no local Supabase images).
+- *Nightly review*: issue #1107 is the current review thread.
+- Main-CI `database` job flakes on `supabase db start` failing to bind host
+  port 54322 ('address already in use') — 5th occurrence on #879's first
+  head `3733feb` (run 47054393078, job 144074114561, Dec 3 07:01 UTC; the
+  `checks` job passed on the same head). Previous: 4th on #835's head
+  `4398bc4e` (run 46178371907, job 141082165217, 12:55 CST Nov 28),
+  `3476f6ec` (run 46139639040), `859eb7a8` and `815dbd82`.
+  Runner-environment flake, not a code failure — re-run the job from the
+  GitHub UI (the sweep token has no Actions write). The 5th occurrence is
+  superseded: dependabot updated #879 to head `430ded4`, whose CI run
+  47056611690 is green including `database`. The flake remains a recurring
+  runner-environment signature (5 occurrences), no code fix.
+- Mobile audit (phone layout vs baseline) is **green on main's content** —
+  thirty-eight PR heads failed since #788, but #825's heads passed (runs
+  46075919435 on `babff8c`, 46077547104 on `fd9c33f`) and that content is now
+  on main via the merge; the red persists only on #827's stale-based head
+  (see below). (#788, #785, #790 twice, #791, #792 twice,
+  #793, #795, #794, #796, #797 twice, #799, #802, #800, #803 three
+  times, #804 twice, #805 twice, #806, #807 twice, #808, #809 twice,
+  #810, #811, #812, #813; latest completed runs 45948083333 on #813's
+  head `55a63a9`, 45947788730 on #811's head `c79de66`, 45947712453 on
+  #812's head `5c73ae3`, 46020833800 on #816's head `f300bdd` and
+  46022627437 on #816's head `b2f50a6` (09:11–09:18 CST Nov 27) and 46073133663 on #816's rebased head `38d787a9` (15:53–16:00 CST Nov 27, same 9-violation signature): portrait /hub, /today, /auth underBar 2 on
+  #816's head, plus /settings small 3 (allowed 1) both orientations and landscape /, /hub, /today, /auth underBar 2 — the new
+  film-grain sliders, now merged onto main; **#811's head clears the
+  portrait set (/hub, /today, /auth all underBar 0)** — the first head
+  since #788 to do so, so the hub-logic fixes moved the portrait counts;
+  the landscape set moves between runs, the red does not). **The #811 portrait clearing did not survive the pool** — #816's head flags /hub, /today, /auth at underBar 2 again, so the clearing is not on the pooled head. **One green run
+  broke the streak: #802's audit on its merged head `3968294` completed
+  success (run 45942483739)** — the first green since the streak began —
+  then #803/#804/#805/#806/#807/#808/#809/#810/#811/#812/#813 heads went
+  red again, so the audit itself looks flaky as well as the code. **The
+  streak broke again: #825's final head `fd9c33f` PASSED (run 46077547104,
+  22:35–22:42 CST Nov 27) — 'The phone audit holds against the baseline (7
+  view(s) are better)'; /hub, /today, /auth underBar 0 and /settings small 0
+  in both orientations (its earlier head `babff8c` passed too, run
+  46075919435; the intermediate head `54db052c` failed, the thirty-seventh
+  head) — and that head is now on main via the merge, so the audit red no
+  longer rides on main's content. #827's head `3c742b57` failed (run
+  46075076202, 22:11–22:18 CST) with the same 9-violation signature — the
+  thirty-eighth failed head — but its base `be7666cd` predates #825's fix; a
+  rebase onto `da839841` should clear it. The rebase has happened: #827's head is now `6d5805b` on base `975b1474`; its audit PASSED (run 46084557721, completed success) — the rebase cleared it, and #827 merged with the audit green.** #831's head `3f5fdd6c` also PASSED (run 46088739634) — the third green audit head in a row; the audit red now rides nowhere. **The red on #857's head `e8c24d4` was a 10 px "Earned" label under the audit's 11 px floor; fixed (11 px), and #857 merged with the audit green.** **Dec 3–4:** the audit is green on the #909 head (`156a810`, run 47247614672) — confirming the Home-crash hypothesis behind the two theme-scan `--states` failures on the #907/#908 heads. #925/#927/#928 heads' audits are in progress; #928's first head `4406b3a` failed CI on one sound-frost test (fixed on head `0e720e4`, CI green). Not a required check, so the PRs
+  merged with it red; the mobile-fix session owns the fix. #798's audit run was cancelled by a rebase — no completed
+  audit on its merged head; #805's first audit run was cancelled by a new
+  push, its new head's audit failed (run 45943457628).
+- Vercel's free-plan deploy limit (`api-deployments-free-per-day`, over 100) hit the night of 2026-11-26 (~22:52 CST); it reset Nov 27 and previews are landing again (#831's preview DEPLOYED 18:37 CST Nov 27). **Hit again the night of Dec 3–4** — the merge burst + rebases burned through the 100/day: preview deploys failed for #921 (23:57 CST), #927, #928 and #920 (00:44–00:58 CST). No code fix — RULES 9: fewer deployments, not a bigger plan; previews fail until the limit resets.
+- Supabase free plan: "grace period is over" banner. Database 23 MB, storage
+  46 kB, 20 users, ~200 requests/day — all well inside the limits, so the
+  overage is something only the dashboard shows (likely egress or Realtime).
+- `npm audit`: production deps clean; 7 high in dev tooling only (`braces`
+  via Tailwind's watcher and `eslint-config-next`; fix needs upstream) —
+  BACKLOG 3.1.
+- Security advisor: `SECURITY DEFINER` RPCs callable by anon (11) and signed-in
+  users (39 more, 2026-10-25 advisor) — the intended API, each gated, reviewed in
+  `database-and-security.md` §2.D.
+
+
 ## 2026-12-16 — moved out of STATE.md's "Resume here" (handoff of 2026-12-14)
 
 1. **Handoff, 2026-12-14 (main `c002c13`, #1210).** Everything merged is on `main`; each PR has its note in `sessions/` and `git log` is the full list. Dec 12–13 added Run D D2–D7, the Studio's seven sections, the Caps zones and layers, split screen's phone form (#1209), the island's owner deck order (#1210), Sign in with Google, moderation of shared links, notification switches and per-project mute, print suite hub and redo coverage. **Open PRs:** #1181, #1171, #1168, #1160, #1159. **Open issues (these come before the backlog, RULES):** #1091 `e2e-red` (since Dec 10), #1099 `smoke-red` (since Dec 11), #1207 the nightly review; neither red is reproduced (a cloud container cannot run e2e). **Migrations:** production and staging match `main` through `20261215130000` and the drift check is green (3817 objects, 2026-12-14, run 49421706353); see item 2 for what the 2026-12-14 reconciliation fixed. The older handoff text (Dec 12) moved to [STATE-history.md](STATE-history.md).

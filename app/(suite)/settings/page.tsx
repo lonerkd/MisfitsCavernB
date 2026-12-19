@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import React, { useState, useEffect } from 'react';
-import { User, Bell, Palette, ShieldCheck, LogOut, Check, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass } from 'lucide-react';
+import { User, Bell, Palette, ShieldCheck, LogOut, Check, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
@@ -63,6 +63,7 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 }
 
 // Lazy, with its flag check inside: the flag and the Google code stay out of the chunks other pages share.
+const SignInMethods = dynamic(() => import('@/components/settings/SignInMethods').then((m) => m.SignInMethods), { ssr: false });
 const GoogleSection = dynamic(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection), { ssr: false });
 
 function Section({ icon, title, keywords, children }: { icon: React.ReactNode; title: string; keywords?: string; children: React.ReactNode }) {
@@ -431,6 +432,10 @@ export default function SettingsPage() {
           <Row label="Public profile" hint="Edit your name, role, bio and availability." control={
             <Button size="sm" variant="quiet" href="/profile">Edit profile</Button>
           } />
+        </Section>
+
+        <Section icon={<KeyRound />} title="Sign-in methods" keywords="google github discord spotify connect link login account">
+          <SignInMethods Row={Row} />
         </Section>
 
         <Section icon={<LayoutGrid />} title="Workspace" keywords="tools guidance guide">

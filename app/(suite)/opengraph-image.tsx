@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { TAGLINE } from '@/components/landing/words';
 
 // The share card — what a link to The Cavern looks like in a message or a feed.
 // The R13 mark (.cavern-intelligence/brand/mark) on night ink, in the house colours.
@@ -32,7 +33,7 @@ export default function Image() {
           <div style={{ fontSize: 112, fontWeight: 700, letterSpacing: -2, lineHeight: 1 }}>The Cavern</div>
           <div style={{ fontSize: 34, color: '#e8431a', marginTop: 14 }}>by Misfits Cavern</div>
           <div style={{ fontSize: 32, color: '#a8a68a', marginTop: 36, maxWidth: 560, lineHeight: 1.3 }}>
-            Script to screen for independent filmmakers, in one connected system.
+            {TAGLINE}
           </div>
         </div>
       </div>

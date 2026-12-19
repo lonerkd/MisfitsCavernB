@@ -6,6 +6,7 @@ import { motion, type MotionValue } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { Mark3D } from '@/components/brand/Mark3D';
 import { Viewfinder } from '@/components/landing/Viewfinder';
+import { NAME_AND_TAGLINE, TAGLINE } from '@/components/landing/words';
 
 /**
  * The landing's cinematic hero (design upgrade Wave 3): the mark, the
@@ -54,7 +55,7 @@ export function Hero({
 
       <motion.div style={{ opacity: heroOpacity, y: heroY, position: 'relative', zIndex: 2, textAlign: 'center', width: '100%' }}>
 
-      <h1 className="sr-only">The Cavern — the production suite for independent filmmakers</h1>
+      <h1 className="sr-only">{NAME_AND_TAGLINE}</h1>
         <motion.div
           initial={{ opacity: 0, y: 40, filter: 'blur(16px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
@@ -96,9 +97,14 @@ export function Hero({
             fontWeight: 300,
             letterSpacing: 'var(--caps-track)',
             marginTop: 28,
+            // A sentence now, not a slogan: kept to a readable measure.
+            maxWidth: 560,
+            marginInline: 'auto',
+            padding: '0 16px',
+            lineHeight: 1.5,
           }}
         >
-          Script to Screen — one integrated studio.
+          {TAGLINE}
         </motion.p>
 
         <motion.div

@@ -32,7 +32,7 @@ test.describe('Community page (local Supabase)', () => {
     }
     // Signed in, `/` is Home (design upgrade Wave 3, #1093): its one h1 is "Home", under "The Cavern".
     await expect(page.getByRole('heading', { level: 1, name: 'Home', exact: true })).toBeVisible({ timeout: 30_000 });
-    for (const name of ["What's new", 'Crew open to work', 'Music from the Cavern']) {
+    for (const name of ["What's new", 'People open to work', 'Music from the Cavern']) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 30_000 });
     }
 

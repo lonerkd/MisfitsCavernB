@@ -80,9 +80,9 @@ export default async function PersonPortfolioPage({ params }: Params) {
                   </p>
                 </Link>
                 {p.laurels.length > 0 && (
-                  <ul aria-label={`${p.title}: festivals and awards, as the filmmaker reports them`} style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', display: 'grid', gap: 2 }}>
+                  <ul aria-label={`${p.title}: festivals and awards, as its maker reports them`} style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', display: 'grid', gap: 2 }}>
                     {p.laurels.map((l, i) => <li key={i}>{laurelLine(l)}</li>)}
-                    <li>reported by the filmmaker</li>
+                    <li>reported by its maker</li>
                   </ul>
                 )}
               </li>
@@ -93,7 +93,7 @@ export default async function PersonPortfolioPage({ params }: Params) {
 
       {data.verified_laurels.length > 0 && (
         <section aria-label="Festivals and awards" style={{ maxWidth: 960, margin: '48px auto 0' }}>
-          <h2 style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', margin: '0 0 12px' }}>FESTIVALS · RECORDED BY THE FILM’S OWN TEAM</h2>
+          <h2 style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', margin: '0 0 12px' }}>FESTIVALS AND AWARDS · RECORDED BY THE PROJECT’S OWN TEAM</h2>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
             {data.verified_laurels.map((l, i) => (
               <li key={i} style={{ borderTop: '1px solid var(--border)', padding: '8px 0', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
