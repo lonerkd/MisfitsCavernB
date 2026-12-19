@@ -466,10 +466,12 @@ column hub_posts.updated_at timestamp with time zone default now() not null
 column hub_reads.post_id uuid not null
 column hub_reads.read_at timestamp with time zone default now() not null
 column hub_reads.user_id uuid default auth.uid() not null
+column item_versions.board_id uuid
 column item_versions.confirmed_at timestamp with time zone
 column item_versions.confirmed_by uuid
 column item_versions.created_at timestamp with time zone default now() not null
 column item_versions.created_by uuid default auth.uid()
+column item_versions.entity_id uuid
 column item_versions.guest_decided_at timestamp with time zone
 column item_versions.guest_decision text
 column item_versions.guest_name text
@@ -477,9 +479,10 @@ column item_versions.id uuid default gen_random_uuid() not null
 column item_versions.label text default ''::text not null
 column item_versions.number integer default 0 not null
 column item_versions.project_id uuid not null
-column item_versions.script_id uuid not null
+column item_versions.script_id uuid
 column item_versions.sent_at timestamp with time zone
 column item_versions.snapshot text default ''::text not null
+column item_versions.snapshot_data jsonb
 column item_versions.status text default 'draft'::text not null
 column job_applications.applicant_id uuid not null
 column job_applications.applied_at timestamp with time zone default now()
@@ -1564,15 +1567,19 @@ constraint hub_posts.hub_posts_title_check CHECK (((char_length(btrim(title)) >=
 constraint hub_reads.hub_reads_pkey PRIMARY KEY (user_id, post_id)
 constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub_posts(id) ON DELETE CASCADE
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint item_versions.item_versions_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
 constraint item_versions.item_versions_confirmed_by_fkey FOREIGN KEY (confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint item_versions.item_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint item_versions.item_versions_entity_fkey FOREIGN KEY (entity_id, project_id) REFERENCES entities(id, project_id) ON DELETE CASCADE
 constraint item_versions.item_versions_guest_decision_check CHECK ((guest_decision = ANY (ARRAY['approved'::text, 'changes_requested'::text])))
 constraint item_versions.item_versions_id_project_id_key UNIQUE (id, project_id)
 constraint item_versions.item_versions_label_check CHECK ((char_length(label) <= 120))
+constraint item_versions.item_versions_one_subject CHECK ((num_nonnulls(script_id, entity_id, board_id) = 1))
 constraint item_versions.item_versions_pkey PRIMARY KEY (id)
 constraint item_versions.item_versions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint item_versions.item_versions_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint item_versions.item_versions_script_id_number_key UNIQUE (script_id, number)
+constraint item_versions.item_versions_snapshot_data_check CHECK (((snapshot_data IS NULL) OR ((jsonb_typeof(snapshot_data) = 'object'::text) AND (octet_length((snapshot_data)::text) <= 262144))))
 constraint item_versions.item_versions_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'sent'::text])))
 constraint job_applications.job_applications_applicant_id_fkey FOREIGN KEY (applicant_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint job_applications.job_applications_job_id_applicant_id_key UNIQUE (job_id, applicant_id)
@@ -2154,11 +2161,11 @@ function internal.in_project_audience(pid uuid, aud text) body=0b751b6d12fe9b755
 function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) body=94996fbd3356b20837ceea8403c493c3
 function internal.is_project_creator(pid uuid) body=cde749e8dbf09f4c25357e28bd0271fe
 function internal.is_project_member(pid uuid) body=3ec152b6e40d467766b845bd2d662376
-function internal.is_shared_media_object(object_name text) body=3636859539d163e27b9e83d1fbc83576
+function internal.is_shared_media_object(object_name text) body=45648eb39ba285d3667d7d89a15de797
 function internal.is_suspended() body=96c2cea6c81dfd2b96d04837dbec793f
-function internal.item_versions_guard() body=2d51f206903da69aa24f7ab267e3e251
-function internal.item_versions_keep_draft() body=3428e8002d72b78513c3e4e0c6038326
-function internal.item_versions_prepare() body=7bcab8b880d1f1d83a42f02934d6815a
+function internal.item_versions_guard() body=577edf2d6e635fb301989838185d3f96
+function internal.item_versions_keep_draft() body=65352bde508e3f3e29a0f31a8829637b
+function internal.item_versions_prepare() body=208b62f411cc9bfa23a6486b7f7fb7df
 function internal.job_listed(p_creator uuid, p_project uuid) body=ba9899bf9296febceeff1cec4a9ce574
 function internal.jobs_moderation_guard() body=6b13dff2f660d36c48b82aa40b2c2fe7
 function internal.line_overrides_check_script() body=5eefdfb8837a9027246ae1a3d2804f35
@@ -2271,7 +2278,7 @@ function public.get_press_kit(p_token text) body=1b8aa2b16d608e23c55abae6bc4cdb3
 function public.get_public_showcase(p_limit integer) body=c083fe9d100557aeffbccf0bcf664fe5
 function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff521fa62e36
 function public.get_recent_work(p_limit integer) body=8486a97864943299dde00ad50fff3ab0
-function public.get_review(p_token text) body=911a1941cb14915110ffeec34a9f9513
+function public.get_review(p_token text) body=dd8dfd305f3af7203b25c41f8e6b1c59
 function public.get_shared_board(p_token text) body=39c230865b68142e6ceaf132cc802204
 function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
 function public.get_shared_lookbook(p_token text) body=70cbd83cf183ba01be133a36135dacfc
@@ -2308,7 +2315,7 @@ function public.report_client_error(p_kind text, p_message text, p_stack text, p
 function public.request_capability(p_project uuid, p_capability text) body=6eb97fe811e6be17226694990bc75853
 function public.respond_to_application(p_application uuid, p_status text, p_close boolean) body=9ebf4ce019e4068e892c89fa924e25f0
 function public.respond_to_crew_invitation(p_project uuid, p_accept boolean) body=1dda50eb3be81f1d8701dbe9958e8031
-function public.restore_draft_version(p_version uuid) body=ed2742fc6590113ee23079b00b3551d9
+function public.restore_draft_version(p_version uuid) body=9803cdcd773107bc1dc7fadc1a626957
 function public.rls_auto_enable() body=6998ea6b4c2480f5d2e34b5dcf3f8d36
 function public.search_lounge(p_query text, p_channel uuid, p_limit integer) body=eb06476586cc9c7ecf2d318c02705a9a
 function public.search_suite(p_query text, p_limit integer) body=4d14749d29aca4c8937a6d64ac672b57
@@ -2717,8 +2724,10 @@ index CREATE INDEX idx_shots_project ON public.shots USING btree (project_id)
 index CREATE INDEX idx_timeline_items_assigned_to ON public.timeline_items USING btree (assigned_to)
 index CREATE INDEX idx_timeline_items_created_by ON public.timeline_items USING btree (created_by)
 index CREATE INDEX idx_timeline_items_project ON public.timeline_items USING btree (project_id)
+index CREATE INDEX item_versions_board_idx ON public.item_versions USING btree (board_id, project_id)
 index CREATE INDEX item_versions_confirmed_by_idx ON public.item_versions USING btree (confirmed_by)
 index CREATE INDEX item_versions_created_by_idx ON public.item_versions USING btree (created_by)
+index CREATE INDEX item_versions_entity_idx ON public.item_versions USING btree (entity_id, project_id)
 index CREATE INDEX item_versions_project_idx ON public.item_versions USING btree (project_id, created_at DESC)
 index CREATE INDEX item_versions_sent_idx ON public.item_versions USING btree (project_id, script_id, number DESC) WHERE (status = 'sent'::text)
 index CREATE INDEX jobs_hidden_by_idx ON public.jobs USING btree (hidden_by)
@@ -2986,6 +2995,8 @@ index CREATE UNIQUE INDEX hub_incident_updates_pkey ON public.hub_incident_updat
 index CREATE UNIQUE INDEX hub_posts_pkey ON public.hub_posts USING btree (id)
 index CREATE UNIQUE INDEX hub_reads_pkey ON public.hub_reads USING btree (user_id, post_id)
 index CREATE UNIQUE INDEX idx_portfolio_projects_source_unique ON public.portfolio_projects USING btree (user_id, source_project_id) WHERE (source_project_id IS NOT NULL)
+index CREATE UNIQUE INDEX item_versions_board_number_key ON public.item_versions USING btree (board_id, number) WHERE (board_id IS NOT NULL)
+index CREATE UNIQUE INDEX item_versions_entity_number_key ON public.item_versions USING btree (entity_id, number) WHERE (entity_id IS NOT NULL)
 index CREATE UNIQUE INDEX item_versions_id_project_id_key ON public.item_versions USING btree (id, project_id)
 index CREATE UNIQUE INDEX item_versions_pkey ON public.item_versions USING btree (id)
 index CREATE UNIQUE INDEX item_versions_script_id_number_key ON public.item_versions USING btree (script_id, number)
@@ -3277,7 +3288,7 @@ policy public.hub_reads "hub reads insert" PERMISSIVE INSERT to authenticated us
 policy public.hub_reads "hub reads read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.item_versions "versions delete" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND (status = 'draft'::text)) check -
 policy public.item_versions "versions insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
-policy public.item_versions "versions read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.item_versions "versions read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((entity_id IS NULL) OR (EXISTS ( SELECT 1 FROM entities e WHERE (e.id = item_versions.entity_id)))) AND ((board_id IS NULL) OR (EXISTS ( SELECT 1 FROM mood_boards b WHERE (b.id = item_versions.board_id))))) check -
 policy public.item_versions "versions update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check internal.can_shape_project(project_id)
 policy public.job_applications "Job owners can update application status" PERMISSIVE UPDATE to authenticated using (job_id IN ( SELECT jobs.id FROM jobs WHERE (jobs.created_by = ( SELECT auth.uid() AS uid)))) check (job_id IN ( SELECT jobs.id FROM jobs WHERE (jobs.created_by = ( SELECT auth.uid() AS uid))))
 policy public.job_applications "Users can apply for jobs" PERMISSIVE INSERT to authenticated using - check (( SELECT auth.uid() AS uid) = applicant_id)
