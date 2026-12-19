@@ -8,13 +8,13 @@ import React, { useCallback, useDeferredValue, useEffect, useEffectEvent, useLay
 import { Minimize } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
-import { parseScript } from '@/lib/scriptos/parser';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
+import { useScriptReading } from '@/components/editor/useScriptReading';
 import { toggleDualCaret } from '@/lib/scriptos/dual';
 import { scenePositions as positionsOfScenes, reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, stepScene, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
 import { lineOffset, type GoToTarget } from '@/lib/scriptos/goto';
@@ -26,11 +26,8 @@ import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, cycleLin
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
 import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
-import { analyzeCharacters, type CharacterStats } from '@/lib/scriptos/characters';
 import { saveTitlePage, getDefaultTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
-import { validateScript, type LintIssue } from '@/lib/scriptos/validator';
 import type { CharacterProfile } from '@/lib/scriptos/bible';
-import type { ScriptLine, Scene as ParsedScene } from '@/lib/scriptos/types';
 import { useToast } from '@/components/ui/Toast';
 import { useScriptSync } from '@/lib/scriptos/sync';
 import { useProject } from '@/lib/os';
@@ -232,16 +229,8 @@ export default function EditorPage() {
     locations.rows.map((l: { name: string }) => ({ name: l.name })),
     undefined, // previousDraftCues
   ), suitePriors.priors), earlierText, scriptFormat), [castings, corrections.rows, writerMemory, lineOverrides.rows, locations.rows, suitePriors.priors, earlierText, scriptFormat]);
-  const { lines, parsedScenes, charStats, lintIssues } = useMemo(() => {
-    if (!parseSource) return { lines: [] as ScriptLine[], parsedScenes: [] as ParsedScene[], charStats: [] as CharacterStats[], lintIssues: [] as LintIssue[] };
-    const result = parseScript(parseSource, readingFormat(scriptFormat), undefined, { context: readContext });
-    return {
-      lines: result.lines,
-      parsedScenes: result.scenes,
-      charStats: analyzeCharacters(result.lines, result.scenes),
-      lintIssues: validateScript(result.lines, result.scenes, result.characters),
-    };
-  }, [parseSource, readContext, scriptFormat]);
+  // A long script is read in a worker so typing never waits on it; a short one is read in place (useScriptReading.ts).
+  const { lines, parsedScenes, charStats, lintIssues } = useScriptReading(parseSource, readingFormat(scriptFormat), readContext, currentScript?.id);
   const doubts = useMemo(() => doubtfulReads(lines), [lines]);
   const knowledge = useMemo(() => scriptKnowledge({ lines, scenes: parsedScenes }), [lines, parsedScenes]);
   const previousDraftUsed = useMemo(() => previousDraftUse(lines), [lines]);
