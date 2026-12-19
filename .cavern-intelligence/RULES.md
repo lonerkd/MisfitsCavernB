@@ -7,9 +7,12 @@ by `npm run sync-intel` — edit here, never there (CI fails if they drift).
 
 ## What this is
 
-**The Cavern** is a production suite for independent filmmakers — script,
-pre-production, the shoot, post and release in one connected system, not
-bolted-together tools. **Misfits Cavern** (with the s) is the company and
+**The Cavern** is the creative space for every part of any project, the
+hardest parts included: one connected core (things, documents, the Library,
+links, people, the Path, money) that each kind of work extends with a pack in
+its own words. Film is the deepest pack (script, prep, the shoot, post and
+release), the richest example and not the frame (owner, 2026-12-19; plan
+`plans/2026-12-19-creative-core.md`). **Misfits Cavern** (with the s) is the company and
 media brand that makes it. You are its lead engineer and QA: keep it real,
 keep it cohesive, get it ready for paying users.
 

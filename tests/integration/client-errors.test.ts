@@ -73,6 +73,30 @@ describe('reporting', () => {
     expect(rows.length).toBeLessThanOrEqual(20);
   });
 
+  it('everyone signed out together gets 10 a minute', async () => {
+    for (let i = 0; i < 15; i++) await report(anonClient(), `anon flood ${i} ${TAG}`);
+    expect((await logged(`anon flood`)).filter((r) => r.message.includes(TAG)).length).toBeLessThanOrEqual(10);
+  });
+
+  it('whoever sends them, a day holds at most 2,000 and the log 10,000', async () => {
+    // Fill the day to the cap with rows the service role writes, then report: nothing more is kept.
+    const filler = Array.from({ length: 2000 }, (_, i) => ({ kind: 'window', message: `filler ${i} ${TAG}` }));
+    for (let i = 0; i < filler.length; i += 500) {
+      expect((await adminClient().from('client_errors').insert(filler.slice(i, i + 500) as never)).error).toBeNull();
+    }
+    expect((await report(cast.jordan.client, `past the day ${TAG}`)).error).toBeNull();
+    expect(await logged(`past the day ${TAG}`)).toEqual([]);
+    // Older rows count toward the 10,000 kept, not the day.
+    await adminClient().from('client_errors').update({ created_at: new Date(Date.now() - 2 * 86_400_000).toISOString() } as never).like('message', `filler %${TAG}%`);
+    const more = Array.from({ length: 8000 }, (_, i) => ({ kind: 'window', message: `old ${i} ${TAG}`, created_at: new Date(Date.now() - 3 * 86_400_000).toISOString() }));
+    for (let i = 0; i < more.length; i += 1000) {
+      expect((await adminClient().from('client_errors').insert(more.slice(i, i + 1000) as never)).error).toBeNull();
+    }
+    expect((await report(cast.jordan.client, `past the total ${TAG}`)).error).toBeNull();
+    expect(await logged(`past the total ${TAG}`)).toEqual([]);
+    await adminClient().from('client_errors').delete().or(`message.like.filler %${TAG}%,message.like.old %${TAG}%`);
+  });
+
   it('nobody writes to the table directly', async () => {
     const direct = await cast.jordan.client.from('client_errors').insert({ kind: 'window', message: `direct ${TAG}` } as never);
     expect(direct.error).not.toBeNull();

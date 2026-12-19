@@ -27,6 +27,13 @@ Resend for the suite's own mail (that stays: Gmail here is a person sending as t
    Settings › Google.
 2. **Places:** search in `PlacePicker` and Locations (address, pin, time zone from the coordinates as today); the
    nearest hospital and police for a call sheet's safety block, offered, never filled silently.
+   **Search built 2026-12-19, on OpenStreetMap, not Google:** the owner would not link Google billing (a prepayment,
+   and a card that could be charged) and chose OpenStreetMap data through Geoapify's free plan (no card, 3,000
+   searches a day, commercial use allowed; LocationIQ was the other option: a hard daily cap, but its pages do not
+   say whether sign-up asks for a card). `lib/places/search.ts` has a `PlaceProvider` interface, so Google can slot
+   in later (for photos, reviews and small businesses, where OpenStreetMap is thinner). `app/api/places`, a day's cache
+   per server, on Enter or the button only. The hospital and police offer is still to do (Geoapify Places or
+   Overpass, both keyless or on the same key).
    **Place details built 2026-12-19 (owner: "Frankenstein our own" Google-style details, from open data):** a placed
    location offers "Photos and details nearby": photos near the spot from Wikimedia Commons (author and licence on each,
    linked to its page), opening hours, website and phone from OpenStreetMap (Geoapify place details, same key), and a

@@ -11,7 +11,7 @@ import { PenTool, Layers, Users, Film, Briefcase } from 'lucide-react';
 export const STAGES = [
   { id: 'write',     label: 'Write',       icon: PenTool,   color: 'var(--accent)', href: '/editor'    },
   { id: 'organize',  label: 'Organize',    icon: Layers,    color: 'var(--violet)', href: '/studio'    },
-  { id: 'crew',      label: 'Crew',        icon: Users,     color: 'var(--ok)', href: '/lounge'    },
+  { id: 'crew',      label: 'Collaborate', icon: Users,     color: 'var(--ok)', href: '/lounge'    },
   { id: 'showcase',  label: 'Showcase',    icon: Film,      color: 'var(--warn)', href: '/portfolio' },
   { id: 'launch',    label: 'Launch',      icon: Briefcase, color: 'var(--jobs-text)', href: '/jobs'      },
 ];

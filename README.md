@@ -5,7 +5,7 @@
 <h1 align="center">The Cavern</h1>
 
 <p align="center">
-  The creative workspace for any project, from the first idea to the finished work.<br/>
+  The creative space for every part of any project, the hardest parts included.<br/>
   Made by <strong>Misfits Cavern</strong> in Calgary.
 </p>
 
@@ -29,7 +29,8 @@ other people, finishing it and putting it out.
 A project starts with what it is, and the workspace shapes itself around that: a feature, a
 short, a series, a documentary, a music video, a commercial, a YouTube channel, a podcast, a
 video game, a copywriting job, a newsletter, or plain notes. Each kind gets its own questions,
-its own path from start to finish and its own deliverables, and new kinds can be added.
+its own path from start to finish and its own deliverables, and new kinds can be added. Music,
+books and design are the next kinds, each in its own words rather than a film's.
 
 Film is the deepest case, because a film holds almost every creative form at once (writing,
 performance, image, sound, music, design) in service of one story, and every part has to line up.
@@ -43,8 +44,8 @@ all three, or start from notes, a beat board or a story interview that builds th
 you. Collect references on boards, keep a bible of characters and places, co-write live, lock
 versions and compare any two drafts side by side.
 
-**Plan the work.** Break the material down by department, price it, and turn it into a budget,
-a schedule and call sheets. Cast roles from a shortlist, bring in a crew, and see what each phase
+**Plan the work.** Set out the stages, the people and the money. For anything shot on a set, break
+the material down by department, price it, and turn it into a budget, a schedule and call sheets. Cast roles from a shortlist, bring in a crew, and see what each phase
 still needs before the next one opens.
 
 **Make it.** The day's plan, the call times and the shot list stay on your phone with no signal

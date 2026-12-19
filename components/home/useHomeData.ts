@@ -86,7 +86,7 @@ export function useLivePreview(): LiveData {
       setLive({
         scriptLines: script?.head ? script.head.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 11) : [],
         assets: recentMedia.map((a, i) => ({ label: a.title || 'Reference', color: palette[i % palette.length] })),
-        messages: recentMessages.slice().reverse().map((m) => ({ from: m.username || 'Crew', text: m.content, mine: m.sender_id === user.id })),
+        messages: recentMessages.slice().reverse().map((m) => ({ from: m.username || 'Someone', text: m.content, mine: m.sender_id === user.id })),
         latestScriptTitle: script?.title || null,
       });
     }).catch((err) => console.error('Home previews load failed:', err));
