@@ -2760,10 +2760,12 @@ export type Database = {
       };
       item_versions: {
         Row: {
+          board_id: string | null;
           confirmed_at: string | null;
           confirmed_by: string | null;
           created_at: string;
           created_by: string | null;
+          entity_id: string | null;
           guest_decided_at: string | null;
           guest_decision: string | null;
           guest_name: string | null;
@@ -2771,17 +2773,20 @@ export type Database = {
           label: string;
           number: number;
           project_id: string;
-          script_id: string;
+          script_id: string | null;
           sent_at: string | null;
           snapshot: string;
+          snapshot_data: Json | null;
           status: string;
         };
         ComputedFields: never;
         Insert: {
+          board_id?: string | null;
           confirmed_at?: string | null;
           confirmed_by?: string | null;
           created_at?: string;
           created_by?: string | null;
+          entity_id?: string | null;
           guest_decided_at?: string | null;
           guest_decision?: string | null;
           guest_name?: string | null;
@@ -2789,16 +2794,19 @@ export type Database = {
           label?: string;
           number?: number;
           project_id: string;
-          script_id: string;
+          script_id?: string | null;
           sent_at?: string | null;
           snapshot?: string;
+          snapshot_data?: Json | null;
           status?: string;
         };
         Update: {
+          board_id?: string | null;
           confirmed_at?: string | null;
           confirmed_by?: string | null;
           created_at?: string;
           created_by?: string | null;
+          entity_id?: string | null;
           guest_decided_at?: string | null;
           guest_decision?: string | null;
           guest_name?: string | null;
@@ -2806,12 +2814,27 @@ export type Database = {
           label?: string;
           number?: number;
           project_id?: string;
-          script_id?: string;
+          script_id?: string | null;
           sent_at?: string | null;
           snapshot?: string;
+          snapshot_data?: Json | null;
           status?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "item_versions_board_fkey";
+            columns: ["board_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "mood_boards";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "item_versions_entity_fkey";
+            columns: ["entity_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "entities";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "item_versions_project_id_fkey";
             columns: ["project_id"];

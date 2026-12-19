@@ -17,7 +17,6 @@ const WORDS = /filmmaker|production suite/i;
 const ALLOWED: Record<string, string> = {
   'app/(suite)/welcome/making.ts': 'the film stages, in a filmmaker’s own words',
   'lib/guides/steps.ts': 'a film guide step (festivals for short films)',
-  'lib/credits/core.ts': 'the press kit’s credit heading (credits by pack belong to stream H)',
   'lib/hub/posts.ts': 'the hub’s audience id "filmmakers", stored on posts',
   'components/community/HubFeed.tsx': 'a comment naming that audience id',
   'lib/account/password-strength.ts': 'a list of easily guessed passwords',
