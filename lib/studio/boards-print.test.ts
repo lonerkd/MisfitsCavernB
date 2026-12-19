@@ -3,7 +3,7 @@ import { boardPrintHtml } from './boards-print';
 import type { MoodBoardItem } from './api';
 import { toSlides } from './board-slides';
 
-const item = (o: Partial<MoodBoardItem>): MoodBoardItem => ({ id: 'i', board_id: 'b', project_id: 'p', media_id: null, note: null, x: 5, y: 5, w: 24, z: 0, created_by: null, created_at: '', updated_at: '', ...o });
+const item = (o: Partial<MoodBoardItem>): MoodBoardItem => ({ id: 'i', board_id: 'b', project_id: 'p', media_id: null, note: null, entity_id: null, person_id: null, group_id: null, x: 5, y: 5, w: 24, z: 0, created_by: null, created_at: '', updated_at: '', ...o });
 
 describe('boardPrintHtml', () => {
   it('escapes names, notes and titles', () => {

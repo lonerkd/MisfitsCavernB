@@ -1,9 +1,6 @@
-bucket assets public=true limit=- mime=-
 bucket project-media public=false limit=52428800 mime={image/*,video/*,audio/*,application/pdf}
 bucket project-papers public=false limit=20971520 mime={application/pdf,image/*}
-bucket sfx-library public=true limit=- mime=-
 bucket sfx_library public=true limit=20971520 mime={audio/*}
-bucket studio-assets public=true limit=- mime=-
 column activity_feed.action text not null
 column activity_feed.created_at timestamp with time zone default now()
 column activity_feed.id uuid default uuid_generate_v4() not null
@@ -553,12 +550,26 @@ column messages.pinned_by uuid
 column messages.reactions jsonb default '{}'::jsonb
 column messages.receiver_id uuid
 column messages.sender_id uuid
+column mood_board_groups.board_id uuid not null
+column mood_board_groups.created_at timestamp with time zone default now() not null
+column mood_board_groups.created_by uuid default auth.uid()
+column mood_board_groups.h real default 30 not null
+column mood_board_groups.id uuid default gen_random_uuid() not null
+column mood_board_groups.label text not null
+column mood_board_groups.project_id uuid not null
+column mood_board_groups.updated_at timestamp with time zone default now() not null
+column mood_board_groups.w real default 40 not null
+column mood_board_groups.x real default 5 not null
+column mood_board_groups.y real default 5 not null
 column mood_board_items.board_id uuid not null
 column mood_board_items.created_at timestamp with time zone default now() not null
 column mood_board_items.created_by uuid default auth.uid()
+column mood_board_items.entity_id uuid
+column mood_board_items.group_id uuid
 column mood_board_items.id uuid default gen_random_uuid() not null
 column mood_board_items.media_id uuid
 column mood_board_items.note text
+column mood_board_items.person_id uuid
 column mood_board_items.project_id uuid not null
 column mood_board_items.updated_at timestamp with time zone default now() not null
 column mood_board_items.w real default 24 not null
@@ -583,8 +594,11 @@ column mood_board_shares.token text default (replace((gen_random_uuid())::text, 
 column mood_boards.access text default 'open'::text not null
 column mood_boards.created_at timestamp with time zone default now() not null
 column mood_boards.created_by uuid default auth.uid()
+column mood_boards.folded_at timestamp with time zone
 column mood_boards.id uuid default gen_random_uuid() not null
 column mood_boards.name text not null
+column mood_boards.origin_entity_id uuid
+column mood_boards.parent_board_id uuid
 column mood_boards.project_id uuid not null
 column mood_boards.template text default 'free'::text not null
 column mood_boards.updated_at timestamp with time zone default now() not null
@@ -1613,12 +1627,24 @@ constraint messages.messages_pinned_by_fkey FOREIGN KEY (pinned_by) REFERENCES p
 constraint messages.messages_pkey PRIMARY KEY (id)
 constraint messages.messages_receiver_id_fkey FOREIGN KEY (receiver_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint messages.messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES profiles(id) ON DELETE SET NULL
+constraint mood_board_groups.mood_board_groups_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
+constraint mood_board_groups.mood_board_groups_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint mood_board_groups.mood_board_groups_h_check CHECK (((h >= (5)::double precision) AND (h <= (100)::double precision)))
+constraint mood_board_groups.mood_board_groups_id_board_key UNIQUE (id, board_id)
+constraint mood_board_groups.mood_board_groups_label_check CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 80)))
+constraint mood_board_groups.mood_board_groups_pkey PRIMARY KEY (id)
+constraint mood_board_groups.mood_board_groups_w_check CHECK (((w >= (5)::double precision) AND (w <= (100)::double precision)))
+constraint mood_board_groups.mood_board_groups_x_check CHECK (((x >= (0)::double precision) AND (x <= (100)::double precision)))
+constraint mood_board_groups.mood_board_groups_y_check CHECK (((y >= (0)::double precision) AND (y <= (100)::double precision)))
 constraint mood_board_items.mood_board_items_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
 constraint mood_board_items.mood_board_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint mood_board_items.mood_board_items_entity_fkey FOREIGN KEY (entity_id, project_id) REFERENCES entities(id, project_id) ON DELETE CASCADE
+constraint mood_board_items.mood_board_items_group_fkey FOREIGN KEY (group_id, board_id) REFERENCES mood_board_groups(id, board_id) ON DELETE SET NULL (group_id)
 constraint mood_board_items.mood_board_items_id_project_key UNIQUE (id, project_id)
 constraint mood_board_items.mood_board_items_media_fkey FOREIGN KEY (media_id, project_id) REFERENCES media(id, project_id) ON DELETE CASCADE
 constraint mood_board_items.mood_board_items_note_check CHECK (((note IS NULL) OR ((char_length(note) >= 1) AND (char_length(note) <= 1000))))
-constraint mood_board_items.mood_board_items_one_thing CHECK (((media_id IS NOT NULL) <> (note IS NOT NULL)))
+constraint mood_board_items.mood_board_items_one_thing CHECK ((num_nonnulls(media_id, note, entity_id, person_id) = 1))
+constraint mood_board_items.mood_board_items_person_fkey FOREIGN KEY (person_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint mood_board_items.mood_board_items_pkey PRIMARY KEY (id)
 constraint mood_board_items.mood_board_items_w_check CHECK (((w >= (5)::double precision) AND (w <= (100)::double precision)))
 constraint mood_board_items.mood_board_items_x_check CHECK (((x >= (0)::double precision) AND (x <= (100)::double precision)))
@@ -1638,6 +1664,9 @@ constraint mood_boards.mood_boards_access_check CHECK ((access = ANY (ARRAY['ope
 constraint mood_boards.mood_boards_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint mood_boards.mood_boards_id_project_key UNIQUE (id, project_id)
 constraint mood_boards.mood_boards_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 120)))
+constraint mood_boards.mood_boards_not_own_parent CHECK ((parent_board_id IS DISTINCT FROM id))
+constraint mood_boards.mood_boards_origin_fkey FOREIGN KEY (origin_entity_id, project_id) REFERENCES entities(id, project_id) ON DELETE SET NULL (origin_entity_id)
+constraint mood_boards.mood_boards_parent_fkey FOREIGN KEY (parent_board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE SET NULL (parent_board_id)
 constraint mood_boards.mood_boards_pkey PRIMARY KEY (id)
 constraint mood_boards.mood_boards_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint mood_boards.mood_boards_template_check CHECK ((template = ANY (ARRAY['free'::text, 'character'::text, 'location'::text, 'tone'::text, 'colour'::text])))
@@ -2243,7 +2272,7 @@ function public.get_public_showcase(p_limit integer) body=c083fe9d100557aeffbccf
 function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff521fa62e36
 function public.get_recent_work(p_limit integer) body=ba3609057f3798172af37010e283ecb4
 function public.get_review(p_token text) body=911a1941cb14915110ffeec34a9f9513
-function public.get_shared_board(p_token text) body=93b3219917c9445188f514db508478ad
+function public.get_shared_board(p_token text) body=39c230865b68142e6ceaf132cc802204
 function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
 function public.get_shared_lookbook(p_token text) body=70cbd83cf183ba01be133a36135dacfc
 function public.get_shared_portfolio(p_token text) body=89658da31f6f315c8648a2c6cb07a886
@@ -2275,7 +2304,7 @@ function public.project_state(p_project uuid) body=f4e8b29806def75f4952a205c2c7b
 function public.projects_over_budget(p_projects uuid[]) body=c5e1bd8d9eeea0453236b6221c6b9f8a
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
 function public.reading_memory_for_user(p_user_id uuid, p_format text) body=2a66ee1818dfad753f1ee9a348cafd3d
-function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=17a56ee9bd9512a893269fc1968c990a
+function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=c8fcb72e161c684f7c09eabf7f80982d
 function public.request_capability(p_project uuid, p_capability text) body=6eb97fe811e6be17226694990bc75853
 function public.respond_to_application(p_application uuid, p_status text, p_close boolean) body=9ebf4ce019e4068e892c89fa924e25f0
 function public.respond_to_crew_invitation(p_project uuid, p_accept boolean) body=1dda50eb3be81f1d8701dbe9958e8031
@@ -2711,9 +2740,15 @@ index CREATE INDEX messages_content_search_idx ON public.messages USING gin (to_
 index CREATE INDEX messages_parent_idx ON public.messages USING btree (parent_message_id)
 index CREATE INDEX messages_pinned_by_fkey_idx ON public.messages USING btree (pinned_by)
 index CREATE INDEX messages_pinned_idx ON public.messages USING btree (channel_uuid) WHERE pinned
+index CREATE INDEX mood_board_groups_board_idx ON public.mood_board_groups USING btree (board_id, project_id)
+index CREATE INDEX mood_board_groups_created_by_idx ON public.mood_board_groups USING btree (created_by)
+index CREATE INDEX mood_board_groups_project_idx ON public.mood_board_groups USING btree (project_id)
 index CREATE INDEX mood_board_items_board_idx ON public.mood_board_items USING btree (board_id, project_id)
 index CREATE INDEX mood_board_items_created_by_idx ON public.mood_board_items USING btree (created_by)
+index CREATE INDEX mood_board_items_entity_idx ON public.mood_board_items USING btree (entity_id, project_id)
+index CREATE INDEX mood_board_items_group_idx ON public.mood_board_items USING btree (group_id, board_id)
 index CREATE INDEX mood_board_items_media_idx ON public.mood_board_items USING btree (media_id, project_id)
+index CREATE INDEX mood_board_items_person_idx ON public.mood_board_items USING btree (person_id)
 index CREATE INDEX mood_board_items_project_idx ON public.mood_board_items USING btree (project_id)
 index CREATE INDEX mood_board_pins_created_by_idx ON public.mood_board_pins USING btree (created_by)
 index CREATE INDEX mood_board_pins_item_idx ON public.mood_board_pins USING btree (item_id, project_id)
@@ -2722,6 +2757,8 @@ index CREATE INDEX mood_board_shares_board_fkey_idx ON public.mood_board_shares 
 index CREATE INDEX mood_board_shares_created_by_idx ON public.mood_board_shares USING btree (created_by)
 index CREATE INDEX mood_board_shares_project_idx ON public.mood_board_shares USING btree (project_id)
 index CREATE INDEX mood_boards_created_by_idx ON public.mood_boards USING btree (created_by)
+index CREATE INDEX mood_boards_origin_idx ON public.mood_boards USING btree (origin_entity_id, project_id)
+index CREATE INDEX mood_boards_parent_idx ON public.mood_boards USING btree (parent_board_id, project_id)
 index CREATE INDEX mood_boards_project_idx ON public.mood_boards USING btree (project_id)
 index CREATE INDEX notes_created_by_idx ON public.notes USING btree (created_by, created_at DESC)
 index CREATE INDEX notes_project_idx ON public.notes USING btree (project_id, created_at DESC)
@@ -2964,6 +3001,10 @@ index CREATE UNIQUE INDEX media_id_project_key ON public.media USING btree (id, 
 index CREATE UNIQUE INDEX media_pkey ON public.media USING btree (id)
 index CREATE UNIQUE INDEX media_storage_path_key ON public.media USING btree (storage_path)
 index CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)
+index CREATE UNIQUE INDEX mood_board_groups_id_board_key ON public.mood_board_groups USING btree (id, board_id)
+index CREATE UNIQUE INDEX mood_board_groups_pkey ON public.mood_board_groups USING btree (id)
+index CREATE UNIQUE INDEX mood_board_items_board_entity_key ON public.mood_board_items USING btree (board_id, entity_id) WHERE (entity_id IS NOT NULL)
+index CREATE UNIQUE INDEX mood_board_items_board_person_key ON public.mood_board_items USING btree (board_id, person_id) WHERE (person_id IS NOT NULL)
 index CREATE UNIQUE INDEX mood_board_items_id_project_key ON public.mood_board_items USING btree (id, project_id)
 index CREATE UNIQUE INDEX mood_board_items_pkey ON public.mood_board_items USING btree (id)
 index CREATE UNIQUE INDEX mood_board_pins_pkey ON public.mood_board_pins USING btree (id)
@@ -3256,6 +3297,10 @@ policy public.media "media view" PERMISSIVE SELECT to authenticated using (inter
 policy public.messages "messages delete" PERMISSIVE DELETE to authenticated using ((hidden_at IS NULL) AND ((sender_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND can_manage_channel(channel_uuid)))) check -
 policy public.messages "messages read" PERMISSIVE SELECT to authenticated using ((sender_id = ( SELECT auth.uid() AS uid)) OR (receiver_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND internal.can_view_channel(channel_uuid))) check -
 policy public.messages "messages send" PERMISSIVE INSERT to authenticated using - check ((sender_id = ( SELECT auth.uid() AS uid)) AND (((receiver_id IS NOT NULL) AND (channel_uuid IS NULL)) OR ((receiver_id IS NULL) AND (channel_uuid IS NOT NULL) AND can_post_channel(channel_uuid))) AND (COALESCE(reactions, '{}'::jsonb) = '{}'::jsonb) AND (NOT pinned) AND (pinned_by IS NULL) AND (edited_at IS NULL))
+policy public.mood_board_groups "mood_board_groups delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check -
+policy public.mood_board_groups "mood_board_groups insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
+policy public.mood_board_groups "mood_board_groups update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
+policy public.mood_board_groups "mood_board_groups view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id))))) check -
 policy public.mood_board_items "mood_board_items delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check -
 policy public.mood_board_items "mood_board_items insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
 policy public.mood_board_items "mood_board_items update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
@@ -3484,6 +3529,7 @@ realtime public.expenses
 realtime public.links
 realtime public.media
 realtime public.messages
+realtime public.mood_board_groups
 realtime public.mood_board_items
 realtime public.mood_board_pins
 realtime public.mood_boards
@@ -3579,6 +3625,7 @@ rls links enabled=true forced=false
 rls lounge_reads enabled=true forced=false
 rls media enabled=true forced=false
 rls messages enabled=true forced=false
+rls mood_board_groups enabled=true forced=false
 rls mood_board_items enabled=true forced=false
 rls mood_board_pins enabled=true forced=false
 rls mood_board_shares enabled=true forced=false
@@ -3756,6 +3803,7 @@ trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_groups FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_shares FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
@@ -3774,6 +3822,7 @@ trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.support_cases FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER mood_board_groups_touch BEFORE UPDATE ON public.mood_board_groups FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER mood_board_items_touch BEFORE UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER mood_board_pins_keep_author BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_board_pins_keep_author()
 trigger CREATE TRIGGER mood_board_pins_touch BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()

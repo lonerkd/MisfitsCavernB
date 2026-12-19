@@ -3,6 +3,7 @@
 
 import { readingOrder } from './board-search';
 import type { SharedBoard } from './boards';
+import { readableKind } from './canvas';
 
 export interface Slide {
   id: string;
@@ -27,6 +28,8 @@ const KIND_LABEL: Record<string, string> = { image: 'Image', video: 'Video', aud
 interface CardLike {
   id: string; x: number; y: number; note: string | null;
   media: { kind: string; title: string; notes?: string | null; external_url: string | null } | null;
+  /** A thing or a person on the canvas: what it is, in words ("Character"), and its name. */
+  thing?: { kind: string; label: string };
   /** The signed address of the file, when there is one. */
   src: string | null;
   pins?: { n: number; text: string }[];
@@ -42,6 +45,7 @@ export function toSlides(cards: readonly CardLike[]): Slide[] {
 function slideOf(c: CardLike): Slide {
     const m = c.media;
     if (c.note) return { id: c.id, kind: 'note', title: 'Note', text: c.note };
+    if (c.thing) return { id: c.id, kind: 'note', title: c.thing.kind, text: c.thing.label };
     if (!m) return { id: c.id, kind: 'note', title: 'Removed', text: 'This library item was removed.' };
     const title = m.title || 'Untitled';
     const caption = m.notes?.trim() || undefined;
@@ -54,6 +58,7 @@ export function sharedSlides(board: Pick<SharedBoard, 'items'>, urls: Record<str
   return toSlides(board.items.map((i) => ({
     id: i.id, x: i.x, y: i.y, note: i.note,
     media: i.media ? { kind: i.media.kind, title: i.media.title, external_url: i.media.external_url } : null,
+    ...(i.entity ? { thing: { kind: readableKind(i.entity.kind), label: i.entity.label } } : {}),
     src: i.media?.storage_path ? urls[i.media.storage_path] ?? null : i.media?.kind === 'image' ? i.media.external_url : null,
     // The loader gives them oldest first, which is the order the shared page numbers them in.
     pins: (i.pins ?? []).map((p, n) => ({ n: n + 1, text: p.text })),
