@@ -33,7 +33,22 @@ describe('dailyReports', () => {
     expect(hasWrapText(null)).toBe(false);
   });
   it('a new wrap note carries the day and its date and leaves the typed figures empty', () => {
-    expect(newWrapNote(4, '2026-03-14', { incidents: 'none', notes: 'ok' }, 'w-1')).toEqual({ id: 'w-1', date: '2026-03-14', dayNumber: 4, shotsGot: 0, pages: '', incidents: 'none', notes: 'ok' });
+    expect(newWrapNote(4, '2026-03-14', { incidents: 'none', notes: 'ok' }, 'w-1')).toEqual({ id: 'w-1', shoot_day_id: null, date: '2026-03-14', dayNumber: 4, shotsGot: 0, pages: '', incidents: 'none', notes: 'ok' });
     expect(newWrapNote(4, null, { incidents: '', notes: '' }, 'w-2').date).toBe('');
+  });
+});
+
+describe('a wrap note linked to its shoot day', () => {
+  it('is made with the day it was written for', () => {
+    expect(newWrapNote(4, '2026-03-14', { incidents: '', notes: 'ok' }, 'w-1', 'day-4').shoot_day_id).toBe('day-4');
+  });
+  it('follows its day when the days are renumbered', () => {
+    const linked: WrapNote = { ...w('a', 2), shoot_day_id: 'day-x' };
+    const rows = dailyReports([{ shoot_day: 3 }], [linked], (id) => (id === 'day-x' ? 3 : undefined));
+    expect(rows.map((r) => [r.day, r.wrap?.id ?? null])).toEqual([[3, 'a']]);
+  });
+  it('keeps its typed day when its linked day is not known', () => {
+    const linked: WrapNote = { ...w('a', 2), shoot_day_id: 'gone' };
+    expect(dailyReports([], [linked], () => undefined).map((r) => r.day)).toEqual([2]);
   });
 });

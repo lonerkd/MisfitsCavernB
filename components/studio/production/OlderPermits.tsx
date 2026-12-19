@@ -12,11 +12,13 @@ import s from '../studio.module.css';
 
 /** An entry of the old Permits list, as a permit document: the status it had, who issued it, when it ends, its place when the name matches one. */
 export function permitAsDocument(
-  p: { location: string; permitType: string; issuedBy: string; expiry: string; status: 'pending' | 'approved' | 'expired' },
+  p: { location: string; location_id?: string | null; permitType: string; issuedBy: string; expiry: string; status: 'pending' | 'approved' | 'expired' },
   locations: Pick<ProjectLocation, 'id' | 'name'>[],
 ) {
-  // The record named for the whole text, else its place (rooms of one place are one location: "HOUSE - KITCHEN" is in HOUSE).
-  const place = locations.find((l) => locationKey(l.name) === locationKey(p.location))
+  // The place the entry links to (3.79), else the record named for the whole text, else its place (rooms of one place are one
+  // location: "HOUSE - KITCHEN" is in HOUSE).
+  const place = (p.location_id ? locations.find((l) => l.id === p.location_id) : undefined)
+    ?? locations.find((l) => locationKey(l.name) === locationKey(p.location))
     ?? locations.find((l) => locationKey(l.name) === placeName(p.location));
   return {
     kind: 'permit' as const,
