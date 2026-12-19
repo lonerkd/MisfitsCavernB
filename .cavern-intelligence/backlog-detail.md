@@ -31,7 +31,9 @@ Last audited: 2026-11-23 (every item checked against `main` by file, migration a
   the skip rule plus fewer pushes: the script now also skips a push that only
   brings main in (merge or rebase) and fetches what Vercel's shallow clone
   lacks; RULES 9 adds that a redo is a push to the same branch, never a new one. Pro stays open
-  for launch.
+  for launch. **Hit again 2026-12-19** at 09:29 UTC with about ten threads: a cancelled (skipped) deployment still
+  counts, so the owner chose to stop automatic deployments for `claude/**` and bot branches (`vercel.json`
+  `git.deploymentEnabled`); `main` deploys production, `preview/<name>` branches get a preview on request.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).

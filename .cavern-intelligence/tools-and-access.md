@@ -225,7 +225,12 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
   (a describe-level helper can call it); `createUser` also takes an explicit
   `email`, `password` and `username`. `npm run typecheck` also type-checks `e2e/`
   (`e2e/tsconfig.json`).
-- **Vercel previews are budgeted** (free plan: 100 deployments a day). `vercel.json`'s
+- **Vercel previews are budgeted** (free plan: 100 deployments a day, and a deployment the skip rule cancels **still
+  counts**: on 2026-12-19, 43 of the 100 that ran out the cap by 09:29 UTC were cancelled ones). So since 2026-12-19
+  `vercel.json`'s `git.deploymentEnabled` starts **no deployment at all** for `claude/**`, `dependabot/**`,
+  `worktree-agent-*` and the merge queue's `gh-readonly-queue/**` branches (owner's yes): pull requests get no automatic
+  preview, and `main` still deploys production. To look at a change before it merges, push it to a `preview/<name>`
+  branch, which still deploys. For what does deploy, `vercel.json`'s
   `ignoreCommand` runs `scripts/vercel-ignore.sh` (it prints why it built or skipped in the build log):
   tests, e2e, migrations, dev scripts, docs, dependency-bot branches and the merge queue's `gh-readonly-queue/*` branches never cost one. `main` builds
   production when a file that goes into the app changed since the last production deployment. A branch

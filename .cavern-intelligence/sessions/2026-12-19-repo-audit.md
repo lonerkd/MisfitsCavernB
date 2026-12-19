@@ -33,6 +33,12 @@ post.
     known issues are one or two lines each, and two facts were corrected: the domain is `misfitscavern.com` (bought), and
     the nightly review's Claude step has failed every night since 2026-12-14. 25.5 kB to 18 kB.
 
+- **Vercel's daily limit ran out again** at 09:29 UTC (100 deployments since 06:49 from about ten branches, 43 of them
+  cancelled by the skip rule, which still count). With the owner's yes, `vercel.json` now sets `git.deploymentEnabled`
+  to `false` for `claude/**`, `dependabot/**`, `worktree-agent-*` and `gh-readonly-queue/**`: those branches start no
+  deployment, `main` deploys production, and a `preview/<name>` branch gets a preview on request. RULES 9,
+  `tools-and-access.md` §7 and BACKLOG §1 say so.
+
 **Left as is.** Session notes, plans, the bible and the ADRs are history and are not loaded at start, so they cost nothing
 until read. The nightly review still fails every night; fixing it belongs to the open-gaps work. `e2e-scheduled`, the drift
 check, the SBOM and the secret scan run on GitHub's free minutes for a public repository.
