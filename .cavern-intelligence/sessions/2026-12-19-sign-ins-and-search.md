@@ -14,7 +14,7 @@
 
 **Decided.** One PR for sign-in and search (the thread's one branch); the auth part changes no auth setting. `supabase/config.toml` was left alone: turning manual linking on there could reach production through the Supabase GitHub integration, and that switch is the owner's.
 
-**Left** (BACKLOG 3.81): the owner's provider setup (GitHub app, Spotify provider, Discord on staging, manual linking), saving a song found without Spotify (a migration), Spotify search beyond the allowlist (a server secret), a paid web search for articles.
+**Left** (BACKLOG 3.82): the owner's provider setup (GitHub app, Spotify provider, Discord on staging, manual linking), saving a song found without Spotify (a migration), Spotify search beyond the allowlist (a server secret), a paid web search for articles.
 
 Verified: `npm run typecheck`, `npm run lint` (0 errors), `npm run test` (5,742 passed), `npm run build`; unit tests for providers, OAuth errors, the callback's error reading, `leaveAfterAuth`, identities, Spotify failures, the catalogue, Commons and Wikipedia readers, page meta and the SSRF guard. Not verified: this container reaches none of the providers, Supabase or the live site, so no sign-in or search ran against a real service, and no screen was looked at in a browser (no browser could be installed here). `e2e/auth-validation.spec.ts` gains two specs (buttons follow the project's settings; a cancelled sign-in says so) that run in the scheduled e2e.
 
