@@ -113,10 +113,12 @@ Server-only (**never** `NEXT_PUBLIC_`): `SUPABASE_SERVICE_ROLE_KEY` — used by
 `app/api/discord/notify` to read `discord_integrations.webhook_url` (a table
 with no client-readable RLS policy by design). Also server-only: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GOOGLE_TOKEN_KEY` (seals people's Google tokens; changing it disconnects everyone) and
-`GOOGLE_MAPS_API_KEY` (Places, through a server route): `lib/google/config.ts` reads them,
+`GOOGLE_MAPS_API_KEY` (dormant; place search uses `GEOAPIFY_API_KEY`, below): `lib/google/config.ts` reads them,
 and with any of the first three missing Google stays off (Settings says it is not set up).
 The service role also reaches `google_tokens` for `app/api/google/*`
-(`plans/2026-12-12-google-in-the-cavern.md`).
+(`plans/2026-12-12-google-in-the-cavern.md`). Server-only too: `GEOAPIFY_API_KEY`, place search in Locations on
+OpenStreetMap data through `app/api/places` (`lib/places/search.ts`; Geoapify's free plan, no card, owner's choice
+2026-12-19 over Google, which needs billing).
 
 CI (`.github/workflows/ci.yml`) reads `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Actions **variables** (`vars.*`) — they are

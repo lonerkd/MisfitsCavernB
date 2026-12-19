@@ -3,7 +3,6 @@
 import React, { useId, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { LocateFixed, MapPin, X } from 'lucide-react';
-import { useFlag } from '@/components/Flag';
 import { useToast } from '@/components/ui/Toast';
 import { parseCoordinates } from '@/lib/film/coordinates';
 import { isCoordinate } from '@/lib/film/daylight';
@@ -15,7 +14,7 @@ export interface Place { latitude: number | null; longitude: number | null; time
 /** A change of place; a pick from search also carries the place's address. */
 export type PlaceChange = Place & { address?: string };
 
-// Place search (Google Places) loads only where the `google` flag is on, so its code stays out of everyone else's page.
+// Place search (OpenStreetMap, free and keyless) loads on its own, only where the picker asks for a place.
 const PlaceSearch = dynamic(() => import('./PlaceSearch').then((m) => m.PlaceSearch), { ssr: false });
 
 const zones = (): string[] => {
@@ -27,12 +26,11 @@ const mapHref = (lat: number, lng: number) => `https://www.google.com/maps/searc
 
 /**
  * Where a location is: from the device ("I'm here now", for a scout standing
- * in it), from coordinates or a maps link pasted in, or, where the `google`
- * flag is on, from a place search (Google Places, through the suite's own
- * route), which also fills the address.
+ * in it), from coordinates or a maps link pasted in, or from a place search
+ * (OpenStreetMap data through the suite's own route), which also fills the
+ * address.
  */
 export function PlacePicker({ name, value, onChange }: { name: string; value: Place; onChange: (next: PlaceChange) => void | Promise<void> }) {
-  const searchOn = useFlag('google');
   const { toast } = useToast();
   const [text, setText] = useState('');
   const [bad, setBad] = useState(false);
@@ -83,7 +81,7 @@ export function PlacePicker({ name, value, onChange }: { name: string; value: Pl
   return (
     <div className={s.stack} style={{ gap: 6 }}>
       <p className={s.hint} style={{ margin: 0 }}>Add where this is to see its light.</p>
-      {searchOn && <PlaceSearch name={name} onPick={(p) => { setText(''); setBad(false); void onChange({ latitude: round(p.latitude), longitude: round(p.longitude), timezone: value.timezone || deviceZone(), ...(p.address ? { address: p.address } : {}) }); }} />}
+      <PlaceSearch name={name} onPick={(p) => { setText(''); setBad(false); void onChange({ latitude: round(p.latitude), longitude: round(p.longitude), timezone: value.timezone || deviceZone(), ...(p.address ? { address: p.address } : {}) }); }} />
       <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <button type="button" className={cx(s.btn, s.small)} onClick={here} disabled={locating}>
           <LocateFixed size={12} aria-hidden /> {locating ? 'Finding you…' : 'I’m here now'}

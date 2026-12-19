@@ -3,11 +3,11 @@
 import React, { useId, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SearchField } from '@/components/ui/SearchField';
-import type { FoundPlace } from '@/lib/google/places';
+import type { FoundPlace } from '@/lib/places/search';
 import s from '../studio.module.css';
 
 /**
- * Search a place by name or address (Google Places, through the suite's own route) and pick one. Searches on Enter
+ * Search a place by name or address (OpenStreetMap data through the suite's own route) and pick one. Searches on Enter
  * or the button, never per keystroke, so each search is one the person asked for. The pick fills the pin and the
  * address; nothing is saved until a result is chosen.
  */
@@ -23,7 +23,7 @@ export function PlaceSearch({ name, onPick }: { name: string; onPick: (p: FoundP
     if (query.length < 2 || busy) return;
     setBusy(true); setError(null);
     try {
-      const res = await fetch(`/api/google/places?q=${encodeURIComponent(query)}`, { cache: 'no-store' });
+      const res = await fetch(`/api/places?q=${encodeURIComponent(query)}`, { cache: 'no-store' });
       const body = (await res.json().catch(() => ({}))) as { places?: FoundPlace[]; error?: string };
       if (!res.ok) { setFound(null); setError(body.error || 'Place search failed. Try again.'); return; }
       setFound(body.places ?? []);
@@ -56,7 +56,7 @@ export function PlaceSearch({ name, onPick }: { name: string; onPick: (p: FoundP
             ))}
           </ul>
         ))}
-      <p className={s.hint} style={{ margin: 0 }}>Results from Google Maps</p>
+      <p className={s.hint} style={{ margin: 0 }}>Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify<span className="sr-only"> (opens in a new tab)</span></a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span></a></p>
     </div>
   );
 }

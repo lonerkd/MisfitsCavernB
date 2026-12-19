@@ -27,9 +27,13 @@ Resend for the suite's own mail (that stays: Gmail here is a person sending as t
    Settings › Google.
 2. **Places:** search in `PlacePicker` and Locations (address, pin, time zone from the coordinates as today); the
    nearest hospital and police for a call sheet's safety block, offered, never filled silently.
-   **Search built 2026-12-19:** Text Search (New) on Enter or the button, never per keystroke, five results, field mask
-   `id, displayName, formattedAddress, location` (what Google bills); a pick fills the pin and the address in one save.
-   The key is sent as a header from the server only. The hospital and police offer is still to do.
+   **Search built 2026-12-19, on OpenStreetMap, not Google:** the owner would not link Google billing (a prepayment,
+   and a card that could be charged) and chose OpenStreetMap data through Geoapify's free plan (no card, 3,000
+   searches a day, commercial use allowed; LocationIQ was the other option: a hard daily cap, but its pages do not
+   say whether sign-up asks for a card). `lib/places/search.ts` has a `PlaceProvider` interface, so Google can slot
+   in later (for photos, reviews and small businesses, where OpenStreetMap is thinner). `app/api/places`, a day's cache
+   per server, on Enter or the button only. The hospital and police offer is still to do (Geoapify Places or
+   Overpass, both keyless or on the same key).
 3. **Contacts:** a picker (People API `connections.list`, name, email, phone) for a location contact, a casting
    candidate, a vendor. Nothing is imported in bulk; the person picks.
 4. **Meet:** "Add a Meet link" on an audition day and a call sheet (Meet REST `spaces.create`); the link is stored on

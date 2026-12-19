@@ -17,13 +17,13 @@ describe('PlaceSearch', () => {
     fireEvent.change(box, { target: { value: 'central library' } });
     expect(fetchMock).not.toHaveBeenCalled();
     fireEvent.submit(box.closest('form') as HTMLFormElement);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/google/places?q=central%20library', { cache: 'no-store' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/places?q=central%20library', { cache: 'no-store' }));
     fireEvent.click(await screen.findByRole('button', { name: /Central Library/ }));
     expect(onPick).toHaveBeenCalledWith(found);
     expect(screen.queryByRole('list')).toBeNull();
   });
   it('says so when the site has no place search, and when nothing is found', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Place search isn’t set up on this site yet.' }), { status: 503 })));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Place search isn’t set up on this site yet. Paste coordinates instead.' }), { status: 503 })));
     render(<PlaceSearch name="LIBRARY" onPick={vi.fn()} />);
     fireEvent.change(screen.getByLabelText('Search a place or address'), { target: { value: 'pier' } });
     fireEvent.click(screen.getByRole('button', { name: /^Search/ }));
