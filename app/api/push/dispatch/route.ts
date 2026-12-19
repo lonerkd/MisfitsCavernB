@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   const parsed = await parseJsonBody(req, pushDispatchBodySchema);
   if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
 
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://misfits-cavern-b.vercel.app', publicKey, privateKey);
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://misfitscavern.com', publicKey, privateKey);
   const db = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   try {
     const send = (t: { endpoint: string; p256dh: string; auth: string }, payload: string) =>

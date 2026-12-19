@@ -6,7 +6,7 @@ better than you found it.
 ## Before you start
 
 1. Read the working rules in [`.cavern-intelligence/RULES.md`](.cavern-intelligence/RULES.md) once.
-2. Read [`STATE.md`](.cavern-intelligence/STATE.md) (the handoff) and pick work from [`BACKLOG.md`](.cavern-intelligence/BACKLOG.md).
+2. Read [`STATE.md`](.cavern-intelligence/STATE.md) (the handoff) and pick work from [`BACKLOG.md`](.cavern-intelligence/BACKLOG.md). That index is generated: read an item's full text, and edit it, in [`backlog-detail.md`](.cavern-intelligence/backlog-detail.md).
 3. Set up with the [README](README.md) quick start.
 
 ## The rules that matter most

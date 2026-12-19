@@ -47,7 +47,7 @@ components/
                              ShortcutsOverlay, NotificationBell, CustomCursor, ThemeInitializer,
                              ServiceWorkerRegister, ErrorReporter, GlobalAudioWidget, Navigation
   ui/                        Avatar, Button, Input, Textarea, EmptyState, SectionLabel, Toast,
-                             Confirm, AnimatedSection, GrainOverlay, ParticleBackground,
+                             Confirm, AnimatedSection, GrainOverlay,
                              PhotoGallery, ThemePicker, MotionPreference
   <domain>/                  editor, studio, lounge, projects, jobs, crew, portfolio, landing,
                              share, admin, account, brief, guides, breakdown, formats, crafts …

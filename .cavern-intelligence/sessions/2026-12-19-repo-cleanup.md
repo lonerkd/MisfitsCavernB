@@ -26,8 +26,8 @@ right now, so this pass stays on the repository's surface and on code nothing im
   script no longer takes; a session note's link to `design-language.md`; `npm run e2e` is `npm run test:e2e`.
 - `working-system.md` (the owner's 2026-10 review, marked out of date and linked from nowhere) moved to `archive/`, which
   `INDEX.md` now lists.
-- The fallbacks for the site's address in `app/layout.tsx` and `app/sitemap.ts`, and the contact in the two reference-search
-  user agents, are `misfitscavern.com`. The Spotify redirect stays on the old address: it has to match what is registered
+- The fallbacks for the site's address in `app/layout.tsx`, `app/sitemap.ts` and the push sender's contact, and the contact
+  in the two reference-search user agents, are `misfitscavern.com`. The Spotify redirect stays on the old address: it has to match what is registered
   with Spotify.
 - BACKLOG §1's stale-branch list gains the 56 remote branches whose tip is exactly the head of a merged pull request.
 
