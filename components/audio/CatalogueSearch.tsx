@@ -8,7 +8,11 @@ import { Input } from '@/components/ui/Input';
 
 type State = 'idle' | 'loading' | 'done' | 'error';
 
-const icon = (v: 'xs' | 'md') => ({ width: `var(--icon-${v})`, height: `var(--icon-${v})`, flexShrink: 0 });
+const ICON = {
+  xs: { width: 'var(--icon-xs)', height: 'var(--icon-xs)', flexShrink: 0 },
+  md: { width: 'var(--icon-md)', height: 'var(--icon-md)', flexShrink: 0 },
+} as const;
+const icon = (v: keyof typeof ICON) => ICON[v];
 
 const minutes = (ms: number | null) => {
   if (!ms) return null;
