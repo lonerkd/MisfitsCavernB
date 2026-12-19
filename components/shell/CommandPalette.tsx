@@ -6,7 +6,7 @@ import { matchChord } from '@/lib/os/chords';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
-import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, CornerDownLeft, Film, LogOut, Keyboard, Columns2, Clapperboard, UserRound, MapPin, FileCheck2, ListChecks, MessageSquareText, Users, ShieldCheck } from 'lucide-react';
+import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, CornerDownLeft, Film, LogOut, Keyboard, Columns2, Clapperboard, UserRound, MapPin, FileCheck2, ListChecks, MessageSquareText, Users, ShieldCheck, Boxes } from 'lucide-react';
 import { splitHref } from '@/lib/split/pane';
 import { useProject, useCurrentUser } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
@@ -17,13 +17,17 @@ import { listScriptsBy } from '@/lib/supabase/scripts';
 import { listMediaBy } from '@/lib/supabase/media';
 import { awaitOSUser } from '@/lib/os';
 import { HIT_KINDS, hitTarget, searchSuite, searchable, type HitKind, type SearchHit } from '@/lib/search/search';
+import { rememberedBoard } from '@/components/studio/media/libraryMemory';
+import { findHref, paletteModesFor, type FindMode } from '@/lib/references/for-pack';
+
+const FIND_MODE_LABEL: Record<FindMode, string> = { films: 'Films', images: 'Images', videos: 'Clips and videos', wiki: 'Wikipedia', books: 'Books', art: 'Art' };
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { readRecent, rememberCommand, withRecent } from '@/lib/os/recent-commands';
 
 const HIT_ICON: Record<HitKind, React.ReactNode> = {
   project: <Film size={16} />, script: <FileText size={16} />, scene: <Clapperboard size={16} />, character: <UserRound size={16} />,
   media: <LayoutGrid size={16} />, location: <MapPin size={16} />, document: <FileCheck2 size={16} />, task: <ListChecks size={16} />,
-  note: <MessageSquareText size={16} />, job: <Briefcase size={16} />, person: <Users size={16} />,
+  note: <MessageSquareText size={16} />, item: <Boxes style={{ width: 'var(--icon-md)', height: 'var(--icon-md)' }} />, job: <Briefcase size={16} />, person: <Users size={16} />,
 };
 
 interface Command {
@@ -54,7 +58,8 @@ function fuzzy(query: string, text: string): boolean {
 export default function CommandPalette() {
   const router = useRouter();
   const pathname = usePathname();
-  const { projects, setActiveProject } = useProject();
+  const { projects, setActiveProject, activeProject } = useProject();
+  const activeId = activeProject?.id ?? null;
   const switchProject = useSwitchProject();
   const { isAdmin } = useCurrentUser();
   const [open, setOpen] = useState(false);
@@ -77,12 +82,13 @@ export default function CommandPalette() {
     if (!live) return;
     let alive = true;
     const t = setTimeout(() => {
-      searchSuite(query)
+      // Where the person is: the open project's results lead, and its Library board in view leads within it.
+      searchSuite(query, 30, undefined, { projectId: activeId, board: activeId ? rememberedBoard(activeId) : null })
         .then((h) => { if (alive) setFound({ query, hits: h }); })
         .catch(() => { if (alive) setFound({ query, hits: [] }); });
     }, 180);
     return () => { alive = false; clearTimeout(t); };
-  }, [live, query]);
+  }, [live, query, activeId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -204,8 +210,20 @@ export default function CommandPalette() {
     // What the database found leads; the quick lists don't repeat it.
     const foundIds = new Set(hits.map((h) => h.id));
     const quick = [...scriptCmds, ...assetCmds].filter((c) => !foundIds.has(c.id.replace(/^(script|asset)-/, '')));
-    return [...nav, ...hitCmds, ...proj.filter((c) => !foundIds.has(c.id.replace(/^proj-/, ''))), ...quick];
-  }, [projects, router, scripts, assets, hits, setActiveProject, switchProject, isAdmin]);
+    // References for the words, from the searches the open project's form leads with (a book looks up books, a film films).
+    const refCmds: Command[] = live && activeProject
+      ? paletteModesFor(activeProject.project_type).map((m) => ({
+          id: `ref-${m}`,
+          label: `${FIND_MODE_LABEL[m]} for “${query.trim()}”`,
+          hint: `References · ${activeProject.title}`,
+          found: true,
+          icon: <Search style={{ width: 'var(--icon-md)', height: 'var(--icon-md)' }} />,
+          group: 'Find references',
+          run: () => { router.push(findHref(m, query)); setOpen(false); },
+        }))
+      : [];
+    return [...nav, ...hitCmds, ...refCmds, ...proj.filter((c) => !foundIds.has(c.id.replace(/^proj-/, ''))), ...quick];
+  }, [projects, router, scripts, assets, hits, setActiveProject, switchProject, isAdmin, live, activeProject, query]);
 
   const filtered = useMemo(() => {
     // With nothing typed, what was run last leads: opening the search and pressing Enter repeats it.

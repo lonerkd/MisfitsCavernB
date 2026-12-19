@@ -66,7 +66,10 @@ position.
 - Find references (Library § Find, `?section=find`): image search (Openverse,
   or Wikimedia Commons when Openverse can't answer, with More for the next
   page), a Wiki search (Wikipedia articles, kept as links with their first
-  lines), clips and videos, and film search (Wikidata) with the film's stills as a step of its own;
+  lines), books (Open Library), public-domain art (the Art Institute of Chicago),
+  clips and videos, and film search (Wikidata) with the film's stills as a step of its own.
+  The project's form orders them (`lib/references/for-pack.ts`: a book leads with books,
+  a film with films); `?find=<search>&q=<words>` opens one, as the ⌘K palette does;
   results are added as links with creator and source kept in the notes for
   credit, a still also naming its film, on the film's board.
 - Add link reads what a link is (`/api/links`): a video's title, a Pinterest

@@ -1,10 +1,11 @@
 // Suite-wide search (public.search_suite): what each kind of result is called
-// and where it opens. Pure except for `searchSuite`, which asks the database
+// and where it opens. The search knows where the person is (SearchContext):
+// the open project's results lead, and the Library board in view leads within it. Pure except for `searchSuite`, which asks the database
 // with the caller's rights.
 
 import { supabase } from '@/lib/supabase/client';
 
-export type HitKind = 'project' | 'script' | 'scene' | 'character' | 'media' | 'location' | 'document' | 'task' | 'note' | 'job' | 'person';
+export type HitKind = 'project' | 'script' | 'scene' | 'character' | 'media' | 'location' | 'document' | 'task' | 'note' | 'item' | 'job' | 'person';
 
 export interface SearchHit {
   kind: HitKind;
@@ -25,6 +26,7 @@ export const HIT_KINDS: Record<HitKind, { label: string; group: string }> = {
   document: { label: 'Paperwork', group: 'Paperwork' },
   task: { label: 'Task', group: 'Tasks' },
   note: { label: 'Cut note', group: 'Cut notes' },
+  item: { label: 'Thing', group: 'Things' },
   job: { label: 'Job', group: 'Jobs' },
   person: { label: 'Person', group: 'People' },
 };
@@ -47,15 +49,28 @@ export function hitTarget(hit: Pick<SearchHit, 'kind' | 'id' | 'project_id'>): {
     case 'location': return { href: `/studio?tab=production&view=locations&card=${hit.id}`, needsProject: true };
     case 'document': return { href: `/studio?tab=production&view=paperwork&card=${hit.id}`, needsProject: true };
     case 'note': return { href: '/studio?tab=post', needsProject: true };
+    // A project's own things (any kind its pack or owner names) are listed on the Studio's home.
+    case 'item': return { href: '/studio?tab=overview', needsProject: true };
   }
 }
 
 /** Worth asking the database: at least two letters or digits. */
 export const searchable = (q: string) => q.replace(/[^\p{L}\p{N}]+/gu, '').length >= 2;
 
-export async function searchSuite(q: string, limit = 30, client: Pick<typeof supabase, 'rpc'> = supabase): Promise<SearchHit[]> {
+/** Where the person is: what is in this project leads, and a Library item on this board leads within the Library. */
+export interface SearchContext {
+  projectId?: string | null;
+  board?: string | null;
+}
+
+export async function searchSuite(q: string, limit = 30, client: Pick<typeof supabase, 'rpc'> = supabase, context: SearchContext = {}): Promise<SearchHit[]> {
   if (!searchable(q)) return [];
-  const { data, error } = await client.rpc('search_suite', { p_query: q, p_limit: limit });
+  const { data, error } = await client.rpc('search_suite', {
+    p_query: q,
+    p_limit: limit,
+    ...(context.projectId ? { p_project: context.projectId } : {}),
+    ...(context.board ? { p_board: context.board } : {}),
+  });
   if (error) throw new Error(error.message);
   return (data ?? []) as SearchHit[];
 }

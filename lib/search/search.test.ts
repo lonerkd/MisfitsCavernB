@@ -35,3 +35,17 @@ describe('search results', () => {
     for (const q of ["o'b", 'a b', '1-2', '日本', 'Ж Ж', '"ab"', ' ab ', 'x'.repeat(5000)]) expect(searchable(q)).toBe(true);
   });
 });
+
+describe('searchSuite with where the person is', () => {
+  it('sends the open project and board, and nothing extra when there are none', async () => {
+    const { searchSuite } = await import('./search');
+    const rpc = vi.fn(async () => ({ data: [], error: null }));
+    await searchSuite('harbor', 20, { rpc } as never, { projectId: 'p1', board: 'Night' });
+    expect(rpc).toHaveBeenLastCalledWith('search_suite', { p_query: 'harbor', p_limit: 20, p_project: 'p1', p_board: 'Night' });
+    await searchSuite('harbor', 20, { rpc } as never);
+    expect(rpc).toHaveBeenLastCalledWith('search_suite', { p_query: 'harbor', p_limit: 20 });
+  });
+  it('opens a project thing on the Studio home', async () => {
+    expect(hitTarget({ kind: 'item', id: 'i1', project_id: 'p1' })).toEqual({ href: '/studio?tab=overview', needsProject: true });
+  });
+});

@@ -26,7 +26,15 @@ beforeAll(async () => {
   expect((await admin.from('profiles').update({ role: 'Gaffer' }).eq('id', cast.jordan.id)).error).toBeNull();
   expect((await admin.from('profiles').update({ role: 'Gaffer', is_sample: true }).eq('id', nova.id)).error).toBeNull();
 });
+let secondProject: string;
+beforeAll(async () => {
+  // A second production of Sam's with its own match, and a thing (a project item) in the first.
+  secondProject = (await cast.sam.client.from('projects').insert({ title: `Second ${TAG}`, creator_id: cast.sam.id }).select('id').single()).data!.id;
+  expect((await cast.sam.client.from('project_tasks').insert({ project_id: secondProject, title: `Rent a fog machine ${TAG}` })).error).toBeNull();
+  expect((await cast.sam.client.from('project_items').insert({ project_id: projectId, kind: 'track', label: `Harbour song ${TAG}`, fields: { key: 'D minor' } })).error).toBeNull();
+});
 afterAll(async () => {
+  await adminClient().from('projects').delete().eq('id', secondProject);
   await adminClient().from('projects').delete().eq('id', rileyProject);
   await destroyCast({ ...cast, nova });
 });
@@ -41,7 +49,7 @@ describe('search_suite', () => {
   it('finds your work by word starts, across kinds', async () => {
     const hits = await search(cast.sam.client, `${TAG}`);
     const kinds = new Set(hits.filter((h) => h.project_id === projectId).map((h) => h.kind));
-    expect([...kinds].sort()).toEqual(['location', 'project', 'script', 'task']);
+    expect([...kinds].sort()).toEqual(['item', 'location', 'project', 'script', 'task']);
     const script = (await search(cast.sam.client, 'harbormas nig')).find((h) => h.kind === 'script' && h.project_id === projectId);
     expect(script?.detail).toContain('HARBORMASTER');
     // Punctuation separates words: "harbormaster_office" is two word starts.
@@ -66,6 +74,19 @@ describe('search_suite', () => {
     const people = async (q: string) => (await search(cast.riley.client, q)).filter((h) => h.kind === 'person');
     expect(await people(`gaff ${await name(cast.jordan.id)}`)).toMatchObject([{ id: cast.jordan.id, detail: 'Gaffer' }]);
     expect(await people(await name(nova.id))).toEqual([]);
+  });
+
+  it('puts the open project first, and finds a thing by its fields', async () => {
+    const lead = async (p: string) => (await cast.sam.client.rpc('search_suite', { p_query: `fog ${TAG}`, p_project: p })).data!.filter((h) => h.kind === 'task')[0]?.project_id;
+    expect(await lead(secondProject)).toBe(secondProject);
+    expect(await lead(projectId)).toBe(projectId);
+    const thing = (await search(cast.sam.client, `${TAG} minor`)).find((h) => h.kind === 'item');
+    expect(thing).toMatchObject({ project_id: projectId, detail: 'track' });
+  });
+
+  it('crew find the production’s things; outsiders do not', async () => {
+    expect((await search(cast.jordan.client, `harbour song ${TAG}`)).some((h) => h.kind === 'item')).toBe(true);
+    expect((await search(cast.riley.client, `harbour song ${TAG}`)).some((h) => h.kind === 'item')).toBe(false);
   });
 
   it('asks for nothing when there are no words, and needs a signed-in person', async () => {

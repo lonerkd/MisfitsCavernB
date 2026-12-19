@@ -1,0 +1,13 @@
+# 2026-12-19 — search that knows where you are, and references that fit the form (3.80, workstream E)
+
+**What changed.**
+- `search_suite` gains `p_project` and `p_board` (migration `20261219150100_search_suite_context.sql`): the open project's results get +3 inside each kind's group, so each group's six are the open project's first, and a library item on the board in view gets +1. It also finds a project's own things (`project_items`) by label, kind and fields. Still SECURITY INVOKER, so every table's policy decides what comes back. The signature changed, so the old function is dropped; a caller that sends only `p_query` and `p_limit` by name is answered by the new one.
+- `lib/search/search.ts`: `SearchContext`, the `item` kind (opens the Studio home, where Things lists them). The ⌘K palette sends the active project and its remembered Library board, and adds a **Find references** group: the three searches the project's form leads with, each opening Library › Find on those words.
+- References beyond film (`lib/references/open-sources.ts`, `/api/references/open`): books from Open Library and public-domain art from the Art Institute of Chicago (CC0), kept with creator, year and source for credit; an artwork lands as its picture, a book as a link.
+- `lib/references/for-pack.ts` reads the project's form from its format's words (film, music, book, design, game, audio, writing) and orders Find's searches: a book leads with Books, a design with Art, a film with Films. Every search stays available. Find opens on `?find=<search>&q=<words>`.
+
+**Not built (follow-ups).** "Drop on canvas" waits on workstream D (the canvas). Songs in the palette's references group (they live in Sound's Find). A pack-aware boost by kind inside `search_suite` (the format's own kinds first) is a later version of the function once the new packs exist.
+
+**Fingerprint.** `supabase/schema.fingerprint`'s two `search_suite` lines were written from the migration: the body hash is the md5 of `pg_get_functiondef`, rebuilt by hand and checked against the old function's committed hash first (it matched). CI's `database` job rebuilds from scratch and fails on any difference, so the hand-made line is checked there.
+
+Verified: `npm run typecheck`, `npm run lint` (0 errors), `npm run test`, unit tests for the context sent by `searchSuite`, the `item` target, the form reading and ordering, the Find address, and the Open Library and Art Institute readers; the persona suite gains three cases (the open project's task leads, a thing found by its fields, crew find the production's things and an outsider doesn't), run by CI's `database` job.

@@ -78,7 +78,7 @@ export default function PrivacyPage() {
           breach. You can turn this check off in Settings.</li>
         <li><strong>Reference search and embeds</strong> — searching for references sends your search
           words to Openverse or Wikimedia Commons (images), Wikidata (films, by title, director or cinematographer),
-          Wikipedia (articles), and the Internet Archive or YouTube (clips, films and music videos); searching for a
+          Wikipedia (articles), Open Library (books), the Art Institute of Chicago (art), and the Internet Archive or YouTube (clips, films and music videos); searching for a
           song without Spotify sends your search words to Apple&rsquo;s iTunes Search or Deezer. When you add a link, our
           server visits that page once to read its title, description and picture. Searches built from your script
           send only derived words — a scene&rsquo;s mood, place and time, shown on the button before you

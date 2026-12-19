@@ -66,7 +66,7 @@ under 1100px and the Front page icon steps aside under 900px.
 ### Command palette (search)
 
 `components/shell/CommandPalette.tsx`. **Opened from the Caps Lock deck with `~`** (the physical backquote key; E is Library on the app row, no alias; a page's own find lives in its workflow), from the island's search button, the phone's Everything sheet or Today's search button. Navigation and actions filtered as you type,
-and `search_suite` results grouped by kind (project, script incl. its text,
+and `search_suite` results grouped by kind, the open project's first (project, script incl. its text, a project's things,
 scene, character, media, location, document, task, post note, job, person),
 each opening where it lives. `?` opens the shortcuts overlay
 (`ShortcutsOverlay.tsx`: global, island, editor, plot board).
