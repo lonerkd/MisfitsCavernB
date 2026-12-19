@@ -206,7 +206,7 @@ export function WeatherView() {
       </ul>
 
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Forecast from Open-Meteo. Weather is also stored on each call sheet (Production › Schedule) and prints with it.
+        Forecast from Open-Meteo. Weather is also stored on each call sheet (Prep › Schedule) and prints with it.
       </p>
     </div>
   );

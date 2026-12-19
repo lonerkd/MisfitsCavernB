@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { coverAccent, titleHash, titleSizeFor, typeCoverOf } from './type-cover';
+import { contrastRatio } from '@/lib/util/color';
 
 describe('the typographic cover', () => {
   it('is the same for the same title, and differs between titles', () => {
@@ -14,6 +15,13 @@ describe('the typographic cover', () => {
     expect(coverAccent(null)).toBe('var(--accent)');
     expect(coverAccent('red; background: url(x)')).toBe('var(--accent)');
     expect(typeCoverOf('Room 9', 'url(evil)').background).not.toContain('evil');
+  });
+
+  it('lightens a dark accent until the title reads on the dark cover', () => {
+    const dark = coverAccent('#1a1410');
+    expect(dark).not.toBe('#1a1410');
+    expect(contrastRatio(dark, '#1a1410')).toBeGreaterThan(3.5);
+    expect(coverAccent('#f4c542')).toBe('#f4c542');
   });
 
   it('sets a short title larger than a long one', () => {

@@ -43,6 +43,18 @@ export const PHASES: readonly PhaseDef[] = [
   { id: 'delivery',        label: 'Delivery',        abbr: 'DEL'  },
 ];
 
+/**
+ * The stage words for a pack that is not film and names no stages of its own (creative core, decision 1, 2026-12-19): the
+ * five phases stay the same ids, they just read as the work of any creative project. Film keeps Development … Delivery.
+ */
+export const CREATIVE_STAGE_WORDS: Readonly<Record<Phase, { label: string; abbr: string }>> = {
+  development: { label: 'Idea', abbr: 'IDEA' },
+  'pre-production': { label: 'Shape', abbr: 'SHAPE' },
+  production: { label: 'Make', abbr: 'MAKE' },
+  'post-production': { label: 'Finish', abbr: 'FIN' },
+  delivery: { label: 'Share', abbr: 'OUT' },
+};
+
 const PHASE_IDS = new Set<string>(PHASES.map((p) => p.id));
 
 /** Tolerant reader for rules from the database: anything malformed is ignored. */

@@ -6,7 +6,7 @@ import { latestScriptPreview } from '@/lib/supabase/scripts';
 import { listRecentMediaTitles } from '@/lib/supabase/media';
 import { listRecentChannelMessages } from '@/lib/supabase/messages';
 import { listRecentWork } from '@/lib/supabase/portfolio';
-import { tickerItems } from '@/lib/home/ticker';
+import { OPEN_JOBS_ASKED, tickerItems } from '@/lib/home/ticker';
 import { getPlatformStats } from '@/lib/supabase/stats';
 import { awaitOSUser } from '@/lib/os';
 
@@ -48,7 +48,7 @@ export function useHomeData() {
       }
       const [platformStats, jobsRes, published] = await Promise.all([
         getPlatformStats(),
-        listOpenJobTitles(4).catch(() => []),
+        listOpenJobTitles(OPEN_JOBS_ASKED).catch(() => []),
         listRecentWork(3),
       ]);
       if (!alive) return;

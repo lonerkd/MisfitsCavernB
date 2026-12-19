@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tickerItems, MIN_PEOPLE_TOTAL, showPeopleTotal } from './ticker';
+import { tickerItems, MIN_PEOPLE_TOTAL, OPEN_JOBS_ASKED, showPeopleTotal } from './ticker';
 
 describe('tickerItems', () => {
   it('says nothing when nothing is real', () => {
@@ -18,6 +18,20 @@ describe('tickerItems', () => {
       'Hiring · Editor', '1 script in progress',
       'New work · Salt (2026) · Short Film', '2 open roles',
     ]);
+  });
+});
+
+describe('open roles', () => {
+  const stats = { users: 0, scripts: 0, projects: 0, jobs: 2, media: 0 };
+  it('says no open roles when no job is open, even if the platform total counts closed ones', () => {
+    expect(tickerItems(stats, [], []).some((l) => l.includes('open role'))).toBe(false);
+  });
+  it('counts the open jobs it was given when there are fewer than it asked for', () => {
+    expect(tickerItems({ ...stats, jobs: 9 }, [{ title: 'Gaffer', role: null }], [])).toContain('1 open role');
+  });
+  it('takes the platform total at the cap', () => {
+    const four = Array.from({ length: OPEN_JOBS_ASKED }, (_, i) => ({ title: `Job ${i}`, role: null }));
+    expect(tickerItems({ ...stats, jobs: 12 }, four, [])).toContain('12 open roles');
   });
 });
 

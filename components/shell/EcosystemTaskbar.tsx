@@ -30,6 +30,7 @@ import { islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
 import { assignDeckKeys, deckKeyForEvent, type PillSlot } from '@/lib/island/slots';
 import { KEYMAP_EVENT, SUITE_APPS, readKeymapOverrides, resolveKeymap, writeKeymapOverrides, type SuiteApp } from '@/lib/island/keymap';
 import { loadUiPrefs } from '@/lib/os/uiPrefs';
+import { createLayerHold, layerHoldLabel, type LayerHold, type LayerHoldState } from '@/lib/island/layerHold';
 import { countKeyUse } from '@/lib/island/keyUse';
 import { peekUndo, scopeOf, subscribeUndo } from '@/lib/os/undo';
 import { ISLAND_SCALE_EVENT, islandReserve, readIslandScale } from '@/lib/island/scale';
@@ -200,13 +201,19 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
   );
 }
 
+/** The handle's title: how the keys are turned on, as this person has them. */
+function keysHint(caps: boolean, hold: string): string {
+  const ways = [caps ? 'Caps Lock' : '', hold ? `hold ${hold} and let go` : ''].filter(Boolean);
+  return ways.length ? `Everything in the suite · ${ways.join(', or ')}, for keys` : 'Everything in the suite';
+}
+
 const Key = ({ children }: { children: React.ReactNode }) => <kbd className={s.key} aria-hidden>{children}</kbd>;
 
 export default function EcosystemTaskbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { activeProject } = useProject();
-  const { activeDescriptor, zoneActive, zoneChain, contextSource, transient, kbActive, kbActiveRef, clearPin, emit } = usePill();
+  const { activeDescriptor, zoneActive, zoneChain, contextSource, transient, kbActive, kbActiveRef, clearPin, pinHeld, adoptLinger, emit } = usePill();
 
   const { status } = useSession();
   // Public pages carry no app chrome (lib/island/routes.ts islandHidden):
@@ -416,9 +423,23 @@ export default function EcosystemTaskbar() {
   const activity = statePrefs.activity ? activities[shownIndex] ?? null : null;
   const engaged = hover || held || kbFocus || pinned || projectsOpen || mapOpen;
   // The context shape is a moment: it expands when the place or the thing under the pointer changes, then rests.
-  const contextShown = useTransientContext(zoneActive ? `${pathname}|${zoneChain.map((z) => z.title).join(' › ')}` : '', engaged);
+  // A thing selected by a deliberate hold (the phone's way in) keeps it up until it is let go: there is
+  // no hover on a phone to bring it back, so a hold that showed its controls for three seconds and then
+  // hid them was a dead end.
+  const contextShown = useTransientContext(zoneActive ? `${pathname}|${zoneChain.map((z) => z.title).join(' › ')}` : '', engaged || pinHeld);
+
+  // The keys layer without Caps Lock (lib/island/layerHold.ts): hold the chosen key on its own, let go,
+  // and the deck takes keys as it does with Caps Lock on. `latchRef` is the event-time truth, like kbActiveRef.
+  const [holdState, setHoldState] = useState<LayerHoldState>('idle');
+  const latchRef = useRef(false);
+  const holdRef = useRef<LayerHold | null>(null);
+  // Caps Lock is the layer's key unless the person gave it back to capitals (Settings › Island).
+  const capsLayer = kbActive && keymap.capsLock;
+  const layerOn = capsLayer || holdState === 'latched' || holdState === 'peek';
+  const holdLabel = layerHoldLabel(keymap.layerHold);
+
   const mode = islandMode(applyIslandPrefs({
-    caps: kbActive, capsDismissed, typing,
+    caps: layerOn, capsDismissed, typing,
     engaged,
     zone: zoneActive && contextShown, live: !!transient, activity: !!activity,
   }, statePrefs));
@@ -427,7 +448,7 @@ export default function EcosystemTaskbar() {
   // deck stands (it is display:none at rest) and when the size changes.
   useEffect(() => { if (deck) measureDeckPitch(); }, [deck, scale]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Every control on the deck answers to a key while Caps Lock is on. */
-  const keys = deck && kbActive && !capsDismissed && statePrefs.caps;
+  const keys = deck && layerOn && !capsDismissed && statePrefs.caps;
 
   // A panel of the island's open (bell, Sound, projects, Map) holds the deck open; the last one
   // closing lets it rest again. Read from the buttons' own aria-expanded, so a panel closed by
@@ -451,13 +472,58 @@ export default function EcosystemTaskbar() {
   // The project list opens on the active project; its keys (arrows, Enter, 1–9) are the list's while it is open.
   useOnChange(projectsOpen, (open) => { setProjIdx(open ? Math.max(0, allProjects.findIndex((p) => p.id === currentProject?.id)) : -1); });
 
+  // The hold layer's listeners. Caps Lock already on is the layer itself; a hold that starts in a text
+  // field is the field's (Ctrl+A, Shift for capitals), and focus going into one ends a latch.
+  useEffect(() => {
+    if (noDock || !statePrefs.caps || keymap.layerHold === 'off') { holdRef.current = null; return; }
+    const h = createLayerHold(keymap.layerHold, {
+      onChange: (st) => {
+        latchRef.current = st === 'latched';
+        setHoldState(st);
+        if (st === 'peek') setCapsDismissed(false);
+      },
+    });
+    holdRef.current = h;
+    const down = (e: KeyboardEvent) => {
+      if (isEditable(e.target)) { h.release(); return; }
+      if (keymap.capsLock && capsLockOn(kbActiveRef.current, e)) { h.interrupt(); return; }
+      h.keydown(e);
+    };
+    const up = (e: KeyboardEvent) => h.keyup(e);
+    const interrupt = () => h.interrupt();
+    const focusIn = (e: FocusEvent) => { if (isTypingTarget(e.target)) h.release(); };
+    window.addEventListener('keydown', down, true);
+    window.addEventListener('keyup', up, true);
+    window.addEventListener('pointerdown', interrupt, true);
+    window.addEventListener('wheel', interrupt, { capture: true, passive: true });
+    window.addEventListener('blur', interrupt);
+    window.addEventListener('focusin', focusIn, true);
+    return () => {
+      h.release(); // tells onChange 'idle', so a changed key or a switched-off layer never leaves the deck up
+      h.dispose();
+      if (holdRef.current === h) holdRef.current = null;
+      latchRef.current = false;
+      window.removeEventListener('keydown', down, true);
+      window.removeEventListener('keyup', up, true);
+      window.removeEventListener('pointerdown', interrupt, true);
+      window.removeEventListener('wheel', interrupt, true);
+      window.removeEventListener('blur', interrupt);
+      window.removeEventListener('focusin', focusIn, true);
+    };
+  }, [noDock, statePrefs.caps, keymap.layerHold, keymap.capsLock, kbActiveRef]);
+
   // A new page: put the island away.
-  useOnChange(pathname, () => { setProjectsOpen(false); setMapOpen(false); setPinned(false); setHeld(false); setKbFocus(false); closeIslandPopovers(); });
+  // A new place is the path and its query together: the Studio's tabs, a search result, Back and
+  // Forward all move the query and keep the path, and keying on the path alone left the island on the
+  // place before (the selected tab's controls and name after Back; every clicked tab outlined).
+  const place = `${pathname}?${search}`;
+  useOnChange(place, () => { setProjectsOpen(false); setMapOpen(false); setPinned(false); setHeld(false); setKbFocus(false); closeIslandPopovers(); });
   useEffect(() => {
     clearPin();
+    holdRef.current?.release(); // the held layer ends with the page, as the selection does
     const active = document.activeElement as HTMLElement | null;
     if (active && islandRef.current?.contains(active)) active.blur();
-  }, [pathname, clearPin]);
+  }, [place, clearPin]);
 
   // Clicking away closes whatever the island had open.
   useEffect(() => {
@@ -607,15 +673,16 @@ export default function EcosystemTaskbar() {
     // Caps Lock changed: the tracked state is written synchronously by the pill context's own listener,
     // so the first key after Caps Lock engages is heard — it cannot fall between the deck showing
     // (a render) and its keys being heard (what used to be a separate effect's subscription).
-    if (noDock || capsDismissed || !statePrefs.caps || !capsLockOn(kbActiveRef.current, e)) return;
+    if (noDock || capsDismissed || !statePrefs.caps || !(latchRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e)))) return;
     if (e.ctrlKey || e.metaKey || e.altKey || isEditable(e.target)) return;
+    holdRef.current?.touch(); // a key on the held layer keeps it on
     // A focused disc owns the digit row and arrows (the disc layer): its own
     // key handler runs, the deck does not also fire a zone control.
     if ((document.activeElement as HTMLElement | null)?.closest?.('[data-mc-disc]') && /^[1-9]$|^Arrow(Left|Right|Up|Down)$|^Enter$|^Home$|^End$/.test(e.key)) return;
     const key = deckKeyForEvent(e);
     const done = () => { e.preventDefault(); };
 
-    if (key === 'escape') { done(); setCapsDismissed(true); setProjectsOpen(false); setMapOpen(false); return; }
+    if (key === 'escape') { done(); setCapsDismissed(true); setProjectsOpen(false); setMapOpen(false); holdRef.current?.release(); return; }
     if (projectsOpen && allProjects.length) {
       const pick = (i: number) => { const proj = allProjects[i]; if (proj) { pickProject(proj); setProjectsOpen(false); } };
       if (key === 'arrowdown' || key === 'arrowright') { done(); setProjIdx((i) => (i + 1) % allProjects.length); return; }
@@ -682,7 +749,7 @@ export default function EcosystemTaskbar() {
   // Alt+1–9 runs the hovered/selected thing's digit control outside the
   // editor, whose Alt row is tag mode. Neither fires while typing.
   const onLayerKey = useEffectEvent((e: KeyboardEvent) => {
-    if (noDock || !statePrefs.caps || isEditable(e.target) || capsLockOn(kbActiveRef.current, e)) return;
+    if (noDock || !statePrefs.caps || isEditable(e.target) || latchRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e))) return;
     const key = deckKeyForEvent(e);
     if (e.ctrlKey && e.altKey && !e.metaKey && !e.shiftKey) {
       const app = SUITE_APPS.find((a) => keymap.appKeys[a.id] === key);
@@ -720,6 +787,8 @@ export default function EcosystemTaskbar() {
   };
   const onEnter = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return;
+    // The thing the pointer just left on its way here is what the deck acts on (lib/os/PillContext adoptLinger).
+    adoptLinger();
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
     if (mode === 'activity') { pointAtActivity(e); return; }
     // The deck trigger dial (Settings › Island): hover opens at once, intent after a
@@ -888,7 +957,7 @@ export default function EcosystemTaskbar() {
   );
 
   return (
-    <nav ref={(el) => { dockRef.current = el; mapRootRef.current = el as HTMLDivElement | null; }} aria-label="Suite" className={`mc-dock ${s.dock}`} data-taskbar data-island={mode} data-compact={surface === 'compact-dock' ? 'true' : undefined} style={{ '--island-scale': scale } as React.CSSProperties}>
+    <nav ref={(el) => { dockRef.current = el; mapRootRef.current = el as HTMLDivElement | null; }} aria-label="Suite" className={`mc-dock ${s.dock}`} data-taskbar data-island={mode} data-held-pin={pinHeld && mode === 'context' ? 'true' : undefined} data-compact={surface === 'compact-dock' ? 'true' : undefined} style={{ '--island-scale': scale } as React.CSSProperties}>
       <ActivityBridges />
       <AnimatePresence>
         {mapOpen && (
@@ -937,7 +1006,12 @@ export default function EcosystemTaskbar() {
           onClickCapture={onPressedClick}
           // A click on the island itself (between its controls, or as it morphs under the pointer) keeps it open.
           onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button, input')) setPinned(true); }}
-          onFocusCapture={(e) => { const t = e.target as HTMLElement; if (t.matches(':focus-visible') && !t.closest('[data-activity-controls]')) setKbFocus(true); }}
+          onFocusCapture={(e) => {
+            // Tabbing from a thing into the island brings the thing along, as a pointer does.
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) adoptLinger();
+            const t = e.target as HTMLElement;
+            if (t.matches(':focus-visible') && !t.closest('[data-activity-controls]')) setKbFocus(true);
+          }}
           onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbFocus(false); }}
           onKeyDown={(e) => { if (e.key === 'Escape' && deck) { e.stopPropagation(); close(); } }}
         >
@@ -1057,7 +1131,7 @@ export default function EcosystemTaskbar() {
                 mode === 'rest' && lead ? `${lead.label} ${lead.value}` : '',
               ].filter(Boolean).join(' ')}`}
               aria-pressed={pinned}
-              title={deck ? (pinned ? 'Close' : 'Keep open') : 'Everything in the suite · Caps Lock for keys'}
+              title={deck ? (pinned ? 'Close' : 'Keep open') : keysHint(keymap.capsLock, holdLabel)}
               onClick={() => (pinned ? close() : setPinned(true))}
             >
               <span className={s.dot} data-pinned={pinned} aria-hidden />
@@ -1084,6 +1158,13 @@ export default function EcosystemTaskbar() {
                 {renderFields(deck ? 4 : 3)}
                 {fields.length > 0 && shown.length > 0 && <span className={s.rule} aria-hidden />}
                 {shown.map(c => renderControl(c, controls.indexOf(c)))}
+                {/* A selected thing can always be let go of from here: the one visible way out on a phone,
+                    where there is no Escape and a tap elsewhere is easy to miss. */}
+                {contextSource === 'selected' && (
+                  <Button type="button" variant="ghost" size="sm" aria-label={`Let go of ${title}`} title={`Let go of ${title} · Esc`} onClick={() => clearPin()}>
+                    <span aria-hidden>×</span>
+                  </Button>
+                )}
               </motion.div>
             )}
 
@@ -1098,6 +1179,8 @@ export default function EcosystemTaskbar() {
 
           {mode === 'caps' && statePrefs.hints && (
             <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.hints}>
+              {holdState === 'peek' && <span role="status"><b>Let go of {holdLabel}</b>, then press a key</span>}
+              {holdState === 'latched' && !capsLayer && <span role="status"><Key>{holdLabel}</Key> or <Key>Esc</Key> to stop</span>}
               <span><Key>Tab</Key> project</span>
               <span><Key>Q</Key>–<Key>P</Key> apps</span>
               {controls.length > 0 && <span>{deckKeys.filter(Boolean).map((d, i) => <Key key={i}>{d!.shift ? `⇧${d!.key}` : d!.key}</Key>)}{deckKeys.some(Boolean) ? ' ' : ''}{contextSource === 'page' ? 'next up' : `${contextSource === 'selected' ? 'selected' : 'hovered'}: ${title}`}</span>}
