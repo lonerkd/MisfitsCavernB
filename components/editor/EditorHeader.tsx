@@ -19,7 +19,7 @@ import type { EditorCtx } from './editorCtx';
 /**
  * The editor top bar (Dec 12 redesign). Left: the identity block — PROJECT
  * and SCRIPT are labelled, differentiated pickers, the name printed once
- * even when project and script share it ("Femme Fatale / Femme Fatale" was
+ * even when project and script share it ("The Pier / The Pier" was
  * two unlabelled copies of one name). Centre: view tabs. Right: labelled
  * pills (Find · Notes · Characters · Tools), Share/Export, a More overflow
  * for the rare verbs, and the saved state in words. No bare mystery icons,

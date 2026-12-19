@@ -60,7 +60,7 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && submit()}
-                placeholder="e.g. Femme Fatale"
+                placeholder="e.g. The Pier"
               />
               <FormatPicker value={type} onChange={setType} />
               <Textarea
