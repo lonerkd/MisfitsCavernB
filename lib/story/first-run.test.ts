@@ -8,9 +8,14 @@ describe('offerStoryFirstRun', () => {
     expect(offerStoryFirstRun(base)).toBe(true);
     expect(offerStoryFirstRun({ ...base, projectType: 'Short Film' })).toBe(true);
   });
+  it.each(['Music', 'Album', 'Book', 'Novel', 'Video Game'])('offers on a %s project too, with its own questions (3.80)', (projectType) => {
+    expect(offerStoryFirstRun({ ...base, projectType })).toBe(true);
+  });
   it.each([
     ['no project', { projectId: null }],
     ['another kind of project', { projectType: 'Podcast' }],
+    ['a music video', { projectType: 'Music Video' }],
+    ['notes', { projectType: 'Notes' }],
     ['not the owner', { isOwner: false }],
     ['a script with text', { scriptText: 'INT. ROOM - DAY' }],
     ['an unread interview', { interviewLoaded: false }],
