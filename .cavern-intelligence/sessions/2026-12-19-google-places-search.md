@@ -1,0 +1,9 @@
+# 2026-12-19 — Place search in Locations, on OpenStreetMap
+
+- **What:** BACKLOG 3.77 slice 2, first half. Locations' place picker gains "Search a place or address": the suite's own route `app/api/places` (signed-in only) asks the site's place provider for at most five places, and picking one fills the pin and the address in one save (one Undo). Search runs on Enter or the button, never per keystroke, and a day's cache per server answers repeats for free.
+- **Provider:** first built on Google Places; the owner would not link Google billing (a prepayment, and a card that could be charged) and chose OpenStreetMap data through a hosted free plan. Geoapify: its pricing page says "No credit card required", 3,000 credits a day (one per search), commercial use allowed, attribution "Powered by Geoapify" plus © OpenStreetMap contributors (shown under the results). LocationIQ was the other option (a hard 429 cap at 5,000 a day, but its pages do not say whether sign-up asks for a card, and it lists limited commercial use). `PlaceProvider` in `lib/places/search.ts` lets Google slot in later; `GOOGLE_MAPS_API_KEY` stays dormant.
+- **Key safety:** `GEOAPIFY_API_KEY` is server-only; Geoapify takes it in the request address, so no error message carries that address (tested).
+- **Owner step:** make a free Geoapify account, copy its API key, and add it as `GEOAPIFY_API_KEY` in Vercel (Production and Preview). Until then the route answers 503 and the picker says place search isn't set up; coordinates and "I'm here now" still work.
+- **Bundle:** `PlaceSearch` loads lazily from the picker; page sizes as main within 0.1 kB.
+- **Tests:** `lib/places/search.test.ts`, `components/studio/production/PlaceSearch.test.tsx`.
+- **Left:** the nearest hospital and police on the call sheet's safety block (Geoapify Places or Overpass); then slices 3-5.
