@@ -9,6 +9,7 @@ import {
 import { readable, textOnReadable } from '@/lib/util/color';
 import { placeHref, type Place, type ToolId, type ToolState } from '@/lib/os/progress';
 import { postToSplit } from '@/lib/split/pane';
+import { useProject } from '@/lib/os/hooks';
 import p from './progress.module.css';
 
 export const TOOL_ICON: Record<ToolId, LucideIcon> = {
@@ -41,6 +42,7 @@ export function PlaceLink({ place, projectId, onNavigate, className, children, l
   title?: string;
 }) {
   const href = placeHref(place, projectId);
+  const { projects, activeProject, setActiveProject } = useProject();
   return (
     <Link
       href={href}
@@ -55,7 +57,13 @@ export function PlaceLink({ place, projectId, onNavigate, className, children, l
         }
         // In a split screen a tool comes up in the other pane, so the project stays in view beside it.
         if (place.kind !== 'hub' && !e.metaKey && !e.ctrlKey && !e.shiftKey && postToSplit({ type: 'open-beside', href })) { e.preventDefault(); return; }
-        if (onNavigate?.(place)) e.preventDefault();
+        if (onNavigate?.(place)) { e.preventDefault(); return; }
+        // A path (the editor, Jobs) opens the active project's work, so this
+        // project becomes the active one first; a Studio address names it.
+        if (place.kind === 'path' && projectId && activeProject?.id !== projectId) {
+          const mine = projects.find((x) => x.id === projectId);
+          if (mine) void setActiveProject(mine);
+        }
       }}
     >
       {children}
