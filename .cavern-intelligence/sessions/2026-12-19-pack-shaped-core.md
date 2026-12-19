@@ -11,6 +11,10 @@
 - **Admin › Formats:** layers, section words, tools one by one (borrowing across layers), tool names (`Schedule = Recording sessions`), and a button for the creative stage words.
 - **Tests:** `lib/os/pack-shape.test.ts` (film renders exactly as the shape-less Studio, and a snapshot pins every film section, tool, group and home; music, book, a borrowing podcast, a film companion, notes, tolerant reads, the editor's save), the persona block in `tests/integration/formats.test.ts` (everyone reads; owner and outsider cannot write; core required, unknown layers and non-object words refused).
 
+## Review (RULES 11: rated high, reviewed with the code-review skill)
+
+Fixed: (1) a reshaped pack hid tools its own milestones open (a podcast's or copywriting project's cut and notes milestones opened Cut review): the cut review and paper edit are core now (any finished work can be reviewed with timed notes), Copywriting and Blog / Newsletter drop the story-beats milestone, Video Game keeps every layer (its milestones cast, schedule and plan shots), and `milestonesHiddenBy` guards it in a unit test and over the live rows in the persona test; (2) an old wrap link counted as a hidden tool (`addressToolKey` now follows the Studio's own redirects); (3) the redirect could loop if its target were hidden too (it now falls to Home, fires once per target, and `sectionHome` gets the project's Library list); (4) film formats went through the redirect because their shape was a new object (`isFullShape`); and the hidden tool's body no longer mounts while the address moves. Nits fixed: the layer switches are off while tools are chosen one by one; the missing-column fallback reads only an undefined-column error. Not an issue: the tabs render only inside the Studio page, which provides the shape.
+
 ## Decided
 
 - The tool keys (`production:schedule`, `post:pipeline`, `library:boards`, `story`, `world`…) are the shape's vocabulary: they already name each tool in the rail, and no id changed.

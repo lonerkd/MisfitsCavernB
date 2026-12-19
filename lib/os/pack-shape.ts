@@ -3,7 +3,7 @@
 // and what it calls its sections and tools. Ids never change: the shape only filters and renames, so every link, split layout
 // and milestone keeps working, and a format with the defaults (every film format) renders exactly as before.
 //
-// - core: every project (Home, the Library, Release, the money and paperwork, the finishing path, script revisions)
+// - core: every project (Home, the Library, Release, the money and paperwork, the cut review and finishing path, revisions)
 // - story: characters, scenes, the world and the story itself (film, books, games, fiction podcasts)
 // - production: anything shot on a set (the breakdown, the schedule, call sheets, the departments, the day, the cut's review)
 //

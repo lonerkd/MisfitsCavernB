@@ -26,9 +26,15 @@ ALTER TABLE public.project_formats
   ADD COLUMN tools text[] NOT NULL DEFAULT '{}'
     CONSTRAINT project_formats_tools_check CHECK (cardinality(tools) <= 80);
 
--- Packs not shot on a set. Their data stays; adding a film format as a companion brings the set tools back.
+-- Packs not shot on a set. Their data stays; adding a film format as a companion brings the set tools back. A pack keeps every
+-- tool one of its own milestones opens (lib/os/pack-shape.test.ts checks it, and the persona test checks the live rows): the
+-- cut review is core, and the story beats milestone, which opens the story layer's structure, is dropped from the two packs
+-- that take core alone. Video Game keeps every layer: its milestones still cast, schedule and plan shots.
 UPDATE public.project_formats SET layers = '{core}' WHERE name IN ('Notes', 'Copywriting', 'Blog / Newsletter');
-UPDATE public.project_formats SET layers = '{core,story}' WHERE name IN ('Podcast', 'Video Game');
+UPDATE public.project_formats SET layers = '{core,story}' WHERE name = 'Podcast';
+UPDATE public.project_formats
+   SET skip_milestones = array_append(skip_milestones, 'beats')
+ WHERE name IN ('Copywriting', 'Blog / Newsletter') AND NOT 'beats' = ANY (skip_milestones);
 
 UPDATE public.project_formats
    SET words = '{"sections": {"post": "Edit", "release": "Publish"}}'::jsonb

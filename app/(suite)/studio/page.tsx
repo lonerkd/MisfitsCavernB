@@ -37,7 +37,7 @@ import { lifecycleOf } from '@/lib/os/lifecycle';
 import { localDay } from '@/lib/writing/core';
 import { librarySections, resolveProjectParam, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
 import { PRODUCTION_VIEW_TOOL, STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
-import { FULL_SHAPE, openSectionTool, sectionHome, sectionLabel, sectionTools, shapeForProject, shapeShows, studioSectionOf, viewToolKey, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
+import { addressToolKey, isFullShape, openSectionTool, sectionHome, sectionLabel, sectionTools, shapeForProject, shapeShows, studioSectionOf, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
 import { PackShapeContext, SectionIcon, SectionRail, SectionToolStrip, StudioBreadcrumb } from '@/components/studio/StudioSections';
 import { useFormats } from '@/lib/formats/formats';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
@@ -203,7 +203,7 @@ export default function StudioPage() {
   // A section is locked where the tab it opens on is (Write: the story; Post);
   // a tool where its own phase is later (a Production view, Scenes, Promos).
   const sectionLock = (id: StudioSectionId) => {
-    const home = sectionHome(id, shape);
+    const home = sectionHome(id, shape, library);
     return home.tab === 'production' || peeked.has(home.tab) ? null : lockedTool(home.tab, home.section);
   };
   const toolLock = (t: SectionTool) => {
@@ -217,20 +217,27 @@ export default function StudioPage() {
   // The rail shows once there is a project to work on (not over the picker or the outsider preview).
   const studioWaiting = useLoadingHold(isLoading || (loading && !activeProject));
   const hasRail = !!activeProject && !!user && !isLoading && !(activeProject.creator_id === user.id && viewMode === 'outsider');
-  const goSection = (id: StudioSectionId) => { const h = sectionHome(id, shape); setTab(h.tab, h.view, h.section); };
+  const goSection = (id: StudioSectionId) => { const h = sectionHome(id, shape, library); setTab(h.tab, h.view, h.section); };
   // A link to a tool this project's pack hides (a call sheet in a book, say) lands on its section's first tool the pack
-  // shows, or Home; the tool's data is untouched, and adding a companion pack that shows it brings it back.
-  const addressKey = tab === 'production' ? (section === 'print' ? 'office:print' : viewToolKey(view ?? 'readiness'))
-    : tab === 'story' ? (section ?? (view === 'world' ? 'world' : 'story'))
-    : tab === 'post' ? (isPostView(view) ? `post:${view}` : `post:${section ?? 'review'}`)
-    : tab === 'library' ? `library:${section ?? 'references'}`
-    : tab === 'share' ? 'share' : null;
-  const hiddenHere = shape !== FULL_SHAPE && !!activeProject && (!sections.includes(current) || (!!addressKey && !shapeShows(shape, addressKey)));
+  // shows, or Home; the tool's data is untouched, and adding a companion pack that shows it brings it back. A film format
+  // (the whole Studio) never redirects, and a target that is itself hidden falls through to Home, so this cannot loop.
+  const shaped = !isFullShape(shape);
+  const addressKey = addressToolKey({ tab, view, section });
+  const sectionShown = sections.includes(current);
+  const hiddenHere = shaped && !!activeProject && (!sectionShown || (!!addressKey && !shapeShows(shape, addressKey)));
+  let redirect: { tab: TabId; view?: ProductionView; section?: StudioSection } | null = null;
+  if (hiddenHere) {
+    const h = sectionShown ? sectionHome(current, shape, library) : null;
+    const key = h ? addressToolKey({ tab: h.tab, view: h.view ?? null, section: h.section ?? null }) : null;
+    redirect = h && (!key || shapeShows(shape, key)) ? h : { tab: 'overview' };
+  }
+  // One string per target, so the effect fires once per move, not on every render.
+  const redirectKey = redirect ? `${redirect.tab}|${redirect.view ?? ''}|${redirect.section ?? ''}` : '';
   useEffect(() => {
-    if (!hiddenHere) return;
-    if (sections.includes(current)) { const h = sectionHome(current, shape); setTabRaw(h.tab, h.view, h.section, true); }
-    else setTabRaw('overview', undefined, undefined, true);
-  }, [hiddenHere, current, sections, shape, setTabRaw]);
+    if (!redirectKey) return;
+    const [t, v, sec] = redirectKey.split('|');
+    setTabRaw(t as TabId, (v || undefined) as ProductionView | undefined, (sec || undefined) as StudioSection | undefined, true);
+  }, [redirectKey, setTabRaw]);
   const goTool = (t: SectionTool) => setTab(t.tab, t.view, t.section);
 
   // The project's top needs for this viewer (Project Brain B2), reported by
@@ -346,7 +353,8 @@ export default function StudioPage() {
                     onOpen={() => setPeeked((prev) => new Set(prev).add(tab))}
                     onShowPhase={() => setTab('overview')}
                   />
-                ) : progressState.loading && !['overview', 'library', 'share'].includes(tab) ? (
+                ) : hiddenHere || (progressState.loading && !['overview', 'library', 'share'].includes(tab)) ? (
+                  // A tool this project's pack hides is not opened while the address moves on (no flash, no read).
                   // Until the format's rules arrive, a tab a notes project hides is not opened (no flash of Production).
                   tabLoading()
                 ) : (

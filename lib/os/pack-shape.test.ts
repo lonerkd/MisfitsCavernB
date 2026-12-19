@@ -10,6 +10,7 @@ import {
   shapeForProject,
   shapeShows,
   STUDIO_SECTION_IDS,
+  milestonesHiddenBy,
   toPackShape,
   toolLayer,
   viewToolKey,
@@ -66,7 +67,8 @@ describe('a pack that is not shot on a set', () => {
   it('shows only its layers’ sections, in its words', () => {
     const shown = studioAsShown(music.shape);
     expect(shown.map((s) => s.id)).toEqual(['home', 'write', 'library', 'post', 'release', 'office']);
-    expect(shown.find((s) => s.id === 'post')).toMatchObject({ label: 'Finish', tools: ['post:pipeline Mix and master'], home: { tab: 'post', section: 'pipeline' } });
+    // Any finished work can be reviewed with timed notes, so the cut review stays; the post tools that feed a film's edit go.
+    expect(shown.find((s) => s.id === 'post')).toMatchObject({ label: 'Finish', tools: ['post:review Cut review', 'post:paper Paper edit', 'post:pipeline Mix and master'], home: { tab: 'post' } });
     // Write keeps only the drafts (script revisions are core), so it opens there, not on the story.
     expect(shown.find((s) => s.id === 'write')).toMatchObject({ tools: ['production:revisions Script revisions'], home: { tab: 'production', view: 'revisions' } });
     expect(shown.find((s) => s.id === 'office')!.tools.map((t) => t.split(' ')[0])).toEqual(['production:money', 'production:po', 'production:paperwork', 'production:comms', 'office:print']);
@@ -102,6 +104,24 @@ describe('a pack that is not shot on a set', () => {
   it('a notes project keeps Home, the Library and Release', () => {
     const notes = row({ name: 'Notes', layers: ['core'] });
     expect(visibleStudioSections(['overview', 'library', 'share'], { shape: notes.shape })).toEqual(['home', 'library', 'release']);
+  });
+});
+
+describe('a pack never hides the tool one of its own milestones opens', () => {
+  // The formats this migration reshapes, as 20261219120000 leaves them (skip lists as on staging, 2026-12-19). The persona
+  // test runs the same check over the live rows, so a pack added later (stream C's) is held to it too.
+  const FILM_SKIPS = ['breakdown', 'call-sheet', 'casting', 'casting-complete', 'characters', 'festival', 'locations', 'lock-script', 'permits', 'schedule', 'shots', 'wrap-all', 'wrap-first'];
+  const reshaped: Record<string, { layers: string[]; skip: string[] }> = {
+    Podcast: { layers: ['core', 'story'], skip: FILM_SKIPS },
+    Copywriting: { layers: ['core'], skip: [...FILM_SKIPS, 'beats'] },
+    'Blog / Newsletter': { layers: ['core'], skip: [...FILM_SKIPS, 'beats'] },
+  };
+  it.each(Object.entries(reshaped))('%s', (_name, f) => {
+    expect(milestonesHiddenBy(toPackShape({ layers: f.layers }), f.skip)).toEqual([]);
+  });
+
+  it('and catches one that would', () => {
+    expect(milestonesHiddenBy(toPackShape({ layers: ['core'] }), FILM_SKIPS)).toEqual(['beats']);
   });
 });
 

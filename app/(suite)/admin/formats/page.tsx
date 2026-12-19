@@ -168,10 +168,10 @@ export default function AdminFormatsPage() {
           </div>
         </fieldset>
         <fieldset style={{ border: 'none', margin: 0, padding: 0, width: '100%' }}>
-          <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>The Studio layers this pack takes (a project can add a film pack as a companion to get the set tools)</legend>
+          <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>The Studio layers this pack takes (a project can add a film pack as a companion to get the set tools){pickedTools.length > 0 ? '. Tools are chosen one by one below, so the layers do not decide them' : ''}</legend>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13 }}>
             {PACK_LAYERS.map((l) => (
-              <DiscSwitch key={l} compact hideState label={`Layer: ${l}`} text={LAYER_TEXT[l]} on={layers.includes(l)} disabled={l === 'core'} onChange={() => toggleLayer(l)} />
+              <DiscSwitch key={l} compact hideState label={`Layer: ${l}`} text={LAYER_TEXT[l]} on={layers.includes(l)} disabled={l === 'core' || pickedTools.length > 0} onChange={() => toggleLayer(l)} />
             ))}
           </div>
         </fieldset>

@@ -13,6 +13,7 @@ import type { LibrarySection, StudioAddress } from '@/lib/os/studio-tabs';
 import { FULL_SHAPE, PACK_LAYERS, readPackShape, STUDIO_SECTION_IDS, type PackLayer, type PackShape, type PackWords, type StudioSectionId } from './pack-shape';
 import { findFormat, type ProjectFormat } from '@/lib/formats/core';
 import { toPacks } from './packs';
+import { MILESTONE_RULES } from './rules/milestones';
 
 export { FULL_SHAPE, PACK_LAYERS, type PackLayer, type PackShape, type PackWords } from './pack-shape';
 
@@ -177,10 +178,10 @@ function groupLabel(group: ProductionGroup): string {
  * Where a section opens when it is chosen: its first tool (Prep opens on Readiness, the page that says what is ready). With a
  * pack shape that hides that tool, the section's first tool the pack shows.
  */
-export function sectionHome(id: StudioSectionId, shape?: PackShape | null): { tab: StudioTab; view?: ProductionView; section?: StudioSection } {
+export function sectionHome(id: StudioSectionId, shape?: PackShape | null, library?: readonly LibrarySection[]): { tab: StudioTab; view?: ProductionView; section?: StudioSection } {
   const home = defaultSectionHome(id);
   if (!shape || id === 'home') return home;
-  const tools = sectionTools(id, { shape });
+  const tools = sectionTools(id, { shape, library });
   if (!tools.length || openSectionTool(tools, { tab: home.tab, view: home.view ?? null, section: home.section ?? null })) return home;
   const first = tools[0];
   return { tab: first.tab, ...(first.view ? { view: first.view } : {}), ...(first.section ? { section: first.section } : {}) };
@@ -251,7 +252,8 @@ export function visibleStudioSections(tabs: readonly StudioTab[], opts: { librar
 /** The layer a tool belongs to, by its key. */
 export function toolLayer(key: string): PackLayer {
   if (key === 'story' || key === 'characters' || key === 'scenes' || key === 'world') return 'story';
-  if (key.startsWith('library:') || key === 'share' || key === 'office:print' || key === 'post:pipeline') return 'core';
+  // Any finished work can be reviewed with timed notes and cut on paper (a mix, an episode, a video), so the cut review is core.
+  if (key.startsWith('library:') || key === 'share' || key === 'office:print' || key === 'post:pipeline' || key === 'post:review' || key === 'post:paper') return 'core';
   if (key.startsWith('production:')) return CORE_VIEWS.has(key.slice('production:'.length)) ? 'core' : 'production';
   return 'production';
 }
@@ -277,6 +279,44 @@ export function shapeShows(shape: PackShape, key: string): boolean {
 export function viewToolKey(view: ProductionView): string {
   if (view === 'story' || view === 'world') return view;
   return isPostView(view) ? `post:${view}` : `production:${view}`;
+}
+
+/**
+ * The tool key a Studio address opens, after the Studio's own redirects (an old wrap link opens the daily reports; the Post tab
+ * with no section opens on cut review), or null for Home. What a pack shows is decided on this key.
+ */
+export function addressToolKey(address: Pick<StudioAddress, 'tab' | 'view' | 'section'>): string | null {
+  const { tab, view, section } = address;
+  switch (tab) {
+    case 'overview': return null;
+    case 'production': {
+      if (section === 'print') return 'office:print';
+      const v = view ?? 'readiness';
+      return viewToolKey(v === 'wrap' ? 'reports' : v);
+    }
+    case 'story': return section ?? (view === 'world' ? 'world' : 'story');
+    case 'post': return isPostView(view) ? `post:${view}` : `post:${section ?? 'review'}`;
+    case 'library': return `library:${section ?? 'references'}`;
+    case 'share': return 'share';
+  }
+}
+
+/** Does the pack show the place a link goes to (a milestone's Go, a brain next-up)? Places outside the Studio always show. */
+export function placeShown(shape: PackShape, place: { kind: string; tab?: StudioTab; view?: ProductionView; section?: StudioSection }): boolean {
+  if (place.kind !== 'studio' || !place.tab) return true;
+  const key = addressToolKey({ tab: place.tab, view: place.view ?? null, section: place.section ?? null });
+  return !key || shapeShows(shape, key);
+}
+
+/** The milestones (by id, ignoring the ones a pack switches off) whose Go would open a tool the pack hides: none, for a sound pack. */
+export function milestonesHiddenBy(shape: PackShape, skipMilestones: readonly string[]): string[] {
+  return MILESTONE_RULES.filter((m) => !skipMilestones.includes(m.id) && !placeShown(shape, m.place)).map((m) => m.id);
+}
+
+/** Today's whole Studio: every layer, no tool list, no words (every film format). */
+export function isFullShape(shape: PackShape): boolean {
+  return shape === FULL_SHAPE || (shape.layers.length === PACK_LAYERS.length && !shape.tools.length
+    && !Object.keys(shape.words.sections).length && !Object.keys(shape.words.tools).length);
 }
 
 /** What the pack calls a section. */

@@ -19,7 +19,7 @@ export function loadFormats(force = false): Promise<ProjectFormat[]> {
       const cols = 'name, blurb, icon, script_format, phase_labels, skip_phases, skip_milestones, approval_gates, phased, position';
       let res = await supabase.from('project_formats').select(`${cols}, kinds, layers, tools, words`).order('position');
       // A server that has not got the newer columns yet (the app deployed before the migration was applied) is read without them.
-      const missing = (e: { code?: string; message: string } | null) => !!e && (e.code === '42703' || /kinds|layers|tools|words/i.test(e.message));
+      const missing = (e: { code?: string; message: string } | null) => !!e && (e.code === '42703' || /column .*(kinds|layers|tools|words).* does not exist/i.test(e.message));
       if (missing(res.error)) res = (await supabase.from('project_formats').select(`${cols}, kinds`).order('position')) as unknown as typeof res;
       if (missing(res.error)) res = (await supabase.from('project_formats').select(cols).order('position')) as unknown as typeof res;
       const { data, error } = res;

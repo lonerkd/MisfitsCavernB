@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
 import { createCrewedProject } from './support/project';
 import { toSignals, computeProgress } from '@/lib/os/progress';
+import { milestonesHiddenBy, toPackShape } from '@/lib/os/studio-sections';
 
 // Project formats are data: everyone reads the list, admins extend it, a
 // project's format must be on it, and the phase engine reads the format's
@@ -48,6 +49,14 @@ describe('the pack shape (creative core B)', () => {
     expect(by.get('Feature')).toMatchObject({ layers: ['core', 'story', 'production'], tools: [], words: {} });
     expect(by.get('Notes')?.layers).toEqual(['core']);
     expect(by.get('Podcast')).toMatchObject({ layers: ['core', 'story'], words: { sections: { post: 'Edit', release: 'Publish' } } });
+  });
+
+  it('no pack hides the tool one of its own milestones opens', async () => {
+    const { data } = await anonClient().from('project_formats').select('name, layers, tools, words, skip_milestones, phased');
+    const broken = (data ?? []).filter((f) => f.phased !== false)
+      .map((f) => ({ name: f.name, hidden: milestonesHiddenBy(toPackShape(f), f.skip_milestones) }))
+      .filter((f) => f.hidden.length);
+    expect(broken).toEqual([]);
   });
 
   it('only admins change it, and the database keeps it in shape', async () => {
