@@ -35,7 +35,19 @@ export function createCanvasApi(db: SupabaseClient<Database>) {
     return addCards(board, userId, personIds.map((person_id) => ({ person_id })), existing);
   }
 
-  async function addCards(board: Pick<Board, 'id' | 'project_id'>, userId: string, what: Array<{ entity_id?: string; person_id?: string }>, existing: readonly Card[]): Promise<Card[]> {
+  /**
+   * Drop on canvas: put one found thing or Library item on a board, in the next free spot of what is on it now (read
+   * fresh, since the board may not be open here). Row security decides whether this person may add to the board.
+   */
+  async function placeOnBoard(board: Pick<Board, 'id' | 'project_id'>, userId: string, card: { entity_id: string } | { media_id: string }): Promise<Card> {
+    const { data, error } = await db.from('mood_board_items').select('x, y, w, z').eq('board_id', board.id);
+    fail(error, 'Could not read the board');
+    const [row] = await addCards(board, userId, [card], data ?? []);
+    if (!row) throw new Error('Could not put that on the board');
+    return row;
+  }
+
+  async function addCards(board: Pick<Board, 'id' | 'project_id'>, userId: string, what: Array<{ entity_id?: string; person_id?: string; media_id?: string }>, existing: readonly Pick<Card, 'x' | 'y' | 'w' | 'z'>[]): Promise<Card[]> {
     if (!what.length) return [];
     const placed = existing.map((c) => ({ x: c.x, y: c.y, w: c.w }));
     let z = existing.reduce((m, c) => Math.max(m, c.z), 0);
@@ -46,7 +58,7 @@ export function createCanvasApi(db: SupabaseClient<Database>) {
       return { board_id: board.id, project_id: board.project_id, ...t, ...spot, w, z: ++z, created_by: userId };
     });
     const { data, error } = await db.from('mood_board_items').insert(rows).select('*');
-    if (error) throw new Error(error.code === '23505' ? 'That is already on this board.' : error.message);
+    if (error) throw new Error(error.code === '23505' ? 'That is already on this board.' : error.code === '42501' ? 'Only someone who may edit this board can add to it.' : error.message);
     return data ?? [];
   }
 
@@ -140,12 +152,12 @@ export function createCanvasApi(db: SupabaseClient<Database>) {
     fail(error, 'Could not reopen the branch');
     return data as Board;
   }
-  return { listBoardGroups, addBoardThings, addBoardPeople, moveCards, setCardGroup, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch };
+  return { listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch };
 }
 
 /** The app's own. */
 export const canvasApi = createCanvasApi(supabase);
-export const { listBoardGroups, addBoardThings, addBoardPeople, moveCards, setCardGroup, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch } = canvasApi;
+export const { listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch } = canvasApi;
 
 export function useMoodBoardGroups(projectId: string | null) {
   return useLiveRows<MoodBoardGroup>({

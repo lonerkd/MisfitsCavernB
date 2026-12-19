@@ -19,6 +19,11 @@ import { awaitOSUser } from '@/lib/os';
 import { HIT_KINDS, hitTarget, searchSuite, searchable, type HitKind, type SearchHit } from '@/lib/search/search';
 import { rememberedBoard } from '@/components/studio/media/libraryMemory';
 import { findHref, paletteModesFor, type FindMode } from '@/lib/references/for-pack';
+import { boardCardFor, boardChoices, lastDropBoard, rememberDropBoard, type BoardCardRef, type BoardChoice } from '@/lib/search/to-board';
+import { openBoard } from '@/lib/studio/canvas-nav';
+import { listBoardChoices } from '@/lib/supabase/board-choices';
+import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
 
 const FIND_MODE_LABEL: Record<FindMode, string> = { films: 'Films', images: 'Images', videos: 'Clips and videos', wiki: 'Wikipedia', books: 'Books', art: 'Art' };
 import { useOnChange } from '@/lib/hooks/useOnChange';
@@ -38,6 +43,8 @@ interface Command {
   detail?: string | null;
   /** Found by the database for this query — not filtered again here. */
   found?: boolean;
+  /** Drop on canvas: the card this result makes on one of the open project's boards. */
+  drop?: { title: string; card: BoardCardRef };
   icon: React.ReactNode;
   keywords?: string;
   run: () => void;
@@ -45,6 +52,7 @@ interface Command {
 }
 
 const NO_HITS: SearchHit[] = [];
+const BOARD_ICON = <LayoutGrid style={{ width: 'var(--icon-md)', height: 'var(--icon-md)' }} />;
 
 function fuzzy(query: string, text: string): boolean {
   if (!query) return true;
@@ -68,6 +76,13 @@ export default function CommandPalette() {
   const [recent, setRecent] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+  // Drop on canvas: the result being put on a board, the boards read for it, and a save in flight.
+  const [dropping, setDropping] = useState<{ title: string; card: BoardCardRef } | null>(null);
+  const [boardsFor, setBoardsFor] = useState<{ for: object; list: BoardChoice[] } | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const droppingRef = useRef(dropping);
+  useEffect(() => { droppingRef.current = dropping; }, [dropping]);
 
   const [scripts, setScripts] = useState<any[]>([]);
   const [assets, setAssets] = useState<any[]>([]);
@@ -92,7 +107,8 @@ export default function CommandPalette() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      // Escape steps back out of picking a board before it closes the search.
+      if (e.key === 'Escape') { if (droppingRef.current) setDropping(null); else setOpen(false); }
       else if (matchChord(e)?.id === 'palette') { e.preventDefault(); setOpen((o) => !o); }
     };
     const onOpen = () => setOpen(true);
@@ -103,7 +119,40 @@ export default function CommandPalette() {
 
   useOnChange(pathname, () => setOpen(false));
 
-  useOnChange(open, (o) => { if (o) { setQuery(''); setSel(0); setRecent(readRecent()); } });
+  useOnChange(open, (o) => { if (o) { setQuery(''); setSel(0); setRecent(readRecent()); setDropping(null); } });
+
+  // The open project's boards, read fresh each time a result is about to go on one (another person may have made one).
+  useEffect(() => {
+    if (!dropping || !activeId) return;
+    let alive = true;
+    listBoardChoices(activeId).then(
+      (list) => { if (alive) setBoardsFor({ for: dropping, list: boardChoices(list, lastDropBoard(activeId)) }); },
+      () => { if (alive) { toast('Could not read the project’s boards', 'error'); setDropping(null); } },
+    );
+    return () => { alive = false; };
+  }, [dropping, activeId, toast]);
+  const boardList = dropping && boardsFor?.for === dropping ? boardsFor.list : null;
+
+  const placeOn = async (board: BoardChoice) => {
+    if (!dropping || !activeId || placing) return;
+    setPlacing(true);
+    try {
+      const user = await awaitOSUser();
+      if (!user) throw new Error('Sign in again to add to a board.');
+      // The canvas's writes load only when something is dropped, so every page's search stays light.
+      const { placeOnBoard } = await import('@/lib/studio/canvas-api');
+      await placeOnBoard({ id: board.id, project_id: activeId }, user.id, dropping.card);
+      rememberDropBoard(activeId, board.id);
+      toast(`Put “${dropping.title}” on ${board.name}`, 'success');
+      setOpen(false);
+      if (pathname?.startsWith('/studio')) openBoard(board.id);
+      else router.push(`/studio?tab=library&section=boards&board=${board.id}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not put that on the board', 'error');
+    } finally {
+      setPlacing(false);
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -200,6 +249,7 @@ export default function CommandPalette() {
         found: true,
         icon: HIT_ICON[h.kind],
         group: HIT_KINDS[h.kind].group,
+        drop: (() => { const card = boardCardFor(h, activeId); return card ? { title: h.title || 'Untitled', card } : undefined; })(),
         run: () => {
           if (target.needsProject && projMatch) setActiveProject(projMatch);
           router.push(target.href);
@@ -223,9 +273,28 @@ export default function CommandPalette() {
         }))
       : [];
     return [...nav, ...hitCmds, ...refCmds, ...proj.filter((c) => !foundIds.has(c.id.replace(/^proj-/, ''))), ...quick];
-  }, [projects, router, scripts, assets, hits, setActiveProject, switchProject, isAdmin, live, activeProject, query]);
+  }, [projects, router, scripts, assets, hits, setActiveProject, switchProject, isAdmin, live, activeProject, activeId, query]);
+
+  // Picking a board: the open project's boards (the last one dropped on first), and a way to make one.
+  const boardCmds = useMemo<Command[] | null>(() => {
+    if (!dropping) return null;
+    const group = `Put “${dropping.title}” on a board`;
+    const last = activeId ? lastDropBoard(activeId) : null;
+    const make: Command = {
+      id: 'board-new', label: boardList?.length ? 'Make a new board' : 'This project has no boards yet: make one', hint: 'Library › Boards', icon: BOARD_ICON, group, found: true,
+      run: () => { router.push('/studio?tab=library&section=boards'); setOpen(false); },
+    };
+    if (!boardList) return [];
+    return [
+      ...boardList.map((b): Command => ({ id: `board-${b.id}`, label: b.name, hint: b.id === last ? 'Last used' : 'Board', icon: BOARD_ICON, group, found: true, run: () => void placeOn(b) })),
+      make,
+    ];
+  // placeOn reads the state it needs when it runs
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dropping, boardList, activeId, router]);
 
   const filtered = useMemo(() => {
+    if (boardCmds) return boardCmds;
     // With nothing typed, what was run last leads: opening the search and pressing Enter repeats it.
     const list = query.trim()
       ? commands.filter(c => c.found || fuzzy(query, `${c.label} ${c.keywords || ''} ${c.group}`))
@@ -239,7 +308,7 @@ export default function CommandPalette() {
       : [];
     // Typed like a key press (ctrl z, caps q), the shortcuts lead, so Enter opens the one asked for; otherwise they follow the results.
     return looksLikeKeys(query) ? [...keys, ...list.slice(0, 80)] : [...list.slice(0, 80), ...keys];
-  }, [commands, query, recent]);
+  }, [commands, query, recent, boardCmds]);
 
   const groups = useMemo(() => {
     const m: { group: string; items: Command[] }[] = [];
@@ -252,8 +321,8 @@ export default function CommandPalette() {
   }, [filtered]);
 
   const run = (c: Command | undefined) => {
-    if (!c) return;
-    rememberCommand(c.id);
+    if (!c || placing) return;
+    if (!c.id.startsWith('board-')) rememberCommand(c.id);
     c.run();
   };
 
@@ -263,6 +332,7 @@ export default function CommandPalette() {
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSel(Math.min(filtered.length - 1, cur + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setSel(Math.max(0, cur - 1)); }
+    else if (e.key === 'Enter' && e.shiftKey && !dropping && filtered[cur]?.drop) { e.preventDefault(); setDropping(filtered[cur].drop!); setSel(0); }
     else if (e.key === 'Enter') { e.preventDefault(); run(filtered[cur]); }
   };
 
@@ -294,7 +364,7 @@ export default function CommandPalette() {
               <input
                 ref={inputRef}
                 value={query}
-                onChange={e => { setQuery(e.target.value); setSel(0); }}
+                onChange={e => { setQuery(e.target.value); setSel(0); setDropping(null); }}
                 onKeyDown={onKeyDown}
                 placeholder="Search your work, people, jobs, pages…"
                 aria-label="Search the suite"
@@ -305,7 +375,7 @@ export default function CommandPalette() {
 
             <div ref={listRef} style={{ maxHeight: '52dvh', minHeight: 0, overflowY: 'auto', padding: 8 }}>
               {filtered.length === 0 ? (
-                <div role="status" style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--fg-dim)', fontSize: 12, fontFamily: 'var(--mono)' }}>{searching ? 'Searching…' : `No matches for “${query}”`}</div>
+                <div role="status" style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--fg-dim)', fontSize: 12, fontFamily: 'var(--mono)' }}>{dropping ? 'Reading the boards…' : searching ? 'Searching…' : `No matches for “${query}”`}</div>
               ) : groups.map(g => (
                 <div key={g.group} style={{ marginBottom: 6 }}>
                   <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', padding: '6px 10px 4px' }}>{g.group}</div>
@@ -314,13 +384,13 @@ export default function CommandPalette() {
                     const idx = flatIdx;
                     const active = idx === cur;
                     return (
+                      <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                       <button
-                        key={c.id}
                         data-idx={idx}
                         onMouseEnter={() => setSel(idx)}
                         onClick={() => run(c)}
                         style={{
-                          width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 10px', borderRadius: 8,
+                          flex: 1, minWidth: 0, width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 10px', borderRadius: 8,
                           background: active ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left',
                           color: active ? 'var(--fg)' : 'rgba(var(--ink-rgb), 0.75)', transition: 'background var(--dur-fast)',
                         }}
@@ -333,6 +403,12 @@ export default function CommandPalette() {
                         {c.hint && <span style={{ fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--mono)' }}>{c.hint}</span>}
                         {active && <CornerDownLeft size={14} color="rgba(var(--ink-rgb), 0.4)" />}
                       </button>
+                      {c.drop && (
+                        <Button variant="quiet" size="sm" title="Put it on a board (Shift + Enter)" aria-label={`Put ${c.label} on a board`} onMouseEnter={() => setSel(idx)} onClick={() => { setDropping(c.drop!); setSel(0); inputRef.current?.focus(); }}>
+                          To board
+                        </Button>
+                      )}
+                      </div>
                     );
                   })}
                 </div>

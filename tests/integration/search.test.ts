@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject, createScript } from './support/project';
-import { searchSuite } from '@/lib/search/search';
+import { searchSuite, type SearchHit } from '@/lib/search/search';
+import { boardCardFor } from '@/lib/search/to-board';
+import { createCanvasApi } from '@/lib/studio/canvas-api';
+import { createStudioApi } from '@/lib/studio/api';
 
 // Suite-wide search as personas: Sam's production (Jordan on its crew) holds
 // a script, a location and a task; Riley has a public project of their own.
@@ -93,6 +96,30 @@ describe('search_suite', () => {
     expect(await search(cast.sam.client, '   ')).toEqual([]);
     expect(await search(cast.sam.client, '&|!:*()')).toEqual([]);
     expect((await anonClient().rpc('search_suite', { p_query: TAG })).error).not.toBeNull();
+  });
+});
+
+// Drop on canvas: what search finds in the open project goes onto one of its boards, as the person who found it.
+describe('drop on canvas from search', () => {
+  it('Sam puts a found thing and a found place on a board, next to each other; Jordan adds one too; Riley cannot', async () => {
+    const board = (await createStudioApi(cast.sam.client).createMoodBoard(projectId, cast.sam.id, `Drop ${TAG}`, 'free')).board;
+    const where = { id: board.id, project_id: projectId };
+    const found = (await search(cast.sam.client, TAG)) as SearchHit[];
+    const song = found.find((h) => h.kind === 'item' && h.project_id === projectId)!;
+    const pier = found.find((h) => h.kind === 'location' && h.project_id === projectId)!;
+    const sam = createCanvasApi(cast.sam.client);
+    const a = await sam.placeOnBoard(where, cast.sam.id, boardCardFor(song, projectId)!);
+    const b = await sam.placeOnBoard(where, cast.sam.id, boardCardFor(pier, projectId)!);
+    expect([a.entity_id, b.entity_id]).toEqual([song.id, pier.id]);
+    expect([a.x, a.y]).not.toEqual([b.x, b.y]);
+    expect(b.z).toBeGreaterThan(a.z);
+    await expect(sam.placeOnBoard(where, cast.sam.id, boardCardFor(song, projectId)!)).rejects.toThrow(/already on this board/);
+
+    const task = ((await search(cast.jordan.client, `fog ${TAG}`)) as SearchHit[]).find((h) => h.kind === 'task' && h.project_id === projectId)!;
+    const c = await createCanvasApi(cast.jordan.client).placeOnBoard(where, cast.jordan.id, boardCardFor(task, projectId)!);
+    expect(c.entity_id).toBe(task.id);
+
+    await expect(createCanvasApi(cast.riley.client).placeOnBoard(where, cast.riley.id, { entity_id: song.id })).rejects.toThrow();
   });
 });
 

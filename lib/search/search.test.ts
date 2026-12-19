@@ -45,6 +45,17 @@ describe('searchSuite with where the person is', () => {
     await searchSuite('harbor', 20, { rpc } as never);
     expect(rpc).toHaveBeenLastCalledWith('search_suite', { p_query: 'harbor', p_limit: 20 });
   });
+  it('searches without the context when the database does not have it yet, and throws any other error', async () => {
+    const { searchSuite } = await import('./search');
+    const hit = { kind: 'task', id: 't', project_id: 'p1', title: 'Fog', detail: null, rank: 1 };
+    const rpc = vi.fn(async (_fn: string, args: Record<string, unknown>) =>
+      ('p_project' in args ? { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } } : { data: [hit], error: null }));
+    expect(await searchSuite('fog', 20, { rpc } as never, { projectId: 'p1' })).toEqual([hit]);
+    expect(rpc).toHaveBeenLastCalledWith('search_suite', { p_query: 'fog', p_limit: 20 });
+    const refused = vi.fn(async () => ({ data: null, error: { code: '42501', message: 'permission denied' } }));
+    await expect(searchSuite('fog', 20, { rpc: refused } as never, { projectId: 'p1' })).rejects.toThrow('permission denied');
+    expect(refused).toHaveBeenCalledTimes(1);
+  });
   it('opens a project thing on the Studio home', async () => {
     expect(hitTarget({ kind: 'item', id: 'i1', project_id: 'p1' })).toEqual({ href: '/studio?tab=overview', needsProject: true });
   });

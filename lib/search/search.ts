@@ -65,12 +65,16 @@ export interface SearchContext {
 
 export async function searchSuite(q: string, limit = 30, client: Pick<typeof supabase, 'rpc'> = supabase, context: SearchContext = {}): Promise<SearchHit[]> {
   if (!searchable(q)) return [];
+  const withContext = !!(context.projectId || context.board);
   const { data, error } = await client.rpc('search_suite', {
     p_query: q,
     p_limit: limit,
     ...(context.projectId ? { p_project: context.projectId } : {}),
     ...(context.board ? { p_board: context.board } : {}),
   });
+  // A database that does not have the context arguments yet (the app deploys before its migration is applied, and a
+  // preview may point at a database a step behind) answers PGRST202, no such function: search without the context.
+  if (error && withContext && error.code === 'PGRST202') return searchSuite(q, limit, client);
   if (error) throw new Error(error.message);
   return (data ?? []) as SearchHit[];
 }
