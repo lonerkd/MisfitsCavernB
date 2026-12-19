@@ -90,7 +90,7 @@ export function AddLinkForm({ projectId, userId, board, initialUrl, initialPinbo
       <div className={s.row}>
         <Link2 size={14} className={s.dim} aria-hidden />
         <label className={s.srOnly} htmlFor="studio-add-link">Web address</label>
-        <input id="studio-add-link" data-autofocus autoFocus className={s.input} type="url" inputMode="url" placeholder="Paste a link — YouTube, Vimeo, an image, a Pinterest board…" value={url} onChange={(e) => { setUrl(e.target.value); setPinboard(null); }} />
+        <input id="studio-add-link" data-autofocus autoFocus className={s.input} type="url" inputMode="url" placeholder="Paste a link — an article, Wikipedia, YouTube, Vimeo, an image, a Pinterest pin or board…" value={url} onChange={(e) => { setUrl(e.target.value); setPinboard(null); }} />
         <button type="submit" className={s.btnPrimary} disabled={busy || !url.trim() || !!pinboard}>{busy && !pinboard ? 'Adding…' : 'Add'}</button>
         <button type="button" className={s.btnGhost} onClick={onCancel}>Cancel</button>
       </div>
@@ -118,6 +118,17 @@ export async function captureLink(projectId: string, userId: string, url: string
   if (found.type === 'board') {
     if (!found.pins.length) throw new Error(found.error ?? 'That board has no pins we can see — is it public?');
     return { kind: 'board', board: found.board, pins: found.pins };
+  }
+  if (found.type === 'pin') {
+    // One pin comes in as its picture, with the pin's page in its notes, as a board's pins do.
+    const [media] = await studio.addPins(projectId, userId, [found.pin], board ?? null);
+    if (media) return { kind: 'media', media };
+  }
+  if (found.type === 'page') {
+    const d = found.details;
+    const notes = [d.description, d.site ? `From ${d.site}` : null].filter(Boolean).join('\n\n');
+    const media = await studio.addLink(projectId, userId, { url, board, title: d.title, notes: notes || null });
+    return { kind: 'media', media };
   }
   const details = found.type === 'video' ? found.details : null;
   const media = await studio.addLink(projectId, userId, { url, board, title: details?.title, notes: details?.author ? `By ${details.author}` : null });
