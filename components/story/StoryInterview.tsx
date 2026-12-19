@@ -140,7 +140,7 @@ export function StoryInterview({ projectId, choice, onApply, scriptFormat }: { p
                 {skeleton.map((s) => <li key={s.beat}><strong>{s.beat}</strong>: {s.title}</li>)}
               </ol>
               <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>
-                {writesPlaces(scriptFormat)
+                {writesPlaces(scriptFormat, choice.form)
                   ? <>Each becomes a scene heading in your script with its beat in a note; you replace &ldquo;TBD&rdquo; with the real place.</>
                   : <>Each becomes a {words.unit} heading in your script with its beat in a note.</>}
                 {' '}Nothing you have written is changed, and a beat already in the script is skipped.

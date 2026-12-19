@@ -35,7 +35,8 @@ export function UnstuckHelp({ projectId, format, entity, status, entities, links
 
   const position = useMemo(() => {
     if (entity.kind !== 'scene' || !scenes?.length) return null;
-    const ordered = [...scenes].sort((a, b) => a.scene_number - b.scene_number);
+    // The script's order is the ordinal; scene numbers can be held or locked out of order.
+    const ordered = [...scenes].sort((a, b) => (a.ordinal ?? a.scene_number) - (b.ordinal ?? b.scene_number) || a.scene_number - b.scene_number);
     const i = ordered.findIndex((s) => s.id === entity.id);
     if (i < 0) return null;
     return ordered.length > 1 ? i / (ordered.length - 1) : 0;

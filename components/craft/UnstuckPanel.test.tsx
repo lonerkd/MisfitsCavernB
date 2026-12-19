@@ -15,7 +15,8 @@ const entities = [
   { id: 'c1', kind: 'character', label: 'Ada' },
 ];
 const links = [{ from_entity: 's2', to_entity: 'c1' }];
-const scenes = [{ id: 's1', scene_number: 1 }, { id: 's2', scene_number: 2 }, { id: 's3', scene_number: 3 }];
+// Scene numbers held out of order: the script's order (ordinal) puts s2 in the middle.
+const scenes = [{ id: 's1', scene_number: 30, ordinal: 0 }, { id: 's2', scene_number: 2, ordinal: 1 }, { id: 's3', scene_number: 12, ordinal: 2 }];
 
 afterEach(() => { cleanup(); t.readSignals.mockReset(); t.getInterview.mockReset(); });
 

@@ -118,3 +118,24 @@ describe('a skeleton in a script that is not a screenplay (3.80)', () => {
     expect(skeletonFountain(sk, text, format).added).toBe(0);
   });
 });
+
+describe('a song, book or game read as a screenplay (review of #1250)', () => {
+  const sk = templateSkeleton(getStructure('verse-chorus')!.beats);
+  it('gets section headings, not places, and the message names sections', () => {
+    expect(writesPlaces('screenplay', 'music')).toBe(false);
+    expect(writesPlaces('screenplay', 'film')).toBe(true);
+    expect(writesPlaces('screenplay', 'other')).toBe(true);
+    const { text, added, fill, unit } = skeletonFountain(sk, '', 'screenplay', 'music');
+    expect(text).not.toContain('INT. TBD');
+    expect(fill).not.toMatch(/TBD/);
+    expect(unit).toBe('section');
+    expect(parseScript(text, 'screenplay').scenes).toHaveLength(added);
+  });
+  it('a title that starts with dots, or is blank, still makes a heading', () => {
+    const odd = [{ title: '...and then the storm', beat: 'Storm', position: 0.5 }, { title: '   ', beat: 'Calm', position: 0.9 }];
+    const { text } = skeletonFountain(odd, '', 'podcast');
+    expect(text).toContain('.AND THEN THE STORM');
+    expect(text).toContain('.CALM');
+    expect(parseScript(text, 'podcast').scenes).toHaveLength(2);
+  });
+});

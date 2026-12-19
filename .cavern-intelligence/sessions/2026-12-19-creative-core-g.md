@@ -14,11 +14,15 @@
 
 `components/film/EntityCard.tsx` mounts the panel; `components/editor/EditorCenterViews.tsx` passes the form to the Outline's picker; `app/(suite)/editor/page.tsx` passes the project type to `useStoryChoice`, the reading format to the skeleton, and the skeleton's own fill-in hint to the toast.
 
+## Review (RULES 11, a Large change)
+
+The `code-review` skill on the diff found two real problems and three small ones, all fixed here: a song, book or game whose format has no reader of its own reads as a screenplay, so its skeleton got `INT. TBD - DAY` places (now `writesPlaces(format, form)`: only film, series, documentary and unknown forms get places; the rest get forced headings and the toast names their own unit); a title starting with dots made no heading (stripped, with the beat name as a fallback); "Stuck?" placed a scene by its number, not its order in the script (now by `ordinal`). Left as it was, and older than this PR: the Outline shows None for a project that never chose a structure while the interview lays the story over the form's first one.
+
 ## Verified
 
 `npm run typecheck`, `npm run lint` (no new errors), the unit tests (film's structure list and every word of its 54 beats pinned against `main`; every form's list; each form's seven questions; skeletons read back by the parser in prose, treatment, podcast, video and game formats; "Stuck?" references, beat questions, status points and rotation; the panel reads nothing until pressed and says so when the Path cannot be read), `npm run test` (the full suite once, then the touched files after the size split), `npm run build`, `npm run budget` (every page within its line).
 
-**Not verified:** not looked at in a browser (no Chrome connected and the container cannot run the local stack). C's packs had not merged, so a real Music or Book project was not opened; C's kind names (track, chapter…) are guessed in `unstuck.ts`'s kind questions and fall back to the form's question when they differ.
+**Not checked on screen:** the preview opened in the owner's Chrome at the sign-in page; the Studio and editor need a real account signed in there, which is the owner's to do (a cloud browser fails Vercel's checkpoint, `tools-and-access.md` §10). C's packs had not merged, so a real Music or Book project was not opened; C's kind names (track, chapter…) are guessed in `unstuck.ts`'s kind questions and fall back to the form's question when they differ.
 
 ## Next
 

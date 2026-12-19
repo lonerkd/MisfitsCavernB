@@ -25,7 +25,7 @@ export interface UnstuckPanelProps {
   entities: readonly UnstuckEntity[];
   links: readonly UnstuckLink[];
   /** The project's scenes, so a scene's place in the structure can be found. */
-  scenes?: ReadonlyArray<{ id: string; scene_number: number }>;
+  scenes?: ReadonlyArray<{ id: string; scene_number: number; ordinal?: number | null }>;
   /** Open a referenced thing (in the card, its trail). */
   onOpen?: (id: string) => void;
 }
