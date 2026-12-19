@@ -5,7 +5,7 @@
 ## Database
 
 <!-- "No migration", or the migration file and what it changes. A migration is
-applied to production (and the fingerprint checked) before merging. -->
+applied to production, then staging, right after the merge, then the drift check runs. -->
 
 ## Verified
 
@@ -23,8 +23,8 @@ and what you ran locally. -->
 ## Checklist
 
 - [ ] PR title is a conventional commit (`feat: …`, `fix(editor): …`,
-      `docs: …`) — it becomes the commit message on main
+      `docs: …`); it becomes the commit message on main
 - [ ] `npx tsc --noEmit`, `npm run lint`, `npm run test` pass
 - [ ] RLS changes tested as owner, crew and outsider
 - [ ] Feedback via `useToast()`, confirmations via `useConfirm()`
-- [ ] A note added in `.cavern-intelligence/sessions/`, `BACKLOG.md` updated, `npm run sync-intel` run (`STATE.md` only if the handoff changed)
+- [ ] A note added in `.cavern-intelligence/sessions/`, `backlog-detail.md` updated, `npm run sync-intel` run (`STATE.md` only if the handoff changed)

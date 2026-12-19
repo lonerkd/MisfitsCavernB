@@ -16,12 +16,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { splitHref } from '@/lib/split/pane';
 import { useProject, useSession } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
-import { closeTopOverlay } from '@/lib/os/overlayStack';
 import { usePill, capsLockOn } from '@/lib/os/PillContext';
 import { useTransientContext } from '@/lib/island/transientContext';
 import { islandMode, isDeck, isEditable, isTypingKey, isTypingTarget } from '@/lib/island/mode';
 import { ON_SET_HREF } from '@/lib/island/onset';
-import { useBackPlan } from '@/lib/island/useBackPlan';
+import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
 import { useOnSet } from '@/lib/island/useOnSet';
 import { useIslandCondition } from '@/lib/island/useIslandCondition';
 import { useActivities } from '@/lib/island/activities';
@@ -1040,16 +1039,7 @@ export default function EcosystemTaskbar() {
                 prefetch={false}
                 className={s.btn}
                 aria-label={`Back to ${backPlan.kind === 'history' ? islandRoute(backPlan.path).title : route.back.label}`}
-                onClick={(e) => {
-                  // A layer over the page (the Lounge's search, Capture) is where he just was: back closes it first.
-                  // A modified or middle click opens the link elsewhere; it must not close a layer here.
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                  if (closeTopOverlay()) { e.preventDefault(); return; }
-                  // Back is where you just were; the parent link is only for when there is no earlier page in the app.
-                  if (backPlan.kind !== 'history' || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                  e.preventDefault();
-                  window.history.go(-backPlan.steps);
-                }}
+                onClick={(e) => followBack(e, backPlan)}
               >
                 <ChevronLeft size={16} strokeWidth={1.5} aria-hidden />
               </Link>
