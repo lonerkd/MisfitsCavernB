@@ -7,7 +7,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Suite-wide search in a real browser against a local stack: it finds a line
 // written inside a script and opens it in the editor, and finds a location
-// and opens Studio › Locations on its project. Opt-in: E2E_LOCAL_STACK=1.
+// and opens Studio › Locations on its project, then puts that location on one
+// of the project's boards from the search (Drop on canvas). Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
 const WORD = `zephyr${TAG}`;
@@ -28,6 +29,8 @@ test.describe('Suite-wide search (local Supabase)', () => {
   const owner = { id: '', email: `search-owner.${TAG}@journey.test` };
   let projectId: string;
   let scriptId: string;
+  let locationId: string;
+  let boardId: string;
 
   test.beforeAll(async ({ stack }) => {
     admin = stack.admin;
@@ -37,11 +40,13 @@ test.describe('Suite-wide search (local Supabase)', () => {
       title: 'Tidewater', project_id: projectId, created_by: owner.id, last_edited_by: owner.id,
       content: `INT. BOATHOUSE - NIGHT\n\nA ${WORD} wind rattles the doors.\n`,
     }).select('id').single()).data!.id;
-    await admin.from('project_locations').insert({ project_id: projectId, name: `LIGHTHOUSE ${TAG.toUpperCase()}` });
+    locationId = (await admin.from('project_locations').insert({ project_id: projectId, name: `LIGHTHOUSE ${TAG.toUpperCase()}` }).select('id').single()).data!.id;
+    boardId = (await admin.from('mood_boards').insert({ project_id: projectId, name: `Harbour look ${TAG}`, template: 'free', created_by: owner.id }).select('id').single()).data!.id;
   });
 
   test.afterAll(async () => {
     if (!admin) return;
+    await admin.from('mood_boards').delete().eq('project_id', projectId);
     await admin.from('scripts').delete().eq('project_id', projectId);
     await admin.from('projects').delete().eq('id', projectId);
   });
@@ -75,5 +80,15 @@ test.describe('Suite-wide search (local Supabase)', () => {
     await expect.poll(() => activeProjectOf(page), { timeout: 30_000 }).toBe(projectId);
     // ...and its card, not just the list: the hit carries the place's id.
     await expect(page.getByRole('dialog', { name: /^Location:/ })).toBeVisible({ timeout: 15_000 });
+
+    // Drop on canvas: the same place, from the search, onto the project's board; the board opens with it on.
+    await page.keyboard.press('Escape');
+    await openSearch();
+    await palette.getByRole('textbox', { name: 'Search the suite' }).fill(`lighthouse ${TAG}`);
+    await palette.getByRole('button', { name: new RegExp(`^Put LIGHTHOUSE ${TAG.toUpperCase()} on a board$`) }).click({ timeout: 15_000 });
+    await palette.getByRole('button', { name: new RegExp(`^Harbour look ${TAG}`) }).click({ timeout: 15_000 });
+    await page.waitForURL(new RegExp(`board=${boardId}`));
+    await expect(page.getByText(`Put “LIGHTHOUSE ${TAG.toUpperCase()}” on Harbour look ${TAG}`)).toBeVisible({ timeout: 15_000 });
+    await expect.poll(async () => (await admin.from('mood_board_items').select('entity_id').eq('board_id', boardId)).data?.map((r) => r.entity_id), { timeout: 15_000 }).toEqual([locationId]);
   });
 });

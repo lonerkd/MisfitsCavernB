@@ -159,6 +159,7 @@ export function LibraryTab({ section, sections, onSection }: {
           onAdded={onUploaded}
           onSeeLibrary={() => goTo('references')}
           initialSearch={pendingSearch}
+          format={project.project_type ?? null}
         />
       </section>
     );

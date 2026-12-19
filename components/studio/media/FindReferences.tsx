@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, Check, Clapperboard, ExternalLink, Image as ImageIcon, Plus, Search, Video } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Clapperboard, ExternalLink, Image as ImageIcon, Library, Palette, Plus, Search, Video } from 'lucide-react';
 import { searchReferences, type ReferenceResult, type ReferenceSearchResponse } from '@/lib/references/search';
 import { articleNotes, searchWiki, type WikiArticle } from '@/lib/references/wiki';
+import { openNotes, searchOpen, type OpenResult, type OpenSource } from '@/lib/references/open-sources';
+import { modesFor, type FindMode } from '@/lib/references/for-pack';
+import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { FILM_SEARCH_BY, FILM_SEARCH_LABEL, filmLabel, filmNotes, searchFilms, stillNotes, stillsQueries, type FilmResult, type FilmSearchBy } from '@/lib/references/films';
 import { studio, type Media } from '@/lib/studio';
 import { REFERENCE_KIND_LABEL } from '@/lib/references/script-brief';
@@ -16,7 +19,17 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 
-type Mode = 'films' | 'images' | 'videos' | 'wiki';
+type Mode = FindMode;
+
+const ICON_XS = { width: 'var(--icon-xs)', height: 'var(--icon-xs)' } as const;
+const MODE_LABEL: Record<Mode, React.ReactNode> = {
+  films: <><Clapperboard style={ICON_XS} aria-hidden /> Films</>,
+  images: <><ImageIcon style={ICON_XS} aria-hidden /> Images</>,
+  videos: <><Video style={ICON_XS} aria-hidden /> Clips &amp; videos</>,
+  wiki: <><BookOpen style={ICON_XS} aria-hidden /> Wiki</>,
+  books: <><Library style={ICON_XS} aria-hidden /> Books</>,
+  art: <><Palette style={ICON_XS} aria-hidden /> Art</>,
+};
 type SearchState = 'idle' | 'loading' | 'done' | 'error';
 
 /** The board a film and its stills land on when no board is chosen: they belong together. */
@@ -34,7 +47,7 @@ const FILM_BOARD = 'Film references';
  * search for a mood, a look or a place directly. Added images keep their
  * creator and source in the notes, for credit.
  */
-export function FindReferences({ projectId, userId, existingUrls, board, onAdded, onSeeLibrary, initialSearch }: {
+export function FindReferences({ projectId, userId, existingUrls, board, onAdded, onSeeLibrary, initialSearch, format }: {
   projectId: string;
   userId: string;
   existingUrls: Set<string>;
@@ -44,8 +57,14 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   onSeeLibrary?: () => void;
   /** A scene search chosen on References, run once when Find opens. */
   initialSearch?: BriefSearch | null;
+  /** The project's format: its form decides which searches lead (lib/references/for-pack). */
+  format?: string | null;
 }) {
-  const [mode, setMode] = useState<Mode>('films');
+  const modes = modesFor(format);
+  // A search opened from elsewhere (the command palette): `find` names it, `q` carries the words.
+  const askedMode = useSearchParam('find');
+  const askedQuery = useSearchParam('q');
+  const [mode, setMode] = useState<Mode>(() => (modes as string[]).includes(askedMode ?? '') ? (askedMode as Mode) : modes[0]);
   const [filmQuery, setFilmQuery] = useState('');
   const [imageQuery, setImageQuery] = useState('');
   // The words the results on screen answer: More pages those, not whatever has been typed since.
@@ -78,6 +97,10 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const [wikiPage, setWikiPage] = useState(1);
   const [wikiMore, setWikiMore] = useState(false);
   const [wikiMoreBusy, setWikiMoreBusy] = useState(false);
+  // Books and art: one search each, its own words and results kept while the other is open.
+  const [openQuery, setOpenQuery] = useState<Record<OpenSource, string>>({ books: '', art: '' });
+  const [openResults, setOpenResults] = useState<Record<OpenSource, OpenResult[]>>({ books: [], art: [] });
+  const [openState, setOpenState] = useState<Record<OpenSource, SearchState>>({ books: 'idle', art: 'idle' });
 
   const runFilms = async (q: string) => {
     if (!q.trim()) return;
@@ -151,6 +174,15 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     setWikiMore(answer.more && answer.results.length > 0);
   };
 
+  const runOpen = async (source: OpenSource, q: string) => {
+    if (!q.trim()) return;
+    setOpenState((st) => ({ ...st, [source]: 'loading' }));
+    setError(null);
+    const answer = await searchOpen(source, q);
+    setOpenResults((r) => ({ ...r, [source]: answer.results }));
+    setOpenState((st) => ({ ...st, [source]: answer.unavailable ? 'error' : 'done' }));
+  };
+
   const runVideos = async (q: string, kind: VideoKind) => {
     if (!q.trim()) return;
     setVideoKind(kind);
@@ -179,11 +211,31 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSearch]);
 
+  // The search named in the address (from the command palette) runs once, in its own mode.
+  const ranAsked = useRef<string | null>(null);
+  useEffect(() => {
+    const q = askedQuery?.trim();
+    if (!q || !askedMode || ranAsked.current === `${askedMode}:${q}`) return;
+    if (!(modes as string[]).includes(askedMode)) return;
+    ranAsked.current = `${askedMode}:${q}`;
+    const m = askedMode as Mode;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a search arrives in the address, once
+    setMode(m);
+    if (m === 'films') { setFilmQuery(q); void runFilms(q); }
+    else if (m === 'videos') void runVideos(q, videoKind);
+    else if (m === 'wiki') { setWikiQuery(q); void runWiki(q); }
+    else if (m === 'books' || m === 'art') { setOpenQuery((o) => ({ ...o, [m]: q })); void runOpen(m, q); }
+    else { setImageQuery(q); void runImages([q], null); }
+    // The runners read only what they are given.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedMode, askedQuery]);
+
   const search = (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === 'films') void runFilms(filmQuery);
     else if (mode === 'videos') void runVideos(videoQuery, videoKind);
     else if (mode === 'wiki') void runWiki(wikiQuery);
+    else if (mode === 'books' || mode === 'art') void runOpen(mode, openQuery[mode]);
     else void runImages([imageQuery], null);
   };
 
@@ -241,6 +293,24 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     }
   };
 
+  const keepOpen = async (r: OpenResult) => {
+    mark(r.id, true);
+    setError(null);
+    try {
+      // An artwork comes in as its picture; a book as a link to its page, with its cover-bearing notes.
+      const m = r.source === 'Art Institute of Chicago' && r.thumbnail
+        ? await studio.addLink(projectId, userId, { url: r.thumbnail.replace('/full/400,/', '/full/843,/'), title: r.title, board: board ?? null, notes: openNotes(r) })
+        : await studio.addLink(projectId, userId, { url: r.url, title: r.creator ? `${r.title} — ${r.creator}` : r.title, board: board ?? null, notes: openNotes(r) });
+      onAdded(m);
+      setAdded((prev) => new Set(prev).add(r.url));
+      setKept((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not add');
+    } finally {
+      mark(r.id, false);
+    }
+  };
+
   const keepArticle = async (a: WikiArticle) => {
     mark(a.id, true);
     setError(null);
@@ -257,9 +327,13 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   };
 
   const isKept = (url: string) => added.has(url) || existingUrls.has(url);
-  const state = mode === 'films' ? filmState : mode === 'videos' ? videoState : mode === 'wiki' ? wikiState : imageState;
-  const query = mode === 'films' ? filmQuery : mode === 'videos' ? videoQuery : mode === 'wiki' ? wikiQuery : imageQuery;
-  const placeholder = mode === 'wiki'
+  const state = mode === 'films' ? filmState : mode === 'videos' ? videoState : mode === 'wiki' ? wikiState : mode === 'books' || mode === 'art' ? openState[mode] : imageState;
+  const query = mode === 'films' ? filmQuery : mode === 'videos' ? videoQuery : mode === 'wiki' ? wikiQuery : mode === 'books' || mode === 'art' ? openQuery[mode] : imageQuery;
+  const placeholder = mode === 'books'
+    ? 'A book, an author, a subject: "noir fiction", "Raymond Chandler"'
+    : mode === 'art'
+    ? 'A look, a period, a painter: "night street", "Edward Hopper"'
+    : mode === 'wiki'
     ? 'A place, a period, a subject: "1940s Los Angeles", "film noir"'
     : mode === 'videos'
     ? 'A look in motion: "neon night street", "dark corridor"'
@@ -285,12 +359,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
           layoutId="find-references-mode"
           value={mode}
           onChange={(m) => { setMode(m); setError(null); }}
-          options={[
-            { value: 'films', label: <><Clapperboard size={12} aria-hidden /> Films</> },
-            { value: 'images', label: <><ImageIcon size={12} aria-hidden /> Images</> },
-            { value: 'videos', label: <><Video size={12} aria-hidden /> Clips &amp; videos</> },
-            { value: 'wiki', label: <><BookOpen style={{ width: 'var(--icon-xs)', height: 'var(--icon-xs)' }} aria-hidden /> Wiki</> },
-          ]}
+          options={modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
         />
         {kept > 0 && (
           <span className={s.hint} role="status">
@@ -315,13 +384,20 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
         <Input
           size="sm"
           id="find-refs"
-          aria-label={mode === 'films' ? 'Search films' : mode === 'videos' ? 'Search clips and videos' : mode === 'wiki' ? 'Search Wikipedia' : 'Search images'}
+          aria-label={mode === 'films' ? 'Search films' : mode === 'videos' ? 'Search clips and videos' : mode === 'wiki' ? 'Search Wikipedia' : mode === 'books' ? 'Search books' : mode === 'art' ? 'Search art' : 'Search images'}
           icon={<Search size={14} />}
           data-autofocus
           autoFocus
           placeholder={placeholder}
           value={query}
-          onChange={(e) => (mode === 'films' ? setFilmQuery(e.target.value) : mode === 'videos' ? setVideoQuery(e.target.value) : mode === 'wiki' ? setWikiQuery(e.target.value) : setImageQuery(e.target.value))}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (mode === 'films') setFilmQuery(v);
+            else if (mode === 'videos') setVideoQuery(v);
+            else if (mode === 'wiki') setWikiQuery(v);
+            else if (mode === 'books' || mode === 'art') setOpenQuery((q) => ({ ...q, [mode]: v }));
+            else setImageQuery(v);
+          }}
           style={{ flex: '1 1 220px' }}
         />
         <Button type="submit" size="sm" disabled={!query.trim() || state === 'loading'}>{state === 'loading' ? 'Searching…' : 'Search'}</Button>
@@ -329,11 +405,13 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
 
       {error && <p className={cx(s.hint, s.queueError)} role="alert" style={{ marginBottom: 12 }}>{error}</p>}
       {state === 'idle' && mode === 'images' && <p className={s.hint}>Openly licensed images from Openverse, or Wikimedia Commons when Openverse can&rsquo;t answer. Kept images keep their creator and source in the notes, for credit.</p>}
+      {state === 'idle' && mode === 'books' && <p className={s.hint}>Books from Open Library: comparables, a period&rsquo;s reading, a subject. A kept book lands in References as a link with its author and year.</p>}
+      {state === 'idle' && mode === 'art' && <p className={s.hint}>Public-domain art from the Art Institute of Chicago (free to use, CC0). A kept artwork lands in References as its picture, with the artist and date for credit.</p>}
       {state === 'idle' && mode === 'wiki' && <p className={s.hint}>Wikipedia articles on a place, a period or a subject. A kept article lands in References as a link with its first lines. Any other article, a Pinterest pin or a page: paste its link with Add link in References.</p>}
       {state === 'idle' && mode === 'films' && <p className={s.hint}>Look a film up by its title, its director or its cinematographer (open data from Wikidata). Keep it in the library with who made it and how it looks, then find stills from it.</p>}
       {state === 'idle' && mode === 'videos' && <p className={s.hint}>Clips, films and music videos from the Internet Archive&rsquo;s open collections{videoProvider ? ` (last search: ${videoProvider})` : ''}. Kept videos land in References as links with their source.</p>}
       {state === 'error' && <p className={s.hint}>Search is unavailable right now. Try again shortly.</p>}
-      {state === 'done' && ((mode === 'films' && films.length === 0) || (mode === 'images' && results.length === 0) || (mode === 'videos' && videos.length === 0) || (mode === 'wiki' && articles.length === 0)) && <p className={s.hint}>Nothing found. Try different words{mode === 'films' ? ' or another way to search' : ''}.</p>}
+      {state === 'done' && ((mode === 'films' && films.length === 0) || (mode === 'images' && results.length === 0) || (mode === 'videos' && videos.length === 0) || (mode === 'wiki' && articles.length === 0) || ((mode === 'books' || mode === 'art') && openResults[mode].length === 0)) && <p className={s.hint}>Nothing found. Try different words{mode === 'films' ? ' or another way to search' : ''}.</p>}
 
       {mode === 'films' && filmState === 'done' && films.length > 0 && (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }} aria-label="Films found">
@@ -385,6 +463,32 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
           <span className={s.hint}>{results.length} from {imageProvider === 'commons' ? 'Wikimedia Commons' : 'Openverse'}</span>
           {imagePage < imagePages && <Button variant="quiet" size="sm" onClick={() => void moreImages()} isLoading={imageMore} disabled={imageMore}>More images</Button>}
         </div>
+      )}
+
+      {(mode === 'books' || mode === 'art') && openState[mode] === 'done' && openResults[mode].length > 0 && (
+        <>
+          <div className={s.grid}>
+            {openResults[mode].map((r) => (
+              <div key={r.id} className={s.card} style={{ cursor: 'default' }}>
+                <div className={s.thumb}>
+                  {r.thumbnail
+                    // eslint-disable-next-line @next/next/no-img-element -- covers and artworks from Open Library's and the Art Institute's servers
+                    ? <img src={r.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                    : <Library style={{ width: 'var(--icon-lg)', height: 'var(--icon-lg)' }} aria-hidden />}
+                </div>
+                <div className={s.cardBody}>
+                  <div className={s.cardTitle} title={r.title}>{r.title}</div>
+                  <div className={s.hint} style={{ fontSize: 11 }}>{[r.creator, r.year].filter(Boolean).join(' · ')}</div>
+                  <div className={s.row} style={{ gap: 6, flexWrap: 'wrap' }}>
+                    {keepButton(r.id, r.url, () => void keepOpen(r), 'Keep')}
+                    <Button variant="ghost" size="sm" onClick={() => window.open(r.url, '_blank', 'noopener,noreferrer')}>Open</Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className={s.hint} style={{ marginTop: 12 }}>From {mode === 'books' ? 'Open Library' : 'the Art Institute of Chicago (public domain)'}</p>
+        </>
       )}
 
       {mode === 'wiki' && wikiState === 'done' && articles.length > 0 && (
