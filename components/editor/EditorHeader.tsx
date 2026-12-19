@@ -6,6 +6,8 @@ import {
   MessageSquare, Search, Pencil, Check, MoreHorizontal, Type, LayoutDashboard,
 } from 'lucide-react';
 import Link from 'next/link';
+import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
+import { islandRoute } from '@/lib/island/routes';
 import { ShareScriptButton } from './ShareScriptButton';
 import { saveScript, listScriptChoices, type ScriptChoice } from '@/lib/scriptos/storage';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
@@ -24,6 +26,7 @@ import type { EditorCtx } from './editorCtx';
  * no sideways scroll: labels yield by breakpoint, identity last.
  */
 export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
+  const back = useBackPlan('/editor');
   const {
     tools, openFind, openNotes, activeProject, projects = [], projectsLoading = false, scriptChoices = [], notesCount = 0,
     activeView, currentScript, handleExport, handleLockRevision, handleNormalize, handleSave,
@@ -134,7 +137,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
       gap: 12, zIndex: 100, flexShrink: 0, overflow: 'hidden',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-        <Link href="/" aria-label="Back to home" style={{ color: 'var(--fg-muted)', flexShrink: 0, display: 'inline-flex' }}>
+        <Link href="/" prefetch={false} aria-label={back.kind === 'history' ? `Back to ${islandRoute(back.path).title}` : 'Back to home'} onClick={(e) => followBack(e, back)} style={{ color: 'var(--fg-muted)', flexShrink: 0, display: 'inline-flex' }}>
           <ArrowLeft size={16} />
         </Link>
         <Button variant="ghost" size="sm" onClick={() => setShowSidebar(!showSidebar)}
