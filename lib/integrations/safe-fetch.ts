@@ -8,12 +8,15 @@
 // - Redirects are followed by hand, at most three, each checked the same way.
 // - Only an HTML answer is read, and only its first 512 KB.
 //
-// What is left is the time between the check and the connection (a host that
-// changes its answer in between); the server runs on Vercel's functions,
-// which have no internal services to reach.
+// - The connection itself resolves through the same check (a guarded
+//   `lookup` on the socket), so a host that answers with a public address
+//   when checked and an internal one when connected to is refused too.
 
 import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { lookup as lookupCallback, type LookupAddress } from 'node:dns';
+import { request } from 'node:https';
+import { isIP, type LookupFunction } from 'node:net';
+import { Readable } from 'node:stream';
 
 const MAX_BYTES = 512 * 1024;
 const MAX_REDIRECTS = 3;
@@ -52,11 +55,46 @@ export async function checkedUrl(raw: string, resolve: typeof lookup = lookup): 
   return u;
 }
 
+/**
+ * The socket's own name lookup, refusing an internal answer: what the
+ * connection actually reaches is checked, not only what was asked first.
+ */
+export const guardedLookup: LookupFunction = (hostname, options, callback) => {
+  lookupCallback(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err) { callback(err, '', 0); return; }
+    const list = (addresses as unknown as LookupAddress[]) ?? [];
+    if (!list.length || list.some((a) => isInternalAddress(a.address))) {
+      callback(Object.assign(new Error(`Refused an internal address for ${hostname}`), { code: 'EREFUSED' }), '', 0);
+      return;
+    }
+    if ((options as { all?: boolean }).all) (callback as unknown as (e: null, a: LookupAddress[]) => void)(null, list);
+    else callback(null, list[0].address, list[0].family);
+  });
+};
+
+/** A GET over https whose connection goes through `guardedLookup`, answered as a web Response. No redirects are followed here. */
+export function guardedFetch(url: string, init: { headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, { method: 'GET', headers: init.headers, lookup: guardedLookup, signal: init.signal }, (res) => {
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) if (v != null) headers.set(k, Array.isArray(v) ? v.join(', ') : String(v));
+      const status = res.statusCode ?? 502;
+      const body = status >= 300 && status < 400 ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>);
+      if (!body) res.resume();
+      resolve(new Response(body, { status, headers }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 export interface FetchedPage { url: string; html: string }
 
 /** The page's HTML (its start), from the final address after redirects; null when it can't be had safely. */
-export async function fetchPublicPage(raw: string, opts: { userAgent: string; timeoutMs?: number; fetcher?: typeof fetch; resolve?: typeof lookup } = { userAgent: 'MisfitsCavern/1.0' }): Promise<FetchedPage | null> {
-  const doFetch = opts.fetcher ?? fetch;
+type Fetcher = (url: string, init: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
+
+export async function fetchPublicPage(raw: string, opts: { userAgent: string; timeoutMs?: number; fetcher?: Fetcher; resolve?: typeof lookup } = { userAgent: 'MisfitsCavern/1.0' }): Promise<FetchedPage | null> {
+  const doFetch: Fetcher = opts.fetcher ?? guardedFetch;
   let current = raw;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const url = await checkedUrl(current, opts.resolve);
@@ -64,7 +102,6 @@ export async function fetchPublicPage(raw: string, opts: { userAgent: string; ti
     let res: Response;
     try {
       res = await doFetch(url.toString(), {
-        redirect: 'manual',
         headers: { 'User-Agent': opts.userAgent, Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1', 'Accept-Language': 'en' },
         signal: AbortSignal.timeout(opts.timeoutMs ?? 6000),
       });

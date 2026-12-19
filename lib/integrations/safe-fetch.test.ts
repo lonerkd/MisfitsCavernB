@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkedUrl, fetchPublicPage, isInternalAddress } from './safe-fetch';
+import { checkedUrl, fetchPublicPage, guardedLookup, isInternalAddress } from './safe-fetch';
 
 const resolveTo = (...addresses: string[]) => vi.fn(async () => addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }))) as never;
 
@@ -45,5 +45,12 @@ describe('fetchPublicPage', () => {
   it('reads HTML only', async () => {
     const fetcher = vi.fn().mockResolvedValue(page(200, { 'content-type': 'application/pdf' }, '%PDF'));
     expect(await fetchPublicPage('https://example.com/a.pdf', { userAgent: 'x', fetcher, resolve: resolveTo('93.184.216.34') })).toBeNull();
+  });
+});
+
+describe('guardedLookup', () => {
+  it('refuses at connection time a name that resolves inside', async () => {
+    const err = await new Promise<NodeJS.ErrnoException | null>((done) => guardedLookup('localhost', {}, (e) => done(e)));
+    expect(err?.code).toBe('EREFUSED');
   });
 });

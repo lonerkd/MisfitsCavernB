@@ -30,7 +30,7 @@ export interface WikiSearchResponse {
 
 const strip = (s: unknown, n: number): string | null => {
   if (typeof s !== 'string') return null;
-  const t = s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0*39;/g, "'").replace(/\s+/g, ' ').trim();
+  const t = s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#0*39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   return t ? t.slice(0, n) : null;
 };
 const httpsOn = (v: unknown, host: RegExp): string | null => {
