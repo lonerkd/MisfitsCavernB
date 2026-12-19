@@ -28,7 +28,7 @@ const live = (keys: string, does: string): LayerBinding => ({ keys, does, status
 
 export const LAYERS: readonly KeyLayer[] = [
   {
-    id: 'caps', label: 'Caps Lock (base)', enteredBy: 'Caps Lock on — the deck opens with a key on every control',
+    id: 'caps', label: 'Caps Lock (base)', enteredBy: 'Caps Lock on, or hold Ctrl on its own for half a second and let go (Settings › Island can give Caps Lock back to capitals, pick another key to hold, or turn the hold off) — the deck opens with a key on every control',
     bindings: [
       live('Tab', 'Project picker (the Tab layer)'),
       live('Q–P', 'Suite apps in deck order (owner, 2026-12-13): Home leads, then Write Library Prep Shoot Post Release Office Lounge Portfolio after Map/Split'),
@@ -38,7 +38,8 @@ export const LAYERS: readonly KeyLayer[] = [
       live('0', 'The Map: switch tool or place (0 then Enter goes back)'),
       live('Z', 'Undo the last thing done in this tool'),
       live('← → · Enter', 'Move between the page’s controls and run one'),
-      live('Esc', 'Put the island away until Caps Lock is next turned on'),
+      live('Esc', 'Put the island away until Caps Lock is next turned on (and end a held layer)'),
+      live('Hold Ctrl, let go', 'The same layer without Caps Lock; tap Ctrl again or Esc to stop. Ctrl with any other key stays the ordinary shortcut'),
     ],
   },
   {
@@ -97,7 +98,9 @@ export const LAYERS: readonly KeyLayer[] = [
   {
     id: 'island', label: 'Island', enteredBy: 'The island itself — pointer, touch and keyboard shapes of the same deck',
     bindings: [
-      live('Hover / select', 'The thing under the pointer (or clicked to pin) owns 1–9; the deck names it'),
+      live('Hover / select', 'The thing under the pointer (or clicked to pin) owns 1–9; the deck names it. Moving from it straight to the island takes it along'),
+      live('Hold a thing', 'Touch, pen or mouse: hold still on a card or row and it is selected without opening; the island keeps its controls up'),
+      live('Let go', 'Esc, a tap or click on empty page, or the × on the island clears the selection'),
       live('← → · Enter', 'Walk the deck’s controls without a pointer'),
       live('Esc', 'Dismiss the deck / close the open layer'),
       live('? on Caps', 'The cheat sheet: every key on every layer, read from this registry'),
