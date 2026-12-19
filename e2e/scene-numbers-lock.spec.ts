@@ -21,8 +21,8 @@ test.describe('Locked scene numbers (local Supabase)', () => {
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(SCRIPT, { timeout: 30_000 });
 
-    await page.getByRole('tab', { name: 'Script', exact: true }).click();
-    await page.getByRole('button', { name: 'Validation' }).click();
+    // The lock sits under View Options in the Tools rail's Scene tab.
+    await page.getByRole('tablist', { name: 'Tools' }).getByRole('tab', { name: 'Scene', exact: true }).click();
     const lock = page.getByRole('group', { name: 'Scene number lock' });
     await lock.getByRole('button', { name: 'Lock scene numbers' }).click();
     const LOCKED = SCRIPT.replace('INT. KITCHEN - NIGHT', 'INT. KITCHEN - NIGHT #1#').replace('EXT. PIER - DAY', 'EXT. PIER - DAY #2#');

@@ -100,6 +100,16 @@ describe('service worker: navigation caching', () => {
     expect(res.status).toBe(200);
     expect(res.body).toContain('cached lounge');
   });
+
+  it('opens a kept editor offline whatever the link\'s query, and still says offline for a page never kept', async () => {
+    const { navigate, stores } = loadWorker(async () => { throw new Error('offline'); });
+    stores.set('mc-shell-v4', new Map([['https://cavern.test/editor', new FakeResponse('<html>kept editor</html>')]]));
+    const write = await navigate('/editor?view=write&script=abc');
+    expect(write.status).toBe(200);
+    expect(write.body).toContain('kept editor');
+    const other = await navigate('/studio?tab=post');
+    expect(other.status).toBe(503);
+  });
 });
 
 describe('service worker: a push sets the installed app\'s icon badge (BACKLOG 3.13)', () => {

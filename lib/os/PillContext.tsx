@@ -333,7 +333,9 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
   const onMouseEnter = useCallback((e?: React.MouseEvent) => {
     if (!latest.current) return;
     hovered.current = true;
-    if (e?.currentTarget instanceof HTMLElement) e.currentTarget.dataset.mcZone = 'hover';
+    // Never downgrade a pin: after a phone's long-press the browser sends compatibility mouse events
+    // (and a focus) that would otherwise turn the selected outline back into hover.
+    if (e?.currentTarget instanceof HTMLElement && e.currentTarget.dataset.mcZone !== 'selected') e.currentTarget.dataset.mcZone = 'hover';
     pushZone({ id: idRef.current, depth, descriptor: latest.current });
   }, [pushZone, depth]);
 
@@ -355,7 +357,9 @@ export function usePillZone(descriptor: PillZoneDescriptor | null, depth = 1) {
   const onFocus = useCallback((e?: React.FocusEvent) => {
     if (!latest.current) return;
     hovered.current = true;
-    if (e?.currentTarget instanceof HTMLElement) e.currentTarget.dataset.mcZone = 'hover';
+    // Never downgrade a pin: after a phone's long-press the browser sends compatibility mouse events
+    // (and a focus) that would otherwise turn the selected outline back into hover.
+    if (e?.currentTarget instanceof HTMLElement && e.currentTarget.dataset.mcZone !== 'selected') e.currentTarget.dataset.mcZone = 'hover';
     pushZone({ id: idRef.current, depth, descriptor: latest.current });
   }, [pushZone, depth]);
 

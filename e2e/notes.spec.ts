@@ -43,7 +43,7 @@ test.describe('Notes (local Supabase)', () => {
     await signInAs(page, { email: who.email, password: PASSWORD });
     await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toBeVisible({ timeout: 30_000 });
-    await page.getByTitle('Notes', { exact: true }).click();
+    await page.getByRole('button', { name: /^Notes(, \d+)?$/ }).first().click(); // the header's Notes pill (panels part C2)
     // The first list has settled: anything Jordan sees afterwards arrived live, not through that first fetch.
     await expect(page.getByLabel('New note')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('Loading notes…')).toHaveCount(0, { timeout: 30_000 });

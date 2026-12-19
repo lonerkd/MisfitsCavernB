@@ -45,7 +45,7 @@ test.describe('Production Management (local Supabase)', () => {
     test.setTimeout(150_000);
     const sam = await signIn(browser, owner);
     await sam.goto(`/projects/${projectId}`);
-    await expect(sam.getByText('Production Management')).toBeVisible({ timeout: 30_000 });
+    await expect(sam.getByText('Production Management', { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(sam.getByText('⚠')).toHaveCount(0);
 
     // A task, ticked off.
@@ -148,7 +148,7 @@ test.describe('Production Management (local Supabase)', () => {
     // Crew work the tasks, but festivals and settings are the owner's.
     const jo = await signIn(browser, crew);
     await jo.goto(`/projects/${projectId}`);
-    await expect(jo.getByText('Production Management')).toBeVisible({ timeout: 30_000 });
+    await expect(jo.getByText('Production Management', { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(jo.getByText(`Lock picture ${TAG}`)).toBeVisible();
     await jo.getByPlaceholder('Add a task…').fill(`Conform ${TAG}`);
     await jo.getByPlaceholder('Add a task…').press('Enter');

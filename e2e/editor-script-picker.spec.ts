@@ -38,7 +38,7 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
     await page.goto('/studio');
     await chooseProject(page, projectId);
 
-    await page.goto('/editor');
+    await page.goto('/editor?view=write'); // the editor opens on Preview otherwise (3.70 S2); the text box is the write view
     // The script picker lives in the header identity block (PROJECT › SCRIPT).
     await expect(page.getByRole('button', { name: /^Project:/ })).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: /^Script:/ }).click();

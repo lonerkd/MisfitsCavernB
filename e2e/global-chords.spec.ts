@@ -19,11 +19,12 @@ test.describe.serial('Global chords (local Supabase)', () => {
     test.setTimeout(120_000);
     await signInAs(page, { email: user.email, password: PASSWORD });
 
-    for (const route of ['/community', '/editor']) {
+    // The editor opens on Preview (3.70 S2): the write view is asked for, so the press can happen in the script.
+    for (const route of ['/community', '/editor?view=write']) {
       await page.goto(route);
       await page.waitForLoadState('domcontentloaded');
       // Inside the editor, the press happens with the script's text box focused (a failure to find it fails the test).
-      if (route === '/editor') {
+      if (route.startsWith('/editor')) {
         const script = page.getByRole('textbox', { name: 'Script', exact: true });
         await script.click({ timeout: 30_000 });
         await expect(script).toBeFocused();

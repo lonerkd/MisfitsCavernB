@@ -66,7 +66,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
 
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto(`/editor?view=write&script=${script}`);
+    await page.goto(`/editor?view=write&panel=script&script=${script}`);
     const a = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(a).toHaveValue(SCRIPT, { timeout: 30_000 });
 
@@ -83,8 +83,9 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
       await b.press('Control+End');
       await b.pressSequentially('\nTHE END.');
 
+      // Who speaks, in the Script tab's Analytics (open when the editor opens on that tab): a character's row opens its details.
       await page.getByRole('tab', { name: 'Script', exact: true }).click();
-      await page.getByRole('button', { name: /Character Report/ }).click();
+      await page.getByRole('button', { name: 'MAYA details' }).click();
       await page.getByRole('button', { name: 'Rename MAYA' }).click();
       await page.getByLabel('New name for MAYA').fill('Mia');
       await page.getByRole('button', { name: 'Rename', exact: true }).click();
