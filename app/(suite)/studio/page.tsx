@@ -340,7 +340,7 @@ export default function StudioPage() {
           <StudioProvider key={activeProject.id} project={activeProject} userId={user.id} onNavigate={(t, v) => navigate({ kind: 'studio', tab: t, view: v })}>
             <BrainIslandControls shownTabs={shownTabs} onControls={setBrain} />
             <ProgressContext.Provider value={progressState}>
-              <StudioBreadcrumb section={current} tool={openTool} onSection={goSection} />
+              <StudioBreadcrumb section={current} tool={openTool} onSection={goSection} project={{ id: activeProject.id, title: activeProject.title }} />
               <SectionToolStrip section={current} tools={tools} openTool={openTool} onTool={goTool} />
               <div role="tabpanel" aria-label={openTool ? `${sectionLabel(current, shape)}: ${openTool.label}` : sectionLabel(current, shape)}>
                 {tabLock && !peeked.has(tab) ? (
