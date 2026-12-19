@@ -26,7 +26,7 @@ The `code-review` skill on the diff found two real problems and three small ones
 
 ## Budget
 
-Main's `/editor` line became 612 kB (#1244) while this was open, so no raise of its own is needed; this PR keeps the beats' questions and the other forms' interview words out of the editor's first load, and the interview loads on a tap.
+`/editor` 612 to 617 kB (`performance-budget.json`, with its reason): measured 615.9 on the newest main plus this PR; the Outline's picker listing every form's structures is about 4 kB. This PR keeps the beats' questions and the other forms' interview words out of the editor's first load, and the interview loads on a tap.
 
 ## Next
 
