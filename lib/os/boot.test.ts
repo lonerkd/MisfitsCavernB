@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // A controllable stand-in for the Supabase client: each test decides how the
@@ -28,7 +29,8 @@ vi.mock('./sync', () => ({
 }));
 vi.mock('./queries', () => ({ fetchProjectDetails: vi.fn() }));
 
-import { osHydrateSession, osAdoptSession, projectToAdopt } from './boot';
+import { bootOS, osHydrateSession, osAdoptSession, projectToAdopt } from './boot';
+import { logAuditAction } from '@/lib/supabase/audit';
 import { osState } from './store';
 
 const USER = { id: 'user-1', email: 'sam@example.com' };
@@ -214,5 +216,29 @@ describe('projectToAdopt — a switch in another pane or tab lands here', () => 
     expect(projectToAdopt(list, 'p1', null)).toBeNull();
     expect(projectToAdopt(list, 'p1', 'gone')).toBeNull();
     expect(projectToAdopt([], 'p1', 'p2')).toBeNull();
+  });
+});
+
+describe('bootOS — the SIGNED_IN Supabase repeats for the same session', () => {
+  it('reads the account once and logs one sign-in, however often SIGNED_IN comes back', async () => {
+    const signedIn = { user: { ...USER, last_sign_in_at: '2026-12-19T09:00:00Z' } };
+    let onChange!: (event: string, s: unknown) => Promise<void>;
+    auth.onAuthStateChange.mockImplementation((cb: typeof onChange) => { onChange = cb; return { data: { subscription: { unsubscribe() {} } } }; });
+    auth.getSession.mockResolvedValue({ data: { session: signedIn }, error: null });
+    auth.getUser.mockResolvedValue({ data: { user: USER }, error: null });
+    profileLookup.mockResolvedValue({ data: { id: USER.id, username: 'sam' }, error: null });
+    localStorage.clear();
+    vi.mocked(logAuditAction).mockClear();
+
+    await bootOS();
+    await new Promise((r) => setTimeout(r, 0));
+    await onChange('INITIAL_SESSION', signedIn);
+    const reads = profileLookup.mock.calls.length;
+    await onChange('SIGNED_IN', signedIn);
+    await onChange('SIGNED_IN', signedIn);
+    await onChange('TOKEN_REFRESHED', signedIn);
+
+    expect(profileLookup.mock.calls.length).toBe(reads);
+    expect(logAuditAction).toHaveBeenCalledTimes(1);
   });
 });
