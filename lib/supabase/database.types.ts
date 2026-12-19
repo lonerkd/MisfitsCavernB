@@ -3245,14 +3245,75 @@ export type Database = {
           },
         ];
       };
+      mood_board_groups: {
+        Row: {
+          board_id: string;
+          created_at: string;
+          created_by: string | null;
+          h: number;
+          id: string;
+          label: string;
+          project_id: string;
+          updated_at: string;
+          w: number;
+          x: number;
+          y: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          board_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          h?: number;
+          id?: string;
+          label: string;
+          project_id: string;
+          updated_at?: string;
+          w?: number;
+          x?: number;
+          y?: number;
+        };
+        Update: {
+          board_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          h?: number;
+          id?: string;
+          label?: string;
+          project_id?: string;
+          updated_at?: string;
+          w?: number;
+          x?: number;
+          y?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mood_board_groups_board_fkey";
+            columns: ["board_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "mood_boards";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "mood_board_groups_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mood_board_items: {
         Row: {
           board_id: string;
           created_at: string;
           created_by: string | null;
+          entity_id: string | null;
+          group_id: string | null;
           id: string;
           media_id: string | null;
           note: string | null;
+          person_id: string | null;
           project_id: string;
           updated_at: string;
           w: number;
@@ -3265,9 +3326,12 @@ export type Database = {
           board_id: string;
           created_at?: string;
           created_by?: string | null;
+          entity_id?: string | null;
+          group_id?: string | null;
           id?: string;
           media_id?: string | null;
           note?: string | null;
+          person_id?: string | null;
           project_id: string;
           updated_at?: string;
           w?: number;
@@ -3279,9 +3343,12 @@ export type Database = {
           board_id?: string;
           created_at?: string;
           created_by?: string | null;
+          entity_id?: string | null;
+          group_id?: string | null;
           id?: string;
           media_id?: string | null;
           note?: string | null;
+          person_id?: string | null;
           project_id?: string;
           updated_at?: string;
           w?: number;
@@ -3305,11 +3372,32 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "mood_board_items_entity_fkey";
+            columns: ["entity_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "entities";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "mood_board_items_group_fkey";
+            columns: ["group_id", "board_id"];
+            isOneToOne: false;
+            referencedRelation: "mood_board_groups";
+            referencedColumns: ["id", "board_id"];
+          },
+          {
             foreignKeyName: "mood_board_items_media_fkey";
             columns: ["media_id", "project_id"];
             isOneToOne: false;
             referencedRelation: "media";
             referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "mood_board_items_person_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -3413,8 +3501,11 @@ export type Database = {
           access: string;
           created_at: string;
           created_by: string | null;
+          folded_at: string | null;
           id: string;
           name: string;
+          origin_entity_id: string | null;
+          parent_board_id: string | null;
           project_id: string;
           template: string;
           updated_at: string;
@@ -3424,8 +3515,11 @@ export type Database = {
           access?: string;
           created_at?: string;
           created_by?: string | null;
+          folded_at?: string | null;
           id?: string;
           name: string;
+          origin_entity_id?: string | null;
+          parent_board_id?: string | null;
           project_id: string;
           template?: string;
           updated_at?: string;
@@ -3434,8 +3528,11 @@ export type Database = {
           access?: string;
           created_at?: string;
           created_by?: string | null;
+          folded_at?: string | null;
           id?: string;
           name?: string;
+          origin_entity_id?: string | null;
+          parent_board_id?: string | null;
           project_id?: string;
           template?: string;
           updated_at?: string;
@@ -3447,6 +3544,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mood_boards_origin_fkey";
+            columns: ["origin_entity_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "entities";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "mood_boards_parent_fkey";
+            columns: ["parent_board_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "mood_boards";
+            referencedColumns: ["id", "project_id"];
           },
           {
             foreignKeyName: "mood_boards_project_id_fkey";
