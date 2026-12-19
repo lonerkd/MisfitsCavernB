@@ -25,13 +25,6 @@ export const FLAGS = {
     since: '2026-11-03',
     note: 'The island at every size (plans/2026-11-02-island-at-every-size.md).',
   },
-  discord_signin_preview: {
-    local: true,
-    preview: false,
-    production: 'on',
-    since: '2026-10-25',
-    note: 'The Discord sign-in button (not set up on staging).',
-  },
   google: {
     local: true,
     preview: true,
@@ -39,13 +32,6 @@ export const FLAGS = {
     routes: ['/api/google'],
     since: '2026-12-12',
     note: 'Google in Settings (plans/2026-12-12-google-in-the-cavern.md).',
-  },
-  google_signin: {
-    local: true,
-    preview: true,
-    production: 'on',
-    since: '2026-12-12',
-    note: 'Continue with Google on sign-in.',
   },
 } as const satisfies Record<string, FlagDef>;
 
