@@ -70,8 +70,9 @@ test.describe('Guides (local Supabase)', () => {
 
     // The short-film guide: the logline is written, so the brief comes first.
     await expect(guide.getByText('Your guide · Short film')).toBeVisible();
-    await expect(guide.getByRole('heading', { name: 'Answer the brief' })).toBeVisible();
+    // Inside the Path panel the guide has no title of its own (one Path panel, 2026-12-12): the next step leads This week.
     const week = guide.getByRole('list', { name: 'This week' });
+    await expect(week.locator(':scope > li').first()).toContainText('Answer the brief');
     await expect(week.getByText('Walk me through it').first()).toBeVisible();
     const logline = guide.getByRole('switch', { name: /^Write the logline/ });
     await expect(logline).toHaveAttribute('aria-checked', 'true');
@@ -84,7 +85,8 @@ test.describe('Guides (local Supabase)', () => {
 
     // Ticked by hand, kept.
     await guide.getByRole('switch', { name: /^Answer the brief/ }).click();
-    await expect(guide.getByRole('heading', { name: 'Gather five references' })).toBeVisible();
+    // The next step now leads This week (its steps are the list's own items; a step's how-to is a nested list).
+    await expect(week.locator(':scope > li').first()).toContainText('Gather five references');
     // The tick is the project's (shared), credited to the person who made it.
     await expect.poll(async () => (await admin.from('project_guide_ticks').select('step_key, ticked_by').eq('project_id', projectId)).data)
       .toEqual([{ step_key: 'brief', ticked_by: owner.id }]);

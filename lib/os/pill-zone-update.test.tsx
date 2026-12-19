@@ -41,4 +41,15 @@ describe('a held zone', () => {
     await act(async () => { rerender(<PillProvider><Owner label="Open Library" /></PillProvider>); });
     expect(held.activeDescriptor?.actions?.[0]?.label).toBe('Open Library');
   });
+
+  it('stays selected when the mouse or focus comes back after a pin (a phone sends both after a long-press)', async () => {
+    const { container } = render(<PillProvider><Owner label="Open" /></PillProvider>);
+    await act(async () => { fireEvent.click(screen.getByText('zone')); });
+    const zone = container.querySelector('[data-mc-zone]') as HTMLElement;
+    expect(zone.dataset.mcZone).toBe('selected');
+    await act(async () => { fireEvent.mouseEnter(zone); fireEvent.focus(zone); });
+    expect(zone.dataset.mcZone).toBe('selected');
+    await act(async () => { fireEvent.mouseLeave(zone); fireEvent.blur(zone); });
+    expect(zone.dataset.mcZone).toBe('selected');
+  });
 });

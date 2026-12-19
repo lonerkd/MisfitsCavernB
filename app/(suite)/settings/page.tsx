@@ -391,19 +391,19 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {/* House defaults where they can be found: the whole card is the button. */}
+        {/* House defaults where they can be found: the whole card is the button, and its name is what the card says (WCAG 2.5.3). */}
         {matchesQuery(query, 'House defaults', 'reset cursor grain island defaults') && (
           <Button
             type="button"
             variant="ghost"
             fullWidth
             onClick={resetHouseDefaults}
-            aria-label="Reset to house defaults"
             style={{ display: 'block', height: 'auto', textAlign: 'left', whiteSpace: 'normal', marginBottom: 32, padding: '16px', borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', background: 'color-mix(in srgb, var(--accent) 8%, var(--bg-2))', color: 'var(--fg)' }}
           >
             <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
               <span style={{ fontSize: 13 }}>House defaults</span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)' }}>Reset</span>
+              {/* Ink, not accent: accent text on this accent-tinted card read 4.44:1 on Paper, under the 4.5:1 floor. */}
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 600, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg)' }}>Reset</span>
             </span>
             <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, lineHeight: 1.4 }}>
               {`Cursor ${CURSOR_SIZE_DEFAULT.toFixed(2)}x with ${Math.round(CURSOR_TRAIL_DEFAULT * 100)}% trail, film grain 20% at ${GRAIN_SPEED_DEFAULT.toFixed(2)}x, island ${ISLAND_SCALE_DEFAULT.toFixed(2)}x with every island state and dial at its house setting — on this device. Your stored choices change only when you tap this.`}

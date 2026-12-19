@@ -125,7 +125,9 @@ test.describe('Undo outside the editor (local Supabase)', () => {
       await expect(page.getByRole('button', { name: 'Delete Undo lens kit' })).toHaveCount(0);
       await page.keyboard.press('Control+z');
       await expect.poll(async () => (await admin.from('budget_items').select('id').eq('id', line)).data!.length, { timeout: 15_000 }).toBe(1);
-      expect((await admin.from('budget_item_fringes').select('fringe_id').eq('budget_item_id', line)).data).toHaveLength(1);
+      // The line is put back first and its fringe link right after (undo-rows restores parent, then children): wait for the
+      // whole restore, as the first Undo above does through its "Undone:" notice.
+      await expect.poll(async () => (await admin.from('budget_item_fringes').select('fringe_id').eq('budget_item_id', line)).data!.length, { timeout: 15_000 }).toBe(1);
     } finally {
       await browser.close();
     }

@@ -52,7 +52,8 @@ test.describe('Cost by scene and by day (local Supabase)', () => {
     expect((await asOwner.from('timesheets').update({ status: 'approved' }).eq('id', mine.data!.id)).error).toBeNull();
     await page.reload();
     await page.getByRole('button', { name: 'Cost by day' }).click();
-    const day1 = page.getByRole('region', { name: 'Day 1 cost' });
+    // No scene has a shoot day yet, so the board says it is not split into days rather than calling it Day 1 (#1221).
+    const day1 = page.getByRole('region', { name: 'Cost, days not split yet' });
     // Lantern once ($100) plus the rope ($40): the day needs $140, though the two scenes add up to $240.
     await expect(day1.getByText('$100', { exact: true })).toBeVisible({ timeout: 30_000 });
     // The day's header and the second scene's row both read $140.

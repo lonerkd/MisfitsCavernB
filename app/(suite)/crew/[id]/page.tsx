@@ -261,7 +261,7 @@ export default function CrewMemberPage() {
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)' }}>In your portfolio</span>
                   ) : (
                     <button type="button" disabled={adding === c.project_id}
-                      aria-label={`Add ${c.title} to your portfolio`}
+                      aria-label={`Add to portfolio: ${c.title}`}
                       onClick={async () => {
                         setAdding(c.project_id);
                         try {
