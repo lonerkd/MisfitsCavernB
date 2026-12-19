@@ -331,7 +331,7 @@ export default function AuthPage() {
             padding: 3,
             borderRadius: 'var(--radius-sm)',
           }}>
-            {(['signin', 'signup'] as Mode[]).map(m => (
+            {(['signup', 'signin'] as Mode[]).map(m => (
               <button
                 key={m}
                 type="button"
