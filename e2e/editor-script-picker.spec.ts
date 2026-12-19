@@ -38,7 +38,7 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
     await page.goto('/studio');
     await chooseProject(page, projectId);
 
-    await page.goto('/editor');
+    await page.goto('/editor?view=write'); // the editor opens on Preview otherwise (3.70 S2); the text box is the write view
     // The script picker lives in the header identity block (PROJECT › SCRIPT).
     await expect(page.getByRole('button', { name: /^Project:/ })).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: /^Script:/ }).click();
@@ -54,14 +54,14 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
 
     // Away and back: it reopens the one that was chosen, not the newest.
     await page.goto('/studio');
-    await page.goto('/editor');
+    await page.goto('/editor?view=write');
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(/LAMP ROOM/, { timeout: 30_000 });
 
     // The long one: its preview comes up in pages.
     await page.getByRole('button', { name: /^Script:/ }).click();
     await page.getByRole('menu', { name: 'Switch script' }).getByRole('menuitem', { name: /The feature/ }).click();
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(/PLACE 400/, { timeout: 15_000 });
-    await page.getByRole('button', { name: /^preview$/i }).first().click();
+    await page.getByRole('tablist', { name: 'Editor view' }).getByRole('tab', { name: /^Preview/ }).click();
     // Pages far from the top are not laid out until near (content-visibility), so they are in the page but not "visible".
     await expect(page.getByText('Page 2', { exact: true }).first()).toBeAttached({ timeout: 15_000 });
     await expect(page.getByText('Page 7', { exact: true }).first()).toBeAttached();

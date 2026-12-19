@@ -31,13 +31,15 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
       background: 'var(--surface)', borderBottom: '1px solid var(--hairline)',
     }}>
       <Link href="/projects" prefetch={false} aria-label={back.kind === 'history' ? `Back to ${islandRoute(back.path).title}` : 'Back to projects'} onClick={(e) => followBack(e, back)} style={{ ...tap, color: 'var(--fg-muted)' }}><ArrowLeft size={20} /></Link>
-      <button type="button" onClick={onScripts} aria-label={`Project, script and scenes. ${scriptProject ? `Project ${scriptProject.title}, script ${scriptName}` : `Script ${scriptName}, no project`}`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left' }}>
+      <button type="button" onClick={onScripts} aria-label={`${scriptProject ? 'Project' : 'No project'} › Script: ${equalNames || !scriptProject ? scriptName : `${scriptProject.title} › ${scriptName}`}. Opens project, script and scenes`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left' }}>
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.15 }}>
           {!slim && (
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', whiteSpace: 'nowrap' }}>
               {scriptProject ? '● PROJECT › ▤ SCRIPT' : '○ NO PROJECT › ▤ SCRIPT'}
             </span>
           )}
+          {/* A space between the two lines, so their words read apart (they sit flush in the column otherwise). */}
+          {!slim && ' '}
           <span style={{ fontWeight: 600, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {equalNames || !scriptProject ? scriptName : `${scriptProject.title} › ${scriptName}`}
           </span>

@@ -3,6 +3,7 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import { chooseProject } from './support/project';
 import type { Browser } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { stepDiscTo } from './support/disc';
 
 // The project page's Production Management, as the owner and as crew: tasks,
 // budget, milestones and crew are saved and survive a reload; festivals and
@@ -44,7 +45,7 @@ test.describe('Production Management (local Supabase)', () => {
     test.setTimeout(150_000);
     const sam = await signIn(browser, owner);
     await sam.goto(`/projects/${projectId}`);
-    await expect(sam.getByText('Production Management')).toBeVisible({ timeout: 30_000 });
+    await expect(sam.getByText('Production Management', { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(sam.getByText('⚠')).toHaveCount(0);
 
     // A task, ticked off.
@@ -147,7 +148,7 @@ test.describe('Production Management (local Supabase)', () => {
     // Crew work the tasks, but festivals and settings are the owner's.
     const jo = await signIn(browser, crew);
     await jo.goto(`/projects/${projectId}`);
-    await expect(jo.getByText('Production Management')).toBeVisible({ timeout: 30_000 });
+    await expect(jo.getByText('Production Management', { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(jo.getByText(`Lock picture ${TAG}`)).toBeVisible();
     await jo.getByPlaceholder('Add a task…').fill(`Conform ${TAG}`);
     await jo.getByPlaceholder('Add a task…').press('Enter');
@@ -175,7 +176,8 @@ test.describe('Production Management (local Supabase)', () => {
       .toEqual([{ title: `Premiere ${TAG}`, budget: 1200 }]);
     await expect.poll(async () => (await admin.from('campaigns').select('start_date').eq('project_id', projectId).single()).data?.start_date).toBe('2027-01-15');
 
-    await sam.getByRole('radiogroup', { name: `Stage of Premiere ${TAG}` }).getByRole('radio', { name: 'Live' }).click();
+    // The stage is a stepped disc (Drafting → Live → Wrapped).
+    await stepDiscTo(sam.getByRole('slider', { name: `Stage of Premiere ${TAG}` }), 'Live');
     await expect.poll(async () => (await admin.from('campaigns').select('status').eq('project_id', projectId).single()).data?.status).toBe('live');
 
     await sam.getByRole('button', { name: `Delete Premiere ${TAG}` }).click();

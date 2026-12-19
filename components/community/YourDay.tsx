@@ -320,8 +320,8 @@ export function YourDay() {
                 <div className={t.facts}>
                   <span className={t.fact}>{g.scenes.length} scene{g.scenes.length === 1 ? '' : 's'}</span>
                   <span className={t.fact}>{g.shots} shot{g.shots === 1 ? '' : 's'} planned</span>
-                  {g.sheet?.general_call && <span className={t.fact}><Clock size={13} aria-hidden /> Crew call {clock(g.sheet.general_call)}</span>}
-                  {g.sheet?.weather && <span className={t.fact}><CloudSun size={13} aria-hidden /> {g.sheet.weather}</span>}
+                  {g.sheet?.general_call && <span className={t.fact}><Clock size={12} aria-hidden /> Crew call {clock(g.sheet.general_call)}</span>}
+                  {g.sheet?.weather && <span className={t.fact}><CloudSun size={12} aria-hidden /> {g.sheet.weather}</span>}
                 </div>
                 {g.attention.length > 0
                   ? <ul aria-label="Needs you before the day">{g.attention.map((a) => <li key={a} className={t.draft}>{a}</li>)}</ul>
@@ -395,9 +395,9 @@ export function YourDay() {
               <div className={t.dayBody}>
                 <h3 className={t.dayTitle}>{p?.title ?? 'A project'} · Day {d.shoot_day}</h3>
                 <div className={t.facts}>
-                  {d.general_call && <span className={t.fact}><Clock size={13} aria-hidden /> Crew call {clock(d.general_call)}</span>}
+                  {d.general_call && <span className={t.fact}><Clock size={12} aria-hidden /> Crew call {clock(d.general_call)}</span>}
                   {mine && <span className={`${t.fact} ${t.mine}`}>You: {clock(mine)}</span>}
-                  {d.weather && <span className={t.fact}><CloudSun size={13} aria-hidden /> {d.weather}</span>}
+                  {d.weather && <span className={t.fact}><CloudSun size={12} aria-hidden /> {d.weather}</span>}
                   {!d.issued_at && <span className={t.draft}>Not issued yet</span>}
                 </div>
                 <div className={t.actions}>

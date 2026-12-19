@@ -61,7 +61,7 @@ export function CraftPicker({ value, onChange, label, placeholder = 'Choose a cr
       >
         {current && <span className={p.dot} style={{ background: current.color }} aria-hidden />}
         <span className={value ? undefined : p.placeholder}>{value ?? noneLabel ?? placeholder}</span>
-        <span className={p.caret} aria-hidden><ChevronDown size={13} /></span>
+        <span className={p.caret} aria-hidden><ChevronDown size={12} /></span>
       </button>
       {open && (
         <div id={popId} className={p.pop} role="dialog" aria-label={label}>

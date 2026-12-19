@@ -60,7 +60,9 @@ test.describe('Your workflow (local Supabase)', () => {
     const summary = page.getByText('Your workflow as Gaffer');
     await expect(summary).toBeVisible({ timeout: 30_000 });
     await summary.click();
-    for (const stage of ['Prep', 'The day before', 'On the day', 'After the shoot']) await expect(page.getByRole('region', { name: stage })).toBeVisible();
+    // Inside the workflow itself: the Studio's own Prep section is also a region named Prep (seven sections, 3.75).
+    const workflow = page.locator('details').filter({ has: summary });
+    for (const stage of ['Prep', 'The day before', 'On the day', 'After the shoot']) await expect(workflow.getByRole('region', { name: stage })).toBeVisible();
     await expect(page.getByText('Plan the safe way to do each setup.')).toBeVisible();
     await expect(page.locator('p', { hasText: 'You receive:' })).toContainText('shot list and the plan');
     await expect(page.getByRole('button', { name: /Open Safety$/ }).first()).toBeVisible();

@@ -88,13 +88,16 @@ test.describe('The suite on a phone (local Supabase)', () => {
 
     // The deck: tap the island open — the suite, and the project to work on.
     await dock.getByRole('button', { name: /^Open the island/ }).tap();
-    await expect(dock.getByRole('link', { name: 'Studio' })).toBeVisible();
-    await expect(dock.getByRole('link', { name: 'Lounge' })).toBeVisible();
+    // The deck's apps since #1210: Home leads, then a window of the suite's apps (Write, Library… at rest; Studio is no
+    // longer an app of its own, its sections are). The rest are a swipe, the Map or a Caps key away.
+    await expect(dock.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+    await expect(dock.getByRole('link', { name: 'Write', exact: true })).toBeVisible();
     await dock.getByRole('button', { name: 'Switch project' }).tap();
     await expect(dock.getByRole('option', { name: new RegExp(`Tidewater ${TAG}`) })).toBeVisible();
     await dock.getByRole('option', { name: new RegExp(`Tidewater ${TAG}`) }).tap();
     await dock.getByRole('button', { name: 'Close the island' }).tap();
-    await expect(dock.getByRole('link', { name: 'Studio' })).toBeHidden();
+    // Closed: the open deck's controls go (its apps window stays; a zone pinned earlier can keep the island peeking).
+    await expect(dock.getByRole('button', { name: 'Close the island' })).toBeHidden();
 
     // A long project name is what pushed the Lounge header off the screen and
     // wrapped the editor's status bar onto three lines: check with one.

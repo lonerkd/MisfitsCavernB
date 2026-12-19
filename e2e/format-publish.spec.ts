@@ -52,7 +52,7 @@ test.describe('Format publish exports (local Supabase)', () => {
     await page.getByRole('button', { name: /^Export/ }).click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('menu', { name: 'Export' }).getByRole('button', { name: /Publish package/ }).click(),
+      page.getByRole('menu', { name: 'Export' }).getByRole('menuitem', { name: /Publish package/ }).click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/-publish\.md$/);
     const md = readFileSync((await download.path())!, 'utf8');
@@ -77,7 +77,7 @@ test.describe('Format publish exports (local Supabase)', () => {
     await page.getByRole('button', { name: /^Export/ }).click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('menu', { name: 'Export' }).getByRole('button', { name: /Markdown/ }).click(),
+      page.getByRole('menu', { name: 'Export' }).getByRole('menuitem', { name: /Markdown/ }).click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/\.md$/);
     const md = readFileSync((await download.path())!, 'utf8');
@@ -101,7 +101,7 @@ test.describe('Format publish exports (local Supabase)', () => {
     await page.getByRole('button', { name: /^Export/ }).click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('menu', { name: 'Export' }).getByRole('button', { name: /Build sheet/ }).click(),
+      page.getByRole('menu', { name: 'Export' }).getByRole('menuitem', { name: /Build sheet/ }).click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/-build\.md$/);
     const md = readFileSync((await download.path())!, 'utf8');

@@ -24,6 +24,9 @@
   right: 0;
   margin-inline: auto;
   z-index: var(--z-modal, 90);
+  /* The dock it lives in lets clicks through to the page (pointer-events: none, island.module.css); the Map takes them
+     again, or a mouse click on a cell landed on the page under it (the scheduled e2e, 2026-12-18). */
+  pointer-events: auto;
   width: min(1180px, calc(100vw - 24px - var(--mc-safe-left) - var(--mc-safe-right)));
   padding: 14px 16px 10px;
   border-radius: 20px;

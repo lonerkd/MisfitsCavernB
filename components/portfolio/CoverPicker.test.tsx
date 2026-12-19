@@ -98,7 +98,7 @@ describe('CoverField', () => {
     const onPick = vi.fn(); const onRemove = vi.fn();
     const { rerender } = render(<CoverField userId="u1" title="My Short" coverUrl={null} onPick={onPick} onRemove={onRemove} />);
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Choose a cover for My Short from your Library' }));
+    fireEvent.click(screen.getByRole('button', { name: /Choose a cover for My Short from your Library$/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Use Harbour still as the cover for My Short' }));
     expect(onPick).toHaveBeenCalledWith('https://images.example.com/harbour.jpg');
     // Picking closes the dialog.

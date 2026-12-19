@@ -67,7 +67,7 @@ test.describe('The finishing path (local Supabase)', () => {
     await signInAs(page, jordan);
     await page.goto(`/studio?project=${project.id}&tab=post&section=pipeline`);
     await expect(page.getByText(/Your part as Colorist: \d of \d done/)).toBeVisible({ timeout: 40_000 });
-    await page.getByRole('button', { name: 'Only mine' }).click();
+    await page.getByRole('switch', { name: 'Only mine' }).click(); // a DiscSwitch (role switch) since the pill census
     await expect(page.getByRole('listitem', { name: /^Colour grade:/ })).toBeVisible();
     await expect(page.getByRole('listitem', { name: /^Lock the picture:/ })).toHaveCount(0);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/finishing-path-colorist.png`, fullPage: true });

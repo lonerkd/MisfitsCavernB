@@ -26,11 +26,13 @@ test.describe('Story interview (local Supabase)', () => {
     await page.goto('/studio');
     await chooseProject(page, projectId);
 
+    // The interview's own save note, beside its heading (the editor's save pill also says Saved).
+    const interviewSaved = () => page.getByRole('heading', { name: 'Story interview' }).locator('..').getByText('Saved', { exact: true });
     const openInterview = async () => {
       await page.goto(`/editor?view=write&script=${scriptId}`);
       await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(BASE, { timeout: 30_000 });
       await page.getByRole('tab', { name: 'Outline' }).first().click();
-      await page.getByRole('button', { name: 'Interview' }).click();
+      await page.getByRole('button', { name: 'Interview', exact: true }).click();
     };
 
     await openInterview();
@@ -42,7 +44,7 @@ test.describe('Story interview (local Supabase)', () => {
       await page.getByRole('button', { name: 'Next' }).click();
     }
     await expect(page.getByText('Question 7 of 7')).toBeVisible();
-    await expect(page.getByText('Saved')).toBeVisible({ timeout: 10_000 });
+    await expect(interviewSaved()).toBeVisible({ timeout: 10_000 });
 
     // A reload resumes at the question that is still open.
     await openInterview();
@@ -50,7 +52,7 @@ test.describe('Story interview (local Supabase)', () => {
     await expect(page.getByText('6 of 7 answered')).toBeVisible();
 
     await page.getByRole('textbox').last().fill('The vote\nThe storm\nThe boat he cannot reach\nThe light goes out\nHe is not alone\nThe dark');
-    await expect(page.getByText('Saved')).toBeVisible({ timeout: 10_000 });
+    await expect(interviewSaved()).toBeVisible({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.getByRole('button', { name: /Add 6 scenes to the script/ })).toBeVisible({ timeout: 10_000 });
     await page.getByRole('button', { name: /Add 6 scenes to the script/ }).click();
@@ -64,7 +66,7 @@ test.describe('Story interview (local Supabase)', () => {
 
     // Reopened, the finished interview opens on its review; applying again adds nothing.
     await page.getByRole('tab', { name: 'Outline' }).first().click();
-    await page.getByRole('button', { name: 'Interview' }).click();
+    await page.getByRole('button', { name: 'Interview', exact: true }).click();
     await page.getByRole('button', { name: /Add 6 scenes to the script/ }).click();
     await expect(page.getByText('Every beat of this skeleton is already in the script.')).toBeVisible();
     await page.getByRole('tab', { name: 'Write', exact: true }).first().click();

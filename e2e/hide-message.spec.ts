@@ -46,8 +46,10 @@ test.describe.serial('Hiding a reported message (local Supabase)', () => {
     await boss.page.goto('/admin/reports');
     await expect(boss.page.getByText(WORDS)).toBeVisible({ timeout: 30_000 });
     // Hiding needs a reason (kept in the audit log), then a confirm; the report is resolved and leaves the Open tab.
-    await boss.page.getByLabel(/^Reason/).fill('A scam');
-    await boss.page.getByRole('button', { name: 'Hide the message' }).click();
+    // The queue holds every open report on the stack (other specs file some too): act on this message's row.
+    const row = boss.page.getByRole('listitem').filter({ hasText: WORDS });
+    await row.getByLabel(/^Reason/).fill('A scam');
+    await row.getByRole('button', { name: 'Hide the message' }).click();
     await boss.page.getByRole('button', { name: 'Hide it', exact: true }).click();
     await expect(boss.page.getByText('Hidden, and the report is resolved')).toBeVisible({ timeout: 20_000 });
     expect((await stack.admin.from('messages').select('content').eq('id', messageId).single()).data?.content).toBe('[Removed by an admin]');

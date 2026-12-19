@@ -142,7 +142,7 @@ export default function AdminUsersPage() {
                         type="button"
                         variant="quiet"
                         size="sm"
-                        aria-label={user.is_admin ? `Remove admin from ${user.username}` : `Make ${user.username} admin`}
+                        aria-label={user.is_admin ? `Remove admin: ${user.username}` : `Make admin: ${user.username}`}
                         // The database refuses anyone removing their own admin rights (so there is always an admin): say so here instead of offering a button that always fails.
                         disabled={user.id === meId && !!user.is_admin}
                         onClick={() => toggleAdminRole(user.id, user.is_admin || false)}
