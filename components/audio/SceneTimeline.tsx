@@ -23,6 +23,7 @@ import {
 import { parseScript, type ParseContext } from '@/lib/scriptos/parser';
 import { loadReadingContext } from '@/lib/studio/reading-context';
 import { moodQuery, sceneMood } from '@/lib/spotify/moods';
+import { scriptBrief } from '@/lib/references/script-brief';
 import {
   audioRefUrl, deleteAudioRef, listAudioRefs, listProjectScripts, loadScriptForTimeline, moveAudioRefScene, tagAudioRef,
   type AudioReference, type AudioRole,
@@ -114,6 +115,16 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
   });
 
   const sceneChoices = useMemo(() => timeline?.scenes.map((s) => ({ id: s.id, label: `${s.number} · ${s.heading}` })) ?? [], [timeline]);
+  // Find-music searches the scene's brief (mood, place, time, people), not the mood alone.
+  const briefQueries = useMemo(() => {
+    const map = new Map<number, string>();
+    if (ready?.content) for (const sc of scriptBrief(ready.content).scenes) map.set(sc.number, sc.queries.music);
+    return map;
+  }, [ready]);
+  const findMusic = (query: string, sceneId: string) => {
+    const number = timeline?.scenes.find((sc) => sc.id === sceneId)?.number;
+    onFind((number != null && briefQueries.get(number)) || query, sceneId);
+  };
   const refOf = (id: string) => ready?.refs.find((r) => r.id === id);
   const tracksIn = (sceneId: string) => timeline?.lanes.flatMap((l) => l.bars.filter((b) => b.sceneId === sceneId)) ?? [];
   const laneH = phone.phone ? LANE_H_PHONE : LANE_H;
@@ -173,7 +184,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
     else if (e.key === 'ArrowLeft') to = Math.max(i - 1, 0);
     else if (e.key === 'Home') to = 0;
     else if (e.key === 'End') to = last;
-    else if (e.key === 't' || e.key === 'T') { e.preventDefault(); onFind(moodQuery(list[i].mood), list[i].id); return; }
+    else if (e.key === 't' || e.key === 'T') { e.preventDefault(); findMusic(moodQuery(list[i].mood), list[i].id); return; }
     else return;
     e.preventDefault();
     focusScene(list[to].id);
@@ -185,7 +196,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
     else void playUri(b.uri);
   };
   const remove = async (b: TimelineBar) => {
-    try { await undoableDelete({ label: 'Removed a sound from the timeline', sources: [{ table: 'project_audio_references', column: 'id', value: b.trackId }], remove: () => deleteAudioRef(b.trackId), after: () => load() }); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
+    try { await undoableDelete({ label: 'Removed a sound from the timeline', sources: [{ table: 'project_audio_references', column: 'id', value: b.trackId }], remove: () => deleteAudioRef(b.trackId), after: () => load(), redoAfter: () => load() }); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
     toast('Removed. Ctrl/⌘ Z brings it back.', 'success');
     void load();
   };
@@ -204,7 +215,10 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
     pushUndo(`Moved ${label} to scene ${toScene?.number ?? ''}`, async () => {
       if (!(await moveAudioRefScene(trackId, to, from))) throw new UndoRefused('That track has been changed since, so nothing was put back.');
       await load();
-    }, origin);
+    }, origin, undefined, async () => {
+      if (!(await moveAudioRefScene(trackId, from, to))) throw new UndoRefused('That track has been changed since, so it was not moved again.');
+      await load();
+    });
     void load();
   };
 
@@ -236,7 +250,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
         <p className="mc-text text-[var(--fg-dim)]">This script has no scenes yet. Write a scene heading (INT. / EXT.) in the editor and it appears here.</p>
       ) : (
         <>
-          <SceneCards cards={sceneCards(timeline, tracksIn)} selected={selected} onSelect={(id) => setSelected(selected === id ? null : id)} onFind={onFind} />
+          <SceneCards cards={sceneCards(timeline, tracksIn)} selected={selected} onSelect={(id) => setSelected(selected === id ? null : id)} onFind={findMusic} />
           {/* The whole script in one strip: a block a scene in its mood colour, paler when it has no music. The highlight is the part in view. */}
           <div ref={strip} role="group" aria-label="Whole script" onClick={jumpAlongScript}
             className="relative mb-2 cursor-pointer rounded-[4px] bg-[rgba(var(--ink-rgb),0.04)]" style={{ height: 14 }}>
@@ -320,7 +334,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
                       <PenLine size={14} aria-hidden /> Open in the script
                     </Link>
                   )}
-                  <Button variant="outline" className="gap-2" onClick={() => onFind(moodQuery(scene.mood), scene.id)}><Search size={14} /> Find music for this scene</Button>
+                  <Button variant="outline" className="gap-2" onClick={() => findMusic(moodQuery(scene.mood), scene.id)}><Search size={14} /> Find music for this scene</Button>
                 </div>
               </div>
               {tracksIn(scene.id).length === 0 ? (

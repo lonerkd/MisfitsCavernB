@@ -104,7 +104,7 @@ export function MediaFilters({ f }: { f: ReturnType<typeof useMediaFilters> }) {
         </span>
       )}
       <label className={cx(s.row, s.search)} style={{ gap: 6, marginLeft: 'auto' }}>
-        <Search size={13} className={s.dim} aria-hidden />
+        <Search size={14} className={s.dim} aria-hidden />
         <span className={s.srOnly}>Search the library</span>
         <input className={s.input} type="search" placeholder="Search library" aria-label="Search titles, boards and notes" value={f.query} onChange={(e) => f.setQuery(e.target.value)} />
       </label>
@@ -141,16 +141,16 @@ export function MediaGrid({
           >
             <div className={s.thumb}>
               <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
-              {isSelected && <span className={s.check}><Check size={13} /></span>}
+              {isSelected && <span className={s.check}><Check size={14} /></span>}
             </div>
             <div className={s.cardBody}>
               <div className={s.cardTitle}>{m.title || 'Untitled'}</div>
               <div className={s.cardMeta}>
                 {m.board && <span className={s.tag}>{m.board}</span>}
-                {scenes > 0 && <span className={cx(s.tag, s.tagStudio)}><Link2 size={9} /> {scenes} scene{scenes === 1 ? '' : 's'}</span>}
-                {m.shared && <span className={cx(s.tag, s.tagShared)}><Globe size={9} /> Shared</span>}
+                {scenes > 0 && <span className={cx(s.tag, s.tagStudio)}><Link2 size={12} /> {scenes} scene{scenes === 1 ? '' : 's'}</span>}
+                {m.shared && <span className={cx(s.tag, s.tagShared)}><Globe size={12} /> Shared</span>}
                 {m.hidden_at && <span className={s.tag} title={removedNote('media', m.hidden_reason)}>Removed by moderators</span>}
-                {m.lifecycle === 'archived' && <span className={cx(s.tag, s.tagArchived)}><Archive size={9} /> Archived</span>}
+                {m.lifecycle === 'archived' && <span className={cx(s.tag, s.tagArchived)}><Archive size={12} /> Archived</span>}
               </div>
             </div>
           </button>

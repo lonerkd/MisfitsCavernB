@@ -10,7 +10,7 @@ export async function listUsedPlatforms(limit = 500): Promise<string[]> {
   return (data ?? []).map((r) => r.platform);
 }
 
-export async function addCampaign(c: { projectId: string; userId: string; title: string; platform: string; audience: string | null; budget: number }): Promise<void> {
+export async function addCampaign(c: { projectId: string; userId: string; title: string; platform: string; audience: string | null; budget: number; startDate?: string | null; endDate?: string | null }): Promise<void> {
   const { error } = await supabase.from('campaigns').insert({
     project_id: c.projectId,
     title: c.title,
@@ -18,6 +18,8 @@ export async function addCampaign(c: { projectId: string; userId: string; title:
     created_by: c.userId,
     target_demographic: c.audience,
     budget: c.budget,
+    start_date: c.startDate || null,
+    end_date: c.endDate || null,
   });
   if (error) throw error;
 }

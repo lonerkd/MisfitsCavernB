@@ -7,6 +7,8 @@ import { toSignals, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
+import { dealList, dealWatch, deliverySummary } from '@/lib/projects/deals';
+import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
 
 /** Fired after anything that changes a project's progress, so every panel re-reads it (defined with the shared fact reads). */
@@ -31,7 +33,7 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
     const companions = await companionRules(own.packs, signals.project_type);
-    return { ...signals, items: state.graph?.items ?? 0, ...own.work, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
+    return { ...signals, items: state.graph?.items ?? 0, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
   }, !!opts.fresh);
 }
 
@@ -45,16 +47,54 @@ async function companionRules(packs: string[], main: string | null | undefined) 
 }
 
 /** The project's own say over its path (`settings.stages` and `settings.packs`); with none, or when it cannot be read, the format's path stands. */
-function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[]; work: WorkFacts }> {
+type SellingFacts = Pick<ProjectSignals, 'deals_signed' | 'deals_open' | 'festivals_planned' | 'festivals_accepted' | 'selling_deadline'>;
+const NO_SELLING: SellingFacts = { deals_signed: 0, deals_open: 0, festivals_planned: 0, festivals_accepted: 0, selling_deadline: null };
+
+/** Selling, counted only (Run D D5): signed/open distribution deals and festival states, with the nearest dated deadline in words. */
+function sellingFacts(settings: unknown, festivalSubmissions: unknown): SellingFacts {
+  const deals = dealList(settings as ProjectSettings | null, 'distribution');
+  const festivals = (Array.isArray(festivalSubmissions) ? festivalSubmissions : [])
+    .filter((f): f is { status: string; deadline?: string; name?: string } => !!f && typeof f === 'object');
+  const watches = [
+    ...deals.map((d) => dealWatch('distribution', d)?.text),
+    ...deals.map((d) => deliverySummary(d.deliveries)?.text),
+    ...festivals.map((f) => festivalDeadline(f as never)?.text),
+  ].filter((x): x is string => !!x);
+  return {
+    deals_signed: deals.filter((d) => d.status === 'signed').length,
+    deals_open: deals.filter((d) => d.status === 'pitched' || d.status === 'offer').length,
+    festivals_planned: festivals.filter((f) => f.status === 'planned').length,
+    festivals_accepted: festivals.filter((f) => f.status === 'accepted').length,
+    selling_deadline: watches[0] ?? null,
+  };
+}
+
+function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[]; work: WorkFacts; selling: SellingFacts }> {
   return sharedFactRead(`${projectId}|stages`, async () => {
-    const [{ data, error }, work] = await Promise.all([supabase.from('projects').select('settings').eq('id', projectId).maybeSingle(), readWorkFacts(projectId)]);
-    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [], work };
+    const [{ data, error }, work] = await Promise.all([supabase.from('projects').select('settings, festival_submissions').eq('id', projectId).maybeSingle(), readWorkFacts(projectId)]);
+    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [], work, selling: NO_SELLING };
     const s = data?.settings as { stages?: unknown; packs?: unknown; mediaOffloads?: unknown } | null;
-    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs), work };
+    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs), work, selling: sellingFacts(data?.settings, data?.festival_submissions) };
   }, !!opts.fresh);
 }
 
-type DevelopmentFacts = Pick<ProjectSignals, 'boards' | 'world_entries' | 'pitch_boards' | 'job_posts_open' | 'casting_candidates'>;
+type DevelopmentFacts = Pick<ProjectSignals, 'boards' | 'world_entries' | 'pitch_boards' | 'job_posts_open' | 'casting_candidates' | 'campaigns_live' | 'campaigns_dated'>;
+
+/**
+ * Pitch boards made from this project. A pitch board is a portfolio row with
+ * pages (`portfolio_blocks`, seeded with a cover when the board starts); a
+ * plain portfolio entry or credit linked back to the project has none, and
+ * must not earn the pitch rung (Dec 12: one portfolio entry faked both).
+ * Any read that fails counts as nothing.
+ */
+async function readPitchBoards(projectId: string): Promise<number> {
+  const { data: rows, error } = await supabase.from('portfolio_projects').select('id').eq('source_project_id', projectId);
+  if (error || !rows?.length) return 0;
+  const { data: blocks, error: blocksError } = await supabase.from('portfolio_blocks')
+    .select('portfolio_project_id').in('portfolio_project_id', rows.map((r) => r.id));
+  if (blocksError || !blocks) return 0;
+  return new Set(blocks.map((b) => b.portfolio_project_id)).size;
+}
 
 /**
  * The fleshing-out the progress count cannot see (Run D D2): mood boards, the
@@ -62,21 +102,24 @@ type DevelopmentFacts = Pick<ProjectSignals, 'boards' | 'world_entries' | 'pitch
  * the lifecycle never claims material it could not read.
  */
 async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts> {
-  const [boards, world, pitch, posts, candidates] = await Promise.all([
+  const [boards, world, pitch, posts, candidates, campaigns] = await Promise.all([
     supabase.from('mood_boards').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
     supabase.from('worlds').select('locations, lore, rules, timeline').eq('project_id', projectId).maybeSingle(),
-    supabase.from('portfolio_projects').select('id', { count: 'exact', head: true }).eq('source_project_id', projectId),
+    readPitchBoards(projectId),
     supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('project_id', projectId).eq('status', 'open'),
     supabase.from('casting_candidates').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
+    supabase.from('campaigns').select('status, start_date').eq('project_id', projectId),
   ]);
   const rows = (v: unknown) => (Array.isArray(v) ? v.length : 0);
   return {
     boards: boards.error ? 0 : boards.count ?? 0,
     world_entries: world.error || !world.data ? 0
       : rows(world.data.locations) + rows(world.data.lore) + rows(world.data.rules) + rows(world.data.timeline),
-    pitch_boards: pitch.error ? 0 : pitch.count ?? 0,
+    pitch_boards: pitch,
     job_posts_open: posts.error ? 0 : posts.count ?? 0,
     casting_candidates: candidates.error ? 0 : candidates.count ?? 0,
+    campaigns_live: campaigns.error ? 0 : (campaigns.data ?? []).filter((c) => c.status === 'live').length,
+    campaigns_dated: campaigns.error ? 0 : (campaigns.data ?? []).filter((c) => c.start_date).length,
   };
 }
 

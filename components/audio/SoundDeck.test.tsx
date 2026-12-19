@@ -6,7 +6,7 @@ const spotify = {
   currentTrack: { name: 'Night Drive', artists: [{ name: 'Kavinsky' }], album: { images: [] }, uri: 'spotify:track:night' } as unknown,
   isPlaying: true, progressMs: 61_000, durationMs: 180_000, volume: 0.5,
   elsewhere: null as null | { id: string | null; name: string },
-  isPremium: true, useIframeFallback: false, setUseIframeFallback: vi.fn(), logout: vi.fn(),
+  isPremium: true as boolean | null, playerReady: true, sdkError: null as string | null, useIframeFallback: false, setUseIframeFallback: vi.fn(), logout: vi.fn(),
   togglePlay: vi.fn(), nextTrack: vi.fn(), prevTrack: vi.fn(), seek: vi.fn(), setVolumeLevel: vi.fn(), playHere: vi.fn(async () => true),
   playUri: vi.fn(async () => {}),
 };
@@ -20,7 +20,7 @@ const audio = vi.hoisted(() => ({ listAudioRefs: vi.fn(async () => [] as unknown
 vi.mock('@/lib/supabase/audio', async (orig) => ({ ...(await orig<typeof import('@/lib/supabase/audio')>()), ...audio }));
 import { SoundDeck } from './SoundDeck';
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); spotify.useIframeFallback = false; spotify.elsewhere = null; spotify.currentTrack = { name: 'Night Drive', artists: [{ name: 'Kavinsky' }], album: { images: [] }, uri: 'spotify:track:night' }; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); spotify.useIframeFallback = false; spotify.isPremium = true; spotify.playerReady = true; spotify.sdkError = null; spotify.elsewhere = null; spotify.currentTrack = { name: 'Night Drive', artists: [{ name: 'Kavinsky' }], album: { images: [] }, uri: 'spotify:track:night' }; });
 
 describe('SoundDeck', () => {
   it('shows the song and drives the player', () => {
@@ -91,5 +91,21 @@ describe('SoundDeck', () => {
     expect(screen.getByRole('switch', { name: 'Free mode' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Disconnect Spotify/ }));
     expect(spotify.logout).toHaveBeenCalledOnce();
+  });
+
+  it('settings say the account truth: Free is named, the disc is locked on, previews are the way', () => {
+    spotify.isPremium = false; spotify.useIframeFallback = true; spotify.playerReady = false;
+    render(<SoundDeck />);
+    fireEvent.click(screen.getByRole('button', { name: 'Player settings' }));
+    expect(screen.getByText(/Spotify Free — previews play here/)).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Free mode' }).getAttribute('aria-checked')).toBe('true');
+    expect((screen.getByRole('switch', { name: 'Free mode' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('settings never claim Premium before Spotify has said so', () => {
+    spotify.isPremium = null; spotify.playerReady = false;
+    render(<SoundDeck />);
+    fireEvent.click(screen.getByRole('button', { name: 'Player settings' }));
+    expect(screen.getByText(/Checking your Spotify account/)).toBeTruthy();
+    expect(screen.getByText(/in-app player is connecting/)).toBeTruthy();
   });
 });

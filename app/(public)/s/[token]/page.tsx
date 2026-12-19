@@ -127,7 +127,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
     <div data-theme="default" style={{ minHeight: '100dvh', background: 'var(--bg)' }}>
       <header style={{
         position: 'sticky', top: 0, zIndex: 10,
-        background: 'var(--surface)', backdropFilter: 'blur(10px)',
+        background: 'var(--surface)', backdropFilter: 'var(--blur-sm)',
         borderBottom: '1px solid rgba(var(--ink-rgb), 0.08)',
         padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
       }}>

@@ -119,19 +119,19 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
               generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
             });
           }} />}
-          {canShape && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding({ kind: only ?? 'other', title: '' })}><Plus size={11} /> {onlyKind ? `Add a ${onlyKind.label.toLowerCase()}` : 'Add a document'}</button>}
+          {canShape && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding({ kind: only ?? 'other', title: '' })}><Plus size={12} /> {onlyKind ? `Add a ${onlyKind.label.toLowerCase()}` : 'Add a document'}</button>}
         </div>} />
 
       {canShape && gaps.length > 0 && (
         <section aria-labelledby="paper-gaps" className={s.panel} style={{ padding: 14 }}>
-          <h3 id="paper-gaps" className={s.hint} style={{ margin: '0 0 8px', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}><Lightbulb size={11} aria-hidden /> Still needed</h3>
+          <h3 id="paper-gaps" className={s.hint} style={{ margin: '0 0 8px', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}><Lightbulb size={12} aria-hidden /> Still needed</h3>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {gaps.map((g) => (
               <li key={g.key} className={s.row} style={{ gap: 10, flexWrap: 'wrap' }}>
                 <span style={{ flex: '1 1 260px', fontSize: 13 }}>{g.title} <span className={s.hint}>— {g.why}</span></span>
                 <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Add ${g.title}`}
                   onClick={() => void add({ kind: g.kind, title: g.title, person_id: g.person_id ?? null, location_id: g.location_id ?? null })}>
-                  <Plus size={11} /> Add
+                  <Plus size={12} /> Add
                 </button>
               </li>
             ))}
@@ -231,7 +231,7 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
     if (!(await confirm(`Remove “${doc.title}”${doc.file_name ? ' and its file' : ''}${canUndo ? '? Ctrl/⌘ Z brings it back while you stay in this session' : '? It has a signing request, so this cannot be undone'}.`))) return;
     try {
       if (!canUndo) await studio.deleteDocument(doc);
-      else await undoableDelete({ label: `Removed “${doc.title}”`, sources: [{ table: 'project_documents', column: 'id', value: doc.id }], remove: () => studio.deleteDocument(doc, { keepFile: true }), after: () => onChange(doc), file: doc.storage_path ? { bucket: PAPERS_BUCKET, path: doc.storage_path, table: 'project_documents', id: doc.id } : undefined });
+      else await undoableDelete({ label: `Removed “${doc.title}”`, sources: [{ table: 'project_documents', column: 'id', value: doc.id }], remove: () => studio.deleteDocument(doc, { keepFile: true }), after: () => onChange(doc), redoAfter: () => onChange(null, doc.id), file: doc.storage_path ? { bucket: PAPERS_BUCKET, path: doc.storage_path, table: 'project_documents', id: doc.id } : undefined });
       onChange(null, doc.id);
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
@@ -297,9 +297,9 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
             <input ref={fileRef} type="file" accept="application/pdf,image/*" className="sr-only" id={`file-${doc.id}`}
               onChange={(e) => void attach(e.target.files?.[0])} />
             <label htmlFor={`file-${doc.id}`} className={cx(s.btn, s.small)} style={{ cursor: 'pointer' }}>
-              <FileUp size={11} /> {busy ? 'Uploading…' : doc.storage_path ? 'Replace file' : 'Attach file'}
+              <FileUp size={12} /> {busy ? 'Uploading…' : doc.storage_path ? 'Replace file' : 'Attach file'}
             </label>
-            <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${doc.title}`} onClick={() => void remove()}><Trash2 size={11} /></button>
+            <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${doc.title}`} onClick={() => void remove()}><Trash2 size={12} /></button>
           </div>
         </div>
       )}

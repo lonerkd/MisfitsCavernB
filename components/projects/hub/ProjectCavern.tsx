@@ -7,7 +7,8 @@
 // replace them. Every room is a door: to its top need's fix when it is
 // marked, to the room's home when it is not. The summary speaks the same
 // read — scenes blocked, rooms marked, and the viewer's next-up from the
-// ranking — never a second derivation.
+// ranking as also-open (the one Next slot arbitrates the headline;
+// §6.4) — never a second derivation.
 
 import Link from 'next/link';
 import { ArrowRight, X } from 'lucide-react';
@@ -133,12 +134,12 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
           <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5, color: 'var(--fg-muted)', maxWidth: 640 }}>{summary}</p>
           {top && (
             <p style={{ margin: '8px 0 0', fontSize: 14.5, lineHeight: 1.5 }}>
-              <span style={{ color: 'var(--fg-dim)' }}>Next up: </span>
+              <span style={{ color: 'var(--fg-dim)' }}>Also open: </span>
               <Link href={placeHref(top.place, projectId)} style={{ color: 'var(--fg-strong)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
                 {top.detail}
               </Link>
               {next.items.length > 1 && <span style={{ color: 'var(--fg-dim)' }}> · +{next.items.length - 1} more</span>}
-              <ArrowRight size={13} aria-hidden style={{ marginLeft: 6, verticalAlign: '-2px', color: 'var(--fg-dim)' }} />
+              <ArrowRight size={14} aria-hidden style={{ marginLeft: 6, verticalAlign: '-2px', color: 'var(--fg-dim)' }} />
               {onDismiss && (
                 <button
                   type="button"

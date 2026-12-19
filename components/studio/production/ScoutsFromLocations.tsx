@@ -56,7 +56,7 @@ export function ScoutsFromLocations({ items, save }: { items: ScoutEntry[]; save
             <div style={{ flex: '1 1 240px', minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 500 }}>{r.name} <span className={s.hint}>· {r.scenes.length} scene{r.scenes.length === 1 ? '' : 's'}{r.exterior ? ' · exterior' : ''}{r.night ? ' · night' : ''}</span></div>
             </div>
-            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([r.name])}><Plus size={11} /> Add</button>
+            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([r.name])}><Plus size={12} /> Add</button>
           </li>
         ))}
       </ul>

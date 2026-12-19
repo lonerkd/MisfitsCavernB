@@ -127,7 +127,7 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
             // an absolutely positioned popdown at its own edge.
             position: 'fixed', top: 'calc(64px + env(safe-area-inset-top))', right: 'max(12px, env(safe-area-inset-right))', zIndex: 200,
             width: 'min(340px, calc(100vw - 24px))', padding: 16,
-            background: 'var(--surface)', backdropFilter: 'blur(20px)',
+            background: 'var(--surface)', backdropFilter: 'var(--blur-md)',
             border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14,
             boxShadow: '0 16px 48px rgba(var(--scrim-rgb), 0.6)', display: 'flex', flexDirection: 'column', gap: 12,
           }}>

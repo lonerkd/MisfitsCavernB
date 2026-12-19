@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
+import { islandRoute } from '@/lib/island/routes';
 import { ArrowLeft, ChevronDown, Layers, MoreHorizontal, PanelRight } from 'lucide-react';
 import type { EditorCtx } from './editorCtx';
 
@@ -9,12 +11,18 @@ export const VIEW_LABELS: Record<EditorCtx['activeView'], string> = { preview: '
 const tap = { minWidth: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, background: 'transparent', border: 'none', color: 'var(--fg)', cursor: 'pointer', borderRadius: 14, padding: '0 8px', fontSize: 14 } as const;
 
 /**
- * The editor's top bar on a phone: back, the script (tap for the list of scripts and scenes), the view, the tools and a "more"
+ * The editor's top bar on a phone: back, the identity block (PROJECT › SCRIPT, name once; tap for project, script and scenes), the view, the tools and a "more"
  * sheet. Nothing scrolls sideways and nothing is hidden: every action the desk bar has is one of these four doors. Held
  * sideways while typing it shrinks to a slim strip so the page keeps the screen.
  */
 export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore }: { ctx: EditorCtx; slim: boolean; onScripts: () => void; onViews: () => void; onTools: () => void; onMore: () => void }) {
-  const { currentScript, activeView, saving } = ctx;
+  const back = useBackPlan('/editor');
+  const { currentScript, activeView, saving, projects = [] } = ctx;
+  const scriptProject = currentScript?.project_id
+    ? projects.find((p: { id: string; title: string }) => p.id === currentScript.project_id)
+    : null;
+  const scriptName = currentScript?.title || 'Untitled';
+  const equalNames = !!scriptProject && scriptProject.title.trim().toLowerCase() === scriptName.trim().toLowerCase();
   return (
     <header style={{
       position: 'sticky', top: 0, zIndex: 100, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2,
@@ -22,13 +30,22 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
       paddingLeft: 'max(4px, env(safe-area-inset-left))', paddingRight: 'max(4px, env(safe-area-inset-right))',
       background: 'var(--surface)', borderBottom: '1px solid var(--hairline)',
     }}>
-      <Link href="/projects" aria-label="Back to projects" style={{ ...tap, color: 'var(--fg-muted)' }}><ArrowLeft size={20} /></Link>
-      <button type="button" onClick={onScripts} aria-label={`Scripts and scenes: ${currentScript?.title || 'Untitled'}`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', fontWeight: 600, fontSize: 16 }}>
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentScript?.title || 'Untitled'}</span>
+      <Link href="/projects" prefetch={false} aria-label={back.kind === 'history' ? `Back to ${islandRoute(back.path).title}` : 'Back to projects'} onClick={(e) => followBack(e, back)} style={{ ...tap, color: 'var(--fg-muted)' }}><ArrowLeft size={20} /></Link>
+      <button type="button" onClick={onScripts} aria-label={`Project, script and scenes. ${scriptProject ? `Project ${scriptProject.title}, script ${scriptName}` : `Script ${scriptName}, no project`}`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left' }}>
+        <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.15 }}>
+          {!slim && (
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', whiteSpace: 'nowrap' }}>
+              {scriptProject ? '● PROJECT › ▤ SCRIPT' : '○ NO PROJECT › ▤ SCRIPT'}
+            </span>
+          )}
+          <span style={{ fontWeight: 600, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {equalNames || !scriptProject ? scriptName : `${scriptProject.title} › ${scriptName}`}
+          </span>
+        </span>
       </button>
       {/* Beside the title button, not inside it: the button's visible text stays what its accessible name says (WCAG 2.5.3). */}
       {saving && <span aria-live="polite" style={{ fontSize: 11, color: 'var(--fg-muted)', fontWeight: 400, flexShrink: 0 }}>Saving…</span>}
-      <button type="button" onClick={onViews} aria-label={`View: ${VIEW_LABELS[activeView]}. Change view`} style={tap}><Layers size={18} /><span>{VIEW_LABELS[activeView]}</span><ChevronDown size={14} /></button>
+      <button type="button" onClick={onViews} aria-label={`View: ${VIEW_LABELS[activeView]}. Change view`} style={tap}><Layers size={16} /><span>{VIEW_LABELS[activeView]}</span><ChevronDown size={14} /></button>
       <button type="button" onClick={onTools} aria-label="Tools: breakdown, notes, references, history" style={tap}><PanelRight size={20} /></button>
       <button type="button" onClick={onMore} aria-label="More: save, export, share, find" style={tap}><MoreHorizontal size={20} /></button>
     </header>

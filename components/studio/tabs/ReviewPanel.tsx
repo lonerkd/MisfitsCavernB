@@ -75,7 +75,11 @@ export function ReviewPanel() {
           throw new Error(failed.error);
         }
         reloadAll();
-      }, origin);
+      }, origin, undefined, async () => {
+        const failed = await deleteDraft(v.id);
+        if (failed) throw new UndoRefused(failed);
+        reloadAll();
+      });
     }
   };
   const makeLink = async () => {

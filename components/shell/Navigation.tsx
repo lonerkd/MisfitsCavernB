@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import Link from 'next/link';
 import { Mark } from '@/components/brand/Mark';
 import { useOnChange } from '@/lib/hooks/useOnChange';
@@ -48,7 +50,7 @@ export default function Navigation() {
       <motion.nav
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.9, ease: EASE_EXPO }}
         style={{
           position: 'fixed',
           top: 0,
@@ -71,10 +73,10 @@ export default function Navigation() {
           // The bar holds the menu's close button, so it rides above the open drawer.
           zIndex: open ? 'calc(var(--z-modal) + 2)' : 1000,
           background: scrolled ? 'var(--surface)' : 'transparent',
-          backdropFilter: scrolled ? 'blur(24px) saturate(1.4)' : 'none',
-          WebkitBackdropFilter: scrolled ? 'blur(24px) saturate(1.4)' : 'none',
+          backdropFilter: scrolled ? 'var(--blur-lg)' : 'none',
+          WebkitBackdropFilter: scrolled ? 'var(--blur-lg)' : 'none',
           borderBottom: scrolled ? '1px solid rgba(var(--ink-rgb), 0.04)' : '1px solid transparent',
-          transition: 'padding 0.4s, background 0.4s, border-color 0.4s',
+          transition: 'padding var(--dur-slow), background var(--dur-slow), border-color var(--dur-slow)',
         }}
       >
         <Link
@@ -85,7 +87,7 @@ export default function Navigation() {
             color: 'var(--fg)',
             textDecoration: 'none',
             opacity: 0.9,
-            transition: 'opacity 0.3s',
+            transition: 'opacity var(--dur-slow)',
           }}
           onMouseEnter={e => (e.currentTarget.style.opacity = '0.5')}
           onMouseLeave={e => (e.currentTarget.style.opacity = '0.9')}
@@ -122,7 +124,7 @@ export default function Navigation() {
                     textDecoration: 'none',
                     color: active ? 'var(--fg)' : 'var(--fg-dim)',
                     background: active ? 'rgba(var(--ink-rgb), 0.08)' : 'transparent',
-                    transition: 'color 0.25s, background 0.25s',
+                    transition: 'color var(--dur), background var(--dur)',
                     zIndex: 1,
                   }}
                   onMouseEnter={e => {
@@ -210,7 +212,7 @@ export default function Navigation() {
                 textDecoration: 'none',
                 borderRadius: 9999,
                 fontWeight: 600,
-                transition: 'transform 0.25s, box-shadow 0.3s, opacity 0.2s',
+                transition: 'transform var(--dur), box-shadow var(--dur-slow), opacity var(--dur)',
               }}
               onMouseEnter={e => {
                 e.currentTarget.style.transform = 'translateY(-1px)';
@@ -244,14 +246,14 @@ export default function Navigation() {
             initial={{ opacity: 0, x: '100%' }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: '100%' }}
-            transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: DUR.slow, ease: EASE_EXPO }}
             style={{
               position: 'fixed',
               top: 0, right: 0,
               width: 280,
               height: '100dvh',
               background: 'var(--surface)',
-              backdropFilter: 'blur(24px)',
+              backdropFilter: 'var(--blur-lg)',
               borderLeft: '1px solid var(--hairline)',
               zIndex: 'calc(var(--z-modal) + 1)',
               padding: 'calc(72px + var(--mc-safe-top)) max(28px, var(--mc-safe-right)) calc(36px + var(--mc-safe-bottom)) 28px',
@@ -265,7 +267,7 @@ export default function Navigation() {
                 key={link.href}
                 initial={{ opacity: 0, x: 18 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.055, duration: 0.4 }}
+                transition={{ delay: i * 0.055, duration: DUR.slow }}
               >
                 <Link
                   prefetch={false}
@@ -355,7 +357,7 @@ export default function Navigation() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setOpen(false)}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', zIndex: 'var(--z-modal)', backdropFilter: 'blur(4px)' }}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', zIndex: 'var(--z-modal)', backdropFilter: 'var(--blur-sm)' }}
           />
         )}
       </AnimatePresence>

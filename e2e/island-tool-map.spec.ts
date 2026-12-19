@@ -3,8 +3,8 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-// The Map (owner, 2026-12-11): Caps+W opens the tool switcher — a fixed
-// spatial floorplan, previous place pre-highlighted so W then Enter
+// The Map (owner, 2026-12-11; key moved 2026-12-12): Caps+0 opens the tool
+// switcher — a fixed spatial floorplan, previous place pre-highlighted so 0 then Enter
 // bounces. Type dims in place; Enter goes to the named tool. Opt-in:
 // E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
@@ -28,7 +28,7 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
     await admin.from('projects').delete().eq('creator_id', owner.id);
   });
 
-  test('Caps+W opens the Map, typing dims, Enter jumps to the tool', async ({ browser }) => {
+  test('Caps+0 opens the Map, typing dims, Enter jumps to the tool', async ({ browser }) => {
     test.setTimeout(90_000);
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
     const page = await ctx.newPage();
@@ -38,11 +38,16 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
 
     await capsKey(page, 'CapsLock');
     await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
-    await capsKey(page, 'W');
+    await capsKey(page, '0');
     const map = page.locator('[data-tool-map]');
     await expect(map).toBeVisible({ timeout: 15_000 });
     // Standing in Schedule: its cell is lit.
     await expect(map.locator('[data-place="schedule"]')).toHaveAttribute('data-lit', 'true');
+    // The whole sheet is on screen — no column guillotined at either edge.
+    const box = await map.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1400);
     // Every Production tool has a cell.
     await expect(map.locator('[data-place="money"]')).toBeVisible();
     await expect(map.locator('[data-place="breakdown"]')).toBeVisible();
@@ -58,15 +63,21 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
     await expect(page).toHaveURL(/tab=production&view=money/, { timeout: 15_000 });
 
     // The bounce: reopen and Enter returns to Schedule, the previous place.
-    await capsKey(page, 'W');
+    await capsKey(page, '0');
     await expect(map).toBeVisible({ timeout: 15_000 });
     await expect(map.locator('[data-place="schedule"]')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/view=schedule/, { timeout: 15_000 });
 
+    // A press outside puts the Map away; it does not float on as a remnant.
+    await capsKey(page, 'W');
+    await expect(map).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+    await expect(map).toBeHidden();
+
     // Loadout: pin the focused place, save current+focused as a duet,
     // and the duet opens both panes in split.
-    await capsKey(page, 'W');
+    await capsKey(page, '0');
     await expect(map).toBeVisible({ timeout: 15_000 });
     await map.locator('[data-place="money"]').hover();
     await map.getByRole('button', { name: 'Pin focused' }).click();
@@ -75,5 +86,15 @@ test.describe('Switching tools with the Map (local Supabase)', () => {
     await expect(map.locator('[data-duet="schedule+money"]')).toBeVisible();
     await map.locator('[data-duet="schedule+money"]').click();
     await expect(page).toHaveURL(/\/split/, { timeout: 15_000 });
+
+    // Caps Lock keys switched off in Settings means off: W does nothing.
+    await page.goto('/studio?tab=production&view=schedule');
+    await page.evaluate(() => localStorage.setItem('mc_island_states', JSON.stringify({ caps: false })));
+    await page.reload();
+    await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
+    await capsKey(page, 'CapsLock');
+    await capsKey(page, 'W');
+    await expect(page.locator('[data-tool-map]')).toBeHidden();
+    await page.evaluate(() => localStorage.removeItem('mc_island_states'));
   });
 });

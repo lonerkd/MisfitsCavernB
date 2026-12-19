@@ -2,8 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Check, ExternalLink, Printer, Send } from 'lucide-react';
+import { Check, Download, ExternalLink, Printer, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useCanShape } from '@/lib/brief';
 import { dayConflicts, describeRange, useProjectAvailability } from '@/lib/availability';
@@ -20,6 +21,7 @@ import { useCharacters, useSceneStates } from '@/lib/studio';
 import { sidesHtml } from '@/lib/film/sides-print';
 import { callSheetDoc } from '@/lib/studio/call-sheet-print';
 import { printDocument, printHtmlString } from '@/lib/print/print';
+import { downloadCsv } from '@/lib/print/download';
 import { buildBoard, stripKind, type StripKind } from '@/lib/studio/stripboard';
 import { Sky } from '@/components/film/Sky';
 import { Stamp } from '@/components/film/Stamp';
@@ -106,12 +108,13 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
     return lookChangesOnDay(lookChanges(scenes, sceneStates.rows), dayRows).map((ch) => lookChangeText(nameOf.get(ch.character_id) ?? 'A character', ch));
   };
 
-  const print = (day: number) => {
+  // The call sheet keeps its local Print / PDF + CSV pair (MIX design): printing the day is part of the day.
+  const docFor = (day: number) => {
     const d = dayFacts(scenes, day, castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
     const sheet = sheetFor(day);
     const mine = calls.rows.filter((c) => c.call_sheet_id === sheet?.id);
     const callOf = (t: CallTarget) => findCall(mine, t);
-    const ok = printDocument(callSheetDoc({
+    return callSheetDoc({
       project: project.title,
       accent: project.accent_color, logo: project.logo_url,
       day,
@@ -126,9 +129,10 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
       cast: d.castEntries.map(({ id, name }) => { const c = callOf({ character_id: id, character_name: name }); return { name, call: hhmm(c?.call_time), remarks: c?.remarks ?? null }; }),
       crew: crew.map((m) => { const c = callOf({ crew_user_id: m.user_id }); return { name: m.username || 'Crew', role: m.role, call: hhmm(c?.call_time), remarks: c?.remarks ?? null }; }),
       generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
-    }));
-    if (!ok) toast('Could not open the print dialog.', 'error');
+    });
   };
+  const print = (day: number) => { if (!printDocument(docFor(day))) toast('Could not open the print dialog.', 'error'); };
+  const csv = (day: number) => { if (!downloadCsv(docFor(day))) toast('Could not save the file.', 'error'); };
 
   // Each called actor's pages for the day, from the script's saved text.
   const printSides = (day: number) => {
@@ -174,6 +178,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
                   onCall={(row, removedId) => { if (row) calls.upsertLocal(row); else if (removedId) calls.removeLocal(removedId); }}
                   defaults={safetyDefaults}
                   onPrint={() => print(day)}
+                  onCsv={() => csv(day)}
                   onPrintSides={() => printSides(day)}
                   onClose={() => setOpenDay(null)}
                 />
@@ -261,7 +266,7 @@ function IssueBar({ sheet, state, crew, acks, onIssued }: {
               <span key={m.user_id}>
                 {i > 0 && ', '}
                 <span style={{ color: current ? 'var(--on-paper)' : undefined, fontWeight: current ? 700 : undefined }}>
-                  {current && <Check size={10} aria-hidden style={{ verticalAlign: -1, marginRight: 2 }} />}
+                  {current && <Check size={12} aria-hidden style={{ verticalAlign: -1, marginRight: 2 }} />}
                   {m.username || 'Crew'}{a && !current ? ` (saw v${a.version})` : ''}
                 </span>
                 {current && <span className="sr-only"> (confirmed)</span>}
@@ -278,7 +283,7 @@ const STRIP_COLOR: Record<StripKind, string> = {
   'int-day': 'var(--strip-int-day)', 'ext-day': 'var(--strip-ext-day)', 'int-night': 'var(--strip-int-night)', 'ext-night': 'var(--strip-ext-night)',
 };
 
-function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state, acks, addresses, film, onIssued, onSheet, onCall, onPrint, onPrintSides, onClose }: {
+function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state, acks, addresses, film, onIssued, onSheet, onCall, onPrint, onCsv, onPrintSides, onClose }: {
   /** The emergency details a brand-new sheet copies (from the latest sheet), given the address it starts with. */
   defaults: (address: string | null | undefined) => CallSheetPatch;
   /** The day as the film graph has it: its light and what in the plan fights it. */
@@ -289,7 +294,7 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
   /** The day's locations that have an address on record (Production › Locations). */
   addresses: { name: string; address: string }[];
   state: IssueState; acks: CallSheetAck[]; onIssued: (row: CallSheet) => void;
-  onSheet: (row: CallSheet) => void; onCall: (row: CallSheetCall | null, removedId?: string) => void; onPrint: () => void; onPrintSides: () => void; onClose: () => void;
+  onSheet: (row: CallSheet) => void; onCall: (row: CallSheetCall | null, removedId?: string) => void; onPrint: () => void; onCsv: () => void; onPrintSides: () => void; onClose: () => void;
 }) {
   const { project, openCard, doubtfulSceneOrdinals } = useStudio();
   const { toast } = useToast();
@@ -320,7 +325,7 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
       // Only an edit to a sheet that already existed can be taken back: the first save creates the sheet, and undoing that would
       // delete a sheet (and any calls on it), which is not what Ctrl/⌘ Z on one field should do.
       if (!row || !before) return;
-      pushUndo(`Changed the call sheet's ${key.replace(/_/g, ' ')}`, async () => { onSheet(await studio.revertSheetField(before, row, key)); }, origin);
+      pushUndo(`Changed the call sheet's ${key.replace(/_/g, ' ')}`, async () => { onSheet(await studio.revertSheetField(before, row, key)); }, origin, undefined, async () => { onSheet(await studio.revertSheetField(row, before, key)); });
     });
   };
   const commitTime = (key: 'general_call' | 'shooting_call' | 'estimated_wrap') => (next: string) => field(key, next);
@@ -335,11 +340,11 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
       onCall(saved, existing?.id);
       // A cleared call goes back as the same row; a changed one goes back to what it was, unless it has changed since.
       if (existing && !saved) {
-        pushUndo('Cleared a call', async () => { onCall(await studio.restoreCall(existing)); }, origin);
+        pushUndo('Cleared a call', async () => { onCall(await studio.restoreCall(existing)); }, origin, undefined, async () => { await studio.removeCallIf(existing); onCall(null, existing.id); });
       } else if (existing && saved) {
-        pushUndo('Changed a call', async () => { onCall(await studio.revertCall(existing, saved)); }, origin);
+        pushUndo('Changed a call', async () => { onCall(await studio.revertCall(existing, saved)); }, origin, undefined, async () => { onCall(await studio.revertCall(saved, existing)); });
       } else if (saved) {
-        pushUndo('Added a call', async () => { await studio.removeCallIf(saved); onCall(null, saved.id); }, origin);
+        pushUndo('Added a call', async () => { await studio.removeCallIf(saved); onCall(null, saved.id); }, origin, undefined, async () => { onCall(await studio.restoreCall(saved)); });
       }
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not save the call', 'error'); }
@@ -415,7 +420,8 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
       <Paper underSky>
         <div className={c.toolbar}>
           {state.status !== 'draft' && sheet && <Link href={`/call/${sheet.id}`} className={c.ghost}><ExternalLink size={12} aria-hidden /> Crew view</Link>}
-          <button type="button" className={c.ghost} onClick={onPrint}><Printer size={12} aria-hidden /> Print</button>
+          <button type="button" className={c.ghost} onClick={onPrint} aria-label="Print / PDF: the call sheet"><Printer size={12} aria-hidden /> Print / PDF</button>
+          <Button variant="ghost" size="sm" onClick={onCsv} aria-label="CSV: the call sheet"><Download aria-hidden /> CSV</Button>
           <button type="button" className={c.ghost} onClick={onPrintSides}><Printer size={12} aria-hidden /> Sides</button>
           <button type="button" className={c.ghost} onClick={onClose} aria-expanded>Close</button>
         </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR } from '@/lib/ui/motion';
+
 // Compare's review mode (wishlist 4.12): take changes from another version into the draft one at a time. The other version
 // is a locked revision or another script of the project; each stretch where it differs from the draft is a card to take
 // or leave, and nothing is taken until the writer ticks it (an older revision differs everywhere the draft moved on, so
@@ -61,17 +63,17 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
 
   const heading = `Review “${otherTitle}” into the draft`;
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 0 : 24 }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 'var(--mc-safe-top) 0 0' : 'calc(24px + var(--mc-safe-top)) calc(24px + var(--mc-safe-right)) calc(24px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(24px + var(--mc-safe-left))' }}>
       <motion.div
         ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={heading}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
-        initial={{ opacity: 0, y: stacked ? 40 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
+        initial={{ opacity: 0, y: stacked ? 40 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base }}
         onClick={(e) => e.stopPropagation()}
         style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: stacked ? '14px 14px 0 0' : 14, width: '100%', maxWidth: 980, height: stacked ? '94dvh' : 'min(88dvh, 860px)', display: 'flex', flexDirection: 'column', outline: 'none', boxShadow: '0 40px 100px color-mix(in srgb, var(--bg) 90%, transparent)' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.08)', flexShrink: 0 }}>
           <h3 style={{ margin: 0, fontSize: 15, fontFamily: 'var(--display)', letterSpacing: '-0.02em', color: 'var(--fg)' }}>{heading}</h3>
-          <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 }}><X size={18} aria-hidden /></button>
+          <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 }}><X size={16} aria-hidden /></button>
         </div>
 
         <div role="status" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 12, color: 'var(--fg-muted)', flexShrink: 0 }}>

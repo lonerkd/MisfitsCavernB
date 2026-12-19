@@ -7,11 +7,21 @@ describe('scrollToReveal', () => {
   it('does nothing for a field comfortably in view', () => {
     expect(scrollToReveal({ top: 100, bottom: 150 }, visible)).toBe(0);
   });
-  it('brings a field under the keyboard to the middle of what is visible', () => {
-    expect(scrollToReveal({ top: 600, bottom: 650 }, visible)).toBe(625 - 258);
+  it('scrolls a field under the keyboard up by the smallest move that clears it, never to the middle', () => {
+    // Foot at 650, clear line at 516-16=500: move 150, not the 367 a centring jump made.
+    expect(scrollToReveal({ top: 600, bottom: 650 }, visible)).toBe(150);
+    // A field a few pixels under the keyboard moves a few pixels (the Dec 12 up/down glitch).
+    expect(scrollToReveal({ top: 470, bottom: 512 }, visible)).toBe(12);
   });
-  it('brings a field above the top edge down to the middle', () => {
-    expect(scrollToReveal({ top: -40, bottom: 10 }, visible)).toBe(-15 - 258);
+  it('scrolls a field above the top edge down by the smallest move that clears it', () => {
+    expect(scrollToReveal({ top: -40, bottom: 10 }, visible)).toBe(-56);
+  });
+  it('a field taller than the visible strip anchors by its head', () => {
+    expect(scrollToReveal({ top: 100, bottom: 900 }, visible)).toBe(84);
+  });
+  it('revealing twice is a no-op the second time (settle repeat cannot hunt)', () => {
+    const by = scrollToReveal({ top: 600, bottom: 650 }, visible);
+    expect(scrollToReveal({ top: 600 - by, bottom: 650 - by }, visible)).toBe(0);
   });
   it('a field too close to the keyboard counts as hidden (a margin)', () => {
     expect(scrollToReveal({ top: 470, bottom: 512 }, visible)).not.toBe(0);

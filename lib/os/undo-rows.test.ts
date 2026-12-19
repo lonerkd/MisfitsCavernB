@@ -36,11 +36,11 @@ vi.mock('@/lib/supabase/client', () => ({
   },
 }));
 const inserted: Array<Record<string, unknown>> = [];
-const pushed: Array<{ label: string; undo: () => Promise<void>; forget?: () => void }> = [];
+const pushed: Array<{ label: string; undo: () => Promise<void>; forget?: () => void; redo?: () => Promise<void> }> = [];
 const store: Record<string, string> = {};
 vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; }, removeItem: (k: string) => { delete store[k]; } });
 vi.mock('@/lib/os/undo', () => ({
-  pushUndo: (label: string, undo: () => Promise<void>, _o?: unknown, forget?: () => void) => pushed.push({ label, undo, forget }),
+  pushUndo: (label: string, undo: () => Promise<void>, _o?: unknown, forget?: () => void, redo?: () => Promise<void>) => pushed.push({ label, undo, forget, redo }),
   undoOrigin: () => ({ scope: 'studio' }),
   UndoRefused: class extends Error {},
 }));
@@ -131,6 +131,49 @@ describe('undoableDelete', () => {
     db.shortRelink = 1;
     await expect(pushed[0].undo()).rejects.toThrow(/nothing was put back/);
     expect(order.at(-1)).toBe('delete cats c1');
+  });
+});
+
+describe('redoing a delete (Shift+Z)', () => {
+  it('re-runs the same remove and the caller\'s redoAfter, never Undo\'s after', async () => {
+    const remove = vi.fn(async () => {});
+    const after = vi.fn();
+    const redoAfter = vi.fn();
+    await undoableDelete({ label: 'Deleted it', sources, remove, after, redoAfter });
+    expect(pushed[0].redo).toBeTypeOf('function');
+    await pushed[0].undo();
+    await pushed[0].redo!();
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(after).toHaveBeenCalledOnce();
+    expect(redoAfter).toHaveBeenCalledOnce();
+  });
+
+  it('declares no redo when the caller does not say how the screen removes the rows again', async () => {
+    await undoableDelete({ label: 'x', sources, remove: async () => {}, after: () => {} });
+    expect(pushed[0].redo).toBeUndefined();
+  });
+
+  it('refuses a redo whose delete was only queued, after taking the rows off the screen', async () => {
+    let queued = false;
+    const redoAfter = vi.fn();
+    await undoableDelete({ label: 'x', sources, remove: async () => (queued ? 'queued' : undefined), redoAfter });
+    await pushed[0].undo();
+    queued = true;
+    await expect(pushed[0].redo!()).rejects.toThrow(/queued/);
+    expect(redoAfter).toHaveBeenCalledOnce();
+  });
+
+  it('holds a stored file again on redo, so letting the entry go then still purges it', async () => {
+    const file = { bucket: 'project-media', path: 'p/a.mp4', table: 'parents', id: 'p1' };
+    await undoableDelete({ label: 'x', sources, remove: async () => { db.rows = {}; }, redoAfter: () => {}, file });
+    await pushed[0].undo();
+    expect(JSON.parse(store.mc_pending_file_purge)).toEqual([]);
+    db.rows = { parents: [{ id: 'p1' }] }; // the restore, as the database would hold it
+    await pushed[0].redo!();
+    expect(JSON.parse(store.mc_pending_file_purge)).toHaveLength(1);
+    pushed[0].forget!(); // db.rows was emptied by the redo's remove: the file goes
+    await new Promise((r) => setTimeout(r, 0));
+    expect(order).toContain('remove project-media/p/a.mp4');
   });
 });
 

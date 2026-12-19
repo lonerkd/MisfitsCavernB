@@ -58,14 +58,14 @@ export function PlacePicker({ name, value, onChange }: { name: string; value: Pl
     const lat = value.latitude as number, lng = value.longitude as number;
     return (
       <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span className={s.hint} style={{ color: 'var(--fg)', display: 'inline-flex', alignItems: 'center', gap: 6 }}><MapPin size={11} aria-hidden /> {lat.toFixed(4)}, {lng.toFixed(4)}</span>
+        <span className={s.hint} style={{ color: 'var(--fg)', display: 'inline-flex', alignItems: 'center', gap: 6 }}><MapPin size={12} aria-hidden /> {lat.toFixed(4)}, {lng.toFixed(4)}</span>
         <select className={s.select} style={{ width: 'auto', maxWidth: 240 }} aria-label={`${name} time zone`} value={zone}
           onChange={(e) => void onChange({ latitude: lat, longitude: lng, timezone: e.target.value })}>
           {zoneList.map((z) => <option key={z} value={z}>{z}</option>)}
         </select>
         <a href={mapHref(lat, lng)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}>Open map<span className="sr-only"> (opens in a new tab)</span></a>
         <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void onChange({ latitude: null, longitude: null, timezone: null })}>
-          <X size={11} aria-hidden /> Clear position<span className="sr-only"> of {name}</span>
+          <X size={12} aria-hidden /> Clear position<span className="sr-only"> of {name}</span>
         </button>
       </div>
     );
@@ -76,7 +76,7 @@ export function PlacePicker({ name, value, onChange }: { name: string; value: Pl
       <p className={s.hint} style={{ margin: 0 }}>Add where this is to see its light.</p>
       <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <button type="button" className={cx(s.btn, s.small)} onClick={here} disabled={locating}>
-          <LocateFixed size={11} aria-hidden /> {locating ? 'Finding you…' : 'I’m here now'}
+          <LocateFixed size={12} aria-hidden /> {locating ? 'Finding you…' : 'I’m here now'}
         </button>
         <label className={s.stack} style={{ gap: 4, flex: '1 1 240px' }} htmlFor={fieldId}>
           <span className={s.hint}>Coordinates or a map link</span>

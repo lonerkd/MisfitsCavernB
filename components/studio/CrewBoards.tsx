@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { staggerDelay } from '@/lib/ui/motion';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -22,7 +23,7 @@ export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4 }}
-      transition={{ delay: index * 0.05 }}
+      transition={{ delay: staggerDelay(index, 0.05) }}
       style={{
         padding: 20,
         background: 'rgba(var(--ink-rgb), 0.03)',
@@ -100,7 +101,7 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
       whileHover={{ x: 2 }}
-      transition={{ delay: index * 0.05 }}
+      transition={{ delay: staggerDelay(index, 0.05) }}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -111,9 +112,15 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
         borderRadius: 14,
         transition: 'border-color 0.3s, box-shadow 0.3s',
       }}
-      onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.25)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(var(--scrim-rgb), 0.5)'; zoneHandlers.onMouseEnter(); }}
-      onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.05)'; e.currentTarget.style.boxShadow = 'none'; zoneHandlers.onMouseLeave(); }}
+      onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.25)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(var(--scrim-rgb), 0.5)'; zoneHandlers.onMouseEnter(e); }}
+      onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.05)'; e.currentTarget.style.boxShadow = 'none'; zoneHandlers.onMouseLeave(e); }}
       onClick={zoneHandlers.onClick}
+      onPointerDown={zoneHandlers.onPointerDown}
+      onPointerMove={zoneHandlers.onPointerMove}
+      onPointerUp={zoneHandlers.onPointerUp}
+      onPointerCancel={zoneHandlers.onPointerCancel}
+      onPointerLeave={zoneHandlers.onPointerLeave}
+      onContextMenu={zoneHandlers.onContextMenu}
     >
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <Avatar src={member.avatar} name={member.name} size={44} />
@@ -183,7 +190,7 @@ export function RecruitModal({ isOpen, onClose, projectId, onSuccess }: { isOpen
       {isOpen && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'rgba(var(--scrim-rgb), 0.95)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'rgba(var(--scrim-rgb), 0.95)', backdropFilter: 'var(--blur-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--mc-safe-top)) calc(16px + var(--mc-safe-right)) calc(16px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(16px + var(--mc-safe-left))' }}
           onClick={onClose}
         >
           <motion.div

@@ -15,7 +15,7 @@ test.describe('Undo of taking a look off a character (local Supabase)', () => {
     await stack.insert('scripts', { title: 'Ferry', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
-    await page.goto('/studio?tab=story&view=story');
+    await page.goto('/studio?tab=story&section=characters');
     await chooseProject(page, project.id);
     await expect(page.getByTestId('character-insights')).toBeVisible({ timeout: 30_000 });
 

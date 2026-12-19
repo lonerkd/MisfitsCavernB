@@ -70,7 +70,7 @@ export function SafetyFromScript({ items, save }: { items: PlannedHazard[]; save
               <div style={{ fontSize: 13, fontWeight: 500 }}>{x.hazard.hazard} <span className={s.hint}>· Sc {x.sceneNumber}{x.place ? ` · ${x.place}` : ''}</span></div>
               <div className={s.hint} style={{ fontSize: 12 }}>&ldquo;{x.hazard.evidence}&rdquo;</div>
             </div>
-            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([x])}><Plus size={11} /> Add</button>
+            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([x])}><Plus size={12} /> Add</button>
           </li>
         ))}
       </ul>

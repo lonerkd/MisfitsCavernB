@@ -50,7 +50,7 @@
 .scrim { position: fixed; inset: 0; z-index: 9999; background: rgba(var(--scrim-rgb), 0.45); }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10000;
-  max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain;
+  max-height: min(86dvh, calc(100dvh - var(--mc-safe-top) - 8px)); overflow-y: auto; overscroll-behavior: contain; outline: none;
   padding: 8px max(16px, var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom)) max(16px, var(--mc-safe-left));
   background: var(--bg-2); border-top-left-radius: 22px; border-top-right-radius: 22px;
   border-top: 1px solid var(--border-2);
@@ -65,7 +65,8 @@
 .close { width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--fill); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
 
 .section { margin: 14px 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
-.places { margin-bottom: 10px; }
+/* Home and Projects, the deck's left cluster: two wide tiles, Search below. */
+.places { margin-bottom: 10px; grid-template-columns: repeat(2, 1fr); }
 /* What this page offers sits above the places: air between them, not touching. */
 .pageActions { margin-bottom: 14px; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

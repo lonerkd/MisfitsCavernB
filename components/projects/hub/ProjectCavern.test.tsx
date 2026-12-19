@@ -57,13 +57,13 @@ describe('ProjectCavern — the hub cavern', () => {
     expect(door.getAttribute('href')).toBe('/studio?tab=production&view=readiness');
   });
 
-  it('the next-up line speaks only when the ranking has something for this viewer', () => {
+  it('the also-open line speaks only when the ranking has something for this viewer', () => {
     const next: Recommendations = { items: [need({ id: 'scenes:cast', domain: 'scenes' }), need({ id: 'scenes:shots', domain: 'scenes', detail: 'No shots planned for 1 scene' })], quiet: false };
     const { rerender } = render(<ProjectCavern projectId="p1" rooms={rooms} next={next} blockedScenes={2} accent="#e8431a" />);
-    expect(screen.getByText('Next up:')).toBeTruthy();
+    expect(screen.getByText('Also open:')).toBeTruthy();
     expect(screen.getByText('· +1 more')).toBeTruthy();
     rerender(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
-    expect(screen.queryByText('Next up:')).toBeNull();
+    expect(screen.queryByText('Also open:')).toBeNull();
   });
 
   it('an all-lit cavern says so in one line', () => {

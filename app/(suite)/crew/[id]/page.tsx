@@ -1,5 +1,6 @@
 'use client';
 
+import { PanelLoading } from '@/components/ui/Loading';
 import { ReportButton } from '@/components/ui/ReportButton';
 import React, { useState, useEffect, useEffectEvent } from 'react';
 import { MapPin, MessageSquare, Film, User } from 'lucide-react';
@@ -97,8 +98,8 @@ export default function CrewMemberPage() {
   // ── Loading state ────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING...</div>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
+        <PanelLoading label="Loading the profile" minHeight={320} />
       </div>
     );
   }
@@ -113,7 +114,7 @@ export default function CrewMemberPage() {
           <User size={40} style={{ opacity: 0.2 }} />
           <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--fg-dim)' }}>PROFILE NOT FOUND</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, marginTop: 4, color: 'var(--fg-dim)' }}>This crew member doesn&apos;t exist or has been removed.</div>
-          <Link href="/crew" style={{ marginTop: 24, padding: '10px 24px', border: '1px solid rgba(var(--ink-rgb), 0.15)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textDecoration: 'none', transition: 'border-color 0.2s' }}>
+          <Link href="/crew" style={{ marginTop: 24, padding: '10px 24px', border: '1px solid rgba(var(--ink-rgb), 0.15)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textDecoration: 'none', transition: 'border-color var(--dur)' }}>
             BACK TO CREW
           </Link>
         </div>
@@ -202,13 +203,13 @@ export default function CrewMemberPage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
               {profile.location && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: 0.45 }}>
-                  <MapPin size={11} />
+                  <MapPin size={12} />
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{profile.location}</span>
                 </div>
               )}
               {profile.discord_username && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: 0.45 }}>
-                  <MessageSquare size={11} />
+                  <MessageSquare size={12} />
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{profile.discord_username}</span>
                 </div>
               )}
@@ -309,7 +310,7 @@ export default function CrewMemberPage() {
                       background: 'var(--bg-2)',
                       border: `1px solid ${hoveredCard === project.id ? 'rgba(var(--accent-rgb), 0.3)' : 'rgba(var(--ink-rgb), 0.06)'}`,
                       boxShadow: hoveredCard === project.id ? '0 8px 24px rgba(var(--scrim-rgb), 0.5)' : 'none',
-                      transition: 'border-color 0.2s, box-shadow 0.2s',
+                      transition: 'border-color var(--dur), box-shadow var(--dur)',
                       cursor: 'pointer'
                     }}
                     onMouseEnter={() => setHoveredCard(project.id)}

@@ -6,6 +6,7 @@ import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
+import { captureRows, restoreRows } from '@/lib/os/undo-rows';
 import { CandidateCompare } from './CandidateCompare';
 import { TapePlayer } from './TapePlayer';
 import { TapeRequests } from './TapeRequests';
@@ -94,13 +95,15 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not update', 'error'); }
   };
   const remove = async (c: CastingCandidate) => {
-    if (!await confirm(`Remove ${c.name} from the shortlist? Ctrl/⌘ Z brings them back with their photos and tapes; audition bookings are not restored.`)) return;
+    if (!await confirm(`Remove ${c.name} from the shortlist? Ctrl/⌘ Z brings them back with their photos, tapes and audition bookings.`)) return;
     const origin = undoOrigin();
     const photoIds = (photos[c.id] ?? []).map((x) => x.media_id); // removed with the candidate: Undo attaches them again
     const tapeIds = (tapes[c.id] ?? []).map((x) => x.media_id);
     try {
+      // Their audition-day bookings go with them (the slots cascade): read them first so Undo can book them again.
+      const slots = await captureRows([{ table: 'casting_audition_slots', column: 'candidate_id', value: c.id }]);
       await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); setPicked((p) => p.filter((x) => x !== c.id)); onChanged?.();
-      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); for (const m of photoIds) await attachCandidatePhoto(projectId, c.id, m); for (const m of tapeIds) await attachCandidateTape(projectId, c.id, m); loadPhotos(); loadTapes(); setRows((r) => [...r, c]); onChanged?.(); }, origin);
+      pushUndo(`Removed ${c.name} from the shortlist`, async () => { await restoreCandidate(projectId, character, { ...c, character_id: characterId ?? null }, userId ?? undefined); for (const m of photoIds) await attachCandidatePhoto(projectId, c.id, m); for (const m of tapeIds) await attachCandidateTape(projectId, c.id, m); if (slots) await restoreRows(slots); loadPhotos(); loadTapes(); setRows((r) => [...r, c]); onChanged?.(); }, origin, undefined, async () => { await deleteCandidate(c.id); setRows((r) => r.filter((x) => x.id !== c.id)); setPicked((p) => p.filter((x) => x !== c.id)); onChanged?.(); });
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
   };
@@ -192,7 +195,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
           <button type="button" onClick={() => void add()} disabled={busy || !name.trim()} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Shortlist</button>
         </div>
       )}
-      {canEdit && <TapeRequests projectId={projectId} character={character} onShortlisted={() => { void load(); onChanged?.(); }} />}
+      {canEdit && <TapeRequests projectId={projectId} character={character} characterId={characterId} onShortlisted={() => { void load(); onChanged?.(); }} />}
     </div>
   );
 }

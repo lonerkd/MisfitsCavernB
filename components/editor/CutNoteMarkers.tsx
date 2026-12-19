@@ -86,7 +86,7 @@ export function CutNoteMarkers({ byLine, highlightRef, textareaRef, lineCount, o
                 color: open.length ? color : 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer',
               }}
             >
-              <Scissors size={10} aria-hidden /> {formatTimecode(Number(lead.at_seconds))}{placed.length > 1 ? ` +${placed.length - 1}` : ''}
+              <Scissors size={12} aria-hidden /> {formatTimecode(Number(lead.at_seconds))}{placed.length > 1 ? ` +${placed.length - 1}` : ''}
             </button>
             {isOpen && (
               <div role="dialog" aria-label={`Cut notes on line ${line + 1}`}
@@ -108,7 +108,7 @@ export function CutNoteMarkers({ byLine, highlightRef, textareaRef, lineCount, o
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         <a href={cutNoteHref(n)} title="Watch this moment in Studio › Post"
                           style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 7px', borderRadius: 8, background: 'rgba(129,140,248,0.14)', color: 'var(--violet)', fontFamily: 'var(--mono)', fontSize: 11, textDecoration: 'none' }}>
-                          <Play size={9} aria-hidden /> {formatTimecode(Number(n.at_seconds))}
+                          <Play size={12} aria-hidden /> {formatTimecode(Number(n.at_seconds))}
                         </a>
                         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: POST_DEPT_COLOR[n.department as PostDepartment] ?? '#9ca3af' }}>{POST_DEPT_LABEL[n.department as PostDepartment] ?? n.department}</span>
                         <span style={{ fontSize: 11, color: 'var(--fg-muted)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{n.cut_title}</span>

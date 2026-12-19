@@ -1,5 +1,7 @@
 'use client';
 
+import { EASE_EXPO } from '@/lib/ui/motion';
+
 import { motion, type MotionValue } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { Mark3D } from '@/components/brand/Mark3D';
@@ -56,7 +58,7 @@ export function Hero({
         <motion.div
           initial={{ opacity: 0, y: 40, filter: 'blur(16px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 1.3, ease: EASE_EXPO }}
           style={{ position: 'relative', display: 'inline-block', padding: 8 }}
         >
           <Mark3D />

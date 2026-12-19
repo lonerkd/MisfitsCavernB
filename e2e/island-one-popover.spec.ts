@@ -69,4 +69,42 @@ test.describe('The island: one popover at a time, and a Sound button like the re
     await expect(player).toHaveCount(0);
     await expect(sound).toBeFocused();
   });
+
+  test('at a scrolling-strip width the panels sheet above the island, and none survives a route change', async ({ browser }) => {
+    test.setTimeout(150_000);
+    // 820px: the desk dock, but its strip scrolls sideways — a button-anchored panel was clipped by it.
+    const ctx = await browser.newContext({ viewport: { width: 820, height: 700 } });
+    await ctx.route(/sdk\.scdn\.co|api\.spotify\.com|accounts\.spotify\.com/, (r) => r.abort());
+    await ctx.addInitScript((uid) => {
+      try {
+        localStorage.setItem('spotify_owner', uid);
+        localStorage.setItem('spotify_access_token', 'test-token');
+        localStorage.setItem('spotify_refresh_token', 'test-refresh');
+        localStorage.setItem('spotify_token_expires_at', String(Date.now() + 3_600_000));
+      } catch { /* storage unavailable */ }
+    }, owner.id);
+    const page = await ctx.newPage();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/projects');
+    await page.waitForTimeout(1500);
+    await page.locator('[data-taskbar] .mc-taskbar').hover();
+    await page.waitForTimeout(700);
+    const nav = page.locator('[data-taskbar]');
+    const sound = nav.getByRole('button', { name: /^Sound/ });
+    await expect(sound).toBeVisible({ timeout: 30_000 });
+    await sound.click();
+    const player = page.locator('[data-island-popover="sound"]');
+    await expect(player).toBeVisible();
+    const box = await player.evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, vw: window.innerWidth, vh: window.innerHeight }; });
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(box.vw);
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(box.vh);
+    // The remnant: left open across a navigation, the player used to resurrect over the next page.
+    await page.goto('/lounge');
+    await page.waitForTimeout(1500);
+    await page.locator('[data-taskbar] .mc-taskbar').hover();
+    await page.waitForTimeout(700);
+    await expect(page.locator('[data-island-popover]')).toHaveCount(0);
+  });
 });

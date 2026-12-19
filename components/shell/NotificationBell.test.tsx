@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-type N = { id: string; read: boolean; title: string; body: string; created_at: string; type: string; link: string | null };
+type N = { id: string; read: boolean; title: string; body: string; created_at: string; type: string; link: string | null; project_id?: string | null };
+const mute = vi.hoisted(() => vi.fn((..._a: unknown[]) => Promise.resolve()));
 const feed = vi.hoisted(() => ({ items: [] as unknown[], fail: false, writeError: null as string | null }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/community' }));
 vi.mock('@/lib/os', () => ({ awaitOSUser: () => Promise.resolve({ id: 'u1' }) }));
@@ -13,6 +14,7 @@ vi.mock('@/lib/supabase/client', () => {
 vi.mock('@/lib/supabase/notifications', () => ({
   fetchNotifications: () => (feed.fail ? Promise.reject(new Error('offline')) : Promise.resolve(feed.items)),
   markRead: vi.fn(), markAllRead: vi.fn(), deleteNotification: () => Promise.resolve(feed.writeError), typeEnabled: () => true, getNotificationPrefs: vi.fn(),
+  notificationWanted: () => true, setProjectMuted: (...a: unknown[]) => mute(...a),
 }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
@@ -26,7 +28,7 @@ import NotificationBell from './NotificationBell';
 window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia;
 
 const note = (i: number, read = false): N => ({ id: `n${i}`, read, title: 't', body: 'b', created_at: new Date().toISOString(), type: 'x', link: null });
-afterEach(() => { cleanup(); feed.fail = false; feed.writeError = null; toast.mockClear(); });
+afterEach(() => { cleanup(); feed.fail = false; feed.writeError = null; toast.mockClear(); mute.mockClear(); mute.mockImplementation(() => Promise.resolve()); });
 
 // WCAG 2.5.3 Label in Name: the badge's visible number is part of the button's accessible name.
 describe('the bell names its badge', () => {
@@ -56,7 +58,7 @@ describe('why this', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Notifications/ }));
     expect(screen.queryByTestId('why-this')).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Why this?' }));
-    expect(screen.getByTestId('why-this').textContent).toContain('"Jobs" switch');
+    await waitFor(() => expect(screen.getByTestId('why-this').textContent).toContain('"Jobs" switch'));
     fireEvent.click(screen.getByRole('button', { name: 'Why this?' }));
     expect(screen.queryByTestId('why-this')).toBeNull();
   });
@@ -117,5 +119,40 @@ describe('the installed app badge follows the bell', () => {
     await screen.findByRole('button', { name: 'Notifications' });
     await new Promise((r) => setTimeout(r, 20));
     expect(badge).not.toHaveBeenCalled();
+  });
+});
+
+describe('mute this project (3.53)', () => {
+  const P = '11111111-1111-4111-8111-111111111111';
+  it('mutes the project from Why this?, drops its rows and keeps its call sheet', async () => {
+    feed.items = [{ ...note(1), type: 'mention', title: 'mentioned', project_id: P }, { ...note(2), type: 'call_sheet', title: 'call sheet', project_id: P }];
+    render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Notifications/ }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Why this?' }))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mute this project' }));
+    await waitFor(() => expect(mute).toHaveBeenCalledWith('u1', P, true));
+    await waitFor(() => expect(screen.queryByText('mentioned')).toBeNull());
+    expect(screen.getByText('call sheet')).toBeTruthy();
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Project muted'));
+  });
+  it('offers no mute for an always-on kind or a notification with no project', async () => {
+    feed.items = [{ ...note(1), type: 'call_sheet', project_id: P }, { ...note(2), type: 'mention', project_id: null }];
+    render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Notifications/ }));
+    for (const b of await screen.findAllByRole('button', { name: 'Why this?' })) {
+      fireEvent.click(b);
+      await waitFor(() => expect(screen.getByTestId('why-this').textContent).not.toBe(''));
+      expect(screen.queryByRole('button', { name: 'Mute this project' })).toBeNull();
+    }
+  });
+  it('a mute that did not save keeps the rows and says so', async () => {
+    mute.mockImplementation(() => Promise.reject(new Error('offline')));
+    feed.items = [{ ...note(1), type: 'mention', title: 'mentioned', project_id: P }];
+    render(<NotificationBell />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Notifications/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Why this?' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mute this project' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Could not mute that project. Try again.', 'error'));
+    expect(screen.getByText('mentioned')).toBeTruthy();
   });
 });

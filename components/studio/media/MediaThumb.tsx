@@ -70,7 +70,7 @@ export function MediaThumbVisual({ media, src }: { media: Pick<Media, 'kind' | '
       <>
         {/* eslint-disable-next-line @next/next/no-img-element -- YouTube/Vimeo/Drive thumbnail host */}
         <img src={embed.thumbnail} alt={media.title} loading="lazy" onError={() => setBroken()} />
-        <span className={s.playBadge}><Play size={9} /> {embed.provider === 'youtube' ? 'YouTube' : embed.provider === 'vimeo' ? 'Vimeo' : 'Drive'}</span>
+        <span className={s.playBadge}><Play size={12} /> {embed.provider === 'youtube' ? 'YouTube' : embed.provider === 'vimeo' ? 'Vimeo' : 'Drive'}</span>
       </>
     );
   }
@@ -78,7 +78,7 @@ export function MediaThumbVisual({ media, src }: { media: Pick<Media, 'kind' | '
     return (
       <>
         <video src={`${src}#t=0.5`} preload="metadata" muted playsInline onError={() => setBroken()} />
-        <span className={s.playBadge}><Play size={9} /> Video</span>
+        <span className={s.playBadge}><Play size={12} /> Video</span>
       </>
     );
   }

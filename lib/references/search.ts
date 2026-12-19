@@ -14,13 +14,19 @@ export interface ReferenceSearchResponse {
   results: ReferenceResult[];
   totalPages: number;
   page: number;
+  /** The search could not be run — not the same as finding nothing. */
+  unavailable?: boolean;
 }
 
 export async function searchReferences(query: string, page = 1): Promise<ReferenceSearchResponse> {
   const q = query.trim();
   if (!q) return { results: [], totalPages: 0, page: 1 };
 
-  const res = await fetch(`/api/references/search?q=${encodeURIComponent(q)}&page=${page}`);
-  if (!res.ok) return { results: [], totalPages: 0, page };
-  return res.json();
+  try {
+    const res = await fetch(`/api/references/search?q=${encodeURIComponent(q)}&page=${page}`);
+    if (!res.ok) return { results: [], totalPages: 0, page, unavailable: true };
+    return res.json();
+  } catch {
+    return { results: [], totalPages: 0, page, unavailable: true };
+  }
 }

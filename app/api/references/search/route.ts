@@ -33,7 +33,8 @@ export async function GET(req: NextRequest) {
     );
 
     if (!upstream.ok) {
-      return NextResponse.json({ results: [], totalPages: 0, page: pageNum }, { status: 200 });
+      // Unavailable is not "nothing found": the UI says which one happened.
+      return NextResponse.json({ results: [], totalPages: 0, page: pageNum, unavailable: true }, { status: 200 });
     }
 
     const data = await upstream.json();
@@ -55,6 +56,6 @@ export async function GET(req: NextRequest) {
       page: pageNum,
     });
   } catch {
-    return NextResponse.json({ results: [], totalPages: 0, page: pageNum }, { status: 200 });
+    return NextResponse.json({ results: [], totalPages: 0, page: pageNum, unavailable: true }, { status: 200 });
   }
 }

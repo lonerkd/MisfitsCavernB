@@ -41,7 +41,7 @@ test.describe('Editor and the project script (local Supabase)', () => {
 
     // The lookup of the project's latest script fails.
     await page.route((u) => u.pathname.endsWith('/rest/v1/scripts') && u.searchParams.get('select') === 'id' && u.searchParams.get('project_id') === `eq.${projectId}`, (r) => r.abort());
-    await page.goto('/editor');
+    await page.goto('/editor?view=write'); // the editor opens on its Preview; the textbox is Write
     await expect(page.getByText(/Couldn’t open this project’s script/)).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(2000);
     expect((await admin.from('scripts').select('id').eq('project_id', projectId)).data).toHaveLength(1);

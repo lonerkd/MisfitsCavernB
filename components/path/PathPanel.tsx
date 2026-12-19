@@ -35,7 +35,7 @@ export function pathPartFor(hash: string): 'map' | 'brief' | null {
 
 export function PathPanel({
   projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff,
-  brief, projectTitle, phase, canEdit, guidanceOff,
+  brief, projectTitle, phase, canEdit, guidanceOff, hideNextHeadline = false,
 }: {
   projectId: string;
   signals: ProjectSignals;
@@ -52,6 +52,8 @@ export function PathPanel({
   phase: Phase | null;
   canEdit: boolean;
   guidanceOff: boolean;
+  /** The hub's one Next slot already headlines the deadline/guide step (§6.4): the Path keeps detail, not a second headline. */
+  hideNextHeadline?: boolean;
 }) {
   const { loaded, progress, progressLoaded, profile, view } = useGuideView(projectId, signals, { isOwner, format, structure, userId, role });
   const guidance = useGuidance(projectId, projectOff);
@@ -87,7 +89,7 @@ export function PathPanel({
   return (
     <section id="guide" className={`${g.panel} ${p.path}`} style={accentVars(accent)} aria-label="The Path" data-testid="path">
       {userId && <TodayOnSet projectId={projectId} userId={userId} />}
-      {ready && (
+      {ready && !hideNextHeadline && (
         <NextCard bare projectId={projectId} signals={signals} isOwner={isOwner} format={format} structure={structure}
           accent={accent} userId={userId} role={role} projectOff={projectOff} />
       )}

@@ -5,12 +5,15 @@ import { Mark } from '@/components/brand/Mark';
 import { MOTION_PREF_EVENT, REDUCE_MOTION_KEY } from '@/components/ui/MotionPreference';
 import {
   CURSOR_EVENT,
+  CURSOR_RING_WEIGHT_PX,
   cursorSpring,
   readCursorEnabled,
   readCursorPrefs,
+  resolveCursorAccent,
   stepRing,
   type CursorPrefs,
 } from '@/lib/ui/cursor';
+import { useProject } from '@/lib/os/hooks';
 
 type CursorMode = 'default' | 'action' | 'text' | 'grab' | 'view' | 'disabled' | 'help' | 'busy' | 'resize';
 
@@ -22,6 +25,7 @@ const RESIZE_CURSORS = ['col-resize', 'ew-resize', 'row-resize', 'ns-resize', 'n
 // Under reduced motion the component doesn't apply the animation at all.
 const SPIN_CSS = `
   @keyframes mc-cursor-spin { to { transform: rotate(360deg); } }
+  @keyframes mc-cursor-ripple { from { transform: scale(0.55); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
 `;
 
 function resolveMode(el: HTMLElement | null): CursorMode {
@@ -86,6 +90,8 @@ export default function CustomCursor() {
   const [enabled, setEnabled] = useState(false);
   const [prefs, setPrefs] = useState<CursorPrefs>(() => readCursorPrefs());
   const [reduced, setReduced] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const { activeProject } = useProject();
 
   useEffect(() => {
     const evaluate = () => {
@@ -117,6 +123,25 @@ export default function CustomCursor() {
       window.removeEventListener(MOTION_PREF_EVENT, read);
     };
   }, []);
+
+  // Hide-while-typing: the dot fades while keys land in a field, and
+  // returns on blur or after a quiet beat. Input events, not keydown, so
+  // paste/IME/dictation count too.
+  useEffect(() => {
+    if (!enabled || !prefs.hideWhileTyping) return; // `faded` is gated on the pref, so no reset needed
+    let timer = 0;
+    const onInput = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      if (!el?.closest?.('input, textarea, [contenteditable="true"]')) return;
+      setTyping(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setTyping(false), 1200);
+    };
+    const onBlur = () => setTyping(false);
+    document.addEventListener('input', onInput, true);
+    document.addEventListener('focusout', onBlur, true);
+    return () => { document.removeEventListener('input', onInput, true); document.removeEventListener('focusout', onBlur, true); window.clearTimeout(timer); };
+  }, [enabled, prefs.hideWhileTyping]);
 
   // Position/velocity live in refs, not state — clicking flips `clicking`
   // state on every mousedown/up, and if that were a dependency here the
@@ -155,8 +180,9 @@ export default function CustomCursor() {
       }
       const isClicking = clickingRef.current;
 
+      const pressShrink = prefsRef.current.press === 'shrink';
       if (dotRef.current) {
-        dotRef.current.style.transform = `translate(${p.mx}px, ${p.my}px) translate(-50%, -50%) ${isClicking ? 'scale(0.6)' : 'scale(1)'}`;
+        dotRef.current.style.transform = `translate(${p.mx}px, ${p.my}px) translate(-50%, -50%) ${isClicking && pressShrink ? 'scale(0.6)' : 'scale(1)'}`;
       }
       if (ringRef.current) {
         // Velocity stretch: the plain round rings lean into fast travel a
@@ -164,13 +190,13 @@ export default function CustomCursor() {
         // (DRAG/VIEW/?, the grab square) keep their posture.
         const speed = Math.hypot(p.vx, p.vy);
         if (speed > 40) p.angle = Math.atan2(p.vy, p.vx);
-        const stretch = !snap && (mode === 'default' || mode === 'action')
+        const stretch = !snap && prefsRef.current.stretch && (mode === 'default' || mode === 'action')
           ? Math.min(0.3, speed / 9000)
           : 0;
         const lean = stretch > 0.01
           ? ` rotate(${p.angle}rad) scale(${1 + stretch}, ${1 - stretch * 0.45})`
           : '';
-        ringRef.current.style.transform = `translate(${p.rx}px, ${p.ry}px) translate(-50%, -50%)${lean} ${isClicking ? 'scale(0.82)' : 'scale(1)'}`;
+        ringRef.current.style.transform = `translate(${p.rx}px, ${p.ry}px) translate(-50%, -50%)${lean} ${isClicking && pressShrink ? 'scale(0.82)' : 'scale(1)'}`;
       }
 
       // Idle pause: once the ring has settled and the pointer has been
@@ -240,7 +266,9 @@ export default function CustomCursor() {
   if (!enabled) return null;
 
   const size = prefs.size;
-  const accentVar = prefs.colour === 'ink' ? 'var(--fg)' : 'var(--accent)';
+  const accentVar = resolveCursorAccent(prefs.colour, prefs.customColour, activeProject?.accent_color);
+  const weight = CURSOR_RING_WEIGHT_PX[prefs.ringWeight];
+  const faded = typing && prefs.hideWhileTyping;
   const isText = mode === 'text';
   const showDot = prefs.style !== 'ring' || isText;
   const showRing = prefs.style !== 'dot';
@@ -251,10 +279,10 @@ export default function CustomCursor() {
   const ring = (() => {
     const px = (n: number) => Math.round(n * size);
     switch (mode) {
-      case 'action': return { width: px(48), height: px(48), border: `1px solid ${accentVar}`, radius: '50%', bg: clicking ? `color-mix(in srgb, ${accentVar} 28%, transparent)` : 'rgba(var(--ink-rgb), 0.08)', backdrop: 'blur(2px)', spin: false };
-      case 'grab': return { width: px(36), height: px(36), border: `2px solid ${accentVar}`, radius: '8px', bg: 'rgba(var(--ink-rgb), 0.15)', backdrop: 'blur(4px)', spin: false };
-      case 'view': return { width: px(60), height: px(60), border: '1px solid rgba(var(--ink-rgb), 0.4)', radius: '50%', bg: 'rgba(var(--scrim-rgb), 0.2)', backdrop: 'blur(4px)', spin: false };
-      case 'help': return { width: px(42), height: px(42), border: `1.5px dotted ${accentVar}`, radius: '50%', bg: 'rgba(var(--ink-rgb), 0.05)', backdrop: 'none', spin: false };
+      case 'action': return { width: px(48), height: px(48), border: `${weight}px solid ${accentVar}`, radius: '50%', bg: clicking ? `color-mix(in srgb, ${accentVar} 28%, transparent)` : 'rgba(var(--ink-rgb), 0.08)', backdrop: 'var(--blur-sm)', spin: false };
+      case 'grab': return { width: px(36), height: px(36), border: `${weight + 0.5}px solid ${accentVar}`, radius: '8px', bg: 'rgba(var(--ink-rgb), 0.15)', backdrop: 'var(--blur-sm)', spin: false };
+      case 'view': return { width: px(60), height: px(60), border: '1px solid rgba(var(--ink-rgb), 0.4)', radius: '50%', bg: 'rgba(var(--scrim-rgb), 0.2)', backdrop: 'var(--blur-sm)', spin: false };
+      case 'help': return { width: px(42), height: px(42), border: `${weight}px dotted ${accentVar}`, radius: '50%', bg: 'rgba(var(--ink-rgb), 0.05)', backdrop: 'none', spin: false };
       case 'disabled': return { width: px(30), height: px(30), border: '1.5px solid var(--danger)', radius: '50%', bg: 'rgba(var(--danger-rgb), 0.1)', backdrop: 'none', spin: false };
       case 'busy': return { width: px(34), height: px(34), border: '1.5px solid rgba(var(--ink-rgb), 0.15)', radius: '50%', bg: 'transparent', backdrop: 'none', spin: true };
       case 'resize': return { width: px(48), height: px(22), border: '1.5px solid rgba(var(--ink-rgb), 0.35)', radius: '999px', bg: 'rgba(var(--ink-rgb), 0.05)', backdrop: 'none', spin: false };
@@ -263,12 +291,15 @@ export default function CustomCursor() {
     }
   })();
 
-  const label = !prefs.labels ? '' : mode === 'grab' ? 'DRAG' : mode === 'view' ? 'VIEW' : mode === 'help' ? '?' : '';
-  const dotSize = Math.round((clicking ? 6 : 8) * size);
-  const pixelSize = Math.round(16 * size);
+  // Small sizes keep legible floors: the label shrinks to 9px and leaves
+  // the grab ring below 0.6x, the dot never under 5px.
+  const label = !prefs.labels || (mode === 'grab' && size < 0.6) ? '' : mode === 'grab' ? 'DRAG' : mode === 'view' ? 'VIEW' : mode === 'help' ? '?' : '';
+  const labelSize = Math.max(9, Math.round(11 * size));
+  const dotSize = Math.max(5, Math.round((clicking && prefs.press === 'shrink' ? 6 : 8) * size));
+  const pixelSize = Math.max(8, Math.round(16 * size));
   const transition = reduced
     ? 'none'
-    : 'width 0.25s cubic-bezier(0.16, 1, 0.3, 1), height 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s, border-radius 0.2s, background 0.2s, opacity 0.3s';
+    : 'width var(--dur) var(--ease-expo), height var(--dur) var(--ease-expo), border-color var(--dur), border-radius var(--dur), background var(--dur), opacity var(--dur-slow)';
 
   return (
     <>
@@ -291,8 +322,8 @@ export default function CustomCursor() {
             // readable over any surface (an image, a dark card on a light page). The pixel mark needs no halo — it is drawn
             // in the theme's own tokens already.
             boxShadow: isText || pixelDot ? 'none' : '0 0 0 1.5px var(--bg)',
-            opacity: visible ? 1 : 0,
-            transition: reduced ? 'none' : 'width 0.15s cubic-bezier(0.16, 1, 0.3, 1), height 0.15s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, border-radius 0.15s, opacity 0.3s',
+            opacity: visible && !faded ? 1 : 0,
+            transition: reduced ? 'none' : 'width var(--dur-med) var(--ease-expo), height var(--dur-med) var(--ease-expo), background var(--dur), border-radius var(--dur-med), opacity var(--dur-slow)',
             willChange: 'transform, width, height',
             display: 'flex',
             alignItems: 'center',
@@ -318,7 +349,7 @@ export default function CustomCursor() {
             WebkitBackdropFilter: ring.backdrop,
             pointerEvents: 'none',
             zIndex: 99998,
-            opacity: visible && ring.width > 0 ? 1 : 0,
+            opacity: visible && !faded && ring.width > 0 ? 1 : 0,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -329,8 +360,11 @@ export default function CustomCursor() {
           {ring.spin && !reduced ? (
             <span style={{ position: 'absolute', inset: -1.5, borderRadius: '50%', border: '1.5px solid transparent', borderTopColor: accentVar, animation: 'mc-cursor-spin 0.9s linear infinite', pointerEvents: 'none' }} />
           ) : null}
+          {prefs.press === 'ripple' && clicking && !reduced ? (
+            <span key="ripple" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `${weight}px solid ${accentVar}`, animation: 'mc-cursor-ripple var(--dur-slower) var(--ease-expo) forwards', pointerEvents: 'none' }} />
+          ) : null}
           {label && (
-            <span style={{ fontSize: 11, letterSpacing: 'var(--caps-track)', fontWeight: 700, color: mode === 'grab' ? 'rgba(var(--fg-rgb), 0.95)' : 'rgba(var(--fg-rgb), 0.7)', fontFamily: 'var(--mono, monospace)', pointerEvents: 'none' }}>{label}</span>
+            <span style={{ fontSize: labelSize, letterSpacing: 'var(--caps-track)', fontWeight: 700, color: mode === 'grab' ? 'rgba(var(--fg-rgb), 0.95)' : 'rgba(var(--fg-rgb), 0.7)', fontFamily: 'var(--mono, monospace)', pointerEvents: 'none' }}>{label}</span>
           )}
         </div>
       )}

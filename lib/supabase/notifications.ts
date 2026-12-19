@@ -8,6 +8,8 @@ export interface Notification {
   title: string;
   body: string | null;
   link: string | null;
+  /** The project it is about, filled by the database from the link (null when it is about none, or one the sender could not see). */
+  project_id?: string | null;
   read: boolean;
   created_at: string;
   /** Why the push to the phone did not go out (quiet-hours, failed…); written only by the push sender. */
@@ -15,8 +17,8 @@ export interface Notification {
   pushed_at?: string | null;
 }
 
-export { DEFAULT_NOTIFICATION_PREFS, typeEnabled, type NotificationPrefs } from '@/lib/notifications/prefs';
-import { readPrefs, typeEnabled, type NotificationPrefs } from '@/lib/notifications/prefs';
+export { DEFAULT_NOTIFICATION_PREFS, notificationWanted, typeEnabled, type NotificationPrefs } from '@/lib/notifications/prefs';
+import { notificationWanted, readPrefs, withMuted, type NotificationPrefs } from '@/lib/notifications/prefs';
 
 export async function getNotificationPrefs(userId: string): Promise<NotificationPrefs> {
   // Private column: only readable by its owner, through get_my_account().
@@ -31,6 +33,22 @@ export async function saveNotificationPrefs(userId: string, patch: Partial<Notif
   const { error } = await supabase.from('profiles').update({ notification_prefs: next as unknown as NonNullable<Json> }).eq('id', userId);
   if (error) throw error;
   return next;
+}
+
+/** Mute one project's notifications (on) or bring them back (off). Saves the whole list, so it reads the newest first. Returns the new list. */
+export async function setProjectMuted(userId: string, projectId: string, on: boolean): Promise<string[]> {
+  const current = await getNotificationPrefs(userId);
+  const muted = withMuted(current.muted, projectId, on);
+  await saveNotificationPrefs(userId, { muted });
+  return muted;
+}
+
+/** The muted projects with their titles, in the order muted; a project the person can no longer open has no title. */
+export async function mutedProjects(ids: readonly string[]): Promise<{ id: string; title: string | null }[]> {
+  if (!ids.length) return [];
+  const { data, error } = await supabase.from('projects').select('id, title').in('id', [...ids]);
+  const names = new Map((error ? [] : data ?? []).map((p) => [p.id, p.title as string]));
+  return ids.map((id) => ({ id, title: names.get(id) ?? null }));
 }
 
 /** Tell someone. Returns an error message when it could not be sent (callers that can say so should), null otherwise. */
@@ -54,7 +72,7 @@ export async function fetchNotifications(userId: string, limit = 30): Promise<No
   ]);
   // A failed read is not an empty bell.
   if (error) throw new Error(error.message);
-  return ((data as Notification[]) || []).filter(nf => typeEnabled(nf.type, prefs));
+  return ((data as Notification[]) || []).filter(nf => notificationWanted(nf, prefs));
 }
 
 /** The bell's three writes: each returns the error message when it did not save, null when it did. */

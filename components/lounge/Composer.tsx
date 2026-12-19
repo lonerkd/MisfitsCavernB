@@ -15,7 +15,7 @@ export function Composer({ l }: { l: Lounge }) {
     return (
       <div className="mc-lounge-composer" role="status" style={{ padding: compact ? '8px 16px' : '16px 28px', borderTop: '1px solid rgba(var(--ink-rgb), 0.04)', background: 'var(--bg-2)', flexShrink: 0 }}>
         <div style={{ maxWidth: 'var(--w-reading)', margin: '0 auto', display: 'flex', alignItems: 'center', gap: 8, color: 'var(--fg-muted)', fontSize: 13 }}>
-          <Lock size={13} aria-hidden /> You can read #{activeChannel?.name || 'this channel'}, but only some people can post in it.
+          <Lock size={14} aria-hidden /> You can read #{activeChannel?.name || 'this channel'}, but only some people can post in it.
         </div>
       </div>
     );

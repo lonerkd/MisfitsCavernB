@@ -3,6 +3,7 @@
 import { readable } from '@/lib/util/color';
 import { Lamp } from '@/components/ui/DiscSwitch';
 import { TabStrip } from '@/components/ui/TabStrip';
+import { Button } from '@/components/ui/Button';
 import { FadeClamp } from '@/components/ui/fades';
 import React, { useState } from 'react';
 import type { LiveRows } from '@/lib/studio/live';
@@ -78,6 +79,8 @@ export interface EditorRightPanelsProps {
   showWatermark: boolean;
   setShowWatermark: (v: boolean) => void;
   lintIssues: { type: string; message: string; rule?: string; line?: number }[];
+  /** Validation issue → caret on its line. */
+  onJumpToLine?: (line: number) => void;
   stash: LiveRows<StashItem>;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   currentScript: { title?: string, id?: string } | null;
@@ -114,7 +117,7 @@ function SectionHeader({
     <div
       onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea')) onToggle(); }}
       style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6,
         cursor: 'pointer', padding: '8px 10px', borderRadius: 8,
         // The tool header's language at the rail's scale: a lit surface, a hairline, an accent-tinted icon chip (and the blur when the frosted mode is on).
         background: 'linear-gradient(180deg, var(--surface), var(--surface-2))', border: '1px solid rgba(var(--fg-rgb), 0.08)',
@@ -128,7 +131,7 @@ function SectionHeader({
         style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, background: 'transparent', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit', fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)' }}>
         {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         <span aria-hidden style={{ width: 22, height: 22, borderRadius: 8, display: 'grid', placeItems: 'center', flexShrink: 0, color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 38%, transparent)' }}><Icon size={12} /></span>
-        <span>{label}</span>
+        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
         {count != null && (
           <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color }}>{count}</span>
         )}
@@ -145,7 +148,7 @@ export function EditorRightPanels({
   typewriterMode, setTypewriterMode, nightModePreview,
   setNightModePreview, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel,
   setContent, toast, showSceneNumbers, setShowSceneNumbers, showWatermark,
-  setShowWatermark, lintIssues, stash, textareaRef, currentScript,
+  setShowWatermark, lintIssues, onJumpToLine, stash, textareaRef, currentScript,
   referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, sceneNumberPanel, readingPanel, analyticsPanel, analyticsInitiallyOpen = false, showBreakdown = true, currentStory = null, onRenamePlace, loadPlaceNames,
 }: EditorRightPanelsProps) {
   const [analyticsOpen, setAnalyticsOpen] = useState(analyticsInitiallyOpen);
@@ -156,6 +159,9 @@ export function EditorRightPanels({
   const [stashOpen, setStashOpen] = useState(false);
   const [sceneBreakdownOpen, setSceneBreakdownOpen] = useState(true);
   const [sceneRefsOpen, setSceneRefsOpen] = useState(true);
+  const [lintFilter, setLintFilter] = useState<'all' | 'error' | 'warning' | 'info'>('all');
+  const [openLintGroups, setOpenLintGroups] = useState<Record<string, boolean>>({});
+  const [confirmRestore, setConfirmRestore] = useState<string | null>(null);
 
   const errorCount = lintIssues.filter(i => i.type === 'error').length;
   const warnCount = lintIssues.filter(i => i.type === 'warning').length;
@@ -170,14 +176,14 @@ export function EditorRightPanels({
   return (
     <>
               {/* Navigation is the TabStrip language (Run B), same as the header's view strip. */}
-              <TabStrip label="Tools" value={rightPanel} onChange={setRightPanel}
+              <TabStrip fit label="Tools" value={rightPanel} onChange={setRightPanel}
                 style={{ padding: '6px 8px 0' }}
                 options={TABS.map(([key, Icon, label]) => ({
                   value: key,
                   label: <><Icon size={15} aria-hidden /> {label}</>,
                 }))} />
 
-              <div style={{ padding: '18px 18px 110px', display: 'flex', flexDirection: 'column', gap: 22, flex: 1, minHeight: 0, overflowY: 'auto' }}>
+              <div style={{ padding: '16px 14px 48px', display: 'flex', flexDirection: 'column', gap: 22, flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'hidden' }}>
                 {rightPanel === 'scene' && (
                   <>
                     {activeView === 'write' && currentSceneIdx >= 0 && scenesList[currentSceneIdx] && (() => {
@@ -187,7 +193,7 @@ export function EditorRightPanels({
                       const wc = sceneWordCounts[currentSceneIdx] || 0;
                       const chars = sceneCharMap[currentSceneIdx] || [];
                       const estTime = formatRuntime(sceneRuntimes[currentSceneIdx] ?? 0);
-                      const typeTag = `${isInt?'INT':isExt?'EXT':'?'} · ${isDay?'DAY':isNight?'NIGHT':'?'}`;
+                      const typeTag = [isInt ? 'INT' : isExt ? 'EXT' : '', isDay ? 'DAY' : isNight ? 'NIGHT' : ''].filter(Boolean).join(' · ');
                       return (
                         <div style={{
                           background: `${color}0d`,
@@ -200,9 +206,8 @@ export function EditorRightPanels({
                           </div>
                           <div style={{
                             fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--fg)',
-                            textTransform: 'var(--caps)', marginBottom: 10,
-                            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                          }}>
+                            textTransform: 'var(--caps)', marginBottom: 10, overflowWrap: 'anywhere',
+                          }} title={scene.text}>
                             {scene.text.replace(/^(INT\.|EXT\.|INT\/EXT\.)\s*/i, '')}
                           </div>
                           {onRenamePlace && slugPlace(scene.text) && (placeRename ? (
@@ -245,6 +250,7 @@ export function EditorRightPanels({
                               {chars.slice(0, 5).map(c => (
                                 <span key={c} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.08)', padding: '2px 7px', borderRadius: 4 }}>{c}</span>
                               ))}
+                              {chars.length > 5 && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '2px 4px' }}>+{chars.length - 5} more</span>}
                             </div>
                           )}
                         </div>
@@ -268,6 +274,9 @@ export function EditorRightPanels({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                         <ViewToggle label="Typewriter mode" hint="Keeps the line you are writing in the middle of the screen" on={typewriterMode} set={setTypewriterMode} />
                         <ViewToggle label="Dark page in Preview" hint="Only the Preview view; the app theme is in Settings" on={nightModePreview} set={setNightModePreview} />
+                        <ViewToggle label="Scene Numbers" on={showSceneNumbers} set={setShowSceneNumbers} />
+                        {sceneNumberPanel}
+                        <ViewToggle label="DRAFT Watermark" on={showWatermark} set={setShowWatermark} />
                       </div>
                     </div>
                   </>
@@ -308,32 +317,52 @@ export function EditorRightPanels({
                       />
                       {lintOpen && (
                         <>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 4px' }}>
-                            <ViewToggle label="Scene Numbers" on={showSceneNumbers} set={setShowSceneNumbers} />
-                            {sceneNumberPanel}
-                            <ViewToggle label="DRAFT Watermark" on={showWatermark} set={setShowWatermark} />
-                          </div>
-                          <div style={{ display: 'flex', gap: 8 }}>
-                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(var(--danger-rgb), 0.1)', color: 'var(--danger)' }}>{errorCount} errors</span>
-                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(var(--warn-rgb), 0.1)', color: 'var(--warn)' }}>{warnCount} warnings</span>
-                            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: 'rgba(59,130,246,0.1)', color: 'var(--info)' }}>{lintIssues.filter(i => i.type === 'info').length} info</span>
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="group" aria-label="Validation severity filter">
+                            {([['all', lintIssues.length], ['error', errorCount], ['warning', warnCount], ['info', lintIssues.filter(i => i.type === 'info').length]] as const).map(([f, n]) => (
+                              <Button variant="ghost" size="sm" key={f} type="button" aria-pressed={lintFilter === f} onClick={() => setLintFilter(f)}
+                                style={{ fontSize: 11, padding: '3px 9px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: lintFilter === f ? 'var(--accent-dim)' : 'transparent', color: lintFilter === f ? 'var(--fg)' : 'var(--fg-muted)', textTransform: 'var(--caps)', fontFamily: 'var(--mono)' }}>
+                                {f === 'all' ? 'All' : `${f}s`} {n}
+                              </Button>
+                            ))}
                           </div>
                           {lintIssues.length === 0 ? (
                             <div style={{ fontSize: 12, color: 'var(--ok)', fontStyle: 'italic', textAlign: 'center', padding: 16 }}>✓ No issues found. Script formatting looks great!</div>
-                          ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                              {lintIssues.slice(0, 30).map((issue, idx) => (
-                                <div key={idx} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.05)', borderRadius: 8, padding: '8px 10px', borderLeft: `2px solid ${issue.type === 'error' ? '#ef4444' : issue.type === 'warning' ? '#eab308' : '#3b82f6'}` }}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                                    <span style={{ fontSize: 11, color: issue.type === 'error' ? 'var(--danger)' : issue.type === 'warning' ? '#eab308' : '#3b82f6', textTransform: 'var(--caps)', fontWeight: 700 }}>{issue.type}</span>
-                                    <span style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--mono)' }}>L{issue.line}</span>
-                                  </div>
-                                  <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{issue.message}</div>
-                                  <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, fontFamily: 'var(--mono)' }}>{issue.rule}</div>
+                          ) : (() => {
+                            const shown = lintIssues.filter(i => lintFilter === 'all' || i.type === lintFilter);
+                            const groups = new Map<string, typeof shown>();
+                            for (const issue of shown) {
+                              const key = issue.rule || issue.type;
+                              groups.set(key, [...(groups.get(key) ?? []), issue]);
+                            }
+                            if (shown.length === 0) return <div style={{ fontSize: 12, color: 'var(--fg-muted)', padding: '0 4px' }}>None at this severity.</div>;
+                            return [...groups.entries()].sort((a, b) => b[1].length - a[1].length).map(([rule, issues]) => {
+                              const open = openLintGroups[rule] ?? groups.size <= 3;
+                              const sev = issues[0].type;
+                              const color = sev === 'error' ? 'var(--danger)' : sev === 'warning' ? 'var(--warn)' : 'var(--info)';
+                              return (
+                                <div key={rule} style={{ border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 8, overflow: 'hidden' }}>
+                                  <Button variant="ghost" size="sm" type="button" aria-expanded={open} onClick={() => setOpenLintGroups(g => ({ ...g, [rule]: !open }))}
+                                    style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.02)', border: 'none', cursor: 'pointer', color: 'var(--fg)', minWidth: 0, height: 'auto', minHeight: 0, justifyContent: 'flex-start' }}>
+                                    {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                    <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rule}</span>
+                                    <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)' }}>{issues.length}</span>
+                                  </Button>
+                                  {open && issues.map((issue, idx) => (
+                                    <Button variant="ghost" size="sm" key={idx} type="button"
+                                      onClick={() => { if (issue.line != null) onJumpToLine?.(Math.max(0, issue.line - 1)); }}
+                                      aria-label={`Jump to line ${issue.line}: ${issue.message}`}
+                                      style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 'none', borderTop: '1px solid rgba(var(--ink-rgb), 0.04)', borderLeft: `2px solid ${color}`, padding: '8px 10px', cursor: issue.line != null ? 'pointer' : 'default', color: 'inherit', height: 'auto', minHeight: 0 }}>
+                                      <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 2 }}>
+                                        <span style={{ fontSize: 11, color, textTransform: 'var(--caps)', fontWeight: 700 }}>{issue.type}</span>
+                                        <span style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--mono)' }}>L{issue.line} →</span>
+                                      </span>
+                                      <span style={{ display: 'block', fontSize: 12, color: 'var(--fg-muted)' }}>{issue.message}</span>
+                                    </Button>
+                                  ))}
                                 </div>
-                              ))}
-                            </div>
-                          )}
+                              );
+                            });
+                          })()}
                         </>
                       )}
                     </div>
@@ -350,7 +379,7 @@ export function EditorRightPanels({
                         open={revisionsOpen}
                         onToggle={() => setRevisionsOpen(o => !o)}
                         right={(
-                          <div style={{ display: 'flex', gap: 4 }}>
+                          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flexShrink: 0 }}>
                             {onCompare && (
                               <button onClick={(e) => { e.stopPropagation(); onCompare(); }} title="Compare two versions" style={{ fontSize: 11, background: 'transparent', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer' }}>Compare</button>
                             )}
@@ -371,14 +400,24 @@ export function EditorRightPanels({
                                   <div style={{ width: 8, height: 8, borderRadius: '50%', background: revColor.color }} />
                                 </div>
                                 <div style={{ fontSize: 11, color: 'var(--fg-muted)' }}>{new Date(rev.date).toLocaleString()}</div>
-                                <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4 }}>{rev.snapshot.split('\n').length} lines · {rev.snapshot.split(/\s+/).filter(Boolean).length} words</div>
+                                <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4 }}>{(() => { const words = rev.snapshot.split(/\s+/).filter(Boolean).length; const lines = rev.snapshot ? rev.snapshot.split('\n').length : 0; return words === 0 ? 'Empty revision — nothing in this snapshot' : `${lines} line${lines === 1 ? '' : 's'} · ${words.toLocaleString()} word${words === 1 ? '' : 's'}`; })()}</div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTop: `1px solid ${revColor.color}22` }}>
-                                  <button
-                                    onClick={() => { setContent(rev.snapshot); toast(`Restored to ${rev.label}`, 'success'); }}
-                                    style={{ fontSize: 11, background: 'transparent', border: 'none', color: revColor.color, cursor: 'pointer', fontWeight: 600 }}
-                                  >
-                                    Restore
-                                  </button>
+                                  {rev.snapshot.trim() === '' ? (
+                                    <span style={{ fontSize: 11, color: 'var(--fg-dim)' }} title="Restoring an empty snapshot would wipe the script">Restore unavailable (empty)</span>
+                                  ) : confirmRestore === rev.id ? (
+                                    <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                                      <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Replace the script with {rev.label}?</span>
+                                      <Button variant="ghost" size="sm" onClick={() => { setConfirmRestore(null); setContent(rev.snapshot); toast(`Restored to ${rev.label} — undo brings the draft back`, 'success'); }}
+                                        style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontWeight: 700, padding: 0, height: 'auto', minHeight: 0 }}>Yes, restore</Button>
+                                      <Button variant="ghost" size="sm" onClick={() => setConfirmRestore(null)}
+                                        style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 0, height: 'auto', minHeight: 0 }}>Cancel</Button>
+                                    </span>
+                                  ) : (
+                                    <Button variant="ghost" size="sm" onClick={() => setConfirmRestore(rev.id)}
+                                      style={{ fontSize: 11, background: 'transparent', border: 'none', color: revColor.color, cursor: 'pointer', fontWeight: 600, padding: 0, height: 'auto', minHeight: 0 }}>
+                                      Restore…
+                                    </Button>
+                                  )}
                                   <button
                                     onClick={() => onViewRevision(rev.id)}
                                     style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}
@@ -441,7 +480,7 @@ export function EditorRightPanels({
                                           toast('Inserted from stash', 'success');
                                         }
                                       }} style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>Insert</button>
-                                      <button onClick={() => { stash.removeLocal(item.id); undoableDelete({ label: 'Deleted a snippet from the stash', sources: [{ table: 'script_stash', column: 'id', value: item.id }], remove: () => removeFromStash(item.id), after: () => stash.upsertLocal(item) }).catch((err: Error) => { stash.upsertLocal(item); toast(err.message || 'Could not delete', 'error'); }); }} style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }}>Delete</button>
+                                      <button onClick={() => { stash.removeLocal(item.id); undoableDelete({ label: 'Deleted a snippet from the stash', sources: [{ table: 'script_stash', column: 'id', value: item.id }], remove: () => removeFromStash(item.id), after: () => stash.upsertLocal(item), redoAfter: () => stash.removeLocal(item.id) }).catch((err: Error) => { stash.upsertLocal(item); toast(err.message || 'Could not delete', 'error'); }); }} style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }}>Delete</button>
                                     </div>
                                   </div>
                                 </div>

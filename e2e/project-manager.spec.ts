@@ -164,15 +164,16 @@ test.describe('Production Management (local Supabase)', () => {
     await sam.goto('/studio');
     await chooseProject(sam, projectId);
     await sam.goto('/studio?tab=promos');
-    // Promos opens in Delivery; the owner can open it early.
-    await sam.getByRole('button', { name: /open it now/i }).click();
+    // Promos opens in Development (Run D D4): promotion planning starts early.
     await sam.getByRole('button', { name: 'New campaign' }).click();
     await sam.getByLabel('Campaign title').fill(`Premiere ${TAG}`);
     await sam.getByLabel('Platform').fill('Harbour Film Festival');
     await sam.getByLabel('Budget in dollars').fill('1200');
+    await sam.getByLabel('Campaign start date').fill('2027-01-15');
     await sam.getByRole('button', { name: 'Add', exact: true }).click();
     await expect.poll(async () => (await admin.from('campaigns').select('title, budget').eq('project_id', projectId)).data)
       .toEqual([{ title: `Premiere ${TAG}`, budget: 1200 }]);
+    await expect.poll(async () => (await admin.from('campaigns').select('start_date').eq('project_id', projectId).single()).data?.start_date).toBe('2027-01-15');
 
     await sam.getByRole('radiogroup', { name: `Stage of Premiere ${TAG}` }).getByRole('radio', { name: 'Live' }).click();
     await expect.poll(async () => (await admin.from('campaigns').select('status').eq('project_id', projectId).single()).data?.status).toBe('live');

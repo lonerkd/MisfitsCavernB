@@ -3,7 +3,7 @@
 // written (internal.push_notification). The send itself is passed in — the
 // route uses web-push; tests use a stand-in.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { readPrefs, typeEnabled } from '@/lib/notifications/prefs';
+import { notificationWanted, readPrefs } from '@/lib/notifications/prefs';
 import { holdPush, isUrgent } from '@/lib/notifications/quiet';
 import { pushPacing } from '@/lib/notifications/timing';
 import { unreadCount } from '@/lib/pwa/badge';
@@ -50,14 +50,15 @@ async function skip(db: SupabaseClient, id: string, why: NonNullable<DispatchRes
 }
 
 export async function dispatchNotification(db: SupabaseClient, notificationId: string, send: PushSend, now: Date = new Date()): Promise<DispatchResult> {
-  const { data: n, error } = await db.from('notifications').select('id, user_id, type, title, body, link').eq('id', notificationId).maybeSingle();
+  const { data: n, error } = await db.from('notifications').select('id, user_id, type, title, body, link, project_id').eq('id', notificationId).maybeSingle();
   if (error) throw error;
   if (!n) return { sent: 0, removed: 0, failed: 0, skipped: 'not-found' };
 
   const { data: profile, error: pErr } = await db.from('profiles').select('notification_prefs').eq('id', n.user_id).maybeSingle();
   if (pErr) throw pErr;
   const prefs = readPrefs(profile?.notification_prefs);
-  if (!typeEnabled(n.type, prefs)) return await skip(db, n.id, 'switched-off');
+  // Switched off, or from a project the person muted.
+  if (!notificationWanted(n, prefs)) return await skip(db, n.id, 'switched-off');
   // Quiet hours: a normal notification waits in the bell (a call sheet never does).
   if (holdPush(n.type, prefs, now)) return await skip(db, n.id, 'quiet-hours');
 
@@ -117,7 +118,7 @@ export function toBatchPayload(rows: { id: string; type: string; title: string; 
 }
 
 /** Deliver what quiet hours held for one person as ONE push, once their quiet hours are over. Each row it covers is stamped (pushed_at, and the
- *  quiet-hours marker cleared) so it is never sent again. Kinds the person has since switched off are marked and left out. */
+ *  quiet-hours marker cleared) so it is never sent again. Kinds the person has since switched off, and projects they have since muted, are marked and left out. */
 export async function releaseHeld(db: SupabaseClient, userId: string, send: PushSend, now: Date = new Date()): Promise<ReleaseResult> {
   const none = (skipped: NonNullable<ReleaseResult['skipped']>): ReleaseResult => ({ released: 0, sent: 0, removed: 0, failed: 0, skipped });
   const { data: profile, error: pErr } = await db.from('profiles').select('notification_prefs').eq('id', userId).maybeSingle();
@@ -127,13 +128,13 @@ export async function releaseHeld(db: SupabaseClient, userId: string, send: Push
   if (holdPush('held', prefs, now)) return none('quiet-hours');
 
   const since = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
-  const { data: rows, error } = await db.from('notifications').select('id, type, title, link, created_at')
+  const { data: rows, error } = await db.from('notifications').select('id, type, title, link, created_at, project_id')
     .eq('user_id', userId).eq('push_skipped', 'quiet-hours').is('pushed_at', null).gt('created_at', since).order('created_at', { ascending: true });
   if (error) throw error;
   if (!rows?.length) return none('nothing-held');
 
-  const wanted = rows.filter((r) => typeEnabled(r.type, prefs));
-  const off = rows.filter((r) => !typeEnabled(r.type, prefs));
+  const wanted = rows.filter((r) => notificationWanted(r, prefs));
+  const off = rows.filter((r) => !notificationWanted(r, prefs));
   if (off.length) await db.from('notifications').update({ push_skipped: 'switched-off' }).in('id', off.map((r) => r.id));
   if (!wanted.length) return { ...none('switched-off'), released: 0 };
 

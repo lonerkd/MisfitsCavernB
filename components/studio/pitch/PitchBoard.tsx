@@ -231,6 +231,7 @@ export function PitchBoard() {
         sources: [{ table: 'portfolio_blocks', column: 'id', value: id }],
         remove: () => deletePortfolioBlock(id),
         after: () => { if (gone) setBlocks((p) => p.some((b) => b.id === id) ? p : [...p, gone].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))); },
+        redoAfter: () => setBlocks((p) => p.filter((b) => b.id !== id)),
       });
     } catch (e) {
       toast(message(e, 'Could not remove the block'), 'error');

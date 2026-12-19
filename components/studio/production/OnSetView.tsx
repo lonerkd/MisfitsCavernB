@@ -155,7 +155,7 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
             <p className={o.eyebrow}>{when === 'today' ? 'Today' : when === 'next' ? 'Next shoot day' : when === 'last' ? 'Last shoot day' : sheet.shoot_date ? fmtDate(sheet.shoot_date) : 'Not dated yet'}</p>
             <h3 id="onset-day" className={o.dayTitle}>Day {sheet.shoot_day}{sheet.shoot_date ? ` — ${fmtDate(sheet.shoot_date)}` : ''}</h3>
             <p className={o.meta}>
-              {sheet.location_address && <span><MapPin size={11} aria-hidden /> {sheet.location_address}</span>}
+              {sheet.location_address && <span><MapPin size={12} aria-hidden /> {sheet.location_address}</span>}
               {sheet.weather && <span>{sheet.weather}</span>}
               {sheet.general_call && <span>Call {fmtClock(sheet.general_call)}</span>}
               {sheet.shooting_call && <span>Shooting {fmtClock(sheet.shooting_call)}</span>}
@@ -223,14 +223,14 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
 function SyncBanner({ sync, fromCopy }: { sync: OnSetSync; fromCopy: string | null }) {
   let text: React.ReactNode = null;
   if (!sync.online) {
-    text = <><CloudOff size={13} aria-hidden /> <strong>No signal.</strong> Keep working — changes stay on this device and are sent when you’re back online.
+    text = <><CloudOff size={14} aria-hidden /> <strong>No signal.</strong> Keep working — changes stay on this device and are sent when you’re back online.
       {sync.pending > 0 && <> {changes(sync.pending)} waiting.</>}{fromCopy && <> Showing the day as of {fmtTime(fromCopy)}.</>}</>;
   } else if (sync.syncing) {
-    text = <><RefreshCw size={13} aria-hidden /> Back online — sending {changes(sync.pending)}…</>;
+    text = <><RefreshCw size={14} aria-hidden /> Back online — sending {changes(sync.pending)}…</>;
   } else if (sync.pending > 0) {
-    text = <><RefreshCw size={13} aria-hidden /> {changes(sync.pending)} waiting to send.</>;
+    text = <><RefreshCw size={14} aria-hidden /> {changes(sync.pending)} waiting to send.</>;
   } else if (sync.justSent > 0) {
-    text = <><Check size={13} aria-hidden /> Back online — {changes(sync.justSent)} sent.</>;
+    text = <><Check size={14} aria-hidden /> Back online — {changes(sync.justSent)} sent.</>;
   }
   return <p className={cx(o.sync, !sync.online && o.syncOff)} role="status">{text}</p>;
 }
@@ -335,9 +335,9 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
           </p>
         </div>
         <div className={o.sceneActions}>
-          {scene.script_id && <button type="button" className={cx(s.btnGhost, s.small)} onClick={onOpenScript}><FileText size={11} /> Script</button>}
+          {scene.script_id && <button type="button" className={cx(s.btnGhost, s.small)} onClick={onOpenScript}><FileText size={12} /> Script</button>}
           <button type="button" className={cx(wrapped ? s.btnGhost : s.btnPrimary, s.small)} aria-pressed={wrapped} onClick={() => void setWrapped(!wrapped)}>
-            {wrapped ? <><RotateCcw size={11} /> Reopen</> : <><Check size={11} /> Wrap scene</>}
+            {wrapped ? <><RotateCcw size={12} /> Reopen</> : <><Check size={12} /> Wrap scene</>}
           </button>
         </div>
       </header>
@@ -383,7 +383,7 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
                       <button type="button" className={s.refRemoveInline} aria-label="Remove this continuity note" onClick={async () => {
                         if (!await confirm('Remove this continuity note? Ctrl/⌘ Z brings it back.')) return;
                         onUnlog(r.id);
-                        try { await undoableDelete({ label: 'Removed a continuity note', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r) }); }
+                        try { await undoableDelete({ label: 'Removed a continuity note', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r), redoAfter: () => onUnlog(r.id) }); }
                         catch (e) { onLog(r); toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
                       }}><Trash2 size={12} /></button>
                     )}
@@ -458,8 +458,8 @@ function ContinuityComposer({ sync, projectId, userId, scene, shots, onLog, onUn
         <label className={s.srOnly} htmlFor={`${id}-take`}>Take</label>
         <input id={`${id}-take`} className={cx(s.input, s.mono)} style={{ width: 72 }} inputMode="numeric" placeholder="Take" value={take} onChange={(e) => setTake(e.target.value.replace(/\D/g, '').slice(0, 3))} />
         <input ref={file} id={`${id}-photo`} type="file" accept="image/*" capture="environment" className={s.srOnly} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-        <label htmlFor={`${id}-photo`} className={cx(s.btnGhost, s.small)} style={{ cursor: 'pointer' }}><Camera size={11} /> {photo ? 'Photo ready' : 'Photo'}</label>
-        <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void save()} disabled={busy || (!body.trim() && !photo)}><Plus size={11} /> {busy ? 'Saving…' : 'Log'}</button>
+        <label htmlFor={`${id}-photo`} className={cx(s.btnGhost, s.small)} style={{ cursor: 'pointer' }}><Camera size={12} /> {photo ? 'Photo ready' : 'Photo'}</label>
+        <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void save()} disabled={busy || (!body.trim() && !photo)}><Plus size={12} /> {busy ? 'Saving…' : 'Log'}</button>
       </div>
     </div>
   );
@@ -492,9 +492,9 @@ function DayNotes({ sync, sheetId, rows, onLog, onUnlog }: { sync: OnSetSync; sh
               {r.kind === 'note' && (r.created_by === userId || isOwner) && (
                 <button type="button" className={s.refRemoveInline} aria-label="Remove this note" onClick={async () => {
                   onUnlog(r.id);
-                  try { await undoableDelete({ label: 'Removed a note from the day', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r) }); }
+                  try { await undoableDelete({ label: 'Removed a note from the day', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r), redoAfter: () => onUnlog(r.id) }); }
                   catch (e) { onLog(r); toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
-                }}><Trash2 size={11} /></button>
+                }}><Trash2 size={12} /></button>
               )}
             </li>
           ))}
@@ -504,7 +504,7 @@ function DayNotes({ sync, sheetId, rows, onLog, onUnlog }: { sync: OnSetSync; sh
         <label className={s.srOnly} htmlFor="onset-note">Note for the day</label>
         <input id="onset-note" className={s.input} style={{ flex: 1 }} maxLength={2000} placeholder="Note for the day — a delay, a change, a win…" value={body}
           onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
-        <button type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!body.trim()}><Plus size={11} /> Note</button>
+        <button type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!body.trim()}><Plus size={12} /> Note</button>
       </div>
     </section>
   );

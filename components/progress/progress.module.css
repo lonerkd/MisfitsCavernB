@@ -36,7 +36,7 @@
 .ring { width: 64px; height: 64px; flex-shrink: 0; position: relative; }
 .ring svg { transform: rotate(-90deg); }
 .ringTrack { stroke: rgba(var(--fg-rgb), 0.08); }
-.ringValue { stroke: var(--pa); transition: stroke-dashoffset 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+.ringValue { stroke: var(--pa); transition: stroke-dashoffset var(--dur-slower) var(--ease-expo); }
 .ringLabel { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--mono); font-size: 12px; color: var(--fg); }
 
 /* ── Rail ─────────────────────────────────────────────── */
@@ -48,7 +48,7 @@
   height: 30px; padding: 0 12px; border-radius: 9999px;
   border: 1px solid var(--line); background: transparent; cursor: pointer;
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
-  color: var(--fg-dim); transition: color 0.2s, border-color 0.2s, background 0.2s;
+  color: var(--fg-dim); transition: color var(--dur) var(--ease-expo), border-color var(--dur) var(--ease-expo), background var(--dur) var(--ease-expo);
 }
 .railBtn:hover { color: var(--fg); border-color: rgba(var(--fg-rgb), 0.25); }
 .railBtn:focus-visible { outline: 2px solid var(--pa); outline-offset: 2px; }
@@ -58,6 +58,23 @@
 .railCount { font-size: 11px; letter-spacing: var(--caps-track); opacity: 0.85; }
 .railLine { flex: 1; height: 1px; min-width: 12px; margin: 0 4px; background: var(--line); }
 .railLineDone { background: var(--pa-line); }
+
+/* ── One timeline: spine words wrap, never scroll sideways ── */
+.timeline { list-style: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 0; margin: 20px 0 4px; padding: 0; position: relative; }
+.timelineItem { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; }
+.timelineItem:last-child { flex: 0 0 auto; }
+.timelineBtn {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  min-height: var(--mc-touch); padding: 0 12px; border-radius: 9999px;
+  border: 1px solid var(--line); background: transparent; cursor: pointer;
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
+  color: var(--fg-dim); transition: color var(--dur) var(--ease-expo), border-color var(--dur) var(--ease-expo), background var(--dur) var(--ease-expo);
+}
+.timelineBtn:hover:not(:disabled) { color: var(--fg); border-color: rgba(var(--fg-rgb), 0.25); }
+.timelineBtn:focus-visible { outline: 2px solid var(--pa); outline-offset: 2px; }
+.timelineBtn:disabled { opacity: 0.45; cursor: default; }
+.timelineBtn[data-state='done'], .timelineBtn[data-state='open'] { color: var(--fg-muted); }
+@media (hover: none) { .timelineBtn:hover { color: var(--fg-dim); } .timelineBtn[data-state='current']:hover { color: var(--pa); } }
 
 /* ── Milestones ──────────────────────────────────────── */
 .cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; margin-top: 18px; position: relative; }
@@ -92,7 +109,7 @@
   display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 18px; border-radius: 9999px;
   border: 1px solid var(--pa); background: var(--pa); color: var(--pa-ink, #fff); cursor: pointer;
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: transform var(--dur) var(--ease-expo), box-shadow var(--dur) var(--ease-expo);
 }
 .primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px var(--pa-dim); }
 .primary:focus-visible, .ghost:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -112,7 +129,7 @@
   position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 76px;
   padding: 14px 12px 10px; border-radius: 8px; text-align: left; text-decoration: none;
   border: 1px solid var(--line); background: rgba(var(--fg-rgb), 0.025); color: var(--fg);
-  font: inherit; cursor: pointer; transition: transform 0.2s, border-color 0.2s, background 0.2s;
+  font: inherit; cursor: pointer; transition: transform var(--dur) var(--ease-expo), border-color var(--dur) var(--ease-expo), background var(--dur) var(--ease-expo);
 }
 /* Lego studs along the top edge of an open brick. */
 .brick::before {
@@ -170,15 +187,17 @@
 .mWho { font-size: 11px; color: var(--fg-muted); margin: 4px 0 0; }
 /* The next step of the finishing path under the pipeline and the deliverables, and the path's landmarks (badges, the writing loop's pills). */
 .mDetail { font-size: 11px; color: var(--fg-muted); margin: 4px 0 0; line-height: 1.45; }
-.badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 4px; }
+.badges { margin: 16px 0 4px; position: relative; }
+.badges summary { cursor: pointer; min-height: var(--mc-touch); display: flex; align-items: center; }
+.badges .badgeList { margin-top: 8px; }
 .badgesLabel { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 .badgeList { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.badge { font-size: 11px; font-family: var(--mono); padding: 3px 8px; border-radius: 9999px; border: 1px solid rgba(var(--ink-rgb), 0.08); color: var(--fg-muted); }
+.badge { font-size: 11px; font-family: var(--mono); padding: 4px 8px; border-radius: 9999px; border: 1px solid rgba(var(--ink-rgb), 0.08); color: var(--fg-muted); }
 .badgeOn { border-color: color-mix(in srgb, var(--ok) 55%, transparent); color: var(--ok); }
 .lockedActions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
 /* ── Unlock reveal ────────────────────────────────────── */
-.backdrop { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--glass); backdrop-filter: blur(10px); display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.backdrop { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--glass); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm); display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
 .reveal {
   width: min(560px, 100%); border-radius: 20px; padding: 30px 26px 24px; text-align: center; position: relative; overflow: hidden;
   background: linear-gradient(180deg, #0b1122, #060a15); border: 1px solid var(--pa-line, rgba(var(--accent-rgb), 0.4));
@@ -242,16 +261,58 @@
   .rail::-webkit-scrollbar { display: none; }
 }
 
-.nextPress { display: block; text-decoration: none; color: inherit; }
+/* Next Press: one stage word, one count, quiet receipts. The card clears
+   the island when scrolled to (scroll-margin), and its content sits above
+   the panel glow so the Open cue is never clipped by it. */
+.nextPress {
+  display: block; text-decoration: none; color: inherit;
+  scroll-margin-bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom) + 16px);
+}
+/* Content above the panel glow (::before), so nothing reads clipped. */
+.nextPress div { position: relative; }
 a.nextPress:hover { border-color: var(--pa-line, var(--line)); }
 .nextPressPhase { color: var(--fg-dim); }
-.nextPressLadder { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 16px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); }
-.nextPressStage { color: var(--fg-dim); }
+.nextPressSpine {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 12px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
+}
+.nextPressStage { color: var(--fg-dim); white-space: nowrap; }
 .nextPressStage[data-state='done'] { color: var(--fg-muted); }
+.nextPressStage[data-state='open'] { color: var(--fg-muted); }
 .nextPressStage[data-state='current'] { color: var(--pa, var(--accent)); }
-.nextPressLabel { font-family: var(--display); font-size: clamp(1.3rem, 2.6vw, 1.8rem); line-height: 1.1; color: var(--fg); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.nextPressOpen { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--pa, var(--accent)); }
-.nextPressHint { color: var(--fg-muted); margin-top: 6px; font-size: 13px; line-height: 1.5; }
-.nextPressTracks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
-.nextPressTracks [data-state='ready'] { color: var(--fg); }
+.nextPressSub { color: inherit; opacity: 0.75; }
+.nextPressFraction { opacity: 0.75; letter-spacing: 0; }
+.nextPressLabel {
+  font-family: var(--display); font-size: clamp(1.3rem, 2.6vw, 1.8rem); line-height: 1.15; color: var(--fg);
+  display: flex; align-items: baseline; gap: 10px 12px; flex-wrap: wrap; min-width: 0;
+}
+.nextPressTitle { min-width: 0; overflow-wrap: anywhere; }
+.nextPressCount {
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
+  color: var(--fg-muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; white-space: nowrap;
+}
+.nextPressOpen {
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
+  color: var(--pa, var(--accent)); white-space: nowrap; flex: 0 0 auto; margin-left: auto; padding-right: 2px;
+}
+.nextPressHint { color: var(--fg-muted); margin-top: 6px; font-size: 13px; line-height: 1.5; max-width: 62ch; }
+.nextPressDetail { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); margin-top: 6px; }
+.nextPressReceipts { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); margin-top: 12px; line-height: 1.6; }
+.nextPressQuiet {
+  display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px;
+  font-family: var(--mono); font-size: 11px; color: var(--fg-dim); line-height: 1.6;
+}
+.nextPressTracks {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px;
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11px; color: var(--fg-muted);
+}
+.nextPressTrack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nextPressTrackName { letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
+.nextPressTrack[data-state='ready'] .nextPressTrackName { color: var(--fg); }
+.nextPressTrackEvidence { line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .nextPressTracks { grid-template-columns: 1fr 1fr; }
+  .nextPressOpen { margin-left: 0; }
+}
 .stageHint { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--fg-muted); }

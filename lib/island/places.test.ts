@@ -92,3 +92,18 @@ describe('type-to-filter', () => {
     expect(placeMatches(sound, 'spotify')).toBe(true);
   });
 });
+
+describe('stage glow (Run D D7)', () => {
+  it('an idea glows Write and Library; a shoot glows Shoot and Logs', async () => {
+    const { stageGlow } = await import('./places');
+    expect(stageGlow('spark').has('story')).toBe(true);
+    expect(stageGlow('spark').has('boards')).toBe(true);
+    expect(stageGlow('spark').has('onset')).toBe(false);
+    expect(stageGlow('shoot').has('onset')).toBe(true);
+    expect(stageGlow('shoot').has('scriptsup')).toBe(true);
+    expect(stageGlow('shoot').has('story')).toBe(false);
+    expect(stageGlow('selling').has('share')).toBe(true);
+    expect(stageGlow(null).size).toBe(0);
+    expect(stageGlow('nonsense').size).toBe(0);
+  });
+});

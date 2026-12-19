@@ -23,7 +23,7 @@ import {
 } from '@/lib/studio';
 import c from './call.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 
 type SceneLite = CallSheetScene;
@@ -142,7 +142,7 @@ export default function CallSheetPage() {
   };
 
   if (state === 'loading') {
-    return <div className={c.page}><div className={c.frame}><Skeleton height={180} radius="md" label="Loading the call sheet" /></div></div>;
+    return <div className={c.page}><div className={c.frame}><SkeletonList label="Loading the call sheet" rows={4} height={44} gap={10} /></div></div>;
   }
   if (state === 'error') {
     return (
@@ -301,7 +301,7 @@ export default function CallSheetPage() {
               </div>
             ))}
             {sides.status === 'ready' && sides.rows.length > 0 && (
-              <div className={c.actions}><button type="button" className={c.secondary} onClick={() => void printSides()}><Printer size={13} aria-hidden /> Print my pages</button></div>
+              <div className={c.actions}><button type="button" className={c.secondary} onClick={() => void printSides()}><Printer size={14} aria-hidden /> Print my pages</button></div>
             )}
           </section>
         )}
@@ -327,7 +327,7 @@ export default function CallSheetPage() {
         </section>
 
         <div className={c.actions}>
-          <button type="button" className={c.secondary} onClick={() => window.print()}><Printer size={13} aria-hidden /> Print</button>
+          <button type="button" className={c.secondary} onClick={() => window.print()}><Printer size={14} aria-hidden /> Print</button>
           {canIssue && <Link href="/studio?tab=production&view=schedule" className={c.secondary} onClick={openInStudio}>Edit in Studio</Link>}
         </div>
       </div>

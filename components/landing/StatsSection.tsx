@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR } from '@/lib/ui/motion';
+
 import { motion } from 'framer-motion';
 import { showPeopleTotal } from '@/lib/home/ticker';
 import type { PlatformStats } from '@/components/home/useHomeData';
@@ -52,7 +54,7 @@ export function StatsSection({ stats }: { stats: PlatformStats | null }) {
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: i * 0.08, duration: 0.6 }}
+            transition={{ delay: i * 0.08, duration: DUR.slower }}
             style={{ textAlign: 'center', padding: '20px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderRadius: 14 }}>
             <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-2)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, color: s.color }}>{s.n.toLocaleString()}</div>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginTop: 8 }}>{s.label}</div>

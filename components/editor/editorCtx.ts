@@ -1,4 +1,5 @@
 import type { Project } from '@/lib/os';
+import type { ScriptChoice } from '@/lib/scriptos/storage';
 import type { LineCutNote } from '@/lib/studio';
 import type { PlacedNote } from '@/lib/studio/cutlines';
 import type { GutterItem } from '@/lib/film/gutter';
@@ -81,4 +82,18 @@ export interface EditorCtx {
   titlePage: any;
   toggleDualDialogue: any;
   typewriterMode: any;
+  /** Identity block + pickers (Dec 12): every project, this project's scripts, and the switch verbs. */
+  projects: Project[];
+  /** The project list has not arrived yet: an empty list is not "no projects". */
+  projectsLoading?: boolean;
+  scriptChoices: ScriptChoice[];
+  notesCount: number;
+  syncPending: boolean;
+  onOpenScript: (id: string) => void;
+  onSwitchProject: (project: Project) => void;
+  /** Create a script here (blank or from a template) and open it, flushing first. */
+  onCreateScript: (title: string, initialContent?: string) => void;
+  onImportScript: () => void;
+  onTitlePage: () => void;
+  templateChoices: { key: string; label: string; description: string; content: string }[];
 }

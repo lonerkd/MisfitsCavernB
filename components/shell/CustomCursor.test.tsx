@@ -50,8 +50,9 @@ describe('CustomCursor modes', () => {
     const { container } = render(<><div data-cursor="resize"><span>split</span></div><CustomCursor /></>);
     moveOnto(container.querySelector('span')!);
     const ring = partsOf(container)[1];
-    expect(ring.style.width).toBe('48px');
-    expect(ring.style.height).toBe('22px');
+    // At the house size 0.80x (Dec 12 2026): 48x22 scaled.
+    expect(ring.style.width).toBe('38px');
+    expect(ring.style.height).toBe('18px');
   });
 
   it('data-cursor="busy" sets the ring spinning', () => {
@@ -75,8 +76,8 @@ describe('CustomCursor modes', () => {
     moveOnto(container.querySelector('button')!);
     const ring = partsOf(container)[1];
     // Inference still finds the button: the action ring, not a crash or a stuck default.
-    expect(ring.style.width).toBe('48px');
-    expect(ring.style.height).toBe('48px');
+    expect(ring.style.width).toBe('38px'); // 48 at house size 0.80x
+    expect(ring.style.height).toBe('38px');
   });
 });
 
@@ -94,7 +95,7 @@ describe('CustomCursor preferences', () => {
     const { container } = render(<CustomCursor />);
     const parts = partsOf(container);
     expect(parts).toHaveLength(1);
-    expect(parts[0].style.width).toBe('34px');
+    expect(parts[0].style.width).toBe('27px'); // 34 at house size 0.80x
   });
 
   it('pixel style stands the brand mark where the dot was', () => {

@@ -70,6 +70,7 @@ jobs:
         run: cp scripts/nightly-review-post.mjs scripts/nightly-review-lib.mjs "$RUNNER_TEMP/"
 
       - uses: anthropics/claude-code-action@v1
+        id: review
         if: steps.gate.outputs.enabled == 'true' && steps.gather.outputs.quiet != 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -81,6 +82,17 @@ jobs:
             --model sonnet
             --max-turns 40
             --allowedTools "Read,Glob,Grep,Write,Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(git blame:*),Bash(git status:*)"
+
+      # The action hides everything but a numbers-only summary, so a refused run (is_error, no model usage, half a second, as on
+      # 2026-12-07/08/09/11/12/15) gave no reason in the log. This prints the final result line alone: on a refusal that is the
+      # error text (an expired token, a usage limit); the review itself and its tool output stay out of this public log.
+      - name: Why the reviewer failed
+        if: failure() && steps.review.outcome == 'failure' && steps.review.outputs.execution_file != ''
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        run: |
+          jq -r '[.[] | select(.type == "result")] | last
+            | "subtype=\(.subtype) is_error=\(.is_error)", ((.result // (.errors // [] | join("; "))) | tostring | .[0:2000])' "$EXECUTION_FILE"
 
       - name: Post the review
         if: steps.gate.outputs.enabled == 'true' && steps.gather.outputs.quiet != 'true'

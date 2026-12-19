@@ -79,6 +79,44 @@ describe('dispatchNotification', () => {
     await admin().from('push_subscriptions').delete().eq('endpoint', d.endpoint);
   });
 
+  it('a kind switched off on its own switch (3.53) isn’t pushed; the next kind still is', async () => {
+    const d = device();
+    await admin().from('push_subscriptions').insert({ user_id: cast.jordan.id, ...d });
+    await admin().from('profiles').update({ notification_prefs: { kinds: { permit: false } } }).eq('id', cast.jordan.id);
+    try {
+      sent.length = 0;
+      expect((await dispatchNotification(admin(), await notify(cast.jordan.id, 'permit'), ok)).skipped).toBe('switched-off');
+      expect(sent).toEqual([]);
+      // Another alert is not switched off (pacing may still hold it after the pushes above: that is a different reason).
+      expect((await dispatchNotification(admin(), await notify(cast.jordan.id, 'cut_notes'), ok)).skipped).not.toBe('switched-off');
+    } finally {
+      await admin().from('profiles').update({ notification_prefs: {} }).eq('id', cast.jordan.id);
+      await admin().from('push_subscriptions').delete().eq('endpoint', d.endpoint);
+    }
+  });
+
+  it('a project the person muted (3.53) isn’t pushed, except its call sheets; other projects still are', async () => {
+    const d = device();
+    const mutedProject = (await admin().from('projects').insert({ title: 'Muted shoot', creator_id: cast.sam.id }).select('id').single()).data!.id as string;
+    const sheet = (await admin().from('call_sheets').insert({ project_id: mutedProject, shoot_day: 1 }).select('id').single()).data!.id as string;
+    await admin().from('push_subscriptions').insert({ user_id: cast.jordan.id, ...d });
+    await admin().from('profiles').update({ notification_prefs: { muted: [mutedProject] } }).eq('id', cast.jordan.id);
+    try {
+      sent.length = 0;
+      const muted = await notify(cast.jordan.id, 'mention', { link: `/projects/${mutedProject}` });
+      expect((await admin().from('notifications').select('project_id').eq('id', muted).single()).data?.project_id).toBe(mutedProject);
+      expect((await dispatchNotification(admin(), muted, ok)).skipped).toBe('switched-off');
+      expect(sent).toEqual([]);
+      // The call sheet for a shoot is always on: muting the project does not hold it.
+      expect((await dispatchNotification(admin(), await notify(cast.jordan.id, 'call_sheet', { link: `/call/${sheet}` }), ok)).skipped).toBeUndefined();
+      expect(sent).toHaveLength(1);
+    } finally {
+      await admin().from('profiles').update({ notification_prefs: {} }).eq('id', cast.jordan.id);
+      await admin().from('push_subscriptions').delete().eq('endpoint', d.endpoint);
+      await admin().from('projects').delete().eq('id', mutedProject);
+    }
+  });
+
   it('forgets a device the push service says is gone (404/410); keeps one that failed for now', async () => {
     const gone = device(), flaky = device();
     await admin().from('push_subscriptions').insert([{ user_id: cast.jordan.id, ...gone }, { user_id: cast.jordan.id, ...flaky }]);

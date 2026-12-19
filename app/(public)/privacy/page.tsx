@@ -25,7 +25,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Your account</strong> — your email address, username and password (stored only as a secure
           hash by our authentication provider). If you sign in with Discord, we receive your Discord username,
-          avatar and ID.</li>
+          avatar and ID. If you sign in with Google, we receive your name, email address and profile picture.</li>
         <li><strong>Your profile</strong> — anything you add: a photo, bio, crafts, location, availability,
           portfolio and credits.</li>
         <li><strong>Your work</strong> — the projects, scripts, notes, breakdowns, schedules, call sheets,
@@ -65,13 +65,19 @@ export default function PrivacyPage() {
         <li><strong>Vercel</strong> — hosts the app, and provides the analytics described above.</li>
         <li><strong>Discord</strong> — only if you sign in with Discord, or connect a project channel to a
           Discord webhook (messages you post there are then sent to that Discord channel).</li>
+        <li><strong>Google</strong> — only if you sign in with Google, or connect your Google account in
+          Settings; we store the access it grants only for the features you turn on (such as contacts, Meet
+          links or sending mail), and you can disconnect it.</li>
         <li><strong>Spotify</strong> — only if you connect your Spotify account for the Sound tools; we
           store the access it grants so we can search and play music for you, and you can disconnect it.</li>
         <li><strong>Have I Been Pwned</strong> — when you choose a password, only the first five characters of
           its fingerprint (a hash, never the password) are sent to check whether it has appeared in a data
           breach. You can turn this check off in Settings.</li>
-        <li><strong>Reference search and embeds</strong> — searching for reference images sends your search
-          words to Openverse (images) or Wikidata (films, by title, director or cinematographer). Links and videos you add from services such as YouTube, Vimeo, Pinterest, Google
+        <li><strong>Reference search and embeds</strong> — searching for references sends your search
+          words to Openverse (images), Wikidata (films, by title, director or cinematographer), and the
+          Internet Archive or YouTube (clips, films and music videos). Searches built from your script
+          send only derived words — a scene&rsquo;s mood, place and time, shown on the button before you
+          press it — never dialogue or character names. Links and videos you add from services such as YouTube, Vimeo, Pinterest, Google
           Maps or Google Drive load from those services when you view them, under their own privacy policies.</li>
       </ul>
       <p>

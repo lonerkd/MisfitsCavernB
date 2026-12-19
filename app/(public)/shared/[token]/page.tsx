@@ -101,7 +101,7 @@ function MediaItem({ m }: { m: LookbookMedia }) {
   } else if (src) {
     body = (
       <a className={s.linkCard} href={src} target="_blank" rel="noopener noreferrer nofollow">
-        {m.kind === 'document' ? <FileText size={18} /> : <ExternalLink size={18} />}
+        {m.kind === 'document' ? <FileText size={16} /> : <ExternalLink size={16} />}
         <span>{m.kind === 'document' ? 'Open PDF' : hostOf(m.external_url) || 'Open link'}</span>
       </a>
     );

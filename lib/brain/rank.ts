@@ -52,6 +52,8 @@ export interface RecommendOptions {
   guidance?: GuidanceState | null;
   /** Keep only the top this many, after ranking. */
   limit?: number;
+  /** Lifecycle stage id (Run D D7): needs of the stage's own domains rank first among equals. */
+  stage?: string | null;
 }
 
 export interface Recommendations {
@@ -67,10 +69,25 @@ export interface Recommendations {
  * none (dependencies first, leaves last). Equal values keep the read's
  * own order, which is already grouped the way the domains read.
  */
-export function rankNeeds(needs: readonly ProjectNeed[]): ProjectNeed[] {
+/** Which domains belong to which lifecycle stage (Run D D7). */
+const STAGE_DOMAINS: Readonly<Record<string, readonly string[]>> = {
+  spark: ['brief', 'guide'],
+  shaping: ['brief', 'guide', 'casting'],
+  writing: ['scenes', 'guide'],
+  prep: ['scenes', 'casting', 'staffing', 'paperwork', 'budget'],
+  shoot: ['scenes', 'paperwork'],
+  post: ['guide'],
+  finishing: ['guide', 'budget'],
+  release: ['budget', 'paperwork'],
+  selling: ['budget', 'paperwork'],
+};
+
+export function rankNeeds(needs: readonly ProjectNeed[], stage?: string | null): ProjectNeed[] {
+  const own = new Set(stage ? STAGE_DOMAINS[stage] ?? [] : []);
+  const weight = (n: ProjectNeed) => (own.has(n.domain) ? 1 : 0);
   return needs
     .map((need, index) => ({ need, index }))
-    .sort((a, b) => b.need.unblocks - a.need.unblocks || a.index - b.index)
+    .sort((a, b) => b.need.unblocks - a.need.unblocks || weight(b.need) - weight(a.need) || a.index - b.index)
     .map(({ need }) => need);
 }
 
@@ -105,9 +122,9 @@ export function recommend(
   viewer: BrainViewer,
   options: RecommendOptions = {},
 ): Recommendations {
-  const { at, dismissed, limit, guidance } = options;
+  const { at, dismissed, limit, guidance, stage } = options;
   const pushes = guidancePushes(guidance);
-  const items = rankNeeds(needs).filter((need) => {
+  const items = rankNeeds(needs, stage).filter((need) => {
     if (!pushes && (need.domain === 'brief' || need.domain === 'guide')) return false;
     if (dismissed?.has(need.id)) return false;
     if (!canActOn(need, viewer)) return false;

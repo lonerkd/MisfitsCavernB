@@ -24,11 +24,11 @@ test.describe('Character cards (local Supabase)', () => {
     await signInAs(page, sam);
     await page.setViewportSize({ width: 1400, height: 1000 });
     const open = async () => {
-      await page.goto('/studio?tab=production&view=story');
+      await page.goto('/studio?tab=production&view=story'); // an old link: it lands in Story
       await chooseProject(page, project.id);
-      // An old Production link to the story lands in Write (lib/os/progress.ts, STORY_VIEWS).
+      // An old Production link to the story lands in Write (lib/os/progress.ts, STORY_VIEWS); characters are a section of it.
       await expect(page.getByRole('navigation', { name: 'Studio sections' }).getByRole('tab', { name: /^Write/ })).toHaveAttribute('aria-selected', 'true');
-      await expect(page).toHaveURL(/tab=story&view=story/);
+      await page.goto('/studio?tab=story&section=characters');
       await expect(page.getByTestId('character-insights')).toBeVisible({ timeout: 30_000 });
     };
     await open();

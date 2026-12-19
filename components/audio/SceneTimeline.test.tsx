@@ -86,6 +86,8 @@ describe('SceneTimeline', () => {
     expect(undo.pushUndo).toHaveBeenCalledOnce();
     await undo.pushUndo.mock.calls[0][1]();
     expect(audio.moveAudioRefScene).toHaveBeenLastCalledWith('r1', 's2', 's1');
+    await undo.pushUndo.mock.calls[0][4](); // the redo it declared moves it there again, conditionally
+    expect(audio.moveAudioRefScene).toHaveBeenLastCalledWith('r1', 's1', 's2');
   });
 
   it('says nothing moved when the track changed since it was seen', async () => {
@@ -172,7 +174,7 @@ describe('SceneTimeline', () => {
     const onFind = await open();
     const s2 = screen.getByRole('button', { name: /^Scene 2,/ });
     fireEvent.keyDown(s2, { key: 't' });
-    expect(onFind).toHaveBeenCalledWith('suspense thriller score', 's2');
+    expect(onFind).toHaveBeenCalledWith('suspense thriller score night', 's2');
   });
 
   it('says how to move between scenes, for a screen reader', async () => {

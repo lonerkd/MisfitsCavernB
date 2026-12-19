@@ -143,7 +143,10 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
         if (before) await setCasting(projectId, casting?.character_id || who, who, before, userId!);
         else await removeCasting(projectId, casting?.character_id || who, who, userId!);
         await loadCastings();
-      }, origin);
+      }, origin, undefined, async () => {
+        await setCasting(projectId, casting?.character_id || who, who, crewUserId, userId!);
+        await loadCastings();
+      });
       logActivity(`cast a performer as ${selected}`, 'project', projectId);
       await loadCastings();
       setAssigning(false);
@@ -156,7 +159,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
       if (!casting) return;
       const origin = undoOrigin();
       const removed = await removeCasting(projectId, casting.character_id, name, userId!);
-      pushUndo(`Reopened casting for ${name}`, async () => { await setCasting(projectId, casting.character_id, name, casting.crew_user_id, userId!); await loadCastings(); }, origin);
+      pushUndo(`Reopened casting for ${name}`, async () => { await setCasting(projectId, casting.character_id, name, casting.crew_user_id, userId!); await loadCastings(); }, origin, undefined, async () => { await removeCasting(projectId, casting.character_id, name, userId!); await loadCastings(); });
       logActivity(`reopened casting for ${name}`, 'project', projectId); 
       await loadCastings(); 
       toast(removed.historyRecorded ? `${name} reopened` : `${name} reopened. ${NOT_IN_HISTORY}`, 'info'); 
@@ -170,7 +173,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   };
   const removeNote = async (id: string) => {
     if (!await confirm('Remove this note? Ctrl/⌘ Z brings it back.')) return;
-    try { await undoableDelete({ label: 'Removed a casting note', sources: [{ table: 'casting_notes', column: 'id', value: id }], remove: () => deleteCastingNote(id), after: () => loadCastings() }); setNotes((n) => n.filter((x) => x.id !== id)); }
+    try { await undoableDelete({ label: 'Removed a casting note', sources: [{ table: 'casting_notes', column: 'id', value: id }], remove: () => deleteCastingNote(id), after: () => loadCastings(), redoAfter: () => setNotes((n) => n.filter((x) => x.id !== id)) }); setNotes((n) => n.filter((x) => x.id !== id)); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove note', 'error'); }
   };
   // What the printed sheet needs beyond the board's own state: every role's notes and shortlist, kept fresh so the button builds at once.
@@ -209,8 +212,11 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not schedule', 'error'); }
   };
   const cancelAud = async (id: string) => {
-    if (!await confirm('Cancel this audition?')) return;
-    try { await cancelAudition(id); setAuditions((a) => a.filter((x) => x.id !== id)); }
+    if (!await confirm('Cancel this audition? Ctrl/⌘ Z brings it back.')) return;
+    try {
+      await undoableDelete({ label: 'Cancelled an audition', sources: [{ table: 'casting_auditions', column: 'id', value: id }], remove: () => cancelAudition(id), after: () => setAttempt((n) => n + 1), redoAfter: () => setAuditions((a) => a.filter((x) => x.id !== id)) });
+      setAuditions((a) => a.filter((x) => x.id !== id));
+    }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not cancel', 'error'); }
   };
 
