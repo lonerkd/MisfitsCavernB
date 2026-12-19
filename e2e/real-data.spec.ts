@@ -4,6 +4,7 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { stepDiscTo } from './support/disc';
 
 // What used to be hardcoded, against a local stack: the home page shows real
 // public activity (no invented chats, files or screenplay), and Promos suggests
@@ -73,10 +74,10 @@ test.describe('Real data, not presets (local Supabase)', () => {
     await expect(page.getByLabel('Platform', { exact: true })).toHaveValue(`Drive-in ${TAG}`);
     await page.getByRole('button', { name: 'Add', exact: true }).click();
 
-    const stage = page.getByRole('radiogroup', { name: 'Stage of Festival push' });
-    await expect(stage.getByRole('radio', { name: 'Drafting' })).toHaveAttribute('aria-checked', 'true', { timeout: 10_000 });
-    await stage.getByRole('radio', { name: 'Live' }).click();
-    await expect(stage.getByRole('radio', { name: 'Live' })).toHaveAttribute('aria-checked', 'true', { timeout: 10_000 });
+    // The stage is a stepped disc (Drafting → Live → Wrapped): a new campaign starts at Drafting.
+    const stage = page.getByRole('slider', { name: 'Stage of Festival push' });
+    await expect(stage).toHaveAttribute('aria-valuetext', 'Drafting', { timeout: 10_000 });
+    await stepDiscTo(stage, 'Live');
     const spend = page.getByLabel('Spent on Festival push');
     await spend.fill('75');
     await spend.press('Enter');

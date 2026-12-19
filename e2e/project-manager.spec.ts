@@ -3,6 +3,7 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import { chooseProject } from './support/project';
 import type { Browser } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { stepDiscTo } from './support/disc';
 
 // The project page's Production Management, as the owner and as crew: tasks,
 // budget, milestones and crew are saved and survive a reload; festivals and
@@ -175,7 +176,8 @@ test.describe('Production Management (local Supabase)', () => {
       .toEqual([{ title: `Premiere ${TAG}`, budget: 1200 }]);
     await expect.poll(async () => (await admin.from('campaigns').select('start_date').eq('project_id', projectId).single()).data?.start_date).toBe('2027-01-15');
 
-    await sam.getByRole('radiogroup', { name: `Stage of Premiere ${TAG}` }).getByRole('radio', { name: 'Live' }).click();
+    // The stage is a stepped disc (Drafting → Live → Wrapped).
+    await stepDiscTo(sam.getByRole('slider', { name: `Stage of Premiere ${TAG}` }), 'Live');
     await expect.poll(async () => (await admin.from('campaigns').select('status').eq('project_id', projectId).single()).data?.status).toBe('live');
 
     await sam.getByRole('button', { name: `Delete Premiere ${TAG}` }).click();

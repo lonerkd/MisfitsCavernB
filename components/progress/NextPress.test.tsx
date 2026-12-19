@@ -14,7 +14,7 @@ describe('NextPress', () => {
     render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)} />);
     expect(screen.getByText(/Next press · Shaping/)).toBeTruthy();
     expect(screen.getAllByText(/12 references/)[0]).toBeTruthy();
-    const link = screen.getByRole('link', { name: /Next press:/ });
+    const link = screen.getByRole('link', { name: /^Next press ·/ });
     expect(link.getAttribute('href')).toBe(placeHref({ kind: 'studio', tab: 'story', view: 'story' }, 'p1'));
   });
 
@@ -48,7 +48,7 @@ describe('NextPress', () => {
     const s = signals({ logline: true, media: 12 });
     render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)}
       guide={{ label: 'Outline three beats', hint: 'Guide hint', place: { kind: 'hub', anchor: 'guide' } }} />);
-    expect(screen.getByRole('link', { name: /Next press: Outline three beats/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Next press ·.*Outline three beats/ })).toBeTruthy();
   });
 
   it('renders nothing for an unphased format', () => {

@@ -83,12 +83,15 @@ test.describe.serial('Admin support and numbers (local Supabase)', () => {
     await mem.goto('/hub/help');
     await expect(mem.getByRole('link', { name: new RegExp(SUBJECT) })).toContainText('Answered');
 
+    // The answer already moved the case to "Waiting on them" (the database trigger), and the admin's page reads it back after
+    // the send. The disc follows the stored status, so a click is one step from what is stored: wait for that before
+    // stepping. (Two clicks in a row used to race the reload: the second stepped on from "Resolved" round to "Needs an answer".)
     const caseStatus = adm.getByRole('slider', { name: 'Status' });
-    await caseStatus.click(); // open → waiting
     await expect(caseStatus).toHaveAttribute('aria-valuetext', 'Waiting on them', { timeout: 20_000 });
     await caseStatus.click(); // waiting → resolved
     await expect(adm.getByText('Marked “Resolved”')).toBeVisible({ timeout: 20_000 });
-    expect((await admin.from('support_cases').select('status').eq('subject', SUBJECT).single()).data!.status).toBe('resolved');
+    await expect(caseStatus).toHaveAttribute('aria-valuetext', 'Resolved', { timeout: 20_000 });
+    await expect.poll(async () => (await admin.from('support_cases').select('status').eq('subject', SUBJECT).single()).data?.status, { timeout: 20_000 }).toBe('resolved');
     await memCtx.close();
     await bossCtx.close();
   });

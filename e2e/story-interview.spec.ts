@@ -30,7 +30,7 @@ test.describe('Story interview (local Supabase)', () => {
       await page.goto(`/editor?view=write&script=${scriptId}`);
       await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(BASE, { timeout: 30_000 });
       await page.getByRole('tab', { name: 'Outline' }).first().click();
-      await page.getByRole('button', { name: 'Interview' }).click();
+      await page.getByRole('button', { name: 'Interview', exact: true }).click();
     };
 
     await openInterview();
@@ -64,7 +64,7 @@ test.describe('Story interview (local Supabase)', () => {
 
     // Reopened, the finished interview opens on its review; applying again adds nothing.
     await page.getByRole('tab', { name: 'Outline' }).first().click();
-    await page.getByRole('button', { name: 'Interview' }).click();
+    await page.getByRole('button', { name: 'Interview', exact: true }).click();
     await page.getByRole('button', { name: /Add 6 scenes to the script/ }).click();
     await expect(page.getByText('Every beat of this skeleton is already in the script.')).toBeVisible();
     await page.getByRole('tab', { name: 'Write', exact: true }).first().click();

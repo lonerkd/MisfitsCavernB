@@ -24,7 +24,9 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
 
   return (
     <AnimatedSection delay={index * 0.08}>
-      <Link href={href} aria-label={`Open ${title} — ${tag}`} style={{ textDecoration: 'none', display: 'block', height: '100%' }}>
+      {/* The link's name is what it shows (its tag and title), so speech and voice control match the words on screen
+          (WCAG 2.5.3); the preview above them is a picture of the part, hidden from the name. */}
+      <Link href={href} style={{ textDecoration: 'none', display: 'block', height: '100%' }}>
         <motion.div
           onHoverStart={() => setHovered(true)}
           onHoverEnd={() => setHovered(false)}
@@ -58,7 +60,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             overflow: 'hidden',
             borderBottom: `1px solid ${hovered ? `color-mix(in srgb, ${color} 13%, transparent)` : 'rgba(var(--ink-rgb), 0.04)'}`,
             transition: 'border-color var(--dur-slow)',
-          }}>
+          }} aria-hidden>
             {preview}
           </div>
 
@@ -71,7 +73,6 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
                 textTransform: 'var(--caps)',
                 color: readable(color),
                 marginBottom: 4,
-                opacity: 0.85,
               }}>
                 {tag}
               </div>

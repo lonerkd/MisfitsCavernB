@@ -65,11 +65,12 @@ test.describe('Phases v2 (local Supabase)', () => {
     // A script with no beats/characters/references: Writing, next press is
     // the first undone ladder milestone, whole card is the link.
     await expect(page.getByText(/Next press · Writing/)).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('link', { name: /Next press:/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Next press · .*Writing/ })).toBeVisible();
     // §6.4 one timeline: PhasePanel's spine words (Write · Writing …) are
     // the only timeline; no ring/rail abbreviations beside them.
     await expect(page.getByRole('list', { name: 'Project timeline' })).toBeVisible();
-    await expect(page.getByText(/Write · Writing/)).toBeVisible();
+    // The timeline names the band and, when they differ, the stage inside it: "Write · Writing", read as "Write, Writing: …, current".
+    await expect(page.getByRole('list', { name: 'Project timeline' }).getByRole('button', { name: /^Write, Writing: .*current/ })).toBeVisible();
     await expect(page.getByText(/Story · started/)).toBeVisible();
     // Run D D7: one voice — never both the guide card and the lifecycle card.
     await expect(page.getByTestId('next-card')).toHaveCount(0);
@@ -86,7 +87,8 @@ test.describe('Phases v2 (local Supabase)', () => {
     await expect(intro).toHaveCount(0);
     await page.reload();
     await page.getByRole('button', { name: /^All tools/ }).click();
-    await expect(page.getByRole('tab', { name: /Schedule/ })).toBeVisible({ timeout: 20_000 });
+    // The tool stays open in Prep's own rail (the Studio's seven sections, 3.75); the plan views strip names it too.
+    await expect(page.getByRole('navigation', { name: 'Prep tools' }).getByRole('tab', { name: 'Schedule' })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('complementary', { name: 'New: Schedule & call sheets' })).toHaveCount(0);
   });
 

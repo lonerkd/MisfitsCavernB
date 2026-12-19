@@ -27,7 +27,7 @@ test.describe('Settings search and island dials (local Supabase)', () => {
 
     const search = page.getByLabel('Search settings');
     await search.fill('dot holds');
-    await expect(page.getByText('Dot holds')).toBeVisible();
+    await expect(page.getByText('Dot holds', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Account' })).toHaveCount(0);
 
     await search.fill('zzzznope');
