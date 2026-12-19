@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import { getValidToken, logoutSpotify } from '../spotify/auth';
 import { controlPlayback, fetchPlayback, type PlaybackDevice } from '../spotify/playback';
 import { useToast } from '@/components/ui/Toast';
+import { inPane } from '@/lib/split/pane';
 
 interface SpotifyContextValue {
   isAuthenticated: boolean;
@@ -109,6 +110,8 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated || !accountChecked || useIframeFallback || isPremium === false) return;
+    // A split-screen pane: the split page around it holds the one player, so a pane never adds a second (and a third) device.
+    if (inPane()) return;
 
     window.onSpotifyWebPlaybackSDKReady = announceSdkReady;
     if (window.Spotify) { announceSdkReady(); return; }
@@ -123,7 +126,7 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
   }, [isAuthenticated, accountChecked, useIframeFallback, isPremium]);
 
   useEffect(() => {
-    if (!isSDKReady || !isAuthenticated || !accountChecked || useIframeFallback || isPremium === false) return;
+    if (!isSDKReady || !isAuthenticated || !accountChecked || useIframeFallback || isPremium === false || inPane()) return;
 
     let localPlayer: any;
     let cancelled = false;
@@ -206,7 +209,8 @@ export function SpotifyProvider({ children }: { children: React.ReactNode }) {
 
   // Poll what Spotify is playing while the page is in view: a song started on the phone appears here (and the other way round).
   useEffect(() => {
-    if (!isAuthenticated) return;
+    // In a split-screen pane the split page around it already asks; two panes asking too would triple the calls.
+    if (!isAuthenticated || inPane()) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let waitUntil = 0;

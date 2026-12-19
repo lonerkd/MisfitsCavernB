@@ -10,7 +10,7 @@ const signals = (patch: Partial<ProjectSignals> = {}): ProjectSignals =>
   ({ ...EMPTY_SIGNALS, status: 'pre-production', project_type: 'Feature', ...patch });
 
 describe('PhaseTimeline — the one timeline', () => {
-  it('Femme Fatale shape: Prep current with fraction, Write open and unticked, words select phases', () => {
+  it('Pre-production shape: Prep current with fraction, Write open and unticked, words select phases', () => {
     const s = signals({
       logline: true, scripts: 1, scenes: 184, characters: 77, media: 1,
       cast_roles: 77, budget_lines: 19, breakdown_elements: 300, deliverables: 9, portfolio: 1,

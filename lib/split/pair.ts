@@ -1,7 +1,9 @@
-// The tool a person keeps beside a project, remembered per project on this device (a device preference, like the offer).
+// The tool a person keeps beside a project, remembered per project on this device for the first paint; the account keeps
+// the same list so it follows the person (lib/os/account-prefs, kept in step by AccountPrefsSync).
 import { projectOf, safePanePath } from './core';
 
-const key = (projectId: string) => `mc_pair_partner_${projectId}`;
+const PREFIX = 'mc_pair_partner_';
+const key = (projectId: string) => `${PREFIX}${projectId}`;
 const PROJECT_PAGE = /^\/projects\/([^/?#]+)\/?(?:[?#]|$)/;
 
 /** If one pane is a project's own page, the project and the tool in the other pane; otherwise null. */
@@ -28,4 +30,24 @@ export function writePartner(projectId: string, partner: string): void {
   const v = validPartner(projectId, partner);
   if (!v) return;
   try { localStorage.setItem(key(projectId), v); } catch { /* blocked: the phase's tool is offered again, which is harmless */ }
+}
+
+/** Forgets a project's partner on this device. */
+export function forgetPartner(projectId: string): void {
+  try { localStorage.removeItem(key(projectId)); } catch { /* blocked */ }
+}
+
+/** Every project's partner this device holds. */
+export function devicePartners(): Array<{ project: string; path: string }> {
+  const out: Array<{ project: string; path: string }> = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k?.startsWith(PREFIX)) continue;
+      const project = k.slice(PREFIX.length);
+      const path = readPartner(project);
+      if (path) out.push({ project, path });
+    }
+  } catch { /* storage blocked: nothing to give */ }
+  return out;
 }

@@ -44,7 +44,7 @@ test.describe('Your profile and data (local Supabase)', () => {
     await page.goto('/settings');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('button', { name: 'EXPORT' }).click(),
+      page.getByRole('button', { name: 'Export' }).click(),
     ]);
     const file = JSON.parse(await readFile((await download.path())!, 'utf8'));
     expect(file.account.id).toBe(me.id);
