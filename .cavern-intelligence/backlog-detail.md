@@ -653,7 +653,7 @@ Measured 2026-12-12 on the owner's account in a real browser (about 20 projects,
 - **The Lounge unread count**: `lounge_unread` is about 43 ms a call and the `lounge-unread` channel (`components/lounge/useLounge.ts`) listens to every message insert. Done when the count reads only for the signed-in person's channels and does not reload on other projects' messages.
 - **The project row read three or four times per page** (`getProjectRow` select *, `readSignals`/`readOwnPath`, `getProductionData`): one read shared through a short cache. (The brain's own reads no longer repeat: session `2026-12-12-project-page-reads.md`. Studio measured clean, 16 reads with one copy.)
 - **`project_state` and `project_progress`**: 365 ms and 157 ms mean in production, with spikes of 6.9 s and 3.7 s. Find the slow part with `explain analyze` on a large project; likely an index (a migration, alone in its PR).
-- **Home's script preview** reads the whole latest script (about 250 KB on a long draft) to show a few lines (`latestScriptEditedBy`); it now waits until the tile is near, but a small read (a function returning the first lines) is the real fix (a migration).
+- **Home's script preview**: **done 2026-12-19** (`sessions/2026-12-19-home-script-preview.md`): `my_latest_script_preview()` returns the title and the first 4,000 characters instead of the whole script.
 - **Split view** loads the whole app in each pane (`lib/split/pane.ts`): about 305 requests for two panes. Done when the second pane reuses what the first has read, or loads only its tool.
 
 ### 3.77 Google inside the Cavern: Maps, Contacts, Meet and Gmail — L (owner, 2026-12-12: "all the g suite stuff like Gmail, maps, contacts, meet maybe"; inside the suite, not Workspace on the domain)
