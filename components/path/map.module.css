@@ -3,6 +3,7 @@
 
 .map {
   --pa: var(--accent);
+  --pa-ink: var(--on-accent);
   --pa-dim: color-mix(in srgb, var(--pa) 14%, transparent);
   --pa-line: color-mix(in srgb, var(--pa) 40%, transparent);
   --line: rgba(var(--fg-rgb), 0.1);
@@ -61,7 +62,7 @@
 .place[data-state='done']:not(:last-child)::before { background: var(--pa-line); }
 .marker {
   width: 22px; aspect-ratio: 1; flex-shrink: 0; border-radius: 9999px; display: grid; place-items: center;
-  border: 2px solid var(--fg-dim); background: var(--surface); color: var(--pa-ink, var(--on-accent));
+  border: 2px solid var(--fg-dim); background: var(--surface); color: var(--pa-ink);
 }
 .marker svg { width: var(--icon-xs); height: var(--icon-xs); }
 .place[data-state='done'] .marker { background: var(--pa); border-color: var(--pa); }
