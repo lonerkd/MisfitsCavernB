@@ -72,7 +72,7 @@ describe('ProjectBrainLine — the brain on Home, quiet by decision', () => {
     capsMock.mockReturnValue(caps(['casting.decide']));
     render(<ProjectBrainLine projectId="p1" isOwner={false} />);
     const link = await screen.findByRole('link', { name: /Cast MAYA/ });
-    expect(link.getAttribute('href')).toBe('/studio?tab=production&view=cast');
+    expect(link.getAttribute('href')).toBe('/studio?tab=production&view=cast&project=p1');
     expect(screen.getByText(/1 scene blocked/)).toBeTruthy();
   });
 
@@ -95,7 +95,7 @@ describe('ProjectBrainLine — the brain on Home, quiet by decision', () => {
     capsMock.mockReturnValue(caps([]));
     render(<ProjectBrainLine projectId="p1" isOwner={false} />);
     const link = await screen.findByRole('link', { name: /HARBOR/ });
-    expect(link.getAttribute('href')).toBe('/studio?tab=production&view=locations');
+    expect(link.getAttribute('href')).toBe('/studio?tab=production&view=locations&project=p1');
     expect(screen.getByText(/1 scene blocked/)).toBeTruthy();
   });
 

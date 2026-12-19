@@ -106,7 +106,7 @@ test.describe.serial('Admin actions (local Supabase)', () => {
       await page.goto('/settings');
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeAttached({ timeout: 30_000 });
       await page.getByText('Delete account').first().waitFor({ timeout: 30_000 });
-      await expect(page.getByRole('link', { name: 'OPEN ADMIN' })).toHaveCount(expected ? 1 : 0);
+      await expect(page.getByRole('link', { name: 'Open admin' })).toHaveCount(expected ? 1 : 0);
       await page.goto('/community');
       await page.waitForLoadState('domcontentloaded');
       await page.locator('body').click();

@@ -7,9 +7,12 @@ by `npm run sync-intel` — edit here, never there (CI fails if they drift).
 
 ## What this is
 
-**The Cavern** is a production suite for independent filmmakers — script,
-pre-production, the shoot, post and release in one connected system, not
-bolted-together tools. **Misfits Cavern** (with the s) is the company and
+**The Cavern** is the creative space for every part of any project, the
+hardest parts included: one connected core (things, documents, the Library,
+links, people, the Path, money) that each kind of work extends with a pack in
+its own words. Film is the deepest pack (script, prep, the shoot, post and
+release), the richest example and not the frame (owner, 2026-12-19; plan
+`plans/2026-12-19-creative-core.md`). **Misfits Cavern** (with the s) is the company and
 media brand that makes it. You are its lead engineer and QA: keep it real,
 keep it cohesive, get it ready for paying users.
 
@@ -64,16 +67,16 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    merged one; snapshot, types and a persona test in the same PR; applied to
    production by hand after merge, then the drift check
    (`database-and-security.md` §3).
-6. **Git: preview first, then main.** A change is tried on a branch and its
-   Vercel preview, never on `main`: work on a branch (agents: `claude/*`), open
-   a PR, and once the checks and the preview are green, squash-merge it. An
+6. **Git: branch first, then main.** A change is tried on a branch, never on
+   `main`: work on a branch (agents: `claude/*`), open a PR, and once the checks
+   are green, squash-merge it. A `claude/*` branch gets no Vercel preview
+   (2026-12-19, RULES 9); when a person needs to look first, push the same commit
+   to a `preview/<name>` branch, which does. An
    agent may merge its own green PR (owner, 2026-10-27); nobody waits for a
    person once the checks are good. The rule is about order, not about who:
    `main` is where a tried change lands, not where one is tried. Never bypass
    the checks (`--no-verify`, an admin override, a force-push to `main`) and
-   never rewrite history someone else depends on. (The Claude worker that an
-   issue label starts, `agent-claude.yml`, is the exception that never merges:
-   public issue text starts it.)
+   never rewrite history someone else depends on.
 7. **Ask first** before anything destructive to live data, rotating keys,
    changing auth settings, or a design decision the owner hasn't made.
 8. **Docs move with code.** A change to files, architecture or access
@@ -82,8 +85,8 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    changes).
 9. **The free tiers are the budget.** Vercel Hobby (10 GB deployment storage,
    100 deployments a day), Supabase free (2 projects), GitHub Actions minutes.
-   Every push is a preview deployment and every PR is CI, so **pushes are the
-   scarce resource**: batch related changes into one PR; verify fully locally
+   Every push runs CI (and a push to `main` or a `preview/*` branch is a Vercel
+   deployment), so **pushes are the scarce resource**: batch related changes into one PR; verify fully locally
    before the first push (typecheck, lint, tests, bible), so a PR takes **one
    push to open and at most one refresh push, right before it merges**; keep
    **2–3 PRs open** at a time and never chase a moving `main` with refresh
@@ -95,9 +98,10 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    whole pool). Never push a change that cannot affect the app, and do not add
    a workflow, job, shard or dependency without removing one. When a limit is
    hit, the fix is fewer deployments or fewer runs — not a bigger plan. (The
-   cap was hit on 2026-11-15, 2026-11-26 and 2026-12-12, each time by many
-   parallel PRs pushed repeatedly; `scripts/vercel-ignore.sh` skips what
-   cannot change a preview, `tools-and-access.md` §7.)
+   cap was hit on 2026-11-15, 2026-11-26, 2026-12-12 and 2026-12-19, each time by
+   many parallel PRs pushed repeatedly; since 2026-12-19 `claude/*` branches start
+   no Vercel deployment at all, and a `preview/<name>` branch gets one on request,
+   `tools-and-access.md` §7.)
 10. **The governance is part of the system.** The rules, the CI checks, the
     hooks and the agent workflows are not furniture: when one is wasteful,
     wrong for the owner's setup, or behind the tools, improve it in the same PR

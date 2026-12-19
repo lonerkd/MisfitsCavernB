@@ -8,6 +8,8 @@ import { TabHeader } from '../TabHeader';
 import { UnderTabHeaderContext } from '../ToolHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { TabStrip } from '@/components/ui/TabStrip';
+import { usePackShape } from '../StudioSections';
+import { sectionLabel, shapeShows, toolLabel } from '@/lib/os/studio-sections';
 import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
 
@@ -44,6 +46,9 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
   onNavigate?: (place: Place) => boolean;
 }) {
   const open: StorySection = section ?? view;
+  // Only the parts the project's pack shows (creative core B); a story section's tool key is its id.
+  const pack = usePackShape();
+  const shows = (id: StorySection) => shapeShows(pack, id);
   const pick = (id: StorySection) => {
     if (id === 'characters' || id === 'scenes') onSection(id);
     else { onSection(null); onView(id); }
@@ -51,7 +56,7 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
   return (
     <ToolHereContext.Provider value={section ? `studio:story:${section}` : `production:${view}`}>
     <section aria-labelledby="story-title">
-      <TabHeader id="story-title" title="Write" tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', purpose: 'The story, its characters and scenes, and the world it obeys. References live in the Library.' }} />
+      <TabHeader id="story-title" title={sectionLabel('write', pack)} tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', purpose: 'The story, its characters and scenes, and the world it obeys. References live in the Library.' }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
         <TabStrip
           label="Story sections"
@@ -59,7 +64,7 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
           onChange={pick}
           className={s.narrowOnly}
           style={{ flex: '1 1 auto' }}
-          options={STORY_SECTIONS.map((t) => ({ value: t.id, label: <>{t.icon} {t.label}</> }))}
+          options={STORY_SECTIONS.filter((t) => shows(t.id)).map((t) => ({ value: t.id, label: <>{t.icon} {toolLabel(t.id, t.label, pack)}</> }))}
         />
         {onNavigate && (
           <button type="button" className={s.btn} onClick={() => onNavigate({ kind: 'studio', tab: 'library' })}>

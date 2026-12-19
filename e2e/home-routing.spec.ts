@@ -18,7 +18,7 @@ test.describe('Home routing (local Supabase)', () => {
     await expect(page.getByRole('heading', { name: "What's new", exact: true })).toBeVisible({ timeout: 30_000 });
     // The sales story is for people who have not signed in: no hero poster, no tagline.
     await expect(page.getByRole('link', { name: 'Enter The Cavern' })).toHaveCount(0);
-    await expect(page.getByText('Script to Screen — one integrated studio.')).toHaveCount(0);
+    await expect(page.getByText('The creative space for every part of any project, the hardest parts included.')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Your projects' }).first()).toBeVisible();
   });

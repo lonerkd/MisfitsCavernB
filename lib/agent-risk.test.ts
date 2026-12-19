@@ -20,9 +20,8 @@ describe('classifyFile', () => {
     ['proxy.ts', 'high'],
     ['app/(suite)/auth/page.tsx', 'high'],
     ['lib/auth/session.ts', 'high'],
-    ['.github/workflows/agent-claude.yml', 'high'],
+    ['.github/workflows/ci.yml', 'high'],
     ['.github/CODEOWNERS', 'high'],
-    ['scripts/agent-push.sh', 'high'],
     ['package.json', 'high'],
     ['package-lock.json', 'high'],
     ['vercel.json', 'high'],
@@ -32,7 +31,7 @@ describe('classifyFile', () => {
     ['app/(public)/terms/page.tsx', 'high'],
     ['app/(public)/privacy/page.tsx', 'high'],
     ['scripts/pr-risk.mjs', 'high'],
-    ['scripts/agent-status.mjs', 'medium'],
+    ['scripts/sync-intel.js', 'medium'],
   ])('%s is %s', (path, tier) => {
     expect(classifyFile(path).tier).toBe(tier);
   });

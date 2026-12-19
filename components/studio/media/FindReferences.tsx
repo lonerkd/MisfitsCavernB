@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Clapperboard, ExternalLink, Image as ImageIcon, Plus, Search, Video } from 'lucide-react';
-import { searchReferences, type ReferenceResult } from '@/lib/references/search';
+import { ArrowLeft, BookOpen, Check, Clapperboard, ExternalLink, Image as ImageIcon, Plus, Search, Video } from 'lucide-react';
+import { searchReferences, type ReferenceResult, type ReferenceSearchResponse } from '@/lib/references/search';
+import { articleNotes, searchWiki, type WikiArticle } from '@/lib/references/wiki';
 import { FILM_SEARCH_BY, FILM_SEARCH_LABEL, filmLabel, filmNotes, searchFilms, stillNotes, stillsQueries, type FilmResult, type FilmSearchBy } from '@/lib/references/films';
 import { studio, type Media } from '@/lib/studio';
 import { REFERENCE_KIND_LABEL } from '@/lib/references/script-brief';
@@ -15,7 +16,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 
-type Mode = 'films' | 'images' | 'videos';
+type Mode = 'films' | 'images' | 'videos' | 'wiki';
 type SearchState = 'idle' | 'loading' | 'done' | 'error';
 
 /** The board a film and its stills land on when no board is chosen: they belong together. */
@@ -47,6 +48,8 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const [mode, setMode] = useState<Mode>('films');
   const [filmQuery, setFilmQuery] = useState('');
   const [imageQuery, setImageQuery] = useState('');
+  // The words the results on screen answer: More pages those, not whatever has been typed since.
+  const [imageRan, setImageRan] = useState('');
   const [by, setBy] = useState<FilmSearchBy>('title');
   const [films, setFilms] = useState<FilmResult[]>([]);
   const [results, setResults] = useState<ReferenceResult[]>([]);
@@ -63,6 +66,18 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const [videoQuery, setVideoQuery] = useState('');
   const [videoProvider, setVideoProvider] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Paging: which page of images is showing, how many there are, and which source answered (paging stays with it).
+  const [imagePage, setImagePage] = useState(1);
+  const [imagePages, setImagePages] = useState(0);
+  const [imageProvider, setImageProvider] = useState<ReferenceSearchResponse['provider']>(undefined);
+  const [imageMore, setImageMore] = useState(false);
+  const [wikiQuery, setWikiQuery] = useState('');
+  const [wikiRan, setWikiRan] = useState('');
+  const [articles, setArticles] = useState<WikiArticle[]>([]);
+  const [wikiState, setWikiState] = useState<SearchState>('idle');
+  const [wikiPage, setWikiPage] = useState(1);
+  const [wikiMore, setWikiMore] = useState(false);
+  const [wikiMoreBusy, setWikiMoreBusy] = useState(false);
 
   const runFilms = async (q: string) => {
     if (!q.trim()) return;
@@ -85,18 +100,55 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     setImageState('loading');
     setError(null);
     try {
-      let found: ReferenceResult[] = [];
+      let found: ReferenceSearchResponse | null = null;
       for (const q of qs) {
         const answer = await searchReferences(q, 1);
         if (answer.unavailable) { setImageState('error'); return; }
-        found = answer.results;
-        if (found.length) { setImageQuery(q); break; }
+        found = answer;
+        if (answer.results.length) { setImageQuery(q); setImageRan(q); break; }
       }
-      setResults(found);
+      setResults(found?.results ?? []);
+      setImagePage(1);
+      setImagePages(found?.totalPages ?? 0);
+      setImageProvider(found?.provider);
       setImageState('done');
     } catch {
       setImageState('error');
     }
+  };
+
+  /** The next page of the same image search, added under what is showing. */
+  const moreImages = async () => {
+    if (imageMore || imagePage >= imagePages) return;
+    setImageMore(true);
+    const answer = await searchReferences(imageRan || imageQuery, imagePage + 1, imageProvider);
+    setImageMore(false);
+    if (answer.unavailable) { setError('More images couldn’t be loaded just now. Try again shortly.'); return; }
+    setResults((prev) => [...prev, ...answer.results.filter((r) => !prev.some((p) => p.url === r.url))]);
+    setImagePage(answer.page);
+    setImagePages(answer.results.length ? answer.totalPages : answer.page);
+  };
+
+  const runWiki = async (q: string) => {
+    if (!q.trim()) return;
+    setWikiState('loading');
+    setError(null);
+    const answer = await searchWiki(q, 1);
+    setWikiRan(q);
+    setArticles(answer.results);
+    setWikiPage(1);
+    setWikiMore(answer.more);
+    setWikiState(answer.unavailable ? 'error' : 'done');
+  };
+  const moreWiki = async () => {
+    if (wikiMoreBusy || !wikiMore) return;
+    setWikiMoreBusy(true);
+    const answer = await searchWiki(wikiRan || wikiQuery, wikiPage + 1);
+    setWikiMoreBusy(false);
+    if (answer.unavailable) { setError('More articles couldn’t be loaded just now. Try again shortly.'); return; }
+    setArticles((prev) => [...prev, ...answer.results.filter((a) => !prev.some((p) => p.id === a.id))]);
+    setWikiPage(wikiPage + 1);
+    setWikiMore(answer.more && answer.results.length > 0);
   };
 
   const runVideos = async (q: string, kind: VideoKind) => {
@@ -131,6 +183,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     e.preventDefault();
     if (mode === 'films') void runFilms(filmQuery);
     else if (mode === 'videos') void runVideos(videoQuery, videoKind);
+    else if (mode === 'wiki') void runWiki(wikiQuery);
     else void runImages([imageQuery], null);
   };
 
@@ -188,10 +241,27 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     }
   };
 
+  const keepArticle = async (a: WikiArticle) => {
+    mark(a.id, true);
+    setError(null);
+    try {
+      const m = await studio.addLink(projectId, userId, { url: a.url, title: a.title, board: board ?? null, notes: articleNotes(a) });
+      onAdded(m);
+      setAdded((prev) => new Set(prev).add(a.url));
+      setKept((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not add');
+    } finally {
+      mark(a.id, false);
+    }
+  };
+
   const isKept = (url: string) => added.has(url) || existingUrls.has(url);
-  const state = mode === 'films' ? filmState : mode === 'videos' ? videoState : imageState;
-  const query = mode === 'films' ? filmQuery : mode === 'videos' ? videoQuery : imageQuery;
-  const placeholder = mode === 'videos'
+  const state = mode === 'films' ? filmState : mode === 'videos' ? videoState : mode === 'wiki' ? wikiState : imageState;
+  const query = mode === 'films' ? filmQuery : mode === 'videos' ? videoQuery : mode === 'wiki' ? wikiQuery : imageQuery;
+  const placeholder = mode === 'wiki'
+    ? 'A place, a period, a subject: "1940s Los Angeles", "film noir"'
+    : mode === 'videos'
     ? 'A look in motion: "neon night street", "dark corridor"'
     : mode === 'images'
     ? 'A mood, a look, a place: "neon noir", "golden hour rooftop"'
@@ -219,6 +289,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
             { value: 'films', label: <><Clapperboard size={12} aria-hidden /> Films</> },
             { value: 'images', label: <><ImageIcon size={12} aria-hidden /> Images</> },
             { value: 'videos', label: <><Video size={12} aria-hidden /> Clips &amp; videos</> },
+            { value: 'wiki', label: <><BookOpen style={{ width: 'var(--icon-xs)', height: 'var(--icon-xs)' }} aria-hidden /> Wiki</> },
           ]}
         />
         {kept > 0 && (
@@ -244,24 +315,25 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
         <Input
           size="sm"
           id="find-refs"
-          aria-label={mode === 'films' ? 'Search films' : mode === 'videos' ? 'Search clips and videos' : 'Search images'}
+          aria-label={mode === 'films' ? 'Search films' : mode === 'videos' ? 'Search clips and videos' : mode === 'wiki' ? 'Search Wikipedia' : 'Search images'}
           icon={<Search size={14} />}
           data-autofocus
           autoFocus
           placeholder={placeholder}
           value={query}
-          onChange={(e) => (mode === 'films' ? setFilmQuery(e.target.value) : mode === 'videos' ? setVideoQuery(e.target.value) : setImageQuery(e.target.value))}
+          onChange={(e) => (mode === 'films' ? setFilmQuery(e.target.value) : mode === 'videos' ? setVideoQuery(e.target.value) : mode === 'wiki' ? setWikiQuery(e.target.value) : setImageQuery(e.target.value))}
           style={{ flex: '1 1 220px' }}
         />
         <Button type="submit" size="sm" disabled={!query.trim() || state === 'loading'}>{state === 'loading' ? 'Searching…' : 'Search'}</Button>
       </form>
 
       {error && <p className={cx(s.hint, s.queueError)} role="alert" style={{ marginBottom: 12 }}>{error}</p>}
-      {state === 'idle' && mode === 'images' && <p className={s.hint}>Openly licensed images from Openverse. Kept images keep their creator and source in the notes, for credit.</p>}
+      {state === 'idle' && mode === 'images' && <p className={s.hint}>Openly licensed images from Openverse, or Wikimedia Commons when Openverse can&rsquo;t answer. Kept images keep their creator and source in the notes, for credit.</p>}
+      {state === 'idle' && mode === 'wiki' && <p className={s.hint}>Wikipedia articles on a place, a period or a subject. A kept article lands in References as a link with its first lines. Any other article, a Pinterest pin or a page: paste its link with Add link in References.</p>}
       {state === 'idle' && mode === 'films' && <p className={s.hint}>Look a film up by its title, its director or its cinematographer (open data from Wikidata). Keep it in the library with who made it and how it looks, then find stills from it.</p>}
       {state === 'idle' && mode === 'videos' && <p className={s.hint}>Clips, films and music videos from the Internet Archive&rsquo;s open collections{videoProvider ? ` (last search: ${videoProvider})` : ''}. Kept videos land in References as links with their source.</p>}
       {state === 'error' && <p className={s.hint}>Search is unavailable right now. Try again shortly.</p>}
-      {state === 'done' && ((mode === 'films' && films.length === 0) || (mode === 'images' && results.length === 0) || (mode === 'videos' && videos.length === 0)) && <p className={s.hint}>Nothing found. Try different words{mode === 'films' ? ' or another way to search' : ''}.</p>}
+      {state === 'done' && ((mode === 'films' && films.length === 0) || (mode === 'images' && results.length === 0) || (mode === 'videos' && videos.length === 0) || (mode === 'wiki' && articles.length === 0)) && <p className={s.hint}>Nothing found. Try different words{mode === 'films' ? ' or another way to search' : ''}.</p>}
 
       {mode === 'films' && filmState === 'done' && films.length > 0 && (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }} aria-label="Films found">
@@ -307,6 +379,39 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
             </div>
           ))}
         </div>
+      )}
+      {mode === 'images' && imageState === 'done' && results.length > 0 && (
+        <div className={s.row} style={{ marginTop: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <span className={s.hint}>{results.length} from {imageProvider === 'commons' ? 'Wikimedia Commons' : 'Openverse'}</span>
+          {imagePage < imagePages && <Button variant="quiet" size="sm" onClick={() => void moreImages()} isLoading={imageMore} disabled={imageMore}>More images</Button>}
+        </div>
+      )}
+
+      {mode === 'wiki' && wikiState === 'done' && articles.length > 0 && (
+        <>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }} aria-label="Articles found">
+            {articles.map((a) => (
+              <li key={a.id} className={s.card} style={{ cursor: 'default', display: 'flex', gap: 12, alignItems: 'flex-start', padding: 12, flexWrap: 'wrap' }}>
+                {a.thumbnail && (
+                  // eslint-disable-next-line @next/next/no-img-element -- article pictures from Wikimedia's servers
+                  <img src={a.thumbnail} alt="" width={72} height={72} loading="lazy" referrerPolicy="no-referrer" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />
+                )}
+                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <div className={s.cardTitle}>{a.title}</div>
+                  {a.summary && <div className={s.hint}>{a.summary}</div>}
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <Button variant="ghost" size="sm" onClick={() => window.open(a.url, '_blank', 'noopener,noreferrer')}>Read</Button>
+                  {keepButton(a.id, a.url, () => void keepArticle(a), 'Keep')}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className={s.row} style={{ marginTop: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <span className={s.hint}>From Wikipedia</span>
+            {wikiMore && <Button variant="quiet" size="sm" onClick={() => void moreWiki()} isLoading={wikiMoreBusy} disabled={wikiMoreBusy}>More articles</Button>}
+          </div>
+        </>
       )}
 
       {mode === 'videos' && videoState === 'done' && videos.length > 0 && (

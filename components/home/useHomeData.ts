@@ -6,7 +6,7 @@ import { latestScriptPreview } from '@/lib/supabase/scripts';
 import { listRecentMediaTitles } from '@/lib/supabase/media';
 import { listRecentChannelMessages } from '@/lib/supabase/messages';
 import { listRecentWork } from '@/lib/supabase/portfolio';
-import { tickerItems } from '@/lib/home/ticker';
+import { OPEN_JOBS_ASKED, tickerItems } from '@/lib/home/ticker';
 import { getPlatformStats } from '@/lib/supabase/stats';
 import { awaitOSUser } from '@/lib/os';
 
@@ -48,7 +48,7 @@ export function useHomeData() {
       }
       const [platformStats, jobsRes, published] = await Promise.all([
         getPlatformStats(),
-        listOpenJobTitles(4).catch(() => []),
+        listOpenJobTitles(OPEN_JOBS_ASKED).catch(() => []),
         listRecentWork(3),
       ]);
       if (!alive) return;
@@ -86,7 +86,7 @@ export function useLivePreview(): LiveData {
       setLive({
         scriptLines: script?.head ? script.head.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 11) : [],
         assets: recentMedia.map((a, i) => ({ label: a.title || 'Reference', color: palette[i % palette.length] })),
-        messages: recentMessages.slice().reverse().map((m) => ({ from: m.username || 'Crew', text: m.content, mine: m.sender_id === user.id })),
+        messages: recentMessages.slice().reverse().map((m) => ({ from: m.username || 'Someone', text: m.content, mine: m.sender_id === user.id })),
         latestScriptTitle: script?.title || null,
       });
     }).catch((err) => console.error('Home previews load failed:', err));

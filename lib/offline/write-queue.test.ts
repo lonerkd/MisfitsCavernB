@@ -18,6 +18,7 @@ describe('what is queued', () => {
     expect(queueableTable('GET', `${BASE}/notes`, BASE)).toBeNull();
     expect(queueableTable('POST', `${BASE}/rpc/do_thing`, BASE)).toBeNull();
     expect(queueableTable('POST', `${BASE}/rpc/set_arc_positions`, BASE)).toBe('rpc/set_arc_positions');
+    expect(queueableTable('POST', `${BASE}/rpc/set_my_ui_prefs`, BASE)).toBe('rpc/set_my_ui_prefs');
     // Replayed later it would mark messages read that arrived while offline and were never seen.
     expect(queueableTable('POST', `${BASE}/rpc/mark_lounge_read`, BASE)).toBeNull();
     expect(queueableTable('POST', 'https://p.supabase.co/auth/v1/token', BASE)).toBeNull();

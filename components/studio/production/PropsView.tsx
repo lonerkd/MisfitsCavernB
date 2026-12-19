@@ -39,7 +39,7 @@ export function PropsView() {
       <ProgressBar value={dept.ready} max={total} label="Ready" tone="ok" size="sm" decorative />
       <BreakdownByScene dept={dept} showCategory />
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Status is managed in Production › Breakdown. Wardrobe is in Costumes, hair and makeup in Makeup.
+        Status is managed in Prep › Breakdown. Wardrobe is in Costumes, hair and makeup in Makeup.
       </p>
     </div>
   );
