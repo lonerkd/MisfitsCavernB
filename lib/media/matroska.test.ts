@@ -58,7 +58,7 @@ describe('probeMedia on Matroska and WebM', () => {
     expect(r.ok && r.probe.video).toMatchObject({ codec: 'H.264', width: 3840, height: 2160, fps: 29.97 });
   });
 
-  it('names an MXF and does not guess at it', async () => {
+  it('hands an MXF to its own reader, which does not guess at a broken one', async () => {
     const b = Uint8Array.from([0x06, 0x0e, 0x2b, 0x34, ...new Array(60).fill(0)]);
     const r = await probeMedia(readerOf(b), b.length);
     expect(r.ok).toBe(false);

@@ -40,15 +40,10 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
-    "@tsparticles/engine": "^3.9.1",
-    "@tsparticles/react": "^3.0.0",
-    "@tsparticles/slim": "^3.9.1",
-    "@types/diff": "^7.0.2",
     "@types/web-push": "^3.6.4",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
     "diff": "^9.0.0",
-    "fast-average-color": "^9.6.0",
     "framer-motion": "^13.5.1",
     "idb-keyval": "^6.3.0",
     "jspdf": "^4.2.1",
@@ -86,11 +81,11 @@
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
-  "description": "The Cavern by Misfits Cavern — the production suite for independent filmmakers.",
+  "description": "The Cavern by Misfits Cavern: the creative workspace for any project, from the first idea to the finished work.",
   "repository": {
     "type": "git",
     "url": "https://github.com/lonerkd/MisfitsCavernB.git"
   },
   "license": "UNLICENSED",
-  "homepage": "https://misfits-cavern-b.vercel.app"
+  "homepage": "https://misfitscavern.com"
 }
