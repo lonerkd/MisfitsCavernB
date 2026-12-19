@@ -73,8 +73,8 @@ export function SoundPanel(p: SoundPanelProps) {
     if (!isAuthenticated) return;
     let alive = true;
     const timer = setTimeout(() => {
-      searchSpotify(query, 'track')
-        .then((items: Array<{ id: string; uri: string; name: string; artists?: Array<{ name: string }> }>) => { if (alive) { setTracks(items.map((t) => ({ id: t.id, uri: t.uri, name: t.name, artist: t.artists?.[0]?.name ?? '' }))); setError(''); } })
+      searchSpotify<{ id: string; uri: string; name: string; artists?: Array<{ name: string }> }>(query, 'track')
+        .then((items) => { if (alive) { setTracks(items.map((t) => ({ id: t.id, uri: t.uri, name: t.name, artist: t.artists?.[0]?.name ?? '' }))); setError(''); } })
         .catch((e: unknown) => { if (alive) { setTracks([]); setError(e instanceof Error ? e.message : 'Could not search Spotify'); } });
     }, 400);
     return () => { alive = false; clearTimeout(timer); };

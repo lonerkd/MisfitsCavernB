@@ -34,6 +34,12 @@ Resend for the suite's own mail (that stays: Gmail here is a person sending as t
    in later (for photos, reviews and small businesses, where OpenStreetMap is thinner). `app/api/places`, a day's cache
    per server, on Enter or the button only. The hospital and police offer is still to do (Geoapify Places or
    Overpass, both keyless or on the same key).
+   **Place details built 2026-12-19 (owner: "Frankenstein our own" Google-style details, from open data):** a placed
+   location offers "Photos and details nearby": photos near the spot from Wikimedia Commons (author and licence on each,
+   linked to its page), opening hours, website and phone from OpenStreetMap (Geoapify place details, same key), and a
+   description and lead image from Wikidata when OpenStreetMap links one (`lib/places/about.ts`, `app/api/places/about`).
+   The Scouts tool gains a site checklist (parking, power, noise, light, permits). Mapillary street-level photos need a
+   free account and token (owner step) and are not built yet.
 3. **Contacts:** a picker (People API `connections.list`, name, email, phone) for a location contact, a casting
    candidate, a vendor. Nothing is imported in bulk; the person picks.
 4. **Meet:** "Add a Meet link" on an audition day and a call sheet (Meet REST `spaces.create`); the link is stored on

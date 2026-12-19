@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**55 pages · 15 API routes · 134 tables · 97 database functions · 202 e2e specs**
+**55 pages · 18 API routes · 134 tables · 97 database functions · 202 e2e specs**
 
 ## Routes
 
@@ -11,7 +11,7 @@
 | `/b/[token]` | open (page checks) | `app/(public)/b/[token]/page.tsx` (138) | 97 files · components: boards, brand, ui · lib: auth, brief, film, formats, guides, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | board-slideshow |
 | `/p/[token]` | open (page checks) | `app/(public)/p/[token]/page.tsx` (49) | 86 files · components: brand, ui · lib: auth, brief, formats, guides, hooks, moderation, notifications, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, portfolio-page, share-pages, split |
 | `/portfolios` | open (page checks) | `app/(public)/portfolios/page.tsx` (132) | 10 files · components: ui · lib: portfolio, supabase | phone-core-surfaces, portfolio-page |
-| `/privacy` | open (page checks) | `app/(public)/privacy/page.tsx` (144) | 3 files · components: legal · lib: legal | legal |
+| `/privacy` | open (page checks) | `app/(public)/privacy/page.tsx` (149) | 3 files · components: legal · lib: legal | legal |
 | `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (40) | 10 files · components: — · lib: ad, offline, review, supabase | review-audiences |
 | `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (177) | 17 files · components: — · lib: formats, scriptos, supabase | **none** |
 | `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (217) | 94 files · components: brand, landing, ui · lib: auth, brief, credits, film, formats, guides, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, keyboard-audit, portfolio-page |
@@ -31,8 +31,8 @@
 | `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (202) | 71 files · components: brand, ui · lib: auth, brief, formats, guides, hooks, moderation, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, reports |
 | `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (89) | 14 files · components: hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-support-analytics, admin-sweep |
 | `/admin/users` | admin | `app/(suite)/admin/users/page.tsx` (177) | 68 files · components: brand, ui · lib: auth, brief, formats, guides, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
-| `/auth/callback` | public | `app/(suite)/auth/callback/page.tsx` (81) | 70 files · components: brand, ui · lib: auth, brief, formats, guides, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | **none** |
-| `/auth` | public | `app/(suite)/auth/page.tsx` (526) | 84 files · components: Flag, auth, brand, ui · lib: account, auth, brief, flags, formats, guides, hooks, logging, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, auth-validation, casting-tape-requests, community-page, install, island, keyboard-audit, legal, login-smoke, password-recovery, route-smoke, split, suspend-user, theme-default |
+| `/auth/callback` | public | `app/(suite)/auth/callback/page.tsx` (137) | 72 files · components: brand, ui · lib: auth, brief, formats, guides, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | auth-validation |
+| `/auth` | public | `app/(suite)/auth/page.tsx` (545) | 82 files · components: auth, brand, ui · lib: account, auth, brief, formats, guides, hooks, logging, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, auth-validation, casting-tape-requests, community-page, install, island, keyboard-audit, legal, login-smoke, password-recovery, route-smoke, split, suspend-user, theme-default |
 | `/auth/reset` | public | `app/(suite)/auth/reset/page.tsx` (154) | 15 files · components: ui · lib: account, auth, logging, offline, supabase, ui, util | password-recovery |
 | `/auth/spotify-callback` | public | `app/(suite)/auth/spotify-callback/page.tsx` (77) | 73 files · components: brand, ui · lib: auth, brief, errors, formats, guides, hooks, offline, os, projects, push, pwa, scriptos, spotify, studio, supabase, types, ui, util, validation, writing | **none** |
 | `/call/[id]` | signed in | `app/(suite)/call/[id]/page.tsx` (337) | 102 files · components: brand, ui · lib: auth, brief, film, formats, guides, island, offline, os, print, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | call-sheet-safety, call-sheets, push |
@@ -43,7 +43,7 @@
 | `/community` | signed in | `app/(suite)/community/page.tsx` (13) | 1 files · components: — · lib: — | admin-actions, auth-journey, community-page, community-personas, community-phone, crew-invitations, director-day, editor-offline-merge, global-chords, home-music, home-routing, install, island-caps-layer, island-compact-dock, island-projects-keys, island-recording, island, layout, looks-day, mobile, script-formats, shortcut-search, today-owner |
 | `/crew/[id]` | signed in | `app/(suite)/crew/[id]/page.tsx` (371) | 87 files · components: brand, ui · lib: auth, brief, credits, formats, guides, hooks, moderation, notifications, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credits, portfolio-page, suspend-user |
 | `/crew` | signed in | `app/(suite)/crew/page.tsx` (294) | 84 files · components: brand, crafts, island, ui · lib: auth, brief, crafts, formats, guides, hooks, island, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, keyboard-audit, layout, mobile, page-errors, phone-core-surfaces, route-smoke, your-data |
-| `/editor` | signed in | `app/(suite)/editor/page.tsx` (1488) | 347 files · components: ad, audio, brand, breakdown, characters, editor, notes, phone, story, studio, ui · lib: ad, audio, auth, breakdown, brief, characters, errors, film, formats, guides, hooks, integrations, island, moderation, notes, notifications, offline, os, pocket, print, projects, push, pwa, scriptos, split, spotify, storage, story, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, beat-to-script, breakdown-noticed, breakdown, character-insights, character-rename, compare-versions, cut-notes, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-highland-import, editor-keyboard-reorder, editor-multicursor, editor-offline-merge, editor-project-script, editor-safety-net, editor-script-picker, editor-snippets, editor-undo, emphasis, fdx-export, format-publish, global-chords, island-activity, island-caps-layer, keep-offline, keyboard-audit, layout, margin-note-card, margin-note-undo, mobile, notes, onboarding, page-errors, phases, phone-core-surfaces, phone-editor, phone-sheet, previous-draft, production-from-script, production-tools-open, reading-corrections, route-smoke, scene-numbers-lock, script-branches, script-knowledge, script-share, sound-phone, split-phone, split, story-interview, studio-journey, suite-priors, table-read, writing-loop |
+| `/editor` | signed in | `app/(suite)/editor/page.tsx` (1488) | 348 files · components: ad, audio, brand, breakdown, characters, editor, notes, phone, story, studio, ui · lib: ad, audio, auth, breakdown, brief, characters, errors, film, formats, guides, hooks, integrations, island, moderation, notes, notifications, offline, os, pocket, print, projects, push, pwa, scriptos, split, spotify, storage, story, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, beat-to-script, breakdown-noticed, breakdown, character-insights, character-rename, compare-versions, cut-notes, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-highland-import, editor-keyboard-reorder, editor-multicursor, editor-offline-merge, editor-project-script, editor-safety-net, editor-script-picker, editor-snippets, editor-undo, emphasis, fdx-export, format-publish, global-chords, island-activity, island-caps-layer, keep-offline, keyboard-audit, layout, margin-note-card, margin-note-undo, mobile, notes, onboarding, page-errors, phases, phone-core-surfaces, phone-editor, phone-sheet, previous-draft, production-from-script, production-tools-open, reading-corrections, route-smoke, scene-numbers-lock, script-branches, script-knowledge, script-share, sound-phone, split-phone, split, story-interview, studio-journey, suite-priors, table-read, writing-loop |
 | `/hub/[id]` | signed in | `app/(suite)/hub/[id]/page.tsx` (69) | 76 files · components: brand, hub, ui · lib: auth, brief, formats, guides, hooks, hub, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | admin-support-analytics |
 | `/hub/help/[id]` | signed in | `app/(suite)/hub/help/[id]/page.tsx` (45) | 70 files · components: brand, hub, ui · lib: auth, brief, formats, guides, hooks, hub, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | admin-support-analytics |
 | `/hub/help` | signed in | `app/(suite)/hub/help/page.tsx` (87) | 69 files · components: brand, ui · lib: auth, brief, formats, guides, hooks, hub, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | admin-support-analytics |
@@ -56,12 +56,12 @@
 | `/portfolio/manage` | signed in | `app/(suite)/portfolio/manage/page.tsx` (327) | 90 files · components: brand, portfolio, ui · lib: auth, brief, formats, guides, moderation, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, portfolio-page |
 | `/portfolio` | signed in | `app/(suite)/portfolio/page.tsx` (545) | 88 files · components: brand, island, portfolio, ui · lib: auth, brief, formats, guides, island, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, island-caps-layer, keyboard-audit, page-errors, phone-core-surfaces, portfolio-page, route-smoke |
 | `/profile` | signed in | `app/(suite)/profile/page.tsx` (373) | 101 files · components: availability, brand, crafts, island, ui · lib: auth, availability, brief, crafts, film, formats, guides, hooks, island, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, availability, keyboard-audit, page-errors, phone-core-surfaces, your-data |
-| `/projects/[id]` | signed in | `app/(suite)/projects/[id]/page.tsx` (420) | 232 files · components: brand, brief, crafts, film, formats, guides, path, progress, projects, roles, studio, ui · lib: audio, auth, brain, breakdown, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, os, pocket, projects, push, pwa, review, roles, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, admin-path, announcements, brief, budget-lines, finishing-path, free-project, guides, island-back-popovers, journey-idea-to-delivery, keep-offline, keyboard-audit, layout, mobile, page-errors, phases, phone-core-surfaces, project-manager, split-phone, split, table-read, task-card, task-edit, task-mention-person, themes, view-as-role, view-as |
+| `/projects/[id]` | signed in | `app/(suite)/projects/[id]/page.tsx` (432) | 234 files · components: brand, brief, crafts, film, formats, guides, path, progress, projects, roles, studio, ui · lib: audio, auth, brain, breakdown, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, os, pocket, projects, push, pwa, review, roles, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, admin-path, announcements, brief, budget-lines, finishing-path, free-project, guides, island-back-popovers, journey-idea-to-delivery, keep-offline, keyboard-audit, layout, mobile, page-errors, phases, phone-core-surfaces, project-manager, split-phone, split, table-read, task-card, task-edit, task-mention-person, themes, view-as-role, view-as |
 | `/projects` | signed in | `app/(suite)/projects/page.tsx` (719) | 117 files · components: brand, formats, island, ui · lib: auth, brief, film, formats, guides, hooks, island, lounge, offline, onboarding, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, free-project, island-back-popovers, island-caps-layer, island-one-popover, island, keyboard-audit, layout, login-smoke, mobile, notes-studio, onboarding, page-errors, phone-core-surfaces, phone-sheet, projects-keyboard-phase, route-smoke, search, themes |
-| `/settings` | signed in | `app/(suite)/settings/page.tsx` (746) | 131 files · components: Flag, brand, guides, island, settings, ui · lib: account, audio, auth, brief, film, flags, formats, google, guides, hooks, island, notifications, offline, os, pocket, projects, push, pwa, scriptos, studio, supabase, themes, types, ui, util, validation, writing | accessibility, account-deletion, admin-actions, auth-journey, google-settings, island-caps-layer, island, keyboard-audit, mobile, notification-kinds, page-errors, phases, phone-core-surfaces, phone-keyboard, quiet-hours, route-smoke, settings-search, themes, your-data |
+| `/settings` | signed in | `app/(suite)/settings/page.tsx` (751) | 140 files · components: Flag, auth, brand, guides, island, settings, ui · lib: account, audio, auth, brief, film, flags, formats, google, guides, hooks, island, notifications, offline, os, pocket, projects, push, pwa, scriptos, studio, supabase, themes, types, ui, util, validation, writing | accessibility, account-deletion, admin-actions, auth-journey, google-settings, island-caps-layer, island, keyboard-audit, mobile, notification-kinds, page-errors, phases, phone-core-surfaces, phone-keyboard, quiet-hours, route-smoke, settings-search, themes, your-data |
 | `/showcase` | open (page checks) | `app/(suite)/showcase/page.tsx` (108) | 12 files · components: ui · lib: offline, showcase, studio, supabase, ui | accessibility, keyboard-audit, phone-core-surfaces, route-smoke |
 | `/split` | signed in | `app/(suite)/split/page.tsx` (482) | 116 files · components: brand, island, split, ui · lib: audio, auth, brief, film, formats, guides, hooks, island, offline, os, pocket, projects, push, pwa, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | global-chords, page-errors, split-phone, split |
-| `/studio` | signed in | `app/(suite)/studio/page.tsx` (356) | 564 files · components: ad, audio, boards, brand, breakdown, brief, characters, crafts, editor, film, formats, island, notes, phone, progress, projects, roles, studio, ui, world · lib: ad, audio, auth, availability, brain, breakdown, brief, casting, cavern, characters, crafts, errors, film, formats, guides, hooks, hub, integrations, island, lounge, media, moderation, notes, notifications, offline, os, places, pocket, portfolio, print, projects, push, pwa, references, review, roles, scriptos, split, spotify, storage, studio, supabase, themes, types, ui, util, validation, world, writing | accessibility, ad-export, approve-and-lock, ask-in-place, auth-journey, availability, beat-to-script, board-canvas, board-pins-access, board-share, board-slideshow, breakdown-categories-phone, breakdown-cost, breakdown-doubt, breakdown, budget-excel, budget-fringes, budget-lines, budget-template, call-sheet-safety, call-sheets, cash-flow, casting-by-character, casting-candidates, casting-photos-audition, casting-tape-requests, change-impact, character-cards, character-insights, character-look-undo, continuity, coverage, credit-request, crew-craft, crew-records, cut-notes, daylight, document-card, documents, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-keyboard-reorder, editor-offline-merge, editor-package, editor-project-script, editor-safety-net, editor-script-picker, editor-undo, finishing-path, free-project, grant-request, hiring, island-activity, island-back-popovers, island-caps-layer, island-onset-clock, island-tool-map, island-upload, island, journey-idea-to-delivery, keyboard-audit, layout, location-rename, locations, margin-note-card, mobile, money, mood-boards, notes-overview, notes-studio, notes, on-set, onset-day-path, onset-offline, onset-phone, page-errors, performer-calls, phase-lock, phases, phone-core-surfaces, phone-dialogs, phone-wide-views, previous-draft, production-from-script, production-tools-open, project-manager, readiness-day-date, readiness, reading-corrections, real-data, records-links, review-draft-undo, role-scoped-money, route-smoke, scene-cost, scene-numbers-held, schedule-versions, script-formats, script-knowledge, script-supervisor, search, shot-designer, sound-phone, split-phone, split, spotify-connect, story-interview, storyboard-marks, stripboard-move-day, studio-find-presence, studio-ia, studio-journey, studio-undo-media, studio-undo, suite-priors, tool-find-presence, transcripts, view-as-role, world-locations, your-workflow |
+| `/studio` | signed in | `app/(suite)/studio/page.tsx` (356) | 570 files · components: ad, audio, boards, brand, breakdown, brief, characters, crafts, editor, film, formats, island, notes, phone, progress, projects, roles, studio, ui, world · lib: ad, audio, auth, availability, brain, breakdown, brief, casting, cavern, characters, crafts, errors, film, formats, guides, hooks, hub, integrations, island, lounge, media, moderation, music, notes, notifications, offline, os, places, pocket, portfolio, print, projects, push, pwa, references, review, roles, scriptos, split, spotify, storage, studio, supabase, themes, types, ui, util, validation, world, writing | accessibility, ad-export, approve-and-lock, ask-in-place, auth-journey, availability, beat-to-script, board-canvas, board-pins-access, board-share, board-slideshow, breakdown-categories-phone, breakdown-cost, breakdown-doubt, breakdown, budget-excel, budget-fringes, budget-lines, budget-template, call-sheet-safety, call-sheets, cash-flow, casting-by-character, casting-candidates, casting-photos-audition, casting-tape-requests, change-impact, character-cards, character-insights, character-look-undo, continuity, coverage, credit-request, crew-craft, crew-records, cut-notes, daylight, document-card, documents, doubt-override, editor-caret-after-edit, editor-cowriting, editor-find-cast, editor-gutter, editor-keyboard-reorder, editor-offline-merge, editor-package, editor-project-script, editor-safety-net, editor-script-picker, editor-undo, finishing-path, free-project, grant-request, hiring, island-activity, island-back-popovers, island-caps-layer, island-onset-clock, island-tool-map, island-upload, island, journey-idea-to-delivery, keyboard-audit, layout, location-rename, locations, margin-note-card, mobile, money, mood-boards, notes-overview, notes-studio, notes, on-set, onset-day-path, onset-offline, onset-phone, page-errors, performer-calls, phase-lock, phases, phone-core-surfaces, phone-dialogs, phone-wide-views, previous-draft, production-from-script, production-tools-open, project-manager, readiness-day-date, readiness, reading-corrections, real-data, records-links, review-draft-undo, role-scoped-money, route-smoke, scene-cost, scene-numbers-held, schedule-versions, script-formats, script-knowledge, script-supervisor, search, shot-designer, sound-phone, split-phone, split, spotify-connect, story-interview, storyboard-marks, stripboard-move-day, studio-find-presence, studio-ia, studio-journey, studio-undo-media, studio-undo, suite-priors, tool-find-presence, transcripts, view-as-role, world-locations, your-workflow |
 | `/today` | signed in | `app/(suite)/today/page.tsx` (12) | 1 files · components: — · lib: — | community-page, home-routing, island-onset-clock, phone-core-surfaces |
 | `/welcome` | signed in | `app/(suite)/welcome/page.tsx` (297) | 127 files · components: brand, brief, crafts, formats, guides, island, progress, ui · lib: audio, auth, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, onboarding, os, pocket, projects, push, pwa, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, keyboard-audit, onboarding |
 | `/api/calendar/[token]` (api) | public | `app/api/calendar/[token]/route.ts` (21) | 2 files · components: — · lib: calendar | **none** |
@@ -71,12 +71,15 @@
 | `/api/google/connect` (api) | open (page checks) | `app/api/google/connect/route.ts` (47) | 9 files · components: — · lib: google, supabase, util, validation | google-settings |
 | `/api/google/disconnect` (api) | open (page checks) | `app/api/google/disconnect/route.ts` (18) | 7 files · components: — · lib: google, supabase | **none** |
 | `/api/google/status` (api) | open (page checks) | `app/api/google/status/route.ts` (23) | 7 files · components: — · lib: google, supabase | google-settings |
-| `/api/links` (api) | open (page checks) | `app/api/links/route.ts` (53) | 4 files · components: — · lib: integrations, studio, util | **none** |
+| `/api/links` (api) | open (page checks) | `app/api/links/route.ts` (76) | 6 files · components: — · lib: integrations, studio, util | **none** |
+| `/api/music/search` (api) | open (page checks) | `app/api/music/search/route.ts` (41) | 4 files · components: — · lib: music, util, validation | **none** |
+| `/api/places/about` (api) | open (page checks) | `app/api/places/about/route.ts` (33) | 9 files · components: — · lib: google, places, supabase, util | **none** |
 | `/api/places` (api) | open (page checks) | `app/api/places/route.ts` (30) | 8 files · components: — · lib: google, places, supabase | **none** |
 | `/api/push/dispatch` (api) | open (page checks) | `app/api/push/dispatch/route.ts` (56) | 8 files · components: — · lib: notifications, push, pwa, validation | push |
 | `/api/references/films` (api) | open (page checks) | `app/api/references/films/route.ts` (41) | 4 files · components: — · lib: references, util, validation | **none** |
-| `/api/references/search` (api) | open (page checks) | `app/api/references/search/route.ts` (62) | 3 files · components: — · lib: util, validation | **none** |
+| `/api/references/search` (api) | open (page checks) | `app/api/references/search/route.ts` (85) | 5 files · components: — · lib: references, util, validation | **none** |
 | `/api/references/videos` (api) | open (page checks) | `app/api/references/videos/route.ts` (57) | 4 files · components: — · lib: references, util, validation | **none** |
+| `/api/references/wiki` (api) | open (page checks) | `app/api/references/wiki/route.ts` (27) | 5 files · components: — · lib: references, util, validation | **none** |
 | `/api/time` (api) | open (page checks) | `app/api/time/route.ts` (10) | 1 files · components: — · lib: — | **none** |
 
 ## What each route touches
@@ -204,7 +207,7 @@
 
 ### `/auth`
 
-- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `scripts`, `timeline_items`
+- **Tables:** `audit_logs`, `budget_items`, `campaigns`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `projects`, `push_subscriptions`, `timeline_items`
 - **Functions:** `get_my_account`, `log_password_breach`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
@@ -419,6 +422,14 @@
 
 - **Tables:** —
 
+### `/api/music/search`
+
+- **Tables:** —
+
+### `/api/places/about`
+
+- **Tables:** `google_accounts`, `google_tokens`
+
 ### `/api/places`
 
 - **Tables:** `google_accounts`, `google_tokens`
@@ -439,6 +450,10 @@
 
 - **Tables:** —
 
+### `/api/references/wiki`
+
+- **Tables:** —
+
 ### `/api/time`
 
 - **Tables:** —
@@ -447,7 +462,7 @@
 
 | Table | Used by |
 |---|---|
-| `activity_feed` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/path`, `/auth/callback`, `/auth`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `activity_feed` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/path`, `/auth/callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `ad_references` | `/editor`, `/studio` |
 | `audit_logs` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `brain_decisions` | `/`, `/projects/[id]`, `/studio` |
@@ -498,8 +513,8 @@
 | `discord_integrations` | `/lounge`, `/projects/[id]`, `/projects`, `/studio`, `/welcome`, `/api/discord/notify` |
 | `entities` | `/editor`, `/projects/[id]`, `/studio` |
 | `expenses` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
-| `google_accounts` | `/api/google/callback`, `/api/google/connect`, `/api/google/disconnect`, `/api/google/status`, `/api/places` |
-| `google_tokens` | `/api/google/callback`, `/api/google/connect`, `/api/google/disconnect`, `/api/google/status`, `/api/places` |
+| `google_accounts` | `/api/google/callback`, `/api/google/connect`, `/api/google/disconnect`, `/api/google/status`, `/api/places/about`, `/api/places` |
+| `google_tokens` | `/api/google/callback`, `/api/google/connect`, `/api/google/disconnect`, `/api/google/status`, `/api/places/about`, `/api/places` |
 | `guide_progress` | `/`, `/projects/[id]`, `/studio` |
 | `hidden_messages` | **no route** (server-side, triggers or functions only) |
 | `hub_incident_updates` | `/admin/hub`, `/hub/[id]`, `/` |
@@ -507,7 +522,7 @@
 | `hub_reads` | `/admin/hub`, `/admin`, `/hub/[id]`, `/lounge`, `/` |
 | `item_versions` | `/review/[token]`, `/projects/[id]`, `/studio` |
 | `job_applications` | `/jobs/[id]`, `/jobs`, `/`, `/studio` |
-| `jobs` | `/p/[token]`, `/auth/callback`, `/auth`, `/crew/[id]`, `/crew`, `/editor`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `jobs` | `/p/[token]`, `/auth/callback`, `/crew/[id]`, `/crew`, `/editor`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `links` | `/editor`, `/projects/[id]`, `/studio` |
 | `lounge_reads` | **no route** (server-side, triggers or functions only) |
 | `media` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/editor`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
@@ -563,7 +578,7 @@
 | `script_metadata` | `/editor`, `/studio` |
 | `script_revisions` | `/call/[id]`, `/editor`, `/studio` |
 | `script_stash` | `/editor` |
-| `scripts` | `/p/[token]`, `/admin/brief-questions`, `/auth/callback`, `/auth`, `/call/[id]`, `/call`, `/crew/[id]`, `/crew`, `/editor`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `scripts` | `/p/[token]`, `/admin/brief-questions`, `/auth/callback`, `/call/[id]`, `/call`, `/crew/[id]`, `/crew`, `/editor`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `set_log` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `sfx_assets` | `/editor`, `/settings`, `/studio` |
 | `shoot_days` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
@@ -702,7 +717,7 @@
 | `approve-and-lock.spec.ts` | `/studio` |
 | `ask-in-place.spec.ts` | `/studio`, `/tmp/ask-after.png`, `/tmp/ask-before.png` |
 | `auth-journey.spec.ts` | `/auth`, `/community`, `/crew`, `/editor`, `/hub`, `/jobs`, `/lounge`, `/portfolio`, `/profile`, `/projects`, `/settings`, `/studio`, `/welcome` |
-| `auth-validation.spec.ts` | `/auth` |
+| `auth-validation.spec.ts` | `/auth`, `/auth/callback` |
 | `availability.spec.ts` | `/profile`, `/studio` |
 | `beat-to-script.spec.ts` | `/editor`, `/rest/v1/scripts`, `/studio` |
 | `board-canvas.spec.ts` | `/studio` |

@@ -17,6 +17,7 @@ import { redirectToSpotifyAuth, SPOTIFY_CONFIGURED, SPOTIFY_SETUP_GUIDANCE } fro
 import { searchSpotify } from '@/lib/spotify/search';
 import { scriptBrief, type ScriptBrief } from '@/lib/references/script-brief';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
+import { CatalogueSearch } from '@/components/audio/CatalogueSearch';
 import { SoundDeck } from '@/components/audio/SoundDeck';
 import { useCanShape } from '@/lib/brief';
 import dynamic from 'next/dynamic';
@@ -94,8 +95,9 @@ export function SoundRoom({ project, userId }: {
     if (!searchQuery.trim()) return;
     setIsSearching(true);
     try {
-      const results = await searchSpotify(searchQuery, 'track');
+      const results = await searchSpotify<SpotifyItem>(searchQuery, 'track');
       setSearchResults((results || []) as SpotifyItem[]);
+      if (!results?.length) toast(`Spotify found nothing for “${searchQuery.trim()}”. Try the artist’s name, or fewer words.`, 'info');
     } catch (err) {
       toast('Search failed: ' + messageOf(err), 'error');
     } finally {
@@ -112,7 +114,7 @@ export function SoundRoom({ project, userId }: {
     if (!isAuthenticated) return; // the Find tab asks to connect Spotify
     setIsSearching(true);
     try {
-      setSearchResults((await searchSpotify(query, 'track')) as SpotifyItem[]);
+      setSearchResults((await searchSpotify<SpotifyItem>(query, 'track')) as SpotifyItem[]);
     } catch (err) {
       toast('Search failed: ' + messageOf(err), 'error');
     } finally {
@@ -131,7 +133,7 @@ export function SoundRoom({ project, userId }: {
       const query = scriptBrief(content).queries?.music;
       if (!query) { if (!quiet) toast('This script has no scenes to read mood from yet', 'error'); return; }
       setSearchQuery(query);
-      setSearchResults(((await searchSpotify(query, 'track')) || []) as SpotifyItem[]);
+      setSearchResults(((await searchSpotify<SpotifyItem>(query, 'track')) || []) as SpotifyItem[]);
       setFilledFor(projectId);
     } catch (err) {
       if (!quiet) toast('Could not search from the script: ' + messageOf(err), 'error');
@@ -145,7 +147,7 @@ export function SoundRoom({ project, userId }: {
     setRanQ(qParam);
     setSearchQuery(qParam);
     setIsSearching(true);
-    searchSpotify(qParam, 'track')
+    searchSpotify<SpotifyItem>(qParam, 'track')
       .then((results) => setSearchResults((results || []) as SpotifyItem[]))
       .catch((err) => toast('Search failed: ' + messageOf(err), 'error'))
       .finally(() => setIsSearching(false));
@@ -278,7 +280,12 @@ export function SoundRoom({ project, userId }: {
             )
           )}
 
-          {activeTab === 'search' && !isAuthenticated && connectSpotify}
+          {activeTab === 'search' && !isAuthenticated && (
+            <>
+              {connectSpotify}
+              <CatalogueSearch initialQuery={searchQuery || null} />
+            </>
+          )}
           {activeTab === 'search' && isAuthenticated && (
             <div className="max-w-4xl">
               {briefPick && (
