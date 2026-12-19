@@ -2,6 +2,13 @@
 // Answers produce an ordered beat list and a scene skeleton (real rows,
 // editable afterwards). Pure data + builders; persistence/RLS live in
 // lib/supabase/story.ts and the story_interviews table.
+//
+// Every form asks its own seven questions (BACKLOG 3.80, stream G; `./interview-forms.ts`): a song is asked about its hook,
+// a game about its core verb. The answers keep the same seven keys whatever the form, so what is stored never depends on the
+// words it was asked in. Film's questions are INTERVIEW_QUESTIONS, unchanged.
+
+import type { ScriptFormat } from '@/lib/formats/script-formats';
+import { FORM_WORDS, type CreativeForm } from './forms';
 
 export type InterviewAnswers = {
   premise: string;
@@ -73,14 +80,37 @@ const beatMarker = (beat: string) => `[[Beat: ${beat}`;
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/\]+/g, ' ').trim();
 
 /**
- * The Fountain a skeleton adds to a script. Each scene is a real heading (its place is
- * "TBD" until the writer chooses one), a synopsis line and a note naming the beat. Beats
- * already in the script are skipped, so applying twice never doubles it.
+ * The text a skeleton adds to a script, in the script's own reading format. A screenplay gets a real heading (its place is
+ * "TBD" until the writer chooses one), a synopsis line and a note naming the beat, as it always has. An article or a treatment
+ * gets a `#` heading per part; every other reader (podcast, video, game, lyrics, a brief), and a screenplay-read script of a
+ * form without places (a song, a book, a game), a forced heading with the part's name. Beats already in the script are skipped, so applying twice never doubles it. `fill` is what to tell the writer, and
+ * `unit` what one added part is called in the message.
  */
-export function skeletonFountain(skeleton: SkeletonScene[], existing: string): { text: string; added: number; skipped: number } {
+/** The forms whose parts happen in places: a screenplay-read script of theirs gets place headings. */
+const PLACE_FORMS: ReadonlySet<CreativeForm> = new Set(['film', 'series', 'documentary', 'other']);
+
+/**
+ * Whether a skeleton writes place headings ("INT. TBD - DAY") for the writer to fill in: a script read as a screenplay, in a
+ * form whose parts happen in places. A song, book or game whose format has no reader of its own still reads as a screenplay,
+ * but its parts are sections, chapters and levels, not places.
+ */
+export const writesPlaces = (format: ScriptFormat | string | null | undefined, form?: CreativeForm | null): boolean =>
+  (!format || format === 'screenplay' || format === 'teleplay' || format === 'stage-play') && (!form || PLACE_FORMS.has(form));
+
+export function skeletonFountain(skeleton: SkeletonScene[], existing: string, format: ScriptFormat | string = 'screenplay', form?: CreativeForm | null): { text: string; added: number; skipped: number; fill: string; unit: string } {
   const fresh = skeleton.filter((s) => !existing.includes(beatMarker(oneLine(s.beat))));
+  const screenplay = writesPlaces(format, form);
+  const hash = format === 'prose' || format === 'treatment';
   const text = fresh
-    .map((s) => `INT. TBD - DAY\n\n= ${oneLine(s.title)}\n\n${beatMarker(oneLine(s.beat))}. Change this heading to the real place.]]`)
+    .map((s) => {
+      // A heading never starts with dots or spaces (".…" is not a forced heading), and never comes out empty.
+      const title = oneLine(s.title).replace(/^[.\s]+/, '') || oneLine(s.beat).replace(/^[.\s]+/, '') || 'Untitled';
+      const beat = beatMarker(oneLine(s.beat));
+      if (screenplay) return `INT. TBD - DAY\n\n= ${title}\n\n${beat}. Change this heading to the real place.]]`;
+      if (hash) return `# ${title}\n\n${beat}. Write this part here.]]`;
+      return `.${title.toUpperCase()}\n\n${beat}. Write this part here.]]`;
+    })
     .join('\n\n');
-  return { text, added: fresh.length, skipped: skeleton.length - fresh.length };
+  const fill = screenplay ? 'Replace each TBD with the real place.' : 'Each part has its heading and its beat in a note; write under it.';
+  return { text, added: fresh.length, skipped: skeleton.length - fresh.length, fill, unit: screenplay ? 'scene' : form ? FORM_WORDS[form].unit : 'part' };
 }
