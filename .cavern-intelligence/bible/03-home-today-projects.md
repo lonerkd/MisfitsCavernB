@@ -10,7 +10,7 @@ Deep docs: [`project-brief.md`](../project-brief.md), phases in §11.
 | | Desktop | Phone |
 |---|---|---|
 | `/` signed in (home) | <img src="screens/home--desktop.webp" width="420"> | <img src="screens/home--phone.webp" width="140"> |
-| `/today` | <img src="screens/today--desktop.webp" width="420"> | <img src="screens/today--phone.webp" width="140"> |
+| `/today` | redirects to `/` (Today is the first section of the home page) | |
 | `/projects` | <img src="screens/projects--desktop.webp" width="420"> | <img src="screens/projects--phone.webp" width="140"> |
 | `/projects/[id]` | <img src="screens/project-hub--desktop.webp" width="420"> | <img src="screens/project-hub--phone.webp" width="140"> |
 
@@ -25,9 +25,10 @@ preview real content (the script, Studio references, Lounge messages,
 portfolio pieces). Nav shows Editor · Studio · Lounge · Portfolio · Jobs, the
 bell and the account.
 
-## `/today` — the working home on a phone
+## Today — the working home on a phone
 
-`app/(suite)/today`, `lib/today/core.ts` (unit-tested). The phone's first tab; fine on
+Today is now the first section of the home page: `/today` redirects to `/`,
+keeping any share-sheet query string. `lib/today/core.ts` (unit-tested). Fine on
 a desk. Everything is read from what the suite already holds:
 - **On set** — the next three shoot days the person is on: date, *their*
   call time, crew call, weather, address → maps, the call sheet. Crew see
