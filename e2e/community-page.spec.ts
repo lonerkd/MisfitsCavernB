@@ -31,7 +31,7 @@ test.describe('Community page (local Supabase)', () => {
       await expect(page).toHaveURL(old === '/hub' ? /\/#updates$/ : /\/$/);
     }
     await expect(page.getByRole('heading', { level: 1, name: /The Cavern/ })).toBeAttached();
-    for (const name of ["What's new", 'Crew open to work', 'Music from the Cavern']) {
+    for (const name of ["What's new", 'People open to work', 'Music from the Cavern']) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 30_000 });
     }
 

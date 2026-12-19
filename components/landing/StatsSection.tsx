@@ -20,9 +20,9 @@ export function StatsSection({ stats }: { stats: PlatformStats | null }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14 }}>
           {[
             { label: 'Creators', color: 'var(--ok)' },
-            { label: 'Screenplays', color: 'var(--accent)' },
-            { label: 'Productions', color: 'var(--violet)' },
-            { label: 'Concept Assets', color: 'var(--warn)' },
+            { label: 'Scripts', color: 'var(--accent)' },
+            { label: 'Projects', color: 'var(--violet)' },
+            { label: 'References & Media', color: 'var(--warn)' },
           ].map((s, i) => (
             <div key={s.label}
               style={{ textAlign: 'center', padding: '20px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderRadius: 14 }}>
@@ -46,8 +46,8 @@ export function StatsSection({ stats }: { stats: PlatformStats | null }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14 }}>
         {[
           { n: stats.creators, label: 'Creators', color: 'var(--ok)' },
-          { n: stats.scripts, label: 'Screenplays', color: 'var(--accent)' },
-          { n: stats.projects, label: 'Productions', color: 'var(--violet)' },
+          { n: stats.scripts, label: 'Scripts', color: 'var(--accent)' },
+          { n: stats.projects, label: 'Projects', color: 'var(--violet)' },
           { n: stats.concepts, label: 'References & Media', color: 'var(--warn)' },
         ].filter((s) => s.n > 0 && (s.label !== 'Creators' || showPeopleTotal(s.n))).map((s, i) => (
           <motion.div key={s.label}
