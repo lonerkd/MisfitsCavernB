@@ -74,10 +74,12 @@ test.describe('Onboarding + the projects board (local Supabase)', () => {
     await expect(page.getByRole('heading', { name: 'What brings you here?' })).toBeVisible();
     await expect.poll(async () => (await admin.from('profiles').select('ui_prefs').eq('id', me.id).single()).data?.ui_prefs?.guide)
       .toEqual({ hours: 3, experience: 'first', team: 'solo' });
-    await expect(page.getByRole('link', { name: /Find work on a crew/ })).toHaveAttribute('href', '/jobs');
+    await expect(page.getByRole('link', { name: /Find work/ })).toHaveAttribute('href', '/jobs');
     await page.getByRole('button', { name: /Make something/ }).click();
 
-    await expect(page.getByRole('heading', { name: 'Start your first project' })).toBeVisible();
+    // What you are making picks the format; a film keeps its shoot words for where it is now.
+    await expect(page.getByRole('heading', { name: 'What are you making?' })).toBeVisible();
+    await page.getByRole('radio', { name: /^A film or series/ }).click();
     await page.getByLabel('Title').fill(`Lantern Road ${TAG}`);
     await page.getByLabel('Logline (optional)').fill('A night courier finds a lantern that shows the next hour.');
     await page.getByRole('radiogroup', { name: 'Where is it now?' }).getByRole('radio', { name: 'Writing it' }).click();

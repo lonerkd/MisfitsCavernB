@@ -8,7 +8,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, GitBranch, X } from 'lucide-react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useStudio } from '@/components/studio/StudioContext';
 import { useCharacters, useSceneCharacters, useProjectLocations, useShootDays } from '@/lib/studio';
@@ -23,9 +23,10 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
 
 export function EntityCardHost() {
-  const { project, scenes, castOf, cardId, closeCard, recordsByScene } = useStudio();
+  const { project, userId, scenes, castOf, cardId, closeCard, recordsByScene } = useStudio();
   const open = cardId !== null;
   const scope = open ? project.id : null;
   const entities = useEntities(scope);
@@ -94,6 +95,17 @@ export function EntityCardHost() {
     } catch (e) { toast(`Could not remove it: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
     void links.reload();
   };
+  // "Branch from here": a new board, in Library › Mood boards, with this thing in the middle and what it links to around it.
+  const branch = async () => {
+    if (!current || !card) return;
+    try {
+      // Loaded on the press: the card ships everywhere in the Studio, the canvas code only when someone branches.
+      const [{ branchBoard }, { branchSeed }, { openBoard }] = await Promise.all([import('@/lib/studio/canvas-api'), import('@/lib/studio/canvas'), import('@/lib/studio/canvas-nav')]);
+      const made = await branchBoard(project.id, userId, { origin: { id: current, label: card.title }, parent: null, seed: branchSeed(current, links.rows, entities.rows) });
+      closeCard();
+      openBoard(made.board.id);
+    } catch (e) { toast(`Could not start the branch: ${e instanceof Error ? e.message : 'try again'}`, 'error'); }
+  };
   const loading = entities.status === 'loading';
   const failed = entities.status === 'error';
 
@@ -136,6 +148,10 @@ export function EntityCardHost() {
               ))}
             </dl>
           )}
+          {/* The card's actions: Branch from here, and others' tools beside it (the "Stuck?" help, workstream G). */}
+          <div data-card-actions style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            <Button variant="quiet" size="sm" leftIcon={<GitBranch aria-hidden />} onClick={() => void branch()}>Branch from here</Button>
+          </div>
           {currentItem && (editing
             ? <ItemEditor item={currentItem} def={kindDefOf(kinds, currentItem.kind)} onDone={() => setEditing(false)} onRemoved={() => { void entities.reload(); void links.reload(); closeCard(); }} />
             : <button type="button" onClick={() => setEditing(true)} style={{ marginTop: 10, background: 'none', border: '1px solid var(--border-2)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>Edit details</button>)}

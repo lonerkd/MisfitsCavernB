@@ -201,9 +201,28 @@ against `lib/supabase/database.types.ts` (generated: `npm run db:types`).
 call `supabase.from()` directly (BACKLOG 3.2). New queries go in `lib/`. See
 `conventions.md`.
 
-## Framing
+## Headers, crawlers and scanners
 
-`next.config.js` sends `Content-Security-Policy: frame-ancestors 'self'` and
-`X-Frame-Options: SAMEORIGIN` on every page except the public share pages
-(`/p`, `/s`, `/shared`) and media permalinks (`/m`): only the split screen may
-frame the app; nobody else can (clickjacking).
+`next.config.js` sends the same security headers on every response
+(`lib/security/headers.test.ts` checks them): `Strict-Transport-Security`
+(two years), `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off what the
+suite never uses (payment, USB, serial, HID, Bluetooth, topics; camera,
+microphone, location and fullscreen stay usable for voice rooms, capture and
+embeds), no `X-Powered-By`, and a `Content-Security-Policy` of `base-uri 'self';
+object-src 'none'; form-action 'self'`. Every page except the public share pages
+(`/p`, `/s`, `/shared`) and media permalinks (`/m`) adds `frame-ancestors 'self'`
+and `X-Frame-Options: SAMEORIGIN`: only the split screen may frame the app;
+nobody else can (clickjacking). A script policy is BACKLOG 3.81.
+
+`app/robots.ts` (`lib/security/robots.ts`) welcomes every crawler, search
+engines and AI assistants included, to the public pages and the sitemap
+(`app/sitemap.ts`: the front door, the showcase, the portfolio directory and
+every public portfolio page), and asks them to stay off signed-in areas, share
+links and APIs. It hides nothing: the proxy and the database rules do that.
+
+`proxy.ts` answers what only a scanner asks for (`lib/security/probes.ts`:
+dotfiles such as `/.env` and `/.git`, PHP and other server scripts, WordPress,
+admin panels, backups and config files at the top of the site) with a bare 404
+before any other work, and gives a signed-out caller of a signed-in API
+(`/api/links`, `/api/references/*`) a 401 instead of a sign-in redirect.
