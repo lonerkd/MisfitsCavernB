@@ -13,3 +13,5 @@ Verified: the migration, backfill, guards and cascades on a scratch Postgres 16 
 Not done: see 3.79 (a) to (d).
 
 **Page weight (2026-12-19):** `/studio` measured 478.5 kB against 479 on main in CI, and the link pickers add about 0.6 kB, so its budget goes to 482 (3 kB of headroom, as #1230 gave other routes).
+
+**Live (2026-12-19):** merged as #1231 (`965bb02`) at the owner's ask. `20261219190000` applied to production then staging the same day; the function bodies' hashes match the fingerprint, and the production drift check is green (run 50547635162, 3925 objects). Production had no `production_records` rows, so the backfill linked nothing there.
