@@ -37,8 +37,10 @@ import { lifecycleOf } from '@/lib/os/lifecycle';
 import { localDay } from '@/lib/writing/core';
 import { librarySections, resolveProjectParam, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
 import { PRODUCTION_VIEW_TOOL, STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
-import { STUDIO_SECTION_LABELS, openSectionTool, sectionHome, sectionTools, studioSectionOf, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
-import { SectionIcon, SectionRail, SectionToolStrip, StudioBreadcrumb } from '@/components/studio/StudioSections';
+import { FULL_SHAPE, openSectionTool, sectionHome, sectionLabel, sectionTools, shapeShows, studioSectionOf, viewToolKey, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
+import { PackShapeContext, SectionIcon, SectionRail, SectionToolStrip, StudioBreadcrumb } from '@/components/studio/StudioSections';
+import { useFormats } from '@/lib/formats/formats';
+import { shapeForProject } from '@/lib/formats/core';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { cx } from '@/components/studio/ui';
@@ -65,14 +67,14 @@ type TabId = StudioTab;
 const ALL_TABS: TabId[] = ['overview', 'story', 'library', 'production', 'post', 'share'];
 
 /** The open tab, view and section, mirrored in ?tab=&view=&section= so links and reloads land in the same place. */
-function useTab(valid: TabId[]): [TabId, ProductionView | null, StudioSection | null, (t: TabId, view?: ProductionView, section?: StudioSection) => void] {
+function useTab(valid: TabId[]): [TabId, ProductionView | null, StudioSection | null, (t: TabId, view?: ProductionView, section?: StudioSection, replace?: boolean) => void] {
   // The address is the source of truth; choosing a tab rewrites it and re-renders.
   const params = new URLSearchParams(useLocationSearch());
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const rawTab = params.get('tab');
   const rawView = params.get('view');
   const rawSection = params.get('section');
-  const setTab = useCallback((next: TabId, nextView?: ProductionView, section?: StudioSection) => {
+  const setTab = useCallback((next: TabId, nextView?: ProductionView, section?: StudioSection, replace?: boolean) => {
     const url = new URL(window.location.href);
     // Tools open in their home tab (lib/os/progress.ts): post tools in Post,
     // the story and world in Story, the breakdown in Production (Prep).
@@ -84,7 +86,8 @@ function useTab(valid: TabId[]): [TabId, ProductionView | null, StudioSection | 
     // A move the person made is a history entry, so back/forward walk the
     // Studio's places (useLocationSearch re-reads on popstate). Address
     // rewrites below stay replaceState: they correct a link, they are not a move.
-    if (url.href !== window.location.href) window.history.pushState(null, '', url);
+    // A correction (a link to a tool this project's pack hides) replaces the entry, so Back does not walk into it again.
+    if (url.href !== window.location.href) window.history[replace ? 'replaceState' : 'pushState'](null, '', url);
     rerender();
   }, []);
   // An old link (?tab=scenes, ?tab=pitch, ?tab=production&view=breakdown, …)
@@ -118,11 +121,17 @@ export default function StudioPage() {
   // One stable ref for the tab strip: an inline function is a new ref every render, which React detaches and re-attaches each time,
   // and the fade hook's setState then loops (React max update depth on Post › Cut review).
   const setTabList = useCallback((el: HTMLDivElement | null) => { tabListRef.current = el; tabFadeRef(el); }, [tabFadeRef]);
+  // The project's pack shape (creative core B): the layers, tools and words its format, and any companion packs, show.
+  // Until the formats load (or for a format not on the list) it is today's whole Studio, never less.
+  const { formats } = useFormats();
+  const projectType = activeProject?.project_type;
+  const packs = activeProject?.settings?.packs;
+  const shape = useMemo(() => shapeForProject(formats, projectType, packs), [formats, projectType, packs]);
   // The section the address is in, and its tools (lib/os/studio-sections.ts).
-  const sections = visibleStudioSections(tabs);
-  const current = studioSectionOf({ tab, view, section });
   const library = librarySections(progress, { distribution: modules.distribution });
-  const tools = sectionTools(current, { library });
+  const sections = visibleStudioSections(tabs, { library, shape });
+  const current = studioSectionOf({ tab, view, section });
+  const tools = sectionTools(current, { library, shape });
   const openTool = openSectionTool(tools, { tab, view, section });
   // Who is in which tab: Production names its own tool (production:<view>); every other tab names itself.
   const { updateToolPresence } = usePresence();
@@ -195,7 +204,7 @@ export default function StudioPage() {
   // A section is locked where the tab it opens on is (Write: the story; Post);
   // a tool where its own phase is later (a Production view, Scenes, Promos).
   const sectionLock = (id: StudioSectionId) => {
-    const home = sectionHome(id);
+    const home = sectionHome(id, shape);
     return home.tab === 'production' || peeked.has(home.tab) ? null : lockedTool(home.tab, home.section);
   };
   const toolLock = (t: SectionTool) => {
@@ -209,7 +218,20 @@ export default function StudioPage() {
   // The rail shows once there is a project to work on (not over the picker or the outsider preview).
   const studioWaiting = useLoadingHold(isLoading || (loading && !activeProject));
   const hasRail = !!activeProject && !!user && !isLoading && !(activeProject.creator_id === user.id && viewMode === 'outsider');
-  const goSection = (id: StudioSectionId) => { const h = sectionHome(id); setTab(h.tab, h.view, h.section); };
+  const goSection = (id: StudioSectionId) => { const h = sectionHome(id, shape); setTab(h.tab, h.view, h.section); };
+  // A link to a tool this project's pack hides (a call sheet in a book, say) lands on its section's first tool the pack
+  // shows, or Home; the tool's data is untouched, and adding a companion pack that shows it brings it back.
+  const addressKey = tab === 'production' ? (section === 'print' ? 'office:print' : viewToolKey(view ?? 'readiness'))
+    : tab === 'story' ? (section ?? (view === 'world' ? 'world' : 'story'))
+    : tab === 'post' ? (isPostView(view) ? `post:${view}` : `post:${section ?? 'review'}`)
+    : tab === 'library' ? `library:${section ?? 'references'}`
+    : tab === 'share' ? 'share' : null;
+  const hiddenHere = shape !== FULL_SHAPE && !!activeProject && (!sections.includes(current) || (!!addressKey && !shapeShows(shape, addressKey)));
+  useEffect(() => {
+    if (!hiddenHere) return;
+    if (sections.includes(current)) { const h = sectionHome(current, shape); setTabRaw(h.tab, h.view, h.section, true); }
+    else setTabRaw('overview', undefined, undefined, true);
+  }, [hiddenHere, current, sections, shape, setTabRaw]);
   const goTool = (t: SectionTool) => setTab(t.tab, t.view, t.section);
 
   // The project's top needs for this viewer (Project Brain B2), reported by
@@ -227,7 +249,7 @@ export default function StudioPage() {
           // The pill and the Everything sheet already name the project; the page is the Studio (it used to say the project twice).
           title: 'Studio',
           accent: activeProject.accent_color || '#6366f1',
-          fields: [{ label: 'Section', value: STUDIO_SECTION_LABELS[current], color: 'var(--violet)' }],
+          fields: [{ label: 'Section', value: sectionLabel(current, shape), color: 'var(--violet)' }],
           // Brain next-ups are switching verbs and stay as jumps; waving a need
           // off lives on the brain strip where the need is read, tab-cycling is
           // gone (the Map, Caps+0, jumps by name), and Add a note lives on the
@@ -239,6 +261,7 @@ export default function StudioPage() {
   );
 
   return (
+    <PackShapeContext.Provider value={shape}>
     <div className={cx(s.page, page.main)}>
       <h1 className="sr-only">Studio{activeProject ? ` — ${activeProject.title}` : ''}</h1>
       <GrainOverlay />
@@ -258,7 +281,7 @@ export default function StudioPage() {
                   className={cx(page.tab, current === id && page.tabOn)}
                   onClick={() => goSection(id)}
                 >
-                  <SectionIcon id={id} /> {STUDIO_SECTION_LABELS[id]}
+                  <SectionIcon id={id} /> {sectionLabel(id, shape)}
                   {lock && (
                     <>
                       <Lock size={12} aria-hidden style={{ opacity: 0.7 }} />
@@ -313,7 +336,7 @@ export default function StudioPage() {
             <ProgressContext.Provider value={progressState}>
               <StudioBreadcrumb section={current} tool={openTool} onSection={goSection} />
               <SectionToolStrip section={current} tools={tools} openTool={openTool} onTool={goTool} />
-              <div role="tabpanel" aria-label={openTool ? `${STUDIO_SECTION_LABELS[current]}: ${openTool.label}` : STUDIO_SECTION_LABELS[current]}>
+              <div role="tabpanel" aria-label={openTool ? `${sectionLabel(current, shape)}: ${openTool.label}` : sectionLabel(current, shape)}>
                 {tabLock && !peeked.has(tab) ? (
                   <LockedTool
                     tool={tabLock}
@@ -337,7 +360,7 @@ export default function StudioPage() {
                     {tab === 'library' && section !== 'promos' && <LibraryTab section={section} sections={library.filter((x) => x !== 'promos')} onSection={(s) => setTabRaw('library', undefined, s)} />}
                     {tab === 'library' && section === 'promos' && <PromosTab />}
                     {tab === 'production' && section === 'print' && <PrintSuite />}
-                    {tab === 'production' && section !== 'print' && <ProductionTab view={view ?? 'readiness'} title={STUDIO_SECTION_LABELS[current]} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
+                    {tab === 'production' && section !== 'print' && <ProductionTab view={view ?? 'readiness'} title={sectionLabel(current, shape)} onView={(v) => setTabRaw('production', v)} onNavigate={navigate} />}
                     {tab === 'post' && <PostTab onNavigate={navigate} tool={isPostView(view) ? view : null} onTool={(v) => setTabRaw('post', v ?? undefined)} />}
                     {tab === 'share' && <ShareTab />}
                     </ToolFindProvider>
@@ -351,5 +374,6 @@ export default function StudioPage() {
       </div>
       </div>
     </div>
+    </PackShapeContext.Provider>
   );
 }

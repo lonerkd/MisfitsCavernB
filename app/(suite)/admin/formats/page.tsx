@@ -3,33 +3,44 @@
 // /admin/formats — the packs: the kinds of project people can start (public.project_formats):
 // a name, a line, an icon, the script format it opens, what its phases are called, which it
 // skips, which milestones do not apply and where the client signs off. Admins add, edit and
-// remove them without a deploy; a project can also carry companion packs (lib/os/packs).
+// remove them without a deploy; a project can also carry companion packs (lib/os/packs). A pack also shapes the Studio
+// (creative core B): the layers it takes, the tools it shows and what it calls its sections and tools.
 
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { loadFormats } from '@/lib/formats/formats';
 import { addFormat, removeFormat, updateFormat } from '@/lib/supabase/admin-formats';
-import { checkFormat, FORMAT_ICONS, FORMAT_SCRIPTS, GATEABLE_PHASES, PACK_MILESTONES, SKIPPABLE_PHASES, type FormatInput } from '@/lib/formats/check';
+import { checkFormat, FORMAT_ICONS, FORMAT_SCRIPTS, GATEABLE_PHASES, PACK_MILESTONES, parseToolWords, SKIPPABLE_PHASES, toolWordsText, type FormatInput } from '@/lib/formats/check';
 import type { ProjectFormat } from '@/lib/formats/core';
-import { PHASES } from '@/lib/os/phases';
+import { CREATIVE_STAGE_WORDS, PHASES } from '@/lib/os/phases';
+import { PACK_LAYERS, packToolList, shapeShows, STUDIO_SECTION_IDS, STUDIO_SECTION_LABELS, type PackLayer } from '@/lib/os/studio-sections';
 import { kindsText, parseKindsText } from '@/lib/os/kinds';
 import { FormatIcon } from '@/components/formats/FormatPicker';
 import { Button } from '@/components/ui/Button';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
-const EMPTY: FormatInput = { name: '', blurb: '', icon: 'film', script_format: 'screenplay', skip_phases: [], approval_gates: [], phase_labels: {}, skip_milestones: [], phased: true };
+const EMPTY: FormatInput = { name: '', blurb: '', icon: 'film', script_format: 'screenplay', skip_phases: [], approval_gates: [], phase_labels: {}, skip_milestones: [], phased: true, layers: [...PACK_LAYERS], tools: [], words: { sections: {}, tools: {} } };
+const LAYER_TEXT: Record<PackLayer, string> = {
+  core: 'Core (every project: Home, the Library, money, paperwork, the finishing path, sharing)',
+  story: 'Story (characters, scenes, the world)',
+  production: 'Production (shot on a set: breakdown, schedule, call sheets, departments, the day, the cut)',
+};
+const TOOLS = packToolList();
 
 const toInput = (f: ProjectFormat): FormatInput => ({
   name: f.name, blurb: f.blurb, icon: f.icon as FormatInput['icon'], script_format: f.script_format as FormatInput['script_format'],
   skip_phases: f.rules.skip_phases as FormatInput['skip_phases'], approval_gates: (f.rules.approval_gates ?? []) as FormatInput['approval_gates'],
   phase_labels: f.rules.phase_labels, skip_milestones: f.rules.skip_milestones, phased: f.rules.phased !== false,
   ...(f.kinds.length ? { kinds: f.kinds } : {}),
+  layers: f.shape.layers, tools: f.shape.tools, words: f.shape.words,
 });
 
 export default function AdminFormatsPage() {
@@ -43,6 +54,8 @@ export default function AdminFormatsPage() {
   const [editing, setEditing] = useState<string | null>(null);
   /** The kinds as typed (one line each); read into `draft.kinds` on save. Null: not touched, the column is left alone. */
   const [kindsInput, setKindsInput] = useState<string | null>(null);
+  /** The tool names as typed (`Schedule = Recording sessions`, one per line); read into `draft.words.tools` on save. */
+  const [toolWordsInput, setToolWordsInput] = useState('');
 
   const save = async () => {
     let input = draft;
@@ -51,6 +64,9 @@ export default function AdminFormatsPage() {
       if ('error' in parsed) { toast(parsed.error, 'error'); return; }
       input = { ...draft, kinds: parsed.kinds };
     }
+    const toolWords = parseToolWords(toolWordsInput);
+    if ('error' in toolWords) { toast(toolWords.error, 'error'); return; }
+    input = { ...input, words: { sections: input.words?.sections ?? {}, tools: toolWords.words } };
     const checked = checkFormat(input, formats.map((f) => f.name).filter((n) => n !== editing));
     if (!checked.ok) { toast(checked.error, 'error'); return; }
     setBusy(true);
@@ -61,10 +77,29 @@ export default function AdminFormatsPage() {
     setDraft({ ...EMPTY });
     setEditing(null);
     setKindsInput(null);
+    setToolWordsInput('');
     loaded.reload();
   };
-  const startEdit = (f: ProjectFormat) => { setEditing(f.name); setDraft(toInput(f)); setKindsInput(f.kinds.length ? kindsText(f.kinds) : null); window.scrollTo?.({ top: 0 }); };
-  const cancelEdit = () => { setEditing(null); setDraft({ ...EMPTY }); setKindsInput(null); };
+  const startEdit = (f: ProjectFormat) => { setEditing(f.name); setDraft(toInput(f)); setKindsInput(f.kinds.length ? kindsText(f.kinds) : null); setToolWordsInput(toolWordsText(f.shape.words.tools)); window.scrollTo?.({ top: 0 }); };
+  const cancelEdit = () => { setEditing(null); setDraft({ ...EMPTY }); setKindsInput(null); setToolWordsInput(''); };
+
+  // The Studio shape: layers, the tools shown (empty: every tool of the layers) and the section words.
+  const layers = draft.layers ?? [...PACK_LAYERS];
+  const pickedTools = draft.tools ?? [];
+  const shapeNow = { layers, tools: pickedTools, words: draft.words ?? { sections: {}, tools: {} } };
+  const toggleLayer = (l: PackLayer) => {
+    if (l === 'core') return;
+    setDraft({ ...draft, layers: PACK_LAYERS.filter((x) => (x === l ? !layers.includes(l) : layers.includes(x))) });
+  };
+  /** Choosing tools one by one starts from what the layers show now, so turning it on changes nothing until a tool is switched. */
+  const chooseTools = (on: boolean) => setDraft({ ...draft, tools: on ? TOOLS.filter((t) => layers.includes(t.layer)).map((t) => t.key) : [] });
+  const toggleTool = (key: string) => {
+    const next = pickedTools.includes(key) ? pickedTools.filter((k) => k !== key) : [...pickedTools, key];
+    // Switching the last one off would read as "every tool": keep at least one.
+    if (next.length) setDraft({ ...draft, tools: next });
+  };
+  const setSectionWord = (id: (typeof STUDIO_SECTION_IDS)[number], word: string) =>
+    setDraft({ ...draft, words: { sections: { ...(draft.words?.sections ?? {}), [id]: word }, tools: draft.words?.tools ?? {} } });
 
   const remove = async (name: string) => {
     if (!(await confirm({ title: `Remove ${name}?`, message: 'Projects already made keep it. It just stops being offered when someone starts a project.', confirmLabel: 'Remove' }))) return;
@@ -115,7 +150,7 @@ export default function AdminFormatsPage() {
           <DiscSwitch compact hideState label="Has phases" text="Has phases (off: a notes-and-files space, every tool open)" on={draft.phased !== false} onChange={(next) => setDraft({ ...draft, phased: next })} />
         </span>
         <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 10, width: '100%' }}>
-          <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>What this pack calls its phases (blank: the standard name)</legend>
+          <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>What this pack calls its phases (blank: the standard name) <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ ...draft, phase_labels: { ...CREATIVE_STAGE_WORDS } })}>Use Idea, Shape, Make, Finish, Share</Button></legend>
           {PHASES.map((ph) => (
             <label key={ph.id} style={label}>{ph.label}
               <input value={draft.phase_labels?.[ph.id]?.label ?? ''} maxLength={30} placeholder={ph.label} aria-label={`${ph.label} is called`}
@@ -132,6 +167,42 @@ export default function AdminFormatsPage() {
             ))}
           </div>
         </fieldset>
+        <fieldset style={{ border: 'none', margin: 0, padding: 0, width: '100%' }}>
+          <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>The Studio layers this pack takes (a project can add a film pack as a companion to get the set tools)</legend>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13 }}>
+            {PACK_LAYERS.map((l) => (
+              <DiscSwitch key={l} compact hideState label={`Layer: ${l}`} text={LAYER_TEXT[l]} on={layers.includes(l)} disabled={l === 'core'} onChange={() => toggleLayer(l)} />
+            ))}
+          </div>
+        </fieldset>
+        <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 10, width: '100%' }}>
+          <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>What this pack calls the Studio’s sections (blank: the standard name)</legend>
+          {STUDIO_SECTION_IDS.map((id) => (
+            <label key={id} style={label}>{STUDIO_SECTION_LABELS[id]}
+              <Input size="sm" value={draft.words?.sections?.[id] ?? ''} maxLength={30} placeholder={STUDIO_SECTION_LABELS[id]} aria-label={`The ${STUDIO_SECTION_LABELS[id]} section is called`}
+                onChange={(e) => setSectionWord(id, e.target.value)} style={{ width: 120 }} />
+            </label>
+          ))}
+        </fieldset>
+        <fieldset style={{ border: 'none', margin: 0, padding: 0, width: '100%' }}>
+          <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>The tools it shows</legend>
+          <DiscSwitch compact hideState label="Choose the tools one by one" text={pickedTools.length ? 'Chosen one by one (a tool from another layer can be borrowed)' : 'Every tool of its layers'} on={pickedTools.length > 0} onChange={chooseTools} />
+          {pickedTools.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+              {STUDIO_SECTION_IDS.filter((id) => TOOLS.some((t) => t.section === id)).map((id) => (
+                <div key={id} role="group" aria-label={`${STUDIO_SECTION_LABELS[id]} tools`} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13, alignItems: 'center' }}>
+                  <span style={{ minWidth: 70, color: 'var(--fg-muted)', fontSize: 12 }}>{STUDIO_SECTION_LABELS[id]}</span>
+                  {TOOLS.filter((t) => t.section === id).map((t) => (
+                    <DiscSwitch key={t.key} compact hideState label={`Show ${t.label}`} text={t.label} on={shapeShows(shapeNow, t.key)} onChange={() => toggleTool(t.key)} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </fieldset>
+        <label style={{ ...label, width: '100%' }}>What this pack calls a tool (one per line, e.g. Schedule = Recording sessions)
+          <Textarea value={toolWordsInput} rows={2} maxLength={4000} onChange={(e) => setToolWordsInput(e.target.value)} aria-label="Tool names" placeholder="Schedule = Recording sessions" />
+        </label>
         <label style={{ ...label, width: '100%' }}>Kinds of thing a project in this pack keeps (one per line, e.g. Episode: Number (number), Status (Idea | Booked | Aired), Air date (date), Notes (longtext))
           <textarea value={kindsInput ?? ''} rows={3} maxLength={4000} onChange={(e) => setKindsInput(e.target.value)} aria-label="Kinds" placeholder="Level: Par time (number), Boss (check), Notes (longtext)" style={{ ...field, fontFamily: 'inherit' }} />
         </label>
@@ -149,7 +220,7 @@ export default function AdminFormatsPage() {
             <li key={f.name} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14 }}>
               <FormatIcon icon={f.icon} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14 }}>{f.name} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {f.script_format}{f.rules.phased === false ? ' · no phases' : ''}{f.rules.skip_phases.length ? ` · skips ${f.rules.skip_phases.join(', ')}` : ''}{f.rules.skip_milestones.length ? ` · ${f.rules.skip_milestones.length} milestone${f.rules.skip_milestones.length === 1 ? '' : 's'} off` : ''}{f.rules.approval_gates?.length ? ` · client approves ${f.rules.approval_gates.join(', ')}` : ''}</span></div>
+                <div style={{ fontSize: 14 }}>{f.name} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {f.script_format}{f.rules.phased === false ? ' · no phases' : ''}{f.rules.skip_phases.length ? ` · skips ${f.rules.skip_phases.join(', ')}` : ''}{f.rules.skip_milestones.length ? ` · ${f.rules.skip_milestones.length} milestone${f.rules.skip_milestones.length === 1 ? '' : 's'} off` : ''}{f.rules.approval_gates?.length ? ` · client approves ${f.rules.approval_gates.join(', ')}` : ''}{f.shape.layers.length < PACK_LAYERS.length ? ` · ${f.shape.layers.join(' + ')}` : ''}{f.shape.tools.length ? ` · ${f.shape.tools.length} tools` : ''}</span></div>
                 {f.blurb && <div style={{ fontSize: 13, color: 'var(--fg-muted)' }}>{f.blurb}</div>}
               </div>
               <button type="button" aria-label={`Edit ${f.name}`} onClick={() => startEdit(f)} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><Pencil size={14} aria-hidden /></button>

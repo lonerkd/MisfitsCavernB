@@ -40,6 +40,34 @@ describe('the list', () => {
   });
 });
 
+describe('the pack shape (creative core B)', () => {
+  it('everyone reads it; film keeps every layer and the standard words, a pack not shot on a set does not', async () => {
+    const { data, error } = await anonClient().from('project_formats').select('name, layers, tools, words');
+    expect(error).toBeNull();
+    const by = new Map((data ?? []).map((f) => [f.name, f]));
+    expect(by.get('Feature')).toMatchObject({ layers: ['core', 'story', 'production'], tools: [], words: {} });
+    expect(by.get('Notes')?.layers).toEqual(['core']);
+    expect(by.get('Podcast')).toMatchObject({ layers: ['core', 'story'], words: { sections: { post: 'Edit', release: 'Publish' } } });
+  });
+
+  it('only admins change it, and the database keeps it in shape', async () => {
+    const byOwner = await cast.sam.client.from('project_formats').update({ layers: ['core'] }).eq('name', 'Feature').select('name');
+    expect(byOwner.data ?? []).toEqual([]);
+    const byOutsider = await cast.riley.client.from('project_formats').update({ words: { sections: { post: 'Mine' } } }).eq('name', 'Feature').select('name');
+    expect(byOutsider.data ?? []).toEqual([]);
+    const admin = adminClient();
+    // Core is always there; only the three layers exist; words are an object.
+    expect((await admin.from('project_formats').update({ layers: ['story'] }).eq('name', 'Feature')).error).not.toBeNull();
+    expect((await admin.from('project_formats').update({ layers: ['core', 'stage'] }).eq('name', 'Feature')).error).not.toBeNull();
+    expect((await admin.from('project_formats').update({ words: ['Edit'] }).eq('name', 'Feature')).error).not.toBeNull();
+    const ok = await admin.from('project_formats').update({ layers: ['core'], tools: ['post:pipeline'], words: { sections: { post: 'Finish' } } }).eq('name', 'Notes').select('layers, tools, words').single();
+    expect(ok.error).toBeNull();
+    expect(ok.data).toMatchObject({ layers: ['core'], tools: ['post:pipeline'], words: { sections: { post: 'Finish' } } });
+    await admin.from('project_formats').update({ tools: [], words: {} }).eq('name', 'Notes');
+    expect((await anonClient().from('project_formats').select('layers, tools, words').eq('name', 'Feature').single()).data).toMatchObject({ layers: ['core', 'story', 'production'], tools: [], words: {} });
+  });
+});
+
 describe('a project’s format', () => {
   it('starts as a Feature; must be on the list', async () => {
     expect((await cast.sam.client.from('projects').select('project_type').eq('id', projectId).single()).data?.project_type).toBe('Feature');
