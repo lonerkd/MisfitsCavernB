@@ -115,8 +115,8 @@ test.describe.serial('Admin support and numbers (local Supabase)', () => {
     };
     await page.goto('/admin');
     await expect(page.getByRole('heading', { name: /admin panel/i })).toBeVisible({ timeout: 30_000 });
-    await expect.poll(() => shown('Total Projects'), { timeout: 30_000 }).toBe(before.projects);
-    expect(await shown('Total Users')).toBe(before.users);
+    await expect.poll(() => shown('Total projects'), { timeout: 30_000 }).toBe(before.projects);
+    expect(await shown('Total users')).toBe(before.users);
 
     // A real project counts; a sample project does not.
     const real = (await admin.from('projects').insert({ title: `Counted ${TAG}`, creator_id: boss.id }).select('id').single()).data!.id;
@@ -125,12 +125,12 @@ test.describe.serial('Admin support and numbers (local Supabase)', () => {
     const after = await stats();
     expect(after.projects).toBe(before.projects + 1);
     await page.reload();
-    await expect.poll(() => shown('Total Projects'), { timeout: 30_000 }).toBe(after.projects);
+    await expect.poll(() => shown('Total projects'), { timeout: 30_000 }).toBe(after.projects);
 
     // Analytics reads the same totals.
     await page.goto('/admin/analytics');
     await expect(page.getByRole('heading', { name: /^analytics$/i })).toBeVisible({ timeout: 30_000 });
-    await expect.poll(() => shown('Total Projects'), { timeout: 30_000 }).toBe(after.projects);
-    expect(await shown('Total Users')).toBe(after.users);
+    await expect.poll(() => shown('Total projects'), { timeout: 30_000 }).toBe(after.projects);
+    expect(await shown('Total users')).toBe(after.users);
   });
 });

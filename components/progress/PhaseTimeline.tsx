@@ -54,8 +54,9 @@ export function PhaseTimeline({ spine, progress, selectedIndex, onSelect }: {
             >
               {band.earned && !current && <Check size={12} aria-hidden />}
               {band.label}
-              {band.subLabel && <span className={p.nextPressSub}>· {band.subLabel}</span>}
-              {band.total > 0 && <span className={p.railCount} aria-hidden>{band.done}/{band.total}</span>}
+              {/* The spaces keep the words apart for anyone reading the text (and the label check): the spans sit flush otherwise. */}
+              {band.subLabel && <>{' '}<span className={p.nextPressSub}>· {band.subLabel}</span></>}
+              {band.total > 0 && <>{' '}<span className={p.railCount} aria-hidden>{band.done}/{band.total}</span></>}
             </Button>
             {i < spine.length - 1 && <span aria-hidden className={`${p.railLine} ${band.earned ? p.railLineDone : ''}`} />}
           </li>

@@ -61,7 +61,7 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
     await page.getByRole('button', { name: /^Script:/ }).click();
     await page.getByRole('menu', { name: 'Switch script' }).getByRole('menuitem', { name: /The feature/ }).click();
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(/PLACE 400/, { timeout: 15_000 });
-    await page.getByRole('button', { name: /^preview$/i }).first().click();
+    await page.getByRole('tablist', { name: 'Editor view' }).getByRole('tab', { name: /^Preview/ }).click();
     // Pages far from the top are not laid out until near (content-visibility), so they are in the page but not "visible".
     await expect(page.getByText('Page 2', { exact: true }).first()).toBeAttached({ timeout: 15_000 });
     await expect(page.getByText('Page 7', { exact: true }).first()).toBeAttached();

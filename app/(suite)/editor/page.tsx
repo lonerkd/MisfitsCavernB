@@ -162,6 +162,7 @@ export default function EditorPage() {
   const caretAfterRemote = useRef<[number, number] | null>(null);
   // Where the caret goes once the text the editor itself reshaped (an opening parenthesis, a Tab, an inserted element) is on screen.
   const caretAfterEdit = useRef<number | null>(null);
+  const [cursorLine, setCursorLine] = useState(0);
   // Tab is a formatting key in the script. Escape hands it back, once, so a keyboard can leave the page.
   const tabLeavesScript = useRef(false);
   const highlightRef = useRef<HTMLDivElement>(null);
@@ -198,6 +199,9 @@ export default function EditorPage() {
       caretAfterEdit.current = null;
       ta.focus();
       ta.setSelectionRange(placed, placed);
+      // Say where the caret now is: a selection set from code is not always reported back as a select event
+      // (Chrome now fires selectionchange at the text field itself), and the phone strip lights the caret's line from this.
+      setCursorLine(ta.value.substring(0, placed).split('\n').length - 1);
     }
   }, [content]);
   const stash = useScriptStash(currentScript?.id ?? null);
@@ -354,7 +358,6 @@ export default function EditorPage() {
   const [dropSceneIdx, setDropSceneIdx] = useState<number | null>(null);
   const [showDiff, setShowDiff] = useState(false);
   const [diffRevisionId, setDiffRevisionId] = useState<string | null>(null);
-  const [cursorLine, setCursorLine] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Which script opens, and following the session's project to its script
@@ -485,6 +488,7 @@ export default function EditorPage() {
       caretAfterEdit.current = null;
       editor.focus();
       editor.setSelectionRange(caret, caret);
+      setCursorLine(editor.value.substring(0, caret).split('\n').length - 1);
     }, 0);
   };
 

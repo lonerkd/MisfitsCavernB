@@ -11,7 +11,7 @@
 // slides away while typing so the keyboard gets the room.
 
 import { isTypable } from '@/components/phone/PhoneKeyboard';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -97,13 +97,17 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
   const { activeDescriptor } = usePill();
   const sheetRef = useRef<HTMLDivElement>(null);
 
+  // Once, when the sheet opens: keyed to onClose (fresh on every render of the host) it pulled focus back to the
+  // sheet whenever the bar re-rendered.
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     focusDialogOnOpen(sheetRef.current);
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', esc);
     const unlock = lockScroll();
     return () => { window.removeEventListener('keydown', esc); unlock(); };
-  }, [onClose]);
+  }, []);
 
   const jumps = activeDescriptor?.jumps ?? [];
   const toggles = activeDescriptor?.toggles ?? [];

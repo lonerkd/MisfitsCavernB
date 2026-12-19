@@ -38,6 +38,8 @@ test.describe('Locked scene numbers (local Supabase)', () => {
     await expect(page.locator('[data-scene-number="1A"]')).toContainText('INT. HALL - NIGHT');
     await expect(page.locator('[data-scene-number="2"]')).toContainText('EXT. PIER - DAY');
     // The numbers are painted in the margins, not clipped by the page's lazy layout.
+    // Measured on screen: off screen, nothing is at the point.
+    await page.locator('[data-scene-number="1A"] span').first().scrollIntoViewIfNeeded();
     const top = await page.evaluate(() => { const el = document.querySelector('[data-scene-number="1A"] span') as HTMLElement; const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + 3, r.y + r.height / 2) === el; });
     expect(top).toBe(true);
     // The heading shows without its marker.
