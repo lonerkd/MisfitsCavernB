@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import type { ProjectSignals } from '@/lib/os/progress';
 
 const fetchProjectSignals = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/supabase/progress', () => ({ readSignals: (id: string) => fetchProjectSignals(id), PROGRESS_EVENT: 'progress-change' }));
+vi.mock('@/lib/supabase/progress', () => ({ readSignals: (id: string, opts?: { fresh?: boolean }) => fetchProjectSignals(id, opts), PROGRESS_EVENT: 'progress-change' }));
 vi.mock('@/lib/os/uiPrefs', () => ({ useUiPrefs: () => ({ prefs: { show_all_tools: false } }) }));
 vi.mock('@/lib/os/progress', async (orig) => ({
   ...(await orig<typeof import('@/lib/os/progress')>()),
@@ -17,6 +17,20 @@ const signals = { unlock_all: false } as unknown as ProjectSignals;
 
 beforeEach(() => { vi.useFakeTimers(); fetchProjectSignals.mockReset(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+describe('useProjectProgress on coming back to the tab', () => {
+  it('reads through the shared read (focus and visibilitychange fire together), while a change is always fresh', async () => {
+    fetchProjectSignals.mockResolvedValue(signals);
+    renderHook(() => useProjectProgress('p1'));
+    await act(async () => {});
+    fetchProjectSignals.mockClear();
+    await act(async () => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+    expect(fetchProjectSignals.mock.calls.map((c) => c[1]?.fresh)).toEqual([false, false]);
+    fetchProjectSignals.mockClear();
+    await act(async () => { window.dispatchEvent(new CustomEvent('progress-change', { detail: { projectId: 'p1' } })); });
+    expect(fetchProjectSignals.mock.calls.map((c) => c[1]?.fresh)).toEqual([true]);
+  });
+});
 
 describe('useProjectProgress retries', () => {
   it('retries with 1s, 2s, 4s backoff and recovers without showing an error', async () => {
