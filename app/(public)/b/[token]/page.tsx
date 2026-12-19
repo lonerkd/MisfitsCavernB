@@ -12,6 +12,7 @@ import { publicClient } from '@/lib/supabase/public';
 import { createStudioApi } from '@/lib/studio/api';
 import type { SharedBoard, SharedBoardItem } from '@/lib/studio/boards';
 import { sharedSlides } from '@/lib/studio/board-slides';
+import { readableKind } from '@/lib/studio/canvas';
 import { boardCardLine } from '@/lib/studio/board-preview';
 import SharedSlideshow from './SharedSlideshow';
 import ReportSharedLink from '@/components/ui/ReportSharedLink';
@@ -58,7 +59,9 @@ function Card({ item, urls }: { item: SharedBoardItem; urls: Record<string, stri
   // Laid out exactly as the Studio lays a card out (a note's text, or a 4:3 visual over a one-line caption), because a pin's
   // x and y are percentages of the whole card: a different shape here would put the pin on a different part of the picture.
   let body: React.ReactNode;
-  if (item.note || !m) {
+  if (item.entity) {
+    body = <div className={s.note}><span className={s.kind}>{readableKind(item.entity.kind)}</span>{item.entity.label}</div>;
+  } else if (item.note || !m) {
     body = <div className={s.note}>{item.note || 'An item that is not shown here'}</div>;
   } else {
     const src = m.kind === 'image' ? (m.storage_path ? urls[m.storage_path] : m.external_url) : null;
@@ -111,6 +114,9 @@ export default async function SharedBoardPage({ params }: { params: Promise<{ to
         <SharedSlideshow name={board.name} slides={sharedSlides(board, urls)} />
       </header>
       <div className={s.canvas} role="group" aria-label={`Mood board: ${board.name}`}>
+        {(board.groups ?? []).map((g) => (
+          <div key={g.id} className={s.frame} style={{ left: `${g.x}%`, top: `${g.y}%`, width: `${g.w}%`, height: `${g.h}%` }}><span className={s.frameLabel}>{g.label}</span></div>
+        ))}
         {board.items.length === 0 && <div className={s.empty}>Nothing on this board yet.</div>}
         {board.items.map((i) => <Card key={i.id} item={i} urls={urls} />)}
       </div>
@@ -119,7 +125,7 @@ export default async function SharedBoardPage({ params }: { params: Promise<{ to
           <h2 className={s.pinHead}>Pinned notes</h2>
           {board.items.filter((i) => (i.pins ?? []).length > 0).map((i) => (
             <div key={i.id}>
-              <h3 className={s.pinCard}>{i.note ? `Note: ${i.note.slice(0, 40)}` : i.media?.title || 'Untitled'}</h3>
+              <h3 className={s.pinCard}>{i.note ? `Note: ${i.note.slice(0, 40)}` : i.entity ? `${readableKind(i.entity.kind)}: ${i.entity.label}` : i.media?.title || 'Untitled'}</h3>
               <ol>{(i.pins ?? []).map((p, n) => <li key={p.id}><span>{n + 1}</span> {p.text}</li>)}</ol>
             </div>
           ))}

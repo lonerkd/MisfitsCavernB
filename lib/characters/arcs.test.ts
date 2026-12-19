@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { beatsFor, clean, moveBeat, nextPosition, relationshipsOf, type ArcBeat, type NamedRelationship } from './arcs';
 
-const beat = (id: string, character_id: string, position: number, created_at = '2026-01-01'): ArcBeat => ({ id, character_id, project_id: 'p', position, label: id, note: null, scene_ref: null, created_by: null, created_at });
+const beat = (id: string, character_id: string, position: number, created_at = '2026-01-01'): ArcBeat => ({ id, character_id, project_id: 'p', position, label: id, note: null, scene_ref: null, created_by: null, created_at, updated_at: created_at });
 
 describe('arc beats', () => {
   it('orders one character beats by position, then creation, and ignores the others', () => {

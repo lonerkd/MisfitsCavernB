@@ -52,15 +52,15 @@ describe('sorting the board', () => {
 });
 
 describe('searching the board', () => {
-  const p = card('Femme Fatale', { description: 'A noir about a singer who lies.', type: 'Short', team: ['jordan', 'sam'] });
+  const p = card('The Pier', { description: 'A night shoot by the water.', type: 'Short', team: ['jordan', 'sam'] });
 
   it('matches every word anywhere — title, logline, format, people — in any case', () => {
     expect(matchesQuery(p, '')).toBe(true);
     expect(matchesQuery(p, '  ')).toBe(true);
-    expect(matchesQuery(p, 'femme')).toBe(true);
-    expect(matchesQuery(p, 'NOIR short')).toBe(true);
-    expect(matchesQuery(p, 'jordan singer')).toBe(true);
-    expect(matchesQuery(p, 'noir western')).toBe(false);
+    expect(matchesQuery(p, 'pier')).toBe(true);
+    expect(matchesQuery(p, 'NIGHT short')).toBe(true);
+    expect(matchesQuery(p, 'jordan water')).toBe(true);
+    expect(matchesQuery(p, 'night western')).toBe(false);
   });
 });
 

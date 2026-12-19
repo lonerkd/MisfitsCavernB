@@ -3,9 +3,9 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
-import type { TitlePage } from '@/lib/scriptos/titlepage';
+import type { TitlePage, TitlePageField } from '@/lib/scriptos/titlepage';
 
-const FIELDS: Array<[keyof TitlePage, string]> = [
+const FIELDS: Array<[TitlePageField, string]> = [
   ['title', 'Title'], ['credit', 'Credit'], ['author', 'Author'], ['source', 'Source'],
   ['draftDate', 'Draft date'], ['contact', 'Contact'], ['copyright', 'Copyright'], ['notes', 'Notes'],
 ];
@@ -17,7 +17,7 @@ export function TitlePageModal({ open, onClose, titlePage, onChange }: {
   open: boolean;
   onClose: () => void;
   titlePage: TitlePage;
-  onChange: (field: keyof TitlePage, value: string) => void;
+  onChange: (field: TitlePageField, value: string) => void;
 }) {
   return (
     <AnimatePresence>

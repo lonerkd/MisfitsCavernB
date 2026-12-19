@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nextShootDay, readinessByDay, sceneReadiness, type ReadinessInput, type ReadinessScene } from './readiness';
+import { READINESS_CHECKS, nextShootDay, readinessByDay, sceneReadiness, type ReadinessInput, type ReadinessScene } from './readiness';
 
 const scene = (id: string, patch: Partial<ReadinessScene> = {}): ReadinessScene => ({ id, status: 'planned', shoot_day: 1, ...patch });
 
@@ -80,5 +80,14 @@ describe('by day', () => {
     expect(nextShootDay(days, '2026-09-27')?.day).toBe(1);
     expect(nextShootDay(days, '2026-10-02')?.day).toBe(2);
     expect(nextShootDay(days, '2026-11-01')).toBeNull();
+  });
+});
+
+describe('READINESS_CHECKS', () => {
+  it('names the checks in the order every row shows them', () => {
+    const r = sceneReadiness(scene('a'), input());
+    expect(r.checks.map((c) => ({ id: c.id, label: c.label, optional: c.optional }))).toEqual(
+      READINESS_CHECKS.map((c) => ({ id: c.id, label: c.label, optional: c.optional })),
+    );
   });
 });

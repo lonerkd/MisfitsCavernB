@@ -15,8 +15,10 @@ account. Data: `profiles` (column-restricted), `ui_prefs`, `notification_prefs`
 
 ## `/auth` — sign in / sign up
 
-- Two modes on one card ("Welcome back, misfit." / "Join the cavern."):
-  email + password, or **Discord** (OAuth → `/auth/callback`). Sign-up takes
+- Two modes on one card, switched by a Sign Up | Sign In toggle (Sign Up on
+  the left, owner 2026-12-19; the page opens on Sign In): email + password, or
+  one button per provider Supabase reports enabled (Google, GitHub, Discord,
+  Spotify; OAuth → `/auth/callback`). Sign-up takes
   a username, shows password strength (`lib/account/password-strength.ts`) and links
   the Terms and Privacy Policy.
 - `?redirect=<path>` (set by `proxy.ts` for gated pages) is honoured if it's

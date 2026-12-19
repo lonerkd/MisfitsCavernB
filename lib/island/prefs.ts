@@ -1,7 +1,6 @@
-// Which of the island's states a person wants, and how it behaves: a per-device
-// choice (Settings › Island), kept in localStorage like the island's size. The
-// state switches switch states off, never the island itself: its menu, projects
-// and tools stay, and a state that is off simply never takes the island's shape.
+// Which of the island's states a person wants, and how it behaves (Settings › Island): kept on the account so it follows
+// the person (lib/os/account-prefs), with a copy on this device for the first paint. The state switches switch states off,
+// never the island itself: its menu, projects and tools stay, and a state that is off simply never takes the island's shape.
 // The dials (near-lean, deck trigger, hints row, typing-dot behaviour and idle)
 // are traced to the taskbar's logic — every dial here does the thing it says.
 import type { IslandSignals } from './mode';
@@ -75,11 +74,16 @@ export function dotIdleMs(p: Pick<IslandDialPrefs, 'dotIdle'>): number | null {
   return p.dotIdle === 'focus' ? null : p.dotIdle === '2.5' ? 2500 : 6000;
 }
 
+/** Whether this device holds a choice of its own (not just the defaults). */
+export function hasDeviceIslandPrefs(): boolean {
+  try { return localStorage.getItem(ISLAND_PREFS_KEY) !== null; } catch { return false; }
+}
+
 export function readIslandPrefs(): IslandPrefs {
   try { return toIslandPrefs(JSON.parse(localStorage.getItem(ISLAND_PREFS_KEY) ?? 'null')); } catch { return { ...DEFAULT_ISLAND_PREFS }; }
 }
 
-/** Saves on this device and tells the island at once. A blocked storage still applies for this page. */
+/** Saves on this device and tells the island at once (the account is saved by the caller). A blocked storage still applies for this page. */
 export function writeIslandPrefs(p: IslandPrefs): IslandPrefs {
   const next = toIslandPrefs(p);
   try { localStorage.setItem(ISLAND_PREFS_KEY, JSON.stringify(next)); } catch {}
