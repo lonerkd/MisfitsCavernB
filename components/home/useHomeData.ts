@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { listOpenJobTitles } from '@/lib/supabase/jobs';
-import { latestScriptEditedBy } from '@/lib/supabase/scripts';
+import { latestScriptPreview } from '@/lib/supabase/scripts';
 import { listRecentMediaTitles } from '@/lib/supabase/media';
 import { listRecentChannelMessages } from '@/lib/supabase/messages';
 import { listRecentWork } from '@/lib/supabase/portfolio';
@@ -67,8 +67,8 @@ export const NO_LIVE: LiveData = { scriptLines: [], assets: [], messages: [], la
 
 /**
  * The signed-in module grid's live previews: the latest script's first lines, recent media and recent channel messages. Mount
- * it where the grid is about to be seen (the grid sits at the bottom of Home): the latest script is read whole to show eleven
- * lines, so it must not compete with the page's first reads. Each part shows what loaded.
+ * it where the grid is about to be seen (the grid sits at the bottom of Home): the latest script's opening is read to show eleven
+ * lines, and it must not compete with the page's first reads. Each part shows what loaded.
  */
 export function useLivePreview(): LiveData {
   const [live, setLive] = useState<LiveData>(NO_LIVE);
@@ -78,13 +78,13 @@ export function useLivePreview(): LiveData {
     awaitOSUser().then(async (user) => {
       if (!user) return;
       const [script, recentMedia, recentMessages] = await Promise.all([
-        latestScriptEditedBy(user.id).catch(() => null),
+        latestScriptPreview().catch(() => null),
         listRecentMediaTitles(6).catch(() => []),
         listRecentChannelMessages(4).catch(() => []),
       ]);
       if (!alive) return;
       setLive({
-        scriptLines: script?.content ? String(script.content).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 11) : [],
+        scriptLines: script?.head ? script.head.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 11) : [],
         assets: recentMedia.map((a, i) => ({ label: a.title || 'Reference', color: palette[i % palette.length] })),
         messages: recentMessages.slice().reverse().map((m) => ({ from: m.username || 'Someone', text: m.content, mine: m.sender_id === user.id })),
         latestScriptTitle: script?.title || null,

@@ -88,6 +88,13 @@ export default function WelcomePage() {
     if (name) setFormat(name);
     setStage('idea');
   };
+  // A kind chosen before the formats list arrived takes its format once the list is there.
+  useOnChange(formats.length, (n) => {
+    const k = MAKING.find((x) => x.id === making);
+    if (!n || !k || makingForFormat(format)?.id === k.id) return;
+    const name = formatForMaking(k, formats);
+    if (name) setFormat(name);
+  });
   // A format picked by hand moves the kind of work with it, and a stage that the new format does not have goes back to the start.
   const chooseFormat = (name: string) => {
     setFormat(name);

@@ -8,4 +8,4 @@
 
 **Not done:** screenshots of the portfolio hero (#1153) and the Studio header (#1155). The cloud browser fails Vercel's security checkpoint; the container has no Chromium. Open for the owner: a Vercel Sandbox desktop (costs sandbox usage) or a look in the owner's own browser.
 
-**Rule kept:** nothing from the owner's real account or the Femme Fatale retake project is in the demo data or the repo.
+**Rule kept:** nothing from the owner's real account or the owner's confidential retake project is in the demo data or the repo.

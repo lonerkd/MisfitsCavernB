@@ -89,7 +89,7 @@ describe('lifecycleOf', () => {
     expect(masterPath.stage).toBe('finishing');
   });
 
-  it('Femme Fatale shape reads Prep, next press Bring in your crew (Dec 12 regression)', () => {
+  it('Pre-production shape reads Prep, next press Bring in your crew (Dec 12 regression)', () => {
     const l = life({
       status: 'pre-production', logline: true, scripts: 1, scenes: 184, characters: 77,
       media: 1, media_shared: 1, cast_roles: 77, cast_roles_cast: 0,

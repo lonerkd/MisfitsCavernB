@@ -1,6 +1,6 @@
 # Library PDF thumbnail hang (2026-12-11)
 
-Owner photo: Library § References card "Femme Fatale Draft 1" (PDF, Shared)
+Owner photo: a Library § References card for a PDF draft (Shared)
 showed a tiny ring spinner in a gray void that never finished — "Never not
 seen this loading".
 
