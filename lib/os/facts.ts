@@ -27,8 +27,9 @@ export const BRIEF_EVENT = 'mc:brief-changed';
 /** Fired after anything that changes a project's progress, so every panel re-reads it (announceProgressChange). */
 export const PROGRESS_EVENT = 'mc-progress-refresh';
 
-/** A settled read is reused for this long. */
-export const FACTS_TTL_MS = 5_000;
+/** A settled read is reused for this long. Long enough to cover the brain, which reads after the page's own reads land
+ *  (up to five seconds later); a change made here forgets the read at once, so only other people's changes wait this long. */
+export const FACTS_TTL_MS = 15_000;
 /** A fresh ask still joins a read that started this recently (the same change, seen by several panels). */
 export const FACTS_JOIN_MS = 300;
 

@@ -15,6 +15,7 @@ import { readDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { devicePartners, forgetPartner, writePartner } from '@/lib/split/pair';
 import { deviceOffers, forgetOffer, readOffer, writeOffer } from '@/lib/split/offer';
 import { useToast } from '@/components/ui/Toast';
+import { accountChangeFilter } from '@/lib/os/auth-change';
 
 const sameIsland = (a: IslandPrefs, b: IslandPrefs) => (Object.keys(a) as Array<keyof IslandPrefs>).every((k) => a[k] === b[k]);
 
@@ -70,7 +71,9 @@ export default function AccountPrefsSync() {
     // A failed read changes nothing: the device keeps what it has and the next page load tries again.
     const run = () => { reconcile().catch(() => {}); };
     run();
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_IN') { resetUiPrefs(); run(); } });
+    // Only a real change of account reads the preferences again (Supabase repeats SIGNED_IN for the same one).
+    const accountChanged = accountChangeFilter();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => { const changed = accountChanged(event, session); if (event === 'SIGNED_IN' && changed) { resetUiPrefs(); run(); } });
     return () => { window.removeEventListener(ACCOUNT_PREF_FAILED, onFailed); sub.subscription.unsubscribe(); };
   }, [toast]);
   return null;

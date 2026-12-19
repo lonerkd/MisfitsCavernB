@@ -26,6 +26,7 @@ import { toPlaces, type Places } from '@/lib/pocket/places';
 import { parseKeymapOverrides, type KeymapOverrides } from '@/lib/island/keymap';
 import type { Json } from '@/lib/supabase/database.types';
 import { toIslandPrefs, type IslandPrefs } from '@/lib/island/prefs';
+import { accountChangeFilter } from './auth-change';
 
 export interface PairPref { project: string; path: string }
 export interface SeenPhasePref { project: string; phase: number }
@@ -147,8 +148,9 @@ export function useUiPrefs() {
     loadUiPrefs().then((p) => { if (alive) { setPrefs(p); setFailed(false); setLoaded(true); } }).catch(() => { if (alive) { setFailed(true); setLoaded(true); } });
     const on = (e: Event) => { setPrefs((e as CustomEvent<UiPrefs>).detail); setFailed(false); setLoaded(true); };
     window.addEventListener(EVENT, on);
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+    const accountChanged = accountChangeFilter();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (accountChanged(event, session)) {
         if (event === 'SIGNED_OUT') forgetTheme();
         resetUiPrefs();
         loadUiPrefs().then((p) => { if (alive) { setPrefs(p); setFailed(false); } }).catch(() => { if (alive) setFailed(true); });
