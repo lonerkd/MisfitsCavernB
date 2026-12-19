@@ -30,13 +30,17 @@ export const MAKING: readonly MakingKind[] = [
   { id: 'video', label: 'Videos for online', hint: 'A channel, a series of uploads', formats: ['YouTube'], keywords: ['youtube', 'video'], pitch: 'One sentence on the video and who it is for.' },
   { id: 'game', label: 'A game', hint: 'Story, levels, dialogue', formats: ['Video Game'], keywords: ['game'], pitch: 'One sentence on the game and what the player does.' },
   { id: 'writing', label: 'Writing for online', hint: 'Essays, a blog, a newsletter', formats: ['Blog / Newsletter'], keywords: ['blog', 'newsletter'], pitch: 'One sentence on what you are writing about.' },
-  { id: 'ads', label: 'Ads and copy', hint: 'A campaign, spots, a brief for a client', formats: ['Advertising', 'Copywriting', 'Commercial'], keywords: ['advert', 'copy'], pitch: 'One sentence on the product and the idea.' },
+  { id: 'ads', label: 'Ads and copy', hint: 'A campaign, spots, a brief for a client', formats: ['Advertising', 'Copywriting'], keywords: ['advert', 'copy'], pitch: 'One sentence on the product and the idea.' },
   { id: 'notes', label: 'A space for ideas', hint: 'Notes, files and boards, no stages', formats: ['Notes'], keywords: ['notes'], pitch: 'One sentence on what this space is for.' },
 ] as const;
 
-/** The format a kind of work starts in: its own names first, then a name with its keyword, then Other, then the first format. */
+/**
+ * The format a kind of work starts in: its own names first, then a name with its keyword, then Other, then the first
+ * format. With no list at all (it failed to load), a film starts as a Feature and anything else as Other, never as a film.
+ */
 export function formatForMaking(kind: MakingKind, formats: ReadonlyArray<ProjectFormat>): string | null {
   const list = formats as ProjectFormat[];
+  if (!list.length) return kind.id === 'film' ? 'Feature' : 'Other';
   for (const name of kind.formats) { const f = findFormat(list, name); if (f) return f.name; }
   const byWord = list.find((f) => kind.keywords.some((k) => f.name.toLowerCase().includes(k)));
   if (byWord) return byWord.name;

@@ -24,9 +24,15 @@ describe('what are you making', () => {
     expect(formatForMaking(kind('design'), [...TODAY, fmt('Design')])).toBe('Design');
   });
 
+  it('never starts a non-film kind as a film when the formats list failed to load', () => {
+    expect(formatForMaking(kind('music'), [])).toBe('Other');
+    expect(formatForMaking(kind('film'), [])).toBe('Feature');
+  });
+
   it('follows a format picked by hand', () => {
     expect(makingForFormat('Short Film')?.id).toBe('film');
-    expect(makingForFormat('Commercial')?.id).toBe('ads');
+    expect(makingForFormat('Commercial')?.id).toBe('film');
+    expect(makingForFormat('Advertising')?.id).toBe('ads');
     expect(makingForFormat('Podcast')?.id).toBe('podcast');
     expect(makingForFormat('Something new')).toBeNull();
   });

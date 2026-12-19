@@ -93,7 +93,9 @@ export default function WelcomePage() {
     const k = MAKING.find((x) => x.id === making);
     if (!n || !k || makingForFormat(format)?.id === k.id) return;
     const name = formatForMaking(k, formats);
-    if (name) setFormat(name);
+    if (!name) return;
+    setFormat(name);
+    if (!stagesFor(name, findFormat(formats, name)?.rules).some((x) => x.id === stage)) setStage('idea');
   });
   // A format picked by hand moves the kind of work with it, and a stage that the new format does not have goes back to the start.
   const chooseFormat = (name: string) => {
@@ -274,7 +276,7 @@ export default function WelcomePage() {
               )}
               <div className={w.actions}>
                 <Button type="submit" isLoading={creating} disabled={creating || !title.trim()}>
-                  {logline.trim().length >= 10 ? 'Create & start writing' : 'Create project'} <ArrowRight size={14} aria-hidden />
+                  {logline.trim().length >= 10 ? (isFilmFormat(format) ? 'Create & start writing' : 'Create & start') : 'Create project'} <ArrowRight size={14} aria-hidden />
                 </Button>
               </div>
             </form>
