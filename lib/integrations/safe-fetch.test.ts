@@ -11,6 +11,14 @@ describe('isInternalAddress', () => {
     expect(isInternalAddress('93.184.216.34')).toBe(false);
     expect(isInternalAddress('2606:4700::1111')).toBe(false);
   });
+  it('reads IPv4 carried inside IPv6 however it is written', () => {
+    // The URL parser writes [::ffff:127.0.0.1] as [::ffff:7f00:1]; the compatible, SIIT, NAT64 and 6to4 forms reach IPv4 too.
+    for (const ip of ['::ffff:7f00:1', '::ffff:a00:1', '::7f00:1', '::127.0.0.1', '::ffff:0:7f00:1', '0:0:0:0:0:ffff:7f00:1', '64:ff9b::7f00:1', '2002:7f00:1::', 'fe80::1%eth0', '::']) {
+      expect(isInternalAddress(ip), ip).toBe(true);
+    }
+    expect(isInternalAddress('::ffff:5db8:d822')).toBe(false);
+    expect(isInternalAddress('::ffff:93.184.216.34')).toBe(false);
+  });
 });
 
 describe('checkedUrl', () => {
@@ -45,6 +53,14 @@ describe('fetchPublicPage', () => {
   it('reads HTML only', async () => {
     const fetcher = vi.fn().mockResolvedValue(page(200, { 'content-type': 'application/pdf' }, '%PDF'));
     expect(await fetchPublicPage('https://example.com/a.pdf', { userAgent: 'x', fetcher, resolve: resolveTo('93.184.216.34') })).toBeNull();
+  });
+});
+
+describe('checkedUrl with an IPv6 address', () => {
+  it('refuses a loopback written as a mapped IPv6 literal', async () => {
+    expect(await checkedUrl('https://[::ffff:127.0.0.1]/')).toBeNull();
+    expect(await checkedUrl('https://[::ffff:7f00:1]/')).toBeNull();
+    expect(await checkedUrl('https://[::7f00:1]/')).toBeNull();
   });
 });
 

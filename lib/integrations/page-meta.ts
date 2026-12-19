@@ -73,7 +73,10 @@ export function wikipediaSummaryUrl(raw: string): string | null {
   const title = u.pathname.match(/^\/wiki\/(.+)$/)?.[1];
   if (!title) return null;
   const lang = m[1] ?? 'en';
-  return `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(decodeURIComponent(title))}`;
+  // A title with a bare % (100%_Pure) is not percent-encoding: it is read as written.
+  let name = title;
+  try { name = decodeURIComponent(title); } catch { /* kept as written */ }
+  return `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name)}`;
 }
 
 /** A Wikipedia summary answer as page details. */

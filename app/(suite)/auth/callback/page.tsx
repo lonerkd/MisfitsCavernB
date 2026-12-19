@@ -7,7 +7,7 @@ import { ensureProfile } from '@/lib/supabase/profiles';
 import { clearAuthNextCookie, recalledAuthTarget } from '@/lib/auth/redirect';
 import { leaveAfterAuth } from '@/lib/auth/navigate';
 import type { Session } from '@supabase/supabase-js';
-import { AUTH_PROVIDER_KEY, callbackError, isOAuthProvider, oauthErrorMessage, type OAuthProvider } from '@/lib/auth/oauth';
+import { AUTH_LINKING_KEY, AUTH_PROVIDER_KEY, OAUTH_PROVIDERS, callbackError, isOAuthProvider, oauthErrorMessage, type OAuthProvider } from '@/lib/auth/oauth';
 
 /** A brand-new account: its first sign-in is its creation. */
 function isFirstSignIn(session: Session): boolean {
@@ -34,9 +34,12 @@ export default function AuthCallback() {
     const target = recalledAuthTarget(document.cookie);
     document.cookie = clearAuthNextCookie();
     let provider: OAuthProvider | null = null;
+    let linking = false;
     try {
       const p = window.sessionStorage.getItem(AUTH_PROVIDER_KEY);
+      linking = window.sessionStorage.getItem(AUTH_LINKING_KEY) === '1';
       window.sessionStorage.removeItem(AUTH_PROVIDER_KEY);
+      window.sessionStorage.removeItem(AUTH_LINKING_KEY);
       provider = isOAuthProvider(p) ? p : null;
     } catch { /* storage off */ }
 
@@ -72,16 +75,27 @@ export default function AuthCallback() {
       return;
     }
 
+    // A connect from Settings starts signed in, so a session here proves nothing: that path is decided below, after the
+    // provider is checked on the account. A sign-in may finish as soon as a session arrives.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) finish(target, session);
+      if (session && !linking) finish(target, session);
     });
 
     (async () => {
 
-      // The client finishes the exchange itself when it loads (detectSessionInUrl);
-      // getSession waits for that. Only when it left no session is the code
-      // tried here, so its own error can be shown.
+      // The client finishes the exchange itself when it loads (detectSessionInUrl). Its own result says why it failed
+      // (signups closed, the provider already on another account), so that is what is shown; trying the code again
+      // here would only fail on the spent verifier and hide the reason.
+      const { error: initError } = await supabase.auth.initialize();
+      if (initError) { await fail(initError.message); return; }
       const { data: { session } } = await supabase.auth.getSession();
+      if (session && linking && provider) {
+        const { data, error } = await supabase.auth.getUserIdentities();
+        if (error || !data?.identities.some((i) => i.provider === provider)) {
+          await fail(error?.message ?? `The ${OAUTH_PROVIDERS[provider]} account wasn’t connected. Try again.`);
+          return;
+        }
+      }
       if (session) { finish(target, session); return; }
       const code = new URL(window.location.href).searchParams.get('code');
       if (code) {

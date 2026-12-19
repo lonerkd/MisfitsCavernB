@@ -92,8 +92,15 @@ export default function AuthPage() {
   }, []);
   // A sign-in that came back from a provider with a reason (the callback sends it here).
   const oauthError = useSearchParam('oauth_error');
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the URL, an external system
-  useEffect(() => { if (oauthError) setError(oauthError); }, [oauthError]);
+  useEffect(() => {
+    if (!oauthError) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the URL, an external system
+    setError(oauthError);
+    // Shown once: a reload or a return to this address does not bring an old reason back.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('oauth_error');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [oauthError]);
   const isNewSurface = redirectTo === '/welcome' || redirectTo === '/' || redirectTo === '/community' || redirectTo === '/hub';
 
   // Navigate when the session is actually established in the OS store — not on a

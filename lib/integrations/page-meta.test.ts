@@ -29,6 +29,8 @@ describe('readPageMeta', () => {
 describe('Wikipedia links', () => {
   it('reads an article link as its summary address, any language', () => {
     expect(wikipediaSummaryUrl('https://en.wikipedia.org/wiki/Film_noir')).toBe('https://en.wikipedia.org/api/rest_v1/page/summary/Film_noir');
+    // A bare % in the title is read as written, not as a broken escape.
+    expect(wikipediaSummaryUrl('https://en.wikipedia.org/wiki/100%_Pure')).toBe('https://en.wikipedia.org/api/rest_v1/page/summary/100%25_Pure');
     expect(wikipediaSummaryUrl('https://fr.m.wikipedia.org/wiki/Cin%C3%A9ma')).toBe('https://fr.wikipedia.org/api/rest_v1/page/summary/Cin%C3%A9ma');
     expect(wikipediaSummaryUrl('https://en.wikipedia.org/w/index.php?title=X')).toBeNull();
     expect(wikipediaSummaryUrl('https://wikipedia.org.evil.test/wiki/X')).toBeNull();

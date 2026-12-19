@@ -30,13 +30,43 @@ export function isInternalAddress(ip: string): boolean {
       || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
   }
   if (v === 6) {
-    const s = ip.toLowerCase();
-    if (s === '::' || s === '::1') return true;
-    const mapped = s.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isInternalAddress(mapped[1]);
-    return /^(fc|fd|fe[89ab]|ff)/.test(s) || s.startsWith('64:ff9b') || s.startsWith('2001:db8');
+    const g = ipv6Groups(ip);
+    if (!g) return true;
+    const zeros = (n: number) => g.slice(0, n).every((x) => x === 0);
+    const v4 = () => `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`;
+    // ::, ::1, and IPv4 carried inside IPv6 (::a.b.c.d, ::ffff:a.b.c.d, ::ffff:0:a.b.c.d), however it is written:
+    // the URL parser turns [::ffff:127.0.0.1] into [::ffff:7f00:1], so the groups are read, not the text.
+    if (zeros(6)) return true;
+    if (zeros(5) && g[5] === 0xffff) return isInternalAddress(v4());
+    if (zeros(4) && g[4] === 0xffff && g[5] === 0) return isInternalAddress(v4());
+    return (g[0] & 0xfe00) === 0xfc00 // unique local fc00::/7
+      || (g[0] & 0xffc0) === 0xfe80 // link-local fe80::/10
+      || (g[0] & 0xff00) === 0xff00 // multicast
+      || (g[0] === 0x64 && g[1] === 0xff9b) // NAT64, which reaches IPv4
+      || (g[0] === 0x2001 && g[1] === 0x0db8) // documentation
+      || g[0] === 0x2002; // 6to4, which carries an IPv4 address of its own
   }
   return true;
+}
+
+/** An IPv6 address as its eight 16-bit groups, or null when it can't be read. */
+function ipv6Groups(ip: string): number[] | null {
+  let s = ip.toLowerCase().replace(/%.*$/, '');
+  const dotted = s.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (dotted) {
+    const [a, b, c, d] = dotted.slice(1).map(Number);
+    s = `${s.slice(0, dotted.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return null;
+  const part = (x: string) => (x ? x.split(':') : []);
+  const head = part(halves[0]);
+  const tail = halves.length === 2 ? part(halves[1]) : [];
+  const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0) return null;
+  const all = [...head, ...Array(fill).fill('0'), ...tail];
+  if (all.length !== 8 || all.some((x) => !/^[0-9a-f]{1,4}$/.test(x))) return null;
+  return all.map((x) => parseInt(x, 16));
 }
 
 /** The address made safe to ask for, or null: https, the default port, a public host. */
@@ -76,12 +106,25 @@ export const guardedLookup: LookupFunction = (hostname, options, callback) => {
 export function guardedFetch(url: string, init: { headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<Response> {
   return new Promise((resolve, reject) => {
     const req = request(url, { method: 'GET', headers: init.headers, lookup: guardedLookup, signal: init.signal }, (res) => {
-      const headers = new Headers();
-      for (const [k, v] of Object.entries(res.headers)) if (v != null) headers.set(k, Array.isArray(v) ? v.join(', ') : String(v));
-      const status = res.statusCode ?? 502;
-      const body = status >= 300 && status < 400 ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>);
-      if (!body) res.resume();
-      resolve(new Response(body, { status, headers }));
+      // Whatever the far end answers must become a rejection, never a throw here: this callback runs outside the
+      // promise, so a throw would crash the server.
+      try {
+        const status = res.statusCode ?? 0;
+        if (status < 200 || status > 599) { res.destroy(); reject(new Error(`Unexpected status ${status}`)); return; }
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(res.headers)) {
+          if (v == null) continue;
+          try { headers.set(k, Array.isArray(v) ? v.join(', ') : String(v)); } catch { /* a header a browser would refuse: left out */ }
+        }
+        // Statuses that carry no body (204, 205, 304) and redirects get none; the rest is streamed.
+        const bodiless = status === 204 || status === 205 || (status >= 300 && status < 400);
+        const body = bodiless ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>);
+        if (!body) res.resume();
+        resolve(new Response(body, { status, headers }));
+      } catch (e) {
+        res.destroy();
+        reject(e instanceof Error ? e : new Error('Could not read the answer'));
+      }
     });
     req.on('error', reject);
     req.end();

@@ -48,6 +48,8 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const [mode, setMode] = useState<Mode>('films');
   const [filmQuery, setFilmQuery] = useState('');
   const [imageQuery, setImageQuery] = useState('');
+  // The words the results on screen answer: More pages those, not whatever has been typed since.
+  const [imageRan, setImageRan] = useState('');
   const [by, setBy] = useState<FilmSearchBy>('title');
   const [films, setFilms] = useState<FilmResult[]>([]);
   const [results, setResults] = useState<ReferenceResult[]>([]);
@@ -70,6 +72,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const [imageProvider, setImageProvider] = useState<ReferenceSearchResponse['provider']>(undefined);
   const [imageMore, setImageMore] = useState(false);
   const [wikiQuery, setWikiQuery] = useState('');
+  const [wikiRan, setWikiRan] = useState('');
   const [articles, setArticles] = useState<WikiArticle[]>([]);
   const [wikiState, setWikiState] = useState<SearchState>('idle');
   const [wikiPage, setWikiPage] = useState(1);
@@ -102,7 +105,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
         const answer = await searchReferences(q, 1);
         if (answer.unavailable) { setImageState('error'); return; }
         found = answer;
-        if (answer.results.length) { setImageQuery(q); break; }
+        if (answer.results.length) { setImageQuery(q); setImageRan(q); break; }
       }
       setResults(found?.results ?? []);
       setImagePage(1);
@@ -118,7 +121,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const moreImages = async () => {
     if (imageMore || imagePage >= imagePages) return;
     setImageMore(true);
-    const answer = await searchReferences(imageQuery, imagePage + 1, imageProvider);
+    const answer = await searchReferences(imageRan || imageQuery, imagePage + 1, imageProvider);
     setImageMore(false);
     if (answer.unavailable) { setError('More images couldn’t be loaded just now. Try again shortly.'); return; }
     setResults((prev) => [...prev, ...answer.results.filter((r) => !prev.some((p) => p.url === r.url))]);
@@ -131,6 +134,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     setWikiState('loading');
     setError(null);
     const answer = await searchWiki(q, 1);
+    setWikiRan(q);
     setArticles(answer.results);
     setWikiPage(1);
     setWikiMore(answer.more);
@@ -139,7 +143,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const moreWiki = async () => {
     if (wikiMoreBusy || !wikiMore) return;
     setWikiMoreBusy(true);
-    const answer = await searchWiki(wikiQuery, wikiPage + 1);
+    const answer = await searchWiki(wikiRan || wikiQuery, wikiPage + 1);
     setWikiMoreBusy(false);
     if (answer.unavailable) { setError('More articles couldn’t be loaded just now. Try again shortly.'); return; }
     setArticles((prev) => [...prev, ...answer.results.filter((a) => !prev.some((p) => p.id === a.id))]);

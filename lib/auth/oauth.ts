@@ -30,8 +30,13 @@ const callbackUrl = () => `${window.location.origin}/auth/callback`;
 
 /** Which provider the tab just left for, so the callback can name it in an error. */
 export const AUTH_PROVIDER_KEY = 'mc-auth-provider';
-function rememberProvider(provider: OAuthProvider) {
-  try { window.sessionStorage.setItem(AUTH_PROVIDER_KEY, provider); } catch { /* storage off: the error just won't name it */ }
+/** Set when the hop is a connect from Settings, not a sign-in: the callback then checks the provider was really added. */
+export const AUTH_LINKING_KEY = 'mc-auth-linking';
+function rememberProvider(provider: OAuthProvider, linking = false) {
+  try {
+    window.sessionStorage.setItem(AUTH_PROVIDER_KEY, provider);
+    if (linking) window.sessionStorage.setItem(AUTH_LINKING_KEY, '1'); else window.sessionStorage.removeItem(AUTH_LINKING_KEY);
+  } catch { /* storage off: the error just won't name it */ }
 }
 
 /**
@@ -57,7 +62,7 @@ export async function startOAuthSignIn(provider: OAuthProvider, redirectTo: stri
  */
 export async function startLinkProvider(provider: OAuthProvider, returnTo: string): Promise<string | null> {
   document.cookie = authNextCookie(returnTo);
-  rememberProvider(provider);
+  rememberProvider(provider, true);
   const { error } = await supabase.auth.linkIdentity({
     provider,
     options: { redirectTo: callbackUrl(), ...providerOptions(provider) },

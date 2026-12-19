@@ -15,7 +15,8 @@ export const PROVIDER_ORDER: readonly OAuthProvider[] = ['google', 'github', 'di
  * (offline, a blocked request): the two production has had on since launch,
  * so a hiccup never hides a sign-in that works.
  */
-export const FALLBACK_PROVIDERS: readonly OAuthProvider[] = ['google', 'discord'];
+// Google alone: it is on wherever the Cavern runs, and a button for a provider a deployment lacks would only fail.
+export const FALLBACK_PROVIDERS: readonly OAuthProvider[] = ['google'];
 
 const CACHE_KEY = 'mc-auth-providers';
 const CACHE_MS = 10 * 60_000;
