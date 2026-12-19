@@ -3,7 +3,7 @@ import type { Json } from './database.types';
 import { loadFormats, findFormat } from '@/lib/formats/formats';
 import { composeRules, toPacks } from '@/lib/os/packs';
 import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
-import { toSignals, type ProjectSignals } from '@/lib/os/progress';
+import { tallyItems, toSignals, type ItemTally, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
@@ -34,9 +34,19 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
     const signals = state ? toSignals(state.signals) : null;
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
-    const companions = await companionRules(own.packs, signals.project_type);
-    return { ...signals, items: state.graph?.items ?? 0, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
+    const items = state.graph?.items ?? 0;
+    const [companions, item_tally] = await Promise.all([companionRules(own.packs, signals.project_type), items > 0 ? readItemTally(projectId) : Promise.resolve({})]);
+    return { ...signals, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
   }, !!opts.fresh);
+}
+
+/**
+ * The project's own items counted by kind and Status, for the packs' milestones ("every track mastered"). Read only when the
+ * project has items; a read that fails counts as none, so a milestone stays open rather than ticking on a guess.
+ */
+async function readItemTally(projectId: string): Promise<ItemTally> {
+  const { data, error } = await supabase.from('project_items').select('kind, fields').eq('project_id', projectId).limit(2000);
+  return error || !data ? {} : tallyItems(data);
 }
 
 /** The rules of the companion formats a project carries; one that cannot be read or no longer exists is left out. */

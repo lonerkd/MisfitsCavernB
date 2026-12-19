@@ -89,6 +89,18 @@ export function checkCondition(x: unknown, known: { questions?: readonly string[
         if (typeof c.value !== 'number' || !Number.isFinite(c.value) || Math.abs(c.value) > 1_000_000) return fail('A number is needed.');
         return { ok: true, value: { op: 'atleast', key: c.key as string, value: c.value } };
       }
+      case 'items': case 'items_all': {
+        const bad = only(c, c.op === 'items' ? ['op', 'kind', 'statuses', 'min'] : ['op', 'kind', 'statuses']);
+        if (bad) return fail(`Unknown field “${bad}”.`);
+        if (typeof c.kind !== 'string' || !/^[a-z][a-z0-9_]{1,31}$/.test(c.kind)) return fail('A kind is named by its short name (track, chapter, asset).');
+        const st = c.statuses;
+        const statusesOk = Array.isArray(st) && st.length > 0 && st.length <= 12 && st.every((w) => typeof w === 'string' && w.trim().length > 0 && w.length <= 40);
+        if (c.op === 'items_all' && !statusesOk) return fail('Name one to twelve statuses every item must have.');
+        if (c.op === 'items' && st !== undefined && !statusesOk) return fail('List one to twelve statuses, or none.');
+        if (c.op === 'items_all') return { ok: true, value: { op: 'items_all', kind: c.kind, statuses: st as string[] } };
+        if (typeof c.min !== 'number' || !Number.isInteger(c.min) || c.min < 1 || c.min > 10_000) return fail('A number of items is a whole number, 1 or more.');
+        return { ok: true, value: { op: 'items', kind: c.kind, min: c.min, ...(st !== undefined ? { statuses: st as string[] } : {}) } };
+      }
       case 'all': case 'any': {
         const bad = only(c, ['op', 'of']);
         if (bad) return fail(`Unknown field “${bad}”.`);

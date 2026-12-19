@@ -12,6 +12,9 @@ import { MILESTONE_RULES, type MilestoneRule } from './rules/milestones';
 import { finishSteps, nextStep, toFinishSignals, type FinishSignal } from './finish';
 import type { Answers } from '../brief/core';
 
+/** Items counted by kind, then by Status. */
+export type ItemTally = Readonly<Record<string, Readonly<Record<string, number>>>>;
+
 /** Counts from `project_progress(project)` — what the caller can see. */
 export interface ProjectSignals {
   status: string | null;
@@ -103,6 +106,11 @@ export interface ProjectSignals {
   portfolio: number;
   /** Open-kind items (episodes, guests, levels…): `project_items`. The state read carries it, not the progress count. */
   items: number;
+  /**
+   * The same items counted by kind, then by their Status field ('' when they have none): `{ track: { Mixed: 2, Demoed: 1 } }`.
+   * What a pack's milestones read ("every track mastered", lib/os/rules/condition `items`). Folded in by readSignals for a pack that has them.
+   */
+  item_tally: ItemTally;
   /** Card offloads logged on set, and how many still wait for a checksum (read from the project's records, not the progress count). */
   offloads: number;
   offloads_pending: number;
@@ -116,7 +124,7 @@ export const EMPTY_SIGNALS: ProjectSignals = {
   scripts: 0, characters: 0, scenes: 0, scenes_wrapped: 0, scenes_read: 0, documents: 0, documents_done: 0, documents_open: 0, beats: 0, media: 0, media_shared: 0,
   crew: 0, crew_confirmed: 0, castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
   cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [], answers: {}, packs: [],
-  campaigns: 0, boards: 0, world_entries: 0, pitch_boards: 0, job_posts_open: 0, casting_candidates: 0, campaigns_live: 0, campaigns_dated: 0, deals_signed: 0, deals_open: 0, festivals_planned: 0, festivals_accepted: 0, selling_deadline: null, festivals_submitted: 0, portfolio: 0, items: 0, offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
+  campaigns: 0, boards: 0, world_entries: 0, pitch_boards: 0, job_posts_open: 0, casting_candidates: 0, campaigns_live: 0, campaigns_dated: 0, deals_signed: 0, deals_open: 0, festivals_planned: 0, festivals_accepted: 0, selling_deadline: null, festivals_submitted: 0, portfolio: 0, items: 0, item_tally: {}, offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
 };
 
 /** Where a milestone or tool is worked on. `hub` is the project page. */
@@ -264,6 +272,8 @@ export interface MilestoneDef {
   done: (s: ProjectSignals) => boolean;
   /** Whether the milestone belongs to this project at all (its rule's "applies when"); one that does not reads as done and is left out of the counts. */
   applies?: (s: ProjectSignals) => boolean;
+  /** A pack's own milestone: only projects of these formats (or carrying one as a companion pack) have it at all. */
+  formats?: readonly string[];
   /** Partial progress toward `done`, when it is a count. */
   progress?: (s: ProjectSignals) => { value: number; of: number };
   /** The facts it reads (computed from its rule). */
@@ -276,6 +286,7 @@ export function compileMilestones(rules: readonly MilestoneRule[]): MilestoneDef
     const { done, progress, applies } = r;
     return {
       id: r.id, phase: r.stage, label: r.label, hint: r.hint, place: r.place,
+      ...(r.formats?.length ? { formats: r.formats } : {}),
       done: (s: ProjectSignals) => (applies && !evaluate(applies, s, s.answers)) || evaluate(done, s, s.answers),
       ...(applies ? { applies: (s: ProjectSignals) => evaluate(applies, s, s.answers) } : {}),
       ...(progress ? { progress: (s: ProjectSignals) => progressOf(progress, s) } : {}),
@@ -437,6 +448,13 @@ export interface ProjectProgress {
   totals: { done: number; total: number };
 }
 
+/** A milestone with no `formats` is everyone's; a pack's own belongs to its format and to any project carrying it as a companion. */
+export function inPack(m: Pick<MilestoneDef, 'formats'>, s: Pick<ProjectSignals, 'project_type' | 'packs'>): boolean {
+  if (!m.formats?.length) return true;
+  const mine = [s.project_type, ...(s.packs ?? [])].map((f) => (f ?? '').trim().toLowerCase());
+  return m.formats.some((f) => mine.includes(f.toLowerCase()));
+}
+
 export function computeProgress(s: ProjectSignals, opts: { unlockAll?: boolean } = {}): ProjectProgress {
   const format = s.format;
   // A format with no phases (a notes-and-files space) has no checklist, and every tool is open.
@@ -455,7 +473,7 @@ export function computeProgress(s: ProjectSignals, opts: { unlockAll?: boolean }
 
   const phases: PhaseState[] = visible.map((p, index) => ({ ...p, index, milestones: [], done: 0, total: 0 }));
   for (const m of MILESTONES) {
-    if (!phased || skipped.has(m.id)) continue;
+    if (!phased || skipped.has(m.id) || !inPack(m, s)) continue;
     const phase = phases[phaseIndexIn(format, m.phase)];
     const notFor = !!m.applies && !m.applies(s);
     const done = notFor || m.done(s);
@@ -512,6 +530,31 @@ export function toolState(progress: ProjectProgress | null, id: ToolId): ToolSta
   return progress?.tools.find((t) => t.id === id) ?? null;
 }
 
+/** An item tally read defensively: kind → Status → a whole count; anything malformed is dropped. */
+export function toItemTally(raw: unknown): ItemTally {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, Record<string, number>> = {};
+  for (const [kind, byStatus] of Object.entries(raw as Record<string, unknown>).slice(0, 60)) {
+    if (!byStatus || typeof byStatus !== 'object' || Array.isArray(byStatus)) continue;
+    const row: Record<string, number> = {};
+    for (const [status, n] of Object.entries(byStatus as Record<string, unknown>).slice(0, 40)) if (typeof n === 'number' && Number.isInteger(n) && n > 0) row[status] = n;
+    if (Object.keys(row).length) out[kind] = row;
+  }
+  return out;
+}
+
+/** Items (each a kind and its fields) counted by kind and Status, the shape the pack milestones read. */
+export function tallyItems(rows: ReadonlyArray<{ kind: string; fields?: unknown }>): ItemTally {
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of rows) {
+    const f = r.fields && typeof r.fields === 'object' && !Array.isArray(r.fields) ? (r.fields as Record<string, unknown>) : {};
+    const status = typeof f.status === 'string' ? f.status : '';
+    const row = (out[r.kind] ??= {});
+    row[status] = (row[status] ?? 0) + 1;
+  }
+  return out;
+}
+
 /** A count from the RPC's JSON (a number or numeric string); anything else, infinite or negative reads as zero. */
 function count(v: unknown): number {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : 0;
@@ -528,6 +571,7 @@ export function toSignals(raw: unknown): ProjectSignals | null {
     if (key === 'finish') { out.finish = toFinishSignals(r.finish); continue; }
     if (key === 'packs') { out.packs = []; continue; } // readSignals adds the companion formats from the project's settings
     if (key === 'answers') { out.answers = {}; continue; } // the progress read does not carry them; readSignals adds them
+    if (key === 'item_tally') { out.item_tally = toItemTally(r.item_tally); continue; }
     const base = (EMPTY_SIGNALS as unknown as Record<string, unknown>)[key];
     const v = r[key];
     if (typeof base === 'number') out[key] = count(v);

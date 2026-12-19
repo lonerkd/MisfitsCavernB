@@ -64,12 +64,120 @@ const GAME: KindDef[] = [
   ] },
 ];
 
+const num = (key: string, label: string): FieldDef => ({ key, label, type: 'number' });
+const day = (key: string, label: string): FieldDef => ({ key, label, type: 'date' });
+const yes = (key: string, label: string): FieldDef => ({ key, label, type: 'check' });
+
+// Music (creative core, BACKLOG 3.80): a single, an EP or an album. The lyrics are the script (the lyrics reader makes each verse,
+// chorus and bridge a section); what the artist also tracks is each song's road from written to mastered, the sessions it is recorded
+// in, who wrote and played on it (and their agreed share of it, the split sheet), and the release it goes out on.
+const TRACK_STATUS = ['Idea', 'Written', 'Demoed', 'Recorded', 'Mixed', 'Mastered'];
+const MUSIC: KindDef[] = [
+  { kind: 'track', label: 'Track', plural: 'Tracks', fields: [
+    num('number', 'Track number'), pick('status', 'Status', TRACK_STATUS), text('key', 'Key'), num('bpm', 'Tempo (BPM)'),
+    text('length', 'Length'), text('writers', 'Written by'), text('isrc', 'ISRC'), yes('explicit', 'Explicit'), note(),
+  ] },
+  { kind: 'session', label: 'Session', plural: 'Sessions', fields: [
+    day('when', 'When'), text('studio', 'Studio'), text('engineer', 'Engineer'), text('tracking', 'What is tracked'),
+    pick('status', 'Status', ['Booked', 'Done', 'Cancelled']), note(),
+  ] },
+  { kind: 'collaborator', label: 'Collaborator', plural: 'Collaborators', fields: [
+    pick('role', 'Role', ['Writer', 'Producer', 'Featured artist', 'Musician', 'Engineer', 'Vocalist']),
+    num('split', 'Writing share (%)'), text('pro', 'PRO and IPI'), text('contact', 'How to reach them'),
+    pick('status', 'Status', ['Proposed', 'Agreed', 'Signed']), note(),
+  ] },
+  { kind: 'release', label: 'Release', plural: 'Releases', fields: [
+    pick('type', 'Type', ['Single', 'EP', 'Album']), day('release_date', 'Release date'), text('distributor', 'Distributor'),
+    text('upc', 'UPC'), pick('status', 'Status', ['Planning', 'Sent to distributor', 'Scheduled', 'Out']), note(),
+  ] },
+];
+
+// Book: a novel, a nonfiction book or a comic. The manuscript is the script (read as prose, its headings are the chapters' sections);
+// what the writer also tracks is each chapter's state and length, the readers who give notes, the agents and publishers queried, and
+// for a comic, each page from script to letters.
+const BOOK: KindDef[] = [
+  { kind: 'chapter', label: 'Chapter', plural: 'Chapters', fields: [
+    num('number', 'Number'), pick('status', 'Status', ['Outlined', 'Drafted', 'Revised', 'Edited', 'Final']), num('words', 'Words'),
+    text('pov', 'Point of view'), text('purpose', 'What it does in the book'), note(),
+  ] },
+  { kind: 'comic_page', label: 'Comic page', plural: 'Comic pages', fields: [
+    num('number', 'Page'), num('panels', 'Panels'), pick('status', 'Status', ['Script', 'Thumbnails', 'Pencils', 'Inks', 'Colours', 'Letters']), note(),
+  ] },
+  { kind: 'reader', label: 'Beta reader', plural: 'Beta readers', fields: [
+    day('due', 'Notes due'), pick('status', 'Status', ['Asked', 'Reading', 'Notes in', 'Thanked']), note('notes', 'What they said'),
+  ] },
+  { kind: 'submission', label: 'Submission', plural: 'Submissions', fields: [
+    pick('type', 'To', ['Agent', 'Publisher', 'Contest', 'Magazine']), day('sent', 'Sent'),
+    pick('status', 'Status', ['Sent', 'Partial requested', 'Full requested', 'Offer', 'Passed', 'No reply']), note(),
+  ] },
+];
+
+// Design: visual art, a brand or an illustration. The brief is the script; what the designer also tracks is the concepts shown, the
+// rounds of revision with the client, and every asset that must be handed over, at its size and in its format.
+const DESIGN: KindDef[] = [
+  { kind: 'concept', label: 'Concept', plural: 'Concepts', fields: [
+    pick('status', 'Status', ['Sketch', 'Presented', 'Chosen', 'Dropped']), text('idea', 'The idea in a line'), note(),
+  ] },
+  { kind: 'round', label: 'Revision round', plural: 'Revision rounds', fields: [
+    num('number', 'Round'), day('due', 'Feedback due'), pick('status', 'Status', ['Sent', 'Feedback in', 'Done']), note('feedback', 'What came back'),
+  ] },
+  { kind: 'asset', label: 'Asset', plural: 'Assets', fields: [
+    text('size', 'Size (pixels or print size)'), pick('format', 'Format', ['PNG', 'JPG', 'SVG', 'PDF', 'Source file']),
+    pick('status', 'Status', ['To do', 'In progress', 'Approved', 'Delivered']), note(),
+  ] },
+];
+
+// A YouTube video: the script is the script; besides the shoot (borrowed from film, it is the same work), a channel tracks the
+// sponsors it owes a read, the thumbnail it will test, and the shorts it cuts from the video.
+const YOUTUBE: KindDef[] = [
+  { kind: 'sponsor', label: 'Sponsor', plural: 'Sponsors', fields: [
+    num('rate', 'Rate'), day('due', 'Live by'), text('talking_points', 'What the read must say'),
+    pick('status', 'Status', ['Pitched', 'Agreed', 'Script approved', 'Live', 'Paid']), note(),
+  ] },
+  { kind: 'thumbnail', label: 'Thumbnail idea', plural: 'Thumbnail ideas', fields: [
+    text('text_on_it', 'Words on it'), pick('status', 'Status', ['Idea', 'Mocked up', 'Testing', 'Chosen', 'Dropped']), note(),
+  ] },
+  { kind: 'short', label: 'Short', plural: 'Shorts', fields: [
+    text('from', 'Cut from (time in the video)'), day('post_date', 'Post date'), pick('status', 'Status', ['Idea', 'Cut', 'Posted']), note(),
+  ] },
+];
+
+// A blog or newsletter: each piece from idea to published, and the sources it quotes.
+const BLOG: KindDef[] = [
+  { kind: 'piece', label: 'Piece', plural: 'Pieces', fields: [
+    pick('status', 'Status', ['Idea', 'Outlined', 'Drafted', 'Edited', 'Scheduled', 'Published']), day('publish_date', 'Publish date'),
+    num('words', 'Words'), text('link', 'Where it is published'), note(),
+  ] },
+  { kind: 'source', label: 'Source', plural: 'Sources', fields: [
+    text('link', 'Where it is'), yes('quoted', 'Quoted'), yes('checked', 'Fact checked'), note(),
+  ] },
+];
+
+/** The packs the suite knows by name. */
+export type PackId = 'podcast' | 'documentary' | 'game' | 'music' | 'book' | 'design' | 'youtube' | 'blog' | 'free';
+
+/** The format each named pack belongs to (`project_formats.name`). */
+export const PACK_FORMATS: Readonly<Record<Exclude<PackId, 'free'>, string>> = {
+  podcast: 'Podcast', documentary: 'Documentary', game: 'Video Game', music: 'Music', book: 'Book', design: 'Design', youtube: 'YouTube', blog: 'Blog / Newsletter',
+};
+
+/**
+ * The packs that are new and still being proven (owner decision 2, creative core plan, 2026-12-19): shown with a Beta label wherever
+ * a format is picked or named. Film stays the launch pack; these ship beta.
+ */
+export const BETA_FORMATS: ReadonlySet<string> = new Set(['Music', 'Book', 'Design', 'YouTube', 'Blog / Newsletter']);
+export function isBetaFormat(name: string | null | undefined): boolean {
+  return !!name && [...BETA_FORMATS].some((b) => b.toLowerCase() === name.trim().toLowerCase());
+}
+
+const PACK_KINDS: Readonly<Record<Exclude<PackId, 'free'>, KindDef[]>> = {
+  podcast: PODCAST, documentary: DOCUMENTARY, game: GAME, music: MUSIC, book: BOOK, design: DESIGN, youtube: YOUTUBE, blog: BLOG,
+};
+
 /** A pack's id for a project's format (by name; a format the suite does not know has only the free kinds). */
-export function packOf(format: string | null | undefined): 'podcast' | 'documentary' | 'game' | 'free' {
+export function packOf(format: string | null | undefined): PackId {
   const f = (format ?? '').trim().toLowerCase();
-  if (f === 'podcast') return 'podcast';
-  if (f === 'documentary') return 'documentary';
-  if (f === 'video game') return 'game';
+  for (const [id, name] of Object.entries(PACK_FORMATS)) if (name.toLowerCase() === f) return id as PackId;
   return 'free';
 }
 
@@ -85,7 +193,7 @@ export function packKinds(format: string | null | undefined, companions: Readonl
   for (const f of [format, ...companions]) {
     const own = rows[(f ?? '').trim().toLowerCase()];
     const p = packOf(f);
-    for (const k of own?.length ? own : p === 'podcast' ? PODCAST : p === 'documentary' ? DOCUMENTARY : p === 'game' ? GAME : []) if (!out.some((o) => o.kind === k.kind)) out.push(k);
+    for (const k of own?.length ? own : p === 'free' ? [] : PACK_KINDS[p]) if (!out.some((o) => o.kind === k.kind)) out.push(k);
   }
   return [...out.filter((k) => !FREE.some((f) => f.kind === k.kind)), ...FREE];
 }

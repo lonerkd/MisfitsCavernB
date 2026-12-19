@@ -18,11 +18,15 @@ export interface SpecFile {
 export interface SpecResult { checked: boolean; problems: string[] }
 
 interface Spec {
-  kind: 'video' | 'audio' | 'image' | 'subtitle';
+  kind: 'video' | 'audio' | 'image' | 'subtitle' | 'document';
   /** The short side, in pixels, at least. */
   minShort?: number;
-  /** The picture must be taller than wide / wider than tall. */
-  orientation?: 'vertical' | 'landscape';
+  /** The picture must be taller than wide / wider than tall / as wide as tall. */
+  orientation?: 'vertical' | 'landscape' | 'square';
+  /** Audio that must be lossless (WAV, FLAC, AIFF), read from its type or its name. */
+  lossless?: boolean;
+  /** A document of this kind, read from its type or its name. */
+  ext?: 'pdf' | 'epub';
   maxSeconds?: number;
   minSeconds?: number;
 }
@@ -41,20 +45,60 @@ const SPECS: Partial<Record<DeliverableKey, Spec>> = {
   thumbnail: { kind: 'image', minShort: 720, orientation: 'landscape' },
 };
 
-const KIND_WORD: Record<Spec['kind'], string> = { video: 'a video', audio: 'an audio file', image: 'an image', subtitle: 'a subtitle (.srt) file' };
+/**
+ * A pack's own spec for a deliverable it names in its own words (lib/os/finish.ts `FINISH_PATHS`), by format name: a music
+ * release's streaming master is lossless audio and its cover a 3000-pixel square; a book's print interior is a PDF and its e-book an
+ * EPUB; a design's print-ready file is a PDF. Where a format names a key here, this spec is used instead of the film one.
+ */
+const FORMAT_SPECS: Readonly<Record<string, Partial<Record<DeliverableKey, Spec>>>> = {
+  Music: {
+    'episode-file': { kind: 'audio', lossless: true, minSeconds: 1 },
+    'cover-art': { kind: 'image', orientation: 'square', minShort: 3000 },
+    'audio-stems': { kind: 'audio', minSeconds: 1 },
+  },
+  Book: {
+    'picture-master': { kind: 'document', ext: 'pdf' },
+    transcript: { kind: 'document', ext: 'epub' },
+    'key-art': { kind: 'image', orientation: 'vertical', minShort: 1600 },
+  },
+  Design: {
+    'key-art': { kind: 'image', minShort: 1000 },
+    'picture-master': { kind: 'document', ext: 'pdf' },
+    'press-kit': { kind: 'document', ext: 'pdf' },
+    stills: { kind: 'image', minShort: 1000 },
+  },
+};
 
-/** Whether this deliverable has a check at all. */
-export function hasSpec(key: DeliverableKey): boolean {
-  return key in SPECS;
+const KIND_WORD: Record<Spec['kind'], string> = { video: 'a video', audio: 'an audio file', image: 'an image', subtitle: 'a subtitle (.srt) file', document: 'a document' };
+
+function specFor(key: DeliverableKey, format?: string | null): Spec | undefined {
+  const own = format ? Object.entries(FORMAT_SPECS).find(([name]) => name.toLowerCase() === format.trim().toLowerCase())?.[1] : undefined;
+  return own && key in own ? own[key] : own ? undefined : SPECS[key];
+}
+
+/** Whether this deliverable has a check at all (in this format, when one is given: a pack's own steps have their own checks). */
+export function hasSpec(key: DeliverableKey, format?: string | null): boolean {
+  return !!specFor(key, format);
 }
 
 const pos = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
-export function checkDeliverable(key: DeliverableKey, file: SpecFile): SpecResult {
-  const spec = SPECS[key];
+const LOSSLESS = /\.(wav|wave|flac|aiff?)$/i;
+const LOSSLESS_MIME = /(wav|wave|flac|aiff)/i;
+
+export function checkDeliverable(key: DeliverableKey, file: SpecFile, format?: string | null): SpecResult {
+  const spec = specFor(key, format);
   if (!spec) return { checked: false, problems: [] };
   const problems: string[] = [];
+
+  if (spec.kind === 'document') {
+    const name = (file.title ?? '').trim();
+    const mime = file.mime_type ?? '';
+    const ok = spec.ext === 'pdf' ? /\.pdf$/i.test(name) || /application\/pdf/i.test(mime) : /\.epub$/i.test(name) || /application\/epub/i.test(mime);
+    if (!ok) problems.push(spec.ext === 'pdf' ? 'Not a PDF (its name does not end in .pdf).' : 'Not an EPUB (its name does not end in .epub).');
+    return { checked: true, problems };
+  }
 
   if (spec.kind === 'subtitle') {
     const named = /\.srt$/i.test((file.title ?? '').trim());
@@ -73,6 +117,11 @@ export function checkDeliverable(key: DeliverableKey, file: SpecFile): SpecResul
     if (spec.minShort && Math.min(file.width, file.height) < spec.minShort) problems.push(`Smaller than expected: ${file.width} × ${file.height}, wanted at least ${spec.minShort} pixels on the short side.`);
     if (spec.orientation === 'vertical' && file.height <= file.width) problems.push(`Not vertical: ${file.width} × ${file.height}.`);
     if (spec.orientation === 'landscape' && file.width <= file.height) problems.push(`Not landscape: ${file.width} × ${file.height}.`);
+    if (spec.orientation === 'square' && file.width !== file.height) problems.push(`Not square: ${file.width} × ${file.height}.`);
+  }
+
+  if (spec.lossless && !LOSSLESS.test((file.title ?? '').trim()) && !LOSSLESS_MIME.test(file.mime_type ?? '')) {
+    problems.push('Not a lossless file: a distributor wants WAV or FLAC, not an MP3 or AAC.');
   }
 
   if (spec.maxSeconds || spec.minSeconds) {

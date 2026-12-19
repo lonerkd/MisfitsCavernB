@@ -21,8 +21,14 @@ export type FlagFact = KeysOfType<ProjectSignals, boolean>;
 export type WordFact = 'status' | 'project_type' | 'visibility';
 export type Fact = CountFact | FlagFact | WordFact;
 
-/** A number a condition or a progress count uses: a fact, a constant, or one fact less another. */
-export type Term = CountFact | number | { minus: [CountFact, CountFact] };
+/**
+ * A count of the project's own items of one kind (`project_items`, lib/os/kinds), optionally only those whose Status is one of
+ * these words: a music pack's "tracks mixed or mastered". Read from the signals' item tally, so it is exact, never ticked by hand.
+ */
+export interface ItemCount { items: string; statuses?: string[] }
+
+/** A number a condition or a progress count uses: a fact, a constant, one fact less another, or a count of items. */
+export type Term = CountFact | number | { minus: [CountFact, CountFact] } | ItemCount;
 
 export type Condition =
   /** A count compared with a number or with another count. */
@@ -39,15 +45,29 @@ export type Condition =
   | { op: 'chose'; key: string; values: string[] }
   /** The answer to a number question is at least this. Unanswered reads as no. */
   | { op: 'atleast'; key: string; value: number }
+  /** At least `min` items of a kind (with a Status among `statuses`, when given). */
+  | { op: 'items'; kind: string; statuses?: string[]; min: number }
+  /** The project has items of this kind and every one of them has a Status among `statuses` ("every track mastered"). */
+  | { op: 'items_all'; kind: string; statuses: string[] }
   | { op: 'all' | 'any'; of: Condition[] }
   | { op: 'not'; of: Condition };
 
 /** Partial progress toward a rule: a count of a target. `cap` stops the count at the target (three beats of three, not seven). */
 export interface Progress { value: Term; of: Term; cap?: boolean }
 
+/** How many items of a kind the project has, only those with a Status among `statuses` when given. */
+export function itemCount(s: Pick<ProjectSignals, 'item_tally'>, kind: string, statuses?: readonly string[]): number {
+  const byStatus = s.item_tally?.[kind];
+  if (!byStatus) return 0;
+  let n = 0;
+  for (const [status, count] of Object.entries(byStatus)) if (!statuses || statuses.includes(status)) n += count;
+  return n;
+}
+
 export function termValue(t: Term, s: ProjectSignals): number {
   if (typeof t === 'number') return t;
   if (typeof t === 'string') return Number(s[t]) || 0;
+  if ('items' in t) return itemCount(s, t.items, t.statuses);
   return (Number(s[t.minus[0]]) || 0) - (Number(s[t.minus[1]]) || 0);
 }
 
@@ -68,6 +88,8 @@ export function evaluate(c: Condition, s: ProjectSignals, answers: Answers = NO_
       return Array.isArray(a) ? a.some((v) => c.values.includes(v)) : typeof a === 'string' && c.values.includes(a);
     }
     case 'atleast': { const a = answers[c.key]; return typeof a === 'number' && a >= c.value; }
+    case 'items': return itemCount(s, c.kind, c.statuses) >= c.min;
+    case 'items_all': { const all = itemCount(s, c.kind); return all > 0 && itemCount(s, c.kind, c.statuses) >= all; }
     case 'all': return c.of.every((x) => evaluate(x, s, answers));
     case 'any': return c.of.some((x) => evaluate(x, s, answers));
     case 'not': return !evaluate(c.of, s, answers);
@@ -83,6 +105,7 @@ export function progressOf(p: Progress, s: ProjectSignals): { value: number; of:
 function termFacts(t: Term): Fact[] {
   if (typeof t === 'number') return [];
   if (typeof t === 'string') return [t];
+  if ('items' in t) return ['items'];
   return [...t.minus];
 }
 
@@ -95,6 +118,7 @@ export function factsOf(c: Condition | null | undefined, progress?: Progress | n
       case 'gt': case 'gte': case 'eq': add(x.fact); termFacts(x.value).forEach(add); break;
       case 'share': add(x.fact); add(x.of); break;
       case 'is': case 'in': add(x.fact); break;
+      case 'items': case 'items_all': add('items'); break;
       case 'all': case 'any': x.of.forEach(walk); break;
       case 'not': walk(x.of); break;
     }

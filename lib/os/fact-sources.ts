@@ -102,6 +102,7 @@ export const FACT_SOURCES: {
     festivals_submitted: progress('person', 'Festival entries submitted or accepted'),
     portfolio: progress('person', 'Portfolio entries made from the project'),
     items: progress('person', 'Items of the project’s own kinds (episodes, guests, levels…; read from the state read, not the progress count)'),
+    item_tally: progress('person', 'The project’s own items counted by kind and Status (tracks mixed, chapters drafted…; read from the items themselves)'),
     offloads: progress('person', 'Card offloads dated the last shoot day on or before today, or every offload before the first dated day (read from the project’s records, not the progress count)'),
     offloads_pending: progress('person', 'Of those offloads, the ones still waiting for a checksum'),
     my_sheets_seen: progress('person', '1 when the viewer acknowledged the current version of the call sheet for their next day (the last one once the shoot is over), else 0'),

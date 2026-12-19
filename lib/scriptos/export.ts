@@ -16,6 +16,8 @@ export function exportChoicesFor(format: string | null | undefined): string[] {
   if (f === 'video-script') return ['pdf', 'publish', 'txt'];
   if (f === 'prose') return ['pdf', 'md', 'html', 'txt'];
   if (f === 'game-script') return ['pdf', 'build', 'txt'];
+  // Lyrics are not Fountain: a lyric sheet prints and saves as text.
+  if (f === 'lyrics') return ['pdf', 'txt'];
   return ['pdf', 'txt', 'fountain'];
 }
 

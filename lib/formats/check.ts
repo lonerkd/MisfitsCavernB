@@ -6,8 +6,8 @@ import { PHASES, type Phase } from '@/lib/os/phases';
 import { MILESTONE_RULES } from '@/lib/os/rules/milestones';
 import { packShapeRow, packToolList, toPackShape, type PackLayer, type PackWords } from '@/lib/os/studio-sections';
 
-export const FORMAT_ICONS = ['film', 'clapperboard', 'tv', 'globe', 'music', 'video', 'megaphone', 'mic', 'sparkles'] as const;
-export const FORMAT_SCRIPTS = ['screenplay', 'teleplay', 'stage-play', 'treatment', 'podcast', 'doc-outline', 'copy', 'video-script', 'prose', 'game-script'] as const;
+export const FORMAT_ICONS = ['film', 'clapperboard', 'tv', 'globe', 'music', 'video', 'megaphone', 'mic', 'sparkles', 'notebook-pen', 'book-open', 'palette'] as const;
+export const FORMAT_SCRIPTS = ['screenplay', 'teleplay', 'stage-play', 'treatment', 'podcast', 'doc-outline', 'copy', 'video-script', 'prose', 'game-script', 'lyrics'] as const;
 export const SKIPPABLE_PHASES = ['pre-production', 'production', 'post-production'] as const;
 /** Phases whose exit can wait for the client's approval (not the last one). */
 export const GATEABLE_PHASES = ['development', 'pre-production', 'production', 'post-production'] as const;
