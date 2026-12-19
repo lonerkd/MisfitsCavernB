@@ -1,7 +1,7 @@
 // BACKLOG.md is a generated, slim index of backlog-detail.md: every session imports it
-// (CLAUDE.md), so it holds the owner's list in full and, for each upgrade, the heading and
-// one sentence. The full text of an item lives in backlog-detail.md and is read when the
-// item is picked. Edit the detail file, then `npm run sync-intel` (or this script).
+// (CLAUDE.md), so it holds the owner's list in full and one line per upgrade: its number and
+// heading (title, size, who asked). Everything else lives in backlog-detail.md and is read
+// when the item is picked. Kept short on purpose: every session pays for every line. Edit the detail file, then `npm run sync-intel` (or this script).
 //   node scripts/backlog-index.mjs          write BACKLOG.md
 //   node scripts/backlog-index.mjs --check  fail if BACKLOG.md is stale
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -13,7 +13,7 @@ const INDEX = new URL('BACKLOG.md', dir);
 
 const HEADER = `# The Cavern — Backlog (index)
 
-**Generated** from [\`backlog-detail.md\`](backlog-detail.md) by \`scripts/backlog-index.mjs\` (run by \`npm run sync-intel\`; CI fails if it is stale). Never edit this file: change an item in \`backlog-detail.md\`, then run \`npm run sync-intel\`. This index is what every session loads; **when you pick an item, read its full text in \`backlog-detail.md\` first** (search for its number).
+**Generated** from [\`backlog-detail.md\`](backlog-detail.md) by \`scripts/backlog-index.mjs\` (run by \`npm run sync-intel\`; CI fails if it is stale). Never edit this file: change an item in \`backlog-detail.md\`, then run \`npm run sync-intel\`. This index is what every session loads, so it is one line per item; **when you pick an item, read its full text in \`backlog-detail.md\` first** (search for its number).
 
 Every open task and planned pass, scoped. **This is the one list** — when work is found and not done, it goes in the detail file (not only in a session note); when it's done, delete it there and record it in a session note.
 
@@ -39,12 +39,12 @@ export function buildIndex(detail) {
   // Sections 1 and 2 (the owner's list, what to verify) are short and carried in full.
   for (; i < lines.length && !/^## 3\./.test(lines[i]); i++) out.push(lines[i]);
   let cur = null;
-  const flush = () => { if (cur) { out.push(cur.heading, `${firstSentence(cur.body.join('\n'))} _(full text: \`backlog-detail.md\`, ${cur.id})_`, ''); cur = null; } };
+  const flush = () => { if (cur) { out.push(`- **${cur.id}** ${cur.title}`); cur = null; } };
   for (; i < lines.length; i++) {
     const l = lines[i];
-    if (/^## /.test(l)) { flush(); out.push(l, ''); continue; }
+    if (/^## /.test(l)) { flush(); out.push('', l, ''); continue; }
     const h = /^### (\d+\.\d+[a-z]?) /.exec(l);
-    if (h) { flush(); cur = { id: h[1], heading: l, body: [] }; continue; }
+    if (h) { flush(); cur = { id: h[1], title: l.slice(h[0].length), body: [] }; continue; }
     if (cur && l.trim() !== '---') cur.body.push(l);
   }
   flush();

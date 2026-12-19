@@ -74,9 +74,7 @@ Storage; the production and staging projects are in `tools-and-access.md` ยง2) ย
    person once the checks are good. The rule is about order, not about who:
    `main` is where a tried change lands, not where one is tried. Never bypass
    the checks (`--no-verify`, an admin override, a force-push to `main`) and
-   never rewrite history someone else depends on. (The Claude worker that an
-   issue label starts, `agent-claude.yml`, is the exception that never merges:
-   public issue text starts it.)
+   never rewrite history someone else depends on.
 7. **Ask first** before anything destructive to live data, rotating keys,
    changing auth settings, or a design decision the owner hasn't made.
 8. **Docs move with code.** A change to files, architecture or access
