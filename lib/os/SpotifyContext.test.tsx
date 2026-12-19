@@ -11,6 +11,9 @@ let premium: boolean | null = true;
 vi.mock('../spotify/account', async (orig) => ({ ...(await orig<typeof import('../spotify/account')>()),
   fetchAccount: async () => (premium === null ? null : { product: premium ? 'premium' : 'free', isPremium: premium, displayName: null }) }));
 
+let paned = false;
+vi.mock('@/lib/split/pane', () => ({ inPane: () => paned }));
+
 type Listener = (arg: unknown) => void;
 let players: FakePlayer[] = [];
 class FakePlayer {
@@ -41,12 +44,20 @@ const flush = () => act(async () => { for (let i = 0; i < 30; i++) await new Pro
 beforeEach(() => {
   token = 'tok-a';
   premium = true;
+  paned = false;
   players = [];
   (window as unknown as { Spotify: unknown }).Spotify = { Player: FakePlayer };
 });
 afterEach(() => { cleanup(); delete (window as unknown as { Spotify?: unknown }).Spotify; });
 
 describe('SpotifyProvider', () => {
+  it('makes no player in a split-screen pane (the split page around it holds the one player)', async () => {
+    paned = true;
+    render(<SpotifyProvider><Probe /></SpotifyProvider>);
+    await flush();
+    expect(players).toHaveLength(0);
+  });
+
   it('reports what the player says is playing', async () => {
     render(<SpotifyProvider><Probe /></SpotifyProvider>);
     await flush();

@@ -26,7 +26,8 @@ import dynamic from 'next/dynamic';
 import styles from './settings.module.css';
 import { OfflineChanges, useOfflineChanges } from '@/components/settings/OfflineChanges';
 import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting';
-import { DEFAULT_ISLAND_PREFS, ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
+import { DEFAULT_ISLAND_PREFS, ISLAND_PREFS_EVENT, ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
+import { saveAccountPrefs } from '@/lib/os/account-prefs';
 import { ISLAND_SCALE_DEFAULT, ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, ISLAND_SCALE_STEP, readIslandScale, writeIslandScale } from '@/lib/island/scale';
 import { GRAIN_AMOUNT_DEFAULT, GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_STEP, GRAIN_SPEED_DEFAULT, GRAIN_SPEED_MAX, GRAIN_SPEED_MIN, GRAIN_SPEED_STEP, readGrainAmount, readGrainSpeed, writeGrainAmount, writeGrainSpeed } from '@/lib/ui/grain';
 import { CURSOR_SIZE_DEFAULT, CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_DEFAULT, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, applyCursorPreset, readCursorPrefs, writeCursorColour, writeCursorCustomColour, writeCursorHideWhileTyping, writeCursorLabels, writeCursorPress, writeCursorRingWeight, writeCursorSize, writeCursorStretch, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorPreset, type CursorPress, type CursorRingWeight, type CursorStyle } from '@/lib/ui/cursor';
@@ -175,6 +176,12 @@ export default function SettingsPage() {
        DEPTHS.find((x) => x.id === depthOf(guide))?.label].filter(Boolean).join(' · ')
     : 'Not set yet — every project’s guide asks the first time.';
 
+  // The account's island choice can arrive after this page opened (AccountPrefsSync).
+  useEffect(() => {
+    const read = () => setIslandStates(readIslandPrefs());
+    window.addEventListener(ISLAND_PREFS_EVENT, read);
+    return () => window.removeEventListener(ISLAND_PREFS_EVENT, read);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -265,12 +272,17 @@ export default function SettingsPage() {
     setGrainAmount(writeGrainAmount(GRAIN_AMOUNT_DEFAULT));
     setGrainSpeed(writeGrainSpeed(GRAIN_SPEED_DEFAULT));
     setIslandScale(writeIslandScale(ISLAND_SCALE_DEFAULT));
-    setIslandStates(writeIslandPrefs({ ...DEFAULT_ISLAND_PREFS }));
+    const islandDefaults = writeIslandPrefs({ ...DEFAULT_ISLAND_PREFS });
+    setIslandStates(islandDefaults);
+    void saveAccountPrefs({ island: islandDefaults }); // the island follows the account, so its reset does too
     setSplitBtnPref(clearSplitButtonPref());
     flash('House defaults restored on this device.');
   };
-  const setIslandDial = (patch: Partial<typeof islandStates>) =>
-    setIslandStates(writeIslandPrefs({ ...islandStates, ...patch }));
+  const setIslandDial = (patch: Partial<typeof islandStates>) => {
+    const next = writeIslandPrefs({ ...islandStates, ...patch });
+    setIslandStates(next);
+    void saveAccountPrefs({ island: next });
+  };
 
   const changeEmail = async () => {
     if (!newEmail || newEmail === user?.email) return;
@@ -602,14 +614,14 @@ export default function SettingsPage() {
             <Toggle on={splitButtonVisible(splitBtnPref, islandSurface === 'compact-dock')} onChange={(v) => setSplitBtnPref(writeSplitButtonPref(v))} />
           } />
           {ISLAND_STATE_LABELS.map(({ key, label, hint }) => (
-            <Row key={key} label={label} hint={`${hint} On this device.`} control={
+            <Row key={key} label={label} hint={hint} control={
               <Toggle on={islandStates[key]} onChange={(v) => setIslandDial({ [key]: v })} />
             } />
           ))}
-          <Row label="Lean in when close" hint="The island swells a little as the pointer comes near it. On this device." keywords="near hover swell" control={
+          <Row label="Lean in when close" hint="The island swells a little as the pointer comes near it." keywords="near hover swell" control={
             <Toggle on={islandStates.near} onChange={(v) => setIslandDial({ near: v })} />
           } />
-          <Row label="Deck opens" hint="How the deck opens for a pointer: Hover at once, Rest after the pointer settles, or Press only when you tap the island. Keyboard focus and Caps Lock always open it. On this device." keywords="trigger hover intent click open" control={
+          <Row label="Deck opens" hint="How the deck opens for a pointer: Hover at once, Rest after the pointer settles, or Press only when you tap the island. Keyboard focus and Caps Lock always open it." keywords="trigger hover intent click open" control={
             <SteppedDisc
               label="Deck opens"
               value={islandStates.trigger}
@@ -617,10 +629,10 @@ export default function SettingsPage() {
               onChange={(v) => setIslandDial({ trigger: v })}
             />
           } />
-          <Row label="Caps Lock hints" hint="The row of key hints under the deck while Caps Lock is on. On this device." keywords="hints keys row" control={
+          <Row label="Caps Lock hints" hint="The row of key hints under the deck while Caps Lock is on." keywords="hints keys row" control={
             <Toggle on={islandStates.hints} onChange={(v) => setIslandDial({ hints: v })} />
           } />
-          <Row label="While typing" hint="Dot shrinks the island to a dot, Slim keeps the place named on a small pill, Stay leaves it as it is. On this device." keywords="dot slim stay typing shrink" control={
+          <Row label="While typing" hint="Dot shrinks the island to a dot, Slim keeps the place named on a small pill, Stay leaves it as it is." keywords="dot slim stay typing shrink" control={
             <SteppedDisc
               label="While typing"
               value={islandStates.dot}
@@ -628,7 +640,7 @@ export default function SettingsPage() {
               onChange={(v) => setIslandDial({ dot: v })}
             />
           } />
-          <Row label="Dot holds" hint="How long the dot holds after your last key before the island returns: 2.5 seconds, 6 seconds, or until you leave the field. On this device." keywords="dot idle hold seconds focus" control={
+          <Row label="Dot holds" hint="How long the dot holds after your last key before the island returns: 2.5 seconds, 6 seconds, or until you leave the field." keywords="dot idle hold seconds focus" control={
             <SteppedDisc
               label="Dot holds"
               value={islandStates.dotIdle}
