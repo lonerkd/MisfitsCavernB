@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 // local stack (disposable accounts); pointing it at production is a choice.
 //
 // Run it against production with:
-//   $env:E2E_LIVE_AUTH=1; $env:PLAYWRIGHT_BASE_URL='https://misfits-cavern-b.vercel.app'; npx playwright test e2e/auth-journey.spec.ts
+//   $env:E2E_LIVE_AUTH=1; $env:PLAYWRIGHT_BASE_URL='https://misfitscavern.com'; npx playwright test e2e/auth-journey.spec.ts
 const LIVE = process.env.E2E_LIVE_AUTH === '1';
 // A fresh one each run (upper, lower, digits, symbols) — never a shared one.
 const freshSecret = () => ['Cj', randomUUID(), '!'].join('-');

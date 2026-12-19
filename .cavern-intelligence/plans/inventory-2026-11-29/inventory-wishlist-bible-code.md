@@ -192,7 +192,7 @@ Counts for section B (22 rows): NOT STARTED 12 (B-01, B-05, B-06, B-08, B-09, B-
 
 ID | item | state | exact missing piece | size | migration | main files | how confirmed
 C-01 | CharacterDepthPanel component | HALF-BUILT (orphan) | Exported, rendered nowhere (only its own file mentions it). Wire it into the character cards or delete it; the cards are CharacterCardDetail | S | n | components/characters/CharacterDepthPanel.tsx | code
-C-02 | NextSteps component | HALF-BUILT (orphan) | Exported, rendered nowhere (only its own file and .perch index). Mount it or delete it | S | n | components/studio/NextSteps.tsx | code
+C-02 | NextSteps component | DONE (deleted 2026-12-19) | Was exported and rendered nowhere; deleted in the repo cleanup | S | n | components/studio/NextSteps.tsx | code
 C-03 | useEditUndo hook | HALF-BUILT (orphan) | Used only by its test. The editor's undo/redo comes from useScriptSync. Delete it or make it the one undo path | S | n | components/editor/useEditUndo.ts | code
 C-04 | "as any" casts: 37 occurrences in 20 non-test files | NOT STARTED (quality) | e.g. app/(suite)/projects/page.tsx:164,504; components/ui/Button.tsx:72,160-189 | M | n | app, components, lib | code
 
