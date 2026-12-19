@@ -13,6 +13,11 @@ const islandCss = readFileSync(join(process.cwd(), 'components', 'island', 'isla
 const mapCss = readFileSync(join(process.cwd(), 'components', 'island', 'tool-map.module.css'), 'utf8');
 
 describe('the Map fits the screen it opens on', () => {
+  it('takes the pointer back from the dock it sits in, so a click on a cell is not the page under it', () => {
+    expect(islandCss).toMatch(/\.dock \{[^}]*pointer-events: none;/);
+    expect(mapCss).toMatch(/\.map \{[^}]*pointer-events: auto;/);
+  });
+
   it('centres by margins, not a transform framer-motion overwrites', () => {
     expect(mapCss).not.toMatch(/^\s*transform: translateX/m);
     expect(mapCss).toContain('margin-inline: auto;');

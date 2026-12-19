@@ -73,7 +73,7 @@ test.describe('The editor on a phone (local Supabase)', () => {
       // The identity sheet: PROJECT / SCRIPT / SCENES, three labelled sections in hierarchy order.
       await page.getByRole('button', { name: /^Project, script and scenes/ }).click();
       const identity = page.getByRole('dialog', { name: 'Project, script and scenes' });
-      await expect(identity.getByRole('heading', { name: /^Project/ })).toBeVisible();
+      await expect(identity.getByRole('heading', { name: 'Project', exact: true })).toBeVisible();
       await expect(identity.getByRole('heading', { name: /^Script in/ })).toBeVisible();
       await expect(identity.getByRole('heading', { name: 'Scenes', exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
