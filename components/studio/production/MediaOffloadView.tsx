@@ -5,6 +5,8 @@ import { HardDrive, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { OffloadsFromReports } from './OffloadsFromReports';
+import { useLinkTargets } from './RecordLinks';
+import { shootDayOn } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -12,12 +14,14 @@ import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { todayLocal } from '@/lib/studio/day-path';
 
-type MediaEntry = { id: string; date?: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' };
+type MediaEntry = { id: string; shoot_day_id?: string | null; date?: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' };
 
 const STATUSES: MediaEntry['status'][] = ['pending', 'verified', 'archived'];
 
 export function MediaOffloadView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('mediaOffloads');
+  // An offload is dated; the shoot day it belongs to follows from the schedule (the one day with that date), never typed.
+  const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<MediaEntry, 'id'>>({
     date: todayLocal(),
     card: '',
@@ -33,7 +37,7 @@ export function MediaOffloadView() {
 
   const add = async () => {
     if (!draft.card.trim()) return;
-    if (!(await save([...items, { ...draft, id: `mo-${Date.now()}` }]))) return;
+    if (!(await save([...items, { ...draft, shoot_day_id: shootDayOn(draft.date ?? '', links.shootDays), id: `mo-${Date.now()}` }]))) return;
     setDraft({ date: todayLocal(), card: '', camera: '', size: '', checksum: '', destination: '', status: 'pending' });
   };
 
@@ -53,6 +57,7 @@ export function MediaOffloadView() {
           <label className={s.field} style={{ flex: '0 0 140px' }}>
             <span className={s.label}>Offloaded on</span>
             <input className={s.input} type="date" value={draft.date ?? ''} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+            {shootDayOn(draft.date ?? '', links.shootDays) && <span className={s.hint} role="status">{links.shootDayById.get(shootDayOn(draft.date ?? '', links.shootDays) ?? '')?.label}</span>}
           </label>
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>Card</span>
@@ -87,6 +92,7 @@ export function MediaOffloadView() {
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600 }}>{m.card}</span>
               <span className={s.hint}>{m.date ?? 'no date'}</span>
+              {m.shoot_day_id && links.shootDayById.get(m.shoot_day_id) && <span className={s.tagText}>{links.shootDayById.get(m.shoot_day_id)?.label.split(' · ')[0]}</span>}
               {m.camera && <span className={s.hint}>{m.camera}</span>}
               {m.size && <span className={s.tagText}>{m.size} GB</span>}
               {m.destination && <span className={s.hint}>{m.destination}</span>}

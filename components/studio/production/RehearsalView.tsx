@@ -4,17 +4,19 @@ import React, { useState } from 'react';
 import { CalendarDays, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
-import { SceneLinkField, useRecordTargets } from './RecordLinks';
+import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
+import { linkedName } from '@/lib/studio/record-links';
 import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-type RehearsalEntry = { id: string; scene_ids?: string[]; character_id?: string | null; date: string; time: string; location: string; participants: string; scenes: string; notes: string };
+type RehearsalEntry = { id: string; scene_ids?: string[]; character_id?: string | null; date: string; time: string; location: string; location_id?: string | null; participants: string; scenes: string; notes: string };
 
 export function RehearsalView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('rehearsals');
   const t = useRecordTargets();
+  const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<RehearsalEntry, 'id'>>({
     date: new Date().toISOString().slice(0, 10),
     time: '10:00',
@@ -47,10 +49,8 @@ export function RehearsalView() {
             <span className={s.label}>Time</span>
             <input type="time" className={s.input} value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} />
           </label>
-          <label className={s.field} style={{ flex: '1 1 160px' }}>
-            <span className={s.label}>Location</span>
-            <input className={s.input} value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} placeholder="Rehearsal room" />
-          </label>
+          <LinkField label="Location" options={links.places} id={draft.location_id} text={draft.location} placeholder="Rehearsal room" otherLabel="A place not in Locations yet…" flex="1 1 160px"
+            onChange={(n) => setDraft({ ...draft, location_id: n.id, location: n.text })} />
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Participants</span>
             <input className={s.input} value={draft.participants} onChange={(e) => setDraft({ ...draft, participants: e.target.value })} placeholder="Cast names" />
@@ -73,7 +73,7 @@ export function RehearsalView() {
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600 }}>{r.date}</span>
               <span className={s.tagText}>{r.time}</span>
-              {r.location && <span className={s.hint}>{r.location}</span>}
+              {linkedName(r.location_id, r.location, links.placeById) && <span className={s.hint}>{linkedName(r.location_id, r.location, links.placeById)}</span>}
               {canWrite && (
               <button className={s.btn} onClick={() => remove(r.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />

@@ -26,6 +26,9 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { useLiveRows } from '@/lib/studio/live';
+import { listRecordLinkSummary, type RecordLinkSummary } from '@/lib/supabase/productionRecords';
+import { recordsByTarget, type KindCount } from '@/lib/studio/record-links';
 
 // Open-data photos and details load on demand, so their code stays off the page until a location is placed.
 const PlaceAbout = dynamic(() => import('./PlaceAbout').then((m) => m.PlaceAbout), { ssr: false });
@@ -50,6 +53,13 @@ export function LocationsView() {
   const { toast } = useToast();
 
   const rows = useMemo(() => locationRows(scenes.rows, records.rows), [scenes.rows, records.rows]);
+  // The permits, scouts, safety notes and rehearsals that name each place by its record, counted on its line.
+  const linked = useLiveRows<RecordLinkSummary>({
+    scope: project.id, table: 'production_records', filter: `project_id=eq.${project.id}`,
+    load: () => listRecordLinkSummary(project.id), keyOf: (r) => String(r.id),
+    exclude: (r) => !r.location_id, copy: 'production_records-places',
+  });
+  const linkedByPlace = useMemo(() => recordsByTarget(linked.rows, 'location_id'), [linked.rows]);
   const waiting = useLoadingHold(scenes.status === 'loading' && rows.length === 0);
   const world = useMemo(() => new Map(worldLocations(scenes.rows, records.rows, days.rows).map((w) => [w.name, w])), [scenes.rows, records.rows, days.rows]);
   const [busyAdd, setBusyAdd] = useState<string | null>(null);
@@ -118,7 +128,7 @@ export function LocationsView() {
       {scenes.status === 'error' && <p className={s.hint} role="alert" style={{ color: 'var(--danger)' }}>{scenes.error ?? 'Could not load the scenes, so where each place appears may be incomplete.'}</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {listed.map((row) => (
-          <LocationItem key={row.name} row={row} where={world.get(row.name)} days={days.rows} expanded={open === row.name} onToggle={() => setOpen(open === row.name ? null : row.name)}
+          <LocationItem key={row.name} row={row} linked={row.record ? linkedByPlace.get(row.record.id) : undefined} where={world.get(row.name)} days={days.rows} expanded={open === row.name} onToggle={() => setOpen(open === row.name ? null : row.name)}
             onSaved={(r) => records.upsertLocal(r)} onRenamed={(r) => { records.upsertLocal(r); setOpen(r.name); }} onRemoved={(id) => records.removeLocal(id)} />
         ))}
       </ul>
@@ -162,8 +172,8 @@ const setList = (sets: string[]) => {
   return sets.length > 3 ? `${named} +${sets.length - 3}` : named;
 };
 
-function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed, onRemoved }: {
-  row: LocationRow; where?: WorldLocation; days: ShootDay[]; expanded: boolean; onToggle: () => void; onSaved: (r: ProjectLocation) => void; onRenamed: (r: ProjectLocation) => void; onRemoved: (id: string) => void;
+function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, onRenamed, onRemoved }: {
+  row: LocationRow; linked?: KindCount[]; where?: WorldLocation; days: ShootDay[]; expanded: boolean; onToggle: () => void; onSaved: (r: ProjectLocation) => void; onRenamed: (r: ProjectLocation) => void; onRemoved: (id: string) => void;
 }) {
   const { project } = useStudio();
   const { toast } = useToast();
@@ -199,7 +209,7 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
   };
   const remove = async () => {
     if (!rec || !(await confirm(`Remove the record for ${row.name}? ${row.scenes.length ? 'The scenes stay; the address, contact and permit go.' : ''} Ctrl/⌘ Z brings the record back.`))) return;
-    try { await undoableDelete({ label: `Removed the record for ${row.name}`, sources: [{ table: 'project_locations', column: 'id', value: rec.id }, { table: 'project_documents', column: 'location_id', value: rec.id, relink: true }, { table: 'scenes', column: 'location_id', value: rec.id, relink: true }], remove: () => studio.deleteLocation(rec.id), after: () => onSaved(rec), redoAfter: () => onRemoved(rec.id) }); onRemoved(rec.id); }
+    try { await undoableDelete({ label: `Removed the record for ${row.name}`, sources: [{ table: 'project_locations', column: 'id', value: rec.id }, { table: 'project_documents', column: 'location_id', value: rec.id, relink: true }, { table: 'scenes', column: 'location_id', value: rec.id, relink: true }, { table: 'production_records', column: 'location_id', value: rec.id, relink: true }], remove: () => studio.deleteLocation(rec.id), after: () => onSaved(rec), redoAfter: () => onRemoved(rec.id) }); onRemoved(rec.id); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
   };
 
@@ -217,6 +227,7 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
     row.days.length ? `day${row.days.length === 1 ? '' : 's'} ${row.days.join(', ')}` : null,
     row.exterior ? 'exterior' : null,
     row.night ? 'night' : null,
+    linked?.length ? linked.map((k) => `${k.count} ${k.label.toLowerCase()}`).join(', ') : null,
   ].filter(Boolean).join(' · ');
 
   return (

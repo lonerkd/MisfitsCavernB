@@ -4,18 +4,20 @@ import React, { useState } from 'react';
 import { Palette, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
-import { CharacterLinkField, NotInSceneNote, SceneLinkField, useRecordTargets } from './RecordLinks';
+import { CharacterLinkField, LinkField, NotInSceneNote, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
+import { linkedName } from '@/lib/studio/record-links';
 import { characterName, sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import { DEPARTMENT_CATEGORIES, FromTheBreakdown } from './BreakdownByScene';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-type MakeupEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; look: string; artist: string; notes: string; photo: string };
+type MakeupEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; look: string; artist: string; person_id?: string | null; notes: string; photo: string };
 
 export function MakeupView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('makeup');
   const t = useRecordTargets();
+  const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<MakeupEntry, 'id'>>({
     character: '',
     scene: '',
@@ -46,10 +48,8 @@ export function MakeupView() {
             <span className={s.label}>Look</span>
             <input className={s.input} value={draft.look} onChange={(e) => setDraft({ ...draft, look: e.target.value })} placeholder="Natural, no lipstick" />
           </label>
-          <label className={s.field} style={{ flex: '1 1 140px' }}>
-            <span className={s.label}>Artist</span>
-            <input className={s.input} value={draft.artist} onChange={(e) => setDraft({ ...draft, artist: e.target.value })} placeholder="Name" />
-          </label>
+          <LinkField label="Artist" options={links.people} id={draft.person_id} text={draft.artist} placeholder="Name" otherLabel="Someone not on the crew…" flex="1 1 160px"
+            onChange={(n) => setDraft({ ...draft, person_id: n.id, artist: n.text })} />
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Photo (URL)</span>
             <input className={s.input} value={draft.photo} onChange={(e) => setDraft({ ...draft, photo: e.target.value })} placeholder="image link" />
@@ -72,7 +72,7 @@ export function MakeupView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{characterName(m, t.characterById)}</span>
               {sceneChip(m, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(m, t.sceneById)}</span>}
               {m.look && <span className={s.hint}>{m.look}</span>}
-              {m.artist && <span className={s.hint}>{m.artist}</span>}
+              {linkedName(m.person_id, m.artist, links.personById) && <span className={s.hint}>{linkedName(m.person_id, m.artist, links.personById)}</span>}
               {canWrite && (
               <button className={s.btn} onClick={() => remove(m.id)} title="Delete">
                 <Trash2 size={12} />
