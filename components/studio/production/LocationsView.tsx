@@ -27,6 +27,9 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
+// Open-data photos and details load on demand, so their code stays off the page until a location is placed.
+const PlaceAbout = dynamic(() => import('./PlaceAbout').then((m) => m.PlaceAbout), { ssr: false });
+
 // The cross-place checks and the world bible load when the view does, not with the Studio.
 const WorldInsights = dynamic(() => import('../WorldInsights').then((m) => m.WorldInsights), { ssr: false, loading: () => <p className={s.hint}>Reading what the script says about its places…</p> });
 
@@ -262,6 +265,7 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
             </label>
           </div>
           <PlacePicker name={row.name} value={{ latitude: rec?.latitude ?? null, longitude: rec?.longitude ?? null, timezone: rec?.timezone ?? null }} onChange={(next) => save(next)} />
+          {rec?.latitude != null && rec.longitude != null && <PlaceAbout name={row.name} latitude={rec.latitude} longitude={rec.longitude} />}
           {rec?.latitude != null && (lit.length > 0 ? (
             <ul aria-label={`${row.name} light on its shoot days`} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {lit.map((d) => (

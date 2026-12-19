@@ -59,6 +59,9 @@ const HubIslandControls = dynamic(
 // the page used to ship up front (tasks, deals, festivals, mentions). It
 // loads on demand behind a frosted placeholder in its own shape, so the
 // hub's first paint carries the project, not its office.
+// The map (creative core F) sits below the fold, after the Path, so it loads on its own and adds nothing to the first paint.
+const PathMap = dynamic(() => import('@/components/path/PathMap').then((m) => m.PathMap), { ssr: false });
+
 const ProductionManager = dynamic(
   () => import('@/components/projects/hub/ProductionManager').then((m) => m.ProductionManager),
   {
@@ -268,6 +271,15 @@ export default function ProjectHubPage() {
               canEdit={canShape} guidanceOff={guidance.state.off}
               hideNextHeadline={!!(progressState.signals && deadlineCandidate(progressState.signals, localDay()))
                 || !!(me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next)} />
+          </motion.div>
+        )}
+
+        {/* The map (creative core F, 3.80): the same path drawn as a place, stages as regions and milestones as places, with the
+            tools each stage opens. A project with no stages draws none. The pack lens (which tools the pack shows, in its words)
+            comes from the format's Studio shape once creative core B lands. */}
+        {isRealProject && progressState.progress?.phased && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
+            <PathMap projectId={id} progress={progressState.progress} accent={project.accent || 'var(--accent)'} />
           </motion.div>
         )}
 

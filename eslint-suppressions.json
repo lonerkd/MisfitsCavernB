@@ -35,9 +35,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "app/(suite)/crew/[id]/page.tsx": {
@@ -114,11 +111,6 @@
   "app/(suite)/showcase/page.tsx": {
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "app/api/references/search/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
     }
   },
   "app/error.tsx": {
@@ -388,9 +380,6 @@
   },
   "lib/spotify/search.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
