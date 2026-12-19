@@ -50,7 +50,7 @@ Only the backlog: [BACKLOG.md](BACKLOG.md) (the owner's list first, then the sco
 - *Nightly review*: issue #1207 is the current thread. Its Claude step has failed every night since 2026-12-14; #1223 makes it print why.
 - *Runner flake*: CI's `database` job and `mobile-audit` sometimes cannot start Supabase (`failed to bind host port 0.0.0.0:54322/tcp: address already in use`, seen 2026-11-28 to 2026-12-19). A runner problem, not code: re-run the job once.
 - *Mobile audit* (phone layout against its baseline) is not a required check. It has been green on `main`'s content since 2026-11-27; the long history of red PR heads is in [STATE-history.md](STATE-history.md).
-- *Vercel*: the free plan's 100 deployments a day ran out on 2026-11-15, 11-26, 12-03 and 12-12. Since the skip rule (`scripts/vercel-ignore.sh`, #1152), only pushes that change the app are built.
+- *Vercel*: the free plan's 100 deployments a day ran out on 2026-11-15, 11-26, 12-03, 12-12 and 12-19. Since the skip rule (`scripts/vercel-ignore.sh`, #1152), only pushes that change the app are built, and since #1258 (`vercel.json` `git.deploymentEnabled`) `claude/*` and bot branches start no deployment at all; a `preview/<name>` branch gets one.
 - Supabase free plan: "grace period is over" banner. Database, storage, users and requests are well inside the limits, so the overage is something only the dashboard shows (likely egress or Realtime).
 - `npm audit`: production deps clean; 7 high in dev tooling only (`braces` via Tailwind's watcher and `eslint-config-next`; fix needs upstream) — BACKLOG 3.1.
 - Security advisor: `SECURITY DEFINER` RPCs callable by anon (11) and signed-in users (39 more, 2026-10-25 advisor) — the intended API, each gated, reviewed in `database-and-security.md` §2.D.
