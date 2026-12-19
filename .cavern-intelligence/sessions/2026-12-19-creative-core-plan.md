@@ -7,3 +7,5 @@
 **Decided here (left to Claude):** 3.80 and not 3.79 (an unmerged branch may use 3.79); ids stay the storage format and film's labels are pinned by a test, so no film tool is rewritten; the canvas generalises mood boards, as the Nov 22 plan said.
 
 **Not verified:** nothing runs; the plan's file lists come from reading `main`, and live threads may have moved some files since.
+
+**Later the same day:** Peter answered the eight questions with "I agree with our picks"; the plan's section is now "Owner decisions (decided 2026-12-19, do not reopen)", and STATE 2g and 3.80 say so.

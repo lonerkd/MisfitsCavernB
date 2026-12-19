@@ -22,6 +22,7 @@ const SignedInHome = dynamic(() => import('@/components/home/SignedInHome').then
 // resuming work is the first thing on the page, not a scroll past the pitch.
 const ContinueOffer = dynamic(() => import('@/components/mobile/Continue').then((m) => m.ContinueOffer), { ssr: false, loading: () => null });
 import { usePhoneLayout } from '@/lib/os/usePhone';
+import { NAME_AND_TAGLINE } from '@/components/landing/words';
 
 /* ─── Main page ─────────────────────────────────────────────────────────────
    One address, two surfaces (design upgrade Wave 3): signed out, `/` is the
@@ -97,7 +98,7 @@ export default function Home() {
       {/* Resolving: padded clear of the fixed top bar, sr-only heading included. */}
       {loggedIn === null && (
         <div style={{ minHeight: '100svh', padding: 'calc(48px + 48px) 16px 0' }}>
-          <h1 className="sr-only">The Cavern — the production suite for independent filmmakers</h1>
+          <h1 className="sr-only">{NAME_AND_TAGLINE}</h1>
         </div>
       )}
 
