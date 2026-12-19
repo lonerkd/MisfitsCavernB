@@ -21,15 +21,20 @@ export interface BackInput {
   /** Index of the current entry in `entries`. */
   index: number;
   origin: string;
-  /** Without `entries`: the pathname seen before this one in this tab (one real step back), or null on a fresh load. */
+  /** Without `entries`: the pathname seen before this one in this tab, reached by a forward step, or null on a fresh load or after
+   *  a browser back or forward (then where one step back lands is not known). */
   previousPath: string | null;
+  /** Without `entries`: entries this page added on top of its first one (query-only pushes such as Studio tabs), stepped over too. */
+  samePageEntries?: number;
 }
 
 const SKIP = (path: string) => path === '/auth' || path.startsWith('/auth/');
 
-export function planBack({ currentPath, entries, index, origin, previousPath }: BackInput): BackPlan {
+export function planBack({ currentPath, entries, index, origin, previousPath, samePageEntries = 0 }: BackInput): BackPlan {
   if (!entries) {
-    return previousPath && previousPath !== currentPath && !SKIP(previousPath) ? { kind: 'history', steps: 1, path: previousPath } : PARENT;
+    return previousPath && previousPath !== currentPath && !SKIP(previousPath)
+      ? { kind: 'history', steps: 1 + Math.max(0, samePageEntries), path: previousPath }
+      : PARENT;
   }
   for (let i = index - 1; i >= 0; i--) {
     const url = entries[i];

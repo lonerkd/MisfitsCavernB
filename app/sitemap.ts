@@ -6,5 +6,5 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const db = publicClient();
-  return portfolioSitemap(process.env.NEXT_PUBLIC_APP_URL || 'https://misfits-cavern-b.vercel.app', (o) => listPublicPortfolios(db, o));
+  return portfolioSitemap(process.env.NEXT_PUBLIC_APP_URL || 'https://misfitscavern.com', (o) => listPublicPortfolios(db, o));
 }
