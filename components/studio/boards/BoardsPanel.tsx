@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { printHtmlString } from '@/lib/print/print';
 import dynamic from 'next/dynamic';
 import { MapPin, ImagePlus, Link2, Palette, Printer, StickyNote, Trash2, ArrowUpToLine, LayoutGrid, Search, ChevronUp, ChevronDown, X, Presentation, Boxes, Users, Spline, Frame, GitBranch, CornerUpLeft, Merge } from 'lucide-react';
+import { saveVersion } from '@/lib/review/versions';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -94,6 +95,7 @@ export function BoardsPanel() {
   const [frameDrag, setFrameDrag] = useState<{ id: string; dx: number; dy: number } | null>(null);
   const [pinMode, setPinMode] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
+  const [savingVersion, setSavingVersion] = useState(false);
   const [draftPin, setDraftPin] = useState<{ itemId: string; x: number; y: number; text: string } | null>(null);
   // A pin being dragged to a new spot on its card (a lead's or an editor's); saved once, when it is let go.
   const [pinDrag, setPinDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number; moved: boolean } | null>(null);
@@ -224,6 +226,14 @@ export function BoardsPanel() {
     }
   };
 
+  // A numbered version of the board as it is now (its cards, frames and pins), to compare and to send for notes from Share › Review.
+  const saveBoardVersion = async (board: MoodBoard) => {
+    setSavingVersion(true);
+    const error = await saveVersion(project.id, { kind: 'board', id: board.id }, '');
+    setSavingVersion(false);
+    if (error) { toast(`Could not save a version: ${error}`, 'error'); return; }
+    toast('Version saved. Compare it or send it for notes in Share › Review.', 'success');
+  };
   const createBoard = async () => {
     const made = await run(() => studio.createMoodBoard(project.id, userId, newName, newTemplate), 'Could not make the board');
     if (!made) return;
@@ -612,6 +622,7 @@ export function BoardsPanel() {
                 )}
                 <button type="button" className={s.btn} onClick={() => setPresenting(true)} disabled={!slides.length}><Presentation size={12} /> Slideshow</button>
                 <button type="button" className={s.btn} onClick={() => setPrintOpen(true)} disabled={!boardItems.length} aria-label="Print suite: the mood board"><Printer size={12} aria-hidden /> Print suite</button>
+                <Button variant="quiet" size="sm" onClick={() => void saveBoardVersion(active)} isLoading={savingVersion}>Save a version</Button>
                 {printOpen && <PrintSuiteDialog label="the mood board" onPrint={print} onClose={() => setPrintOpen(false)} />}
                 {canShape && <button type="button" className={s.btn} aria-expanded={shareOpen} onClick={() => setShareOpen((v) => !v)}><Link2 size={12} /> Share link</button>}
                 {canEdit && <button type="button" className={s.btnDanger} onClick={() => void removeBoard(active)}><Trash2 size={12} /> Delete board</button>}
