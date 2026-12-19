@@ -8,7 +8,20 @@ import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 
-export type ScoutEntry = { id: string; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected' };
+export type ScoutEntry = {
+  id: string; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected';
+  /** The site checklist (optional; older entries have none): what a crew needs to know before it arrives. */
+  parking?: string; power?: string; noise?: string; light?: string; permits?: string;
+};
+
+/** The site checklist's fields, in the order a scout walks a place. */
+export const SITE_CHECKS = [
+  { key: 'parking', label: 'Parking', hint: 'Trucks, crew cars, unloading' },
+  { key: 'power', label: 'Power', hint: 'Outlets, amps, generator needed?' },
+  { key: 'noise', label: 'Noise', hint: 'Traffic, planes, neighbours, HVAC' },
+  { key: 'light', label: 'Light', hint: 'Where the sun is, and when' },
+  { key: 'permits', label: 'Permits', hint: 'Who to ask, what it costs' },
+] as const satisfies ReadonlyArray<{ key: keyof ScoutEntry; label: string; hint: string }>;
 
 /**
  * The places the script uses that nobody has logged a scout for yet, from the Locations tool and the headings; exteriors first.
