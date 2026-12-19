@@ -20,7 +20,7 @@
   color: var(--fg);
   opacity: 0.75;
   text-decoration: none;
-  transition: opacity 0.2s;
+  transition: opacity var(--dur);
 }
 .logo:hover, .logo:focus-visible { opacity: 1; }
 .divider { width: 1px; height: 16px; background: var(--border-2); }
@@ -37,7 +37,7 @@
   justify-content: center;
   padding: 8px 16px;
   background: var(--glass);
-  backdrop-filter: blur(16px);
+  backdrop-filter: var(--blur-md);
   border-bottom: 1px solid var(--border);
 }
 .tabList {
@@ -73,7 +73,7 @@
   text-transform: var(--caps);
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.2s, background 0.2s;
+  transition: color var(--dur), background var(--dur);
 }
 .tab:hover { color: var(--fg-muted); }
 @media (pointer: coarse) { .tab { height: 44px; padding: 0 16px; font-size: 12px; } .tabList { scroll-snap-type: x proximity; overscroll-behavior-x: contain; } .tab { scroll-snap-align: center; } }
@@ -133,7 +133,7 @@
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition: color 0.2s, background 0.2s;
+  transition: color var(--dur), background var(--dur);
 }
 .rail .railItem:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.04); }
 .rail .railItem:focus-visible { outline: 2px solid var(--studio-color, var(--violet)); outline-offset: 1px; }

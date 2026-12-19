@@ -80,7 +80,7 @@ export function KeepOffline({ projectId, userId }: { projectId: string; userId: 
       title={!online ? 'Connect to keep or refresh the offline copy.' : kept ? `${summarize(kept)} Press to refresh the copy.` : 'Copy this project’s scripts, shoot day and pages to this device, to open and work on with no signal.'}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 12px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'transparent', color: 'var(--fg-strong)', cursor: busy || !online ? 'default' : 'pointer', opacity: !online && !kept ? 0.6 : 1 }}
     >
-      {kept && !busy ? <Check size={13} aria-hidden /> : <CloudDownload size={13} aria-hidden />} {label}
+      {kept && !busy ? <Check size={14} aria-hidden /> : <CloudDownload size={14} aria-hidden />} {label}
     </button>
     {kept && !busy && (
       <button type="button" onClick={() => void forget()} aria-label="Remove the offline copy from this device" style={{ fontSize: 12, background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Remove</button>

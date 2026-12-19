@@ -18,6 +18,7 @@ const INPUT_WORDS: Record<NeedInput, string> = {
   budget: 'the budget',
   brief: 'the brief',
   guide: 'the Guide',
+  staffing: 'the brief’s crafts, the crew and the open posts',
 };
 
 export interface NeedWhy {

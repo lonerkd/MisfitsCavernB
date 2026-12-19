@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { shortcuts, matchesShortcut, looksLikeKeys } from './shortcuts';
 import { CHORDS } from './chords';
+import { SUITE_APPS } from '@/lib/island/keymap';
 
 const find = (q: string, mac = false) => shortcuts(mac).filter((s) => matchesShortcut(q, s));
 
@@ -26,12 +27,23 @@ describe('shortcuts', () => {
     expect(find('z').every((s) => /\bz\b/i.test(`${s.keys} ${s.aliases ?? ''}`) || /\bz\b/i.test(s.desc))).toBe(true);
   });
 
-  it('finds the Caps Lock keys, including the contextual slot keys and the Map', () => {
-    expect(find('caps q').some((s) => s.keys === 'Caps Lock Q' && /Create/.test(s.desc))).toBe(true);
-    expect(find('create').some((s) => s.keys === 'Caps Lock Q')).toBe(true);
-    expect(find('map').some((s) => s.keys === 'W' && /Map/.test(s.desc))).toBe(true);
+  it('finds the Caps Lock keys: Tab project, Q–P apps, 1–9 verbs, 0 the Map', () => {
+    expect(find('caps q').some((s) => s.keys === 'Caps Lock Q' && /Home/.test(s.desc))).toBe(true);
+    expect(find('caps w').some((s) => s.keys === 'Caps Lock W' && /Write/.test(s.desc))).toBe(true);
+    expect(find('create').some((s) => s.keys === 'Caps Lock 1')).toBe(true);
+    expect(find('people').some((s) => s.keys === 'Caps Lock 5')).toBe(true);
+    expect(find('map').some((s) => s.keys === '0' && /Map/.test(s.desc))).toBe(true);
+    expect(find('project').some((s) => s.keys === 'Tab')).toBe(true);
     expect(find('tilde').some((s) => s.keys === '~' && s.desc === 'Search')).toBe(true);
     expect(find('~').some((s) => s.keys === '~' && s.desc === 'Search')).toBe(true);
+  });
+
+  it('the cheat sheet’s app row is the deck’s app order, key for key, doors included', () => {
+    const island = shortcuts(false).filter((x) => x.group === 'The island (Caps Lock on)');
+    expect(island.filter((x) => /^Go to /.test(x.desc)).map((x) => [x.keys, x.desc]))
+      .toEqual(SUITE_APPS.map((a) => [`Caps Lock ${a.key.toUpperCase()}`, `Go to ${a.name}`]));
+    expect(island.filter((x) => /secondary door/.test(x.desc)).map((x) => [x.keys, x.desc]))
+      .toEqual(SUITE_APPS.map((a) => [`Caps Lock Shift ${a.key.toUpperCase()}`, `${a.name}’s secondary door: ${a.door.label}`]));
   });
 
   it('an empty query matches everything and nonsense matches nothing', () => {

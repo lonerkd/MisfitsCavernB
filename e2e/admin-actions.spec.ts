@@ -48,16 +48,16 @@ test.describe.serial('Admin actions (local Supabase)', () => {
     await page.goto('/admin/users');
     await expect(row(page, member.name)).toBeVisible({ timeout: 30_000 });
 
-    await row(page, member.name).getByRole('button', { name: 'Make admin' }).click();
+    await row(page, member.name).getByRole('button', { name: `Make ${member.name} admin` }).click();
     await expect(page.getByText('Admin rights granted')).toBeVisible({ timeout: 20_000 });
-    await expect(row(page, member.name)).toContainText('ADMIN');
+    await expect(row(page, member.name)).toContainText(/admin/i);
     expect((await admin.from('profiles').select('is_admin').eq('id', member.id).single()).data!.is_admin).toBe(true);
-    await row(page, member.name).getByRole('button', { name: 'Remove admin' }).click();
+    await row(page, member.name).getByRole('button', { name: `Remove admin from ${member.name}` }).click();
     await expect(page.getByText('Admin rights removed')).toBeVisible({ timeout: 20_000 });
     expect((await admin.from('profiles').select('is_admin').eq('id', member.id).single()).data!.is_admin).toBe(false);
 
     // Nobody removes their own rights.
-    await expect(row(page, boss.name).getByRole('button', { name: 'Remove admin' })).toBeDisabled();
+    await expect(row(page, boss.name).getByRole('button', { name: `Remove admin from ${boss.name}` })).toBeDisabled();
 
     expect(await canSignIn()).toBe(true);
     await page.getByRole('button', { name: `Suspend ${member.name}` }).click();

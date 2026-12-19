@@ -69,4 +69,69 @@ describe('useScriptSaving', () => {
     await act(async () => { await result.current.handleSave(); });
     expect(toast).toHaveBeenCalledWith('Could not save — you appear to be signed out.', 'error');
   });
+
+  it('flushSave writes the last keystrokes immediately, before a switch (the 2s loss window)', async () => {
+    saveScript.mockResolvedValue({ ...script, content: 'typed just now', syncPending: false });
+    const { result } = setup('typed just now');
+    // No debounce wait: switching now must not lose the edit.
+    let flushed: string | undefined;
+    await act(async () => { flushed = await result.current.flushSave(); });
+    expect(saveScript).toHaveBeenCalledWith({ id: 's1', title: 'Test Script', content: 'typed just now' });
+    expect(flushed).toBe('saved');
+    // A second flush with nothing new does not save again.
+    await act(async () => { await result.current.flushSave(); });
+    expect(saveScript).toHaveBeenCalledTimes(1);
+  });
+
+  it('flushSave reports a device-only save so the caller can switch anyway', async () => {
+    saveScript.mockResolvedValue({ ...script, syncPending: true });
+    const { result } = setup('offline words');
+    let flushed: string | undefined;
+    await act(async () => { flushed = await result.current.flushSave(); });
+    expect(flushed).toBe('device');
+    expect(result.current.syncPending).toBe(true);
+  });
+});
+
+describe('flushSave (flush-before-switch, Dec 12 2026)', () => {
+  it('saves the pending text immediately and cancels the debounce', async () => {
+    saveScript.mockResolvedValue({ ...script, content: 'hello', syncPending: false });
+    const { result } = setup();
+    let flushed: string | undefined;
+    await act(async () => { flushed = await result.current.flushSave(); });
+    expect(flushed).toBe('saved');
+    expect(saveScript).toHaveBeenCalledTimes(1);
+    expect(saveScript).toHaveBeenCalledWith({ id: 's1', title: 'Test Script', content: 'hello' });
+    // The cancelled timer does not save a second time.
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(saveScript).toHaveBeenCalledTimes(1);
+  });
+
+  it('a second flush with nothing new does not save again', async () => {
+    saveScript.mockResolvedValue({ ...script, content: 'hello', syncPending: false });
+    const { result } = setup();
+    await act(async () => { await result.current.flushSave(); });
+    await act(async () => { await result.current.flushSave(); });
+    expect(saveScript).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports device-only and failed so the switch gate can decide', async () => {
+    saveScript.mockResolvedValue({ ...script, syncPending: true });
+    const { result, rerender } = setup();
+    let flushed: string | undefined;
+    await act(async () => { flushed = await result.current.flushSave(); });
+    expect(flushed).toBe('device');
+
+    saveScript.mockResolvedValue(null);
+    rerender({ content: 'newer words' });
+    await act(async () => { flushed = await result.current.flushSave(); });
+    expect(flushed).toBe('failed');
+  });
+
+  it('leaving the editor flushes instead of dropping the pending debounce', async () => {
+    saveScript.mockResolvedValue({ ...script, content: 'hello', syncPending: false });
+    const { unmount } = setup();
+    unmount();
+    expect(saveScript).toHaveBeenCalledWith({ id: 's1', title: 'Test Script', content: 'hello' });
+  });
 });

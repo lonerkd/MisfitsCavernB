@@ -1411,6 +1411,7 @@ export type Database = {
       };
       casting_tape_requests: {
         Row: {
+          character_id: string | null;
           character_name: string;
           created_at: string;
           created_by: string | null;
@@ -1422,6 +1423,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           character_name: string;
           created_at?: string;
           created_by?: string | null;
@@ -1432,6 +1434,7 @@ export type Database = {
           token?: string;
         };
         Update: {
+          character_id?: string | null;
           character_name?: string;
           created_at?: string;
           created_by?: string | null;
@@ -1442,6 +1445,13 @@ export type Database = {
           token?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "casting_tape_requests_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "casting_tape_requests_created_by_fkey";
             columns: ["created_by"];
@@ -1460,6 +1470,7 @@ export type Database = {
       };
       casting_tape_submissions: {
         Row: {
+          character_id: string | null;
           character_name: string;
           created_at: string;
           id: string;
@@ -1474,6 +1485,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          character_id?: string | null;
           character_name: string;
           created_at?: string;
           id?: string;
@@ -1487,6 +1499,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          character_id?: string | null;
           character_name?: string;
           created_at?: string;
           id?: string;
@@ -1500,6 +1513,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "casting_tape_submissions_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "casting_tape_submissions_request_fkey";
             columns: ["request_id", "project_id"];
@@ -3506,6 +3526,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           link: string | null;
+          project_id: string | null;
           push_skipped: string | null;
           pushed_at: string | null;
           read: boolean;
@@ -3521,6 +3542,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           link?: string | null;
+          project_id?: string | null;
           push_skipped?: string | null;
           pushed_at?: string | null;
           read?: boolean;
@@ -3535,6 +3557,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           link?: string | null;
+          project_id?: string | null;
           push_skipped?: string | null;
           pushed_at?: string | null;
           read?: boolean;
@@ -3549,6 +3572,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
             referencedColumns: ["id"];
           },
           {
@@ -3853,10 +3883,13 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string | null;
+          deliverable_key: string | null;
           id: string;
+          kind: string;
           locked_at: string | null;
           locked_by: string | null;
           media_id: string | null;
+          parent_cut_id: string | null;
           project_id: string;
           title: string;
           url: string | null;
@@ -3865,10 +3898,13 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by?: string | null;
+          deliverable_key?: string | null;
           id?: string;
+          kind?: string;
           locked_at?: string | null;
           locked_by?: string | null;
           media_id?: string | null;
+          parent_cut_id?: string | null;
           project_id: string;
           title: string;
           url?: string | null;
@@ -3876,10 +3912,13 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string | null;
+          deliverable_key?: string | null;
           id?: string;
+          kind?: string;
           locked_at?: string | null;
           locked_by?: string | null;
           media_id?: string | null;
+          parent_cut_id?: string | null;
           project_id?: string;
           title?: string;
           url?: string | null;
@@ -3904,6 +3943,13 @@ export type Database = {
             columns: ["media_id", "project_id"];
             isOneToOne: false;
             referencedRelation: "media";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "post_cuts_parent_fkey";
+            columns: ["parent_cut_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "post_cuts";
             referencedColumns: ["id", "project_id"];
           },
           {

@@ -151,16 +151,8 @@
       "count": 3
     }
   },
-  "components/editor/EditorLeftNav.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
   "components/editor/EditorSidePanels.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -180,9 +172,6 @@
   "components/editor/editorCtx.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 51
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "components/editor/editorPageParts.tsx": {
@@ -331,9 +320,6 @@
       "count": 5
     },
     "@typescript-eslint/no-namespace": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },

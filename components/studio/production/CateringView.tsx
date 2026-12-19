@@ -105,19 +105,19 @@ export function CateringView() {
                 {plan && !isEditing && (
                   <>
                     <span className={s.hint} style={{ marginLeft: 'auto' }}>
-                      <Users size={11} style={{ verticalAlign: -2 }} /> {plan.headcount} · {plan.mealTime || 'no time'}
+                      <Users size={12} style={{ verticalAlign: -2 }} /> {plan.headcount} · {plan.mealTime || 'no time'}
                     </span>
                     <span style={{ color: STATUS_COLOR[plan.status], fontSize: 12, fontWeight: 600 }}>{STATUS_LABEL[plan.status]}</span>
                   </>
                 )}
                 {!isEditing && (
                   <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => startEdit(key)}>
-                    {plan ? 'Edit' : <><Plus size={11} /> Plan meal</>}
+                    {plan ? 'Edit' : <><Plus size={12} /> Plan meal</>}
                   </button>
                 )}
                 {plan && !isEditing && (
                   <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void remove(key)} aria-label="Remove meal plan">
-                    <Trash2 size={11} />
+                    <Trash2 size={12} />
                   </button>
                 )}
               </div>

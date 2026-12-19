@@ -29,7 +29,7 @@ describe('computeProgress', () => {
     expect(p.next?.id).toBe('pre-production');
     expect(p.ready).toBe(false);
     const open = p.tools.filter((t) => t.unlocked).map((t) => t.id);
-    expect(open).toEqual(['script', 'library', 'story', 'pitch', 'soundtrack', 'share']);
+    expect(open).toEqual(['script', 'library', 'story', 'pitch', 'soundtrack', 'share', 'promos']); // promos: promotion planning is development work (Run D D4)
     expect(p.nextSteps.map((m) => m.id)).toEqual(['logline', 'script', 'characters']);
   });
 
@@ -51,7 +51,7 @@ describe('computeProgress', () => {
 
   it('reaching a phase opens its tools; earlier phases keep theirs', () => {
     const p = computeProgress(signals({ status: 'post-production' }));
-    expect(p.tools.filter((t) => !t.unlocked).map((t) => t.id)).toEqual(['promos', 'festivals', 'portfolio']);
+    expect(p.tools.filter((t) => !t.unlocked).map((t) => t.id)).toEqual(['festivals', 'portfolio']); // promos opens in Development (Run D D4)
     expect(toolsOpenedAt(p, p.currentIndex).map((t) => t.id)).toEqual(['post']);
   });
 

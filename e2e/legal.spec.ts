@@ -17,6 +17,12 @@ test.describe('Legal pages', () => {
     });
   }
 
+  test('privacy names where reference searches go, and what script searches never send', async ({ page }) => {
+    await page.goto('/privacy');
+    await expect(page.getByText(/Internet Archive or YouTube/)).toBeVisible();
+    await expect(page.getByText(/never dialogue or character names/)).toBeVisible();
+  });
+
   test('linked from the landing page and the sign-up form', async ({ page }) => {
     await page.goto('/');
     await page.locator('footer').getByRole('link', { name: 'Privacy' }).click();

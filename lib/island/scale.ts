@@ -1,4 +1,4 @@
-// The island's size: a per-device preference (Settings › Appearance), kept in
+// The island's size: a per-device preference (Settings › Island), kept in
 // localStorage. The key and event keep their older "taskbar" names so a size
 // someone already chose carries over.
 
@@ -7,11 +7,12 @@ export const ISLAND_SCALE_EVENT = 'mc-taskbar-scale-change';
 export const ISLAND_SCALE_MIN = 0.8;
 export const ISLAND_SCALE_MAX = 1.3;
 export const ISLAND_SCALE_STEP = 0.05;
+export const ISLAND_SCALE_DEFAULT = 1;
 
 /** A usable size from whatever was stored: 1 when missing or junk, held within the slider's range. */
 export function clampIslandScale(value: unknown): number {
   const n = typeof value === 'number' ? value : parseFloat(String(value ?? ''));
-  if (!Number.isFinite(n)) return 1;
+  if (!Number.isFinite(n)) return ISLAND_SCALE_DEFAULT;
   return Math.min(ISLAND_SCALE_MAX, Math.max(ISLAND_SCALE_MIN, Math.round(n * 100) / 100));
 }
 

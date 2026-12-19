@@ -38,7 +38,7 @@ function (`lib/island/mode.ts`, unit-tested) and is on `nav[data-island]`:
 | `context` | pointer over a page zone that registered controls (`usePillZone`) | that zone's controls |
 | `live` | something was `emit()`ted (saved, synced, someone joined) | the event, briefly |
 | `open` | pointer/focus on it, a menu open, or pinned by a press | the suite strip (apps), the page's numbers and brain next-up jumps |
-| `caps` | Caps Lock on | the open deck (1–5 apps, `W` the Map, `~` search, `\` split, `P` project, `O` undo, Q/R/T/Y/U/I only for a hovered zone's contextual controls, Esc) |
+| `caps` | Caps Lock on | the open deck (Tab project, Q–P every suite app, 1–9 the hovered/selected thing's controls by verb grammar, `0` the Map, `~` search, split, `Z` undo, Esc) |
 | `dot` | typing in a field | a dot — out of the way |
 
 **The island switches, workflows control** (owner, 2026-12-11): a page
@@ -47,9 +47,9 @@ switching **jumps** (the brain's go-fix-this) only; the type refuses direct
 controls (`toggles`/`actions` are `never` on a stage, and a coverage ratchet
 test keeps it so). Direct controls live in their workflow (editor header,
 chat header, page headers). Only a hovered thing (`usePillZone`) may publish
-contextual controls, on the Q/R/T/Y/U/I keys. A page that doesn't publish
+contextual controls, on the 1–9 verb grammar (1 create, 2 open, 3 edit, 4 note, 5 people, 6 share, 7 view, 8 live, 9 more; Shift+1–9 overflow; selection beats hover beats the page, and the deck names and outlines the target). The Caps layer is one registry, `lib/island/keymap.ts` (owner, 2026-12-12): Tab is the project, Q–P are Home/Write/Library/Prep/Shoot/Post/Release/Office/Lounge/Portfolio, and every layer (Shift, Tab, Ctrl, Alt, disc, sync, island) and page context is mapped in `lib/island/keymap-census.ts` with a live/mapped status (kept out of the shell bundle). Bindings rebind per device in Settings › Appearance (presets, swaps, conflict refusal). A page that doesn't publish
 still gets a name from `lib/island/routes.ts`; tool switching is the Map
-(Caps+W). See `island-coverage.md` (generated). Size is per device (Settings › Island size). It
+(Caps+0). See `island-coverage.md` (generated). Size is per device (Settings › Island size). It
 overlays the page; `--taskbar-height` is its resting footprint only.
 **Back** (the chevron) returns to the page you were just on (`lib/island/back.ts`,
 unit-tested): history steps over query-only changes (a Studio tab is the same
@@ -65,7 +65,7 @@ under 1100px and the Front page icon steps aside under 900px.
 
 ### Command palette (search)
 
-`components/shell/CommandPalette.tsx`. **Opened from the Caps Lock deck with `~`** (the physical backquote key; E remains its silent alias; a page's own find lives in its workflow), from the island's search button, the phone's Everything sheet or Today's search button. Navigation and actions filtered as you type,
+`components/shell/CommandPalette.tsx`. **Opened from the Caps Lock deck with `~`** (the physical backquote key; E is Library on the app row, no alias; a page's own find lives in its workflow), from the island's search button, the phone's Everything sheet or Today's search button. Navigation and actions filtered as you type,
 and `search_suite` results grouped by kind (project, script incl. its text,
 scene, character, media, location, document, task, post note, job, person),
 each opening where it lives. `?` opens the shortcuts overlay
@@ -85,8 +85,8 @@ owner 2026-12-11): the Map, the project switcher and Linked as the disc —
 switching verbs only. The Map acts on the **focused pane** (Enter navigates
 it, Shift+Enter/Shift-click/long-press sends the place to the other pane);
 picking a project re-points the focused pane at that project, keeping its
-surface. Caps+W / Caps+P work on the split page and relay from inside a pane
-(not while typing — there W is a capital letter, as on the full island).
+surface. Caps+0 / Caps+Tab work on the split page and relay from inside a pane
+(not while typing — there letters are letters, as on the full island).
 Stack/swap/close stay in the split bar; each pane keeps its own surface
 picker.
 

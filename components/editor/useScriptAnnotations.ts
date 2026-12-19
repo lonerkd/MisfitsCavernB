@@ -65,6 +65,7 @@ export function useScriptAnnotations(
         ],
         remove: () => deleteAnnotation(id),
         after: () => reloadAnnotations(scriptId),
+        redoAfter: () => reloadAnnotations(scriptId),
       });
     } catch (e: unknown) { toast(messageOf(e) || 'Could not remove that note', 'error'); reloadAnnotations(scriptId); }
   }, [annotations, confirm, scriptId, reloadAnnotations, toast]);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildBoard, dayOutOfDays, pages, scheduleSummary, stripKind, type StripScene } from './stripboard';
+import { buildBoard, dayOutOfDays, isUnsplitBoard, pages, scheduleSummary, stripKind, type StripScene } from './stripboard';
 
 /** Who is in each scene: the app reads this from the graph's links; here it is what the factory was given. */
 const CAST = new Map<string, string[]>();
@@ -61,5 +61,14 @@ describe('the Schedule header line', () => {
   it('counts days once the scenes are spread, and says one day for one scene', () => {
     expect(scheduleSummary([{ shoot_day: 1 }, { shoot_day: 2 }, { shoot_day: 2 }])).toBe('3 scenes · 2 shoot days');
     expect(scheduleSummary([{ shoot_day: 1 }])).toBe('1 scene · 1 shoot day');
+  });
+});
+
+describe('isUnsplitBoard', () => {
+  it('is true only when two or more scenes all sit on day 1', () => {
+    expect(isUnsplitBoard([{ shoot_day: 1 }, { shoot_day: null }])).toBe(true);
+    expect(isUnsplitBoard([{ shoot_day: 1 }, { shoot_day: 2 }])).toBe(false);
+    expect(isUnsplitBoard([{ shoot_day: 1 }])).toBe(false);
+    expect(isUnsplitBoard([])).toBe(false);
   });
 });

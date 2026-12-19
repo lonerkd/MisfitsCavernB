@@ -148,4 +148,39 @@ test.describe.serial('Editor safety net (local Supabase)', () => {
     await expect.poll(saved, { timeout: 45_000 }).toContain('Written offline.');
     await a.ctx.close();
   });
+
+  test('Write layers stay aligned: selection draws no second copy, columns and scroll match', async ({ browser }) => {
+    // Dec 12 2026 garble: selected textarea glyphs painted over the highlight
+    // layer, and the layers wrapped at different columns (scrollbar gutter),
+    // so a long script interleaved two copies of itself.
+    test.setTimeout(150_000);
+    const long = Array.from({ length: 40 }, (_, i) =>
+      `INT. ROOM ${i + 1} - NIGHT\n\n${'A very long action line that wraps several times across the page column. '.repeat(4)}\n`).join('\n');
+    await admin.from('scripts').update({ content: long, updated_at: new Date().toISOString() }).eq('id', scriptId);
+    const a = await writer(browser, 0);
+    try {
+      await expect(a.script).toHaveValue(long, { timeout: 30_000 });
+      const geo = await a.script.evaluate((el) => {
+        const ta = el as HTMLTextAreaElement;
+        const hl = ta.previousElementSibling as HTMLElement;
+        ta.focus();
+        ta.select();
+        const selectionColor = getComputedStyle(ta, '::selection').color;
+        ta.setSelectionRange(0, 0);
+        ta.scrollTop = 900;
+        return { selectionColor, taWidth: ta.clientWidth, hlWidth: hl.clientWidth, taScroll: ta.scrollTop };
+      });
+      expect(geo.selectionColor).toBe('rgba(0, 0, 0, 0)');
+      expect(geo.hlWidth).toBe(geo.taWidth);
+      // The highlight layer follows a programmatic scroll, not only wheel/drag.
+      await expect.poll(async () => a.script.evaluate((el) => {
+        const ta = el as HTMLTextAreaElement;
+        const hl = ta.previousElementSibling as HTMLElement;
+        return Math.abs(hl.scrollTop - ta.scrollTop);
+      }), { timeout: 10_000 }).toBeLessThanOrEqual(1);
+    } finally {
+      await a.ctx.close();
+      await reset();
+    }
+  });
 });

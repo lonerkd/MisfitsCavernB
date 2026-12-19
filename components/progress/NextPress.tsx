@@ -1,81 +1,109 @@
 'use client';
 
-// Next Press (Run D D1, owner 2026-12-11): where the work actually is on
-// the idea → massive-project ladder, and the one press that moves it.
-// Whole card is the button; Open is only the cue. Lifecycle derivation is
-// pure (lib/os/lifecycle.ts) over the same signals the phase panel reads.
+// Next Press (Run D D1; Dec 12 clamp; §6.4 one Next slot): the one
+// headline for what moves this project — dated deadline, then guide
+// step, then the lifecycle press (lib/os/next-arbitration.ts). Brain
+// needs and losing candidates render as "also open", never as a second
+// "next". The timeline lives in PhasePanel now (one timeline, not two
+// spine rows); this card carries stage, press, receipts and tracks.
+// Whole card is the button; Open is only the cue.
 
 import React from 'react';
 import { lifecycleOf } from '@/lib/os/lifecycle';
+import { arbitrateNext, deadlineCandidate, type NextCandidate } from '@/lib/os/next-arbitration';
 import type { Place, ProjectProgress, ProjectSignals } from '@/lib/os/progress';
 import { localDay } from '@/lib/writing/core';
 import { PlaceLink, accentVars } from './Bricks';
 import p from './progress.module.css';
 
-export function NextPress({ projectId, signals, progress, accent, onNavigate }: {
+const SOURCE_WORD = { deadline: 'deadline', guide: 'guide step', lifecycle: 'next press' } as const;
+
+export function NextPress({ projectId, signals, progress, accent, onNavigate, guide, brain }: {
   projectId: string;
   signals: ProjectSignals;
   progress: ProjectProgress;
   accent?: string | null;
   onNavigate?: (place: Place) => boolean;
+  /** The guide's current step, when a guide is set up (arbitration input). */
+  guide?: { label: string; hint: string; place: Place } | null;
+  /** The brain's top need: also-open only, never the headline. */
+  brain?: { label: string; place: Place } | null;
 }) {
-  const life = lifecycleOf(signals, progress, localDay());
+  const today = localDay();
+  const life = lifecycleOf(signals, progress, today);
   if (!life) return null;
+  const lifecycle: NextCandidate | null = life.next ? {
+    source: 'lifecycle', label: life.next.label, hint: life.next.hint,
+    place: life.next.place, detail: life.next.detail,
+  } : null;
+  const { winner, alsoOpen } = arbitrateNext({
+    deadline: deadlineCandidate(signals, today),
+    guide: guide ? { source: 'guide', ...guide } : null,
+    lifecycle,
+    brain: brain ?? null,
+  });
+  const behindShown = life.behind.slice(0, 3);
+  const behindMore = life.behind.length - behindShown.length;
   const body = (
     <>
       <div className={p.eyebrow}>
         Next press · {life.stageLabel}
-        {progress.current.label !== life.stageLabel && <span className={p.nextPressPhase}> · {progress.current.label}</span>}
+        {life.phaseLabel && <span className={p.nextPressPhase}> · {life.phaseLabel}</span>}
+        {winner && winner.source !== 'lifecycle' && (
+          <span className={p.nextPressPhase}> · {SOURCE_WORD[winner.source]}</span>
+        )}
       </div>
-      <div className={p.nextPressLadder} aria-label={`Lifecycle stage ${life.stageLabel}`}>
-        {life.stages.map((st) => (
-          <span key={st.id} data-stage={st.id} data-state={st.state} className={p.nextPressStage}>
-            {st.state === 'done' ? '✓ ' : ''}{st.label}
-          </span>
-        ))}
-      </div>
-      {life.next ? (
+      {winner ? (
         <>
-          <div className={p.nextPressLabel}>{life.next.label}<span className={p.nextPressOpen}>Open →</span></div>
-          <div className={p.nextPressHint}>{life.next.hint}</div>
-          {life.next.progress && (
-            <div className={p.summary}>{life.next.progress.value} of {life.next.progress.of} done</div>
-          )}
-          {life.next.detail && <div className={p.summary}>{life.next.detail}</div>}
+          <div className={p.nextPressLabel}>
+            <span className={p.nextPressTitle}>{winner.label}</span>
+            {winner.source === 'lifecycle' && life.next?.progress && (
+              <span className={p.nextPressCount}>{life.next.progress.value} of {life.next.progress.of}</span>
+            )}
+            <span className={p.nextPressOpen}>Open →</span>
+          </div>
+          <div className={p.nextPressHint}>{winner.hint}</div>
+          {winner.detail && <div className={p.nextPressDetail}>{winner.detail}</div>}
         </>
       ) : (
-        <div className={p.nextPressLabel}>Every milestone is done — the work is out.</div>
+        <div className={p.nextPressLabel}><span className={p.nextPressTitle}>Every milestone is done — the work is out.</span></div>
+      )}
+      {alsoOpen.length > 0 && (
+        <div className={p.nextPressQuiet} data-also-open>
+          <span>Also open: {alsoOpen.map((a) => a.label).join(' · ')}</span>
+        </div>
       )}
       {life.evidence.length > 0 && (
-        <div className={p.summary}>Because: {life.evidence.join(' · ')}</div>
+        <div className={p.nextPressReceipts}>Because: {life.evidence.join(' · ')}</div>
       )}
-      {life.then.length > 0 && (
-        <div className={p.summary}>Then: {life.then.map((t) => t.label).join(' · ')}</div>
-      )}
-      {life.stageIndex <= 2 && (
-        <div className={p.summary} data-rungs>
-          Fleshing out: {life.rungs.map((r) => `${r.done ? '✓ ' : ''}${r.label} · ${r.evidence}`).join(' · ')}
+      {winner?.source === 'lifecycle' && (life.then.length > 0 || behindShown.length > 0) && (
+        <div className={p.nextPressQuiet}>
+          {life.then.length > 0 && <span>Then: {life.then.map((t) => t.label).join(' · ')}</span>}
+          {behindShown.length > 0 && (
+            <span>Still open behind you: {behindShown.map((b) => b.label).join(' · ')}{behindMore > 0 ? ` · +${behindMore} more` : ''}</span>
+          )}
         </div>
       )}
       <div className={p.nextPressTracks}>
         {life.tracks.map((t) => (
-          <span key={t.id} data-track={t.id} data-state={t.state}>
-            {t.label} · {t.state} — {t.evidence}
+          <span key={t.id} data-track={t.id} data-state={t.state} className={p.nextPressTrack}>
+            <span className={p.nextPressTrackName}>{t.label} · {t.state}</span>
+            <span className={p.nextPressTrackEvidence}>{t.evidence}</span>
           </span>
         ))}
       </div>
     </>
   );
-  if (!life.next) {
+  if (!winner) {
     return <div className={`${p.panel} ${p.nextPress}`} style={accentVars(accent)}>{body}</div>;
   }
   return (
     <PlaceLink
-      place={life.next.place}
+      place={winner.place}
       projectId={projectId}
       onNavigate={onNavigate}
       className={`${p.panel} ${p.nextPress}`}
-      label={`Next press: ${life.next.label}`}
+      label={`Next press: ${winner.label}`}
     >
       <span style={accentVars(accent)} className={p.scope}>{body}</span>
     </PlaceLink>

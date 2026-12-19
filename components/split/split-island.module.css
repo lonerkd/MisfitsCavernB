@@ -99,3 +99,17 @@
 
 .icon { width: 14px; height: 14px; }
 .iconSmall { width: 12px; height: 12px; }
+
+/* Phone: in flow above the thumb switcher (the split page's foot), centred,
+   never over the pane — island clearance by layout, not by padding. */
+.phone {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  align-self: center;
+  margin: 6px max(8px, var(--mc-safe-right)) 0 max(8px, var(--mc-safe-left));
+}
+.phone .verb { min-height: var(--mc-touch); }
+.phone .projectTitle { max-width: 120px; }
+.phone .menu { max-height: calc(var(--vvh, 100dvh) - 180px); }

@@ -53,16 +53,23 @@ describe('Lamp (the disc without a button, for chips that carry their own words)
     expect(lamp.getAttribute('aria-hidden')).toBe('true');
     expect(lamp.style.width).toBe('18px');
     expect(lamp.dataset.state).toBe('off');
+    // Arc-true travel (Dec 12 2026): the lamp is drawn at twelve and its
+    // group rotates about the centre — -135deg (seven o'clock) off, 0 on —
+    // instead of cx/cy cutting the chord through the disc.
+    const groupOff = lamp.querySelector('g') as SVGGElement;
+    expect(groupOff.style.transform).toBe('rotate(-135deg)');
     const dotOff = lamp.querySelectorAll('circle')[1];
-    const off = { cx: Number(dotOff.getAttribute('cx')), cy: Number(dotOff.getAttribute('cy')), r: Number(dotOff.getAttribute('r')) };
-    expect(off.cx).toBeLessThan(9); // resting bottom-left, not centred like an eyeball
-    expect(off.cy).toBeGreaterThan(9);
+    const rOff = Number(dotOff.getAttribute('r'));
+    expect(Number(dotOff.getAttribute('cx'))).toBe(9);
+    expect(Number(dotOff.getAttribute('cy'))).toBeLessThan(9);
+    const arcOff = lamp.querySelectorAll('path')[1];
+    expect(arcOff.getAttribute('stroke-dashoffset')).toBe('100');
     rerender(<Lamp on small />);
     expect(lamp.dataset.state).toBe('on');
+    expect((lamp.querySelector('g') as SVGGElement).style.transform).toBe('rotate(0deg)');
+    expect(lamp.querySelectorAll('path')[1].getAttribute('stroke-dashoffset')).toBe('0');
     const dotOn = lamp.querySelectorAll('circle')[1];
-    expect(Number(dotOn.getAttribute('cx'))).toBe(9); // twelve o'clock
-    expect(Number(dotOn.getAttribute('cy'))).toBeLessThan(9);
-    expect(Number(dotOn.getAttribute('r'))).toBeGreaterThan(off.r);
+    expect(Number(dotOn.getAttribute('r'))).toBeGreaterThan(rOff);
   });
 });
 
@@ -83,6 +90,19 @@ describe('SteppedDisc (the dial with more than two stops)', () => {
     rerender(<SteppedDisc value="final" options={options} onChange={onChange} label="Cut state" />);
     fireEvent.click(screen.getByRole('slider', { name: 'Cut state' }));
     expect(onChange).toHaveBeenLastCalledWith('off');
+  });
+  it('the lamp climbs the same left arc as the switch, resting at each detent', () => {
+    const { container, rerender } = render(<SteppedDisc value="off" options={options} onChange={() => {}} label="Cut state" />);
+    const group = () => container.querySelector('g') as SVGGElement;
+    expect(group().style.transform).toBe('rotate(-135deg)'); // seven o'clock, as Lamp off
+    rerender(<SteppedDisc value="draft" options={options} onChange={() => {}} label="Cut state" />);
+    expect(group().style.transform).toBe('rotate(-67.5deg)'); // the middle detent, on the left
+    // The middle tick sits left of centre — not through the bottom/right.
+    const ticks = container.querySelectorAll('line');
+    expect(Number(ticks[1].getAttribute('x2'))).toBeLessThan(14);
+    rerender(<SteppedDisc value="final" options={options} onChange={() => {}} label="Cut state" />);
+    expect(group().style.transform).toBe('rotate(0deg)'); // twelve, as Lamp on
+    expect(container.querySelectorAll('path')[1].getAttribute('stroke-dashoffset')).toBe('0');
   });
   it('arrow keys step without wrapping', () => {
     const onChange = vi.fn();
@@ -106,5 +126,28 @@ describe('SteppedDisc (the dial with more than two stops)', () => {
     expect(onChange).not.toHaveBeenCalled(); // done is gated; no reachable stop past review
     fireEvent.click(dial); // click wraps, skipping the gated stop
     expect(onChange).toHaveBeenCalledWith('todo');
+  });
+});
+
+describe('the disc layer (focused disc takes the digit row)', () => {
+  it('a switch takes ←/→ and 1/2 for off/on', () => {
+    const onChange = vi.fn();
+    render(<DiscSwitch on={false} onChange={onChange} label="x" />);
+    const s = screen.getByRole('switch', { name: 'x' });
+    fireEvent.keyDown(s, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledWith(true);
+    fireEvent.keyDown(s, { key: '1' });
+    expect(onChange).toHaveBeenCalledTimes(1); // already off: 1 is a no-op
+  });
+  it('a stepped disc picks a stop by number and refuses a disabled stop', () => {
+    const onChange = vi.fn();
+    render(<SteppedDisc value="a" label="dial" onChange={onChange} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true }, { value: 'c', label: 'C' }]} />);
+    const d = screen.getByRole('slider', { name: 'dial' });
+    fireEvent.keyDown(d, { key: '3' });
+    expect(onChange).toHaveBeenCalledWith('c');
+    fireEvent.keyDown(d, { key: '2' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(d, { key: 'End' });
+    expect(onChange).toHaveBeenCalledWith('c');
   });
 });

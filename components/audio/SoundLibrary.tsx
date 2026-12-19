@@ -58,7 +58,7 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
   const remove = async (i: LibraryItem) => {
     if (!i.refId) return;
     const id = i.refId;
-    try { await undoableDelete({ label: 'Removed a sound from the library', sources: [{ table: 'project_audio_references', column: 'id', value: id }], remove: () => deleteAudioRef(id), after: () => load() }); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
+    try { await undoableDelete({ label: 'Removed a sound from the library', sources: [{ table: 'project_audio_references', column: 'id', value: id }], remove: () => deleteAudioRef(id), after: () => load(), redoAfter: () => load() }); } catch (e) { toast('Could not remove it: ' + (e instanceof Error ? e.message : 'unknown error'), 'error'); return; }
     toast('Removed from the library. Ctrl/⌘ Z brings it back.', 'success');
     void load();
   };

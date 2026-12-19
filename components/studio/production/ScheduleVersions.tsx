@@ -74,7 +74,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
   const remove = async (v: ScheduleVersion) => {
     if (!await confirm({ title: 'Delete this version?', message: `“${v.label}” is removed. The live schedule is not touched. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete', danger: true })) return;
     try {
-      await undoableDelete({ label: `Deleted the version “${v.label}”`, sources: [{ table: 'schedule_versions', column: 'id', value: v.id }], remove: () => scheduleVersions.removeVersion(v.id), after: () => load() });
+      await undoableDelete({ label: `Deleted the version “${v.label}”`, sources: [{ table: 'schedule_versions', column: 'id', value: v.id }], remove: () => scheduleVersions.removeVersion(v.id), after: () => load(), redoAfter: () => { setVersions((cur) => (cur ?? []).filter((x) => x.id !== v.id)); setComparing((cur) => (cur === v.id ? null : cur)); } });
       setVersions((cur) => (cur ?? []).filter((x) => x.id !== v.id));
       if (comparing === v.id) setComparing(null);
     } catch (e) {
@@ -123,14 +123,14 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
   return (
     <div className={b.versions}>
       <button type="button" className={cx(s.btn, s.small)} aria-expanded={open} aria-controls="schedule-versions" onClick={toggle}>
-        <History size={11} aria-hidden /> Versions{versions && versions.length ? ` (${versions.length})` : ''}
+        <History size={12} aria-hidden /> Versions{versions && versions.length ? ` (${versions.length})` : ''}
       </button>
       {open && (
         <div id="schedule-versions" className={b.versionsPanel} role="region" aria-label="Schedule versions">
           {canWrite ? (
             <form className={b.versionsSave} onSubmit={(e) => { e.preventDefault(); void save(); }}>
               <input className={s.input} aria-label="Version name" placeholder="Name this version, e.g. Locations first" maxLength={VERSION_LABEL_MAX} value={label} onChange={(e) => setLabel(e.target.value)} />
-              <button type="submit" className={cx(s.btn, s.small)} disabled={busy || !label.trim()}><Save size={11} aria-hidden /> Save a version</button>
+              <button type="submit" className={cx(s.btn, s.small)} disabled={busy || !label.trim()}><Save size={12} aria-hidden /> Save a version</button>
             </form>
           ) : (
             <p className={b.hint}>Saving and restoring versions is for the owner, and for leads and contributors on a project that is not private.</p>
@@ -144,9 +144,9 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
                 <li key={v.id} className={b.versionRow} data-testid="schedule-version">
                   <span className={b.versionName}>{v.label}{v.auto && <em> · auto-saved</em>}</span>
                   <span className={b.hint}>{when(v.created_at)}</span>
-                  <button type="button" className={cx(s.btn, s.small)} aria-pressed={comparing === v.id} aria-label={`Compare “${v.label}” with the live schedule`} onClick={() => setComparing(comparing === v.id ? null : v.id)}><GitCompare size={11} aria-hidden /> Compare</button>
-                  {canWrite && <button type="button" className={cx(s.btn, s.small)} disabled={busy} aria-label={`Restore “${v.label}”`} onClick={() => void restore(v)}><RotateCcw size={11} aria-hidden /> Restore</button>}
-                  {canWrite && <button type="button" className={cx(s.btn, s.small)} disabled={busy} aria-label={`Delete “${v.label}”`} onClick={() => void remove(v)}><Trash2 size={11} aria-hidden /></button>}
+                  <button type="button" className={cx(s.btn, s.small)} aria-pressed={comparing === v.id} aria-label={`Compare “${v.label}” with the live schedule`} onClick={() => setComparing(comparing === v.id ? null : v.id)}><GitCompare size={12} aria-hidden /> Compare</button>
+                  {canWrite && <button type="button" className={cx(s.btn, s.small)} disabled={busy} aria-label={`Restore “${v.label}”`} onClick={() => void restore(v)}><RotateCcw size={12} aria-hidden /> Restore</button>}
+                  {canWrite && <button type="button" className={cx(s.btn, s.small)} disabled={busy} aria-label={`Delete “${v.label}”`} onClick={() => void remove(v)}><Trash2 size={12} aria-hidden /></button>}
                 </li>
               ))}
             </ul>

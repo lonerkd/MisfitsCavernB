@@ -1253,9 +1253,17 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
-  async function addCut(projectId: string, title: string, source: { url: string } | { media_id: string }): Promise<PostCut> {
-    const { data, error } = await db.from('post_cuts').insert({ project_id: projectId, title, ...source }).select('*').single();
+  async function addCut(projectId: string, title: string, source: { url: string } | { media_id: string },
+    named: { kind?: string; parent_cut_id?: string | null; deliverable_key?: string | null } = {}): Promise<PostCut> {
+    const { data, error } = await db.from('post_cuts').insert({ project_id: projectId, title, ...source, ...named }).select('*').single();
     if (error) fail(error, 'Could not add the cut');
+    return data;
+  }
+
+  /** Name a cut: its kind, the cut it came from, the deliverable it satisfies (Run D D6). A locked cut refuses, in the database. */
+  async function updateCut(id: string, patch: { kind?: string; parent_cut_id?: string | null; deliverable_key?: string | null }): Promise<PostCut> {
+    const { data, error } = await db.from('post_cuts').update(patch).eq('id', id).select('*').single();
+    if (error) fail(error, 'Could not name the cut');
     return data;
   }
 
@@ -1453,7 +1461,7 @@ export function createStudioApi(db: Client) {
     listShots, addShot, updateShot, deleteShot, restoreShot, shotLogIds, reorderShots, listShotNotes,
     listCallSheets, saveCallSheet, listCalls, saveCall, restoreCall, revertCall, removeCallIf, revertSheetField, issueCallSheet, ackCallSheet, listCallSheetAcks, getCallSheetView, listMyCalls, listShootDays, setShootDayDate, moveShootDay, listReadingCorrections, setReadingCorrection, removeReadingCorrection, listLineOverrides, listSuitePriorRows, setLineOverride, removeLineOverride, getReadingMemory, listCharacters, listSceneCharacters, listSceneStates, listStateElements, setStateElement, ensureSceneState, saveSceneState, setSceneStory, listLocations, saveLocation, renameLocation, deleteLocation, listBudgetLines, listVendors, addVendor, listExpenses, addExpense, updateExpense, deleteExpense, listTimesheets, logHours, decideTimesheet, deleteTimesheet, listDocuments, addDocument, updateDocument, deleteDocument, countDocumentSigning, listTranscriptLines, addTranscriptLines, updateTranscriptLine, deleteTranscriptLines, setPaperEdit, attachDocumentFile, documentUrl,
     listSetLog, getDayClock, addSetLog, updateSetLog, deleteSetLog,
-    listCuts, addCut, setCutLocked, deleteCut, listPostNotes, addPostNote, listLineCutNotes, setPostNoteResolved, deletePostNote,
+    listCuts, addCut, updateCut, setCutLocked, deleteCut, listPostNotes, addPostNote, listLineCutNotes, setPostNoteResolved, deletePostNote,
     listPostItems, hasHadPostPath, addPostItems, updatePostItem, deletePostItem,
     listSceneMedia, linkMedia, unlinkMedia,
     listCharacterMedia, linkCharacterMedia, unlinkCharacterMedia,

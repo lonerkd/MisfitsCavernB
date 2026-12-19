@@ -26,6 +26,7 @@ export type CrewRow = { id: string; user_id: string; role: string; craft?: strin
 
 /** The crew: who is on the project, who's online, recruiting. Casting is in Cast (owner, 2026-12-05). */
 import { BriefHints } from '@/components/brief/BriefHints';
+import { useProgressContext } from '@/components/progress/LockedTool';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () => void }) {
@@ -48,6 +49,9 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
   const [recruiting, setRecruiting] = useState(false);
   // Those who plan the production see when people are away (dates only).
   const canShape = useCanShape(project.id, isOwner);
+  const signals = useProgressContext()?.signals;
+  const openPosts = signals?.job_posts_open ?? 0;
+  const candidates = signals?.casting_candidates ?? 0;
   const away = useProjectAvailability(project.id, canShape);
   const today = localToday();
   const awayText = (userId: string) => upcoming(away, userId, today).slice(0, 3).map((a) => describeRange(a.starts_on, a.ends_on)).join(' · ') || null;
@@ -75,7 +79,12 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
               project: project.title, accent: project.accent_color, logo: project.logo_url,
               crew: crew.map((m) => ({ name: m.profiles?.username || 'Unknown', role: m.craft || (m.role === 'lead' ? 'Lead' : 'Crew'), status: m.status ?? null, away: canShape ? awayText(m.user_id) : null })),
               generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
-            })} />}{isOwner && <button type="button" className={cx(s.btn, s.small)} onClick={() => setRecruiting(true)}><UserPlus size={11} /> Recruit</button>}</>} />
+            })} />}{isOwner && <button type="button" className={cx(s.btn, s.small)} onClick={() => setRecruiting(true)}><UserPlus size={12} /> Recruit</button>}</>} />
+        {(openPosts > 0 || candidates > 0) && (
+          <p className={s.hint} role="status">
+            Staffing: {openPosts} open post{openPosts === 1 ? '' : 's'} · {candidates} candidate{candidates === 1 ? '' : 's'} in play.
+          </p>
+        )}
         <div style={{ height: 14 }} />
         {isOwner && <GrantRequestBar projectId={project.id} ownerId={userId} crew={crew} overrides={rights.overrides} onGranted={() => setRightsTick((t) => t + 1)} />}
         {isOwner && <CreditRequests projectId={project.id} ownerId={userId} onChanged={onChanged} />}

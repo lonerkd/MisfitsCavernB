@@ -215,8 +215,8 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
                 <li key={n.id} className={r.todoItem}>
                   <span className={r.todoText}>{n.detail}</span>
                   {n.id === 'scenes:breakdown' && scriptId
-                    ? <Link href={`/editor?view=write&script=${scriptId}`} className={cx(s.btnGhost, s.small)}>Tag in the script <ArrowRight size={11} aria-hidden /></Link>
-                    : <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(n.place)}>{TODO_ACTION[n.id] ?? 'Open'} <ArrowRight size={11} aria-hidden /></button>}
+                    ? <Link href={`/editor?view=write&script=${scriptId}`} className={cx(s.btnGhost, s.small)}>Tag in the script <ArrowRight size={12} aria-hidden /></Link>
+                    : <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(n.place)}>{TODO_ACTION[n.id] ?? 'Open'} <ArrowRight size={12} aria-hidden /></button>}
                 </li>
               ))}
             </ol>
@@ -288,7 +288,7 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
                           <span className={r.checkDetail}>{c.state === 'done' ? 'Done' : c.state === 'none' ? (c.id === 'location' ? 'No location in the heading' : 'Nobody speaks here') : c.detail}</span>
                           {c.state === 'todo' && (
                             c.id === 'elements' && c.detail === 'Not broken down' && scriptId
-                              ? <Link href={`/editor?view=write&script=${scriptId}`} className={cx(s.btnGhost, s.small)}>Tag in the script <ArrowRight size={11} aria-hidden /></Link>
+                              ? <Link href={`/editor?view=write&script=${scriptId}`} className={cx(s.btnGhost, s.small)}>Tag in the script <ArrowRight size={12} aria-hidden /></Link>
                               : <FixButton id={c.id} onNavigate={onNavigate} />
                           )}
                         </li>
@@ -296,7 +296,7 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
                       {sc && (
                         <li className={r.checkActions}>
                           <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => openInScript(sc)}>
-                            <FileText size={11} aria-hidden /> Open in script
+                            <FileText size={12} aria-hidden /> Open in script
                           </button>
                         </li>
                       )}
@@ -316,7 +316,7 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
 function Pip({ state, optional, label }: { state: 'done' | 'todo' | 'none'; optional?: boolean; label: string }) {
   return (
     <span className={cx(r.pip, state === 'done' ? r.pipDone : state === 'none' ? r.pipNone : optional ? r.pipSoft : r.pipTodo)} title={label}>
-      {state === 'done' ? <Check size={10} strokeWidth={3} aria-hidden /> : state === 'none' ? <Minus size={10} aria-hidden /> : null}
+      {state === 'done' ? <Check size={12} strokeWidth={3} aria-hidden /> : state === 'none' ? <Minus size={12} aria-hidden /> : null}
       <span className="sr-only">{label}: {state === 'done' ? 'done' : state === 'none' ? 'not needed' : 'to do'}</span>
     </span>
   );
@@ -325,7 +325,7 @@ function Pip({ state, optional, label }: { state: 'done' | 'todo' | 'none'; opti
 function FixButton({ id, onNavigate }: { id: CheckId; onNavigate: (place: Place) => boolean }) {
   return (
     <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(FIX[id].place)}>
-      {FIX[id].label} <ArrowRight size={11} aria-hidden />
+      {FIX[id].label} <ArrowRight size={12} aria-hidden />
     </button>
   );
 }
@@ -348,7 +348,7 @@ function NextDay({ day, headingOf, onNavigate }: { day: ReadinessDay; headingOf:
         </ul>
       )}
       {!day.date && (
-        <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(FIX.date.place)}>Date it <ArrowRight size={11} aria-hidden /></button>
+        <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(FIX.date.place)}>Date it <ArrowRight size={12} aria-hidden /></button>
       )}
     </section>
   );

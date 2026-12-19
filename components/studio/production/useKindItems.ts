@@ -52,7 +52,7 @@ export function useKindItems(kind: string) {
           { table: 'project_items', column: 'id', value: row.id },
           { table: 'links', column: 'from_entity', value: row.id, orderBy: 'to_entity' },
           { table: 'links', column: 'to_entity', value: row.id, orderBy: 'from_entity' },
-        ], remove: async () => { const err = await removeItem(row.id); if (err) throw new Error(err); }, after: () => upsertLocal(row) });
+        ], remove: async () => { const err = await removeItem(row.id); if (err) throw new Error(err); }, after: () => upsertLocal(row), redoAfter: () => removeLocal(row.id) });
     } catch (e) { toast(`Could not remove it: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
     removeLocal(row.id);
   }, [confirm, removeLocal, upsertLocal, toast]);

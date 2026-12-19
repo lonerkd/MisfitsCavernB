@@ -3,8 +3,8 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import { chooseProject } from './support/project';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-// A project can hold more than one screenplay, and the person picks which one the editor opens: the list is in the left
-// panel, the address says which is open, the choice is remembered, and a long script's preview draws in pages.
+// A project can hold more than one screenplay, and the person picks which one the editor opens: the picker is the
+// header's SCRIPT chip, the address says which is open, the choice is remembered, and a long script's preview draws in pages.
 // Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
@@ -39,13 +39,18 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
     await chooseProject(page, projectId);
 
     await page.goto('/editor');
-    const list = page.getByRole('navigation', { name: 'Screenplays' });
-    await expect(list.getByRole('button', { name: 'The feature' })).toBeVisible({ timeout: 30_000 });
+    // The script picker lives in the header identity block (PROJECT › SCRIPT).
+    await expect(page.getByRole('button', { name: /^Project:/ })).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: /^Script:/ }).click();
+    const list = page.getByRole('menu', { name: 'Switch script' });
+    await expect(list.getByRole('menuitem', { name: /The feature/ })).toBeVisible();
     // Newest opens first; pick the short one.
-    await list.getByRole('button', { name: 'Short film' }).click();
+    await list.getByRole('menuitem', { name: /Short film/ }).click();
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(/LAMP ROOM/, { timeout: 15_000 });
     await expect(page).toHaveURL(new RegExp(`script=${firstId}`));
-    await expect(list.getByRole('button', { name: 'Short film' })).toHaveAttribute('aria-current', 'true');
+    await page.getByRole('button', { name: /^Script: Short film/ }).click();
+    await expect(page.getByRole('menu', { name: 'Switch script' }).getByRole('menuitem', { name: /Short film/ })).toHaveAttribute('aria-current', 'true');
+    await page.keyboard.press('Escape');
 
     // Away and back: it reopens the one that was chosen, not the newest.
     await page.goto('/studio');
@@ -53,7 +58,8 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(/LAMP ROOM/, { timeout: 30_000 });
 
     // The long one: its preview comes up in pages.
-    await list.getByRole('button', { name: 'The feature' }).click();
+    await page.getByRole('button', { name: /^Script:/ }).click();
+    await page.getByRole('menu', { name: 'Switch script' }).getByRole('menuitem', { name: /The feature/ }).click();
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(/PLACE 400/, { timeout: 15_000 });
     await page.getByRole('button', { name: /^preview$/i }).first().click();
     // Pages far from the top are not laid out until near (content-visibility), so they are in the page but not "visible".
@@ -68,5 +74,32 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
     expect(short).not.toContain('PLACE 400');
     expect(long).toContain('PLACE 400');
     expect(long).not.toContain('LAMP ROOM');
+  });
+
+  test('the rails resize and every tools tab is visible, Notes included (panels C1)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signInAs(page, { email: me.email, password: PASSWORD });
+    await page.goto('/studio');
+    await chooseProject(page, projectId);
+    await page.goto(`/editor?script=${longId}`);
+
+    // Both drag edges exist and report their width.
+    const toolsHandle = page.getByRole('separator', { name: 'Resize tools panel' });
+    await expect(toolsHandle).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('separator', { name: 'Resize scenes panel' })).toBeVisible();
+    const before = Number(await toolsHandle.getAttribute('aria-valuenow'));
+    await toolsHandle.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => Number(await toolsHandle.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
+
+    // All four tools tabs fit the rail: Notes is not scrolled out of sight.
+    for (const name of [/Scene/, /Sound/, /Script/, /Notes/]) {
+      await expect(page.getByRole('tab', { name })).toBeVisible();
+    }
+    // The analytics timeline covers the whole long script, not a clipped slice.
+    await page.getByRole('tab', { name: /Script/ }).click();
+    await page.getByRole('button', { name: 'Analytics' }).click();
+    await expect(page.getByRole('group', { name: 'Scene timeline: all 400 scenes' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Script Health')).toHaveCount(0);
   });
 });

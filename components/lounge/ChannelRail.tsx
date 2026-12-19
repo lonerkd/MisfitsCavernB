@@ -14,6 +14,7 @@ import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { useHubUnread } from '@/components/hub/useHubUnread';
 import { useVoiceCall } from '@/lib/webrtc/VoiceCall';
 import type { Lounge } from '@/components/lounge/useLounge';
+import { PillZone } from '@/components/island/PillZone';
 
 const MONO = 11; // the type floor (design-language.md rule 7)
 const AUD_ICON: Record<string, typeof Hash> = { public: Globe, admins: Shield, owners: Crown, above: ArrowUp, below: ArrowDown, guests: UserCheck };
@@ -73,6 +74,7 @@ function ChannelRow({ ch, active, n, onOpen }: { ch: Channel; active: boolean; n
   const announce = ch.type !== 'voice' && ch.post_policy === 'managers';
   const state = [ch.type === 'voice' ? 'voice room' : null, ch.is_private ? 'invite only' : null, announce ? 'announcements, only managers post' : null].filter(Boolean).join(', ');
   return (
+    <PillZone descriptor={{ module: 'lounge', title: ch.name, fields: [{ label: 'Channel', value: state || 'Open to the crew' }, ...(n > 0 ? [{ label: 'Unread', value: `${n}`, color: 'var(--ok)' }] : [])], actions: [{ id: `open-channel-${ch.id}`, slot: ch.type === 'voice' ? 'live' : 'open', label: ch.type === 'voice' ? '→ Join voice room' : '→ Open channel', onClick: () => onOpen(ch) }] }}>
     <button type="button" className="mc-lounge-row" data-active={active || undefined} data-unread={n > 0 || undefined}
       title={[who, ch.is_private ? 'Invite-only' : null, announce ? 'Announcements: only managers post' : null, ch.topic].filter(Boolean).join(' · ') || undefined}
       aria-current={active ? 'true' : undefined}
@@ -81,10 +83,11 @@ function ChannelRow({ ch, active, n, onOpen }: { ch: Channel; active: boolean; n
       style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 4, background: active ? 'var(--accent-dim)' : 'transparent', border: 'none', color: active || n > 0 ? 'var(--fg-strong)' : 'var(--fg-dim)', fontWeight: n > 0 ? 700 : 400, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, width: '100%', textAlign: 'left' }}>
       <Icon size={12} aria-hidden color={active ? 'var(--accent)' : n > 0 ? 'var(--ok)' : 'var(--fg-dim)'} style={{ flexShrink: 0 }} />
       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, minWidth: 0 }}>{ch.name}</span>
-      {announce && <Megaphone size={11} aria-hidden color="var(--warn)" style={{ flexShrink: 0 }} />}
+      {announce && <Megaphone size={12} aria-hidden color="var(--warn)" style={{ flexShrink: 0 }} />}
       {ch.type === 'voice' && <InRoom channel={ch} />}
       <Count n={n} />
     </button>
+    </PillZone>
   );
 }
 
@@ -149,7 +152,7 @@ export function ChannelRail({ l }: { l: Lounge }) {
           dropped the anchor and landed at the top of home (owner, Nov 26). */}
       <Link href="/#updates" className="mc-lounge-row mc-lounge-hublink"
         style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 12px 0', padding: '8px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-strong)', textDecoration: 'none', fontFamily: 'var(--mono)', fontSize: 11, flexShrink: 0 }}>
-        <BookOpen size={13} aria-hidden color="var(--accent)" style={{ flexShrink: 0 }} />
+        <BookOpen size={14} aria-hidden color="var(--accent)" style={{ flexShrink: 0 }} />
         <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Learn / What’s new</span>
         <Count n={hubUnread} />
         {hubUnread > 0 && <span className="sr-only">, {unreadLabel(hubUnread)} unread</span>}

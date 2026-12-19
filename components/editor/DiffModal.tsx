@@ -249,9 +249,9 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
         exit={{ opacity: 0 }}
         style={{
           position: 'fixed', inset: 0, zIndex: 100000,
-          background: 'var(--surface)', backdropFilter: 'blur(10px)',
+          background: 'var(--surface)', backdropFilter: 'var(--blur-sm)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          padding: 24,
+          padding: 'calc(24px + var(--mc-safe-top)) calc(24px + var(--mc-safe-right)) calc(24px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(24px + var(--mc-safe-left))',
         }}
         onClick={onClose}
       >
@@ -263,7 +263,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
           transition={{ type: 'spring', stiffness: 380, damping: 30 }}
           style={{
             background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
-            borderRadius: 14, width: '100%', maxWidth: 960, maxHeight: '90dvh',
+            borderRadius: 14, width: '100%', maxWidth: 960, maxHeight: 'calc(100dvh - 48px - var(--mc-safe-top) - var(--mc-safe-bottom))',
             display: 'flex', flexDirection: 'column',
             boxShadow: '0 40px 100px rgba(var(--scrim-rgb), 0.9)',
           }}
@@ -557,7 +557,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                   <button onClick={() => jumpToHunk(currentHunk + 1)} style={{ fontSize: 12, padding: '6px 12px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.07)', border: 'none', color: 'rgba(var(--ink-rgb), 0.6)', cursor: 'pointer' }}>Next ›</button>
                 </>
               )}
-              <PrintButton label="the change list" build={() => diffDoc({
+              <PrintButton local label="the change list" build={() => diffDoc({
                 label, project: projectTitle, accent, logo, changes: Diff.diffLines(originalText, modifiedText),
                 generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
               })} />

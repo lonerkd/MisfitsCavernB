@@ -120,12 +120,28 @@ the census counts the distinct ones left.
 - **Elevation:** `--shadow-1` rests on the page · `--shadow-2` popover/menu ·
   `--shadow-3` modal · `--shadow-4` full-screen takeover · `--shadow-glow`
   the accent glow. A shadow is one of these, not a fresh recipe.
-- **Motion:** durations `--dur-fast` 120ms · `--dur` 200ms · `--dur-slow`
-  300ms · `--dur-slower` 500ms; easings `--ease-expo`
-  cubic-bezier(0.16, 1, 0.3, 1) and `--ease-spring`
-  cubic-bezier(0.34, 1.56, 0.64, 1). A transition names a duration token and
-  an easing token; a bare `0.2s` on the browser's default ease is how three
-  motion feels happened. Framer entrances use the expo curve.
+- **Motion:** durations `--dur-fast` 120ms · `--dur-med` 160ms (the
+  primitives' hover/state speed) · `--dur` 200ms · `--dur-slow` 300ms ·
+  `--dur-slower` 500ms; easings `--ease-expo` cubic-bezier(0.16, 1, 0.3, 1),
+  `--ease-spring` cubic-bezier(0.34, 1.56, 0.64, 1) and `--ease-disc`
+  (the disc dial's detent). A transition names a duration token and an
+  easing token; a bare `0.2s` on the browser's default ease is how three
+  motion feels happened. Framer code names the same vocabulary from
+  `lib/ui/motion.ts` (`DUR`, `EASE_EXPO`, `SPRING`, capped `staggerDelay`,
+  `fadeUp`/`popIn`) — exits faster than enters, stagger capped at twelve.
+  Hover lifts are fine-pointer only (`@media (hover: hover)`), every hover
+  has a press (`:active` scale) and `:focus-visible` parity; reduced motion
+  zeroes delay as well as duration. The census ratchets bare durations.
+- **Blur:** the ladder `--blur-sm` 8px · `--blur-md` 16px · `--blur-lg`
+  24px · `--blur-island` 28px (each with its saturate). `--frost` is the
+  md recipe for theme-optional glass; a surface that must read as glass in
+  every theme names a ladder step directly. Never animate the radius —
+  crossfade opacity over a pre-blurred layer. The census ratchets
+  hard-coded blur radii.
+- **House defaults** (owner, Dec 12 2026): cursor 0.80x (range 0.50–1.40),
+  trail 25%, film grain 20% at 0.55x. Defaults reach fresh devices only;
+  Settings › Appearance › House defaults resets a stored device in one tap
+  — stored choices are never silently overwritten.
 - **Icons** (lucide, the only library): `--icon-xs` 12 (in 11–12px labels) ·
   `--icon-sm` 14 (13–14px text and buttons) · `--icon-md` 16 (standalone
   control glyph) · `--icon-lg` 20 (header/empty-state glyph) ·

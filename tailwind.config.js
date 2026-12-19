@@ -18,7 +18,7 @@ module.exports = {
       animation: {
         'slide-up': 'slideUp 1s ease-out',
         'fade-in': 'fadeIn 0.5s ease-out',
-        'grain': 'grain 0.5s steps(6) infinite',
+        'grain': 'grain var(--mc-grain-duration, 0.909s) steps(6) infinite',
         'marquee': 'marquee 30s linear infinite',
       },
       keyframes: {

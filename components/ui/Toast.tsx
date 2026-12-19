@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, X, AlertCircle } from 'lucide-react';
@@ -31,9 +33,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const icons = {
-    success: <Check size={13} />,
-    error: <X size={13} />,
-    info: <AlertCircle size={13} />,
+    success: <Check size={14} />,
+    error: <X size={14} />,
+    info: <AlertCircle size={14} />,
   };
 
   const colors = {
@@ -68,7 +70,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: 16, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.95 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: DUR.slow, ease: EASE_EXPO }}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -77,8 +79,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 background: 'var(--glass)',
                 border: `1px solid ${tint(colors[t.type], 19)}`,
                 borderRadius: 'var(--r-sm)',
-                backdropFilter: 'blur(20px) saturate(1.4)',
-                WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
+                backdropFilter: 'var(--blur-md)',
+                WebkitBackdropFilter: 'var(--blur-md)',
                 boxShadow: '0 12px 32px rgba(var(--scrim-rgb), 0.5)',
                 fontFamily: 'var(--mono)',
                 fontSize: 11,

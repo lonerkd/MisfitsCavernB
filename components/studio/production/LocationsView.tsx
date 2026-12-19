@@ -135,7 +135,7 @@ export function LocationsView() {
                     <span className={s.hint}>{row.scenes.length} scene{row.scenes.length === 1 ? '' : 's'}{w && w.appearances.length ? ` · scene${w.appearances.length === 1 ? '' : 's'} ${w.appearances.map((a) => a.number).join(', ')}` : ''}</span>
                   </span>
                   <button type="button" className={cx(s.btn, s.small)} disabled={busyAdd === row.name} onClick={() => void addPlace(row.name)} aria-label={`Add as location: ${row.name}`}>
-                    <Plus size={11} aria-hidden /> Add as location
+                    <Plus size={12} aria-hidden /> Add as location
                   </button>
                 </li>
               );
@@ -146,7 +146,7 @@ export function LocationsView() {
       <form onSubmit={addOther} className={s.row} style={{ gap: 8 }}>
         <input className={s.input} style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
           value={adding} maxLength={200} onChange={(e) => setAdding(e.target.value)} />
-        <button type="submit" className={cx(s.btn, s.small)} disabled={!adding.trim()}><Plus size={11} /> Add</button>
+        <button type="submit" className={cx(s.btn, s.small)} disabled={!adding.trim()}><Plus size={12} /> Add</button>
       </form>
       <WorldInsights scenes={scenes.rows} records={records.rows} days={days.rows} />
     </div>
@@ -177,7 +177,7 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
       if (before) {
         const back: LocationPatch = {};
         for (const k of Object.keys(patch) as Array<keyof LocationPatch>) (back as Record<string, unknown>)[k] = (before as unknown as Record<string, unknown>)[k] ?? null;
-        pushUndo(`Changed ${row.name}`, async () => { onSaved(await studio.saveLocation(project.id, row.name, back)); }, origin);
+        pushUndo(`Changed ${row.name}`, async () => { onSaved(await studio.saveLocation(project.id, row.name, back)); }, origin, undefined, async () => { onSaved(await studio.saveLocation(project.id, row.name, patch)); });
       }
     }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not save the location', 'error'); }
@@ -196,7 +196,7 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
   };
   const remove = async () => {
     if (!rec || !(await confirm(`Remove the record for ${row.name}? ${row.scenes.length ? 'The scenes stay; the address, contact and permit go.' : ''} Ctrl/⌘ Z brings the record back.`))) return;
-    try { await undoableDelete({ label: `Removed the record for ${row.name}`, sources: [{ table: 'project_locations', column: 'id', value: rec.id }, { table: 'project_documents', column: 'location_id', value: rec.id, relink: true }, { table: 'scenes', column: 'location_id', value: rec.id, relink: true }], remove: () => studio.deleteLocation(rec.id), after: () => onSaved(rec) }); onRemoved(rec.id); }
+    try { await undoableDelete({ label: `Removed the record for ${row.name}`, sources: [{ table: 'project_locations', column: 'id', value: rec.id }, { table: 'project_documents', column: 'location_id', value: rec.id, relink: true }, { table: 'scenes', column: 'location_id', value: rec.id, relink: true }], remove: () => studio.deleteLocation(rec.id), after: () => onSaved(rec), redoAfter: () => onRemoved(rec.id) }); onRemoved(rec.id); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
   };
 
@@ -284,8 +284,8 @@ function LocationItem({ row, where, days, expanded, onToggle, onSaved, onRenamed
           </label>
           <Appearances name={row.name} where={where} />
           <div className={s.row} style={{ gap: 8 }}>
-            {rec?.address && <a href={mapHref(rec.address)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}><MapPin size={11} /> Map<span className="sr-only"> (opens in a new tab)</span></a>}
-            {rec && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void remove()}><Trash2 size={11} /> Remove record</button>}
+            {rec?.address && <a href={mapHref(rec.address)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}><MapPin size={12} /> Map<span className="sr-only"> (opens in a new tab)</span></a>}
+            {rec && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void remove()}><Trash2 size={12} /> Remove record</button>}
           </div>
         </div>
       )}
@@ -315,7 +315,7 @@ function Appearances({ name, where }: { name: string; where?: WorldLocation }) {
             {list.map((a) => (
               <li key={a.sceneId} data-testid="appearance" style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => openInScript({ id: a.sceneId, script_id: a.scriptId ?? scriptId })} aria-label={`Sc ${a.number} — open scene ${a.number} in the script`}>
-                  Sc {a.number} <ArrowRight size={11} aria-hidden />
+                  Sc {a.number} <ArrowRight size={12} aria-hidden />
                 </button>
                 <span style={{ flex: '1 1 160px', minWidth: 0, fontSize: 13, color: 'var(--fg)' }}>{a.heading || `Scene ${a.number}`}</span>
                 <span className={s.hint}>{meta(a)}</span>

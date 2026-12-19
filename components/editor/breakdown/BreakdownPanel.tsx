@@ -123,8 +123,8 @@ export function BreakdownPanel({ bd, projectId, sceneIdx, heading, speakingCast,
                       </div>
                     </div>
                     <div className={b.sActions}>
-                      <button type="button" className={`${b.iconBtn} ${b.iconYes}`} aria-label={`Tag ${s.name} as ${cat?.label}`} onClick={() => bd.accept(sceneIdx, s)}><Check size={13} /></button>
-                      <button type="button" className={b.iconBtn} aria-label={`Not an element: ${s.name}`} onClick={() => bd.dismiss(s.name)}><X size={13} /></button>
+                      <button type="button" className={`${b.iconBtn} ${b.iconYes}`} aria-label={`Tag ${s.name} as ${cat?.label}`} onClick={() => bd.accept(sceneIdx, s)}><Check size={14} /></button>
+                      <button type="button" className={b.iconBtn} aria-label={`Not an element: ${s.name}`} onClick={() => bd.dismiss(s.name)}><X size={14} /></button>
                     </div>
                   </div>
                 );

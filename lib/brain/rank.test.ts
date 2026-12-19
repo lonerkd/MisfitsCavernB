@@ -201,3 +201,17 @@ describe('the guidance gate (WF-1)', () => {
     expect(ids(recommend(needs, viewer(), { guidance: on }).items)).toEqual(['brief:logline', 'guide:step-1', 'scenes:cast']);
   });
 });
+
+
+describe('stage-weighted ranking (Run D D7)', () => {
+  it('among equals, the stage’s own domains rank first; unblocks still wins outright', () => {
+    const needs = [
+      need({ id: 'budget:x', domain: 'budget', unblocks: 0 }),
+      need({ id: 'scenes:x', domain: 'scenes', unblocks: 0 }),
+      need({ id: 'guide:x', domain: 'guide', unblocks: 5 }),
+    ];
+    expect(ids(rankNeeds(needs, 'writing'))).toEqual(['guide:x', 'scenes:x', 'budget:x']);
+    expect(ids(rankNeeds(needs, 'selling'))).toEqual(['guide:x', 'budget:x', 'scenes:x']);
+    expect(ids(rankNeeds(needs))).toEqual(['guide:x', 'budget:x', 'scenes:x']);
+  });
+});

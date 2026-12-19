@@ -22,6 +22,8 @@ import { Brick, PlaceLink, accentVars } from './Bricks';
 import { Lamp } from '@/components/ui/DiscSwitch';
 import { MILESTONE_ROLES } from '@/lib/os/phase-needs';
 import { finishSteps, pathBadges } from '@/lib/os/finish';
+import { lifecycleOf } from '@/lib/os/lifecycle';
+import { PhaseTimeline } from './PhaseTimeline';
 import { UnlockReveal } from './UnlockReveal';
 import p from './progress.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
@@ -29,22 +31,6 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 
 const SEEN_KEY = (projectId: string) => `mc_seen_phase:${projectId}`;
-
-function Ring({ done, total }: { done: number; total: number }) {
-  const r = 27;
-  const c = 2 * Math.PI * r;
-  const frac = total ? done / total : 0;
-  return (
-    <div className={p.ring} role="img" aria-label={`${done} of ${total} milestones done in this phase`}>
-      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden>
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="4" className={p.ringTrack} />
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="4" strokeLinecap="round" className={p.ringValue}
-          strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
-      </svg>
-      <span className={p.ringLabel} aria-hidden>{done}/{total}</span>
-    </div>
-  );
-}
 
 /**
  * Where the project is, what's done, what's next, and the tools it has
@@ -241,7 +227,6 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
   return (
     <section className={p.panel} style={style} aria-labelledby={`phase-title-${projectId}`}>
       <div className={p.head}>
-        <Ring done={progress.current.done} total={progress.current.total} />
         <div className={p.headText}>
           <div className={p.eyebrow}>
             {signals.project_type}
@@ -283,7 +268,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           {isOwner && (
             <div className={p.suggestActions}>
               <button type="button" className={p.primary} disabled={busy} onClick={() => moveTo(suggestion.index)}>
-                Move to {suggestion.label} <ArrowRight size={13} aria-hidden />
+                Move to {suggestion.label} <ArrowRight size={14} aria-hidden />
               </button>
               <button type="button" className={p.ghost} disabled={busy} onClick={() => void notYet(suggestion.index)}>Not yet</button>
             </div>
@@ -291,27 +276,10 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
         </div>
       )}
 
-      <ol className={p.rail} aria-label="Phases">
-        {progress.phases.map((ph, i) => (
-          <li key={ph.id} className={p.railItem}>
-            <button
-              type="button"
-              className={[p.railBtn, i < progress.currentIndex && p.railDone, i === progress.currentIndex && p.railCurrent, i === shown.index && p.railSelected].filter(Boolean).join(' ')}
-              aria-pressed={i === shown.index}
-              aria-current={i === progress.currentIndex ? 'step' : undefined}
-              aria-label={`${ph.abbr} ${ph.done}/${ph.total}, ${ph.label}: ${ph.done} of ${ph.total} milestones${i === progress.currentIndex ? ', current phase' : ''}`}
-              onClick={() => setSelected(i === progress.currentIndex ? null : i)}
-            >
-              {i < progress.currentIndex && <Check size={10} aria-hidden />}
-              {ph.abbr}{' '}
-              <span className={p.railCount} aria-hidden>{ph.done}/{ph.total}</span>
-            </button>
-            {i < progress.phases.length - 1 && <span aria-hidden className={`${p.railLine} ${i < progress.currentIndex ? p.railLineDone : ''}`} />}
-          </li>
-        ))}
-      </ol>
-
-      <PathBadges progress={progress} signals={signals} />
+      {(() => { const life = lifecycleOf(signals, progress, localDay()); return life ? (
+        <PhaseTimeline spine={life.spine} progress={progress} selectedIndex={shown.index}
+          onSelect={(i) => setSelected(i === progress.currentIndex ? null : i)} />
+      ) : null; })()}
 
       <div className={p.cols}>
         <div>
@@ -322,7 +290,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           <div className={p.advance}>
             {isOwner && isCurrent && progress.next && (
               <button type="button" className={p.primary} disabled={busy} onClick={() => moveTo(progress.currentIndex + 1)}>
-                Move to {progress.next.label} <ArrowRight size={13} aria-hidden />
+                Move to {progress.next.label} <ArrowRight size={14} aria-hidden />
               </button>
             )}
             {isOwner && !isCurrent && (
@@ -349,6 +317,8 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           </div>
         </div>
       </div>
+
+      <PathBadges progress={progress} signals={signals} />
 
       {gate && (
         <PhaseGate
@@ -382,7 +352,7 @@ export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
     <ul className={p.list}>
       {phase.milestones.map((m) => (
         <li key={m.id} className={`${p.milestone} ${m.done ? p.milestoneDone : ''} ${m.id === next ? p.milestoneNow : ''}`}>
-          <span className={`${p.check} ${m.done ? p.checkDone : ''}`} aria-hidden><Check size={11} strokeWidth={3} /></span>
+          <span className={`${p.check} ${m.done ? p.checkDone : ''}`} aria-hidden><Check size={12} strokeWidth={3} /></span>
           <div style={{ minWidth: 0 }}>
             <div className={p.mLabel}>
               {m.label}
@@ -405,14 +375,14 @@ export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
   );
 }
 
-/** The landmarks of the whole path, concept to final, earned from the same data as the milestones (lib/os/finish.ts). */
+/** Landmarks, demoted (§6.4): a subset of milestones, collapsed at the panel's foot — never a second score beside the timeline. */
 function PathBadges({ progress, signals }: { progress: ProjectProgress; signals: NonNullable<ProjectProgressState['signals']> }) {
   const badges = pathBadges(progress, finishSteps(signals), signals.project_type);
   if (!badges.length) return null;
   const earned = badges.filter((b) => b.earned).length;
   return (
-    <div className={p.badges}>
-      <span className={p.badgesLabel}>Earned · {earned}/{badges.length}</span>
+    <details className={p.badges}>
+      <summary className={p.badgesLabel}>Earned · {earned}/{badges.length} — landmarks</summary>
       <ul className={p.badgeList} aria-label="Landmarks of the path">
         {badges.map((b) => (
           <li key={b.id} title={b.hint} className={`${p.badge} ${b.earned ? p.badgeOn : ''}`}>
@@ -420,6 +390,6 @@ function PathBadges({ progress, signals }: { progress: ProjectProgress; signals:
           </li>
         ))}
       </ul>
-    </div>
+    </details>
   );
 }

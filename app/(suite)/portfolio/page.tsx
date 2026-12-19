@@ -5,6 +5,7 @@ import { Play, X, ExternalLink, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import SectionLabel from '@/components/ui/SectionLabel';
 import AnimatedSection from '@/components/ui/AnimatedSection';
@@ -15,6 +16,7 @@ import { listReleases } from '@/lib/supabase/campaigns';
 import { useEffect } from 'react';
 import { ProtectedPage } from '@/lib/os';
 import { usePillStage } from '@/lib/os/PillContext';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import { awaitOSUser } from '@/lib/os';
 import { videoEmbed } from '@/lib/studio/media-kind';
 import { usePhoneLayout } from '@/lib/os/usePhone';
@@ -22,6 +24,7 @@ import { showcase } from '@/lib/portfolio/curation';
 import { desktopRhythm, phoneRhythm, desktopPlacement, DESKTOP_COLUMNS } from '@/lib/portfolio/rhythm';
 import AmbientLight from '@/components/ui/AmbientLight';
 import { TypeCover } from '@/components/portfolio/TypeCover';
+import { PillZone } from '@/components/island/PillZone';
 
 interface Video {
   id: string;
@@ -46,9 +49,13 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
   const [hover, setHover] = useState(false);
 
   return (
+    <PillZone descriptor={{ module: 'portfolio', title: video.title, accent: video.accent ?? undefined, fields: [{ label: 'Role', value: video.role || video.category || 'Work' }, ...(video.year ? [{ label: 'Year', value: video.year }] : [])], actions: [
+      { id: `open-work-${video.id}`, slot: 'open', label: video.embedSrc ? '→ Play' : '→ Open work', onClick: () => onClick(video) },
+      ...(video.url ? [{ id: `share-work-${video.id}`, slot: 'share' as const, label: 'Open link', onClick: () => window.open(video.url!, '_blank', 'noopener,noreferrer') }] : []),
+    ] }}>
     <motion.div
       whileHover={{ scale: 1.008 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: DUR.slower, ease: EASE_EXPO }}
       style={{
         position: 'relative',
         overflow: 'hidden',
@@ -81,7 +88,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
         background: hover
           ? 'linear-gradient(transparent 10%, rgba(var(--scrim-rgb), 0.85))'
           : 'linear-gradient(transparent 30%, rgba(var(--scrim-rgb), 0.92))',
-        transition: 'background 0.5s',
+        transition: 'background var(--dur-slower)',
       }} />
 
       <div style={{
@@ -95,7 +102,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
         fontFamily: 'var(--mono)',
         padding: '4px 8px',
         background: 'rgba(var(--scrim-rgb), 0.6)',
-        backdropFilter: 'blur(6px)',
+        backdropFilter: 'var(--blur-sm)',
       }}>
         {video.category}
       </div>
@@ -103,7 +110,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
       {video.embedSrc && (
       <motion.div
         animate={{ scale: hover ? 1.1 : 1, opacity: hover ? 1 : 0.6 }}
-        transition={{ duration: 0.3 }}
+        transition={{ duration: DUR.slow }}
         style={{
           position: 'absolute',
           top: '50%',
@@ -117,8 +124,8 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
           alignItems: 'center',
           justifyContent: 'center',
           background: hover ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(var(--scrim-rgb), 0.3)',
-          backdropFilter: 'blur(6px)',
-          transition: 'border-color 0.4s, background 0.4s',
+          backdropFilter: 'var(--blur-sm)',
+          transition: 'border-color var(--dur-slow), background var(--dur-slow)',
         }}
       >
         <Play size={16} fill={hover ? '#e8431a' : '#fff'} color={hover ? 'var(--accent)' : '#fff'} style={{ marginLeft: 2 }} />
@@ -127,7 +134,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
 
       <motion.div
         animate={{ y: hover ? 0 : 4 }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: DUR.slow, ease: EASE_EXPO }}
         style={{
           position: 'absolute',
           bottom: 0,
@@ -155,7 +162,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
           <motion.p
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
+            transition={{ duration: DUR.slow }}
             style={{
               fontFamily: 'var(--serif)',
               fontSize: 12,
@@ -170,6 +177,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
         )}
       </motion.div>
     </motion.div>
+    </PillZone>
   );
 }
 
@@ -184,18 +192,18 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
         style={{
           position: 'fixed', inset: 0, zIndex: 'var(--z-modal)',
           background: 'var(--surface)',
-          backdropFilter: 'blur(40px)',
+          backdropFilter: 'var(--blur-island)',
           overflowY: 'auto',
-          padding: '80px 20px',
+          padding: 'calc(var(--s-12) + var(--s-7) + var(--mc-safe-top)) max(var(--s-8), var(--mc-safe-right)) calc(var(--s-12) + var(--s-7) + var(--mc-safe-bottom)) max(var(--s-8), var(--mc-safe-left))',
         }}
         onClick={onClose}
       >
         <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto' }} onClick={e => e.stopPropagation()}>
-          <button onClick={onClose} style={{ position: 'fixed', top: 32, right: 32, background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
-            <X size={18} /> Close Bible
+          <button onClick={onClose} style={{ position: 'fixed', top: 'calc(32px + var(--mc-safe-top))', right: 'max(32px, var(--mc-safe-right))', background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
+            <X size={16} /> Close Bible
           </button>
 
-          <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
+          <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: DUR.slower, ease: EASE_EXPO }}>
             <SectionLabel text={project.year ? `Project Bible — ${project.year}` : 'Project Bible'} />
             <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(3rem, 10vw, 7rem)', letterSpacing: '-0.02em', lineHeight: 1, marginBottom: 20 }}>{project.title}</h1>
             <div style={{ display: 'flex', gap: 24, marginBottom: 60 }}>
@@ -373,7 +381,7 @@ export default function PortfolioPage() {
         display: 'grid', gap: phone ? 28 : 48, alignItems: 'end',
         gridTemplateColumns: phone || (!featured && !loading) ? 'minmax(0, 1fr)' : 'minmax(0, 5fr) minmax(0, 7fr)',
       }}>
-           <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, delay: 0.1 }}>
+           <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: DUR.slower, delay: 0.1 }}>
              <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20 }}>
                {header.avatarUrl && (
                  // eslint-disable-next-line @next/next/no-img-element -- the person's own avatar, from their profile
@@ -392,7 +400,7 @@ export default function PortfolioPage() {
              )}
            </motion.div>
            {featured ? (
-             <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}>
+             <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.9, delay: 0.2, ease: EASE_EXPO }}>
                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 10 }}>
                  Featured
                </div>
@@ -412,7 +420,7 @@ export default function PortfolioPage() {
               padding: '18px 22px', background: 'transparent', border: 'none', cursor: 'pointer',
               borderBottom: active ? '2px solid #f59e0b' : '2px solid transparent', marginBottom: -1,
               color: active ? 'var(--fg)' : 'var(--fg-dim)', fontFamily: 'var(--mono)',
-              fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', transition: 'color 0.2s',
+              fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', transition: 'color var(--dur)',
             }}
             onMouseEnter={e => { if (!active) e.currentTarget.style.color = 'var(--fg-muted)'; }}
             onMouseLeave={e => { if (!active) e.currentTarget.style.color = 'var(--fg-dim)'; }}
@@ -475,16 +483,16 @@ export default function PortfolioPage() {
           <SectionLabel text={`The Work — ${videosList.length} ${videosList.length === 1 ? 'Project' : 'Projects'}`} />
         </AnimatedSection>
 
-        {videosList.length === 0 ? (
+        {loading && videosList.length === 0 ? (
+          <SkeletonList label="Loading published work" rows={3} height={120} gap={16} />
+        ) : videosList.length === 0 ? (
           <div style={{ padding: '80px 0', textAlign: 'center', border: '1px dashed var(--line)', borderRadius: 14 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 10 }}>
-              {loading ? 'LOADING…' : loadError ? `⚠ ${loadError}` : 'NO PUBLISHED WORK YET'}
+              {loadError ? `⚠ ${loadError}` : 'NO PUBLISHED WORK YET'}
             </div>
-            {!loading && (
-              <div style={{ fontFamily: 'var(--serif)', fontSize: 14, color: 'var(--fg-dim)'}}>
-                Published portfolio projects will appear here.
-              </div>
-            )}
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 14, color: 'var(--fg-dim)'}}>
+              Published portfolio projects will appear here.
+            </div>
           </div>
         ) : (
           <>

@@ -15,7 +15,7 @@ export default function SharedSlideshow({ name, slides }: { name: string; slides
   if (!slides.length) return null;
   return (
     <>
-      <button type="button" className={s.present} onClick={() => setOpen(true)}><Presentation size={15} aria-hidden /> Slideshow</button>
+      <button type="button" className={s.present} onClick={() => setOpen(true)}><Presentation size={16} aria-hidden /> Slideshow</button>
       {open && <BoardSlideshow name={name} slides={slides} onClose={() => setOpen(false)} />}
     </>
   );

@@ -76,7 +76,7 @@
   border: 1px solid var(--border-2);
   background: transparent;
   color: var(--fg);
-  transition: background 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
+  transition: background var(--dur), border-color var(--dur), color var(--dur), opacity var(--dur);
   white-space: nowrap;
 }
 .btn:hover { border-color: rgba(var(--fg-rgb), 0.28); background: var(--panel-2); }
@@ -97,7 +97,7 @@
   display: inline-flex; align-items: center; justify-content: center;
   width: 28px; height: 28px; border-radius: var(--r-sm);
   border: 1px solid transparent; background: transparent; color: var(--fg-muted); cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: background var(--dur), color var(--dur);
 }
 .iconBtn:hover { background: var(--panel-2); color: var(--fg); }
 
@@ -112,7 +112,7 @@
   font-size: 12px;
   padding: 9px 12px;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color var(--dur), box-shadow var(--dur);
 }
 .input:focus, .textarea:focus, .select:focus { border-color: var(--studio-line); box-shadow: 0 0 0 3px var(--studio-dim); }
 .textarea { resize: vertical; min-height: 64px; line-height: 1.5; font-family: var(--mono); }
@@ -135,7 +135,7 @@
   height: 28px; padding: 0 12px; border-radius: var(--r-full);
   border: 1px solid var(--border-2); background: transparent;
   color: var(--fg-muted); font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track);
-  cursor: pointer; transition: all 0.2s;
+  cursor: pointer; transition: background var(--dur) var(--ease-expo), border-color var(--dur) var(--ease-expo), color var(--dur) var(--ease-expo);
 }
 .chip:hover { color: var(--fg); border-color: rgba(var(--fg-rgb), 0.25); }
 .chipOn { background: var(--studio-dim); border-color: var(--studio-line); color: var(--studio-text); }
@@ -172,7 +172,7 @@
   text-align: left;
   padding: 0;
   color: inherit;
-  transition: border-color 0.2s, transform 0.25s var(--ease-expo), background 0.2s;
+  transition: border-color var(--dur), transform var(--dur) var(--ease-expo), background var(--dur);
 }
 .card:hover { border-color: var(--studio-line); transform: translateY(-2px); background: var(--panel-2); }
 .cardSelected { border-color: var(--studio); box-shadow: 0 0 0 2px var(--studio-dim); }
@@ -234,7 +234,7 @@
   position: fixed; inset: 0; z-index: 400;
   display: flex; align-items: center; justify-content: center;
   background: var(--glass);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--blur-sm);
   pointer-events: none;
 }
 .dropInner {
@@ -332,7 +332,7 @@
   border: 1px dashed var(--studio-line); background: transparent; color: var(--studio-text);
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  transition: background 0.2s;
+  transition: background var(--dur);
 }
 .addRef:hover { background: var(--studio-dim); }
 .swatches { display: flex; gap: 0; }
@@ -345,14 +345,14 @@
   /* Above the Studio header and the suite dock; below confirms and toasts (see --z-modal). */
   position: fixed; inset: 0; z-index: var(--z-modal);
   background: var(--glass);
-  backdrop-filter: blur(8px);
+  backdrop-filter: var(--blur-sm);
   display: flex; align-items: center; justify-content: center;
   /* Full-bleed on a phone: keep clear of the notch, the Dynamic Island and the home indicator (landscape puts the camera cut-out on a side). */
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) calc(max(24px, env(safe-area-inset-bottom)) + var(--taskbar-height, 0px)) max(24px, env(safe-area-inset-left));
 }
 .modal {
   width: min(1040px, 100%);
-  max-height: calc(100dvh - 48px - var(--taskbar-height, 0px));
+  max-height: calc(100dvh - 48px - var(--mc-safe-top) - var(--mc-safe-bottom) - var(--taskbar-height, 0px)); outline: none;
   overflow: auto;
   background: var(--bg-2);
   border: 1px solid var(--border-2);
@@ -406,7 +406,7 @@
 .option {
   text-align: left; padding: 14px 16px; border-radius: var(--r-md); cursor: pointer;
   background: var(--panel); border: 1px solid var(--border); color: var(--fg);
-  display: flex; flex-direction: column; gap: 6px; transition: border-color 0.2s, background 0.2s;
+  display: flex; flex-direction: column; gap: 6px; transition: border-color var(--dur), background var(--dur);
 }
 .option:hover:not(:disabled) { border-color: rgba(var(--fg-rgb), 0.22); }
 .option:disabled { cursor: default; }
@@ -424,7 +424,7 @@
 
 /* ── Overview stats ───────────────────────────────────── */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
-.stat { padding: 16px; border-radius: var(--r-md); background: var(--panel); border: 1px solid var(--border); text-decoration: none; color: inherit; display: block; transition: border-color 0.2s; }
+.stat { padding: 16px; border-radius: var(--r-md); background: var(--panel); border: 1px solid var(--border); text-decoration: none; color: inherit; display: block; transition: border-color var(--dur); }
 .stat:hover { border-color: var(--studio-line); }
 .stat:focus-visible { outline: 2px solid var(--studio); outline-offset: 2px; }
 .statValue { font-family: var(--display); font-size: var(--display-3); letter-spacing: -0.02em; color: var(--fg); line-height: 1; font-weight: 800; }
@@ -486,7 +486,7 @@
 .itemTitle { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 
 /* Linked split screen: the scene the script's caret is in. */
-.sceneFollow { box-shadow: 0 0 0 2px rgba(52, 199, 123, 0.5); transition: box-shadow 0.3s; }
+.sceneFollow { box-shadow: 0 0 0 2px rgba(52, 199, 123, 0.5); transition: box-shadow var(--dur-slow); }
 
 /* ── Touch: controls sized for a thumb on phones and tablets ─────────── */
 @media (pointer: coarse), (max-width: 760px) {

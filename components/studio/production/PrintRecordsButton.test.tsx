@@ -21,6 +21,7 @@ describe('PrintRecordsButton', () => {
     list.mockResolvedValue([{ id: '1', scene_ids: ['s1'], scene: 'old', character: 'MAYA', change: 'Coat', status: 'ready' }]);
     print.mockReturnValue(true);
     render(<PrintRecordsButton kind="costumes" />);
+    fireEvent.click(screen.getByRole('button', { name: /^Print suite: costumes/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Print \/ PDF: costumes/i }));
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
     expect(list).toHaveBeenCalledWith('p1', 'costumes');
@@ -32,6 +33,7 @@ describe('PrintRecordsButton', () => {
     list.mockResolvedValue([{ id: '1', scene_ids: ['s1'], take: '2', media_id: 'm1', lines: null }]);
     print.mockReturnValue(true);
     render(<PrintRecordsButton kind="scriptNotes" />);
+    fireEvent.click(screen.getByRole('button', { name: /^Print suite: script/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Print \/ PDF: script/i }));
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
     const doc = print.mock.calls[0][0] as { blocks: Array<{ rows: Array<Record<string, unknown>> }> };
@@ -40,6 +42,7 @@ describe('PrintRecordsButton', () => {
   it('says so when the list cannot be read or the print dialog cannot open', async () => {
     list.mockRejectedValueOnce(new Error('nope'));
     render(<PrintRecordsButton kind="gear" />);
+    fireEvent.click(screen.getByRole('button', { name: /^Print suite: gear/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Print \/ PDF: gear/i }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('nope', 'error'));
     list.mockResolvedValue([]); print.mockReturnValue(false);

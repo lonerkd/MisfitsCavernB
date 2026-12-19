@@ -174,8 +174,8 @@ export function UploadQueue({ queue, onRetry, onDismiss }: { queue: UploadItem[]
           ) : (
             <>
               <span className={s.queueError}>{item.error}</span>
-              <button type="button" className={s.iconBtn} onClick={() => onRetry(item.key)} aria-label={`Retry ${item.name}`}><RotateCw size={13} /></button>
-              <button type="button" className={s.iconBtn} onClick={() => onDismiss(item.key)} aria-label={`Dismiss ${item.name}`}><X size={13} /></button>
+              <button type="button" className={s.iconBtn} onClick={() => onRetry(item.key)} aria-label={`Retry ${item.name}`}><RotateCw size={14} /></button>
+              <button type="button" className={s.iconBtn} onClick={() => onDismiss(item.key)} aria-label={`Dismiss ${item.name}`}><X size={14} /></button>
             </>
           )}
         </div>

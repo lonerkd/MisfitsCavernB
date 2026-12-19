@@ -12,6 +12,7 @@ import { MapPin, ImagePlus, Link2, Palette, Printer, StickyNote, Trash2, ArrowUp
 import EmptyState from '@/components/ui/EmptyState';
 import { StageHint } from '@/components/progress/StageHint';
 import { useToast } from '@/components/ui/Toast';
+import { PrintSuiteDialog } from '@/components/ui/PrintSuiteDialog';
 import { useConfirm } from '@/components/ui/Confirm';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useCanShape } from '@/lib/brief';
@@ -27,6 +28,7 @@ import { useStudio } from '../StudioContext';
 import { ErrorBar } from '../ui';
 import { MediaThumbVisual } from '../media/MediaThumb';
 import { MediaPicker } from '../media/MediaPicker';
+import { PillZone } from '@/components/island/PillZone';
 import s from '../studio.module.css';
 import b from './boards.module.css';
 
@@ -69,6 +71,7 @@ export function BoardsPanel() {
   const items = useMoodBoardItems(project.id);
   const pins = useMoodBoardPins(project.id);
   const [pinMode, setPinMode] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
   const [draftPin, setDraftPin] = useState<{ itemId: string; x: number; y: number; text: string } | null>(null);
   // A pin being dragged to a new spot on its card (a lead's or an editor's); saved once, when it is let go.
   const [pinDrag, setPinDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number; moved: boolean } | null>(null);
@@ -172,7 +175,7 @@ export function BoardsPanel() {
 
   const removeBoard = async (board: MoodBoard) => {
     if (!(await confirm(`Delete "${board.name}" and everything on it? The library items stay. Ctrl/⌘ Z brings the board and its items back (a share link stays closed).`))) return;
-    if (await run(() => undoableDelete({ label: `Deleted the board “${board.name}”`, sources: [{ table: 'mood_boards', column: 'id', value: board.id }, { table: 'mood_board_items', column: 'board_id', value: board.id }, { table: 'mood_board_pins', column: 'item_id', fromTable: 'mood_board_items' }], remove: () => studio.deleteMoodBoard(board.id), after: async () => { await Promise.all([boards.reload(), items.reload(), pins.reload()]); setActiveId(board.id); } }).then(() => true), 'Could not delete the board')) {
+    if (await run(() => undoableDelete({ label: `Deleted the board “${board.name}”`, sources: [{ table: 'mood_boards', column: 'id', value: board.id }, { table: 'mood_board_items', column: 'board_id', value: board.id }, { table: 'mood_board_pins', column: 'item_id', fromTable: 'mood_board_items' }], remove: () => studio.deleteMoodBoard(board.id), after: async () => { await Promise.all([boards.reload(), items.reload(), pins.reload()]); setActiveId(board.id); }, redoAfter: () => { boards.removeLocal(board.id); boardItems.forEach((i) => items.removeLocal(i.id)); setActiveId((cur) => (cur === board.id ? null : cur)); } }).then(() => true), 'Could not delete the board')) {
       boards.removeLocal(board.id);
       boardItems.forEach((i) => items.removeLocal(i.id));
       setActiveId(null);
@@ -210,7 +213,9 @@ export function BoardsPanel() {
         const back: Patch = {};
         for (const k of Object.keys(patch) as Array<keyof Patch>) (back as Record<string, unknown>)[k] = before[k];
         items.upsertLocal(await studio.updateBoardItem(item.id, back));
-      }, origin);
+      }, origin, undefined, async () => {
+        items.upsertLocal(await studio.updateBoardItem(item.id, patch));
+      });
     }
   };
 
@@ -280,7 +285,7 @@ export function BoardsPanel() {
   };
 
   const removePin = async (id: string) => {
-    if (await run(() => undoableDelete({ label: 'Removed a pin', sources: [{ table: 'mood_board_pins', column: 'id', value: id }], remove: () => studio.removeBoardPin(id), after: () => pins.reload() }).then(() => true), 'Could not remove the pin')) pins.removeLocal(id);
+    if (await run(() => undoableDelete({ label: 'Removed a pin', sources: [{ table: 'mood_board_pins', column: 'id', value: id }], remove: () => studio.removeBoardPin(id), after: () => pins.reload(), redoAfter: () => pins.removeLocal(id) }).then(() => true), 'Could not remove the pin')) pins.removeLocal(id);
   };
   const stopSharing = async () => {
     if (!active) return;
@@ -303,7 +308,7 @@ export function BoardsPanel() {
   const removeItem = async (item: MoodBoardItem) => {
     if (!(await confirm('Take this off the board? The library item stays. Ctrl/⌘ Z puts it back with its pins.'))) return;
     const sources = [{ table: 'mood_board_items', column: 'id', value: item.id }, { table: 'mood_board_pins', column: 'item_id', value: item.id }];
-    if (await run(() => undoableDelete({ label: 'Took an item off the board', sources, remove: () => studio.removeBoardItem(item.id), after: () => Promise.all([items.reload(), pins.reload()]) }).then(() => true), 'Could not take that off the board')) { items.removeLocal(item.id); setSelectedId(null); }
+    if (await run(() => undoableDelete({ label: 'Took an item off the board', sources, remove: () => studio.removeBoardItem(item.id), after: () => Promise.all([items.reload(), pins.reload()]), redoAfter: () => { items.removeLocal(item.id); setSelectedId((cur) => (cur === item.id ? null : cur)); return pins.reload(); } }).then(() => true), 'Could not take that off the board')) { items.removeLocal(item.id); setSelectedId(null); }
   };
 
   const toFront = (item: MoodBoardItem) => save(item, { z: boardItems.reduce((m, i) => Math.max(m, i.z), 0) + 1 });
@@ -360,6 +365,7 @@ export function BoardsPanel() {
     if (!printHtmlString(boardPrintHtml(active, boardItems, { titleOf: (i) => (i.media_id ? mediaById.get(i.media_id)?.title : '') || 'Untitled', srcOf, palette: colours, pinsOf: (i) => pinsByItem.get(i.id) ?? [] }))) toast('Could not open the print dialog.', 'error');
   };
 
+  const openBoard = (board: MoodBoard) => { setActiveId(board.id); setSelectedId(null); changeQuery(''); };
   const selected = boardItems.find((i) => i.id === selectedId) ?? null;
 
   if (boards.status === 'error') return <ErrorBar message={boards.error ?? 'Could not load the mood boards'} onRetry={() => void boards.reload()} />;
@@ -386,7 +392,14 @@ export function BoardsPanel() {
         <>
           <div className={b.tabs} role="tablist" aria-label="Boards">
             {boards.rows.map((r) => (
-              <button key={r.id} type="button" role="tab" aria-selected={active?.id === r.id} className={b.tab} onClick={() => { setActiveId(r.id); setSelectedId(null); changeQuery(''); }}>{r.name}</button>
+              <PillZone key={r.id} descriptor={{ module: 'studio', title: r.name, fields: [{ label: 'Board', value: active?.id === r.id ? 'Open' : (BOARD_ACCESS_INFO[r.access as keyof typeof BOARD_ACCESS_INFO]?.label ?? r.access) }], actions: [
+                { id: `open-board-${r.id}`, slot: 'open', label: '→ Open board', onClick: () => openBoard(r) },
+                ...(active?.id === r.id && canEdit ? [{ id: `rename-board-${r.id}`, slot: 'edit' as const, label: 'Rename board', onClick: () => setRenaming(r.id) }] : []),
+                ...(active?.id === r.id && canShape ? [{ id: `share-board-${r.id}`, slot: 'share' as const, label: shareOpen ? 'Hide share link' : 'Share link', onClick: () => setShareOpen((v) => !v) }] : []),
+                ...(active?.id === r.id && canEdit ? [{ id: `delete-board-${r.id}`, slot: 'more' as const, label: 'Delete board', onClick: () => void removeBoard(r) }] : []),
+              ] }}>
+              <button type="button" role="tab" aria-selected={active?.id === r.id} className={b.tab} onClick={() => openBoard(r)}>{r.name}</button>
+              </PillZone>
             ))}
           </div>
           {active && (
@@ -405,7 +418,8 @@ export function BoardsPanel() {
                   </select>
                 )}
                 <button type="button" className={s.btn} onClick={() => setPresenting(true)} disabled={!slides.length}><Presentation size={12} /> Slideshow</button>
-                <button type="button" className={s.btn} onClick={print} disabled={!boardItems.length}><Printer size={12} /> Print / PDF</button>
+                <button type="button" className={s.btn} onClick={() => setPrintOpen(true)} disabled={!boardItems.length} aria-label="Print suite: the mood board"><Printer size={12} aria-hidden /> Print suite</button>
+                {printOpen && <PrintSuiteDialog label="the mood board" onPrint={print} onClose={() => setPrintOpen(false)} />}
                 {canShape && <button type="button" className={s.btn} aria-expanded={shareOpen} onClick={() => setShareOpen((v) => !v)}><Link2 size={12} /> Share link</button>}
                 {canEdit && <button type="button" className={s.btnDanger} onClick={() => void removeBoard(active)}><Trash2 size={12} /> Delete board</button>}
               </div>
@@ -485,7 +499,13 @@ export function BoardsPanel() {
                   const why = hit?.fields.find((f) => f.field === 'notes' || f.field === 'tag' || f.field === 'source');
                   const label = i.note ? `Note: ${i.note.slice(0, 40)}` : `${m?.title || 'Untitled'}`;
                   return (
-                    <div key={i.id} data-card-id={i.id} className={`${b.card} ${found.active && !hit ? b.filtered : ''} ${hit && matchIds[current] === i.id ? b.current : ''}`} role="option" aria-selected={selectedId === i.id} tabIndex={0} aria-label={`${label}. Arrow keys move it, Delete removes it.`}
+                    <PillZone key={i.id} descriptor={{ module: 'studio', title: label, fields: [{ label: 'Card', value: i.note ? 'Note' : (m?.kind ?? 'Removed item') }, ...((pinsByItem.get(i.id)?.length ?? 0) > 0 ? [{ label: 'Pins', value: `${pinsByItem.get(i.id)!.length}` }] : [])], actions: [
+                      { id: `select-card-${i.id}`, slot: 'open', label: '→ Select card', onClick: () => setSelectedId(i.id) },
+                      ...(canEdit && i.note ? [{ id: `edit-card-${i.id}`, slot: 'edit' as const, label: 'Edit note', onClick: () => setEditing({ id: i.id, text: i.note ?? '' }) }] : []),
+                      ...(canEdit ? [{ id: `front-card-${i.id}`, slot: 'view' as const, label: 'Bring to front', onClick: () => void toFront(i) }] : []),
+                      ...(canEdit ? [{ id: `remove-card-${i.id}`, slot: 'more' as const, label: 'Remove from board', onClick: () => void removeItem(i) }] : []),
+                    ] }}>
+                    <div data-card-id={i.id} className={`${b.card} ${found.active && !hit ? b.filtered : ''} ${hit && matchIds[current] === i.id ? b.current : ''}`} role="option" aria-selected={selectedId === i.id} tabIndex={0} aria-label={`${label}. Arrow keys move it, Delete removes it.`}
                       style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: `${i.w}%`, zIndex: i.z + 1 }}
                       onPointerDown={(e) => startDrag(e, i)} onKeyDown={(e) => onKey(e, i)} onFocus={() => setSelectedId(i.id)}
                       onDoubleClick={() => { if (i.note) setEditing({ id: i.id, text: i.note }); }}>
@@ -515,6 +535,7 @@ export function BoardsPanel() {
                       })}
                       {draftPin?.itemId === i.id && <span className={`${b.pin} ${b.pinDraft}`} style={{ left: `${draftPin.x}%`, top: `${draftPin.y}%` }} aria-hidden>+</span>}
                     </div>
+                    </PillZone>
                   );
                 })}
               </div>
@@ -553,7 +574,7 @@ export function BoardsPanel() {
                 </div>
               )}
               {colours.length > 0 && (
-                <div className={b.swatches} aria-label="Colours on this board"><Palette size={13} aria-hidden /> Colours
+                <div className={b.swatches} aria-label="Colours on this board"><Palette size={14} aria-hidden /> Colours
                   {colours.map((c) => <span key={c} className={b.sw} style={{ background: c }} title={c} />)}
                 </div>
               )}

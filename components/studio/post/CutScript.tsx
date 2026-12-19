@@ -96,7 +96,7 @@ export function CutScript({ scenes, sceneLines, notes, player, live, picked, onP
         <button type="button" className={c.nav} onClick={() => go(shown + 1)} disabled={shown >= scenes.length - 1} aria-label="Next scene"><ChevronRight size={14} /></button>
         <button type="button" className={c.follow} aria-pressed={following} onClick={() => setFollow(true)} disabled={!live}
           title={live ? 'Show the scene the cut is on (predicted from scene lengths and your notes)' : 'This player can’t report its position'}>
-          <Crosshair size={11} aria-hidden /> {following ? 'Following' : 'Follow'}
+          <Crosshair size={12} aria-hidden /> {following ? 'Following' : 'Follow'}
         </button>
       </div>
 

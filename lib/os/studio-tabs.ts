@@ -65,6 +65,8 @@ const SECTIONS_BY_TAB: Partial<Record<StudioTab, readonly StudioSection[]>> = {
   story: ['characters', 'scenes'],
   library: ['find', 'boards', 'sound', 'pitch', 'promos'],
   post: ['pipeline', 'review', 'paper'],
+  // The print suite hub lives in the Office drawer, on the Production tab.
+  production: ['print'],
 };
 
 /**

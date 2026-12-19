@@ -1,5 +1,7 @@
 'use client';
 
+import { PanelLoading } from '@/components/ui/Loading';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import React, { useState, useEffect, useEffectEvent } from 'react';
 import { ArrowLeft, DollarSign, CheckCircle, XCircle, Clock, User } from 'lucide-react';
 import Link from 'next/link';
@@ -184,8 +186,8 @@ export default function JobDetailPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING...</span>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
+        <PanelLoading label="Loading the posting" minHeight={320} />
       </div>
     );
   }
@@ -305,7 +307,7 @@ export default function JobDetailPage() {
             )}
 
             {appsLoading ? (
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>LOADING...</div>
+              <SkeletonList label="Loading applications" rows={2} height={64} gap={12} />
             ) : applications.length === 0 ? (
               <div style={{
                 padding: 40, textAlign: 'center',
@@ -321,7 +323,7 @@ export default function JobDetailPage() {
                     background: 'var(--glass)',
                     borderRadius: 14,
                     ...appStatusStyle(app.status),
-                    transition: 'border-color 0.2s',
+                    transition: 'border-color var(--dur)',
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -357,17 +359,17 @@ export default function JobDetailPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         {app.status === 'pending' && (
                           <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
-                            <Clock size={10} /> PENDING
+                            <Clock size={12} /> PENDING
                           </span>
                         )}
                         {app.status === 'accepted' && (
                           <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--ok)' }}>
-                            <CheckCircle size={10} /> ACCEPTED
+                            <CheckCircle size={12} /> ACCEPTED
                           </span>
                         )}
                         {app.status === 'rejected' && (
                           <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
-                            <XCircle size={10} /> REJECTED
+                            <XCircle size={12} /> REJECTED
                           </span>
                         )}
                       </div>
@@ -402,7 +404,7 @@ export default function JobDetailPage() {
                             padding: '7px 18px',
                             background: 'rgba(34,197,94,0.1)', border: '1px solid var(--ok)',
                             color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 11,
-                            letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'background 0.15s',
+                            letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'background var(--dur-med)',
                             opacity: responding && responding !== app.id ? 0.5 : 1,
                           }}
                           onMouseEnter={e => (e.currentTarget.style.background = 'rgba(34,197,94,0.2)')}
@@ -417,7 +419,7 @@ export default function JobDetailPage() {
                             padding: '7px 18px',
                             background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.15)',
                             color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11,
-                            letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'all 0.15s',
+                            letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'all var(--dur-med)',
                             opacity: responding && responding !== app.id ? 0.5 : 1,
                           }}
                           onMouseEnter={e => {
@@ -451,7 +453,7 @@ export default function JobDetailPage() {
                           padding: '6px 14px',
                           background: 'transparent', border: '1px solid var(--line)',
                           color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11,
-                          letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'all 0.15s',
+                          letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'all var(--dur-med)',
                         }}
                         onMouseEnter={e => {
                           e.currentTarget.style.color = 'rgba(var(--fg-rgb), 0.7)';
@@ -541,7 +543,7 @@ export default function JobDetailPage() {
                     color: applying ? 'var(--fg)' : 'var(--on-accent)', border: 'none',
                     fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                     cursor: applying ? 'not-allowed' : 'pointer',
-                    transition: 'background 0.15s, opacity 0.15s',
+                    transition: 'background var(--dur-med), opacity var(--dur-med)',
                     opacity: applying ? 0.7 : 1,
                   }}
                   onMouseEnter={e => { if (!applying) e.currentTarget.style.opacity = '0.85'; }}

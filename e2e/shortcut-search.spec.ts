@@ -42,9 +42,9 @@ test.describe('Searching the shortcuts (local Supabase)', () => {
     await expect(panel).toHaveValue('ctrl z');
     await expect(page.getByText(/Undo: in a text box/)).toBeVisible();
 
-    // The panel's own filter: the island's Create key, by its key and by its name.
+    // The panel's own filter: the island's app row, by its key (Q is Home since the Caps-layer redesign).
     await panel.fill('caps q');
-    await expect(page.getByText('Create something new on this page')).toBeVisible();
+    await expect(page.getByText('Go to Home')).toBeVisible();
     await expect(page.getByText(/Undo: in a text box/)).toHaveCount(0);
     await panel.fill('nonsense-qqq');
     await expect(page.getByText(/No shortcut matches/)).toBeVisible();

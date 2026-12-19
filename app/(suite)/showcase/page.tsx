@@ -45,7 +45,7 @@ export default function ShowcasePage() {
           gap: 16,
           zIndex: 100,
           background: 'var(--surface)',
-          backdropFilter: 'blur(10px)',
+          backdropFilter: 'var(--blur-sm)',
           borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)',
         }}
       >

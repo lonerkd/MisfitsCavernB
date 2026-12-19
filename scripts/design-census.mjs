@@ -100,7 +100,7 @@ export function census(files, suppressions) {
   // floor, the ambient triple themes publish) is defined for adoption by
   // later waves; an unused step is not a lie in the doc. Everything else
   // defined-but-unused counts.
-  const scaleVocabulary = /^--(s-\d+|dur(-fast|-slow|-slower)?|icon-(xs|sm|md|lg|display|stroke)|shadow-[1-4]|shadow-glow|display-[1-4]|mc-min-font|ambient-[rgb]|(accent|secondary|ok|warn|info|danger|violet)-rgb)$/;
+  const scaleVocabulary = /^--(s-\d+|dur(-fast|-med|-slow|-slower)?|ease-(expo|spring|disc)|blur-(sm|md|lg|island)|icon-(xs|sm|md|lg|display|stroke)|shadow-[1-4]|shadow-glow|display-[1-4]|mc-min-font|ambient-[rgb]|(accent|secondary|ok|warn|info|danger|violet)-rgb)$/;
   let deadTokens = 0;
   for (const tok of defined) {
     if (scaleVocabulary.test(tok)) continue;
@@ -138,10 +138,31 @@ export function census(files, suppressions) {
     // Loading-system drift (owner, Dec 11, 2026): ad-hoc loaders outside the
     // primitives (components/ui + brand) and text-only waits. Shrink-only.
     adHocLoaders: count(tsx.filter((x) => !x.startsWith('components/ui/') && !x.startsWith('components/brand/')).map((x) => files.get(x)).join('\n'), /s\.spinner|animate-pulse|animate-spin/g),
-    textOnlyLoading: count(tsxText, /Loading…/g),
+    // Caps counts too: the hub gate said the bare caps word on a void and
+    // this regex walked straight past it (Dec 12).
+    textOnlyLoading: count(tsxText, /Loading…|(?<![\w-])LOADING(?![\w-])/g),
+    // A lone slab standing for a whole surface (height 160+ in one block):
+    // content-shaped composition or SkeletonList instead (Dec 12).
+    loneSlabs: count(tsxText, /<Skeleton height=\{(?:1[6-9]\d|[2-9]\d\d)\}/g),
     // Hand-rolled skeleton blocks outside the primitive (3.68 slice 3): every
     // ghost composes <Skeleton> so radius, a11y and the shimmer stay one dialect.
     adHocSkeletons: count(tsx.filter((x) => !x.startsWith('components/ui/')).map((x) => files.get(x)).join('\n'), /className=(?:"[^"]*\bskeleton\b|\{['`][^'`]*\bskeleton\b|\{cx\('skeleton'|\{t\.skeleton\})/g),
+    // Motion/blur drift (design pass, Dec 12 2026): bare duration literals
+    // in transition/animation declarations and hard-coded blur radii.
+    // Tokens (--dur-*, --blur-*) and lib/ui/motion.ts are the vocabulary;
+    // these counts may only shrink.
+    bareDurations: count(`${tsxText}\n${cssText}`, /(?:transition|animation)[^;{}]*?\b\d+(?:\.\d+)?(?:ms|s)\b/g),
+    blurRadii: count(`${tsxText}\n${cssText}`, /blur\(\d+(?:\.\d+)?px\)/g),
+    // Ease/framer/stroke drift (design pass §1/§6): cubic-bezier re-typed
+    // instead of --ease-*, the framer expo array re-typed instead of
+    // EASE_EXPO, bare framer duration numbers instead of DUR, and icon
+    // stroke widths outside the two voices (1.5 chrome, 2 content;
+    // 3 reserved for tiny check glyphs). Shrink-only.
+    easeLiterals: count(`${tsxText}\n${cssText}`, /cubic-bezier\([^)]+\)/g)
+      + count(tsxText, /ease:\s*\[0\.16,\s*1,\s*0\.3,\s*1\]/g),
+    framerDurations: count(tsxText, /duration:\s*0?\.\d+/g),
+    iconStrokeLiterals: [...tsxText.matchAll(/strokeWidth=\{(\d+(?:\.\d+)?)\}/g)]
+      .filter((m) => ![1.5, 2, 3].includes(Number(m[1]))).length,
     designSuppressions,
     suppressionsTotal,
   };

@@ -70,6 +70,7 @@ test.describe('Character insights (local Supabase)', () => {
       w.__printed = [];
       new MutationObserver((records) => { for (const r of records) for (const n of Array.from(r.addedNodes)) if (n instanceof HTMLIFrameElement && n.srcdoc) w.__printed.push(n.srcdoc); }).observe(document.body, { childList: true });
     });
+    await page.getByRole('button', { name: 'Print suite: the character bible' }).click();
     await page.getByRole('button', { name: 'Print / PDF: the character bible' }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __printed: string[] }).__printed.join('\n'))).toContain('Character bible');
     const printed = await page.evaluate(() => (window as unknown as { __printed: string[] }).__printed.join('\n'));

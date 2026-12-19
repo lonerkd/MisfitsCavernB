@@ -66,8 +66,13 @@ test.describe('Phases v2 (local Supabase)', () => {
     // the first undone ladder milestone, whole card is the link.
     await expect(page.getByText(/Next press · Writing/)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('link', { name: /Next press:/ })).toBeVisible();
-    // Run D D2: the fleshing-out rungs ride the card in the early stages.
-    await expect(page.getByText(/Fleshing out:.*World/)).toBeVisible();
+    // §6.4 one timeline: PhasePanel's spine words (Write · Writing …) are
+    // the only timeline; no ring/rail abbreviations beside them.
+    await expect(page.getByRole('list', { name: 'Project timeline' })).toBeVisible();
+    await expect(page.getByText(/Write · Writing/)).toBeVisible();
+    await expect(page.getByText(/Story · started/)).toBeVisible();
+    // Run D D7: one voice — never both the guide card and the lifecycle card.
+    await expect(page.getByTestId('next-card')).toHaveCount(0);
   });
 
   test('a tool’s first visit gets one line, once', async ({ page }) => {
@@ -90,8 +95,10 @@ test.describe('Phases v2 (local Supabase)', () => {
     await signIn(page);
     await page.goto(`/editor?view=write&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
-    await expect(page.getByRole('button', { name: 'Character Bible' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Lock Revision' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Characters', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'More editor actions' }).click();
+    await expect(page.getByRole('menuitem', { name: /Lock revision/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Toggle revision mode' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Breakdown', exact: true })).toHaveCount(0);
 
@@ -100,7 +107,9 @@ test.describe('Phases v2 (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('profiles').select('ui_prefs').eq('id', userId).single()).data?.ui_prefs?.show_all_tools).toBe(true);
 
     await page.goto(`/editor?view=write&script=${scriptId}`);
-    await expect(page.getByRole('button', { name: 'Lock Revision' })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'More editor actions' }).click();
+    await expect(page.getByRole('menuitem', { name: /Lock revision/ })).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Breakdown', exact: true })).toBeVisible();
   });
 });

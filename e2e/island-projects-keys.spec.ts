@@ -3,7 +3,7 @@ import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-// Caps Lock + P opens the project list, and the keys choose from it: arrows move, Enter picks, 1–9 pick by number (they used to
+// Caps Lock + Tab opens the project list, and the keys choose from it: arrows move, Enter picks, 1–9 pick by number (they used to
 // jump to apps, and the arrows moved through the island's own controls). Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
@@ -42,7 +42,7 @@ test.describe('Choosing a project with the keys (local Supabase)', () => {
 
     await capsKey(page, 'CapsLock');
     await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
-    await capsKey(page, 'P');
+    await capsKey(page, 'Tab');
     await expect(list).toBeVisible({ timeout: 15_000 });
     await expect(options).toHaveCount(3);
     const focusedTitle = async () => { const text = await list.locator('[data-key-focus="true"]').innerText(); return titles.find((t) => text.includes(t)) ?? ''; };
@@ -58,7 +58,7 @@ test.describe('Choosing a project with the keys (local Supabase)', () => {
 
     // A number picks that row, on the same page (it did not navigate to an app).
     const url = page.url();
-    await capsKey(page, 'P');
+    await capsKey(page, 'Tab');
     await expect(list).toBeVisible();
     await capsKey(page, '1');
     await expect(list).toBeHidden();
@@ -66,7 +66,7 @@ test.describe('Choosing a project with the keys (local Supabase)', () => {
     await expect(page.locator(`[data-tip="${first}"]`)).toBeAttached({ timeout: 10_000 });
 
     // Escape closes the list without choosing.
-    await capsKey(page, 'P');
+    await capsKey(page, 'Tab');
     await expect(list).toBeVisible();
     await capsKey(page, 'Escape');
     await expect(list).toBeHidden();

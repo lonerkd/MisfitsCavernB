@@ -67,7 +67,7 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
           { table: 'scene_elements', column: 'element_id', value: element.id },
           { table: 'scene_state_elements', column: 'element_id', value: element.id },
         ],
-        remove: () => breakdown.deleteElement(element.id), after: () => Promise.all([state.elements.reload(), state.tags.reload()]) });
+        remove: () => breakdown.deleteElement(element.id), after: () => Promise.all([state.elements.reload(), state.tags.reload()]), redoAfter: () => { state.elements.removeLocal(element.id); return state.tags.reload(); } });
       state.elements.removeLocal(element.id);
       onClose();
     } catch (e) {

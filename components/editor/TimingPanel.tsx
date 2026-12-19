@@ -1,42 +1,82 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Play } from 'lucide-react';
 import { formatEighths, formatRuntime, type CharacterTiming, type ScriptTiming } from '@/lib/scriptos/timing';
 import type { CharacterStats } from '@/lib/scriptos/characters';
+import type { ScriptLine } from '@/lib/scriptos/types';
+import { sceneLocation, sceneTypeLabel, sceneTypes } from '@/lib/scriptos/sceneVisuals';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
 const head: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', margin: '0 0 12px', fontWeight: 400 };
-const cell: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(var(--fg-rgb), 0.06)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg)', textAlign: 'right', whiteSpace: 'nowrap' };
-const th: React.CSSProperties = { ...cell, fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', fontWeight: 400 };
+const cell: React.CSSProperties = { padding: '6px 6px', borderBottom: '1px solid rgba(var(--fg-rgb), 0.06)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg)', textAlign: 'right', whiteSpace: 'nowrap' };
+const th: React.CSSProperties = { ...cell, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)', fontWeight: 400 };
+
+/** Scenes per waveform/timeline bar so 184 scenes fit the rail instead of running off it. */
+export function binCount(sceneCount: number, maxBars = 72): number {
+  return Math.max(1, Math.min(maxBars, sceneCount));
+}
 
 /**
- * Runtime from the script's printed length (lib/scriptos/timing), per scene,
- * calibrated by what the table read measured; and who speaks how much.
+ * Runtime from the script's printed length (lib/scriptos/timing), calibrated
+ * by what the table read measured; the ONE scene table (timing + breakdown
+ * merged, Dec 12 — two 184-row tables of the same scenes helped nobody);
+ * and who speaks how much. Every row fits the rail: no column lives
+ * off-screen behind a sideways scroll.
  */
-export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRead, targetMinutes, briefHref, charStats, onRenameCharacter }: {
-  /** The old Character Report's numbers, folded into Who speaks (3.70 de-stack): share of dialogue, words a line, who they share scenes with. */
+export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRead, targetMinutes, briefHref, charStats, onRenameCharacter, scenesList = [], sceneWordCounts = [], sceneCharMap = {} }: {
   charStats?: CharacterStats[];
-  /** Rename a character everywhere. Resolves to a sentence when it cannot. */
   onRenameCharacter?: (from: string, to: string) => Promise<string | null>;
   timing: ScriptTiming;
-  /** The length the project's brief aims for, if it says. */
   targetMinutes?: number | null;
   briefHref?: string;
   characters: CharacterTiming[];
   currentSceneIdx: number;
   onJump: (sceneIdx: number) => void;
-  /** Start a table read from a scene's heading. */
   onRead: (sceneIdx: number) => void;
+  /** For the merged scene table: headings, words and speakers per scene. */
+  scenesList?: ScriptLine[];
+  sceneWordCounts?: number[];
+  sceneCharMap?: Record<number, string[]>;
 }) {
   const [openChar, setOpenChar] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ name: string; value: string; error: string | null; busy: boolean } | null>(null);
+  const [sort, setSort] = useState<'order' | 'longest'>('order');
+  const [filter, setFilter] = useState<'all' | 'int' | 'ext' | 'day' | 'night'>('all');
   const max = Math.max(1, ...timing.scenes.map((s) => s.runtime));
   const drift = timing.readScenes ? Math.round((timing.calibration - 1) * 100) : 0;
+  const types = useMemo(() => sceneTypes(scenesList), [scenesList]);
+
+  const rows = useMemo(() => {
+    const all = timing.scenes.map((s) => ({ s, type: types[s.index] }));
+    const kept = all.filter(({ type }) => filter === 'all' || !type
+      || (filter === 'int' && type.isInt) || (filter === 'ext' && type.isExt)
+      || (filter === 'day' && type.isDay) || (filter === 'night' && type.isNight));
+    return sort === 'longest' ? [...kept].sort((a, b) => b.s.runtime - a.s.runtime) : kept;
+  }, [timing.scenes, types, filter, sort]);
+
+  // Waveform bins: each bar is a run of scenes, height = their longest scene,
+  // so the whole script is in the picture at any rail width.
+  const bins = useMemo(() => {
+    const n = timing.scenes.length;
+    const count = n === 0 ? 0 : binCount(n);
+    return Array.from({ length: count }, (_, b) => {
+      const from = Math.floor((b * n) / count);
+      const to = Math.max(from + 1, Math.floor(((b + 1) * n) / count));
+      const slice = timing.scenes.slice(from, to);
+      return {
+        from, to,
+        runtime: Math.max(...slice.map((s) => s.runtime)),
+        read: slice.some((s) => s.read),
+        share: slice.reduce((a, s) => a + s.dialogueShare, 0) / slice.length,
+        current: currentSceneIdx >= from && currentSceneIdx < to,
+      };
+    });
+  }, [timing.scenes, currentSceneIdx]);
 
   return (
-    <section aria-labelledby="timing-title" style={{ marginBottom: 40 }}>
+    <section aria-labelledby="timing-title" style={{ marginBottom: 40, minWidth: 0 }}>
       <h2 id="timing-title" style={head}>Runtime</h2>
       <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--fg-muted)', lineHeight: 1.6 }}>
         <strong style={{ color: 'var(--fg)' }}>{formatRuntime(timing.runtime)}</strong> from {timing.pages.toFixed(1)} printed pages
@@ -47,10 +87,10 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
       {targetMinutes ? (() => {
         const ratio = timing.runtime / (targetMinutes * 60);
         const off = Math.round(Math.abs(ratio - 1) * 100);
-        const color = ratio > 1.15 || ratio < 0.85 ? 'var(--warn)' : '#34c77b';
+        const color = ratio > 1.15 || ratio < 0.85 ? 'var(--warn)' : 'var(--ok)';
         return (
           <p style={{ margin: '-6px 0 14px', fontSize: 12, color: 'var(--fg-muted)' }}>
-            <span style={{ color }}>●</span> The brief aims for <strong style={{ color: 'var(--fg)' }}>{targetMinutes} min</strong>
+            <span style={{ color }}>●</span> <strong style={{ color: 'var(--fg)' }}>{Math.round(timing.runtime / 60)} min of the brief&rsquo;s {targetMinutes} min</strong>
             {off < 3 ? ' — right on it.' : ` — ${off}% ${ratio > 1 ? 'over' : 'under'}.`}
             {briefHref && <> <a href={briefHref} style={{ color: 'var(--fg-muted)' }}>Change it</a></>}
           </p>
@@ -62,74 +102,110 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
       ) : null}
 
       {timing.scenes.length > 0 && (
-        <div role="img" aria-label={`Scene lengths: ${timing.scenes.length} scenes, longest ${formatRuntime(max)}`}
-          style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 56, padding: 4, borderRadius: 8, background: 'rgba(var(--fg-rgb), 0.03)', marginBottom: 14 }}>
-          {timing.scenes.map((s) => (
-            <div key={s.index} title={`${s.number}. ${s.heading} · ${formatRuntime(s.runtime)}${s.read ? ' (read)' : ''}`}
-              style={{
-                flex: `${Math.max(0.6, s.runtime)} 1 0`, minWidth: 3, borderRadius: 4,
-                height: `${Math.max(12, (s.runtime / max) * 100)}%`,
-                background: s.read ? '#34c77b' : `rgba(129,140,248,${0.35 + 0.5 * s.dialogueShare})`,
-                outline: s.index === currentSceneIdx ? '1px solid rgba(var(--ink-rgb), 0.7)' : undefined,
-              }} />
-          ))}
-        </div>
+        <>
+          <div role="group" aria-label={`Scene lengths: ${timing.scenes.length} scenes, longest ${formatRuntime(max)}. Each bar is ${bins.length === timing.scenes.length ? 'one scene' : `about ${Math.ceil(timing.scenes.length / bins.length)} scenes`}; press a bar to jump there.`}
+            style={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 56, padding: 4, borderRadius: 8, background: 'rgba(var(--fg-rgb), 0.03)' }}>
+            {bins.map((bin) => (
+              <Button variant="ghost" size="sm" key={bin.from} type="button" onClick={() => onJump(bin.from)}
+                aria-label={bin.to - bin.from > 1 ? `Jump to scene ${bin.from + 1} (scenes ${bin.from + 1}–${bin.to})` : `Jump to scene ${bin.from + 1}`}
+                title={`Scene${bin.to - bin.from > 1 ? `s ${bin.from + 1}–${bin.to}` : ` ${bin.from + 1}`} · longest ${formatRuntime(bin.runtime)}${bin.read ? ' (read)' : ''}`}
+                style={{
+                  flex: '1 1 0', minWidth: 0, padding: 0, border: 'none', borderRadius: 4, cursor: 'pointer',
+                  height: `${Math.max(12, (bin.runtime / max) * 100)}%`,
+                  background: bin.read ? 'var(--ok)' : `rgba(var(--accent-rgb), ${0.35 + 0.5 * bin.share})`,
+                  outline: bin.current ? '1px solid rgba(var(--ink-rgb), 0.7)' : undefined, minHeight: 0,
+                }} />
+            ))}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: '4px 0 14px' }}>
+            <span>Scene 1</span>
+            <span>green = timed at a read · brighter = more dialogue</span>
+            <span>Scene {timing.scenes.length}</span>
+          </div>
+        </>
       )}
 
       {timing.scenes.length > 0 && (
-        <div style={{ maxHeight: 360, overflowY: 'auto', borderRadius: 8, border: '1px solid rgba(var(--fg-rgb), 0.08)' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <caption className="sr-only">Runtime by scene</caption>
-            <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-3)' }}>
-              <tr>
-                <th scope="col" style={{ ...th, textAlign: 'left' }}>Scene</th>
-                <th scope="col" style={th}>Length</th>
-                <th scope="col" style={th}>Estimate</th>
-                <th scope="col" style={th}>Read</th>
-                <th scope="col" style={th}>Runtime</th>
-                <th scope="col" style={th}><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {timing.scenes.map((s) => (
-                <tr key={s.index} aria-current={s.index === currentSceneIdx ? 'location' : undefined}
-                  style={{ background: s.index === currentSceneIdx ? 'rgba(var(--accent-rgb), 0.08)' : undefined }}>
-                  <td style={{ ...cell, textAlign: 'left', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    <button type="button" onClick={() => onJump(s.index)}
-                      style={{ background: 'none', border: 'none', padding: '4px 0', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', textAlign: 'left', minHeight: 24 }}>
-                      {s.number}. {s.heading}
-                    </button>
-                  </td>
-                  <td style={cell}>{formatEighths(s.eighths)}</td>
-                  <td style={{ ...cell, color: 'var(--fg-muted)' }}>{formatRuntime(s.estimate)}</td>
-                  <td style={{ ...cell, color: s.read ? 'var(--ok)' : 'var(--fg-muted)' }}>{s.read ? formatRuntime(s.read) : '—'}</td>
-                  <td style={cell}>{formatRuntime(s.runtime)}</td>
-                  <td style={cell}>
-                    <button type="button" onClick={() => onRead(s.index)} aria-label={`Table read from scene ${s.index + 1}`} title="Table read from here"
-                      style={{ width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, border: '1px solid rgba(var(--fg-rgb), 0.14)', background: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>
-                      <Play size={11} aria-hidden />
-                    </button>
-                  </td>
-                </tr>
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+            <h2 style={{ ...head, margin: 0 }}>Scenes</h2>
+            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }} role="group" aria-label="Scene table filter and sort">
+              {(['all', 'int', 'ext', 'day', 'night'] as const).map((f) => (
+                <Button variant="ghost" size="sm" key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
+                  style={{ fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'var(--caps)', padding: '3px 7px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: filter === f ? 'var(--accent-dim)' : 'transparent', color: filter === f ? 'var(--fg)' : 'var(--fg-muted)' }}>
+                  {f === 'all' ? 'All' : f}
+                </Button>
               ))}
-            </tbody>
-          </table>
-        </div>
+              <Button variant="ghost" size="sm" type="button" aria-pressed={sort === 'longest'} onClick={() => setSort(sort === 'longest' ? 'order' : 'longest')}
+                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '3px 7px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: sort === 'longest' ? 'var(--accent-dim)' : 'transparent', color: sort === 'longest' ? 'var(--fg)' : 'var(--fg-muted)' }}>
+                Longest first
+              </Button>
+            </div>
+          </div>
+          <div style={{ maxHeight: 380, overflowY: 'auto', overflowX: 'hidden', borderRadius: 8, border: '1px solid rgba(var(--fg-rgb), 0.08)' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+              <caption className="sr-only">Scenes: type, speakers, words, length and runtime by scene</caption>
+              <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-3)' }}>
+                <tr>
+                  <th scope="col" style={{ ...th, textAlign: 'left', width: '62%' }}>Scene</th>
+                  <th scope="col" style={th}>Length</th>
+                  <th scope="col" style={th}>Runtime</th>
+                  <th scope="col" style={{ ...th, width: 36 }}><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ s, type }) => {
+                  const scene = scenesList[s.index];
+                  const speakers = sceneCharMap[s.index]?.length ?? 0;
+                  const words = sceneWordCounts[s.index] ?? 0;
+                  const meta = [
+                    scene && type ? sceneTypeLabel(scene, type) : '',
+                    speakers ? `${speakers} speaker${speakers === 1 ? '' : 's'}` : 'no speakers',
+                    words ? `${words.toLocaleString()}w` : '',
+                    s.read ? `read ${formatRuntime(s.read)}` : `est ${formatRuntime(s.estimate)}`,
+                  ].filter(Boolean).join(' · ');
+                  return (
+                    <tr key={s.index} aria-current={s.index === currentSceneIdx ? 'location' : undefined}
+                      style={{ background: s.index === currentSceneIdx ? 'rgba(var(--accent-rgb), 0.08)' : undefined }}>
+                      <td style={{ ...cell, textAlign: 'left', whiteSpace: 'normal', minWidth: 0 }}>
+                        <Button variant="ghost" size="sm" type="button" onClick={() => onJump(s.index)}
+                          aria-label={`Jump to scene ${s.index + 1}: ${s.heading}`}
+                          style={{ background: 'none', border: 'none', padding: '4px 0', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', textAlign: 'left', minHeight: 24, maxWidth: '100%' }}>
+                          <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {s.number}. {scene ? sceneLocation(scene) : s.heading}
+                          </span>
+                          <span style={{ display: 'block', color: 'var(--fg-dim)', marginTop: 2 }}>{meta}</span>
+                        </Button>
+                      </td>
+                      <td style={cell}>{formatEighths(s.eighths)}</td>
+                      <td style={cell}>{formatRuntime(s.runtime)}</td>
+                      <td style={cell}>
+                        <Button variant="ghost" size="sm" type="button" onClick={() => onRead(s.index)} aria-label={`Table read from scene ${s.index + 1}`} title="Table read from here"
+                          style={{ width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, border: '1px solid rgba(var(--fg-rgb), 0.14)', background: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>
+                          <Play size={12} aria-hidden />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {rows.length === 0 && <p style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 12, margin: 0 }}>No scenes match that filter.</p>}
+          </div>
+        </>
       )}
 
       {characters.length > 0 && (
         <>
           <h2 style={{ ...head, marginTop: 28 }}>Who speaks</h2>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
             <caption className="sr-only">Dialogue by character</caption>
             <thead>
               <tr>
-                <th scope="col" style={{ ...th, textAlign: 'left' }}>Character</th>
-                <th scope="col" style={th}>Speeches</th>
+                <th scope="col" style={{ ...th, textAlign: 'left', width: '40%' }}>Character</th>
                 <th scope="col" style={th}>Words</th>
                 <th scope="col" style={th}>Scenes</th>
                 <th scope="col" style={th}>Talk time</th>
-                <th scope="col" style={th}>First seen</th>
               </tr>
             </thead>
             <tbody>
@@ -139,32 +215,31 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
                 return (
                   <React.Fragment key={c.name}>
                     <tr>
-                      <th scope="row" style={{ ...cell, textAlign: 'left', fontWeight: 500 }}>
+                      <th scope="row" style={{ ...cell, textAlign: 'left', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {stat ? (
                           <Button variant="ghost" size="sm" aria-expanded={open} aria-label={`${c.name} details`} onClick={() => setOpenChar(open ? null : c.name)}
-                            style={{ padding: '4px 0', height: 'auto', minHeight: 24, color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, justifyContent: 'flex-start' }}>
+                            style={{ padding: '4px 0', height: 'auto', minHeight: 24, color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, justifyContent: 'flex-start', maxWidth: '100%' }}>
                             {open ? '▾' : '▸'} {c.name}
                           </Button>
                         ) : c.name}
                       </th>
-                      <td style={cell}>{c.speeches}</td>
                       <td style={cell}>{c.words.toLocaleString()}</td>
                       <td style={cell}>{c.scenes}</td>
                       <td style={cell}>{formatRuntime(c.talkTime)}</td>
-                      <td style={cell}>Scene {c.firstScene + 1}</td>
                     </tr>
                     {stat && open && (
                       <tr>
-                        <td colSpan={6} style={{ ...cell, textAlign: 'left', whiteSpace: 'normal', padding: '8px' }}>
+                        <td colSpan={4} style={{ ...cell, textAlign: 'left', whiteSpace: 'normal', padding: '8px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                             <div style={{ flex: 1, height: 3, background: 'var(--fill-strong)', borderRadius: 4 }}>
                               <div style={{ height: '100%', width: `${stat.dialoguePercentage}%`, background: 'var(--violet)', borderRadius: 4 }} />
                             </div>
                             <span style={{ color: 'var(--fg-muted)' }}>{stat.dialoguePercentage}% of dialogue · ~{stat.avgWordsPerLine} w/line</span>
                           </div>
-                          {Object.keys(stat.speaksTo).length > 0 && (
-                            <div style={{ color: 'var(--fg-dim)', marginBottom: onRenameCharacter ? 6 : 0 }}>Shares scenes with: {Object.entries(stat.speaksTo).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name).join(', ')}</div>
-                          )}
+                          <div style={{ color: 'var(--fg-dim)', marginBottom: 6 }}>
+                            {c.speeches} speeches · first seen scene {c.firstScene + 1}
+                            {Object.keys(stat.speaksTo).length > 0 && <> · Shares scenes with: {Object.entries(stat.speaksTo).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name).join(', ')}</>}
+                          </div>
                           {onRenameCharacter && (renaming?.name === c.name ? (
                             <form style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
                               onSubmit={async (e) => {
