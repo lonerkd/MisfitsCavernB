@@ -22,15 +22,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 ---
 `;
 
-/** The first sentence of an item's text, tidied and capped. */
-export function firstSentence(body) {
-  const text = body.replace(/\s+/g, ' ').trim();
-  const m = /^(.{40,}?[.!?])(?=\s+[A-Z*(\[`]|$)/.exec(text);
-  let s = m ? m[1] : text;
-  if (s.length > 260) s = `${s.slice(0, 257).replace(/\s+\S*$/, '')}…`;
-  return s;
-}
-
 export function buildIndex(detail) {
   const lines = detail.replace(/\r\n/g, '\n').split('\n');
   const out = [HEADER.trimEnd(), ''];
@@ -44,8 +35,7 @@ export function buildIndex(detail) {
     const l = lines[i];
     if (/^## /.test(l)) { flush(); out.push('', l, ''); continue; }
     const h = /^### (\d+\.\d+[a-z]?) /.exec(l);
-    if (h) { flush(); cur = { id: h[1], title: l.slice(h[0].length), body: [] }; continue; }
-    if (cur && l.trim() !== '---') cur.body.push(l);
+    if (h) { flush(); cur = { id: h[1], title: l.slice(h[0].length) }; continue; }
   }
   flush();
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;

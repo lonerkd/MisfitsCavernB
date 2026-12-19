@@ -17,6 +17,7 @@ post.
   `scripts/agent-*.mjs`, `agent-push.sh`, `backlog-to-issues.mjs`, `check-bookkeeping.mjs` and their tests. RULES 6 no
   longer names the issue worker; `tools-and-access.md` §8 now describes the two automated pieces that stay (the nightly
   review and the PR risk labels); BACKLOG 3.34 (switch on the worker and the autopilot) is retired.
+- The open "Agent status" issue (#316) is closed once this merges, so its last snapshot is not read as current.
 - **Copilot's automatic code review** is a GitHub setting, not repository code. Every review it posted on the PRs checked
   (#1237, #1242, #1245, #1246) says the quota ran out, so it adds nothing; turning it off is the owner's, and
   `tools-and-access.md` §8 says so.
@@ -37,5 +38,5 @@ until read. The nightly review still fails every night; fixing it belongs to the
 check, the SBOM and the secret scan run on GitHub's free minutes for a public repository.
 
 **Verified:** `node scripts/sync-intel.js --check`, `node scripts/check-state-facts.mjs` (only the existing warning that
-newer migrations wait to be applied), `npx vitest run lib/agent-risk.test.ts scripts` (134 passed), and the full checks
-below. No screen changes: nothing under `app/`, `components/` or `lib/` (except a test) changed.
+newer migrations wait to be applied), `npm run typecheck`, `npm run lint` (0 errors), `npx vitest run` (735 files
+passed), `npm run check-sessions` and a link check over every tracked Markdown file. No screen changes: nothing under `app/`, `components/` or `lib/` (except a test) changed.

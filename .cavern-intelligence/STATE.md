@@ -47,7 +47,7 @@ Only the backlog: [BACKLOG.md](BACKLOG.md) (the owner's list first, then the sco
 - Leaked-password protection is off (owner toggle; security advisor WARN).
 - *Production schema drift*: green on 2026-12-14 (dispatch run 49365054166). A push-triggered run on a migration merge fails until the file is applied by hand; apply, then dispatch. It logs in with a read-only catalog role (`tools-and-access.md` §7).
 - *Nightly e2e* is **red**: issues #1091 (`e2e-red`, since Dec 10) and #1099 (`smoke-red`, since Dec 11). Not reproduced yet.
-- *Nightly review*: issue #1107 is the current thread. Its Claude step has failed every night since 2026-12-14; #1223 makes it print why.
+- *Nightly review*: issue #1207 is the current thread. Its Claude step has failed every night since 2026-12-14; #1223 makes it print why.
 - *Runner flake*: CI's `database` job and `mobile-audit` sometimes cannot start Supabase (`failed to bind host port 0.0.0.0:54322/tcp: address already in use`, seen 2026-11-28 to 2026-12-19). A runner problem, not code: re-run the job once.
 - *Mobile audit* (phone layout against its baseline) is not a required check. It has been green on `main`'s content since 2026-11-27; the long history of red PR heads is in [STATE-history.md](STATE-history.md).
 - *Vercel*: the free plan's 100 deployments a day ran out on 2026-11-15, 11-26, 12-03 and 12-12. Since the skip rule (`scripts/vercel-ignore.sh`, #1152), only pushes that change the app are built.
