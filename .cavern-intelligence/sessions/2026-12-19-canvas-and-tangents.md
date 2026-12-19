@@ -11,7 +11,7 @@
 
 ## Verified
 
-Typecheck, lint, the unit tests (`lib/studio/canvas.test.ts`, 17 cases) and the build ran here. **Not run here:** the persona test `tests/integration/board-canvas.test.ts` (owner, crew, outsider; shares as anon), the schema drift check and the generated types, because this container cannot pull the local Supabase images; `schema.fingerprint` and `database.types.ts` were written by hand to what the migration builds (the function hash computed the way `fingerprint.sql` does, checked against the previous body's hash) and CI's `database` job is the check. **Not looked at in a browser.**
+Typecheck, lint, the unit tests (`lib/studio/canvas.test.ts`, 17 cases), the build and the page budget ran here. This container cannot pull the local Supabase images, so `schema.fingerprint` and `database.types.ts` were written by hand to what the migration builds (the function hash computed the way `fingerprint.sql` does, checked against the previous body's hash); CI's `database` job passed on the first head (drift, types, and the persona test `tests/integration/board-canvas.test.ts`: owner, crew, outsider, the link as anon). `e2e/board-canvas.spec.ts` drives the whole loop (place, link, frame, branch, fold) and runs in the scheduled e2e job. The first head put `/studio` 1.4 kB over its budget: the Mood boards section now loads when it opens (`LibraryTab`, like Pitch and Sound) and the open card loads the canvas code only on Branch from here, which leaves `/studio` lighter than `main`. A look at the canvas waits for the migration on staging.
 
 ## Decided
 

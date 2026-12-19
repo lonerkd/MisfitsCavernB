@@ -24,9 +24,6 @@ const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
-import { branchBoard } from '@/lib/studio/canvas-api';
-import { branchSeed } from '@/lib/studio/canvas';
-import { openBoard } from '@/lib/studio/canvas-nav';
 
 export function EntityCardHost() {
   const { project, userId, scenes, castOf, cardId, closeCard, recordsByScene } = useStudio();
@@ -102,6 +99,8 @@ export function EntityCardHost() {
   const branch = async () => {
     if (!current || !card) return;
     try {
+      // Loaded on the press: the card ships everywhere in the Studio, the canvas code only when someone branches.
+      const [{ branchBoard }, { branchSeed }, { openBoard }] = await Promise.all([import('@/lib/studio/canvas-api'), import('@/lib/studio/canvas'), import('@/lib/studio/canvas-nav')]);
       const made = await branchBoard(project.id, userId, { origin: { id: current, label: card.title }, parent: null, seed: branchSeed(current, links.rows, entities.rows) });
       closeCard();
       openBoard(made.board.id);
