@@ -54,7 +54,7 @@ function mount(next: Recommendations, suggestions: typeof BOARD_OFFER[] = []) {
   seen = null;
   return render(
     <PillProvider>
-      <HubIslandControls projectId="p1" title="Femme Fatale" accent="#a33" next={next} suggestions={suggestions} />
+      <HubIslandControls projectId="p1" title="The Pier" accent="#a33" next={next} suggestions={suggestions} />
       <Probe />
     </PillProvider>,
   );
@@ -65,7 +65,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe('the hub’s island controls — the brain’s next-ups where they can be opened', () => {
   it('publishes the next-ups as the island’s jumps, with no deck letter key', () => {
     mount(rec([BRIEF, BUDGET]));
-    expect(seen?.title).toBe('Femme Fatale');
+    expect(seen?.title).toBe('The Pier');
     const actions = seen?.jumps ?? [];
     expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'need:budget:unestimated']);
     expect(actions.map((a) => a.label)).toEqual([BRIEF.detail, BUDGET.detail]);
@@ -115,7 +115,7 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     expect(seen?.jumps).toHaveLength(1);
     view.rerender(
       <PillProvider>
-        <HubIslandControls projectId="p1" title="Femme Fatale" accent="#a33" next={rec([])} />
+        <HubIslandControls projectId="p1" title="The Pier" accent="#a33" next={rec([])} />
         <Probe />
       </PillProvider>,
     );
