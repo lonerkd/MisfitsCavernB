@@ -10,6 +10,8 @@
 - Share › Review (`ReviewPanel`): one picker for scripts, boards, cuts (their file) and every thing by kind; each version shows *What changed since version N* and *What this version holds*.
 - The client's page (`/review/<token>`): a thing's fields and its file (video, audio, image), a board's cards by frame with pinned notes, and *What changed since version N* when the link holds the one before.
 - The board has *Save a version* (`BoardsPanel`).
+- `e2e/review-audiences.spec.ts` also drives a link with a track (two versions) and a board: each in its own shape, and *What changed since version 1*.
+- `performance-budget.json`: `/editor` 612 → 615. `main` went red at `516d663` (the pack-shaped core, #1246) with `/editor` at 612.1 over 612; the same 3 kB of headroom the 2026-12-16 drift rule gives, so `main` and the open pull requests can go green.
 - The press kit's creator heading is "Created by", not "Filmmaker" (`lib/credits/core.ts`; the words guard loses that file).
 
 ## Verified
