@@ -55,7 +55,7 @@ test.describe('Credits (local Supabase)', () => {
     const credits = page.getByRole('region', { name: /^Credits/ });
     await expect(credits).toContainText(`Salt ${TAG}`, { timeout: 20_000 });
     await expect(credits).toContainText('Gaffer · Plays MAYA');
-    await credits.getByRole('button', { name: `Add Salt ${TAG} to your portfolio` }).click();
+    await credits.getByRole('button', { name: `Add to portfolio: Salt ${TAG}` }).click();
     await expect(credits).toContainText('In your portfolio', { timeout: 10_000 });
     await expect.poll(async () => (await admin.from('portfolio_projects').select('role, source_project_id').eq('user_id', crew).maybeSingle()).data)
       .toMatchObject({ role: 'Gaffer · Plays MAYA', source_project_id: projectId });

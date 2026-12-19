@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import AnimatedSection from '@/components/ui/AnimatedSection';
-import { readable } from '@/lib/util/color';
+import { readableText } from '@/lib/util/color';
 
 interface ModuleTileProps {
   title: string;
@@ -71,7 +71,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
                 fontSize: 11,
                 letterSpacing: 'var(--caps-track)',
                 textTransform: 'var(--caps)',
-                color: readable(color),
+                color: readableText(color),
                 marginBottom: 4,
               }}>
                 {tag}
@@ -89,7 +89,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             <motion.div
               animate={{ x: hovered ? 0 : -4, opacity: hovered ? 1 : 0 }}
               transition={{ duration: DUR.slow }}
-              style={{ color: readable(color) }}
+              style={{ color: readableText(color) }}
             >
               <ChevronRight size={16} />
             </motion.div>

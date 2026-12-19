@@ -55,6 +55,15 @@ export function readable(color: string, min = 4.5, darkBg = DARK_PANEL): string 
 }
 
 /**
+ * `readable`, for a colour that may be a theme variable: a hex is lifted as `readable` does; a variable
+ * (`var(--accent)`, `var(--studio-color)`) can't be measured here, so it is mixed a third of the way toward
+ * `toward` (the text colour around it), which keeps its hue and clears 4.5:1 on light and dark surfaces alike.
+ */
+export function readableText(color: string, toward = 'var(--fg)'): string {
+  return color.trim().startsWith('var(') ? `color-mix(in srgb, ${color} 68%, ${toward})` : readable(color);
+}
+
+/**
  * A colour at partial strength, for tints and glows. Appending a hex alpha
  * (`` `${color}30` ``) only works for literal hex colours: fed a theme token
  * (`var(--accent)`) or a `readable()` string (`light-dark(…)`) it builds

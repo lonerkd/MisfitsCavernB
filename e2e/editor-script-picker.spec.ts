@@ -54,7 +54,7 @@ test.describe('Choosing the screenplay (local Supabase)', () => {
 
     // Away and back: it reopens the one that was chosen, not the newest.
     await page.goto('/studio');
-    await page.goto('/editor');
+    await page.goto('/editor?view=write');
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(/LAMP ROOM/, { timeout: 30_000 });
 
     // The long one: its preview comes up in pages.

@@ -77,7 +77,7 @@ test.describe('Table read & runtime (local Supabase)', () => {
     expect(await axeViolations(page)).toEqual([]);
 
     // A row jumps to its scene in the script.
-    await table.getByRole('button', { name: /^2\. EXT\. RIDGE - DAWN/ }).click();
+    await table.getByRole('button', { name: /^Jump to scene 2: EXT\. RIDGE - DAWN/ }).click();
     const ta = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(ta).toHaveCount(1, { timeout: 20_000 });
     await expect.poll(() => ta.evaluate((el) => {

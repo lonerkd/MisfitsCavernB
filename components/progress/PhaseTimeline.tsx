@@ -35,7 +35,8 @@ export function PhaseTimeline({ spine, progress, selectedIndex, onSelect }: {
         const phaseIndex = progress.phases.findIndex((ph) => ph.id === BAND_PHASE[band.id]);
         const phase = phaseIndex >= 0 ? progress.phases[phaseIndex] : null;
         const current = band.state === 'current';
-        const label = `${band.label}${band.subLabel ? `, ${band.subLabel}` : ''}: ${band.done} of ${band.total} milestones${current ? ', current' : ''}${band.earned && !current ? ', earned' : ''}`;
+        // The name holds every word the pill shows, the count as it is drawn (WCAG 2.5.3: a person who says what they see can press it).
+        const label = `${band.label}${band.subLabel ? `, ${band.subLabel}` : ''}: ${band.total > 0 ? `${band.done}/${band.total} milestones` : 'no milestones'}${current ? ', current' : ''}${band.earned && !current ? ', earned' : ''}`;
         return (
           <li key={band.id} className={p.timelineItem}>
             <Button

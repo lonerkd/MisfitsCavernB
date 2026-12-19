@@ -59,7 +59,7 @@ test.describe('Notes (local Supabase)', () => {
     await a.page.getByLabel('New note').fill('only for me');
     await a.page.getByRole('button', { name: 'Add note' }).click();
     await expect(a.page.getByText('only for me')).toBeVisible();
-    await a.page.getByRole('button', { name: /Project/ }).click();
+    await a.page.getByRole('button', { name: 'Project', exact: true }).click(); // the note's scope: everyone on the project
     await a.page.getByLabel('New note').fill('we shoot the kitchen first');
     await a.page.getByRole('button', { name: 'Add note' }).click();
     await expect(a.page.getByText('we shoot the kitchen first')).toBeVisible();
@@ -111,7 +111,7 @@ test.describe('Notes (local Supabase)', () => {
     await expect(card).toBeVisible({ timeout: 30_000 });
     await expect(card.getByText('Writers', { exact: true })).toBeVisible();
     const told = await admin.from('notifications').select('title, link').eq('user_id', jordan.id).eq('type', 'note');
-    expect(told.data?.some((n) => n.link === `/editor?view=write&script=${scriptId}` && /writer note/.test(n.title))).toBe(true);
+    expect(told.data?.some((n) => n.link === `/editor?script=${scriptId}` && /writer note/.test(n.title))).toBe(true);
 
     // The Studio overview: Caps Lock then U focuses its note box.
     await a.page.goto(`/studio?project=${projectId}`);

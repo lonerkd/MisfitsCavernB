@@ -22,7 +22,7 @@ import { NO_HISTORY, remember as rememberJump, stepHistory, type HistoryState } 
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
 import { expandSnippet } from '@/lib/scriptos/snippets';
-import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
+import { insertSnippet, startElement, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
 import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
@@ -543,7 +543,12 @@ export default function EditorPage() {
     const editor = textareaRef.current;
     if (!editor) return;
     const edit = setLineType(content, editor.selectionStart, type, transformLineForType);
-    if (edit === 'empty') { insertElement(type === 'slug' ? 'scene' : type); return; }
+    if (edit === 'empty') {
+      const start = startElement(content, editor.selectionStart, editor.selectionEnd, type === 'slug' ? 'scene' : type);
+      setContent(start.next);
+      placeCaret(editor, start.caret);
+      return;
+    }
     setContent(edit.next);
     placeCaret(editor, edit.caret);
   };

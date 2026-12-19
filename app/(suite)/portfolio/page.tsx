@@ -500,7 +500,7 @@ export default function PortfolioPage() {
                 paired, three-up and wide pieces in turn on a desk; two-up on a phone. */}
             {rest.length === 0 && (
               <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)' }}>
-                Your other pieces show here as you <Link href="/portfolio/manage" style={{ color: 'var(--accent)' }}>add them</Link>.
+                Your other pieces show here as you <Link href="/portfolio/manage" style={{ color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: 2 }}>add them</Link>.
               </p>
             )}
             <div data-portfolio-grid style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, 1fr)' : `repeat(${DESKTOP_COLUMNS}, 1fr)`, gridAutoFlow: 'row dense', gap: 4 }}>

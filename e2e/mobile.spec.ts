@@ -96,7 +96,9 @@ test.describe('The suite on a phone (local Supabase)', () => {
     await expect(dock.getByRole('option', { name: new RegExp(`Tidewater ${TAG}`) })).toBeVisible();
     await dock.getByRole('option', { name: new RegExp(`Tidewater ${TAG}`) }).tap();
     await dock.getByRole('button', { name: 'Close the island' }).tap();
-    await expect(dock.getByRole('link', { name: 'Write', exact: true })).toBeHidden();
+    // Closed: the island is back at rest (its apps window stays, the open deck's controls go).
+    await expect(dock.getByRole('button', { name: 'Close the island' })).toBeHidden();
+    await expect(dock.getByRole('button', { name: /^Open the island/ })).toBeVisible();
 
     // A long project name is what pushed the Lounge header off the screen and
     // wrapped the editor's status bar onto three lines: check with one.

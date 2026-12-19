@@ -378,14 +378,13 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {/* House defaults where they can be found: the whole card is the button. */}
+        {/* House defaults where they can be found: the whole card is the button, and its name is what the card says (WCAG 2.5.3). */}
         {matchesQuery(query, 'House defaults', 'reset cursor grain island defaults') && (
           <Button
             type="button"
             variant="ghost"
             fullWidth
             onClick={resetHouseDefaults}
-            aria-label="Reset to house defaults"
             style={{ display: 'block', height: 'auto', textAlign: 'left', whiteSpace: 'normal', marginBottom: 32, padding: '16px', borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', background: 'color-mix(in srgb, var(--accent) 8%, var(--bg-2))', color: 'var(--fg)' }}
           >
             <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>

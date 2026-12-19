@@ -140,8 +140,9 @@ test.describe('World: where a place appears and the checks across places (local 
     await page.getByRole('button', { name: /^LIGHTHOUSE/ }).click({ timeout: 30_000 });
     await page.getByRole('region', { name: 'Where LIGHTHOUSE appears' }).getByRole('button', { name: 'Open scene 4 in the script' }).click();
     await page.waitForURL(new RegExp(`/editor\\?script=${script}&scene=${scenes[3].id}`));
-    const editor = page.getByRole('textbox', { name: 'Script', exact: true });
-    await expect(editor).toHaveValue(SCRIPT, { timeout: 30_000 });
+    // The editor opens on Preview (3.70), with the script in it.
+    await expect(page.getByRole('tablist', { name: 'Editor view' }).getByRole('tab', { name: /Preview/, selected: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-preview-line]').filter({ hasText: 'INT. LIGHTHOUSE - NIGHT (1964)' })).toBeVisible({ timeout: 30_000 });
   });
 
   test('an outsider sees none of it', async ({ page, stack }) => {

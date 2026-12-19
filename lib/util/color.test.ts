@@ -211,3 +211,12 @@ describe('textOn', () => {
     }
   });
 });
+
+describe('readableText', () => {
+  it('lifts a hex like readable, and mixes a theme variable toward the text around it', async () => {
+    const { readableText, readable } = await import('./color');
+    expect(readableText('#4f46e5')).toBe(readable('#4f46e5'));
+    expect(readableText('var(--studio-color)')).toBe('color-mix(in srgb, var(--studio-color) 68%, var(--fg))');
+    expect(readableText('var(--accent)', 'currentColor')).toBe('color-mix(in srgb, var(--accent) 68%, currentColor)');
+  });
+});

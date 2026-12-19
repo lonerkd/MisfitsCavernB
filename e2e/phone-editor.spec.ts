@@ -54,7 +54,7 @@ test.describe('The editor on a phone (local Supabase)', () => {
 
       // The four doors fit the screen and are thumb-sized; nothing scrolls sideways.
       const vw = page.viewportSize()!.width;
-      for (const name of [/^Project, script and scenes/, /Change view/, /^Tools/, /^More/]) {
+      for (const name of [/Opens project, script and scenes$/, /Change view/, /^Tools/, /^More/]) {
         const box = (await page.getByRole('button', { name }).boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(vw);
@@ -63,7 +63,7 @@ test.describe('The editor on a phone (local Supabase)', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
 
       // Each door opens a sheet that closes on Escape.
-      for (const [door, title] of [[/^Project, script and scenes/, 'Project, script and scenes'], [/Change view/, 'View'], [/^Tools/, 'Tools'], [/^More/, 'More']] as const) {
+      for (const [door, title] of [[/Opens project, script and scenes$/, 'Project, script and scenes'], [/Change view/, 'View'], [/^Tools/, 'Tools'], [/^More/, 'More']] as const) {
         await page.getByRole('button', { name: door }).click();
         await expect(page.getByRole('dialog', { name: title })).toBeVisible();
         await page.keyboard.press('Escape');
@@ -71,7 +71,7 @@ test.describe('The editor on a phone (local Supabase)', () => {
       }
 
       // The identity sheet: PROJECT / SCRIPT / SCENES, three labelled sections in hierarchy order.
-      await page.getByRole('button', { name: /^Project, script and scenes/ }).click();
+      await page.getByRole('button', { name: /Opens project, script and scenes$/ }).click();
       const identity = page.getByRole('dialog', { name: 'Project, script and scenes' });
       await expect(identity.getByRole('heading', { name: 'Project', exact: true })).toBeVisible();
       await expect(identity.getByRole('heading', { name: /^Script in/ })).toBeVisible();
