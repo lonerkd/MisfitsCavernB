@@ -1,15 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
-import type { Browser, Page } from '@playwright/test';
+import type { Browser } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Notes in three layers, in two real browsers: Sam (owner) and Jordan (confirmed crew). A private note is Sam's alone; a project
 // note reaches Jordan's list and his bell; the island's Note key (U under Caps Lock) opens the box. Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
-
-const capsKey = (page: Page, key: string, type: 'keydown' | 'keyup' = 'keydown') =>
-  page.evaluate(([k, t]) => { window.dispatchEvent(new KeyboardEvent(t, { key: k, modifierCapsLock: true, bubbles: true, cancelable: true })); }, [key, type]);
 
 test.describe('Notes (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
@@ -54,7 +51,7 @@ test.describe('Notes (local Supabase)', () => {
     return { ctx, page };
   }
 
-  test('private stays private, project reaches the crew live and in their notifications, and U opens the box', async ({ browser }) => {
+  test('private stays private, project reaches the crew live and in their notifications', async ({ browser }) => {
     test.setTimeout(180_000);
     const a = await openEditor(browser, sam);
     const b = await openEditor(browser, jordan);
@@ -90,18 +87,13 @@ test.describe('Notes (local Supabase)', () => {
     const samTold = await admin.from('notifications').select('id').eq('user_id', sam.id).eq('type', 'note');
     expect(samTold.data ?? []).toHaveLength(0);
 
-    // The island's Note key opens the Notes tab and focuses the box, from another tab.
-    await a.page.getByTitle('Scene', { exact: true }).click();
-    await capsKey(a.page, 'CapsLock');
-    await capsKey(a.page, 'U');
-    await expect(a.page.getByLabel('New note')).toBeFocused();
-    await a.page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'CapsLock', modifierCapsLock: false, bubbles: true })));
+    // (Caps Lock then U used to focus the note box; since #1187 Caps Q–P open the suite's apps and U is Release.)
 
     await a.ctx.close();
     await b.ctx.close();
   });
 
-  test('a writer note reaches Jordan on the script, and U opens the box on the Studio overview', async ({ browser }) => {
+  test('a writer note reaches Jordan on the script, and the Studio overview has the note box', async ({ browser }) => {
     test.setTimeout(180_000);
     const a = await openEditor(browser, sam);
     const b = await openEditor(browser, jordan);
@@ -117,13 +109,9 @@ test.describe('Notes (local Supabase)', () => {
     const told = await admin.from('notifications').select('title, link').eq('user_id', jordan.id).eq('type', 'note');
     expect(told.data?.some((n) => n.link === `/editor?script=${scriptId}` && /writer note/.test(n.title))).toBe(true);
 
-    // The Studio overview: Caps Lock then U focuses its note box.
+    // The Studio overview has the same note box.
     await a.page.goto(`/studio?project=${projectId}`);
     await expect(a.page.getByLabel('New note')).toBeVisible({ timeout: 30_000 });
-    await capsKey(a.page, 'CapsLock');
-    await capsKey(a.page, 'U');
-    await expect(a.page.getByLabel('New note')).toBeFocused();
-    await a.page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'CapsLock', modifierCapsLock: false, bubbles: true })));
 
     await a.ctx.close();
     await b.ctx.close();

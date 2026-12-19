@@ -38,6 +38,8 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
               {scriptProject ? '● PROJECT › ▤ SCRIPT' : '○ NO PROJECT › ▤ SCRIPT'}
             </span>
           )}
+          {/* A space between the two lines, so their words read apart (they sit flush in the column otherwise). */}
+          {!slim && ' '}
           <span style={{ fontWeight: 600, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {equalNames || !scriptProject ? scriptName : `${scriptProject.title} › ${scriptName}`}
           </span>
