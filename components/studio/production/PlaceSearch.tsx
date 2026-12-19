@@ -2,7 +2,7 @@
 
 import React, { useId, useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { SearchField } from '@/components/ui/SearchField';
 import type { FoundPlace } from '@/lib/google/places';
 import s from '../studio.module.css';
 
@@ -34,15 +34,13 @@ export function PlaceSearch({ name, onPick }: { name: string; onPick: (p: FoundP
 
   return (
     <div className={s.stack} style={{ gap: 6 }}>
-      <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <Input size="sm" aria-label="Search a place or address" value={q} maxLength={200} autoComplete="off" placeholder="Search a place or address"
-          style={{ flex: '1 1 240px' }} aria-controls={found ? listId : undefined}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void search(); } }} />
-        <Button variant="quiet" size="sm" onClick={() => void search()} disabled={busy || q.trim().length < 2} isLoading={busy}>
+      <form className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }} role="search" aria-controls={found ? listId : undefined}
+        onSubmit={(e) => { e.preventDefault(); void search(); }}>
+        <SearchField label="Search a place or address" placeholder="Central Library, Calgary" value={q} onChange={setQ} style={{ flex: '1 1 240px' }} />
+        <Button type="submit" variant="quiet" size="sm" disabled={busy || q.trim().length < 2} isLoading={busy}>
           Search<span className="sr-only"> a place for {name}</span>
         </Button>
-      </div>
+      </form>
       {error && <p role="alert" className={s.hint} style={{ margin: 0, color: 'var(--danger)' }}>{error}</p>}
       {found && (found.length === 0
         ? <p role="status" className={s.hint} style={{ margin: 0 }}>No places found. Try other words, or paste coordinates.</p>
