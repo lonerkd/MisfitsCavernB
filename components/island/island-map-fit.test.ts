@@ -33,12 +33,20 @@ describe('the Map fits the screen it opens on', () => {
 
 describe('the Caps Lock switch switches the keys', () => {
   it('the deck handler and the key badges both check the preference', () => {
-    expect(taskbar).toContain('!statePrefs.caps || !capsLockOn(kbActiveRef.current, e)');
-    expect(taskbar).toContain('const keys = deck && kbActive && !capsDismissed && statePrefs.caps;');
+    expect(taskbar).toContain('!statePrefs.caps || !(latchRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e)))');
+    expect(taskbar).toContain('const keys = deck && layerOn && !capsDismissed && statePrefs.caps;');
   });
 
   it('running things off leaks no label, tone or pulse onto deck or dot', () => {
     expect(taskbar).toContain('const activity = statePrefs.activity ? activities[shownIndex] ?? null : null;');
+  });
+});
+
+describe('a new place puts the island away', () => {
+  it('keys on the path and the query together, so Back, a search pick and a Studio tab let go of the selection', () => {
+    expect(taskbar).toContain('const place = `${pathname}?${search}`;');
+    expect(taskbar).toMatch(/clearPin\(\);[\s\S]{0,400}\}, \[place, clearPin\]\);/);
+    expect(taskbar).toContain('useOnChange(place, () => { setProjectsOpen(false);');
   });
 });
 

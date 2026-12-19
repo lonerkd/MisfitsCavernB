@@ -200,8 +200,10 @@
 .backdrop { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--glass); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm); display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
 .reveal {
   width: min(560px, 100%); border-radius: 20px; padding: 30px 26px 24px; text-align: center; position: relative; overflow: hidden;
-  background: linear-gradient(180deg, #0b1122, #060a15); border: 1px solid var(--pa-line, rgba(var(--accent-rgb), 0.4));
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 80px var(--pa-dim, rgba(var(--accent-rgb), 0.15));
+  /* Theme surfaces, not a fixed night blue: on Paper the title (var(--fg), dark) sat
+     on a near-black card and could not be read (live walk, 2026-12-19). */
+  background: linear-gradient(180deg, var(--surface), var(--surface-2)); border: 1px solid var(--pa-line, rgba(var(--accent-rgb), 0.4));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28), 0 0 80px var(--pa-dim, rgba(var(--accent-rgb), 0.15));
 }
 .revealEyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--pa); }
 .revealTitle { font-family: var(--display); font-size: clamp(2.2rem, 7vw, 3.2rem); letter-spacing: -0.02em; line-height: 1; margin: 8px 0 6px; font-weight: 400; color: var(--fg); }

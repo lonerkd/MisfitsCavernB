@@ -179,7 +179,7 @@ export function CateringView() {
       </ul>
 
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Meal plans are stored with the project. Catering expenses can be tracked in Production › Money.
+        Meal plans are stored with the project. Catering expenses can be tracked in Office › Money.
       </p>
     </div>
   );
