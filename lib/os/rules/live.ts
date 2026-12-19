@@ -5,7 +5,8 @@
 // Nothing here imports the Guide's step text or the role model, so a page that only reads facts does not ship them.
 
 import { MILESTONES, compileMilestones } from '../progress';
-import { checkPatch, type MilestonePatch, type NeedPatch, type StepPatch } from './check';
+import { addedMilestone, addedStep, checkPatch, type AddedStep, type MilestonePatch, type NeedPatch, type StepPatch } from './check';
+import { PHASES } from '../phases';
 import { MILESTONE_RULES, type MilestoneRule } from './milestones';
 import { NEED_RULES, type NeedReader, type NeedRule } from './needs';
 
@@ -16,6 +17,7 @@ export const MILESTONE_ROLES: Record<string, string[]> = {};
 let milestoneRules: MilestoneRule[] = MILESTONE_RULES;
 let needRules = new Map<NeedReader, NeedRule>(NEED_RULES.map((r) => [r.reader, r]));
 let stepRules = new Map<string, { off: boolean; patch: StepPatch }>();
+let addedSteps: AddedStep[] = [];
 let signature = '';
 
 function fillRoles() {
@@ -30,6 +32,8 @@ export const activeMilestoneRules = (): readonly MilestoneRule[] => milestoneRul
 export const needRule = (reader: NeedReader): NeedRule | undefined => needRules.get(reader);
 /** A step's edit and off switch in force, if an admin made one. */
 export const stepRule = (id: string): { off: boolean; patch: StepPatch } | undefined => stepRules.get(id);
+/** The whole new Guide steps an admin added and has not switched off, in the order of their keys. */
+export const addedStepRules = (): readonly AddedStep[] => addedSteps;
 
 /**
  * Lay the admin's rows over the shipped rules. Idempotent: the same rows again change nothing. A row that is not
@@ -56,15 +60,26 @@ export function applyRuleRows(rows: unknown): void {
     else steps.set(id, entry as { off: boolean; patch: StepPatch });
   }
 
-  milestoneRules = MILESTONE_RULES.flatMap((r): MilestoneRule[] => {
+  const shippedIds = new Set(MILESTONE_RULES.map((r) => r.id));
+  const shipped = MILESTONE_RULES.flatMap((r): MilestoneRule[] => {
     const p = milestonePatches.get(r.id);
     if (!p) return [r];
     if (p.off) return [];
+    // A shipped milestone keeps its stage and place: an edit that moves one is not readable, so the shipped rule stands.
+    if (p.patch.stage !== undefined || p.patch.place !== undefined) return [r];
     // An edited "done when" no longer matches the shipped "x of y" count, so the count is dropped with it.
     const { progress, applies, ...rest } = r;
     const appliesNow = p.patch.applies === undefined ? applies : p.patch.applies ?? undefined;
     return [{ ...rest, ...(appliesNow ? { applies: appliesNow } : {}), ...(p.patch.done ? {} : progress ? { progress } : {}), label: p.patch.label ?? r.label, hint: p.patch.hint ?? r.hint, crafts: p.patch.crafts ?? r.crafts, done: p.patch.done ?? r.done }];
   });
+  // Whole new milestones an admin added: each goes after the shipped ones of its stage, in the order of their keys.
+  const added: MilestoneRule[] = [];
+  for (const [id, p] of [...milestonePatches].sort(([a], [b]) => a.localeCompare(b))) {
+    if (shippedIds.has(id) || p.off) continue;
+    const r = addedMilestone(id, p.patch);
+    if (r.ok) added.push(r.value);
+  }
+  milestoneRules = PHASES.flatMap((ph) => [...shipped.filter((r) => r.stage === ph.id), ...added.filter((r) => r.stage === ph.id)]);
   MILESTONES.splice(0, MILESTONES.length, ...compileMilestones(milestoneRules));
   fillRoles();
 
@@ -74,4 +89,9 @@ export function applyRuleRows(rows: unknown): void {
     return [r.reader, { ...r, label: p.patch.label ?? r.label, capability: p.patch.capability !== undefined ? p.patch.capability : r.capability, off: p.off || r.off }] as const;
   }));
   stepRules = steps;
+  addedSteps = [...steps].sort(([a], [b]) => a.localeCompare(b)).flatMap(([id, p]) => {
+    if (p.off) return [];
+    const r = addedStep(id, p.patch);
+    return r.ok ? [r.value] : [];
+  });
 }
