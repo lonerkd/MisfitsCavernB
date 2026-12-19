@@ -3,7 +3,8 @@
 // "Stuck?" on any one thing in a project (BACKLOG 3.80, stream G): a button that opens deterministic help — a constraint, up to
 // three references from the project and its Library, the question the form asks at that point, and a part of the project the
 // Path says is ready instead. What it says is `lib/craft/unstuck.ts`; this only reads what it needs and draws it.
-// It takes plain props (an entity, the project's entities and links) so any card can mount it: the Studio's item card does.
+// It takes plain props (an entity, the project's entities and links) so any card can mount it: the Studio's item card does,
+// in its row of actions beside Branch from here. Open, the help takes the row's whole width.
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -12,7 +13,7 @@ import type { UnstuckEntity, UnstuckLink } from '@/lib/craft/unstuck';
 
 const UnstuckHelp = dynamic(() => import('./UnstuckHelp').then((m) => m.UnstuckHelp), {
   ssr: false,
-  loading: () => <p style={{ marginTop: 12, fontSize: 13, color: 'var(--fg-muted)' }}>Finding something to help…</p>,
+  loading: () => <p style={{ flexBasis: '100%', margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>Finding something to help…</p>,
 });
 
 export interface UnstuckPanelProps {
@@ -38,7 +39,7 @@ export function UnstuckPanel(props: UnstuckPanelProps) {
   if (forId !== props.entity.id) { setForId(props.entity.id); setOpen(false); }
   if (!open) {
     return (
-      <Button type="button" variant="quiet" size="sm" onClick={() => setOpen(true)} style={{ marginTop: 10 }}>
+      <Button type="button" variant="quiet" size="sm" onClick={() => setOpen(true)}>
         Stuck?
       </Button>
     );

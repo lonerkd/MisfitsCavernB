@@ -95,7 +95,7 @@ function Split({ search }: { search: string }) {
     window.history.replaceState(null, '', `/split${search}`);
     try { localStorage.setItem(STORE_KEY, search); } catch { /* blocked */ }
     const pair = pairOf(here.a.href, here.b.href);
-    if (pair) writePartner(pair.projectId, pair.partner);
+    if (pair) { writePartner(pair.projectId, pair.partner); void import('@/lib/os/account-prefs').then((m) => m.rememberPair(pair.projectId, pair.partner)); } // loaded on use: keeps the account-prefs code out of the split page's first load
   }, [layout, here]);
 
   // Relay between panes. Only same-origin messages from our own two frames.

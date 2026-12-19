@@ -48,7 +48,7 @@ export function UnstuckHelp({ projectId, format, entity, status, entities, links
 
   const heading: React.CSSProperties = { margin: '12px 0 4px', fontSize: 12, color: 'var(--fg-muted)', fontWeight: 600 };
   return (
-    <section aria-label="Stuck? Help with this" style={{ marginTop: 12, padding: 12, borderRadius: 14, border: '1px solid var(--border-2)', background: 'var(--surface)' }}>
+    <section aria-label="Stuck? Help with this" style={{ flexBasis: '100%', boxSizing: 'border-box', marginTop: 4, padding: 12, borderRadius: 14, border: '1px solid var(--border-2)', background: 'var(--surface)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <strong style={{ fontSize: 14, color: 'var(--fg-strong)' }}>Stuck on {entity.label}?</strong>
         <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>

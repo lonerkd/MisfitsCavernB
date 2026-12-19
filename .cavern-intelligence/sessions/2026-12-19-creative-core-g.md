@@ -12,7 +12,7 @@
 
 ## Wiring outside G's files (one line each, coordinator told)
 
-`components/film/EntityCard.tsx` mounts the panel; `components/editor/EditorCenterViews.tsx` passes the form to the Outline's picker; `app/(suite)/editor/page.tsx` passes the project type to `useStoryChoice`, the reading format to the skeleton, and the skeleton's own fill-in hint to the toast.
+`components/film/EntityCard.tsx` mounts the panel in stream D's row of card actions, beside Branch from here (D's canvas card, `components/boards/ThingCard.tsx`, has an `actions` slot for it too; not mounted there yet, since the open help needs more room than a card on the canvas has); `components/editor/EditorCenterViews.tsx` passes the form to the Outline's picker; `app/(suite)/editor/page.tsx` passes the project type to `useStoryChoice`, the reading format to the skeleton, and the skeleton's own fill-in hint to the toast.
 
 ## Review (RULES 11, a Large change)
 
@@ -23,6 +23,10 @@ The `code-review` skill on the diff found two real problems and three small ones
 `npm run typecheck`, `npm run lint` (no new errors), the unit tests (film's structure list and every word of its 54 beats pinned against `main`; every form's list; each form's seven questions; skeletons read back by the parser in prose, treatment, podcast, video and game formats; "Stuck?" references, beat questions, status points and rotation; the panel reads nothing until pressed and says so when the Path cannot be read), `npm run test` (the full suite once, then the touched files after the size split), `npm run build`, `npm run budget` (every page within its line).
 
 **Not checked on screen:** the preview opened in the owner's Chrome at the sign-in page; the Studio and editor need a real account signed in there, which is the owner's to do (a cloud browser fails Vercel's checkpoint, `tools-and-access.md` §10). C's packs had not merged, so a real Music or Book project was not opened; C's kind names (track, chapter…) are guessed in `unstuck.ts`'s kind questions and fall back to the form's question when they differ.
+
+## Budget
+
+`/editor` 607 to 610 kB (`performance-budget.json`, with its reason): after main moved, CI measured 607.1 with the Outline's picker listing every form's structures; the beats' questions and the other forms' interview words already load only when used.
 
 ## Next
 

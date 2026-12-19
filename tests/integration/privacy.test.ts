@@ -252,8 +252,11 @@ describe('SFX uploads', () => {
     expect((await bucket.remove([`${cast.riley.id}/door.mp3`])).data).toHaveLength(1);
   });
 
-  it('the unused public buckets take no uploads', async () => {
+  it('the dropped legacy public buckets are gone and take no uploads', async () => {
+    const { data: buckets, error } = await adminClient().storage.listBuckets();
+    expect(error).toBeNull();
     for (const b of ['assets', 'studio-assets', 'sfx-library']) {
+      expect((buckets ?? []).some((x) => x.id === b), b).toBe(false);
       expect((await cast.riley.client.storage.from(b).upload(`${cast.riley.id}/x.mp3`, audio())).error, b).not.toBeNull();
     }
   });

@@ -75,4 +75,22 @@ describe('proxy redirects', () => {
     const res = await go('/community');
     expect(res.cookies.get('sb-token')?.value).toBe('fresh');
   });
+
+  it('answers a scanner\'s probe with a bare 404 before any auth work', async () => {
+    for (const p of ['/.env', '/.git/config', '/wp-login.php', '/backup.sql']) {
+      const res = await go(p);
+      expect(res.status, p).toBe(404);
+      expect(res.headers.get('location'), p).toBeNull();
+    }
+  });
+
+  it('gives a signed-out caller of a signed-in API a 401, not a sign-in page', async () => {
+    state.user = null;
+    for (const p of ['/api/links?url=x', '/api/references/search?q=rain', '/api/references/videos?q=rain']) {
+      const res = await go(p);
+      expect(res.status, p).toBe(401);
+    }
+    state.user = { id: 'u1' };
+    expect((await go('/api/references/search?q=rain')).status).toBe(200);
+  });
 });
