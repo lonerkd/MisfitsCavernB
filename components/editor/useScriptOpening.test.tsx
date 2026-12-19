@@ -94,3 +94,32 @@ describe('flush-before-switch (Dec 12 2026 data loss)', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 });
+
+describe('settled: the loading frame holds until the first script is in', () => {
+  it('is false until the first open finishes, then true', async () => {
+    const storage = await import('@/lib/scriptos/storage');
+    vi.mocked(storage.getAllScripts).mockResolvedValueOnce([scriptB]);
+    const { result } = renderHook(() => useScriptOpening({
+      currentScript: null, activeProject: null, setCurrentScript: vi.fn(), setContent: vi.fn(), setScripts: vi.fn(),
+      setTitlePage: vi.fn(), setCharProfiles: vi.fn(), setSessionStartWords: vi.fn(), toast: vi.fn(), toastRef: { current: vi.fn() },
+      flushSave: vi.fn(async () => 'saved' as const),
+    }));
+    expect(result.current.settled).toBe(false);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(result.current.settled).toBe(true);
+  });
+
+  it('a failed open still settles, so the page never hangs on its loading frame', async () => {
+    const storage = await import('@/lib/scriptos/storage');
+    vi.mocked(storage.getAllScripts).mockRejectedValueOnce(new Error('offline'));
+    const toast = vi.fn();
+    const { result } = renderHook(() => useScriptOpening({
+      currentScript: null, activeProject: null, setCurrentScript: vi.fn(), setContent: vi.fn(), setScripts: vi.fn(),
+      setTitlePage: vi.fn(), setCharProfiles: vi.fn(), setSessionStartWords: vi.fn(), toast, toastRef: { current: toast },
+      flushSave: vi.fn(async () => 'saved' as const),
+    }));
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(result.current.settled).toBe(true);
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Could not open a script'), 'error');
+  });
+});

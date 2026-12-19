@@ -47,6 +47,9 @@ export function useScriptSaving({ currentScript, content, setCurrentScript, toas
     for (;;) {
       const { script, content: text } = latestRef.current;
       if (!script) return { result: 'saved', saved };
+      // A script just opened is what the server already holds: opening it is not an edit, so it is not written
+      // back (the editor used to save the unchanged script two seconds after every open; owner's walk, Dec 12).
+      if (lastSavedRef.current?.id !== script.id) lastSavedRef.current = { id: script.id, title: script.title, content: script.content ?? '' };
       const last = lastSavedRef.current;
       if (last && last.id === script.id && last.title === script.title && last.content === text) return { result, saved };
       setSaving(true);
