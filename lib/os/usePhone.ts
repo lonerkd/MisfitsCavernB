@@ -75,7 +75,10 @@ export function usePhoneLayout(): PhoneState {
     mq.addEventListener?.('change', read);
     vv?.addEventListener('resize', read);
     vv?.addEventListener('scroll', read);
-    window.addEventListener('orientationchange', read);
+    // A rotation reports its new dimensions over several frames (and iOS may send no visualViewport
+    // resize at the end of it, worst with the keyboard up): follow for a second like a focus does, or
+    // the room keeps the old orientation's height and the composer sits off-screen (the Lounge keyboard issue (769)).
+    window.addEventListener('orientationchange', follow);
     window.addEventListener('resize', read);
     document.addEventListener('focusin', follow);
     document.addEventListener('focusout', follow);
@@ -86,7 +89,7 @@ export function usePhoneLayout(): PhoneState {
       mq.removeEventListener?.('change', read);
       vv?.removeEventListener('resize', read);
       vv?.removeEventListener('scroll', read);
-      window.removeEventListener('orientationchange', read);
+      window.removeEventListener('orientationchange', follow);
       window.removeEventListener('resize', read);
     };
   }, []);

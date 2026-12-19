@@ -186,7 +186,7 @@ export function WeatherView() {
                     </span>
                     <span className={s.hint}>{w.tempMin}–{w.tempMax}°C</span>
                     <span className={s.hint}>{w.precipitation}mm rain</span>
-                    <span className={s.hint}><Wind size={11} style={{ verticalAlign: -2 }} /> {w.windSpeed} km/h</span>
+                    <span className={s.hint}><Wind size={12} style={{ verticalAlign: -2 }} /> {w.windSpeed} km/h</span>
                     {bad && <span style={{ color: 'var(--danger)', fontSize: 12, fontWeight: 600 }}>⚠ Risk</span>}
                     <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void copyToCallSheet(day, w)} title="Copy to call sheet">
                       Copy to call sheet

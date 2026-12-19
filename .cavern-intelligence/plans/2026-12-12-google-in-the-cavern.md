@@ -1,7 +1,7 @@
 # Google inside the Cavern — 2026-12-12
 
 Owner, 2026-12-12: "We also gotta do all the g suite stuff like Gmail, maps, contacts, meet maybe, etc", and, asked
-whether that meant Google Workspace on the company domain or Google inside the suite: **inside the suite** (BACKLOG 3.73).
+whether that meant Google Workspace on the company domain or Google inside the suite: **inside the suite** (BACKLOG 3.77).
 Domain mail stays where it is. Earlier decisions this builds on: "places come from Google" (2026-11-29), email through
 Resend for the suite's own mail (that stays: Gmail here is a person sending as themselves).
 
@@ -80,4 +80,4 @@ Owner steps, in that project:
 3. **Supabase › Authentication › Sign In / Providers › Google**, on production and on staging: turn it on and
    paste the client ID and secret (the owner types them; no agent sees the secret).
 4. **Audience:** publish the app once Branding is complete; with only the basic scopes no verification is needed.
-5. Then flip `google_signin` on (preview and production) in a small PR, and try it on a real account.
+5. Then flip `google_signin` on (preview and production) in a small PR, and try it on a real account. **Done 2026-12-13:** steps 1-4 done (client "The Cavern Sign-In", consent screen in production), the flag is on.

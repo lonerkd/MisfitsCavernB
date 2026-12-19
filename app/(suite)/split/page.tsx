@@ -4,7 +4,10 @@ import React, { Suspense, createRef, useCallback, useEffect, useLayoutEffect, us
 import { AnimatePresence } from 'framer-motion';
 import { ToolMap } from '@/components/island/ToolMap';
 import { SplitIsland, type SplitIslandProject } from '@/components/split/SplitIsland';
+import { PhonePaneBar } from '@/components/split/PhonePaneBar';
+import { PHONE_QUERY } from '@/lib/os/usePhone';
 import { currentPlaceId, recordPlace } from '@/lib/island/places';
+import { readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
 import { ACTIVE_PROJECT_KEY, useProject } from '@/lib/os';
 import { SWITCH_PROJECT_EVENT, projectNamedBy, repointHref, type SwitchProjectDetail } from '@/lib/os/project-switch';
 import { useSearchParams } from 'next/navigation';
@@ -19,10 +22,12 @@ import s from './split.module.css';
 
 type Side = 'a' | 'b';
 import { pairOf, writePartner } from '@/lib/split/pair';
-import { rememberPair } from '@/lib/os/account-prefs';
 
 const STORE_KEY = 'mc_split_layout';
-const NARROW = '(max-width: 760px)';
+// The suite's phone shape (lib/os/usePhone): portrait narrow, or a short
+// touch screen held sideways. On a phone the split is one pane at a time at
+// full width, switched from the thumb bar — never two squeezed panes.
+const NARROW = PHONE_QUERY;
 
 /**
  * Two surfaces of the suite side by side — the script beside the Studio, the
@@ -61,14 +66,25 @@ function Split({ search }: { search: string }) {
   const [dragging, setDragging] = useState(false);
   const narrow = useMediaQuery(NARROW);
   const [pulse, setPulse] = useState<Side | null>(null);
+  // A pane is being typed in (relayed by PaneReporter): on a phone the frame's
+  // own chrome steps aside so the keyboard rise never crushes the pane.
+  const [typing, setTyping] = useState(false);
+  // Linked attention landed in the pane the phone is not showing: its card
+  // in the thumb bar carries a dot until it is opened. Never a yank — the
+  // pane being worked in keeps the screen.
+  const [updated, setUpdated] = useState<Side | null>(null);
   // The pane last worked in: Close exits to it, not always to the first pane.
   const [focused, setFocused] = useState<Side>('a');
   // The split island's two switching surfaces (Map, project list).
   const [mapOpen, setMapOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
-  const { projects, activeProject, setActiveProject } = useProject();
+  const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
   const [frames] = useState(() => ({ a: createRef<HTMLIFrameElement>(), b: createRef<HTMLIFrameElement>() }));
   const wrapRef = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef(false);
+  const focusedRef = useRef<Side>('a');
+  useEffect(() => { phoneRef.current = narrow; }, [narrow]);
+  useEffect(() => { focusedRef.current = focused; }, [focused]);
   const dragRatio = useRef<number | null>(null);
 
 
@@ -79,7 +95,7 @@ function Split({ search }: { search: string }) {
     window.history.replaceState(null, '', `/split${search}`);
     try { localStorage.setItem(STORE_KEY, search); } catch { /* blocked */ }
     const pair = pairOf(here.a.href, here.b.href);
-    if (pair) { writePartner(pair.projectId, pair.partner); void rememberPair(pair.projectId, pair.partner); }
+    if (pair) { writePartner(pair.projectId, pair.partner); void import('@/lib/os/account-prefs').then((m) => m.rememberPair(pair.projectId, pair.partner)); } // loaded on use: keeps the account-prefs code out of the split page's first load
   }, [layout, here]);
 
   // Relay between panes. Only same-origin messages from our own two frames.
@@ -89,6 +105,7 @@ function Split({ search }: { search: string }) {
       const from: Side | null = e.source === frames.a.current?.contentWindow ? 'a' : e.source === frames.b.current?.contentWindow ? 'b' : null;
       if (!from) return;
       const msg = e.data;
+      if (msg.type === 'typing') { setTyping(msg.typing); return; }
       if (msg.type === 'navigated') {
         setHere((h) => (h[from].href === msg.href && h[from].title === msg.title ? h : { ...h, [from]: { href: msg.href, title: msg.title } }));
         return;
@@ -105,6 +122,9 @@ function Split({ search }: { search: string }) {
         setSrc((v) => ({ ...v, [other]: msg.href }));
         setHere((h) => ({ ...h, [other]: { href: msg.href, title: '' } }));
         setPulse(other);
+        // An explicit open-beside is a request to look: on a phone the new
+        // pane takes the screen (on a desk both are already showing).
+        if (phoneRef.current) { setFocused(other); setUpdated(null); }
         return;
       }
       // Identity sync is not attention sync: which script is open lands in
@@ -120,6 +140,7 @@ function Split({ search }: { search: string }) {
       const to: Side = from === 'a' ? 'b' : 'a';
       frames[to].current?.contentWindow?.postMessage(msg, window.location.origin);
       setPulse(to);
+      if (phoneRef.current && focusedRef.current !== to) setUpdated(to);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -138,9 +159,9 @@ function Split({ search }: { search: string }) {
     return () => window.removeEventListener('blur', onBlur);
   }, [frames]);
 
-  // Caps+W / Caps+P on the split page itself: the same switching verbs the
-  // island answers everywhere else (a pane relays its own — PaneShell).
-  // Never while typing in the Map's filter: there W is a letter, Esc closes.
+  // Caps+0 / Caps+Tab on the split page itself: the same switching verbs
+  // the island answers everywhere else (a pane relays its own — PaneShell).
+  // Never while typing in the Map's filter: there letters are letters, Esc closes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -148,8 +169,9 @@ function Split({ search }: { search: string }) {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       const key = e.key.toLowerCase();
-      if (key === 'w') { e.preventDefault(); setProjectOpen(false); setMapOpen((v) => !v); }
-      else if (key === 'p') { e.preventDefault(); setMapOpen(false); setProjectOpen((v) => !v); }
+      const verbs = resolveKeymap(readKeymapOverrides()).islandKeys;
+      if (key === verbs.map) { e.preventDefault(); setProjectOpen(false); setMapOpen((v) => !v); }
+      else if (key === verbs.project && !e.shiftKey) { e.preventDefault(); setMapOpen(false); setProjectOpen((v) => !v); }
       else if (key === 'escape') { setMapOpen(false); setProjectOpen(false); }
     };
     window.addEventListener('keydown', onKey);
@@ -211,13 +233,13 @@ function Split({ search }: { search: string }) {
   const ratioAt = (clientX: number, clientY: number) => {
     const box = wrapRef.current?.getBoundingClientRect();
     if (!box || !layout) return 0.5;
-    const column = layout.orientation === 'column' || narrow;
+    const column = !narrow && layout.orientation === 'column';
     return clampRatio(column ? (clientY - box.top) / box.height : (clientX - box.left) / box.width);
   };
 
   if (!layout) return <div className={s.page} aria-busy="true" />;
 
-  const column = layout.orientation === 'column' || narrow;
+  const column = !narrow && layout.orientation === 'column';
   const open = (side: Side, href: string) => {
     if (href === here[side].href) return;
     setSrc((v) => ({ ...v, [side]: href }));
@@ -226,6 +248,9 @@ function Split({ search }: { search: string }) {
   const swap = () => {
     setSrc({ a: here.b.href, b: here.a.href });
     setHere({ a: here.b, b: here.a });
+    // On a phone the surface being read stays on screen; it just changed sides.
+    if (narrow) setFocused((f) => (f === 'a' ? 'b' : 'a'));
+    setUpdated(null);
   };
   const full = (side: Side) => { window.location.assign(here[side].href); };
   const pct = Math.round(layout.ratio * 100);
@@ -240,7 +265,7 @@ function Split({ search }: { search: string }) {
   const focusedPlace = currentPlaceId(focusedPath, focusedSearch ? `?${focusedSearch}` : '');
   const islandProjectId = projectOf(focusedHref) ?? projectOf(here[other].href) ?? activeProject?.id ?? null;
   const goFocused = (href: string) => { open(focused, href); };
-  const goOther = (href: string) => { open(other, href); setPulse(other); };
+  const goOther = (href: string) => { open(other, href); setPulse(other); if (narrow) { setFocused(other); setUpdated(null); } };
   const pickProject = (proj: SplitIslandProject) => {
     const full_ = projects.find((x) => x.id === proj.id);
     if (full_) setActiveProject(full_);
@@ -272,10 +297,10 @@ function Split({ search }: { search: string }) {
 
 
   return (
-    <div className={s.page}>
+    <div className={`${s.page} ${narrow ? s.phone : ''} ${narrow && typing ? s.typing : ''}`} data-split-phone={narrow || undefined}>
       <header className={s.bar}>
         <span className={s.brand}><Columns2 size={14} aria-hidden /> Split screen</span>
-        <div className={s.tools} role="toolbar" aria-label="Split screen">
+        {!narrow && (<div className={s.tools} role="toolbar" aria-label="Split screen">
           <button type="button" className={s.tool} onClick={() => update({ orientation: layout.orientation === 'row' ? 'column' : 'row' })} disabled={narrow}
             aria-label={layout.orientation === 'row' ? 'Stack the panes' : 'Put the panes side by side'}>
             {layout.orientation === 'row' ? <Rows2 size={14} aria-hidden /> : <Columns2 size={14} aria-hidden />}
@@ -284,14 +309,14 @@ function Split({ search }: { search: string }) {
           <button type="button" className={s.tool} onClick={swap} aria-label="Swap the panes"><ArrowLeftRight size={14} aria-hidden /><span>Swap</span></button>
           {/* Linked lives on the split island now, as the disc (3.69 slice 3). */}
           <button type="button" className={s.tool} onClick={() => full(focused)} aria-label="Close split screen"><X size={14} aria-hidden /><span>Close</span></button>
-        </div>
+        </div>)}
       </header>
 
       <div ref={wrapRef} className={`${s.panes} ${column ? s.column : s.row} ${dragging ? s.dragging : ''}`}
-        style={{ gridTemplateColumns: column ? undefined : `${pct}fr 10px ${100 - pct}fr`, gridTemplateRows: column ? `${pct}fr 10px ${100 - pct}fr` : undefined }}>
+        style={narrow ? undefined : { gridTemplateColumns: column ? undefined : `${pct}fr 10px ${100 - pct}fr`, gridTemplateRows: column ? `${pct}fr 10px ${100 - pct}fr` : undefined }}>
         {(['a', 'b'] as Side[]).map((side, i) => (
           <React.Fragment key={side}>
-            {i === 1 && (
+            {i === 1 && !narrow && (
               <div
                 role="separator"
                 data-cursor="resize"
@@ -326,7 +351,8 @@ function Split({ search }: { search: string }) {
                 <span className={s.grip} aria-hidden />
               </div>
             )}
-            <section className={`${s.pane} ${pulse === side ? s.pulse : ''}`}
+            <section className={`${s.pane} ${pulse === side ? s.pulse : ''} ${narrow && focused !== side ? s.paneHidden : ''}`}
+              data-pane-side={side}
               data-focused={focused === side || undefined}
               onPointerDown={() => setFocused(side)} onFocus={() => setFocused(side)}
               aria-label={`${i === 0 ? 'First' : 'Second'} pane: ${surfaceOf(here[side].href)?.label ?? here[side].title ?? 'page'}`}>
@@ -362,10 +388,13 @@ function Split({ search }: { search: string }) {
           />
         )}
       </AnimatePresence>
+      <div className={narrow ? s.phoneFoot : undefined}>
       <SplitIsland
+        phone={narrow}
         linked={layout.linked}
         onLinked={(next) => update({ linked: next })}
         projects={projects}
+        projectsLoading={projectsLoading}
         activeProjectId={islandProjectId}
         focusedLabel={surfaceOf(focusedHref)?.label ?? 'page'}
         mapOpen={mapOpen}
@@ -374,6 +403,21 @@ function Split({ search }: { search: string }) {
         onProjectOpenChange={setProjectOpen}
         onPickProject={pickProject}
       />
+      {narrow && (
+        <PhonePaneBar
+          panes={(['a', 'b'] as Side[]).map((side) => ({
+            side,
+            label: surfaceOf(here[side].href)?.label ?? (here[side].title.replace(/ — The Cavern.*$/, '') || 'Page'),
+            projectTitle: projectTitleOf(here[side].href),
+            updated: updated === side,
+          }))}
+          active={focused}
+          onSelect={(side) => { setFocused(side); if (updated === side) setUpdated(null); }}
+          onSwap={swap}
+          onClose={() => full(focused)}
+        />
+      )}
+      </div>
     </div>
   );
 }
@@ -430,8 +474,8 @@ function PaneBar({ current, title, projectTitle, projectId, onPick, onFull, onCl
         )}
       </div>
       <span className={s.where} data-pane-project>{projectTitle ? `in ${projectTitle}` : ''}</span>
-      <button type="button" className={s.icon} onClick={onFull} aria-label="Open this pane full screen" title="Full screen"><Maximize2 size={13} aria-hidden /></button>
-      <button type="button" className={s.icon} onClick={onClose} aria-label="Close this pane" title="Close this pane"><X size={13} aria-hidden /></button>
+      <button type="button" className={s.icon} onClick={onFull} aria-label="Open this pane full screen" title="Full screen"><Maximize2 size={14} aria-hidden /></button>
+      <button type="button" className={s.icon} onClick={onClose} aria-label="Close this pane" title="Close this pane"><X size={14} aria-hidden /></button>
     </div>
   );
 }

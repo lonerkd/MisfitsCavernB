@@ -16,8 +16,8 @@ describe('splitButtonVisible', () => {
     expect(splitButtonVisible(false, false)).toBe(false);
   });
 
-  it('unset starts off on compact and on elsewhere', () => {
-    expect(splitButtonVisible(null, true)).toBe(false);
+  it('unset starts on everywhere, compact included: the phone form is one full-width pane, so the touch entry is discoverable', () => {
+    expect(splitButtonVisible(null, true)).toBe(true);
     expect(splitButtonVisible(null, false)).toBe(true);
   });
 });

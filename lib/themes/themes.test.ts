@@ -204,7 +204,9 @@ describe('frosted mode (the glass mode over any theme)', () => {
     expect(css).toContain('[data-frosted] [data-frost="off"]');
   });
   it('has its CSS layer, with the fallbacks for no blur and for less transparency', () => {
-    expect(css).toMatch(/\[data-frosted\]\s*\{[^}]*--frost:\s*blur\(/);
+    // --frost is the blur ladder's md recipe (design pass, Dec 12 2026).
+    expect(css).toMatch(/--blur-md:\s*blur\(16px\) saturate\(1\.45\)/);
+    expect(css).toMatch(/\[data-frosted\]\s*\{[^}]*--frost:\s*var\(--blur-md\)/);
     expect(css).toMatch(/prefers-reduced-transparency: reduce\)\s*\{\s*\[data-frosted\]\s*\{[^}]*--frost:\s*none/);
     expect(css).toMatch(/@supports not/);
   });

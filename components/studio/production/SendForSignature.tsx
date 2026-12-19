@@ -35,10 +35,10 @@ export function SigningStatus({ requests, onChanged }: { requests: SigningReques
         const open = r.status === 'pending' && st.tone === 'open';
         return (
           <li key={r.id} className={s.row} style={{ gap: 8, flexWrap: 'wrap' }}>
-            <PenLine size={11} aria-hidden />
+            <PenLine size={12} aria-hidden />
             <span className={s.hint} style={{ flex: '1 1 220px', color: TONE[st.tone] }}>{r.signer_label ? `${r.signer_label}: ` : ''}{st.label}</span>
-            {open && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void copy(r.token)}><Copy size={11} /> Copy link</button>}
-            {open && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void withdraw(r)}><Undo2 size={11} /> Withdraw</button>}
+            {open && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void copy(r.token)}><Copy size={12} /> Copy link</button>}
+            {open && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void withdraw(r)}><Undo2 size={12} /> Withdraw</button>}
           </li>
         );
       })}
@@ -88,7 +88,7 @@ export function SendForSignature({ projectId, projectTitle, userId, documentId, 
         <p className={s.hint} style={{ margin: 0 }}>Send this link to {made.signer_label || 'the signer'}. It works for 30 days, needs no account, and the paperwork row turns to Signed when they sign.</p>
         <input readOnly className={s.input} aria-label="Signing link" value={link(made.token)} onFocus={(e) => e.currentTarget.select()} />
         <div className={s.row} style={{ gap: 8 }}>
-          <button type="button" className={cx(s.btn, s.small)} onClick={() => void copy(made.token)}><Copy size={11} /> Copy link</button>
+          <button type="button" className={cx(s.btn, s.small)} onClick={() => void copy(made.token)}><Copy size={12} /> Copy link</button>
           <button type="button" className={cx(s.btnGhost, s.small)} onClick={onClose}>Done</button>
         </div>
       </div>

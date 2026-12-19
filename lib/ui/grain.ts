@@ -1,7 +1,7 @@
 // The film grain over everything: a per-device preference (Settings ›
 // Appearance), kept in localStorage like the island's size. Two dials — how
-// much grain there is, and how fast it dances. The defaults are the look the
-// suite has always shipped: opacity 0.025, a 0.5s cycle.
+// much grain there is, and how fast it dances. House defaults (owner,
+// Dec 12 2026): 20% of full strength (opacity 0.016), dancing at 0.55x.
 
 export const GRAIN_AMOUNT_KEY = 'mc_grain_amount';
 export const GRAIN_SPEED_KEY = 'mc_grain_speed';
@@ -10,15 +10,15 @@ export const GRAIN_EVENT = 'mc-grain-change';
 /** The grain's strength is the overlay's opacity: nothing at 0, full strength at 0.08. */
 export const GRAIN_AMOUNT_MIN = 0;
 export const GRAIN_AMOUNT_MAX = 0.08;
-export const GRAIN_AMOUNT_STEP = 0.0025;
-export const GRAIN_AMOUNT_DEFAULT = 0.025;
+export const GRAIN_AMOUNT_STEP = 0.0008; // 1% of max per stop, so 20% is on the grid
+export const GRAIN_AMOUNT_DEFAULT = 0.016; // 20% of GRAIN_AMOUNT_MAX
 
 /** Speed is a multiplier on the stock cadence: 1 is the 0.5s cycle the suite
  * has always run, 0.25 slows it to a 2s drift, 3 runs it frantic at ~0.17s. */
 export const GRAIN_SPEED_MIN = 0.25;
 export const GRAIN_SPEED_MAX = 3;
 export const GRAIN_SPEED_STEP = 0.05;
-export const GRAIN_SPEED_DEFAULT = 1;
+export const GRAIN_SPEED_DEFAULT = 0.55;
 export const GRAIN_CYCLE_SECONDS = 0.5;
 
 /** A usable amount from whatever was stored: the default when missing or junk, held within the slider's range. */

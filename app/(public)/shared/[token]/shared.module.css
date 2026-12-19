@@ -107,7 +107,7 @@
   padding: 22px 18px;
   color: var(--fg); text-decoration: none;
   font-family: var(--mono); font-size: 12px;
-  transition: background 0.2s;
+  transition: background var(--dur);
 }
 .linkCard:hover { background: rgba(var(--fg-rgb), 0.04); }
 .caption {

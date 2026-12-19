@@ -62,7 +62,7 @@ export function NextSteps({ steps }: NextStepsProps) {
             }}
           >
             {step.label}
-            <ArrowRight size={11} />
+            <ArrowRight size={12} />
           </button>
         ))}
       </div>

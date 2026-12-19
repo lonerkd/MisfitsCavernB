@@ -1,16 +1,18 @@
 'use client';
 
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
+
 // The Map: the island's tool switcher (owner doctrine, 2026-12-11 — the
 // island switches places like it switches projects; controls live in their
 // workflows). A fixed spatial floorplan of the suite: pipeline columns,
 // every tool in one canonical home cell that never moves. Opens with the
-// previous place highlighted, so Caps+W then Enter is the bounce back.
+// previous place highlighted, so Caps+0 then Enter is the bounce back.
 // Type dims non-matches in place; Shift+Enter (or Shift-click, long-press
 // on a phone) opens the place beside, in split. See ISLAND-SWITCHING.md.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ADJACENT, MAP_COLUMNS, MAP_PLACES, mapPlace, placeCellHref, placeMatches, previousPlace, readMru, type MapPlace } from '@/lib/island/places';
+import { ADJACENT, MAP_COLUMNS, MAP_PLACES, mapPlace, placeCellHref, placeMatches, previousPlace, readMru, stageGlow, type MapPlace } from '@/lib/island/places';
 import { DEFAULT_LAYOUT, layoutToSearch, splitHref } from '@/lib/split/pane';
 import { addDuet, duetLabel, readDuets, readLoadout, removeDuet, togglePin, writeDuets, writeLoadout, type Duet } from '@/lib/island/loadouts';
 import { Button } from '@/components/ui/Button';
@@ -21,11 +23,13 @@ interface Cell { place: MapPlace; col: number; row: number }
 const CELLS: Cell[] = MAP_COLUMNS.flatMap((c, col) => c.places.map((place, row) => ({ place, col, row })));
 const cellOf = (id: string | null): Cell | null => CELLS.find((c) => c.place.id === id) ?? null;
 
-export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose }: {
+export function ToolMap({ current, projectId, compact, stage, onGo, onGoBeside, onClose }: {
   /** The place you are standing in (lit), or null off the map. */
   current: string | null;
   projectId: string | null;
   compact: boolean;
+  /** Lifecycle stage id: its columns glow (Run D D7). */
+  stage?: string | null;
   onGo: (href: string) => void;
   /** Where Shift+Enter / Shift-click / long-press sends the place. Defaults to opening split beside the current page; on /split itself it sends the place to the other pane. */
   onGoBeside?: (href: string) => void;
@@ -44,6 +48,27 @@ export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose
   useEffect(() => () => { if (pressTimer.current) clearTimeout(pressTimer.current); }, []);
 
   const adjacent = useMemo(() => new Set(current ? ADJACENT[current] ?? [] : []), [current]);
+  // Stage glow (Run D D7): the caller may name the stage; otherwise the Map
+  // reads the active project's signals itself when it opens. A failed read
+  // just means no glow — switching never waits on it.
+  const [readStage, setReadStage] = useState<string | null>(null);
+  useEffect(() => {
+    if (stage || !projectId) return;
+    let alive = true;
+    // Lazy: the signals/lifecycle chunk must not ride the island shell's first load.
+    Promise.all([
+      import('@/lib/supabase/progress'),
+      import('@/lib/os/progress'),
+      import('@/lib/os/lifecycle'),
+      import('@/lib/writing/core'),
+    ]).then(([{ fetchProjectSignals }, { computeProgress }, { lifecycleOf }, { localDay }]) =>
+      fetchProjectSignals(projectId).then((signals) => {
+        if (alive && signals) setReadStage(lifecycleOf(signals, computeProgress(signals), localDay())?.stage ?? null);
+      }),
+    ).catch(() => { /* no glow */ });
+    return () => { alive = false; };
+  }, [stage, projectId]);
+  const glow = useMemo(() => stageGlow(stage ?? readStage), [stage, readStage]);
   const recent = mru.filter((id) => id !== current).slice(0, 6);
 
   const go = (p: MapPlace, beside: boolean) => {
@@ -105,6 +130,7 @@ export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose
         data-place={p.id}
         data-lit={lit || undefined}
         data-adjacent={adjacent.has(p.id) || undefined}
+        data-stage-glow={glow.has(p.id) || undefined}
         data-dim={dim || undefined}
         className={s.cell}
         onMouseEnter={() => setFocusId(p.id)}
@@ -130,7 +156,7 @@ export function ToolMap({ current, projectId, compact, onGo, onGoBeside, onClose
       initial={{ opacity: 0, y: 14, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 10, scale: 0.98 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: DUR.base, ease: EASE_EXPO }}
       className={s.map}
       data-compact={compact || undefined}
       onKeyDown={onKey}

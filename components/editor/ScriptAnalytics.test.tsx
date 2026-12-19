@@ -63,27 +63,29 @@ const analytics = (over: Partial<React.ComponentProps<typeof ScriptAnalytics>> =
 };
 
 describe('ScriptAnalytics (the old centre Stats view, in the Script section)', () => {
-  it('keeps the numbers the Stats view showed', () => {
+  it('keeps the numbers in one summary line, not stat tiles repeating the status bar', () => {
     render(analytics());
     const root = screen.getByTestId('script-analytics');
-    for (const label of ['Words', 'Runtime', 'Scenes', 'Cast']) expect(within(root).getAllByText(label).length).toBeGreaterThan(0);
-    expect(within(root).getByText('2 locations')).toBeTruthy();
-    // The dialogue split the Balance card used to repeat lives in the Dialogue vs Action bar.
-    expect(within(root).getByText('50% Dialogue')).toBeTruthy();
-    expect(within(root).getByText('Pilot')).toBeTruthy();
+    expect(root.textContent).toContain('2 scenes');
+    expect(root.textContent).toContain('2 locations');
+    expect(root.textContent).toContain('50% dialogue / 50% action');
+    // The title lives in the header identity block now; not repeated here.
+    expect(within(root).queryByText('Pilot')).toBeNull();
   });
 
-  it('keeps the runtime region, timeline, presence, dialogue against action, the scene table and the health counts', () => {
+  it('keeps runtime, timeline, presence and ONE scene table; Script Health (Validation duplicate) is cut', () => {
     render(analytics({ lintIssues: [{ type: 'error', message: 'x', line: 1 }, { type: 'warning', message: 'y', line: 2 }] as never }));
     expect(screen.getByRole('region', { name: 'Runtime' })).toBeTruthy();
     expect(screen.getByText('Scene Timeline')).toBeTruthy();
     expect(screen.getByText('Character Presence')).toBeTruthy();
-    expect(screen.getByText('Dialogue vs Action')).toBeTruthy();
-    expect(screen.getByText('Scene Breakdown')).toBeTruthy();
+    expect(screen.queryByText('Dialogue vs Action')).toBeNull();
+    expect(screen.queryByText('Scene Breakdown')).toBeNull();
+    expect(screen.queryByText('Script Health')).toBeNull();
     expect(screen.getByTitle('MAYA in Scene 1')).toBeTruthy();
-    const health = screen.getByText('Script Health').parentElement as HTMLElement;
-    expect(within(health).getByText('Errors').previousSibling?.textContent).toBe('1');
-    expect(within(health).getByText('Warnings').previousSibling?.textContent).toBe('1');
+    // The merged table carries type/speakers/words beside length/runtime.
+    const table = screen.getByRole('table', { name: /Scenes:/ });
+    expect(within(table).getByText(/INT · DAY/)).toBeTruthy();
+    expect(within(table).getAllByText(/2 speakers/).length).toBeGreaterThan(0);
   });
 
   it('jumps to a scene from the timeline and the breakdown row (S5: visuals are verbs)', () => {
@@ -117,16 +119,16 @@ describe('ScriptAnalytics (the old centre Stats view, in the Script section)', (
   it('jumps to a scene from the runtime table', () => {
     const onJumpToScene = vi.fn();
     render(analytics({ onJumpToScene }));
-    const table = screen.getByRole('table', { name: 'Runtime by scene' });
-    fireEvent.click(within(table).getByRole('button', { name: /^2\. EXT\. RIDGE/ }));
+    const table = screen.getByRole('table', { name: /Scenes:/ });
+    fireEvent.click(within(table).getByRole('button', { name: /Jump to scene 2/ }));
     expect(onJumpToScene).toHaveBeenCalledWith(1);
   });
 
   it('renders for an empty script without breaking', () => {
     const b = build('');
     render(<ScriptAnalytics {...b} currentScriptTitle="Empty" uniqueLocations={[]} currentSceneIdx={-1} lintIssues={[]} onJumpToScene={() => {}} onReadFromScene={() => {}} />);
-    expect(screen.getByText('Dialogue vs Action')).toBeTruthy();
-    expect(screen.queryByText('Scene Breakdown')).toBeNull();
+    expect(screen.getByText(/0 scenes/)).toBeTruthy();
+    expect(screen.queryByText('Scene Timeline')).toBeNull();
   });
 });
 
@@ -208,12 +210,11 @@ describe('the Script section does not repeat its numbers', () => {
     expect(screen.queryByText('Dialogue/Action')).toBeNull();
   });
 
-  it('shows the dialogue/action split once, in its own bar', () => {
+  it('shows the dialogue/action split once, in the summary line', () => {
     render(analytics());
     const root = screen.getByTestId('script-analytics');
     expect(within(root).queryByText('Balance')).toBeNull();
-    expect(within(root).getAllByText('50% Dialogue')).toHaveLength(1);
-    expect(within(root).getAllByText('50% Action')).toHaveLength(1);
+    expect(root.textContent?.match(/50% dialogue/g)).toHaveLength(1);
   });
 
   it('times each scene in the breakdown table with the one timing estimate, not words ÷ 185', () => {
@@ -225,8 +226,8 @@ describe('the Script section does not repeat its numbers', () => {
     expect(oldStr).not.toBe(formatRuntime(b.timing.scenes[0].runtime));
 
     render(analytics());
-    const table = screen.getByRole('region', { name: 'Scene breakdown' });
-    const row = within(table).getByText(/KITCHEN/).parentElement as HTMLElement;
+    const table = screen.getByRole('table', { name: /Scenes:/ });
+    const row = within(table).getByText(/KITCHEN/).closest('tr') as HTMLElement;
     expect(row.textContent).toContain(formatRuntime(b.timing.scenes[0].runtime));
     expect(row.textContent).not.toContain(oldStr);
   });
@@ -265,5 +266,80 @@ describe('the one time estimate reaches the writing surfaces too', () => {
     expect(screen.getByText(`${b.sceneWordCounts[0]}w · ${formatRuntime(b.timing.scenes[0].runtime)}`)).toBeTruthy();
     const wc = b.sceneWordCounts[0];
     expect(screen.queryByText(`${wc}w · ~${Math.max(1, Math.round((wc / 185) * 0.8))}m`)).toBeNull();
+  });
+});
+
+describe('184 scenes fit the rail (Dec 12 viz honesty)', () => {
+  const big = Array.from({ length: 184 }, (_, i) =>
+    `${i % 2 ? 'EXT' : 'INT'}. PLACE ${i + 1} - ${i % 3 ? 'NIGHT' : 'CONTINUOUS'}\n\nAction ${i + 1}.\n\nMAYA\nLine ${i + 1}.\n`).join('\n');
+
+  it('timeline and presence show all 184 scenes, binned/striped, with counts visible', () => {
+    const b = build(big);
+    render(<ScriptAnalytics {...b} uniqueLocations={[]} currentSceneIdx={0} onJumpToScene={() => {}} onReadFromScene={() => {}} />);
+    expect(screen.getByRole('group', { name: 'Scene timeline: all 184 scenes' })).toBeTruthy();
+    expect(screen.getByText(/Every scene is in the bar/)).toBeTruthy();
+    expect(screen.getByText(/All 184 scenes across the strip/)).toBeTruthy();
+    // MAYA speaks in every scene: her count is on screen, not 4,048px away.
+    expect(screen.getByText('184sc')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Jump to scene 184: MAYA appears' })).toBeTruthy();
+    // The waveform is binned and labelled, not 920px of bars.
+    expect(screen.getByText(/green = timed at a read/)).toBeTruthy();
+  });
+
+  it('validation groups by rule, filters by severity, and jumps to the line', () => {
+    const b = build();
+    const onJumpToLine = vi.fn();
+    const lintIssues = [
+      { type: 'warning', message: 'Long action block', rule: 'long-action', line: 3 },
+      { type: 'warning', message: 'Long action block', rule: 'long-action', line: 9 },
+      { type: 'error', message: 'Missing slug', rule: 'slug', line: 1 },
+    ];
+    render(<EditorRightPanels
+      rightPanel="script" setRightPanel={() => {}} activeView="write" currentSceneIdx={0} scenesList={b.scenesList}
+      getSceneType={getSceneType} sceneTypeColor={sceneTypeColor} sceneWordCounts={b.sceneWordCounts}
+      sceneRuntimes={b.timing.scenes.map((x) => x.runtime)} sceneCharMap={b.sceneCharMap as never} insertElement={() => {}}
+      writingPanel={null} typewriterMode={false} setTypewriterMode={() => {}}
+      nightModePreview={false} setNightModePreview={() => {}} handleLockRevision={() => {}}
+      revisions={[]} onViewRevision={() => {}} setContent={() => {}} toast={() => {}}
+      showSceneNumbers={false} setShowSceneNumbers={() => {}} showWatermark={false} setShowWatermark={() => {}}
+      lintIssues={lintIssues} onJumpToLine={onJumpToLine}
+      stash={{ rows: [], status: 'ready' } as never} textareaRef={{ current: null }}
+      currentScript={{ title: 'Pilot', id: 's' }}
+    />);
+    // Notes tab is in the strip (fit variant keeps all four visible).
+    expect(screen.getByRole('tab', { name: /Notes/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+    expect(screen.getByRole('button', { name: /long-action/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Jump to line 9/ }));
+    expect(onJumpToLine).toHaveBeenCalledWith(8);
+    fireEvent.click(screen.getByRole('button', { name: /errors 1/i }));
+    expect(screen.queryByRole('button', { name: /Jump to line 9/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Jump to line 1/ })).toBeTruthy();
+  });
+
+  it('an empty revision cannot be restored over the script; a real one asks first', () => {
+    const b = build();
+    const setContent = vi.fn();
+    const revisions = [
+      { id: 'r1', label: 'White Revision', colorIndex: 0, date: new Date().toISOString(), snapshot: '' },
+      { id: 'r2', label: 'Blue Revision', colorIndex: 1, date: new Date().toISOString(), snapshot: 'INT. KITCHEN - DAY' },
+    ] as never;
+    render(<EditorRightPanels
+      rightPanel="script" setRightPanel={() => {}} activeView="write" currentSceneIdx={0} scenesList={b.scenesList}
+      getSceneType={getSceneType} sceneTypeColor={sceneTypeColor} sceneWordCounts={b.sceneWordCounts}
+      sceneRuntimes={b.timing.scenes.map((x) => x.runtime)} sceneCharMap={b.sceneCharMap as never} insertElement={() => {}}
+      writingPanel={null} typewriterMode={false} setTypewriterMode={() => {}}
+      nightModePreview={false} setNightModePreview={() => {}} handleLockRevision={() => {}}
+      revisions={revisions} onViewRevision={() => {}} setContent={setContent} toast={() => {}}
+      showSceneNumbers={false} setShowSceneNumbers={() => {}} showWatermark={false} setShowWatermark={() => {}}
+      lintIssues={[]} stash={{ rows: [], status: 'ready' } as never} textareaRef={{ current: null }}
+      currentScript={{ title: 'Pilot', id: 's' }}
+    />);
+    expect(screen.getByText(/Empty revision/)).toBeTruthy();
+    expect(screen.getByText(/Restore unavailable \(empty\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore…' }));
+    expect(setContent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, restore' }));
+    expect(setContent).toHaveBeenCalledWith('INT. KITCHEN - DAY');
   });
 });

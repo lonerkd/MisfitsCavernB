@@ -23,7 +23,10 @@ describe('the deck fits a phone', () => {
     }
     expect(bell).toContain("useIslandSurface() === 'compact-dock'");
     expect(audio).toContain("useIslandSurface() === 'compact-dock'");
-    expect(taskbar).toContain('compact={compact}');
+    expect(taskbar).toContain('compact={sheet}');
+    // A phone on its side (desk dock, scrolling strip) takes the sheet too.
+    expect(taskbar).toContain("const sheet = compact || landscape || narrowDeck;");
+    for (const src of [bell, audio]) expect(src).toContain('(pointer: coarse) and (max-height: 500px)');
   });
 
   it('the top bar’s bell drops its panel instead of rising off the screen', () => {

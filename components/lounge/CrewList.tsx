@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import Avatar from '@/components/ui/Avatar';
 import { ProductionFeed } from '@/components/lounge/ProductionFeed';
 import type { Lounge } from '@/components/lounge/useLounge';
+import { PillZone } from '@/components/island/PillZone';
 
 export function CrewList({ l }: { l: Lounge }) {
   const { crewList, activeProject, dmTarget, currentUser, onlineIds, openDM, unreadFrom } = l;
@@ -29,8 +30,8 @@ export function CrewList({ l }: { l: Lounge }) {
         const isOnline = onlineIds.has(member.id);
         const isSelf = member.id === currentUser?.id;
         return (
+        <PillZone key={member.id || i} descriptor={isSelf ? null : { module: 'lounge', title: member.name, fields: [{ label: 'Role', value: member.role || 'Crew' }, { label: 'Status', value: isOnline ? 'Online' : 'Away', color: isOnline ? 'var(--ok)' : undefined }], actions: [{ id: `message-${member.id}`, slot: 'people', label: `→ Message ${member.name}`, onClick: () => openDM({ id: member.id, name: member.name }) }] }}>
         <motion.div
-          key={member.id || i}
           initial={{ opacity: 0, x: 10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: Math.min(i, 8) * 0.05 }}
@@ -73,6 +74,7 @@ export function CrewList({ l }: { l: Lounge }) {
             </div>
           </div>
         </motion.div>
+        </PillZone>
       ); })}
     </div>
   );

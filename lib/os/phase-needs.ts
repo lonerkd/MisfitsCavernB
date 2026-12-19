@@ -21,7 +21,6 @@ export const EARLY_OPENS: Partial<Record<ToolId, string>> = {
   budget: 'Add a budget line and it opens.',
   onset: 'Date a shoot day and the day’s tool opens.',
   post: 'Add a cut, a post stage or a deliverable and it opens for good.',
-  promos: 'Plan a campaign and it opens.',
   festivals: 'Submit to a festival and it opens.',
   portfolio: 'Add the film to your portfolio and it opens.',
 };

@@ -32,9 +32,10 @@ export function Skeleton({ height, width, radius = 'md', label, as = 'div', clas
   style?: React.CSSProperties;
 }) {
   const Tag = as;
-  // A named lone skeleton is a placeholder on its own: it waits 150 ms
-  // before it shows, like SkeletonList, so a fast answer never flashes it.
-  const base = label ? 'skeleton skeleton-wait' : 'skeleton';
+  // Every skeleton waits 150 ms before it shows (the anti-flash rule), not
+  // only a named lone one: composed blocks flashed in and out on fast
+  // answers exactly like a lone slab did (owner's phone Home, Dec 12).
+  const base = 'skeleton skeleton-wait';
   const a11y = label
     ? { role: 'status', 'aria-busy': true, 'aria-label': label }
     : { 'aria-hidden': true };

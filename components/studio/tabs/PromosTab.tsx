@@ -6,6 +6,7 @@ import { Megaphone, Plus, Trash2 } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { Input } from '@/components/ui/Input';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useProject } from '@/lib/os';
 import { addCampaign, deleteCampaign, listUsedPlatforms, updateCampaign } from '@/lib/supabase/campaigns';
@@ -14,6 +15,8 @@ import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import { TabHeader } from '../TabHeader';
 import { useRecordFind } from '../toolFind';
+import { useProgressContext } from '@/components/progress/LockedTool';
+import { promoAssets } from '@/lib/os/lifecycle';
 import s from '../studio.module.css';
 
 const STAGES = [
@@ -54,7 +57,7 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
   const confirm = useConfirm();
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ title: '', platform: '', audience: '', budget: '' });
+  const [form, setForm] = useState({ title: '', platform: '', audience: '', budget: '', startDate: '', endDate: '' });
   const campaigns = useMemo(() => project.campaigns ?? [], [project.campaigns]);
   const { shown: shownCampaigns } = useRecordFind(campaigns as unknown as Array<Record<string, unknown>>);
   const platforms = useUsedPlatforms(useMemo(() => campaigns.map((c) => c.platform), [campaigns]));
@@ -73,10 +76,12 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
         platform,
         audience: form.audience.trim() || null,
         budget: Math.max(0, Number(form.budget) || 0),
+        startDate: form.startDate || null,
+        endDate: form.endDate || null,
       });
       logActivity(`planned the campaign "${title}"`, 'project', project.id);
       await refreshProject(project.id);
-      setForm({ title: '', platform: '', audience: '', budget: '' });
+      setForm({ title: '', platform: '', audience: '', budget: '', startDate: '', endDate: '' });
       setAdding(false);
     } catch (err) {
       toast((err as { message?: string })?.message || 'Could not add the campaign', 'error');
@@ -85,7 +90,7 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
     }
   };
 
-  const save = async (id: string, patch: { status?: Stage; spend?: number }) => {
+  const save = async (id: string, patch: { status?: Stage; spend?: number; start_date?: string | null; end_date?: string | null }) => {
     try { await updateCampaign(id, patch); }
     catch (err) { toast((err as { message?: string })?.message || 'Could not save the campaign', 'error'); return; }
     await refreshProject(project.id);
@@ -93,7 +98,7 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
 
   const remove = async (id: string, title: string) => {
     if (!(await confirm({ title: 'Delete campaign?', message: `“${title}” will be removed for everyone. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete', danger: true }))) return;
-    try { await undoableDelete({ label: `Deleted the campaign “${title}”`, sources: [{ table: 'campaigns', column: 'id', value: id }], remove: () => deleteCampaign(id), after: () => refreshProject(project.id) }); }
+    try { await undoableDelete({ label: `Deleted the campaign “${title}”`, sources: [{ table: 'campaigns', column: 'id', value: id }], remove: () => deleteCampaign(id), after: () => refreshProject(project.id), redoAfter: () => refreshProject(project.id) }); }
     catch (err) { toast((err as { message?: string })?.message || 'Could not delete the campaign', 'error'); return; }
     await refreshProject(project.id);
   };
@@ -124,6 +129,7 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
         actions={<button type="button" className={s.btn} aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus size={12} /> New campaign</button>}
       />
       {subNav}
+      <PromoAssets />
       {adding && (
         <form onSubmit={add} className={s.panel} style={{ marginBottom: 18 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
@@ -132,6 +138,8 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
             <datalist id="promo-platforms">{platforms.map((p) => <option key={p} value={p} />)}</datalist>
             <input aria-label="Audience" className={s.input} placeholder="Audience" value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })} />
             <input aria-label="Budget in dollars" className={s.input} type="number" min={0} placeholder="Budget $" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} />
+            <label className={s.hint}>Starts <Input size="sm" aria-label="Campaign start date" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></label>
+            <label className={s.hint}>Ends <Input size="sm" aria-label="Campaign end date" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} /></label>
             <button type="submit" className={s.btnPrimary} disabled={busy || !form.title.trim() || !form.platform.trim()}>{busy ? 'Adding…' : 'Add'}</button>
           </div>
           {platforms.length > 0 && (
@@ -172,6 +180,12 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
                   {c.target_demographic && <span className={s.tag}>{c.target_demographic}</span>}
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{c.title}</div>
+                <div className={s.hint} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+                  <label>Starts <Input size="sm" key={`${c.id}:start:${c.start_date ?? ''}`} aria-label={`Start date of ${c.title}`} type="date" style={{ width: 150 }} defaultValue={c.start_date ?? ''}
+                    onChange={(e) => void save(c.id, { start_date: e.target.value || null })} /></label>
+                  <label>Ends <Input size="sm" key={`${c.id}:end:${c.end_date ?? ''}`} aria-label={`End date of ${c.title}`} type="date" style={{ width: 150 }} defaultValue={c.end_date ?? ''}
+                    onChange={(e) => void save(c.id, { end_date: e.target.value || null })} /></label>
+                </div>
               </div>
               <SteppedDisc compact label={`Stage of ${c.title}`} value={c.status as Stage}
                 options={STAGES.map((st) => ({ value: st.id, label: st.label }))}
@@ -183,13 +197,35 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
                 {!!c.budget && <span>of ${Number(c.budget).toLocaleString()}</span>}
               </label>
-              <button type="button" className={s.iconBtn} onClick={() => void remove(c.id, c.title)} aria-label={`Delete ${c.title}`}><Trash2 size={13} /></button>
+              <button type="button" className={s.iconBtn} onClick={() => void remove(c.id, c.title)} aria-label={`Delete ${c.title}`}><Trash2 size={14} /></button>
             </div>
           ))}
         </div>
       ) : (
-        <EmptyState icon={<Megaphone size={26} />} title="No campaigns yet" subtitle="Plan festivals, press and social." />
+        <EmptyState icon={<Megaphone size={26} />} title="No campaigns yet" subtitle="Plan festivals, press and social — promotion planning starts while the work is being shaped, not after it is finished." />
       )}
     </section>
+  );
+}
+
+/** The assets a campaign runs on, off the finishing path (Run D D4). */
+function PromoAssets() {
+  const signals = useProgressContext()?.signals;
+  if (!signals) return null;
+  const assets = promoAssets(signals).filter((a) => a.state !== 'not-on-path');
+  if (!assets.length) return null;
+  return (
+    <div className={s.panel} style={{ marginBottom: 12 }} role="group" aria-label="Promo assets">
+      <div className={s.panelTitle}>Assets to promote with</div>
+      <div className={s.stack} style={{ gap: 6 }}>
+        {assets.map((a) => (
+          <div key={a.key} className={s.row} style={{ justifyContent: 'space-between' }}>
+            <span>{a.state === 'done' ? '✓ ' : ''}{a.label}</span>
+            <span className={s.hint}>{a.state === 'done' ? 'done' : 'waiting on the finishing path'}</span>
+          </div>
+        ))}
+      </div>
+      <p className={s.hint} style={{ marginTop: 8 }}>These are finishing-path deliverables: a campaign is only as ready as the assets it runs on.</p>
+    </div>
   );
 }

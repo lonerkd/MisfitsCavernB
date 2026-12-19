@@ -79,7 +79,7 @@
 
 .form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 
-.deck { padding: 16px; min-width: 0; transition: background 0.2s; }
+.deck { padding: 16px; min-width: 0; transition: background var(--dur); }
 .deckHot { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .deckEmpty {
   border: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent);

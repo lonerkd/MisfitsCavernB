@@ -21,17 +21,24 @@ type SpotifyApi = ReturnType<typeof useSpotify>;
 /** The deck's own settings: which player Spotify is using, as the house disc switch, and signing out. Folded into the
     deck behind its gear — never a stray line under it. Free mode is an on/off, so it is the disc (the suite's one switch). */
 function PlayerSettings({ s }: { s: SpotifyApi }) {
+  const account = s.isPremium === true ? 'Spotify Premium — full songs play in the app'
+    : s.isPremium === false ? 'Spotify Free — previews play here; full in-app playback needs Premium'
+    : 'Checking your Spotify account…';
+  const playerLine = s.sdkError ?? (s.useIframeFallback
+    ? 'Free mode plays through Spotify’s own embedded players — the listening surface below.'
+    : s.playerReady ? 'The in-app player is ready: Play on any row plays the whole song here.'
+    : 'The in-app player is connecting…');
   return (
     <div className="mt-3 border-t border-[rgba(var(--ink-rgb),0.08)] pt-3 mc-text text-xs text-[var(--fg-muted)]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span>Mode: {s.useIframeFallback ? 'Free (Spotify’s own player)' : 'Premium (in-app player)'}</span>
+        <span>{account}</span>
         <span className="inline-flex items-center gap-2">
-          <DiscSwitch label="Free mode" on={s.useIframeFallback} onChange={(next) => s.setUseIframeFallback(next)} />
+          <DiscSwitch label="Free mode" on={s.useIframeFallback} disabled={s.isPremium === false} onChange={(next) => s.setUseIframeFallback(next)} />
           Free mode
         </span>
         <button type="button" className="inline-flex items-center gap-1 underline cursor-pointer min-h-[44px]" onClick={s.logout}><LogOut size={12} aria-hidden /> Disconnect Spotify</button>
       </div>
-      <p className="mt-1">Free mode plays through Spotify’s own embedded players — the listening surface below — for an account without Premium.</p>
+      <p className="mt-1" role="status">{playerLine}</p>
     </div>
   );
 }

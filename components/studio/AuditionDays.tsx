@@ -83,11 +83,11 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
   };
   const del = async (d: AuditionDay) => {
     if (!await confirm(`Delete the audition day on ${when(d.day_date)}? Its slots go too. Ctrl/⌘ Z brings it back.`)) return;
-    await run(() => undoableDelete({ label: `Deleted the audition day on ${when(d.day_date)}`, sources: [{ table: 'casting_audition_days', column: 'id', value: d.id }, { table: 'casting_audition_slots', column: 'day_id', value: d.id }], remove: () => deleteAuditionDay(d.id), after: () => load() }), 'Could not delete the day');
+    await run(() => undoableDelete({ label: `Deleted the audition day on ${when(d.day_date)}`, sources: [{ table: 'casting_audition_days', column: 'id', value: d.id }, { table: 'casting_audition_slots', column: 'day_id', value: d.id }], remove: () => deleteAuditionDay(d.id), after: () => load(), redoAfter: () => load() }), 'Could not delete the day');
   };
   const drop = async (s: { id: string; candidate: string }) => {
     if (!await confirm(`Take ${s.candidate} off this day? Ctrl/⌘ Z brings them back.`)) return;
-    await run(() => undoableDelete({ label: `Took ${s.candidate} off the day`, sources: [{ table: 'casting_audition_slots', column: 'id', value: s.id }], remove: () => removeAuditionSlot(s.id), after: () => load() }), 'Could not remove the slot');
+    await run(() => undoableDelete({ label: `Took ${s.candidate} off the day`, sources: [{ table: 'casting_audition_slots', column: 'id', value: s.id }], remove: () => removeAuditionSlot(s.id), after: () => load(), redoAfter: () => load() }), 'Could not remove the slot');
   };
 
   const onDay = useMemo(() => new Map(days.map((d) => [d.id, new Set(d.slots.map((s) => s.candidate_id))])), [days]);

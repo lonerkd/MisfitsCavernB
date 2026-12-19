@@ -14,7 +14,8 @@
 //   pairs          — the tool kept beside each project (lib/split/pair), newest first
 //   pair_offers    — projects whose "Two panes" offer was answered (lib/split/offer), newest first
 //   seen_phases    — the phase each project was last seen in, so an unlock shows once (PhasePanel), newest first
-// The last five are copies of what each device also keeps for its first paint: lib/os/account-prefs keeps them in step.
+//   keymap         — Caps-layer rebinding (lib/island/keymap), the same keys on every device
+// The five before keymap are copies of what each device also keeps for its first paint: lib/os/account-prefs keeps them in step.
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
@@ -22,6 +23,7 @@ import { toGuideProfile, type GuideProfile } from '@/lib/guides/profile';
 import { toGuidancePrefs, DEFAULT_GUIDANCE_PREFS, type GuidancePrefs } from '@/lib/guides/guidance';
 import { toThemeChoice, type ThemeChoice } from '@/lib/themes/themes';
 import { toPlaces, type Places } from '@/lib/pocket/places';
+import { parseKeymapOverrides, type KeymapOverrides } from '@/lib/island/keymap';
 import type { Json } from '@/lib/supabase/database.types';
 import { toIslandPrefs, type IslandPrefs } from '@/lib/island/prefs';
 
@@ -29,11 +31,11 @@ export interface PairPref { project: string; path: string }
 export interface SeenPhasePref { project: string; phase: number }
 /** The device-mirrored ones are null while the account has never held them, so a device's own copy can seed them. */
 export interface UiPrefs {
-  show_all_tools: boolean; seen_tools: string[]; dismissed: string[]; guide: GuideProfile | null; guidance: GuidancePrefs; theme: ThemeChoice | null; places: Places;
+  show_all_tools: boolean; seen_tools: string[]; dismissed: string[]; guide: GuideProfile | null; guidance: GuidancePrefs; theme: ThemeChoice | null; places: Places; keymap: KeymapOverrides | null;
   island: IslandPrefs | null; breakdown_mode: boolean | null; pairs: PairPref[] | null; pair_offers: string[] | null; seen_phases: SeenPhasePref[] | null;
 }
 export const DEFAULT_UI_PREFS: UiPrefs = {
-  show_all_tools: false, seen_tools: [], dismissed: [], guide: null, guidance: DEFAULT_GUIDANCE_PREFS, theme: null, places: {},
+  show_all_tools: false, seen_tools: [], dismissed: [], guide: null, guidance: DEFAULT_GUIDANCE_PREFS, theme: null, places: {}, keymap: null,
   island: null, breakdown_mode: null, pairs: null, pair_offers: null, seen_phases: null,
 };
 
@@ -58,6 +60,7 @@ export function toPrefs(raw: unknown): UiPrefs {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
     show_all_tools: r.show_all_tools === true, seen_tools: strings(r.seen_tools), dismissed: strings(r.dismissed), guide: toGuideProfile(r.guide), guidance: toGuidancePrefs(r.guidance), theme: r.theme ? toThemeChoice(r.theme) : null, places: toPlaces(r.places),
+    keymap: r.keymap ? parseKeymapOverrides(r.keymap) : null,
     island: r.island && typeof r.island === 'object' ? toIslandPrefs(r.island) : null,
     breakdown_mode: typeof r.breakdown_mode === 'boolean' ? r.breakdown_mode : null,
     pairs: toPairs(r.pairs),

@@ -1,7 +1,7 @@
 'use client';
 import { SCRIPT_TEXT_HINTS } from './textHints';
 import { matchChord } from '@/lib/os/chords';
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { Pause, Play, X } from 'lucide-react';
 import { ANNOTATION_META, ANNOTATION_TYPES, type ScriptAnnotation } from '@/lib/supabase/annotations';
 import { TYPE_COLORS } from '@/components/editor/editorConstants';
@@ -184,6 +184,26 @@ export const HighlightLine = React.memo(function HighlightLine({
  *  and must use this same value. */
 const PAGE_PADDING = 'clamp(24px, 6dvh, 60px) clamp(36px, 8vw, 80px)';
 
+/**
+ * The scrollTop that puts a line `leadLines` below the top of Write, read
+ * from the highlight layer's own layout (the line element's offsetTop, which
+ * already counts the page padding and every wrapped line above it). The old
+ * jump math — (line - 3) * lineHeight — ignored both, so on a script with
+ * long wrapped action lines the caret landed lines away from the view.
+ * Returns null when the layer or the line is not on screen, so the caller
+ * can fall back.
+ */
+export function lineScrollTop(
+  highlight: HTMLElement | null | undefined,
+  lineIndex: number,
+  lineHeight: number,
+  leadLines = 3,
+): number | null {
+  const el = highlight?.children[lineIndex] as HTMLElement | undefined;
+  if (!el) return null;
+  return Math.max(0, el.offsetTop - leadLines * lineHeight);
+}
+
 export function WriteView({ ctx }: { ctx: EditorCtx }) {
   const { bd, openBreakdown } = ctx;
   const [tagAt, setTagAt] = useState<{ ctx: CaretContext; top: number; left: number } | null>(null);
@@ -253,6 +273,24 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
     return m;
   }, [annotations]);
   const contentLines = useMemo<string[]>(() => content.split('\n'), [content]);
+
+  // Keep the highlight layer scrolled exactly with the textarea (Dec 12 2026
+  // garble): onScroll alone misses programmatic scrolls (jumps, typewriter),
+  // remounts (Write <-> Preview) and resizes that re-wrap lines, and then the
+  // ink sits lines away from the caret. Sync on mount and whenever the text
+  // or the page geometry changes, and watch the textarea's box for resizes
+  // (rail drags, rotation) that no render announces.
+  useLayoutEffect(() => {
+    const ta = textareaRef.current;
+    const hl = highlightRef.current;
+    if (!ta || !hl) return;
+    const sync = () => { hl.scrollTop = ta.scrollTop; };
+    sync();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(ta);
+    return () => ro.disconnect();
+  }, [content, focusMode, typewriterMode, textareaRef, highlightRef]);
   if (ctx.currentScript?.format === 'copy' && ctx.currentScript.project_id) {
     return <CopyEditor projectId={ctx.currentScript.project_id} scriptId={ctx.currentScript.id} content={content} onChange={ctx.handleCopyChange} />;
   }
@@ -262,11 +300,15 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
               <div
                 ref={highlightRef}
                 aria-hidden
+                className="mc-script-highlight"
                 style={{
-                  position: 'absolute', inset: 0, overflow: 'hidden',
+                  // overflowY scroll (not hidden) so this layer reserves the same scrollbar
+                  // gutter as the textarea above it and both wrap at the same column; its
+                  // own bar sits under the textarea's. See .mc-script-highlight in globals.
+                  position: 'absolute', inset: 0, overflowY: 'scroll', overflowX: 'hidden',
                   padding: focusMode ? '100px 10%' : PAGE_PADDING, paddingBottom: typewriterMode ? '60dvh' : '60px',
                   fontFamily: 'var(--script)', fontSize: 16, lineHeight: 1.6,
-                  whiteSpace: 'pre-wrap', wordBreak: 'break-word', pointerEvents: 'none',
+                  whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflowWrap: 'break-word', pointerEvents: 'none',
                 }}
               >
                 {contentLines.map((lineText, i) => (
@@ -316,6 +358,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   padding: focusMode ? '100px 10%' : PAGE_PADDING, paddingBottom: typewriterMode ? '60dvh' : '60px', width: '100%',
                   background: 'transparent', border: 'none', color: 'transparent', caretColor: revisionMode ? 'var(--info)' : 'var(--accent)',
                   fontFamily: 'var(--script)', fontSize: 16, lineHeight: 1.6,
+                  whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflowWrap: 'break-word',
                   resize: 'none', outline: 'none',
                 }}
               />
@@ -347,7 +390,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   position: 'absolute', top: 16, left: 16, zIndex: 5,
                   display: 'flex', alignItems: 'center', gap: 8,
                   background: 'var(--surface)', border: '1px solid rgba(var(--accent-rgb), 0.35)',
-                  borderRadius: 20, padding: '6px 12px', backdropFilter: 'blur(12px)',
+                  borderRadius: 20, padding: '6px 12px', backdropFilter: 'var(--blur-md)',
                   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)',
                 }}>
                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} aria-hidden />
@@ -361,14 +404,14 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   position: 'absolute', top: 16, right: 16, zIndex: 5,
                   display: 'flex', alignItems: 'center', gap: 6,
                   background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
-                  borderRadius: 20, padding: '6px 10px', backdropFilter: 'blur(12px)',
+                  borderRadius: 20, padding: '6px 10px', backdropFilter: 'var(--blur-md)',
                 }}>
                   <button type="button" aria-label={tableReadPlaying ? 'Pause table read' : 'Resume table read'}
                     onClick={() => (tableReadPlaying ? pauseTableRead() : (tableReadLineIdx != null ? resumeTableRead() : startTableRead(0)))}
                     title={tableReadPlaying ? 'Pause table read' : 'Play table read'}
                     style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                   >
-                    {tableReadPlaying ? <Pause size={15} /> : <Play size={15} />}
+                    {tableReadPlaying ? <Pause size={16} /> : <Play size={16} />}
                   </button>
                   {tableReadLineIdx != null && (
                     <button aria-label="Stop table read"

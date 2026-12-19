@@ -29,6 +29,7 @@ import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PillZone } from '@/components/island/PillZone';
 
 type CrewName = { user_id: string; username: string };
 
@@ -305,13 +306,13 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
     const origin = undoOrigin();
     try {
       onChange(await studio.updateExpense(x.id, { status: 'paid' }));
-      pushUndo(`Marked “${x.description}” paid`, async () => { onChange(await studio.updateExpense(x.id, { status: x.status })); }, origin);
+      pushUndo(`Marked “${x.description}” paid`, async () => { onChange(await studio.updateExpense(x.id, { status: x.status })); }, origin, undefined, async () => { onChange(await studio.updateExpense(x.id, { status: 'paid' })); });
     }
     catch (err) { toast(err instanceof Error ? err.message : 'Could not update', 'error'); }
   };
   const remove = async (x: Expense) => {
     if (!(await confirm(`Remove “${x.description}” (${money(Number(x.amount))})? Ctrl/⌘ Z brings it back.`))) return;
-    try { await undoableDelete({ label: `Removed “${x.description}”`, sources: [{ table: 'expenses', column: 'id', value: x.id }], remove: () => studio.deleteExpense(x.id), after: () => onChange(x) }); onChange(null, x.id); }
+    try { await undoableDelete({ label: `Removed “${x.description}”`, sources: [{ table: 'expenses', column: 'id', value: x.id }], remove: () => studio.deleteExpense(x.id), after: () => onChange(x), redoAfter: () => onChange(null, x.id) }); onChange(null, x.id); }
     catch (err) { toast(err instanceof Error ? err.message : 'Could not remove it', 'error'); }
   };
 
@@ -354,7 +355,11 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {rows.map((x) => (
-            <li key={x.id} className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <PillZone key={x.id} descriptor={{ module: 'studio', title: x.description, fields: [{ label: 'Amount', value: money(Number(x.amount)) }, { label: 'Status', value: x.status === 'paid' ? 'Paid' : 'Committed', color: x.status === 'paid' ? 'var(--ok)' : undefined }], actions: [
+              ...(x.status !== 'paid' ? [{ id: `mark-paid-${x.id}`, slot: 'create' as const, label: 'Mark paid', onClick: () => void markPaid(x) }] : []),
+              { id: `remove-spend-${x.id}`, slot: 'more', label: 'Remove spend', onClick: () => void remove(x) },
+            ] }}>
+            <li className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <span style={{ flex: '1 1 220px', minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 13 }}>{x.description}</span>
                 <span className={s.hint}>
@@ -363,9 +368,10 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
               </span>
               <span style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{money(Number(x.amount))}</span>
               <span className={s.hint} style={{ color: x.status === 'paid' ? 'var(--ok)' : undefined }}>{x.status === 'paid' ? 'Paid' : 'Committed'}</span>
-              {x.status !== 'paid' && <button type="button" className={cx(s.btn, s.small)} onClick={() => void markPaid(x)}><Check size={11} /> Mark paid</button>}
-              <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${x.description}`} onClick={() => void remove(x)}><Trash2 size={11} /></button>
+              {x.status !== 'paid' && <button type="button" className={cx(s.btn, s.small)} onClick={() => void markPaid(x)}><Check size={12} /> Mark paid</button>}
+              <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${x.description}`} onClick={() => void remove(x)}><Trash2 size={12} /></button>
             </li>
+            </PillZone>
           ))}
         </ul>
       )}
@@ -397,7 +403,7 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
     catch (err) { onError(err instanceof Error ? err.message : 'Could not update'); }
   };
   const remove = async (t: Timesheet) => {
-    try { await undoableDelete({ label: 'Removed a timesheet', sources: [{ table: 'timesheets', column: 'id', value: t.id }], remove: () => studio.deleteTimesheet(t.id), after: () => onChange(t) }); onChange(null, t.id); }
+    try { await undoableDelete({ label: 'Removed a timesheet', sources: [{ table: 'timesheets', column: 'id', value: t.id }], remove: () => studio.deleteTimesheet(t.id), after: () => onChange(t), redoAfter: () => onChange(null, t.id) }); onChange(null, t.id); }
     catch (err) { onError(err instanceof Error ? err.message : 'Could not remove it'); }
   };
 
@@ -425,7 +431,11 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
           {rows.map((t) => {
             const who = t.user_id === userId ? 'You' : (t.user_id ? nameOf.get(t.user_id) ?? 'Crew' : 'Deleted account');
             return (
-              <li key={t.id} className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <PillZone key={t.id} descriptor={{ module: 'studio', title: `${who} · ${t.work_date}`, fields: [{ label: 'Hours', value: `${Number(t.hours)}h` }, { label: 'Status', value: t.status === 'approved' ? 'Approved' : t.status === 'rejected' ? 'Rejected' : 'Waiting for approval', color: t.status === 'approved' ? 'var(--ok)' : t.status === 'rejected' ? 'var(--danger)' : undefined }], actions: canShape && t.status === 'submitted' ? [
+                { id: `approve-hours-${t.id}`, slot: 'create' as const, label: 'Approve hours', onClick: () => void decide(t, 'approved') },
+                { id: `reject-hours-${t.id}`, slot: 'more' as const, label: 'Reject hours', onClick: () => void decide(t, 'rejected') },
+              ] : [] }}>
+              <li className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <span style={{ flex: '1 1 200px' }}>
                   <span style={{ fontSize: 13 }}>{who} · {t.work_date} · {Number(t.hours)}h</span>
                   {t.note && <span className={s.hint} style={{ display: 'block' }}>{t.note}</span>}
@@ -437,14 +447,15 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
                   <>
                     <input className={s.input} type="number" min={0} step="0.01" placeholder="Rate $/h" aria-label={`Hourly rate for ${who} on ${t.work_date}`}
                       value={rates[t.id] ?? (t.rate != null ? String(t.rate) : '')} onChange={(e) => setRates((r) => ({ ...r, [t.id]: e.target.value }))} style={{ width: 100 }} />
-                    <button type="button" className={cx(s.btn, s.small)} onClick={() => void decide(t, 'approved')}><Check size={11} /> Approve</button>
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void decide(t, 'rejected')}><X size={11} /> Reject</button>
+                    <button type="button" className={cx(s.btn, s.small)} onClick={() => void decide(t, 'approved')}><Check size={12} /> Approve</button>
+                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void decide(t, 'rejected')}><X size={12} /> Reject</button>
                   </>
                 )}
                 {(canShape || (t.user_id === userId && t.status === 'submitted')) && (
-                  <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${who}’s hours on ${t.work_date}`} onClick={() => void remove(t)}><Trash2 size={11} /></button>
+                  <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${who}’s hours on ${t.work_date}`} onClick={() => void remove(t)}><Trash2 size={12} /></button>
                 )}
               </li>
+              </PillZone>
             );
           })}
         </ul>

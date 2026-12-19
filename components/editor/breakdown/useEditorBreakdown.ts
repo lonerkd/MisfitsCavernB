@@ -104,7 +104,7 @@ export function useEditorBreakdown(opts: {
       state.tags.removeLocal(`${sceneId}:${elementId}`);
       changed();
       // Tagging again by the element's name and category finds the same element (names are unique in a category).
-      if (el) pushUndo(`Untagged “${el.name}”`, async () => { await breakdown.tag(sceneId, el.name, el.category_id); await state.tags.reload(); changed(); }, origin);
+      if (el) pushUndo(`Untagged “${el.name}”`, async () => { await breakdown.tag(sceneId, el.name, el.category_id); await state.tags.reload(); changed(); }, origin, undefined, async () => { await breakdown.untag(sceneId, elementId); state.tags.removeLocal(`${sceneId}:${elementId}`); changed(); });
     } catch (e) {
       onError(e instanceof Error ? e.message : 'Could not remove the tag');
     }

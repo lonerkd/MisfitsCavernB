@@ -54,8 +54,19 @@ export function isTypingKey(e: { key?: string; ctrlKey: boolean; metaKey: boolea
   // Autofill dispatches keydown events with no key.
   if (typeof e.key !== 'string') return false;
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
-  if (e.key.length !== 1 && e.key !== 'Backspace' && e.key !== 'Enter') return false;
-  return isEditable(e.target);
+  if (e.key.length !== 1 && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'Enter') return false;
+  return isTypingTarget(e.target);
+}
+
+/**
+ * True for a field text actually goes into. A SELECT is editable for the
+ * deck-key gate (letters there are the select's), but choosing from it is
+ * not typing and must not shrink the island to its dot.
+ */
+export function isTypingTarget(target: unknown): boolean {
+  const t = target as { tagName?: string } | null;
+  if (!t || t.tagName === 'SELECT') return false;
+  return isEditable(target);
 }
 
 export function isEditable(target: unknown): boolean {

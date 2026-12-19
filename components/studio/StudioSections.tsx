@@ -6,6 +6,7 @@ import { STUDIO_SECTION_LABELS, type SectionTool, type StudioSectionId } from '@
 import { Button } from '@/components/ui/Button';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { cx } from './ui';
+import { PillZone } from '@/components/island/PillZone';
 import page from '@/app/(suite)/studio/studio-page.module.css';
 
 // The Studio's seven sections and the Office drawer (owner, 2026-12-12:
@@ -41,7 +42,7 @@ const LockMark = ({ phase }: { phase: string }) => (
 );
 
 /** The sections as a column of tabs: the rail's top. The Office drawer sits under a rule, apart from the six steps of the work. */
-export function SectionRail({ sections, current, onSection, lockOf, tools, openTool, onTool, toolLockOf }: {
+export function SectionRail({ sections, current, onSection, lockOf, tools, openTool, onTool, toolLockOf, stage }: {
   sections: readonly StudioSectionId[];
   current: StudioSectionId;
   onSection: (id: StudioSectionId) => void;
@@ -50,14 +51,16 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
   openTool: SectionTool | null;
   onTool: (tool: SectionTool) => void;
   toolLockOf: LockOf<SectionTool>;
+  /** The lifecycle band the work is in (§6.4): its section carries the marker + fraction. Home/Library/Office are places, never stages. */
+  stage?: { section: StudioSectionId; label: string; done: number; total: number } | null;
 }) {
   const main = sections.filter((id) => id !== 'office');
   const office = sections.includes('office');
   const tab = (id: StudioSectionId) => {
     const lock = lockOf(id);
     return (
+      <PillZone key={id} descriptor={{ module: 'studio', title: STUDIO_SECTION_LABELS[id], fields: [{ label: 'Section', value: current === id ? 'Open' : lock ? `Opens in ${lock.phaseLabel}` : 'Studio' }], actions: [{ id: `open-section-${id}`, slot: 'open', label: `→ Open ${STUDIO_SECTION_LABELS[id]}`, onClick: () => onSection(id) }] }}>
       <Button
-        key={id}
         type="button"
         variant="ghost"
         size="sm"
@@ -67,8 +70,14 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
         onClick={() => onSection(id)}
       >
         <SectionIcon id={id} /> {STUDIO_SECTION_LABELS[id]}
+        {stage && stage.section === id && (
+          <span aria-label={`current stage ${stage.label}, ${stage.done} of ${stage.total} milestones`} style={{ marginLeft: 'auto', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
+            ● {stage.done}/{stage.total}
+          </span>
+        )}
         {lock && <LockMark phase={lock.phaseLabel} />}
       </Button>
+      </PillZone>
     );
   };
   // The open section's tools, under group names where the section has them (Prep: plan, places & people, departments).
@@ -98,8 +107,8 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
                   const on = openTool?.key === t.key;
                   const lock = toolLockOf(t);
                   return (
+                    <PillZone key={t.key} descriptor={{ module: 'studio', title: t.label, fields: [{ label: label, value: on ? 'Open' : lock ? `Opens in ${lock.phaseLabel}` : 'Tool' }], actions: [{ id: `open-tool-${t.key}`, slot: 'open', label: `→ Open ${t.label}`, onClick: () => onTool(t) }] }}>
                     <Button
-                      key={t.key}
                       type="button"
                       variant="ghost"
                       size="sm"
@@ -111,6 +120,7 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
                       {t.label}
                       {lock && <LockMark phase={lock.phaseLabel} />}
                     </Button>
+                    </PillZone>
                   );
                 })}
               </div>

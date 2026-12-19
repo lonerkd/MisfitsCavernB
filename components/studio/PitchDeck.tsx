@@ -112,7 +112,7 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
       <AnimatePresence>
         {present && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <button onClick={() => setPresent(false)} aria-label="exit" style={{ position: 'fixed', top: 24, right: 28, background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>✕ EXIT</button>
+            <button onClick={() => setPresent(false)} aria-label="exit" style={{ position: 'fixed', top: 'calc(24px + var(--mc-safe-top))', right: 'max(28px, var(--mc-safe-right))', background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>✕ EXIT</button>
             <div style={{ width: '80vw', maxWidth: 'var(--w-content)', aspectRatio: '16/9', background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center', padding: 48 }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage URL or a linked image on any host */}
               {slides[idx].bg && (<><img src={slides[idx].bg} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.35 }} /><div style={{ position: 'absolute', inset: 0, background: 'rgba(var(--scrim-rgb), 0.45)' }} /></>)}
@@ -120,7 +120,7 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
             </div>
             <button onClick={() => setIdx(i => Math.max(0, i - 1))} disabled={idx === 0} aria-label="prev" style={{ position: 'fixed', left: 28, top: '50%', background: 'none', border: 'none', color: idx === 0 ? '#333' : '#fff', cursor: 'pointer', fontSize: 32 }}>‹</button>
             <button onClick={() => setIdx(i => Math.min(slides.length - 1, i + 1))} disabled={idx === slides.length - 1} aria-label="next" style={{ position: 'fixed', right: 28, top: '50%', background: 'none', border: 'none', color: idx === slides.length - 1 ? '#333' : '#fff', cursor: 'pointer', fontSize: 32 }}>›</button>
-            <div style={{ position: 'fixed', bottom: 28, left: 0, right: 0, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{idx + 1} / {slides.length}</div>
+            <div style={{ position: 'fixed', bottom: 'calc(28px + var(--mc-safe-bottom))', left: 0, right: 0, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{idx + 1} / {slides.length}</div>
           </motion.div>
         )}
       </AnimatePresence>,

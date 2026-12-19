@@ -1,5 +1,7 @@
 'use client';
 
+import { DUR } from '@/lib/ui/motion';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -33,7 +35,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             background: 'var(--bg-2)',
             border: `1px solid ${hovered ? `color-mix(in srgb, ${color} 19%, transparent)` : 'rgba(var(--ink-rgb), 0.05)'}`,
             borderRadius: 14,
-            transition: 'border-color 0.45s var(--ease-expo), box-shadow 0.45s var(--ease-expo)',
+            transition: 'border-color var(--dur-slower) var(--ease-expo), box-shadow var(--dur-slower) var(--ease-expo)',
             boxShadow: hovered ? `0 24px 60px rgba(var(--scrim-rgb), 0.6), 0 0 0 1px color-mix(in srgb, ${color} 9%, transparent)` : '0 0 0 1px transparent',
             display: 'flex',
             flexDirection: 'column',
@@ -47,7 +49,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             borderRadius: '50%',
             background: `radial-gradient(circle, color-mix(in srgb, ${color} 8%, transparent) 0%, transparent 65%)`,
             pointerEvents: 'none',
-            transition: 'opacity 0.5s',
+            transition: 'opacity var(--dur-slower)',
             opacity: hovered ? 1 : 0.4,
           }} />
 
@@ -55,7 +57,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             flex: 1,
             overflow: 'hidden',
             borderBottom: `1px solid ${hovered ? `color-mix(in srgb, ${color} 13%, transparent)` : 'rgba(var(--ink-rgb), 0.04)'}`,
-            transition: 'border-color 0.4s',
+            transition: 'border-color var(--dur-slow)',
           }}>
             {preview}
           </div>
@@ -85,10 +87,10 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
             </div>
             <motion.div
               animate={{ x: hovered ? 0 : -4, opacity: hovered ? 1 : 0 }}
-              transition={{ duration: 0.25 }}
+              transition={{ duration: DUR.slow }}
               style={{ color: readable(color) }}
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={16} />
             </motion.div>
           </div>
         </motion.div>

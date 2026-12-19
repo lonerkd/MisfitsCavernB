@@ -12,6 +12,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { AwayEditor } from '@/components/availability/AwayEditor';
 import ProfileLoading from './loading';
+import { PillZone } from '@/components/island/PillZone';
 
 
 const fieldStyle: React.CSSProperties = {
@@ -169,7 +170,7 @@ export default function ProfilePage() {
                 style={{
                   padding: 16, background: isTabActive ? 'var(--accent-dim)' : 'var(--bg-2)',
                   border: `1px solid ${isTabActive ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.06)'}`,
-                  textAlign: 'center', cursor: 'pointer', transition: 'all 0.2s',
+                  textAlign: 'center', cursor: 'pointer', transition: 'all var(--dur)',
                   borderRadius: 8
                 }}
                 onMouseEnter={e => { if (!isTabActive) e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.3)'; }}
@@ -208,13 +209,13 @@ export default function ProfilePage() {
                   <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 12, color: 'var(--fg-dim)' }}>No scripts created yet.</div>
                 ) : (
                   scriptsList.map(s => (
+                    <PillZone key={s.id} descriptor={{ module: 'profile', title: s.title, fields: [{ label: 'Script', value: `Edited ${new Date(s.updated_at).toLocaleDateString()}` }], actions: [{ id: `open-script-${s.id}`, slot: 'edit', label: '→ Open in Write', onClick: () => router.push(`/editor?script=${s.id}`) }] }}>
                     <Link
-                      key={s.id}
                       href={`/editor?script=${s.id}`}
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                         padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background 0.2s'
+                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}
@@ -224,6 +225,7 @@ export default function ProfilePage() {
                         EDITED {new Date(s.updated_at).toLocaleDateString()}
                       </span>
                     </Link>
+                    </PillZone>
                   ))
                 )}
               </div>
@@ -235,13 +237,13 @@ export default function ProfilePage() {
                   <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 12, color: 'var(--fg-dim)' }}>No projects created yet.</div>
                 ) : (
                   projectsList.map(p => (
+                    <PillZone key={p.id} descriptor={{ module: 'profile', title: p.title, accent: p.accent_color || undefined, fields: [{ label: 'Project', value: p.status || 'production' }], actions: [{ id: `open-project-${p.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${p.id}`) }] }}>
                     <Link
-                      key={p.id}
                       href={`/projects/${p.id}`}
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                         padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background 0.2s'
+                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}
@@ -254,6 +256,7 @@ export default function ProfilePage() {
                         {p.status || 'production'}
                       </span>
                     </Link>
+                    </PillZone>
                   ))
                 )}
               </div>
@@ -265,13 +268,13 @@ export default function ProfilePage() {
                   <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 12, color: 'var(--fg-dim)' }}>No jobs posted yet.</div>
                 ) : (
                   jobsList.map(j => (
+                    <PillZone key={j.id} descriptor={{ module: 'profile', title: j.title, fields: [{ label: 'Job', value: j.role || (j.status || 'open') }], actions: [{ id: `open-job-${j.id}`, slot: 'open', label: '→ Open jobs', onClick: () => router.push('/jobs') }] }}>
                     <Link
-                      key={j.id}
                       href="/jobs"
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                         padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background 0.2s'
+                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}
@@ -284,6 +287,7 @@ export default function ProfilePage() {
                         {(j.status || 'OPEN').toUpperCase()}
                       </span>
                     </Link>
+                    </PillZone>
                   ))
                 )}
               </div>

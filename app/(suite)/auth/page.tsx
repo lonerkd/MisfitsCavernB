@@ -7,6 +7,7 @@ import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { ArrowLeft, Loader } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -245,7 +246,7 @@ export default function AuthPage() {
       <motion.div
         initial={{ opacity: 0, x: -16 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.3, duration: 0.6 }}
+        transition={{ delay: 0.3, duration: DUR.slower }}
         style={{ position: 'absolute', top: 28, left: 32 }}
       >
         <Link href="/" style={{
@@ -258,12 +259,12 @@ export default function AuthPage() {
           textTransform: 'var(--caps)',
           color: 'var(--fg-muted)',
           textDecoration: 'none',
-          transition: 'color 0.3s',
+          transition: 'color var(--dur-slow)',
         }}
           onMouseEnter={e => (e.currentTarget.style.color = 'var(--fg)')}
           onMouseLeave={e => (e.currentTarget.style.color = 'var(--fg-muted)')}
         >
-          <ArrowLeft size={13} /> Back
+          <ArrowLeft size={14} /> Back
         </Link>
       </motion.div>
 
@@ -272,7 +273,7 @@ export default function AuthPage() {
         <motion.div
           initial={{ opacity: 0, y: -20, filter: 'blur(6px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.9, ease: EASE_EXPO }}
           style={{ textAlign: 'center', marginBottom: 48 }}
         >
           <h1 style={{
@@ -293,11 +294,11 @@ export default function AuthPage() {
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: DUR.slower, delay: 0.15, ease: EASE_EXPO }}
           style={{
             background: 'var(--glass)',
             border: '1px solid var(--hairline)',
-            backdropFilter: 'blur(20px)',
+            backdropFilter: 'var(--blur-md)',
             padding: '40px 36px',
             borderRadius: 'var(--radius-sm)',
           }}
@@ -325,7 +326,7 @@ export default function AuthPage() {
                   letterSpacing: 'var(--caps-track)',
                   textTransform: 'var(--caps)',
                   borderRadius: 'calc(var(--radius-sm) - 2px)',
-                  transition: 'all 0.3s',
+                  transition: 'all var(--dur-slow)',
                 }}
               >
                 {m === 'signin' ? 'Sign In' : 'Sign Up'}
@@ -356,7 +357,7 @@ export default function AuthPage() {
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: DUR.slow, ease: EASE_EXPO }}
                   style={{ overflow: 'hidden' }}
                 >
                   <Input
@@ -481,7 +482,7 @@ export default function AuthPage() {
               const failed = await startOAuthSignIn('discord', redirectTo);
               if (failed) toast(failed, 'error');
             }}
-            style={{ width: '100%', padding: '14px', background: 'rgba(88,101,242,0.12)', border: '1px solid rgba(88,101,242,0.4)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, transition: 'all 0.2s', borderRadius: 'var(--radius-sm)' }}
+            style={{ width: '100%', padding: '14px', background: 'rgba(88,101,242,0.12)', border: '1px solid rgba(88,101,242,0.4)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, transition: 'all var(--dur)', borderRadius: 'var(--radius-sm)' }}
             onMouseEnter={e => e.currentTarget.style.background = 'rgba(88,101,242,0.22)'}
             onMouseLeave={e => e.currentTarget.style.background = 'rgba(88,101,242,0.12)'}>
             <svg width="16" height="12" viewBox="0 0 71 55" fill="#5865f2"><path d="M60.1 4.9A58.5 58.5 0 0045.6 0a40 40 0 00-1.8 3.7 54.1 54.1 0 00-16.2 0A38.5 38.5 0 0025.9 0 58.3 58.3 0 0011.3 5C1.6 19.6-1 33.8.3 47.9a58.8 58.8 0 0017.9 9 44 44 0 003.8-6.2 38.3 38.3 0 01-6-2.9l1.5-1.2a41.9 41.9 0 0036.2 0l1.5 1.2a38.3 38.3 0 01-6 2.9 44 44 0 003.8 6.2 58.6 58.6 0 0017.9-9C72 31.6 68.3 17.5 60.1 4.9zM23.7 39.4c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.2 6.4 7.2c0 4-2.8 7.2-6.4 7.2zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.2 6.4 7.2c0 4-2.9 7.2-6.4 7.2z"/></svg>

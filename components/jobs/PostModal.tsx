@@ -65,7 +65,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
         position: 'fixed', inset: 0, zIndex: 'var(--z-modal)',
         background: 'var(--scrim-flat)', backdropFilter: 'blur(16px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 20,
+        padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))',
       }}
     >
       <motion.div

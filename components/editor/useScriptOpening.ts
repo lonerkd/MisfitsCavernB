@@ -10,7 +10,6 @@ import { logAuditAction } from '@/lib/supabase/audit';
 
 type ToastFn = (message: string, type?: 'success' | 'error' | 'info') => void;
 type ProjectLike = { id: string; title: string; type?: string; settings?: { defaultScriptFormat?: string } };
-type EditorView = 'write' | 'preview' | 'board' | 'outline';
 
 // Which script the editor opens, and keeping it following the session's
 // project (restructure phase 7 — moved out of the editor page unchanged).
@@ -18,7 +17,7 @@ type EditorView = 'write' | 'preview' | 'board' | 'outline';
 // project's script; otherwise the writer's latest, or a fresh one. Every
 // path goes through getScript/getAllScripts, which prefer unsynced local
 // edits over the server copy.
-export function useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, setActiveView, toast, toastRef }: {
+export function useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, toast, toastRef, flushSave }: {
   currentScript: StoredScript | null;
   activeProject: ProjectLike | null | undefined;
   setCurrentScript: Dispatch<SetStateAction<StoredScript | null>>;
@@ -27,11 +26,26 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
   setTitlePage: Dispatch<SetStateAction<TitlePage>>;
   setCharProfiles: Dispatch<SetStateAction<CharacterProfile[]>>;
   setSessionStartWords: Dispatch<SetStateAction<number>>;
-  setActiveView: Dispatch<SetStateAction<EditorView>>;
   toast: ToastFn;
   toastRef: { current: ToastFn };
+  /** Save the open script's pending text before a switch replaces the buffer (useScriptSaving). */
+  flushSave: () => Promise<'saved' | 'device' | 'failed'>;
 }) {
-  const handleLoadScript = useCallback((script: StoredScript) => {
+  const currentScriptRef = useRef<StoredScript | null>(null);
+  useLayoutEffect(() => { currentScriptRef.current = currentScript; });
+  const handleLoadScript = useCallback(async (script: StoredScript): Promise<boolean> => {
+    // Flush-before-switch (Dec 12 2026): a switch inside the autosave
+    // debounce used to drop the last keystrokes. Save the open script first;
+    // on-device-only still switches (getScript prefers that copy), but a
+    // save that stored nothing blocks the switch rather than lose the text.
+    if (currentScriptRef.current && currentScriptRef.current.id !== script.id) {
+      const flushed = await flushSave();
+      if (flushed === 'failed') {
+        toastRef.current('Last edits could not be saved — script not switched. Save first.', 'error');
+        return false;
+      }
+      if (flushed === 'device') toastRef.current('Saved on this device; will sync when reachable.', 'info');
+    }
     setCurrentScript(script);
     setCurrentScriptId(script.id);
     // The Studio's chosen script for this project is this one now, so a
@@ -44,15 +58,15 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     loadTitlePage(script.id).then((tp) => setTitlePage(withScriptTitle(tp, script.title)));
     loadCharacterProfiles(script.id).then(setCharProfiles);
     setSessionStartWords((script.content || '').split(/\s+/).filter(Boolean).length);
-    setActiveView('write');
-  }, [setActiveView, setContent, setCurrentScript, setTitlePage, setCharProfiles, setSessionStartWords]);
+    // The view is preserved across a script/project switch: changing the
+    // document must not change the room (Dec 12 identity spec).
+    return true;
+  }, [setContent, setCurrentScript, setTitlePage, setCharProfiles, setSessionStartWords, flushSave, toastRef]);
 
   // Read synchronously so the project effect (which runs first) can't race it.
   const linkedScriptId = useRef<string | null>(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('script') : null);
   const projectAtLink = useRef<string | null>(null);
   const latestPick = useRef(0); // the newest list pick, so a slower earlier one cannot overwrite it
-  const currentScriptRef = useRef<StoredScript | null>(null);
-  useLayoutEffect(() => { currentScriptRef.current = currentScript; });
 
   /** Open a project's most recent script (creating one if it has none). */
   const openProjectScript = useCallback(async (project: ProjectLike, isCancelled: () => boolean = () => false) => {
@@ -93,8 +107,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     // getScript prefers unsynced local edits — never open a stale server copy.
     const script = await getScript(id);
     if (isCancelled() || !script) return false;
-    handleLoadScript(script);
-    return true;
+    return (await handleLoadScript(script)) ? (script.title || 'Untitled Script') : false;
   }, [handleLoadScript, toastRef]);
 
   // Runs once: open the linked script, else the latest, else a fresh one.
@@ -153,7 +166,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     if (currentScriptRef.current?.project_id === activeProject.id && (!remembered || remembered === currentScriptRef.current.id)) return;
     let cancelled = false;
     openProjectScript(activeProject, () => cancelled)
-      .then((opened) => { if (opened) toast(`Editing “${activeProject.title}” screenplay`, 'info'); })
+      .then((opened) => { if (opened) toast(`Now editing ${activeProject.title} › ${opened}`, 'info'); })
       .catch((e) => console.error('Failed to load project script:', e));
     return () => { cancelled = true; };
   });
@@ -167,7 +180,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     const script = await getScript(id);
     if (mine !== latestPick.current) return; // a newer pick (or a project change) came in while this one loaded
     if (!script) { toastRef.current('That screenplay couldn’t be opened — it may have been deleted, or it isn’t shared with you.', 'error'); return; }
-    handleLoadScript(script);
+    await handleLoadScript(script);
   }, [handleLoadScript, toastRef]);
 
   /** Open the script the other split pane chose (identity sync: linked or not, the panes share one script). */
@@ -182,9 +195,10 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     // It is the linked script now: the project effect must not reopen the
     // remembered/latest one over it, and a later project switch still
     // opens that project's script.
-    linkedScriptId.current = script.id;
-    projectAtLink.current = script.project_id ?? null;
-    handleLoadScript(script);
+    if (await handleLoadScript(script)) {
+      linkedScriptId.current = script.id;
+      projectAtLink.current = script.project_id ?? null;
+    }
   }, [handleLoadScript, toastRef]);
   return { openScriptById, openScript: handleLoadScript, openScriptFromSplit };
 }

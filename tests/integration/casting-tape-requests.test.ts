@@ -132,26 +132,50 @@ describe('deciding', () => {
   });
 });
 
-describe('a rename', () => {
-  it('a request and its tapes are of the character, and follow it when it is renamed', async () => {
-    const made = await requests(cleo.client).insert({ project_id: projectId, character_name: 'noah ' }).select('id, token, character_id, character_name').single();
+describe('a renamed role (20261215130000)', () => {
+  let charId = '';
+  let tok = '';
+  let reqId = '';
+  it('a request is linked to the character it names; a name with no character stays unlinked', async () => {
+    const admin = adminClient();
+    charId = (await admin.from('characters').insert({ project_id: projectId, name: 'JUNO' }).select('id').single()).data!.id;
+    const made = await requests(cleo.client).insert({ project_id: projectId, character_name: 'JUNO' }).select('id, token, character_id').single();
     expect(made.error).toBeNull();
-    const ch = (await adminClient().from('characters').select('id').eq('project_id', projectId).eq('name', 'NOAH').single()).data!;
-    expect(made.data!.character_id).toBe(ch.id);
-    expect((await send(dana.client, { p_name: 'Dana D' }, made.data!.token)).error).toBeNull();
-    const tape = (await subs(cleo.client).select('id, character_id').eq('request_id', made.data!.id).single()).data!;
-    expect(tape.character_id).toBe(ch.id);
-    // the owner renames the character: the link, the tape and what the performer sees all carry the new name
-    expect((await cast.sam.client.from('characters').update({ name: 'NOAH BLAKE' }).eq('id', ch.id)).error).toBeNull();
-    expect((await requests(cleo.client).select('character_name').eq('id', made.data!.id).single()).data!.character_name).toBe('NOAH BLAKE');
-    expect((await subs(cleo.client).select('character_name').eq('id', tape.id).single()).data!.character_name).toBe('NOAH BLAKE');
-    expect(((await get(dana.client, made.data!.token)).data as { character_name: string }).character_name).toBe('NOAH BLAKE');
+    expect(made.data!.character_id).toBe(charId);
+    tok = made.data!.token; reqId = made.data!.id;
+    const loose = await requests(cleo.client).insert({ project_id: projectId, character_name: 'NOBODY HERE' }).select('id, character_id').single();
+    expect(loose.error).toBeNull();
+    expect(loose.data!.character_id).toBeNull();
+    await admin.from('casting_tape_requests').delete().eq('id', loose.data!.id);
+    // The caller cannot choose the link: it is not in the column grant.
+    expect((await requests(cleo.client).insert({ project_id: projectId, character_name: 'JUNO', character_id: charId } as never)).error).not.toBeNull();
   });
-  it('the link cannot be pointed at another character by the caller', async () => {
-    const other = (await adminClient().from('characters').insert({ project_id: projectId, name: 'OTHER ROLE' }).select('id').single()).data!;
-    const made = await requests(cleo.client).insert({ project_id: projectId, character_name: 'MAYA', character_id: other.id } as never).select('character_id').single();
-    // no insert grant on character_id: refused outright
-    expect(made.error).not.toBeNull();
+  it('a tape sent to the link carries the character; the performer sees the name after a rename, and the team finds it by the id', async () => {
+    expect((await send(cast.riley.client, { p_name: 'Riley J', p_url: 'https://vimeo.com/juno' }, tok)).error).toBeNull();
+    const before = (await subs(cleo.client).select('character_id, character_name').eq('request_id', reqId).single()).data;
+    expect(before).toMatchObject({ character_id: charId, character_name: 'JUNO' });
+    await adminClient().from('characters').update({ name: 'JUNO ROSE' }).eq('id', charId);
+    expect((await get(cast.riley.client, tok)).data).toMatchObject({ character_name: 'JUNO ROSE' });
+    const byId = await requests(cleo.client).select('id').eq('project_id', projectId).eq('character_id', charId);
+    expect(byId.data).toHaveLength(1);
+    expect((await subs(cleo.client).select('id').eq('project_id', projectId).eq('character_id', charId)).data).toHaveLength(1);
+  });
+  it('accepting it after the rename shortlists the performer under the new name, and makes no second character', async () => {
+    const id = (await subs(cleo.client).select('id').eq('request_id', reqId).single()).data!.id;
+    const r = await cleo.client.rpc('accept_casting_tape', { p_submission: id });
+    expect(r.error).toBeNull();
+    const cand = await cast.sam.client.from('casting_candidates').select('character_name, character_id').eq('id', r.data as string).single();
+    expect(cand.data).toMatchObject({ character_name: 'JUNO ROSE', character_id: charId });
+    const chars = await adminClient().from('characters').select('name').eq('project_id', projectId).in('name', ['JUNO', 'JUNO ROSE']);
+    expect((chars.data ?? []).map((c) => c.name)).toEqual(['JUNO ROSE']);
+  });
+  it('removing the character leaves the request and the tape, unlinked, with their names', async () => {
+    await adminClient().from('casting_candidates').delete().eq('project_id', projectId).eq('character_id', charId);
+    await adminClient().from('characters').delete().eq('id', charId);
+    const left = await requests(cleo.client).select('character_id, character_name').eq('id', reqId).single();
+    expect(left.data).toMatchObject({ character_id: null });
+    expect((await get(cast.riley.client, tok)).data).toMatchObject({ character_name: 'JUNO' });
+    await adminClient().from('casting_tape_requests').delete().eq('id', reqId);
   });
 });
 

@@ -2,8 +2,16 @@ import { supabase } from '../supabase/client';
 import { awaitOSUser } from '@/lib/os';
 import { reportError } from '@/lib/errors/report';
 import { spotifyRedirect } from './redirect';
+import { spotifyClientId, spotifySetupGuidance } from './setup';
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID || '';
+const CLIENT_ID = spotifyClientId(process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID) ?? '';
+
+/** Whether this build can connect Spotify at all (a real client id is set).
+ *  When it cannot, the UI says what is missing instead of offering a dead
+ *  Connect button (lib/spotify/setup.ts). */
+export const SPOTIFY_CONFIGURED = CLIENT_ID !== '';
+/** The actionable setup line for the unconfigured state. */
+export const SPOTIFY_SETUP_GUIDANCE = spotifySetupGuidance(process.env.NEXT_PUBLIC_APP_URL);
 
 
 // PKCE verifier / OAuth state: must be unguessable, so crypto randomness only,
@@ -75,7 +83,7 @@ async function persistTokens(accessToken: string, refreshToken: string | undefin
  * or null once the browser is on its way to Spotify.
  */
 export async function redirectToSpotifyAuth(): Promise<string | null> {
-  if (!CLIENT_ID) return 'Spotify isn’t set up for this site yet (no client id).';
+  if (!CLIENT_ID) return SPOTIFY_SETUP_GUIDANCE;
   const redirect = spotifyRedirect(window.location.origin, process.env.NEXT_PUBLIC_APP_URL);
   if ('error' in redirect) return redirect.error;
   const verifier = generateRandomString(128);

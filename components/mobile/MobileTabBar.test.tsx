@@ -143,3 +143,21 @@ describe('MobileTabBar and the brain’s jumps', () => {
     expect(screen.queryByRole('button', { name: 'Estimate the budget' })).toBeNull();
   });
 });
+
+describe('MobileTabBar sheet order (owner, 2026-12-13)', () => {
+  it('Home, Projects, Search, tools in workflow order, then Updates, Profile, Sound, Settings last', async () => {
+    const { fireEvent, screen } = await import('@testing-library/react');
+    cleanup();
+    phone.descriptor = null;
+    render(<MobileTabBar />);
+    fireEvent.click(screen.getByRole('button', { name: /^Menu\./ }));
+    const labels = [...document.querySelectorAll('a, button')]
+      .map((el) => (el.textContent ?? '').trim())
+      .filter((t) => ['Home', 'Projects', 'Search everything', 'Script', 'Studio', 'Jobs', 'Crew', 'Lounge', 'Portfolio', 'Updates', 'Profile', 'Sound', 'Settings'].includes(t));
+    expect(labels).toEqual([
+      'Home', 'Projects', 'Search everything',
+      'Script', 'Studio', 'Jobs', 'Crew', 'Lounge', 'Portfolio',
+      'Updates', 'Profile', 'Sound', 'Settings',
+    ]);
+  });
+});

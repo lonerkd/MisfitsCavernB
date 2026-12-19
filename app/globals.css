@@ -168,11 +168,22 @@
      token and an easing token; a bare `0.2s` with the browser's default
      ease is how 17 durations and three motion feels happened. */
   --dur-fast:   120ms;
+  --dur-med:    160ms;
   --dur:        200ms;
   --dur-slow:   300ms;
   --dur-slower: 500ms;
   --ease-expo:   cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-disc:   cubic-bezier(0.3, 0.9, 0.3, 1);
+
+  /* Blur ladder: glass in four strengths. --frost (theme-optional glass)
+     is the md recipe; surfaces that must read as glass in every theme use
+     a ladder step directly. Never animate the radius — crossfade opacity
+     over a pre-blurred layer. */
+  --blur-sm:     blur(8px) saturate(1.2);
+  --blur-md:     blur(16px) saturate(1.45);
+  --blur-lg:     blur(24px) saturate(1.5);
+  --blur-island: blur(28px) saturate(1.6);
 
   /* Radii */
   --r-xs:   4px;
@@ -319,12 +330,54 @@ body.custom-cursor-active * {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: 16px !important; }
 }
 
-/* The script's selection in the theme's accent (Write's text is drawn by the layer under the textarea). */
-.mc-script-area::selection { background: var(--script-select); }
+/* The script's selection in the theme's accent (Write's text is drawn by the layer under the textarea).
+   The glyphs must stay transparent in the selection too: without a colour here the browser paints the
+   selected textarea text in its default selection foreground, drawing a second copy of every selected
+   line over the highlight layer's ink (the garbled double text, Dec 12 2026). */
+.mc-script-area::selection { background: var(--script-select); color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
 
-@media (max-width: 820px) {
-  .mc-editor-header { overflow-x: auto; gap: 10px; scrollbar-width: none; }
-  .mc-editor-header::-webkit-scrollbar { display: none; }
+/* Write's two layers — the highlight div under the textarea — must wrap at the same column or their
+   lines drift apart down a long script. Both reserve the scrollbar gutter: the highlight layer
+   scrolls (overflow-y: scroll in WriteView) so its gutter is the same width as the textarea's,
+   and `stable` keeps the textarea's gutter reserved even on a script too short to scroll. */
+.mc-script-area, .mc-script-highlight { scrollbar-gutter: stable; }
+
+/* The Caps-layer target (owner, 2026-12-12): the hovered thing that owns
+   1–9 wears a quiet outline, the selected (pinned) thing a stronger one —
+   you always know what the keys will act on before pressing. Outline, not
+   border: it must never move the layout it marks. */
+[data-mc-zone='hover'] { outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+[data-mc-zone='selected'] { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The zone long-press (phone, owner 2026-12-13): while a touch hold is
+   building on a zone the thing itself answers — the hover-weight ring
+   and a slight settle — so the finger knows the hold is being heard
+   before it pins (the selected outline above, plus a vibrate pulse).
+   Selection and the iOS callout are held off for exactly the press:
+   the attribute is removed on release/cancel and both restore. The
+   transition rides the house duration/ease tokens; under reduced
+   motion the ring still speaks and nothing scales. */
+[data-mc-pressing] {
+  outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+  transform: scale(0.985);
+  transition: transform var(--dur) var(--ease-expo);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+[data-mc-pressing][data-mc-zone='selected'] { outline: 2px solid var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  [data-mc-pressing] { transform: none; transition: none; }
+}
+
+/* The editor header collapses by width, never scrolls sideways (Dec 12):
+   pill labels yield first, the identity block last. */
+@media (max-width: 1100px) {
+  .mc-editor-header .mc-pill-wide { display: none; }
+}
+@media (max-width: 1000px) {
+  .mc-editor-header .mc-pill-label { display: none; }
 }
 
 /* The script's own scrollbar, on a phone (either way up): the global rule further down gives every
@@ -333,8 +386,10 @@ body.custom-cursor-active * {
    already knows where it is in the script — the island names the scene — so the script scrolls
    barless here, like the editor header above. The desk keeps its bar. */
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
-  .mc-script-area { scrollbar-width: none; }
-  .mc-script-area::-webkit-scrollbar { display: none; }
+  /* Both layers go barless and gutterless together, or the highlight layer keeps a gutter the
+     textarea no longer has and the two wrap at different columns again. */
+  .mc-script-area, .mc-script-highlight { scrollbar-width: none; scrollbar-gutter: auto; }
+  .mc-script-area::-webkit-scrollbar, .mc-script-highlight::-webkit-scrollbar { display: none; }
 }
 
 /* A small control keeps its look but gets a thumb-sized touch area. */
@@ -544,16 +599,20 @@ body.reduce-motion *,
 body.reduce-motion *::before,
 body.reduce-motion *::after {
   animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
   scroll-behavior: auto !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }
@@ -616,9 +675,9 @@ p {
   /* The same dials as the GrainOverlay component (Settings › Appearance ›
      Film grain), published on :root by the component; the fallbacks are the
      look this class always had. */
-  opacity: var(--mc-grain-opacity, 0.022);
+  opacity: var(--mc-grain-opacity, 0.016);
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain var(--mc-grain-duration, 0.5s) steps(6) infinite;
+  animation: grain var(--mc-grain-duration, 0.909s) steps(6) infinite;
 }
 
 /* ═══════════════════════════════
@@ -644,9 +703,29 @@ p {
   border-radius: var(--r-xs);
 }
 
-.link-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .link-btn:hover { border-color: var(--accent); color: var(--accent); }
+}
+.link-btn:active { transform: scale(0.98); }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The disc switch's states (components/ui/DiscSwitch): hover pre-glow on
+   fine pointers only, a press dip, and the primitives' focus ring. The
+   lamp's own travel lives in the component (arc rotation). */
+.mc-disc { transition: transform var(--dur-fast) var(--ease-expo); }
+.mc-disc:active:not(:disabled) { transform: scale(0.94); }
+.mc-disc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .mc-disc:hover:not(:disabled) .mc-disc-lamp { filter: brightness(1.18); }
+}
+.mc-disc-lamp { transition: filter var(--dur-med) var(--ease-expo), background var(--dur) var(--ease-expo), box-shadow var(--dur) var(--ease-expo); }
+
+/* Layout adaptability by container, not viewport: a surface that can sit
+   in a rail, a pane or a sheet marks itself .mc-container and its children
+   answer the width they actually have. First adopters: settings rows. */
+.mc-container { container-type: inline-size; }
+@container (max-width: 520px) {
+  .mc-container .mc-row { flex-direction: column; align-items: stretch !important; }
 }
 
 
@@ -830,7 +909,8 @@ p {
 
 /* A named skeleton wait (SkeletonList) appears after 150 ms, so an answer that
    beats it never flashes a placeholder (the loading system's anti-flash rule). */
-.skeleton-wait, .loading-text { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards; }
+.skeleton-wait { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards, shimmer 1.4s ease infinite; }
+.loading-text { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards; }
 @keyframes skeleton-wait-in { to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .skeleton-wait, .loading-text { animation: none; opacity: 1; } }
@@ -1038,7 +1118,7 @@ p {
 
 /* ── Accessibility ─────────────────────────────────────────────────────── */
 .skip-link {
-  position: fixed; top: 8px; left: 8px; z-index: 100000;
+  position: fixed; top: calc(8px + var(--mc-safe-top)); left: calc(8px + var(--mc-safe-left)); z-index: 100000;
   padding: 10px 14px; border-radius: 8px;
   background: var(--accent); color: var(--on-accent);
   font-family: var(--mono); font-size: 12px; letter-spacing: var(--caps-track); text-decoration: none;
@@ -1055,6 +1135,15 @@ p {
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--accent) !important;
   outline-offset: 2px;
+}
+/* The ring is keyboard-only (PhoneKeyboard tracks html[data-input]): a tap, a click, or a sheet
+   auto-focusing its close button on touch open must not wear it (owner shot, Dec 12 — Capture's X).
+   Text fields keep their border/caret as the focus sign; the skip link keeps its ring always. */
+html[data-input='touch'] :focus-visible, html[data-input='mouse'] :focus-visible {
+  outline: none !important;
+}
+html[data-input='touch'] .skip-link:focus, html[data-input='mouse'] .skip-link:focus {
+  outline: 2px solid var(--fg) !important;
 }
 /* Phones: iOS draws a search field's own box at its intrinsic size, ignoring the frame it sits in (owner's
    screenshot, Nov 26 2026: the field poking out of its pill). With the native appearance off, CSS owns the size. */
@@ -1115,8 +1204,9 @@ html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
 .main-content-container:has(.mc-editor-center) { padding-bottom: 0; }
 
 /* The keyboard is up (components/phone/PhoneKeyboard.tsx publishes --kb): the page's scroll area leaves room for it, so the last
-   field and its button can be scrolled above the keyboard. */
-html[data-typing='true'] body { padding-bottom: var(--kb, 0px); }
+   field and its button can be scrolled above the keyboard. ONE padder only: body and the main container
+   both padding by --kb doubled the room and grew the page by the keyboard's height twice over, so the
+   scroll position lurched as the keyboard rose and fell (Dec 12). The container is the scroller's foot. */
 html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb, 0px) + 24px); }
 
 
@@ -1165,7 +1255,7 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
    backdrop; a device that cannot blur, or that asks for less transparency, gets the opaque surfaces.
    ═══════════════════════════════ */
 [data-frosted] {
-  --frost: blur(18px) saturate(1.45);
+  --frost: var(--blur-md);
   /* What lifts the glass: the text colour a little on a dark theme (a lit pane), white a lot on a light one (frosted, not dirty). */
   --frost-tint: var(--fg);
   --frost-lift: 8%;

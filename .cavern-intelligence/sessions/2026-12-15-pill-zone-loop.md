@@ -1,0 +1,7 @@
+# 2026-12-15 — A held island zone re-rendered its page about 200 times a second
+
+**What it was.** `usePillZone` (`lib/os/PillContext.tsx`) tells the island the zone's descriptor on every render while the zone is hovered or pinned. `updateZone` always produced new state, the island's provider re-rendered, the zone's owner (`StudioSections`, the Lounge's `ChannelRail`) re-rendered with a fresh descriptor object (new closures), and the effect ran again. Click a Library section pill, or a Lounge channel, and the page committed about 200 times a second until the zone was left. Found on a local stack: the Add-link field never kept what was typed (`studio-journey.spec.ts`) and a link click from the Lounge never navigated (`island.spec.ts`), both red in the scheduled smoke since Dec 11. A React devtools hook counted commits per component: 8,640 in 1.5 s before, 44 after.
+
+**The fix.** `updateZone` compares the descriptor's words (JSON, which drops functions); the same words only swap the handlers in place and change no state. A new descriptor still replaces the old. `lib/os/pill-zone-update.test.tsx` pins both; without the fix the first test never finishes.
+
+Verified: `e2e/studio-journey.spec.ts` and `e2e/island.spec.ts` (both tests) pass on a local stack against the dev server; the new unit test and `pill-caps.test.tsx` pass. Not verified: a production build of the fix (CI runs it); `writing-loop.spec.ts` is still red and not touched (backlog 3.78).

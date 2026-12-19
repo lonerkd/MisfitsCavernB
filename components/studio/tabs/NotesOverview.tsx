@@ -93,7 +93,7 @@ export function NotesOverview({ onOpen }: { onOpen: (tab: TabId) => void }) {
               style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 4, padding: '8px 10px', fontSize: 13 }} />
             <button type="button" onClick={() => void newDocument()} disabled={creating}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: creating ? 'default' : 'pointer', opacity: creating ? 0.55 : 1 }}>
-              <Plus size={13} aria-hidden /> {creating ? 'Creating…' : 'New document'}
+              <Plus size={14} aria-hidden /> {creating ? 'Creating…' : 'New document'}
             </button>
           </div>
         </div>
@@ -107,7 +107,7 @@ export function NotesOverview({ onOpen }: { onOpen: (tab: TabId) => void }) {
         ].map((st) => (
           <button key={st.label} type="button" className={s.stat} style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => onOpen('library')}>
             <div className={s.statValue}>{st.value}</div>
-            <div className={s.statLabel}><Folder size={11} aria-hidden /> {st.label} in Library</div>
+            <div className={s.statLabel}><Folder size={12} aria-hidden /> {st.label} in Library</div>
           </button>
         ))}
       </div>
@@ -126,7 +126,7 @@ export function NotesOverview({ onOpen }: { onOpen: (tab: TabId) => void }) {
         {channelId && (
           <p style={{ margin: '12px 0 0' }}>
             <Link href={`/lounge?channel=${channelId}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--accent)' }}>
-              <MessageSquare size={13} aria-hidden /> Open the project’s channel in the Lounge
+              <MessageSquare size={14} aria-hidden /> Open the project’s channel in the Lounge
             </Link>
           </p>
         )}

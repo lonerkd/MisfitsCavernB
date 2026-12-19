@@ -26,7 +26,7 @@
 .dragging .frame { pointer-events: none; }
 
 .page .pane { padding: 0; } /* undo the marketing `section { padding }` in globals.css */
-.pane { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); transition: box-shadow 0.3s; }
+.pane { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); transition: box-shadow var(--dur-slow); }
 .pulse { box-shadow: inset 0 0 0 2px rgba(52, 199, 123, 0.55); }
 .frame { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: var(--bg); }
 
@@ -56,3 +56,30 @@
 .menuItem { min-height: 28px; padding: 0 10px; border-radius: 99px; cursor: pointer; border: 1px solid rgba(var(--fg-rgb), 0.14); background: rgba(var(--fg-rgb), 0.03); color: var(--fg); font-family: var(--mono); font-size: 11px; }
 .menuItem:hover { border-color: rgba(var(--fg-rgb), 0.3); }
 .menuItemOn { border-color: rgba(var(--accent-rgb), 0.6); background: rgba(var(--accent-rgb), 0.14); }
+
+/* ── The phone form ──────────────────────────────────────────────────────
+   One pane at a time at full width and height; the other stays mounted
+   (its state and the linked relay survive) but off screen. The island and
+   the thumb switcher sit in flow under the pane, so nothing overlays the
+   pane's own controls. The page ends where the visible area ends (--vvh,
+   published by PhoneKeyboard), so the keyboard rise lifts the switcher
+   with it instead of burying it, and while typing the frame's top bar and
+   island step aside — the pane keeps every pixel the keyboard leaves. */
+.phone { height: var(--vvh, 100dvh); }
+.phone .bar { min-height: calc(44px + var(--mc-safe-top)); }
+.phone .brand { font-size: 11px; gap: 8px; }
+.phone .panes { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.phone .paneHidden { display: none; }
+.phone .paneBar { min-height: var(--mc-touch); }
+.phone .pick { min-height: 36px; }
+.phone .icon { width: var(--mc-touch); height: var(--mc-touch); }
+.phone .menu { width: min(360px, calc(100vw - 16px - var(--mc-safe-left) - var(--mc-safe-right))); max-height: calc(var(--vvh, 100dvh) - 140px); overflow-y: auto; }
+.phone .menuItem { min-height: 36px; }
+.phoneFoot { flex-shrink: 0; display: flex; flex-direction: column; }
+.phone.typing .bar, .phone.typing .phoneFoot > *:first-child { display: none; }
+/* Landscape: height is the scarce axis — the top bar slims to the safe inset
+   plus one row, and the pane keeps the rest. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .phone .bar { min-height: calc(40px + var(--mc-safe-top)); }
+  .phone .paneBar { min-height: 40px; }
+}

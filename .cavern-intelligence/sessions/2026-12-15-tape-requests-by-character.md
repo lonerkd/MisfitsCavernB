@@ -1,0 +1,11 @@
+# 2026-12-15 — Self-tape requests follow their character through a rename (3.65)
+
+`casting_tape_requests` and `casting_tape_submissions` (`20261207000400`) carried only `character_name`. Renaming a character left its request links and received tapes under the old name (the role's shortlist reads by the new one, so they vanished from it), and accepting a tape inserted a candidate under the old name, whose link trigger then made a second, ghost character.
+
+Migration `20261215130000_casting_tape_character_id.sql`: `character_id` on both tables with the composite foreign key notes and candidates use (`ON DELETE SET NULL (character_id)`), indexes, a backfill by name (existing characters only; nothing created, triggers off so nothing looks edited), an invoker link trigger on requests (links by name to an existing character; never creates one, so a casting director who cannot add characters is not blocked; the column is not in the caller's grant), and `get_casting_tape_request`, `submit_casting_tape` and `accept_casting_tape` redefined with the same signatures and grants to say the character's current name through the link. No name propagation, so no new SECURITY DEFINER function and no definer-allowlist change. The client (`lib/supabase/casting.ts`, `TapeRequests`, `CandidateShortlist`) reads by the character id and falls back to the name for an unlinked row, as candidates do.
+
+Persona tests (`tests/integration/casting-tape-requests.test.ts`, a new "renamed role" block): a request links to its character and an unknown name stays unlinked; the caller cannot set the link; a tape carries it; after a rename the performer's link page says the new name and the team finds both by the id; accepting after the rename shortlists under the new name and makes no second character; removing the character leaves rows unlinked with their names.
+
+Not done: `listMyTapes` (a performer's own list) still shows the name the tape was sent under.
+
+Verified: the persona file (19 passed) on a local stack after `db:reset`; `db:drift -- --update` and `db:types`; `tsc`; vitest on `lib/supabase` (269 passed). After merge: apply the exact file to production then staging, dispatch `production-drift.yml`, update STATE item 2.

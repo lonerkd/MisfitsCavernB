@@ -177,7 +177,10 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
       if (gone.length) pushUndo(gone.length === 1 ? 'Removed a transcript line' : `Removed ${gone.length} transcript lines`, async () => {
         await restoreRows({ tables: [{ table: 'transcript_lines', rows: gone as unknown as Array<Record<string, unknown>> }], relinks: [] });
         gone.forEach((l) => all.upsertLocal(l));
-      }, origin);
+      }, origin, undefined, async () => {
+        await studio.deleteTranscriptLines(gone.map((l) => l.id));
+        gone.forEach((l) => all.removeLocal(l.id));
+      });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not remove', 'error');
     }
@@ -212,13 +215,13 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
           Transcript{lines.length ? ` · ${lines.length} line${lines.length === 1 ? '' : 's'}` : ''}
         </span>
         <div className={t.tools}>
-          <button type="button" className={cx(s.btn, s.small)} aria-expanded={importing} onClick={() => setImporting((v) => !v)}><ClipboardPaste size={11} aria-hidden /> Paste a transcript</button>
+          <button type="button" className={cx(s.btn, s.small)} aria-expanded={importing} onClick={() => setImporting((v) => !v)}><ClipboardPaste size={12} aria-hidden /> Paste a transcript</button>
           {canDictate && (
             <button type="button" className={cx(s.btn, s.small)} aria-pressed={dictating} onClick={dictate}>
-              {dictating ? <><MicOff size={11} aria-hidden /> Stop dictating</> : <><Mic size={11} aria-hidden /> Dictate</>}
+              {dictating ? <><MicOff size={12} aria-hidden /> Stop dictating</> : <><Mic size={12} aria-hidden /> Dictate</>}
             </button>
           )}
-          {lines.length > 0 && <button type="button" className={cx(s.btn, s.small)} onClick={copy}><Copy size={11} aria-hidden /> Copy</button>}
+          {lines.length > 0 && <button type="button" className={cx(s.btn, s.small)} onClick={copy}><Copy size={12} aria-hidden /> Copy</button>}
         </div>
       </div>
 
@@ -246,7 +249,7 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
         <input className={s.input} value={stamp} onChange={(e) => setStamp(e.target.value)} placeholder={player ? 'now' : '0:00'} aria-label="Time (blank uses the player’s time)" />
         <input className={s.input} value={speaker} maxLength={60} onChange={(e) => setSpeaker(e.target.value)} placeholder="Speaker" aria-label="Speaker" />
         <input className={s.input} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="What’s said…" aria-label="Line" />
-        <button type="submit" className={cx(s.btn, s.small)} disabled={!text.trim() || busy}><Plus size={11} aria-hidden /> Add</button>
+        <button type="submit" className={cx(s.btn, s.small)} disabled={!text.trim() || busy}><Plus size={12} aria-hidden /> Add</button>
       </form>
 
       {lines.length > 6 && (
@@ -273,7 +276,7 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
                 <span className={t.acts}>
                   <button type="button" className={cx(s.iconBtn, t.star)} aria-pressed={selected} onClick={() => void toggleSelect(l)}
                     aria-label={selected ? `Take out of the paper edit: ${l.text.slice(0, 40)}` : `Add to the paper edit: ${l.text.slice(0, 40)}`}>
-                    <Star size={13} fill={selected ? 'currentColor' : 'none'} aria-hidden />
+                    <Star size={14} fill={selected ? 'currentColor' : 'none'} aria-hidden />
                   </button>
                   {(isOwner || l.created_by === userId) && (
                     <button type="button" className={s.iconBtn} onClick={() => void remove([l.id])} aria-label={`Remove line: ${l.text.slice(0, 40)}`}><Trash2 size={12} aria-hidden /></button>

@@ -61,7 +61,7 @@ export function BrandKitPanel() {
       await undoableDelete({ label: 'Removed a draft reference', sources: [
         { table: 'ad_references', column: 'id', value: id },
         { table: 'links', column: 'to_entity', value: id, orderBy: 'from_entity' },
-      ], remove: async () => { const error = await deleteAdReference(id); if (error) throw new Error(error); }, after: () => references.reload() });
+      ], remove: async () => { const error = await deleteAdReference(id); if (error) throw new Error(error); }, after: () => references.reload(), redoAfter: () => references.reload() });
     } catch (e) { toast(`Could not remove the reference: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
     references.reload(); toast('Draft reference removed.', 'success');
   };
@@ -79,7 +79,7 @@ export function BrandKitPanel() {
     const ok = await confirm({ title: 'Remove this brand rule?', message: 'The copy checker will stop applying it to every piece. Ctrl/⌘ Z brings it back.', confirmLabel: 'Remove' });
     if (!ok) return;
     try {
-      await undoableDelete({ label: 'Removed a brand rule', sources: [{ table: 'brand_rules', column: 'id', value: id }], remove: async () => { const error = await deleteBrandRule(id); if (error) throw new Error(error); }, after: () => rules.reload() });
+      await undoableDelete({ label: 'Removed a brand rule', sources: [{ table: 'brand_rules', column: 'id', value: id }], remove: async () => { const error = await deleteBrandRule(id); if (error) throw new Error(error); }, after: () => rules.reload(), redoAfter: () => rules.reload() });
     } catch (e) { toast(`Could not remove the brand rule: ${e instanceof Error ? e.message : 'try again'}`, 'error'); return; }
     rules.reload(); toast('Brand rule removed.', 'success');
   };

@@ -3,8 +3,8 @@
 --
 -- 1. set_my_ui_prefs takes the account copies of what was kept per device: which island states are on, the editor's breakdown
 --    mode, the tool kept beside each project, the answered "Two panes" offers, the phase each project was last seen in. It
---    also takes `guidance`, which the guide panel has saved since WF-1 but this function never accepted: turning guidance
---    off, or muting a project, was refused every time and nothing said so.
+--    keeps every key 20261213120000 accepts (`guidance` and the Caps `keymap` among them), and the island's dials that came
+--    with 3.78 (near, hints, trigger, dot, dotIdle).
 -- 2. script_metadata gains two per-script lists that were kept on one device:
 --    - warning_dismissals: character warnings marked "on purpose", shared by everyone who writes the script (a co-writer is
 --      not nagged about a spelling the other already settled);
@@ -134,10 +134,33 @@ begin
         raise exception 'guidance is off and a list of muted projects' using errcode = '22023';
       end if;
     elsif k = 'island' then
-      -- Which of the island's states are on (lib/island/prefs): live, context, activity, caps, typing.
+      -- Which of the island's states are on and how it behaves (lib/island/prefs): the states live, context, activity,
+      -- caps and typing and the dials near and hints, each true or false; trigger hover / intent / click; dot dot / slim /
+      -- stay; dotIdle 2.5 / 6 / focus.
       if jsonb_typeof(v) <> 'object'
-         or exists (select 1 from jsonb_each(v) i where i.key not in ('live', 'context', 'activity', 'caps', 'typing') or jsonb_typeof(i.value) <> 'boolean') then
-        raise exception 'island holds live, context, activity, caps and typing, each true or false' using errcode = '22023';
+         or exists (
+           select 1 from jsonb_each(v) i
+           where case
+             when i.key in ('live', 'context', 'activity', 'caps', 'typing', 'near', 'hints') then jsonb_typeof(i.value) <> 'boolean'
+             when i.key = 'trigger' then (i.value #>> '{}') is distinct from 'hover' and (i.value #>> '{}') is distinct from 'intent' and (i.value #>> '{}') is distinct from 'click' or jsonb_typeof(i.value) <> 'string'
+             when i.key = 'dot' then (i.value #>> '{}') is distinct from 'dot' and (i.value #>> '{}') is distinct from 'slim' and (i.value #>> '{}') is distinct from 'stay' or jsonb_typeof(i.value) <> 'string'
+             when i.key = 'dotIdle' then (i.value #>> '{}') is distinct from '2.5' and (i.value #>> '{}') is distinct from '6' and (i.value #>> '{}') is distinct from 'focus' or jsonb_typeof(i.value) <> 'string'
+             else true
+           end) then
+        raise exception 'island holds its states and dials, each a known value' using errcode = '22023';
+      end if;
+    elsif k = 'keymap' then
+      -- Caps-layer rebinding (lib/island/keymap), as 20261213120000 has it.
+      if jsonb_typeof(v) <> 'object'
+         or exists (select 1 from jsonb_object_keys(v) g where g not in ('apps', 'verbs', 'island'))
+         or exists (
+           select 1 from jsonb_each(v) section
+           where jsonb_typeof(section.value) <> 'object'
+              or exists (select 1 from jsonb_each(section.value) e
+                         where jsonb_typeof(e.value) <> 'string'
+                            or char_length(e.key) not between 1 and 40
+                            or char_length(e.value #>> '{}') not between 1 and 12)) then
+        raise exception 'keymap holds apps, verbs and island, each a name-to-key map' using errcode = '22023';
       end if;
     elsif k = 'breakdown_mode' then
       if jsonb_typeof(v) <> 'boolean' then raise exception 'breakdown_mode is true or false' using errcode = '22023'; end if;

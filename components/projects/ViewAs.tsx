@@ -19,7 +19,7 @@ export function ViewAsSwitch({ projectId }: { projectId: string }) {
   const mode = useViewAs(projectId);
   return (
     <div role="group" aria-label="View this project as" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <Eye size={13} aria-hidden style={{ color: 'var(--fg-muted)' }} />
+      <Eye size={14} aria-hidden style={{ color: 'var(--fg-muted)' }} />
       <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>View as</span>
       <span style={{ display: 'inline-flex', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, overflow: 'hidden' }}>
         {MODES.map((m) => (
