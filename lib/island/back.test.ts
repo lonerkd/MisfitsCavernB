@@ -28,4 +28,8 @@ describe('planBack', () => {
     expect(planBack({ currentPath: '/lounge/1', entries: null, index: -1, origin: O, previousPath: '/studio/1' })).toEqual({ kind: 'history', steps: 1, path: '/studio/1' });
     expect(planBack({ currentPath: '/lounge/1', entries: null, index: -1, origin: O, previousPath: null })).toEqual({ kind: 'parent' });
   });
+  it('steps over the page\'s own query-only entries where the browser has no history entries', () => {
+    expect(planBack({ currentPath: '/studio', entries: null, index: -1, origin: O, previousPath: '/projects/1', samePageEntries: 2 }))
+      .toEqual({ kind: 'history', steps: 3, path: '/projects/1' });
+  });
 });

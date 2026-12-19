@@ -212,8 +212,11 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not schedule', 'error'); }
   };
   const cancelAud = async (id: string) => {
-    if (!await confirm('Cancel this audition?')) return;
-    try { await cancelAudition(id); setAuditions((a) => a.filter((x) => x.id !== id)); }
+    if (!await confirm('Cancel this audition? Ctrl/⌘ Z brings it back.')) return;
+    try {
+      await undoableDelete({ label: 'Cancelled an audition', sources: [{ table: 'casting_auditions', column: 'id', value: id }], remove: () => cancelAudition(id), after: () => setAttempt((n) => n + 1), redoAfter: () => setAuditions((a) => a.filter((x) => x.id !== id)) });
+      setAuditions((a) => a.filter((x) => x.id !== id));
+    }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not cancel', 'error'); }
   };
 
