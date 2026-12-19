@@ -27,7 +27,8 @@ const WIKIDATA = 'https://www.wikidata.org/wiki/Special:EntityData/';
 export const MAX_PHOTOS = 8;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-const plain = (html: unknown): string => str(html).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
+// &amp; is decoded last, so an escaped entity such as &amp;quot; stays literal text.
+const plain = (html: unknown): string => str(html).replace(/<[^>]*>/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const https = (u: unknown): string | null => { const s = str(u); try { const url = new URL(s); return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null; } catch { return null; } };
 
 export function isCoordinatePair(lat: number, lng: number): boolean {

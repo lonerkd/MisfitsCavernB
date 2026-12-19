@@ -40,6 +40,11 @@ Resend for the suite's own mail (that stays: Gmail here is a person sending as t
    description and lead image from Wikidata when OpenStreetMap links one (`lib/places/about.ts`, `app/api/places/about`).
    The Scouts tool gains a site checklist (parking, power, noise, light, permits). Mapillary street-level photos need a
    free account and token (owner step) and are not built yet.
+   **Nearest hospital and police built 2026-12-19:** the call sheet's Emergency section offers the nearest hospital
+   (one that says it has an emergency department wins over a closer unknown, unless it is more than twice as far) and
+   police station to the day's pinned location, from OpenStreetMap through the public Overpass API (keyless,
+   `lib/places/nearest.ts`, `app/api/places/nearest`, a week's cache per spot). It fills the fields only when picked,
+   and says to confirm by phone.
 3. **Contacts:** a picker (People API `connections.list`, name, email, phone) for a location contact, a casting
    candidate, a vendor. Nothing is imported in bulk; the person picks.
 4. **Meet:** "Add a Meet link" on an audition day and a call sheet (Meet REST `spaces.create`); the link is stored on
