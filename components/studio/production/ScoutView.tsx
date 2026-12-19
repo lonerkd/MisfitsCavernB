@@ -5,7 +5,8 @@ import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { ToolHeader } from '../ToolHeader';
-import { ScoutsFromLocations, type ScoutEntry } from './ScoutsFromLocations';
+import { SITE_CHECKS, ScoutsFromLocations, type ScoutEntry } from './ScoutsFromLocations';
+import { Input } from '@/components/ui/Input';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
@@ -30,7 +31,7 @@ export function ScoutView() {
   const add = async () => {
     if (!draft.locationName.trim()) return;
     if (!(await save([...items, { ...draft, id: `sc-${Date.now()}` }]))) return;
-    setDraft({ locationName: '', date: new Date().toISOString().slice(0, 10), scout: '', photos: '', notes: '', status: 'scouted' });
+    setDraft({ locationName: '', date: new Date().toISOString().slice(0, 10), scout: '', photos: '', notes: '', status: 'scouted', parking: '', power: '', noise: '', light: '', permits: '' });
   };
 
   const updateStatus = async (id: string, status: ScoutEntry['status']) => {
@@ -66,6 +67,12 @@ export function ScoutView() {
             <Plus size={12} /> Log
           </button>
         </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, marginTop: 8 }}>
+          {SITE_CHECKS.map((c) => (
+            <Input key={c.key} size="sm" aria-label={c.label} placeholder={`${c.label}: ${c.hint}`} maxLength={300}
+              value={draft[c.key] ?? ''} onChange={(e) => setDraft({ ...draft, [c.key]: e.target.value })} />
+          ))}
+        </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
           <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
@@ -89,6 +96,13 @@ export function ScoutView() {
               )}
             </div>
             {sc.photos && <p className={s.hint} style={{ marginTop: 4, fontSize: 11 }}>{sc.photos}</p>}
+            {SITE_CHECKS.some((c) => sc[c.key]?.trim()) && (
+              <dl style={{ margin: '4px 0 0', display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '2px 10px' }}>
+                {SITE_CHECKS.filter((c) => sc[c.key]?.trim()).map((c) => (
+                  <React.Fragment key={c.key}><dt className={s.hint} style={{ fontWeight: 600 }}>{c.label}</dt><dd className={s.hint} style={{ margin: 0 }}>{sc[c.key]}</dd></React.Fragment>
+                ))}
+              </dl>
+            )}
             {sc.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{sc.notes}</p>}
           </li>
         ))}
