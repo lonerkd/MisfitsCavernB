@@ -33,7 +33,7 @@ describe('the Map fits the screen it opens on', () => {
 
 describe('the Caps Lock switch switches the keys', () => {
   it('the deck handler and the key badges both check the preference', () => {
-    expect(taskbar).toContain('!statePrefs.caps || !(latchRef.current || capsLockOn(kbActiveRef.current, e))');
+    expect(taskbar).toContain('!statePrefs.caps || !(latchRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e)))');
     expect(taskbar).toContain('const keys = deck && layerOn && !capsDismissed && statePrefs.caps;');
   });
 

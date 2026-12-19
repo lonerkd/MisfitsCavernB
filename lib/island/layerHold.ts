@@ -20,7 +20,7 @@ export const LAYER_HOLD_KEYS: ReadonlyArray<{ id: LayerHoldKey; label: string }>
   { id: 'alt', label: 'Alt (Option on a Mac)' },
   { id: 'shift', label: 'Shift' },
   { id: 'meta', label: '⌘ / Windows key' },
-  { id: 'off', label: 'Off (Caps Lock only)' },
+  { id: 'off', label: 'No hold' },
 ];
 
 export const DEFAULT_LAYER_HOLD: LayerHoldKey = 'control';

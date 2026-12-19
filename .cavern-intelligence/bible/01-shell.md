@@ -38,7 +38,7 @@ function (`lib/island/mode.ts`, unit-tested) and is on `nav[data-island]`:
 | `context` | pointer over a page zone that registered controls (`usePillZone`) | that zone's controls |
 | `live` | something was `emit()`ted (saved, synced, someone joined) | the event, briefly |
 | `open` | pointer/focus on it, a menu open, or pinned by a press | the suite strip (apps), the page's numbers and brain next-up jumps |
-| `caps` | Caps Lock on, or the hold key (Ctrl by default) held on its own and let go (`lib/island/layerHold.ts`; Settings › Island picks the key or turns it off) | the open deck (Tab project, Q–P every suite app, 1–9 the hovered/selected thing's controls by verb grammar, `0` the Map, `~` search, split, `Z` undo, Esc) |
+| `caps` | Caps Lock on, or the hold key (Ctrl by default) held on its own and let go (`lib/island/layerHold.ts`; Settings › Island picks the key or turns it off, and can give Caps Lock back to capitals) | the open deck (Tab project, Q–P every suite app, 1–9 the hovered/selected thing's controls by verb grammar, `0` the Map, `~` search, split, `Z` undo, Esc) |
 | `dot` | typing in a field | a dot — out of the way |
 
 **The island switches, workflows control** (owner, 2026-12-11): a page

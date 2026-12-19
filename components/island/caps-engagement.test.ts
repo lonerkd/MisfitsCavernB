@@ -18,7 +18,7 @@ describe('the deck’s keys engage deterministically', () => {
   });
 
   it('the deck handler gates inside itself on that ref', () => {
-    expect(taskbar).toContain('!(latchRef.current || capsLockOn(kbActiveRef.current, e))');
+    expect(taskbar).toContain('!(latchRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e)))');
   });
 
   it('search is the ~ key; E is Library now, no silent alias', () => {

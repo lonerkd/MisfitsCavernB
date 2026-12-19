@@ -99,3 +99,15 @@ describe('the hold-to-show-keys layer', () => {
     expect(resolveLayerHold('caps')).toBe('control');
   });
 });
+
+describe('the way in follows the keymap (Settings › Island)', () => {
+  it('Caps Lock and the hold key are each the person’s choice; junk reads as the house map', async () => {
+    const { resolveKeymap } = await import('./keymap');
+    expect(resolveKeymap({})).toMatchObject({ capsLock: true, layerHold: 'control' });
+    expect(resolveKeymap({ island: { caps: 'off', hold: 'alt' } })).toMatchObject({ capsLock: false, layerHold: 'alt' });
+    expect(resolveKeymap({ island: { hold: 'off' } })).toMatchObject({ capsLock: true, layerHold: 'off' });
+    expect(resolveKeymap({ island: { hold: 'space', caps: 'maybe' } })).toMatchObject({ capsLock: true, layerHold: 'control' });
+    // Neither choice can take an island verb's key or raise a conflict.
+    expect(resolveKeymap({ island: { caps: 'off', hold: 'shift' } }).conflicts).toEqual([]);
+  });
+});

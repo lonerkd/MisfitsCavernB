@@ -69,16 +69,34 @@ export function KeymapSettings() {
 
       <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12, fontSize: 12, color: 'var(--fg)' }}>
         <span>
-          Without Caps Lock
+          Caps Lock
+          <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>
+            {resolved.capsLock ? 'Caps Lock turns the keys on.' : 'Caps Lock only types capitals.'}
+          </span>
+        </span>
+        <Select
+          size="sm"
+          aria-label="What Caps Lock does"
+          value={resolved.capsLock ? 'on' : 'off'}
+          onChange={(e) => apply({ ...overrides, island: { ...(overrides.island ?? {}), caps: e.target.value } })}
+        >
+          <option value="on">Turns the keys on</option>
+          <option value="off">Types capitals only</option>
+        </Select>
+      </label>
+
+      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12, fontSize: 12, color: 'var(--fg)' }}>
+        <span>
+          Hold a key
           <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>
             {resolved.layerHold === 'off'
-              ? 'Only Caps Lock turns the keys on.'
+              ? (resolved.capsLock ? 'Only Caps Lock turns the keys on.' : 'Nothing turns the keys on. Pick Caps Lock or a key to hold.')
               : `Hold ${layerHoldLabel(resolved.layerHold)} on its own for half a second, then let go: the same keys work until you press Esc or tap ${layerHoldLabel(resolved.layerHold)} again.`}
           </span>
         </span>
         <Select
           size="sm"
-          aria-label="Key to hold instead of Caps Lock"
+          aria-label="Key to hold for the keys"
           value={resolved.layerHold}
           onChange={(e) => apply({ ...overrides, island: { ...(overrides.island ?? {}), hold: e.target.value as LayerHoldKey } })}
         >

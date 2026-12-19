@@ -46,6 +46,7 @@ offer a way in that does not need Caps Lock, "like a hold".
   let go, and the deck takes keys as with Caps Lock; Esc, a second tap, 12 s
   idle, focus into a field or a page change end it. Ctrl with any other key,
   a click or a wheel stays the ordinary shortcut.
+- Caps Lock itself is a choice too (owner, Dec 19: "add caps lock to that setting as well"): Settings › Island › Caps Lock "Turns the keys on" or "Types capitals only" (`ui_prefs.keymap.island.caps = 'off'`), beside the hold key (Ctrl, Alt, Shift, ⌘ or none).
 - Census (`keymap-census.ts`), bible (`01-shell.md`) and Settings copy name it.
 
 ## Verified

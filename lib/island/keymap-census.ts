@@ -28,7 +28,7 @@ const live = (keys: string, does: string): LayerBinding => ({ keys, does, status
 
 export const LAYERS: readonly KeyLayer[] = [
   {
-    id: 'caps', label: 'Caps Lock (base)', enteredBy: 'Caps Lock on, or hold Ctrl on its own for half a second and let go (Settings › Island picks the key, or turns the hold off) — the deck opens with a key on every control',
+    id: 'caps', label: 'Caps Lock (base)', enteredBy: 'Caps Lock on, or hold Ctrl on its own for half a second and let go (Settings › Island can give Caps Lock back to capitals, pick another key to hold, or turn the hold off) — the deck opens with a key on every control',
     bindings: [
       live('Tab', 'Project picker (the Tab layer)'),
       live('Q–P', 'Suite apps in deck order (owner, 2026-12-13): Home leads, then Write Library Prep Shoot Post Release Office Lounge Portfolio after Map/Split'),
