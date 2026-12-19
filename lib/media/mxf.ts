@@ -85,7 +85,8 @@ export async function probeMxf(read: Reader, size: number): Promise<ProbeResult>
   let head = await read(0, Math.min(size, HEAD_BYTES));
   if (!isPartition(head, 0) || head[13] !== 0x02) return unreadable('This MXF file does not open with a header partition, so it cannot be read here.');
   const pack = klv(head, 0);
-  if (!pack || pack.end > head.length) return unreadable('The MXF file’s header could not be read.');
+  // The pack's fixed fields run to the header byte count at +32..+40; a pack shorter than that is not a partition pack.
+  if (!pack || pack.end > head.length || pack.end - pack.value < 40) return unreadable('The MXF file’s header could not be read.');
   const d0 = new DataView(head.buffer, head.byteOffset, head.byteLength);
   const headerBytes = Number(d0.getBigUint64(pack.value + 32));
   // Fill may sit between the pack and the metadata; read the pack, a margin for it, and the metadata it counts.

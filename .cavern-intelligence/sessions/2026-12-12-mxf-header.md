@@ -16,3 +16,5 @@ interlaced, AES3 sound alone, an empty header, a file that does not open with a 
 existing probe tests; typecheck, lint, full unit suite, build. Not verified: a real camera or editing-app MXF; the fixtures follow
 the standard's keys and tags, and a real file may carry descriptors this reader skips (a multiple descriptor's sub-descriptors are
 read because they are ordinary sets in the same metadata).
+
+**2026-12-19, brought up to date with `main`:** a partition pack too short to hold its header byte count (+32..+40) now reads as unreadable instead of throwing a RangeError from the DataView; a test pins it.

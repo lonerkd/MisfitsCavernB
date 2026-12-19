@@ -85,6 +85,13 @@ describe('probeMedia on MXF', () => {
     expect(!r.ok && r.reason).toMatch(/header partition/);
   });
 
+  it('says unreadable, not a crash, when the partition pack is too short to hold its header byte count', async () => {
+    const b = Uint8Array.from([...kl(PARTITION(0x02), new Array(20).fill(0)), ...new Array(40).fill(0)]);
+    const r = await probeMedia(readerOf(b), b.length);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.reason).toMatch(/header could not be read/);
+  });
+
   it('reads the picture codec labels it knows and nothing it does not', () => {
     const at = (ul: number[]) => mxfPictureCodec(Uint8Array.from(ul), 0);
     expect(at(coding(0x02, 0x03, 0x06, 0x06))).toBe('ProRes 4444 XQ');
