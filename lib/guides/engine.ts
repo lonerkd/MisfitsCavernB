@@ -7,7 +7,7 @@ import { phaseIndexIn, phasesFor, mapStatusToPhase, type Phase } from '@/lib/os/
 import { MILESTONES, type Place, type ProjectSignals } from '@/lib/os/progress';
 import { evaluate, explain, factsOf, type Fact } from '@/lib/os/rules/condition';
 import type { StepPatch } from '@/lib/os/rules/check';
-import { stepRule } from '@/lib/os/rules/live';
+import { addedStepRules, stepRule } from '@/lib/os/rules/live';
 import { depthOf, type Depth, type Experience, type GuideProfile, type Team } from './profile';
 import { STEPS, STRUCTURES, type Dept, type StepDef } from './steps';
 import { WORKFLOW_BY_ID, applyOverride, type Workflow } from './workflows';
@@ -83,8 +83,9 @@ function applies(step: StepDef, input: GuideInput, depth: Depth, skipped: Set<st
 /** A step with an admin's edit laid over it (title, hours, words). */
 function editedStep(step: StepDef, patch: StepPatch | undefined): StepDef {
   if (!patch) return step;
-  const { text, ...rest } = patch;
-  return { ...step, ...rest, text: { ...step.text, ...(text ?? {}) } };
+  // A shipped step keeps its phase, place, milestone and who it is for: only an added step takes those from its row.
+  const { title, hours, text } = patch;
+  return { ...step, ...(title !== undefined ? { title } : {}), ...(hours !== undefined ? { hours } : {}), text: { ...step.text, ...(text ?? {}) } };
 }
 
 /** The outline step, in the words of the structure the brief chose. */
@@ -104,12 +105,22 @@ export function computeGuide(input: GuideInput): GuideView {
   const ticked = new Set(input.ticked);
   const phases: GuidePhase[] = visible.map((p, index) => ({ id: p.id, label: p.label, index, steps: [], done: 0, total: 0 }));
 
+  // The workflow's own steps, then the steps an admin added to this guide (Admin › Path), each after the others of its phase.
+  const defs: StepDef[] = [];
   for (const id of workflow.steps) {
     const base = STEPS[id];
     if (!base) continue;
     const edit = stepRule(id);
     if (edit?.off) continue;
-    const def = withStructure(applyOverride(editedStep(base, edit?.patch), workflow.overrides?.[id]), input.structure);
+    defs.push(withStructure(applyOverride(editedStep(base, edit?.patch), workflow.overrides?.[id]), input.structure));
+  }
+  for (const added of addedStepRules()) {
+    if (added.workflows && !added.workflows.includes(workflow.id)) continue;
+    if (STEPS[added.id]) continue; // never shadows a shipped step
+    defs.push(added);
+  }
+  for (const def of defs) {
+    const id = def.id;
     if (!applies(def, input, depth, skipped)) continue;
     const milestone = def.milestone ? MILESTONES.find((m) => m.id === def.milestone) : undefined;
     if (def.milestone && !milestone) continue; // its milestone is switched off

@@ -17,7 +17,6 @@
 | **welcome** | `/welcome` | <img src="welcome--desktop.webp" width="320"> | <img src="welcome--phone.webp" width="120"> |
 | **projects** | `/projects` | <img src="projects--desktop.webp" width="320"> | <img src="projects--phone.webp" width="120"> |
 | **project-hub** | `/projects/…` | <img src="project-hub--desktop.webp" width="320"> | <img src="project-hub--phone.webp" width="120"> |
-| **project-pitch** | `/projects/…/pitch` | <img src="project-pitch--desktop.webp" width="320"> | <img src="project-pitch--phone.webp" width="120"> |
 | **studio-overview** | `/studio?tab=overview` | <img src="studio-overview--desktop.webp" width="320"> | <img src="studio-overview--phone.webp" width="120"> |
 | **studio-library** | `/studio?tab=library` | <img src="studio-library--desktop.webp" width="320"> | <img src="studio-library--phone.webp" width="120"> |
 | **studio-scenes** | `/studio?tab=scenes` | <img src="studio-scenes--desktop.webp" width="320"> | <img src="studio-scenes--phone.webp" width="120"> |

@@ -18,7 +18,7 @@ describe('NextPress', () => {
     expect(link.getAttribute('href')).toBe(placeHref({ kind: 'studio', tab: 'story', view: 'story' }, 'p1'));
   });
 
-  it('Femme Fatale shape: Prep eyebrow, crew press, open fraction, behind-you line', () => {
+  it('Pre-production shape: Prep eyebrow, crew press, open fraction, behind-you line', () => {
     const s = signals({
       status: 'pre-production', logline: true, scripts: 1, scenes: 184, characters: 77,
       media: 1, media_shared: 1, cast_roles: 77, cast_roles_cast: 0,

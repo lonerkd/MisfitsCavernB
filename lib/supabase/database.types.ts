@@ -7418,6 +7418,13 @@ export type Database = {
           title: string;
         }[];
       };
+      my_latest_script_preview: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          head: string;
+          title: string;
+        }[];
+      };
       my_record_kinds: { Args: { pid: string }; Returns: string[] };
       patch_project_settings: {
         Args: { p_patch: Json; p_project_id: string };

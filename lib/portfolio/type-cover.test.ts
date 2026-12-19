@@ -3,8 +3,8 @@ import { coverAccent, titleHash, titleSizeFor, typeCoverOf } from './type-cover'
 
 describe('the typographic cover', () => {
   it('is the same for the same title, and differs between titles', () => {
-    expect(typeCoverOf('Femme Fatale', '#e8431a')).toEqual(typeCoverOf('Femme Fatale', '#e8431a'));
-    expect(typeCoverOf('Femme Fatale').background).not.toBe(typeCoverOf('Dead Line').background);
+    expect(typeCoverOf('The Pier', '#e8431a')).toEqual(typeCoverOf('The Pier', '#e8431a'));
+    expect(typeCoverOf('The Pier').background).not.toBe(typeCoverOf('Dead Line').background);
     expect(titleHash('  Dead Line ')).toBe(titleHash('dead line'));
   });
 

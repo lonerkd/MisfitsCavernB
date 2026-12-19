@@ -40,7 +40,7 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 
 | Route | Tier | Module | Key files |
 |---|---|---|---|
-| `/` | public | Landing — **the front page**, for everyone, signed in or out; never redirects (shared links and previews stay the same). Signed in, its button reads "Open Community". Reached from the shell by **Front page** (taskbar beside Profile / Settings, the phone's More sheet, the command palette) | `app/(suite)/page.tsx`, `components/PhotoScatter`, `ParticleBackground` |
+| `/` | public | Landing — **the front page**, for everyone, signed in or out; never redirects (shared links and previews stay the same). Signed in, its button reads "Open Community". Reached from the shell by **Front page** (taskbar beside Profile / Settings, the phone's More sheet, the command palette) | `app/(suite)/page.tsx`, `components/PhotoScatter` |
 | `/auth` | public | Auth | `app/(suite)/auth/page.tsx`, `lib/account/password-strength.ts` |
 | `/auth/reset` | public | Auth | `app/(suite)/auth/reset` — the password-reset landing (the link in the reset email) |
 | `/auth/callback` | public | Auth | OAuth code exchange |
