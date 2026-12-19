@@ -30,7 +30,7 @@ const SECURITY_HEADERS = [
 
 // A Content-Security-Policy that cannot break a page: no plugins, no <base>
 // rewriting every link, forms post only here; framing only by this site
-// except on the embeddable share pages. (A script policy is BACKLOG 3.80.)
+// except on the embeddable share pages. (A script policy is BACKLOG 3.81.)
 function frameRules(ownFramesOnly) {
   const csp = ["base-uri 'self'", "object-src 'none'", "form-action 'self'"];
   if (!ownFramesOnly) return [{ key: 'Content-Security-Policy', value: csp.join('; ') }];

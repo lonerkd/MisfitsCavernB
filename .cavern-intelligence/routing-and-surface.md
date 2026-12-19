@@ -40,7 +40,7 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 
 | Route | Tier | Module | Key files |
 |---|---|---|---|
-| `/` | public | Landing — **the front page**, for everyone, signed in or out; never redirects (shared links and previews stay the same). Signed in, its button reads "Open Community". Reached from the shell by **Front page** (taskbar beside Profile / Settings, the phone's More sheet, the command palette) | `app/(suite)/page.tsx`, `components/PhotoScatter`, `ParticleBackground` |
+| `/` | public | Landing — **the front page**, for everyone, signed in or out; never redirects (shared links and previews stay the same). Signed in, its button reads "Open Community". Reached from the shell by **Front page** (taskbar beside Profile / Settings, the phone's More sheet, the command palette) | `app/(suite)/page.tsx`, `components/PhotoScatter` |
 | `/auth` | public | Auth | `app/(suite)/auth/page.tsx`, `lib/account/password-strength.ts` |
 | `/auth/reset` | public | Auth | `app/(suite)/auth/reset` — the password-reset landing (the link in the reset email) |
 | `/auth/callback` | public | Auth | OAuth code exchange |
@@ -213,7 +213,7 @@ embeds), no `X-Powered-By`, and a `Content-Security-Policy` of `base-uri 'self';
 object-src 'none'; form-action 'self'`. Every page except the public share pages
 (`/p`, `/s`, `/shared`) and media permalinks (`/m`) adds `frame-ancestors 'self'`
 and `X-Frame-Options: SAMEORIGIN`: only the split screen may frame the app;
-nobody else can (clickjacking). A script policy is BACKLOG 3.80.
+nobody else can (clickjacking). A script policy is BACKLOG 3.81.
 
 `app/robots.ts` (`lib/security/robots.ts`) welcomes every crawler, search
 engines and AI assistants included, to the public pages and the sitemap

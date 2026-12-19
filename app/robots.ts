@@ -6,5 +6,5 @@ import { publicRobots } from '@/lib/security/robots';
 // every API is asked to stay out. This only steers well-behaved crawlers: nothing private relies on it, the proxy and the
 // database rules do that.
 export default function robots(): MetadataRoute.Robots {
-  return publicRobots(process.env.NEXT_PUBLIC_APP_URL || 'https://misfits-cavern-b.vercel.app');
+  return publicRobots(process.env.NEXT_PUBLIC_APP_URL || 'https://misfitscavern.com');
 }

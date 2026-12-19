@@ -19,7 +19,7 @@ settings from the 2026-12-19 review").
 
 **What changed:**
 - `next.config.js`: HSTS, nosniff, Referrer-Policy, a Permissions-Policy for unused features, a CSP of `base-uri 'self';
-  object-src 'none'; form-action 'self'` everywhere (frame rules unchanged), no `X-Powered-By`. A script policy is 3.80.
+  object-src 'none'; form-action 'self'` everywhere (frame rules unchanged), no `X-Powered-By`. A script policy is 3.81.
 - `app/robots.ts` + `lib/security/robots.ts`: every crawler (search and AI assistants) welcome on the public pages; off
   signed-in areas, share links and APIs. `app/sitemap.ts` adds the front door and the showcase.
 - `proxy.ts` + `lib/security/probes.ts`: scanner paths get a bare 404 first; `/api/links` and `/api/references/*` need a
