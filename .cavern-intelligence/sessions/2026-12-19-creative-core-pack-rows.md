@@ -13,3 +13,5 @@
 **Snapshot:** `supabase/schema.fingerprint` updated by hand for the two constraints (no local stack here); the `database` CI job rebuilds and compares it.
 
 **After merge:** apply the file exactly to production, then staging, then dispatch `production-drift.yml`. The code PR (kinds, milestones, finishing path, lyrics reader) merges after the apply, because its script-format picker offers Lyrics.
+
+**Moved in from the code PR (2026-12-19, after #1246):** the new crafts' toolkits (`lib/roles/toolkit.ts`) and written workflows (`lib/roles/workflows.ts`: making a record, design, games, content), because `tests/integration/role-toolkits.test.ts` reads the live catalogue and needs every craft and department to have a suite and a workflow the moment the rows exist. `performance-budget.json`: `/editor` 612 → 615, because `main` went red at 516d663 with `/editor` measured 612.1 for the same code #1244 measured 610.9 (build drift; this PR adds nothing to the page).
