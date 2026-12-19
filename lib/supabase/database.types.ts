@@ -4825,6 +4825,7 @@ export type Database = {
           created_at: string;
           icon: string;
           kinds: NonNullable<Json>;
+          layers: string[];
           name: string;
           phase_labels: NonNullable<Json>;
           phased: boolean;
@@ -4832,6 +4833,8 @@ export type Database = {
           script_format: string;
           skip_milestones: string[];
           skip_phases: string[];
+          tools: string[];
+          words: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
@@ -4840,6 +4843,7 @@ export type Database = {
           created_at?: string;
           icon?: string;
           kinds?: NonNullable<Json>;
+          layers?: string[];
           name: string;
           phase_labels?: NonNullable<Json>;
           phased?: boolean;
@@ -4847,6 +4851,8 @@ export type Database = {
           script_format?: string;
           skip_milestones?: string[];
           skip_phases?: string[];
+          tools?: string[];
+          words?: NonNullable<Json>;
         };
         Update: {
           approval_gates?: string[];
@@ -4854,6 +4860,7 @@ export type Database = {
           created_at?: string;
           icon?: string;
           kinds?: NonNullable<Json>;
+          layers?: string[];
           name?: string;
           phase_labels?: NonNullable<Json>;
           phased?: boolean;
@@ -4861,6 +4868,8 @@ export type Database = {
           script_format?: string;
           skip_milestones?: string[];
           skip_phases?: string[];
+          tools?: string[];
+          words?: NonNullable<Json>;
         };
         Relationships: [];
       };

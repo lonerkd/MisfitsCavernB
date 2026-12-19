@@ -17,6 +17,8 @@ import { listScriptsBy } from '@/lib/supabase/scripts';
 import { listMediaBy } from '@/lib/supabase/media';
 import { awaitOSUser } from '@/lib/os';
 import { HIT_KINDS, hitTarget, searchSuite, searchable, type HitKind, type SearchHit } from '@/lib/search/search';
+import { findTools } from '@/lib/search/tools';
+import { placeCellHref } from '@/lib/island/places';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { readRecent, rememberCommand, withRecent } from '@/lib/os/recent-commands';
 
@@ -54,7 +56,7 @@ function fuzzy(query: string, text: string): boolean {
 export default function CommandPalette() {
   const router = useRouter();
   const pathname = usePathname();
-  const { projects, setActiveProject } = useProject();
+  const { projects, activeProject, setActiveProject } = useProject();
   const switchProject = useSwitchProject();
   const { isAdmin } = useCurrentUser();
   const [open, setOpen] = useState(false);
@@ -160,7 +162,8 @@ export default function CommandPalette() {
         keywords: 'script screenplay write',
         run: () => {
           if (projMatch) setActiveProject(projMatch);
-          router.push('/editor');
+          // The script picked, not whichever of the project's scripts was open last.
+          router.push(`/editor?script=${encodeURIComponent(s.id)}`);
           setOpen(false);
         },
       };
@@ -172,7 +175,7 @@ export default function CommandPalette() {
         id: `asset-${a.id}`,
         label: a.title || 'Untitled',
         hint: projMatch ? `Library · ${projMatch.title}` : 'Library',
-        icon: <LayoutGrid size={16} />,
+        icon: HIT_ICON.media,
         group: 'Studio Library',
         keywords: 'asset reference image video file library media',
         run: () => {
@@ -219,9 +222,15 @@ export default function CommandPalette() {
           run: () => { setOpen(false); setTimeout(() => window.dispatchEvent(new CustomEvent('mc-open-shortcuts', { detail: { query } })), 60); },
         }))
       : [];
+    // The tools themselves (Budget, Schedule, Call sheets…), found by name: they lead, in the active project.
+    const tools: Command[] = findTools(query).map((t) => ({
+      id: `tool-${t.id}`, label: t.label, hint: activeProject ? `Tool · ${activeProject.title}` : 'Tool',
+      icon: HIT_ICON.media, group: 'Tools', found: true,
+      run: () => { router.push(placeCellHref(t, activeProject?.id ?? null)); setOpen(false); },
+    }));
     // Typed like a key press (ctrl z, caps q), the shortcuts lead, so Enter opens the one asked for; otherwise they follow the results.
-    return looksLikeKeys(query) ? [...keys, ...list.slice(0, 80)] : [...list.slice(0, 80), ...keys];
-  }, [commands, query, recent]);
+    return looksLikeKeys(query) ? [...keys, ...tools, ...list.slice(0, 80)] : [...tools, ...list.slice(0, 80), ...keys];
+  }, [commands, query, recent, activeProject, router]);
 
   const groups = useMemo(() => {
     const m: { group: string; items: Command[] }[] = [];
