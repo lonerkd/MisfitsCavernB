@@ -22,6 +22,10 @@ describe('readCommons', () => {
     expect(readCommons({ query: { pages: [page(1, { imageinfo: [{ ...page(1).imageinfo[0], mime: 'application/pdf' }] })] } })).toEqual([]);
     expect(readCommons(null)).toEqual([]);
   });
+  it('decodes each entity once, so an escaped entity stays as text', () => {
+    const meta = { Artist: { value: 'Ana &amp;quot;Bo&amp;quot; &quot;C&quot;' }, LicenseShortName: { value: 'CC0' } };
+    expect(readCommons({ query: { pages: [page(1, { imageinfo: [{ ...page(1).imageinfo[0], extmetadata: meta }] })] } })[0].credit).toBe('Ana &quot;Bo&quot; "C"');
+  });
   it('says who and what licence even when Commons leaves them out', () => {
     expect(readCommons({ query: { pages: [page(1, { imageinfo: [{ ...page(1).imageinfo[0], extmetadata: {} }] })] } })[0]).toMatchObject({ credit: 'Unknown author', license: 'see the file page' });
   });
