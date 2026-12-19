@@ -27,6 +27,9 @@ Resend for the suite's own mail (that stays: Gmail here is a person sending as t
    Settings › Google.
 2. **Places:** search in `PlacePicker` and Locations (address, pin, time zone from the coordinates as today); the
    nearest hospital and police for a call sheet's safety block, offered, never filled silently.
+   **Search built 2026-12-19:** Text Search (New) on Enter or the button, never per keystroke, five results, field mask
+   `id, displayName, formattedAddress, location` (what Google bills); a pick fills the pin and the address in one save.
+   The key is sent as a header from the server only. The hospital and police offer is still to do.
 3. **Contacts:** a picker (People API `connections.list`, name, email, phone) for a location contact, a casting
    candidate, a vendor. Nothing is imported in bulk; the person picks.
 4. **Meet:** "Add a Meet link" on an audition day and a call sheet (Meet REST `spaces.create`); the link is stored on
