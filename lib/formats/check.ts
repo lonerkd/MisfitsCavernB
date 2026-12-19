@@ -4,6 +4,7 @@
 import { toCustomKinds, type KindDef } from '@/lib/os/kinds';
 import { PHASES, type Phase } from '@/lib/os/phases';
 import { MILESTONE_RULES } from '@/lib/os/rules/milestones';
+import { packShapeRow, packToolList, toPackShape, type PackLayer, type PackWords } from '@/lib/os/studio-sections';
 
 export const FORMAT_ICONS = ['film', 'clapperboard', 'tv', 'globe', 'music', 'video', 'megaphone', 'mic', 'sparkles'] as const;
 export const FORMAT_SCRIPTS = ['screenplay', 'teleplay', 'stage-play', 'treatment', 'podcast', 'doc-outline', 'copy', 'video-script', 'prose', 'game-script'] as const;
@@ -26,6 +27,12 @@ export interface FormatInput {
   phased?: boolean;
   /** The kinds of thing a project in this format keeps (open entity kinds, `lib/os/kinds`). Left out: the column is not touched. */
   kinds?: KindDef[];
+  /** The Studio layers it takes (core is always there). Left out with `tools` and `words`: the shape columns are not touched. */
+  layers?: PackLayer[];
+  /** Empty: every tool of its layers; otherwise exactly these tool keys. */
+  tools?: string[];
+  /** What it calls its sections and tools. */
+  words?: PackWords;
 }
 
 /** Every milestone a pack can switch off, for the pack editor's list. */
@@ -58,6 +65,37 @@ export function checkFormat(input: FormatInput, existing: string[] = []): Format
       name, blurb, icon: input.icon, script_format: input.script_format, skip_phases: skip, approval_gates: gates,
       phase_labels: labels, skip_milestones: skipMilestones, phased: input.phased === false ? false : true,
       ...(input.kinds ? { kinds: toCustomKinds(input.kinds) } : {}),
+      // The shape is read the way the app reads the row, so what is saved is what shows (unknown tools and empty words dropped).
+      ...(input.layers || input.tools || input.words ? packShapeRow(toPackShape({ layers: input.layers ?? ['core', 'story', 'production'], tools: input.tools ?? [], words: input.words ?? {} })) : {}),
     },
   };
+}
+
+/** A pack's tool names as the pack editor shows them: one `Standard name = Its name` per line. */
+export function toolWordsText(words: PackWords['tools']): string {
+  const list = packToolList();
+  return Object.entries(words).map(([key, w]) => `${list.find((t) => t.key === key)?.label ?? key} = ${w}`).join('\n');
+}
+
+/**
+ * The pack editor's tool names, read back: each line names a tool by its standard name or its key, then `=` and the pack's
+ * word for it. A line that names no tool is an error, so a typo never saves silently.
+ */
+export function parseToolWords(text: string): { words: PackWords['tools'] } | { error: string } {
+  const list = packToolList();
+  const words: PackWords['tools'] = {};
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const at = line.indexOf('=');
+    if (at < 1) return { error: `Write each tool name as “Schedule = Recording sessions” (this line has no =: ${line.slice(0, 40)}).` };
+    const name = line.slice(0, at).trim().toLowerCase();
+    const word = line.slice(at + 1).trim().replace(/\s+/g, ' ');
+    const tool = list.find((t) => t.key === name || t.label.toLowerCase() === name);
+    if (!tool) return { error: `There is no tool called “${line.slice(0, at).trim()}”.` };
+    if (!word) continue;
+    if (word.length > 30) return { error: `Keep the name for ${tool.label} under 30 characters.` };
+    words[tool.key] = word;
+  }
+  return { words };
 }

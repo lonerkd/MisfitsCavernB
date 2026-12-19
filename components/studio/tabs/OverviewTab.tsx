@@ -133,7 +133,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
               </div>
             </>
           ) : (
-            <p className={s.hint}>No budget lines yet. Production → Schedule → “Breakdown → Budget” builds one from the script.</p>
+            <p className={s.hint}>No budget lines yet. Prep › Breakdown can build one from the script (“Push to budget”), or add lines in Office › Money.</p>
           )}
         </div>
 
