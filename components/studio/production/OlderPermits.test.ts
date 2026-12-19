@@ -26,3 +26,13 @@ describe('permitAsDocument', () => {
     expect(sameAsCopy({ title: 'Film permit — Pier 9', location_id: 'loc-1', expires_on: null }, fields)).toBe(false);
   });
 });
+
+describe('a permit entry already linked to its place', () => {
+  it('copies with the place it links to, even when its text names another', () => {
+    const two = [...places, { id: 'loc-2', name: 'Rooftop' }];
+    expect(permitAsDocument({ location: 'Pier 9', location_id: 'loc-2', permitType: 'Film permit', issuedBy: '', expiry: '', status: 'pending' }, two).location_id).toBe('loc-2');
+  });
+  it('falls back to the name when the linked place is gone', () => {
+    expect(permitAsDocument({ location: 'Pier 9', location_id: 'gone', permitType: '', issuedBy: '', expiry: '', status: 'pending' }, places).location_id).toBe('loc-1');
+  });
+});
