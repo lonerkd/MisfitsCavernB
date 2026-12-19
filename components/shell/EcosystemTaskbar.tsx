@@ -513,13 +513,17 @@ export default function EcosystemTaskbar() {
   }, [noDock, statePrefs.caps, keymap.layerHold, keymap.capsLock, kbActiveRef]);
 
   // A new page: put the island away.
-  useOnChange(pathname, () => { setProjectsOpen(false); setMapOpen(false); setPinned(false); setHeld(false); setKbFocus(false); closeIslandPopovers(); });
+  // A new place is the path and its query together: the Studio's tabs, a search result, Back and
+  // Forward all move the query and keep the path, and keying on the path alone left the island on the
+  // place before (the selected tab's controls and name after Back; every clicked tab outlined).
+  const place = `${pathname}?${search}`;
+  useOnChange(place, () => { setProjectsOpen(false); setMapOpen(false); setPinned(false); setHeld(false); setKbFocus(false); closeIslandPopovers(); });
   useEffect(() => {
     clearPin();
     holdRef.current?.release(); // the held layer ends with the page, as the selection does
     const active = document.activeElement as HTMLElement | null;
     if (active && islandRef.current?.contains(active)) active.blur();
-  }, [pathname, clearPin]);
+  }, [place, clearPin]);
 
   // Clicking away closes whatever the island had open.
   useEffect(() => {

@@ -39,6 +39,8 @@ test.describe('Real data, not presets (local Supabase)', () => {
     await admin.from('campaigns').insert({ project_id: otherProjectId, title: 'Old run', platform: `Drive-in ${TAG}`, created_by: userId });
     await admin.from('jobs').insert({ title: `Night Shift ${TAG}`, role: 'Gaffer', created_by: userId, status: 'open', description: 'Two nights' });
     await admin.from('portfolio_projects').insert({ user_id: userId, title: `Salt ${TAG}`, visibility: 'public', year: 2026, role: 'Director', category: 'Short Film' });
+    // The landing lists work only from a published portfolio page (20261219180000).
+    await admin.from('profiles').update({ portfolio_page: 'public' }).eq('id', userId);
   });
 
   test.afterAll(async () => {
