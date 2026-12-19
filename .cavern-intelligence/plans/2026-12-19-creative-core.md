@@ -40,16 +40,18 @@ A pack is real when a practitioner of that form would recognise every part of it
 6. **Deliverables** with real specs (a streaming master's loudness and format; a print-ready file).
 7. **People**: its crafts in the crafts list, so Jobs, the portfolio and crew suggestions work for it.
 
-## Decisions for Peter (threads build on the suggested answer today; a different answer changes data, not structure)
+## Owner decisions (decided 2026-12-19, do not reopen)
 
-1. **Default stage words outside film?** Suggest *Idea · Shape · Make · Finish · Share* for every pack that does not name its own; film keeps Development … Delivery.
-2. **Which forms first?** Suggest five new packs today, labelled beta: **Music** (single, EP, album), **Book** (novel, nonfiction, comic), **Design** (visual art, brand, illustration), and kinds for the existing **YouTube** and **Blog / Newsletter** formats. Game already has kinds.
-3. **Film's tools in other projects?** Suggest hidden unless the project adds Film as a companion pack (packs already compose), so a music video can still have call sheets.
-4. **The canvas:** suggest it generalises mood boards (one tool, not two), as the Nov 22 plan said.
-5. **Tangents across projects?** Suggest no for now: within one project only (cross-project needs its own access design).
-6. **"Stuck?" help with a language model?** Suggest deterministic first (prompts, constraints, references from the project); a model is a cost decision for later.
-7. **The line under the name?** Suggest: "The Cavern: the creative space for every part of any project, the hardest parts included." Peter picks the words.
-8. **Launch gate:** suggest the Dec 5 decision stands: film complete before launch, the other packs ship beta.
+Peter, 2026-12-19: "I agree with our picks." All eight suggested answers are now decisions.
+
+1. **Stage words outside film:** *Idea · Shape · Make · Finish · Share* for every pack that does not name its own; film keeps Development … Delivery.
+2. **Forms first:** five new packs, labelled beta: **Music** (single, EP, album), **Book** (novel, nonfiction, comic), **Design** (visual art, brand, illustration), and kinds for the existing **YouTube** and **Blog / Newsletter** formats. Game already has kinds.
+3. **Film's tools in other projects:** hidden unless the project adds Film as a companion pack (packs already compose), so a music video can still have call sheets.
+4. **The canvas:** it generalises mood boards (one tool, not two).
+5. **Tangents:** within one project only, not across projects (cross-project needs its own access design).
+6. **"Stuck?" help:** deterministic (prompts, constraints, references from the project); a language model is a later cost decision for Peter.
+7. **The line under the name:** "The Cavern: the creative space for every part of any project, the hardest parts included."
+8. **Launch gate:** the Dec 5 decision stands: film complete before launch, the other packs ship beta.
 
 ## Workstreams to build today
 
@@ -57,7 +59,7 @@ Eight workstreams, each its own thread and PR, with disjoint files. A migration 
 
 | # | Workstream | Size | Files it owns | Migration | Depends on | Done when |
 |---|---|---|---|---|---|---|
-| A | **Words and first impression** | M | `README.md`, `app/layout.tsx` (metadata), `app/(suite)/page.tsx`, `app/(suite)/opengraph-image.tsx`, `components/landing/*`, `app/(suite)/welcome/page.tsx`, `components/home/*`, `app/(public)/shared/[token]/page.tsx`, `app/(public)/u/[handle]/page.tsx`, `components/community/*` (strings), `overview-and-goals.md`, RULES "What this is" | none | decision 7 | Welcome asks "What are you making?" and starts a pack-shaped first project; its stages read "Just an idea / Making it / Finishing it / Sharing it"; no "filmmaker" or "production suite" outside film contexts (a guard test lists the allowed files); neutral title placeholder. The privacy page's one product sentence changes too (lawyer review still pending, BACKLOG §1). Touches: design-fixes thread |
+| A | **Words and first impression** | M | `README.md`, `app/layout.tsx` (metadata), `app/(suite)/page.tsx`, `app/(suite)/opengraph-image.tsx`, `components/landing/*`, `app/(suite)/welcome/page.tsx`, `components/home/*`, `app/(public)/shared/[token]/page.tsx`, `app/(public)/u/[handle]/page.tsx`, `components/community/*` (strings), `overview-and-goals.md`, RULES "What this is" | none | decision 7 (the line) | Welcome asks "What are you making?" and starts a pack-shaped first project; its stages read "Just an idea / Making it / Finishing it / Sharing it"; no "filmmaker" or "production suite" outside film contexts (a guard test lists the allowed files); neutral title placeholder. The privacy page's one product sentence changes too (lawyer review still pending, BACKLOG §1). Touches: design-fixes thread |
 | B | **The pack-shaped core** | L | `lib/os/phases.ts` (labels), `lib/os/studio-sections.ts`, `lib/os/progress.ts` (labels and visibility only, ids frozen), `lib/formats/*`, `components/formats/*`, `components/studio/StudioSections.tsx`, `app/(suite)/admin/formats/page.tsx` | `project_formats.words jsonb` (stage and section words) and `project_formats.layers text[]` (core, story, production) plus `tools text[]` (views shown); film rows get today's values | decisions 1, 3 | A Music or Notes project's Studio shows only its layers' sections, in its words; Feature renders exactly as today (snapshot test of every label and section); Admin › Formats edits words, layers and tools |
 | C | **Five packs** | L | `lib/os/kinds.ts` (built-in kinds), `lib/os/rules/milestones.ts` (pack milestones), `lib/os/deliverable-specs.ts` (music masters, print), `lib/scriptos/reading-format.ts` and the parser's rules for a **lyrics** reader | one data migration: format rows (Music, Book, Design), kinds for YouTube and Blog, brief questions scoped by `ask_when.formats`, non-film crafts and departments (music, writing, design, games, content) | decision 2; B's columns (whichever lands second fills the other's values for the new rows) | Each pack passes the seven-part test above; a new project of each kind opens with its kinds, stages, questions and crafts. Touches: editor-walk thread (`lib/scriptos`) |
 | D | **The canvas and tangents** | L | `components/studio/boards/*`, `components/boards/*`, the board lib and queries, a shared entity card | `mood_board_items.entity_id` (any entity or item placed), drawn lines write `links`, groups; `mood_boards.parent_board_id`, `origin_entity_id` for tangents | decisions 4, 5 | Any scene, character, place, item, track, note or person can be placed, linked and grouped; "Branch from here" on any card opens a board seeded with it and its links, with a way back and "Fold back in"; persona test (owner, crew, outsider) |
