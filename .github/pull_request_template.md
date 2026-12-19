@@ -4,8 +4,8 @@
 
 ## Database
 
-<!-- "No migration", or the migration file and what it changes. A migration is
-applied to production (and the fingerprint checked) before merging. -->
+<!-- "No migration", or the migration file and what it changes. On merge,
+apply-migrations.yml applies it to staging, then production, and checks the fingerprint. -->
 
 ## Verified
 

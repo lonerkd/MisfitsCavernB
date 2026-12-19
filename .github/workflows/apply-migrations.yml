@@ -1,0 +1,81 @@
+name: Apply migrations
+
+# Applies the migration files that landed on main to staging, then production,
+# then runs the production drift check. `supabase db push` applies each new file
+# exactly as written and records it under its own version, so a hand-pasted
+# draft or a stripped comment line can no longer leave production different
+# from main (the 2026-12-12 `post_cut_kinds` draft, the 2026-12-13
+# `notifications_project` comments).
+#
+# Both databases' migration history lists exactly the files in
+# supabase/migrations (repaired 2026-12-14), so `db push` sees only files that
+# were never applied. A file is never edited after merge (RULES 5), so nothing
+# already applied runs twice.
+#
+# Secrets: STAGING_MIGRATE_DB_URL and PRODUCTION_MIGRATE_DB_URL, each the
+# session-pooler URL (IPv4: GitHub's runners have no IPv6) for the `postgres`
+# role: postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres.
+# Without them a job fails: a migration that could not be applied must not look
+# green. The `production` environment can require the owner's approval.
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+
+# Reads the repository only; the databases are reached through the secrets.
+permissions:
+  contents: read
+
+concurrency:
+  group: apply-migrations
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      DB_URL: ${{ secrets.STAGING_MIGRATE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply to staging
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::The STAGING_MIGRATE_DB_URL secret is not set, so nothing was applied. See .cavern-intelligence/tools-and-access.md §7."
+            exit 1
+          fi
+          npx supabase db push --db-url "$DB_URL" --include-all --dry-run
+          npx supabase db push --db-url "$DB_URL" --include-all
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DB_URL: ${{ secrets.PRODUCTION_MIGRATE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply to production
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::The PRODUCTION_MIGRATE_DB_URL secret is not set, so nothing was applied. See .cavern-intelligence/tools-and-access.md §7."
+            exit 1
+          fi
+          npx supabase db push --db-url "$DB_URL" --include-all --dry-run
+          npx supabase db push --db-url "$DB_URL" --include-all
+
+  drift:
+    needs: production
+    uses: ./.github/workflows/production-drift.yml
+    secrets: inherit

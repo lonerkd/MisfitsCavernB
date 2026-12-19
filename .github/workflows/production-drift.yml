@@ -3,7 +3,8 @@ name: Production schema drift
 # Compares the live production database against supabase/schema.fingerprint
 # (the schema the migrations in main produce). Fails if anyone changed
 # production outside a migration, or if a merged migration was never applied.
-# Runs every night, and right after any change to the schema lands on main.
+# Runs every night, and after `apply-migrations.yml` has applied a merged
+# migration (it calls this workflow), so the check never races the apply.
 #
 # Logs in as `drift_reader` (a role with no grants: it reads only the system
 # catalogs) through Supabase's session pooler — GitHub's runners are IPv4-only
@@ -14,9 +15,7 @@ name: Production schema drift
 on:
   schedule:
     - cron: '17 6 * * *'
-  push:
-    branches: [main]
-    paths: ['supabase/**']
+  workflow_call:
   workflow_dispatch:
 
 jobs:
