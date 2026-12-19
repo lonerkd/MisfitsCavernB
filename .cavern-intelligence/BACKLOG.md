@@ -98,9 +98,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.75** The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 - **3.78** Close the two red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207)
 - **3.81** A script Content-Security-Policy — M (security review, 2026-12-19)
-
-### 3.82 Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
-Session note: sessions/2026-12-19-sign-ins-and-search.md. _(full text: `backlog-detail.md`, 3.82)_
+- **3.82** Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
