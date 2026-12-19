@@ -77,6 +77,17 @@ jobs:
           fi
           echo "$FILES" | tr ' ' '\n'
           E2E_LOCAL_STACK=1 E2E_LIVE_AUTH=1 npx playwright test $FILES
+      - name: What each failed page showed (the accessibility snapshot Playwright saved)
+        # The report is an artifact, which a cloud session cannot download (its blob host is not reachable), so the
+        # page each failure stopped on is printed here as text: the accessibility tree, cut to 150 lines a test.
+        # Test data only (throwaway accounts on the runner's local stack).
+        if: failure()
+        run: |
+          find test-results -name error-context.md 2>/dev/null | sort | while read -r f; do
+            echo "::group::$(dirname "$f" | sed 's|test-results/||')"
+            head -n 150 "$f"
+            echo "::endgroup::"
+          done
       - name: Tell someone (the `smoke-red` issue, opened or added to)
         if: failure() && github.event_name == 'schedule'
         env:
@@ -139,6 +150,17 @@ jobs:
           FILES=$(node scripts/e2e-shard.mjs ${{ matrix.shard }} 5)
           echo "$FILES" | tr ' ' '\n'
           E2E_LOCAL_STACK=1 E2E_LIVE_AUTH=1 npx playwright test $FILES
+      - name: What each failed page showed (the accessibility snapshot Playwright saved)
+        # The report is an artifact, which a cloud session cannot download (its blob host is not reachable), so the
+        # page each failure stopped on is printed here as text: the accessibility tree, cut to 150 lines a test.
+        # Test data only (throwaway accounts on the runner's local stack).
+        if: failure()
+        run: |
+          find test-results -name error-context.md 2>/dev/null | sort | while read -r f; do
+            echo "::group::$(dirname "$f" | sed 's|test-results/||')"
+            head -n 150 "$f"
+            echo "::endgroup::"
+          done
       - name: Tell someone (one `e2e-red` issue, opened or added to)
         if: failure() && github.event_name == 'schedule'
         env:
