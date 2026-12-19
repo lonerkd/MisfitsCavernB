@@ -7,9 +7,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useToast } from '@/components/ui/Toast';
 import { getInterview, saveStructure } from '@/lib/supabase/story';
 import { answeredCount } from './interview';
+import { formOf, type CreativeForm } from './forms';
 
 export interface StoryChoice {
   projectId: string | null;
+  /** The project's creative form (from its format): which structures and interview questions it is offered. */
+  form: CreativeForm;
   loaded: boolean;
   /** Why the choice could not be read; null otherwise. */
   error: string | null;
@@ -31,7 +34,8 @@ export interface StoryChoice {
 type State = { pid: string | null; loaded: boolean; error: string | null; stored: string | null; picked: string | null; answered: boolean };
 const blank = (pid: string | null): State => ({ pid, loaded: false, error: null, stored: null, picked: null, answered: false });
 
-export function useStoryChoice(projectId: string | null): StoryChoice {
+/** `format` is the project's format name (`project_type`); without one, every structure is offered and film's questions are asked. */
+export function useStoryChoice(projectId: string | null, format?: string | null): StoryChoice {
   const [state, setState] = useState<State>(() => blank(projectId));
   // A switch of project never shows the last project's choice.
   const s = state.pid === projectId ? state : blank(projectId);
@@ -83,5 +87,6 @@ export function useStoryChoice(projectId: string | null): StoryChoice {
   }, [patch]);
 
   const shown = s.picked ?? s.stored;
-  return { projectId, loaded: s.loaded, error: s.error, retry, stored: s.stored, shown, unsaved: s.picked !== null && s.picked !== s.stored, answered: s.answered, choose, noteSaved };
+  const form = formOf(format);
+  return { projectId, form, loaded: s.loaded, error: s.error, retry, stored: s.stored, shown, unsaved: s.picked !== null && s.picked !== s.stored, answered: s.answered, choose, noteSaved };
 }

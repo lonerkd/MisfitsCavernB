@@ -1,8 +1,10 @@
 'use client';
 import React from 'react';
-import { STRUCTURES, getStructure, type StoryStructure } from '@/lib/story/structures';
+import { getStructure, structuresFor, type StoryStructure } from '@/lib/story/structures';
+import type { CreativeForm } from '@/lib/story/forms';
 
-export function StructurePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+/** The structures the project's form is offered (a song gets song forms, a game level flow); the current choice always stays listed. */
+export function StructurePicker({ value, onChange, form }: { value: string; onChange: (id: string) => void; form?: CreativeForm }) {
   return (
     <select
       aria-label="Story structure"
@@ -10,7 +12,7 @@ export function StructurePicker({ value, onChange }: { value: string; onChange: 
       onChange={(e) => onChange(e.target.value)}
       style={{ background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px' }}
     >
-      {STRUCTURES.map((s: StoryStructure) => (
+      {structuresFor(form, value).map((s: StoryStructure) => (
         <option key={s.id} value={s.id}>{s.name}</option>
       ))}
     </select>
