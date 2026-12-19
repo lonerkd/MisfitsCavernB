@@ -7732,7 +7732,12 @@ export type Database = {
         }[];
       };
       search_suite: {
-        Args: { p_limit?: number; p_query: string };
+        Args: {
+          p_board?: string;
+          p_limit?: number;
+          p_project?: string;
+          p_query: string;
+        };
         Returns: {
           detail: string;
           id: string;
