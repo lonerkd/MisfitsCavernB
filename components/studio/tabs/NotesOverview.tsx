@@ -47,7 +47,7 @@ export function NotesOverview({ onOpen }: { onOpen: (tab: TabId) => void }) {
     if (creating) return;
     setCreating(true);
     try {
-      const format = findFormat(await loadFormats().catch(() => []), project.type);
+      const format = findFormat(await loadFormats().catch(() => []), project.project_type ?? project.type);
       const created = await createProjectScript({
         projectId: project.id,
         title: title.trim() || 'Untitled document',

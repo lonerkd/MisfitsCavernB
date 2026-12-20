@@ -65,6 +65,8 @@ export interface ProjectNeedsInput extends ReadinessInput {
   /** The budget: its lines, its spend, its timesheets, and whether the owner has approved it. */
   budget?: { lines: BudgetLine[]; spend: SpendLine[]; hours: HoursLine[]; approved: boolean };
   /** Staffing (Run D D3): brief-implied crafts nobody confirmed holds, open Jobs posts, candidates in play. */
+  /** Per kind of thing the project keeps (episodes, cuts…): how many units lack an answer to a declared question (lib/brain/units). */
+  units?: ReadonlyArray<{ kind: string; plural: string; open: number; total: number; next: { unit: string; field: string } }>;
   staffing?: { missingCrafts: string[]; openPosts: number; candidates: number };
 }
 
@@ -305,6 +307,15 @@ function briefNeeds(input: ProjectNeedsInput): ProjectNeed[] {
   return needs;
 }
 
+/** Things the project keeps (episodes, cuts…) whose declared questions are not all answered: one need per kind. */
+function unitNeeds(input: ProjectNeedsInput): ProjectNeed[] {
+  return (input.units ?? []).filter((u) => u.open > 0).map((u) => ({
+    id: `units:${u.kind}`, domain: 'brief' as const, ...ruled('units.answers'),
+    detail: `${u.plural}: ${u.open} of ${u.total} still lack an answer — next: ${u.next.unit} needs ${u.next.field}`,
+    unblocks: 0, count: u.open,
+  }));
+}
+
 /**
  * The guide: steps left behind in earlier phases, and the guide's own next
  * step. Later steps in the current phase wait behind the next one — the
@@ -365,6 +376,7 @@ export function projectNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput)
     ...paperworkNeeds(scenes, input, blockedIds),
     ...budgetNeeds(input),
     ...briefNeeds(input),
+    ...unitNeeds(input),
     ...guideNeeds(input),
     ...staffingNeeds(input),
   ].filter((n) => !(n.rule && needRule(n.rule)?.off));
