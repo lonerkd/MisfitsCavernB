@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { kindsText, parseKindsText, withField, withoutField, BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields } from './kinds';
+import { kindsText, parseKindsText, withField, withoutField, BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields, unitCoverage } from './kinds';
 
 describe('packs', () => {
   it('a podcast has episodes and guests; every project has ideas', () => {
@@ -134,5 +134,28 @@ describe('the game pack', () => {
     expect(packOf('Video Game')).toBe('game');
     expect(packKinds('Video Game').map((k) => k.kind)).toEqual(['level', 'quest', 'mechanic', 'idea']);
     expect(packKinds('Podcast', ['Video Game']).map((k) => k.kind)).toEqual(['episode', 'guest', 'level', 'quest', 'mechanic', 'idea']);
+  });
+});
+
+describe('per-unit questions', () => {
+  const def = { kind: 'episode', label: 'Episode', plural: 'Episodes', fields: [
+    { key: 'status', label: 'Status', type: 'select' as const, options: ['Idea', 'Recorded'] },
+    { key: 'air_date', label: 'Air date', type: 'date' as const },
+    { key: 'live', label: 'Live', type: 'check' as const },
+    { key: 'notes', label: 'Notes', type: 'longtext' as const },
+  ] };
+  it('counts each declared question per unit and names what a unit still lacks', () => {
+    const c = unitCoverage(def, [
+      { id: 'a', fields: { status: 'Recorded', air_date: '2026-01-01' } },
+      { id: 'b', fields: { status: 'Idea' } },
+      { id: 'c', fields: { status: '  ' } },
+    ]);
+    expect(c.fields.map((f) => [f.key, f.answered, f.total])).toEqual([['status', 2, 3], ['air_date', 1, 3]]);
+    expect(c.missing).toEqual({ a: [], b: ['Air date'], c: ['Status', 'Air date'] });
+    expect(c.complete).toBe(1);
+  });
+  it('has nothing to ask of a kind without questions, or of no units', () => {
+    expect(unitCoverage({ ...def, fields: [] }, [{ id: 'a', fields: {} }]).complete).toBe(1);
+    expect(unitCoverage(def, []).fields.every((f) => f.total === 0)).toBe(true);
   });
 });
