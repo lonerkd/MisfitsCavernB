@@ -189,8 +189,8 @@ export function EditorLeftNav({
         {filtering && (
           <div aria-live="polite" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4 }}>
             <span>{matchCount} of {scenesList.length} scenes</span>
-            {' · '}<button type="button" onClick={() => { setTypeFilter(''); setTimeFilter(''); }}
-              style={{ background: 'none', border: 'none', color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer', fontSize: 11, padding: 0 }}>Clear</button>
+            {' · '}<Button variant="ghost" size="sm" onClick={() => { setTypeFilter(''); setTimeFilter(''); }}
+              style={{ minHeight: 20, height: 20, padding: '0 4px', fontSize: 11, textDecoration: 'underline' }}>Clear</Button>
           </div>
         )}
         {scenesList.length > 12 && (
