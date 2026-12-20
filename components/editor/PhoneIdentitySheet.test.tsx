@@ -35,7 +35,7 @@ describe('PhoneIdentitySheet — PROJECT / SCRIPT / SCENES', () => {
     const onClose = vi.fn();
     const c = ctx();
     render(<PhoneIdentitySheet ctx={c} scenes={<div>Scene list</div>} onClose={onClose} />);
-    const headings = screen.getAllByRole('heading').map((h) => h.textContent);
+    const headings = screen.getAllByRole('heading').map((h) => (h.textContent ?? '').replace(/^[▾▸]\s*/, ''));
     expect(headings).toEqual(['Project', 'Script in The Pier', 'Scenes']);
     expect(screen.getByText('Saved')).toBeTruthy();
     // The script that will open is printed before the tap.
@@ -67,5 +67,18 @@ describe('PhoneIdentitySheet — PROJECT / SCRIPT / SCENES', () => {
     expect(screen.getByRole('heading', { name: 'Script in this workspace' })).toBeTruthy();
     const row = screen.getByRole('button', { name: 'New script' }) as HTMLElement;
     expect(row.style.minHeight).toBe('48px');
+  });
+});
+
+describe('PhoneIdentitySheet — sections remember being closed on this device', () => {
+  it('a closed Project section stays closed after a remount', () => {
+    localStorage.clear();
+    const first = render(<PhoneIdentitySheet ctx={ctx()} scenes={<div>Scene list</div>} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^.?\s*Project/ }));
+    expect(localStorage.getItem('mc_identity_project_open')).toBe('0');
+    first.unmount();
+    render(<PhoneIdentitySheet ctx={ctx()} scenes={<div>Scene list</div>} onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /^.?\s*Project/ }).getAttribute('aria-expanded')).toBe('false');
+    localStorage.clear();
   });
 });

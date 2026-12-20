@@ -26,6 +26,8 @@ import { downloadCsv } from '@/lib/print/download';
 import { buildBoard, stripKind, type StripKind } from '@/lib/studio/stripboard';
 import { Sky } from '@/components/film/Sky';
 import { Stamp } from '@/components/film/Stamp';
+import { MeetLinkButton } from '@/components/google/MeetLinkButton';
+import { SendFromGmail } from '@/components/google/SendFromGmail';
 import { Paper, PaperHead } from '@/components/film/Paper';
 import { TimeBox, TimeBoxes } from '@/components/film/TimeBox';
 import { deviceZone, filmDays } from '@/lib/film/studio';
@@ -476,6 +478,13 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
             onUse={(patch) => { for (const [k, v] of Object.entries(patch)) field(k as keyof CallSheetPatch, v); }} />
         )}
         {textField('notes', 'Notes', 'text', true, 'Parking, safety, catering')}
+        <div className={c.pair} data-no-print>
+          <MeetLinkButton label="Add a Meet link to the notes" onLink={(link) => field('notes', [sheet?.notes, `Meet: ${link}`].filter(Boolean).join('\n'))} />
+          {sheet?.shoot_date && (
+            <SendFromGmail subject={`Call sheet: Day ${day}, ${sheet.shoot_date}`}
+              body={[`Call sheet, Day ${day} (${sheet.shoot_date})`, sheet.general_call ? `General call: ${hhmm(sheet.general_call)}` : '', sheet.location_address ? `Location: ${sheet.location_address}` : '', sheet.notes ? `\n${sheet.notes}` : ''].filter(Boolean).join('\n')} />
+          )}
+        </div>
 
         <PaperHead aside={facts.pages ? `${facts.pages} pg` : undefined}>Scenes</PaperHead>
         {facts.dayScenes.length === 0 && <p className={c.none}>Nothing scheduled this day.</p>}
