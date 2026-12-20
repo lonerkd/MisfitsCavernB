@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
+import { blankBeforeHeading } from '@/lib/scriptos/headingBlank';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
@@ -667,15 +668,18 @@ export default function EditorPage() {
   };
 
   const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const val = e.target.value;
+    const gap = blankBeforeHeading(content, e.target.value, e.target.selectionStart);
+    const val = gap ? gap.next : e.target.value;
+    const caretAt = gap ? gap.caret : e.target.selectionStart;
     const typed = typedWords(content, val);
     if (typed) { writing.add(typed); sprint.onType(typed); }
     setContent(val);
-    setCursorLine(val.substring(0, e.target.selectionStart).split('\n').length - 1);
-    broadcastCursor(e.target.selectionStart);
+    if (gap) placeCaret(e.target, gap.caret);
+    setCursorLine(val.substring(0, caretAt).split('\n').length - 1);
+    broadcastCursor(caretAt);
 
     const ta = e.target;
-    const found = suggestionsAt(val, ta.selectionStart, {
+    const found = suggestionsAt(val, caretAt, {
       slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
       characters: chars,
       transitions: TRANSITIONS,

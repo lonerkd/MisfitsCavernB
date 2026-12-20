@@ -11,7 +11,8 @@ import { usePhoneLayout } from '@/lib/os/usePhone';
 export function LoungeTopBar({ l }: { l: Lounge }) {
   const { crewList, onlineCrew } = l;
   const { phone } = usePhoneLayout();
-  if (phone) return null;
+  // Until the crew has loaded the count would read "0 of 0"; draw nothing rather than a wrong number.
+  if (phone || crewList.length === 0) return null;
   return (
     <nav className="mc-lounge-top" aria-label="Lounge status" style={{
       position: 'sticky',
