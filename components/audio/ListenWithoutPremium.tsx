@@ -61,7 +61,7 @@ export function ListenWithoutPremium() {
         </div>
       ) : (
         <>
-          <div role="radiogroup" aria-label="What to play" style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap', maxHeight: 96, overflowY: 'auto' }}>
+          <div role="radiogroup" aria-label="What to play" style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap', maxHeight: 96, overflowY: 'auto' }}>
             {sources.map((src) => {
               const on = src.key === active?.key;
               return (
@@ -71,7 +71,7 @@ export function ListenWithoutPremium() {
                   aria-checked={on}
                   onClick={() => setActiveKey(src.key)}
                   style={{
-                    padding: '6px 11px', borderRadius: 9999,
+                    padding: '6px 10px', borderRadius: 9999,
                     background: on ? 'rgba(var(--ok-rgb), 0.14)' : 'rgba(var(--ink-rgb), 0.03)',
                     border: `1px solid ${on ? 'rgba(var(--ok-rgb), 0.4)' : 'rgba(var(--ink-rgb), 0.06)'}`,
                     color: on ? 'var(--ok)' : 'var(--fg-dim)',

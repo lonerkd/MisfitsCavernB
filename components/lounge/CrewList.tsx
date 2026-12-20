@@ -64,7 +64,7 @@ export function CrewList({ l }: { l: Lounge }) {
                 {member.name}
               </div>
               {unreadFrom(member.id) > 0 ? (
-                <div aria-label={`${unreadFrom(member.id)} unread from ${member.name}`} style={{ minWidth: 16, padding: '0 5px', borderRadius: 9999, background: 'var(--lounge-color)', color: 'var(--bg)', fontSize: 11, fontWeight: 700, lineHeight: '15px', textAlign: 'center', fontFamily: 'var(--mono)' }}>{unreadFrom(member.id)}</div>
+                <div aria-label={`${unreadFrom(member.id)} unread from ${member.name}`} style={{ minWidth: 16, padding: '0 4px', borderRadius: 9999, background: 'var(--lounge-color)', color: 'var(--bg)', fontSize: 11, fontWeight: 700, lineHeight: '15px', textAlign: 'center', fontFamily: 'var(--mono)' }}>{unreadFrom(member.id)}</div>
               ) : isOnline && (
                 <div style={{ fontSize: 11, color: 'var(--ok)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontFamily: 'var(--mono)' }}>Live</div>
               )}

@@ -77,7 +77,7 @@ function BrainLineRead({ projectId, isOwner }: { projectId: string; isOwner: boo
   const top = rec.items[0];
 
   return (
-    <p style={{ margin: '7px 0 0', fontSize: 12.5, lineHeight: 1.45, display: 'flex', alignItems: 'baseline', gap: 7 }}>
+    <p style={{ margin: '6px 0 0', fontSize: 12.5, lineHeight: 1.45, display: 'flex', alignItems: 'baseline', gap: 6 }}>
       <span aria-hidden style={{ width: 7, height: 7, borderRadius: 9999, background: 'var(--warn)', flex: 'none', alignSelf: 'center' }} />
       <span style={{ minWidth: 0 }}>
         <Link href={placeHref(top.place, projectId)} style={{ color: 'var(--fg-muted)', textDecoration: 'underline', textUnderlineOffset: 3 }}>

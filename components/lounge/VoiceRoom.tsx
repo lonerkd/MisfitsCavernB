@@ -20,12 +20,12 @@ export function VoiceRoom({ channel, me }: { channel: Channel; me: { id: string;
   const everyone = joined && live && me ? [{ id: me.id, name: me.name, avatar: me.avatar, speaking, connected: true }, ...peers] : peers;
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 26, padding: 40 }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 40 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em' }}>
         <Volume2 size={24} color="var(--accent)" /> {channel.name}
       </div>
       {everyone.length > 0 ? (
-        <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
           {everyone.map(m => (
             <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
               <div style={{ border: `2px solid ${m.speaking ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.15)'}`, borderRadius: '50%', boxShadow: m.speaking ? '0 0 18px rgba(var(--ok-rgb), 0.6)' : 'none', transition: 'border-color 0.15s, box-shadow 0.15s' }}>
@@ -42,7 +42,7 @@ export function VoiceRoom({ channel, me }: { channel: Channel; me: { id: string;
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{joined ? (live ? 'Waiting for others to join…' : 'Connecting…') : `Nobody is in ${channel.name} yet. Join and anyone who opens this room can drop in.`}</div>
       )}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-        <button onClick={() => { if (joined) call.leave(); else if (me) call.join({ id: channel.id, name: channel.name }, me); }} style={{ padding: '12px 28px', borderRadius: 9999, border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', fontWeight: 600, background: joined ? 'rgba(var(--accent-rgb), 0.15)' : 'var(--ok)', color: joined ? '#ff7a4d' : '#031a12', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button onClick={() => { if (joined) call.leave(); else if (me) call.join({ id: channel.id, name: channel.name }, me); }} style={{ padding: '12px 24px', borderRadius: 9999, border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', fontWeight: 600, background: joined ? 'rgba(var(--accent-rgb), 0.15)' : 'var(--ok)', color: joined ? '#ff7a4d' : '#031a12', display: 'flex', alignItems: 'center', gap: 8 }}>
           <Volume2 size={14} /> {joined ? 'LEAVE VOICE' : elsewhere ? `MOVE HERE FROM ${elsewhere.toUpperCase()}` : 'JOIN VOICE'}
         </button>
         {joined && (

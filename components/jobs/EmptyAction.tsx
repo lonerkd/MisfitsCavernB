@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 /** The violet pill under an empty state on the jobs board: a button, or a link when it takes you somewhere. */
 export function EmptyAction({ onClick, href, children }: { onClick?: () => void; href?: string; children: ReactNode }) {
   const style = {
-    display: 'inline-block', padding: '10px 22px', borderRadius: 9999, background: 'color-mix(in srgb, var(--jobs-color) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--jobs-color) 30%, transparent)',
+    display: 'inline-block', padding: '10px 20px', borderRadius: 9999, background: 'color-mix(in srgb, var(--jobs-color) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--jobs-color) 30%, transparent)',
     color: 'var(--jobs-text)', cursor: 'pointer', textDecoration: 'none', fontFamily: 'var(--mono)', fontSize: 11,
     letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
   } as const;
