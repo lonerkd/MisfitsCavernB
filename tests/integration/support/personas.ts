@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/database.types';
 
@@ -46,7 +46,7 @@ export function anonClient(): Client {
 
 /** Create a real user (through GoTrue, so the signup trigger runs) and sign them in. */
 export async function createPersona(label: string): Promise<Persona> {
-  const unique = `${label}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const unique = `${label}${Date.now().toString(36)}${randomBytes(3).toString('hex')}`;
   const email = `${unique}@test.local`;
   const admin = adminClient();
   const { data, error } = await admin.auth.admin.createUser({

@@ -14,8 +14,8 @@ const font = readFileSync('app/fonts/bebas-neue-latin-400-normal.woff2').toStrin
 const mono = readFileSync('app/fonts/dm-mono-latin-400-normal.woff2').toString('base64');
 const serif = readFileSync('app/fonts/cormorant-garamond-latin-300-italic.woff2').toString('base64');
 // Inline each mark with themeable fills: vanilla → --lit, sinopia → --shade.
-const mark = (f, id) => readFileSync(`${dir}/${f}.svg`, 'utf8')
-  .replace(/<title>.*?<\/title>|<!--[\s\S]*?-->/g, '')
+const dropComments = (s) => { let prev; do { prev = s; s = s.replace(/<title>.*?<\/title>|<!--[\s\S]*?--!?>/g, ''); } while (s !== prev); return s; };
+const mark = (f, id) => dropComments(readFileSync(`${dir}/${f}.svg`, 'utf8'))
   .replace(/id="([\w-]+)"/g, `id="$1-${id}"`).replace(/url\(#([\w-]+)\)/g, `url(#$1-${id})`)
   .replaceAll('#e0ddae', 'var(--lit)').replaceAll('#e8431a', 'var(--shade)')
   .replaceAll('#c4c093', 'var(--lit2)').replaceAll('#336467', 'var(--slate)').replaceAll('#24484b', 'var(--slate2)').replaceAll('#9fb8b6', 'var(--cool)').replaceAll('#b8320f', 'var(--shade2)')

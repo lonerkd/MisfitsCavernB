@@ -626,7 +626,7 @@ export default function ProjectsPage() {
               action={<Button onClick={retryLoad} variant="solid">Try again</Button>}
             />
           </div>
-        ) : loaded && user && projectsList.length === 0 ? (
+        ) : user && projectsList.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.slower }}
             style={{ minHeight: '60dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 20 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>Welcome to the cavern</div>

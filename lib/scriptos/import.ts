@@ -16,9 +16,15 @@ const FDX_TYPE_MAP: Record<string, BlockType> = {
   'Cast List': 'action',
 };
 
+/** Remove tags until none remain, so `<<b>script>` cannot leave a tag behind. */
+function stripTags(s: string): string {
+  let prev: string;
+  do { prev = s; s = s.replace(/<[^>]*>/g, ''); } while (s !== prev);
+  return s;
+}
+
 function decodeXml(s: string): string {
-  return s
-    .replace(/<[^>]+>/g, '')
+  return stripTags(s)
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')

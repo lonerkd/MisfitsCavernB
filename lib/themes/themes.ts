@@ -181,10 +181,13 @@ export function applyTheme(choice: ThemeChoice) {
  * The same as readLocalTheme + applyTheme, as a script that runs before the
  * page paints (app/layout.tsx), so a light theme never flashes dark.
  */
+/** JSON that is safe inside an inline <script>: no `<`, and no line separators that end a JS string. */
+const inlineJson = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
 export const EARLY_THEME_SCRIPT = `(function(){try{var r=localStorage.getItem('${THEME_KEY}');var c;try{c=JSON.parse(r)}catch(e){c=r}
 if(typeof c==='string')c={id:({cyberpunk:'neon',obsidian:'mono',inkrust:'misfit'})[c]||c};if(!c||!c.id)c={id:'system'};var d=document.documentElement;
 if(c.frosted===true)d.dataset.frosted='';
 if(c.id==='custom'){var v=JSON.parse(localStorage.getItem('${THEME_VARS_KEY}')||'null');if(!v)return;d.dataset.theme='custom';for(var k in v)d.style.setProperty(k,v[k]);return;}
-var id=c.id;if(id!=='system'&&${JSON.stringify(THEMES.map((t) => t.id))}.indexOf(id)<0)id='system';
+var id=c.id;if(id!=='system'&&${inlineJson(THEMES.map((t) => t.id))}.indexOf(id)<0)id='system';
 if(id==='system')id=window.matchMedia('(prefers-color-scheme: light)').matches?'paper':'${DEFAULT_THEME_ID}';
 d.dataset.theme=id;}catch(e){}})();`;
