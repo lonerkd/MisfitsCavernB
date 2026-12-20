@@ -14,6 +14,7 @@ import { DeliverablesPanel } from '@/components/ad/DeliverablesPanel';
 import { BrandKitPanel } from '@/components/ad/BrandKitPanel';
 import { Toggle, cx } from '../ui';
 import { TabHeader } from '../TabHeader';
+import { StudioBriefAsk } from '../StudioBriefAsk';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { promoAssets } from '@/lib/os/lifecycle';
 import { MediaThumbVisual } from '../media/MediaThumb';
@@ -91,6 +92,7 @@ export function ShareTab() {
         title="Share"
         tool={{ icon: <Globe size={16} />, eyebrow: 'Studio', purpose: 'Who can see the project, its share link and the lookbook. The pitch lives in the Library.' }}
       />
+      <StudioBriefAsk place="share" />
 
       <div className={s.panel}>
         <div className={s.panelTitle}>Who can see this project</div>

@@ -6,8 +6,9 @@ import { AlertTriangle, ArrowRight, CircleDashed, HelpCircle, Lightbulb } from '
 import { useToast } from '@/components/ui/Toast';
 import { accentVars } from '@/components/progress/Bricks';
 import { PHASES, type Phase } from '@/lib/os/phases';
+import { placeHref } from '@/lib/os/progress';
 import {
-  briefProgress, briefSummary, rolePost, rolePostHref, visibleQuestions,
+  briefProgress, briefRollup, briefSummary, nextMissing, rolePost, rolePostHref, visibleQuestions,
   sceneList, type BriefQuestion, type BriefValue, type Evidence, type Move, type ProjectBrief,
 } from '@/lib/brief';
 import b from './brief.module.css';
@@ -111,8 +112,10 @@ function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit, quest
  * phase — beside what would move it forward now, read from the brief and
  * everything the suite already knows about the project.
  */
-export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent, guidanceOff = false, embedded = false }: {
+export function BriefPanel({ brief, projectId, projectTitle, format, phase, canEdit, accent, guidanceOff = false, embedded = false }: {
   brief: ProjectBrief;
+  /** With it, each missing answer links to the tool that owns it. */
+  projectId?: string;
   projectTitle: string;
   format: string | null;
   phase: Phase;
@@ -126,6 +129,8 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
   const { toast } = useToast();
   const [tab, setTab] = useState<Phase>(phase);
   const [showAll, setShowAll] = useState(false);
+  // The rollup is the default view; carve mode is the guided pass: every question, phase by phase, answered up front.
+  const [carve, setCarve] = useState(false);
   useOnChange(phase, (p) => setTab(p));
 
   const visible = useMemo(() => visibleQuestions(brief.questions, brief.answers, format), [brief.questions, brief.answers, format]);
@@ -134,6 +139,8 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
   const inTab = visible.filter((q) => q.phase === current);
   const total = briefProgress(brief.questions, brief.answers, format);
   const summary = briefSummary(brief.questions, brief.answers, format);
+  const rollup = useMemo(() => briefRollup(brief.questions, brief.answers, format), [brief.questions, brief.answers, format]);
+  const upNext = useMemo(() => nextMissing(rollup, phase, PHASES.map((p) => p.id)), [rollup, phase]);
   const moves = brief.moves.filter((m) => m.kind !== 'ask' || canEdit);
   const shown = showAll ? moves : moves.slice(0, 5);
 
@@ -213,6 +220,34 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
         <div>
           <h3 className={b.sectionTitle}>What you told us</h3>
           {!canEdit && <p className={b.readonly}>The owner and contributors fill this in.</p>}
+          {!carve ? (
+            <div data-testid="brief-rollup">
+              {upNext && (
+                <p className={b.moveDetail} style={{ marginBottom: 8 }}>
+                  Next: <strong>{upNext.label}</strong> — asked in{' '}
+                  {projectId ? <Link className={b.link} href={placeHref(upNext.tool.target, projectId)}>{upNext.tool.label} <ArrowRight size={11} aria-hidden /></Link> : upNext.tool.label}
+                </p>
+              )}
+              {PHASES.filter((p) => rollup.some((r) => r.phase === p.id)).map((p) => (
+                <div key={p.id}>
+                  <h4 className={b.sectionTitle} style={{ marginTop: 10 }}>{p.label}</h4>
+                  <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                    {rollup.filter((r) => r.phase === p.id).map((r) => (
+                      <li key={r.key} className={b.moveDetail} style={{ padding: '2px 0' }}>
+                        <span>{r.label}: </span>
+                        {r.known != null
+                          ? <strong>{r.known}</strong>
+                          : <span>not answered — {projectId ? <Link className={b.link} href={placeHref(r.tool.target, projectId)}>{r.tool.label}</Link> : r.tool.label}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {canEdit && <button type="button" className={`${b.more} mc-hit`} onClick={() => setCarve(true)}>Answer them all now</button>}
+            </div>
+          ) : (
+          <>
+          <button type="button" className={`${b.more} mc-hit`} onClick={() => setCarve(false)}>Back to the summary</button>
           <div className={b.tabs} role="tablist" aria-label="Brief by phase">
             {phases.map((p) => {
               const qs = visible.filter((q) => q.phase === p.id);
@@ -233,6 +268,8 @@ export function BriefPanel({ brief, projectTitle, format, phase, canEdit, accent
               </div>
             ))}
           </div>
+          </>
+          )}
         </div>
       </div>
     </section>
