@@ -104,7 +104,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
       <fieldset disabled={!canEdit} aria-label="World" style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
       <div style={{ display: 'grid', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8 }}>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Location name" style={{ flex: 1, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 8 }} />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Location name" style={{ flex: 1, minWidth: 0, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 8 }} />
         <button type="button" onClick={() => { if (!name.trim()) return; setWorld((w) => addLocation(w, { id: crypto.randomUUID(), name: name.trim(), description: '', mood: '' })); setName(''); }} style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
       </div>
 
@@ -146,7 +146,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
-          <input value={loreTitle} onChange={(e) => setLoreTitle(e.target.value)} placeholder="Title" aria-label="Lore title" style={{ flex: 1, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
+          <input value={loreTitle} onChange={(e) => setLoreTitle(e.target.value)} placeholder="Title" aria-label="Lore title" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
           <button type="button" onClick={() => { if (!loreTitle.trim()) return; setWorld((w) => ({ ...w, lore: [...w.lore, { id: crypto.randomUUID(), title: loreTitle.trim(), body: '' }] })); setLoreTitle(''); }} style={{ padding: '4px 10px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
         </div>
       </section>
@@ -160,7 +160,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
-          <input value={rule} onChange={(e) => setRule(e.target.value)} placeholder="A rule of this world" aria-label="Rule" style={{ flex: 1, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
+          <input value={rule} onChange={(e) => setRule(e.target.value)} placeholder="A rule of this world" aria-label="Rule" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
           <button type="button" onClick={() => { if (!rule.trim()) return; setWorld((w) => ({ ...w, rules: [...w.rules, { id: crypto.randomUUID(), rule: rule.trim() }] })); setRule(''); }} style={{ padding: '4px 10px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
         </div>
       </section>
@@ -174,8 +174,8 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
-          <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="When" aria-label="When" style={{ flex: 1, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
-          <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What" aria-label="What" style={{ flex: 2, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
+          <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="When" aria-label="When" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
+          <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What" aria-label="What" style={{ flex: 2, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
           <button type="button" onClick={() => { if (!what.trim()) return; setWorld((w) => ({ ...w, timeline: [...w.timeline, { id: crypto.randomUUID(), when: when.trim(), what: what.trim() }] })); setWhen(''); setWhat(''); }} style={{ padding: '4px 10px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
         </div>
       </section>

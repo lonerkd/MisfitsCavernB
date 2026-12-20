@@ -64,4 +64,14 @@ describe('WorldEditor', () => {
     await settle();
     expect(saveMock).not.toHaveBeenCalled();
   });
+
+  it('its add rows can shrink on a phone: every flexing input may go below its default width', async () => {
+    getMock.mockResolvedValueOnce(stored);
+    render(<WorldEditor projectId="p" />);
+    await flush();
+    for (const label of ['Location name', 'Lore title', 'Rule', 'When', 'What']) {
+      const el = (screen.queryByPlaceholderText(label) ?? screen.getByLabelText(label)) as HTMLElement;
+      expect(el.style.minWidth).toBe('0px');
+    }
+  });
 });
