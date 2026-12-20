@@ -14,6 +14,7 @@ import {
 import b from './brief.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Button } from '@/components/ui/Button';
 
 const ICON = { warn: AlertTriangle, gap: CircleDashed, tip: Lightbulb, ask: HelpCircle } as const;
 
@@ -225,7 +226,7 @@ export function BriefPanel({ brief, projectId, projectTitle, format, phase, canE
               {upNext && (
                 <p className={b.moveDetail} style={{ marginBottom: 8 }}>
                   Next: <strong>{upNext.label}</strong> — asked in{' '}
-                  {projectId ? <Link className={b.link} href={placeHref(upNext.tool.target, projectId)}>{upNext.tool.label} <ArrowRight size={11} aria-hidden /></Link> : upNext.tool.label}
+                  {projectId ? <Link className={b.link} href={placeHref(upNext.tool.target, projectId)}>{upNext.tool.label} →</Link> : upNext.tool.label}
                 </p>
               )}
               {PHASES.filter((p) => rollup.some((r) => r.phase === p.id)).map((p) => (
@@ -243,11 +244,11 @@ export function BriefPanel({ brief, projectId, projectTitle, format, phase, canE
                   </ul>
                 </div>
               ))}
-              {canEdit && <button type="button" className={`${b.more} mc-hit`} onClick={() => setCarve(true)}>Answer them all now</button>}
+              {canEdit && <Button variant="ghost" size="sm" onClick={() => setCarve(true)}>Answer them all now</Button>}
             </div>
           ) : (
           <>
-          <button type="button" className={`${b.more} mc-hit`} onClick={() => setCarve(false)}>Back to the summary</button>
+          <Button variant="ghost" size="sm" onClick={() => setCarve(false)}>Back to the summary</Button>
           <div className={b.tabs} role="tablist" aria-label="Brief by phase">
             {phases.map((p) => {
               const qs = visible.filter((q) => q.phase === p.id);
