@@ -43,7 +43,6 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
     brain: brain ?? null,
   });
   const behindShown = life.behind.slice(0, 3);
-  const behindMore = life.behind.length - behindShown.length;
   const body = (
     <>
       <div className={p.eyebrow}>
@@ -80,7 +79,11 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
         <div className={p.nextPressQuiet}>
           {life.then.length > 0 && <span>Then: {life.then.map((t) => t.label).join(' · ')}</span>}
           {behindShown.length > 0 && (
-            <span>Still open behind you: {behindShown.map((b) => b.label).join(' · ')}{behindMore > 0 ? ` · +${behindMore} more` : ''}</span>
+            // Up to three earlier steps are named; more than that folds into one line (a count and the first), so a long
+            // backlog does not crowd the lead (3.75 item 4, 3.83).
+            <span>{life.behind.length > 3
+              ? `Still open behind you: ${life.behind.length} steps from earlier phases, first ${life.behind[0].label}`
+              : `Still open behind you: ${behindShown.map((b) => b.label).join(' · ')}`}</span>
           )}
         </div>
       )}
