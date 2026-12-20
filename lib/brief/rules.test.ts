@@ -58,7 +58,7 @@ describe('ask_when', () => {
   });
 
   it('refuses a missing question, a missing option, self-dependence and a malformed line', () => {
-    const d = (answer: string) => ({ formats: '', notFormats: '', answer });
+    const d = (answer: string) => ({ formats: '', notFormats: '', answer, notAnswer: '' });
     expect(checkAskWhen(d('nope: a'), all, 'self').ok).toBe(false);
     expect(checkAskWhen(d('goal: tv'), all, 'self')).toMatchObject({ ok: false, error: expect.stringContaining('tv') });
     expect(checkAskWhen(d('self: a'), all, 'self').ok).toBe(false);
@@ -67,8 +67,18 @@ describe('ask_when', () => {
   });
 
   it('refuses an unknown format and a format on both sides', () => {
-    expect(checkAskWhen({ formats: 'Mime', notFormats: '', answer: '' }, all, 'self', { formats: ['Feature'] }).ok).toBe(false);
-    expect(checkAskWhen({ formats: 'Feature', notFormats: 'Feature', answer: '' }, all, 'self').ok).toBe(false);
+    expect(checkAskWhen({ formats: 'Mime', notFormats: '', answer: '', notAnswer: '' }, all, 'self', { formats: ['Feature'] }).ok).toBe(false);
+    expect(checkAskWhen({ formats: 'Feature', notFormats: 'Feature', answer: '', notAnswer: '' }, all, 'self').ok).toBe(false);
+  });
+});
+
+describe('checkAskWhen, not_answer', () => {
+  const all = [q('goal', ['festivals', 'web']), q('self', ['a'])];
+  it('round-trips the skip lines and refuses a missing option', () => {
+    const r = checkAskWhen({ formats: '', notFormats: '', answer: '', notAnswer: 'goal: web' }, all, 'self');
+    expect(r).toEqual({ ok: true, value: { not_answer: { goal: ['web'] } } });
+    expect(draftFromAskWhen({ not_answer: { goal: ['web'] } }).notAnswer).toBe('goal: web');
+    expect(checkAskWhen({ formats: '', notFormats: '', answer: '', notAnswer: 'goal: tv' }, all, 'self').ok).toBe(false);
   });
 });
 

@@ -69,7 +69,7 @@ export interface BriefQuestion {
   unit: string | null;
   min_value: number | null;
   max_value: number | null;
-  ask_when: { formats?: string[]; not_formats?: string[]; answer?: Record<string, string[]> };
+  ask_when: { formats?: string[]; not_formats?: string[]; answer?: Record<string, string[]>; not_answer?: Record<string, string[]> };
   position: number;
 }
 
@@ -187,6 +187,10 @@ export function isAsked(q: BriefQuestion, answers: Answers, format: string | nul
   if (w.not_formats?.length && format && w.not_formats.includes(format)) return false;
   for (const [key, ids] of Object.entries(w.answer ?? {})) {
     if (!chosen(answers[key]).some((id) => ids.includes(id))) return false;
+  }
+  // Slice 5: ask unless an earlier answer was one of these (an unanswered question does not hide this one).
+  for (const [key, ids] of Object.entries(w.not_answer ?? {})) {
+    if (chosen(answers[key]).some((id) => ids.includes(id))) return false;
   }
   return true;
 }

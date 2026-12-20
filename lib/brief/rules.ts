@@ -30,6 +30,8 @@ export interface AskWhenDraft {
   notFormats: string;
   /** One line per earlier question: `question_key: option, option`. */
   answer: string;
+  /** The same lines, for the answers that skip this question. */
+  notAnswer: string;
 }
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -111,6 +113,7 @@ export function draftFromAskWhen(w: BriefQuestion['ask_when'] | null | undefined
     formats: (w?.formats ?? []).join(', '),
     notFormats: (w?.not_formats ?? []).join(', '),
     answer: Object.entries(w?.answer ?? {}).map(([k, ids]) => `${k}: ${ids.join(', ')}`).join('\n'),
+    notAnswer: Object.entries(w?.not_answer ?? {}).map(([k, ids]) => `${k}: ${ids.join(', ')}`).join('\n'),
   };
 }
 
@@ -122,25 +125,35 @@ export function checkAskWhen(d: AskWhenDraft, questions: BriefQuestion[], selfKe
   if (badFormat) return { ok: false, error: badFormat };
   if (formats.some((f) => notFormats.includes(f))) return { ok: false, error: 'A format cannot be both asked and not asked.' };
 
-  const answer: Record<string, string[]> = {};
-  for (const raw of d.answer.split('\n').map((l) => l.trim()).filter(Boolean)) {
-    const at = raw.indexOf(':');
-    if (at < 1) return { ok: false, error: `“${raw}”: write it as question_key: option, option.` };
-    const key = raw.slice(0, at).trim();
-    const ids = splitList(raw.slice(at + 1));
-    if (key === selfKey) return { ok: false, error: 'A question cannot depend on its own answer.' };
-    const other = questions.find((q) => q.key === key);
-    if (!other) return { ok: false, error: `No question has the key “${key}”.` };
-    if (!ids.length) return { ok: false, error: `Name at least one option of “${key}”.` };
-    const missing = ids.filter((id) => !other.options.some((o) => o.id === id));
-    if (missing.length) return { ok: false, error: `“${key}” has no option ${missing.join(', ')} (it has ${other.options.map((o) => o.id).join(', ') || 'none'}).` };
-    answer[key] = ids;
-  }
+  const lines = (text: string): Checked<Record<string, string[]>> => {
+    const res: Record<string, string[]> = {};
+    for (const raw of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
+      const at = raw.indexOf(':');
+      if (at < 1) return { ok: false, error: `“${raw}”: write it as question_key: option, option.` };
+      const key = raw.slice(0, at).trim();
+      const ids = splitList(raw.slice(at + 1));
+      if (key === selfKey) return { ok: false, error: 'A question cannot depend on its own answer.' };
+      const other = questions.find((q) => q.key === key);
+      if (!other) return { ok: false, error: `No question has the key “${key}”.` };
+      if (!ids.length) return { ok: false, error: `Name at least one option of “${key}”.` };
+      const missing = ids.filter((id) => !other.options.some((o) => o.id === id));
+      if (missing.length) return { ok: false, error: `“${key}” has no option ${missing.join(', ')} (it has ${other.options.map((o) => o.id).join(', ') || 'none'}).` };
+      res[key] = ids;
+    }
+    return { ok: true, value: res };
+  };
+  const a = lines(d.answer);
+  if (!a.ok) return a;
+  const n = lines(d.notAnswer ?? '');
+  if (!n.ok) return n;
+  const answer = a.value;
+  const notAnswer = n.value;
 
   const out: BriefQuestion['ask_when'] = {};
   if (formats.length) out.formats = formats;
   if (notFormats.length) out.not_formats = notFormats;
   if (Object.keys(answer).length) out.answer = answer;
+  if (Object.keys(notAnswer).length) out.not_answer = notAnswer;
   return { ok: true, value: out };
 }
 

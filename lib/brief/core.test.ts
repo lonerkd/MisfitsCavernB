@@ -54,6 +54,13 @@ describe('which questions apply', () => {
     expect(isAsked(festivals, { goal: ['festivals'] }, 'Feature')).toBe(true);
   });
 
+  it('skips a question after an answer named in not_answer, and keeps it while unanswered', () => {
+    const q = { ...QUESTIONS[0], ask_when: { not_answer: { goal: ['online'] } } };
+    expect(isAsked(q, {}, 'Feature')).toBe(true);
+    expect(isAsked(q, { goal: ['festivals'] }, 'Feature')).toBe(true);
+    expect(isAsked(q, { goal: ['online'] }, 'Feature')).toBe(false);
+  });
+
   it('orders by phase, then position', () => {
     expect(visibleQuestions([...QUESTIONS].reverse(), {}, 'Feature').map((x) => x.key))
       .toEqual(['genre', 'target_runtime', 'goal', 'budget_tier', 'shoot_days', 'needs', 'dailies']);
