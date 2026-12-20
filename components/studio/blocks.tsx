@@ -1,0 +1,53 @@
+'use client';
+
+import React, { useId } from 'react';
+import s from './studio.module.css';
+
+// Three of the Studio's eight shared blocks (3.75 item 6), the ones the record tools repeat by hand: a titled Section,
+// a RecordList of RecordCards, and an InlineAdd form. ToolHeader and EmptyState are the other two that exist; the rest
+// (StatStrip, ListRow, SideSheet) arrive with the tools that need them. Same classes the tools already used, so the look
+// does not move; what changes is that there is one place to change it.
+
+/** A titled group inside a tool (pass `id` when a spec or a link names the heading): a labelled region with a small heading (icon, title, a quiet aside), its content below. */
+export function Section({ id: given, icon, title, aside, children }: { id?: string; icon?: React.ReactNode; title: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode }) {
+  const auto = useId();
+  const id = given ?? auto;
+  return (
+    <section aria-labelledby={id} className={s.stack} style={{ gap: 12 }}>
+      <h3 id={id} className={s.panelTitle} style={{ marginBottom: 0 }}>{icon} {title}{aside && <> <span className={s.hint}>{aside}</span></>}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** The list a tool's records sit in. */
+export function RecordList({ children }: { children: React.ReactNode }) {
+  return <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>{children}</ul>;
+}
+
+/**
+ * One record as a row: what it is (with a quiet line under it), then what sits at its end (amount, status, a control).
+ * It forwards its ref and any li props, because a PillZone wraps it and needs the real element's handlers.
+ */
+export const RecordCard = React.forwardRef<HTMLLIElement, { title: React.ReactNode; meta?: React.ReactNode; gap?: number } & Omit<React.LiHTMLAttributes<HTMLLIElement>, 'title'>>(
+  function RecordCard({ title, meta, children, gap = 12, style, ...rest }, ref) {
+    return (
+      <li ref={ref} {...rest} className={[s.panel, rest.className].filter(Boolean).join(' ')} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap, flexWrap: 'wrap', ...style }}>
+        <span style={{ flex: '1 1 220px', minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: 13 }}>{title}</span>
+          {meta && <span className={s.hint}>{meta}</span>}
+        </span>
+        {children}
+      </li>
+    );
+  },
+);
+
+/** The add-a-record form that sits above a list: fields in a flowing row, one primary button (pass it as a child). */
+export function InlineAdd({ onSubmit, label, children }: { onSubmit: (e: React.FormEvent<HTMLFormElement>) => void; label?: string; children: React.ReactNode }) {
+  return (
+    <form onSubmit={onSubmit} aria-label={label} className={s.panel} style={{ padding: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, alignItems: 'end' }}>
+      {children}
+    </form>
+  );
+}

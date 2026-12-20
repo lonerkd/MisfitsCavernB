@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAdd, RecordCard, RecordList, Section } from '../blocks';
 import { GoogleContactPicker } from '@/components/google/GoogleContactPicker';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -318,9 +319,8 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
   };
 
   return (
-    <section aria-labelledby="money-spend" className={s.stack} style={{ gap: 12 }}>
-      <h3 id="money-spend" className={s.panelTitle} style={{ marginBottom: 0 }}><Store size={14} /> Spend <span className={s.hint}>· purchase orders and payments</span></h3>
-      <form onSubmit={add} className={s.panel} style={{ padding: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, alignItems: 'end' }}>
+    <Section id="money-spend" icon={<Store size={14} />} title="Spend" aside="· purchase orders and payments">
+      <InlineAdd onSubmit={add} label="Add spend">
         <label className={s.stack} style={{ gap: 4, gridColumn: 'span 2' }}><span className={s.hint}>What for</span>
           <input className={s.input} value={form.description} maxLength={300} required onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Lens package, 3 days" /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Amount ($)</span>
@@ -351,33 +351,27 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Date</span>
           <input className={s.input} type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
         <button type="submit" className={s.btnPrimary} disabled={busy || !form.description.trim() || form.amount === ''}><Plus size={12} /> Add spend</button>
-      </form>
+      </InlineAdd>
       {rows.length === 0 ? (
         <p className={s.hint}>Nothing spent yet.</p>
       ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <RecordList>
           {rows.map((x) => (
             <PillZone key={x.id} descriptor={{ module: 'studio', title: x.description, fields: [{ label: 'Amount', value: money(Number(x.amount)) }, { label: 'Status', value: x.status === 'paid' ? 'Paid' : 'Committed', color: x.status === 'paid' ? 'var(--ok)' : undefined }], actions: [
               ...(x.status !== 'paid' ? [{ id: `mark-paid-${x.id}`, slot: 'create' as const, label: 'Mark paid', onClick: () => void markPaid(x) }] : []),
               { id: `remove-spend-${x.id}`, slot: 'more', label: 'Remove spend', onClick: () => void remove(x) },
             ] }}>
-            <li className={s.panel} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <span style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 13 }}>{x.description}</span>
-                <span className={s.hint}>
-                  {[x.spent_on, x.vendor_id ? vendorName.get(x.vendor_id) : null, x.budget_item_id ? lineName.get(x.budget_item_id) : 'no line', x.po_number].filter(Boolean).join(' · ')}
-                </span>
-              </span>
+            <RecordCard title={x.description} meta={[x.spent_on, x.vendor_id ? vendorName.get(x.vendor_id) : null, x.budget_item_id ? lineName.get(x.budget_item_id) : 'no line', x.po_number].filter(Boolean).join(' · ')}>
               <span style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{money(Number(x.amount))}</span>
               <span className={s.hint} style={{ color: x.status === 'paid' ? 'var(--ok)' : undefined }}>{x.status === 'paid' ? 'Paid' : 'Committed'}</span>
               {x.status !== 'paid' && <button type="button" className={cx(s.btn, s.small)} onClick={() => void markPaid(x)}><Check size={12} /> Mark paid</button>}
               <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${x.description}`} onClick={() => void remove(x)}><Trash2 size={12} /></button>
-            </li>
+            </RecordCard>
             </PillZone>
           ))}
-        </ul>
+        </RecordList>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -412,11 +406,7 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
   const pending = rows.filter((t) => t.status === 'submitted');
 
   return (
-    <section aria-labelledby="money-hours" className={s.stack} style={{ gap: 12 }}>
-      <h3 id="money-hours" className={s.panelTitle} style={{ marginBottom: 0 }}>
-        <Clock size={14} /> {canShape ? 'Timesheets' : 'Your hours'}
-        {canShape && pending.length > 0 && <span className={s.hint}>· {pending.length} to approve</span>}
-      </h3>
+    <Section id="money-hours" icon={<Clock size={14} />} title={canShape ? 'Timesheets' : 'Your hours'} aside={canShape && pending.length > 0 ? `· ${pending.length} to approve` : undefined}>
       <form onSubmit={log} className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Day</span>
           <input className={s.input} type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
@@ -429,7 +419,7 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
       {rows.length === 0 ? (
         <p className={s.hint}>{canShape ? 'No hours yet.' : 'No hours yet.'}</p>
       ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <RecordList>
           {rows.map((t) => {
             const who = t.user_id === userId ? 'You' : (t.user_id ? nameOf.get(t.user_id) ?? 'Crew' : 'Deleted account');
             return (
@@ -460,8 +450,8 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
               </PillZone>
             );
           })}
-        </ul>
+        </RecordList>
       )}
-    </section>
+    </Section>
   );
 }
