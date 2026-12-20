@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { readable } from '@/lib/util/color';
 import { actionTone, describeAction, describeDetails, resourceHref } from '@/lib/audit/describe';
-import { getAuditLogs, getActivitySummary, getMostActiveUsers, type AuditAction } from '@/lib/supabase/audit';
-import { auditLogsToCsv, downloadCsv, fetchAllAuditLogs } from '@/lib/audit/export';
+import { getActivitySummary, getMostActiveUsers, type AuditAction } from '@/lib/supabase/audit';
+import { AUDIT_PRESETS, auditLogsToCsv, downloadCsv, fetchAllAuditLogs, searchAuditLogsPage } from '@/lib/audit/export';
 import { supabase } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
 import { SkeletonList } from '@/components/ui/Skeleton';
@@ -44,25 +44,19 @@ const NO_ACTIVITY = { loginsLastHour: 0, actionsLast24h: 0, projectsCreated24h: 
 export default function AuditLogsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [actionFilter, setActionFilter] = useState<AuditAction | ''>('');
+  const [preset, setPreset] = useState('');
   const [page, setPage] = useState(0);
   const { toast } = useToast();
 
   const pageSize = 50;
 
-  const fetched = useLoad(`${page}:${actionFilter}`, () => getAuditLogs(pageSize, page * pageSize, { action: actionFilter || undefined }));
+  const presetActions = AUDIT_PRESETS.find((p) => p.id === preset)?.actions;
+  // The search runs in the database over the whole log (A1), so it finds a row on any page, not only the loaded one.
+  const fetched = useLoad(`${page}:${actionFilter}:${preset}:${searchTerm.trim()}`, () =>
+    searchAuditLogsPage(supabase, { action: actionFilter || undefined, actions: presetActions, search: searchTerm }, page * pageSize, pageSize));
   const loading = fetched.loading;
   const totalLogs = fetched.data?.count ?? 0;
-  // The search narrows the page already loaded.
-  const logs = useMemo(() => {
-    const term = searchTerm.toLowerCase();
-    return (fetched.data?.logs ?? []).filter(
-      log =>
-        !term ||
-        log.username?.toLowerCase().includes(term) ||
-        log.resource_id?.toLowerCase().includes(term) ||
-        log.action.toLowerCase().includes(term),
-    );
-  }, [fetched.data, searchTerm]);
+  const logs = useMemo(() => fetched.data?.logs ?? [], [fetched.data]);
 
   const summary = useLoad('summary', async () => ({ activity: await getActivitySummary(), users: await getMostActiveUsers(5) }));
   const activitySummary = summary.data?.activity ?? NO_ACTIVITY;
@@ -79,7 +73,7 @@ export default function AuditLogsPage() {
   const exportAllMatches = async () => {
     setExportingAll(true);
     try {
-      const all = await fetchAllAuditLogs(supabase, { action: actionFilter || undefined, search: searchTerm });
+      const all = await fetchAllAuditLogs(supabase, { action: actionFilter || undefined, actions: presetActions, search: searchTerm });
       if (all.length === 0) { toast('No logs match — nothing to export', 'info'); return; }
       downloadCsv(auditLogsToCsv(all), `audit-logs-all-${new Date().toISOString()}.csv`);
       toast(`Exported ${all.length} log${all.length === 1 ? '' : 's'}`, 'success');
@@ -132,6 +126,12 @@ export default function AuditLogsPage() {
         ))}
       </div>
 
+      <div role="group" aria-label="Saved filters" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        {AUDIT_PRESETS.map((p) => (
+          <Button key={p.id} type="button" size="sm" variant={preset === p.id ? 'primary' : 'quiet'} aria-pressed={preset === p.id}
+            onClick={() => { setPreset(preset === p.id ? '' : p.id); setPage(0); }}>{p.label}</Button>
+        ))}
+      </div>
       <div style={{ marginBottom: 24, display: 'flex', gap: 12, alignItems: 'center' }}>
         <div style={{ flex: 1 }}>
           <Input

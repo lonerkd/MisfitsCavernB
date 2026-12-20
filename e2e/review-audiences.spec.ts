@@ -63,7 +63,7 @@ test.describe('Review links by audience (local Supabase)', () => {
     await expect(page.getByRole('heading', { name: 'Night drive' }).first()).toBeVisible();
     await expect(page.getByText('What changed since version 1')).toBeVisible();
     await expect(page.getByText('Tempo: 92 → 96')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Look' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Look', exact: true })).toBeVisible();
     await expect(page.getByText('Warm light at the harbour')).toBeVisible();
   });
 

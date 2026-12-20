@@ -45,6 +45,13 @@ test.describe('The canvas: things, lines, frames, branches (local Supabase)', ()
       await expect(track).toBeVisible();
       await expect(guest).toBeVisible();
 
+      // "Stuck?" on the card gives deterministic help in place (3.80 G).
+      await track.getByRole('button', { name: 'Stuck?' }).click();
+      await expect(page.getByRole('region', { name: /Stuck\? Help with this/ })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('heading', { name: 'Try this' })).toBeVisible();
+      if (process.env.MC_SHOT_DIR) await page.screenshot({ path: `${process.env.MC_SHOT_DIR}/canvas-stuck-desktop.png` });
+      await page.getByRole('region', { name: /Stuck\? Help with this/ }).getByRole('button', { name: 'Close' }).click();
+
       // A line between them is a link of the project.
       await page.getByRole('button', { name: 'Link two cards' }).click();
       await track.click();

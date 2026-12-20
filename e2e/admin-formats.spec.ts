@@ -45,7 +45,7 @@ test.describe.serial('Admin formats (local Supabase)', () => {
     const form = boss.page.getByRole('form', { name: 'Add a format' });
     await expect(form).toBeVisible({ timeout: 30_000 });
     const fill = async () => {
-      const n = form.getByLabel('Name');
+      const n = form.getByLabel('Name', { exact: true });
       await expect(async () => { await n.fill(NAME); await expect(n).toHaveValue(NAME, { timeout: 1000 }); }).toPass({ timeout: 20_000 });
     };
     await fill();
