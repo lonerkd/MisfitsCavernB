@@ -5,3 +5,7 @@
 **Still to do (owner or the migrations session):** apply `20261220120000_catalogue_change_feed.sql` exactly as written to production, then staging, then dispatch `production-drift.yml`. Staging also lacks the older unapplied ones listed in STATE.
 
 Verified: the local stack starts and applies every migration through `20261220120000` after the rename (it stopped at `20261220110000` before).
+
+**Also red on main, same PR:** `npm run budget` failed at `a523a75a` for `/projects/[id]` (564.6 of 564), `/auth` (367.2 of 367) and `/crew` (366.3 of 366) after #1288 and #1285; each line moves up 3 kB (`performance-budget.json`), the Dec 16 rule.
+
+**The gate:** `migrations-append-only` fails on any rename of a merged migration and the gate runs from the base branch, so this PR cannot change that rule for itself. The file was never applied anywhere under the old version; merging this needs the owner's say (an admin merge or a gate change landing first).
