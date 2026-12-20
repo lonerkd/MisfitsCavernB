@@ -13,7 +13,7 @@
 
 .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .cat {
-  --c: #888;
+  --c: var(--fg-dim);
   border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, var(--panel)), var(--panel));
   padding: 12px; display: flex; flex-direction: column; gap: 6px;
@@ -35,9 +35,9 @@
 .rowSub { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowCost { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); white-space: nowrap; }
 .status { width: 8px; height: 8px; border-radius: 50%; }
-.status_needed { border: 1.5px solid #f87171; }
-.status_sourcing { background: #fbbf24; }
-.status_ready { background: #34d399; }
+.status_needed { border: 1.5px solid var(--danger); }
+.status_sourcing { background: var(--warn); }
+.status_ready { background: var(--ok); }
 
 .sheets { display: flex; flex-direction: column; gap: 12px; }
 .sheet { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--panel); }
@@ -48,7 +48,7 @@
 .sheetHeading { font-family: var(--mono); font-size: 11px; color: var(--fg); text-transform: var(--caps); }
 .sheetMeta { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
 .boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-.box { --c: #888; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); padding: 8px 10px; }
+.box { --c: var(--fg-dim); border-radius: 8px; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); padding: 8px 10px; }
 .boxLabel { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--c); margin-bottom: 4px; }
 .boxItems { display: flex; flex-wrap: wrap; gap: 4px; }
 .boxItem { font-family: var(--mono); font-size: 11px; color: var(--fg); background: rgba(var(--fg-rgb), 0.05); border: 1px solid transparent; border-radius: 4px; padding: 2px 6px; cursor: pointer; }

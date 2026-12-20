@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { sky as skyGeometry } from '@/lib/film/sky';
 import type { DayLight } from '@/lib/film/days';
 import f from './film.module.css';
@@ -38,7 +38,7 @@ export function Sky({ light, shootFrom = null, wrapAt = null, title, titleId, su
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  const g = skyGeometry(light ? { sunrise: light.sunrise, sunset: light.sunset, goldenStarts: compact ? '' : light.goldenStarts, shootFrom, wrapAt } : null, { width: drawn, height, climb: compact ? 0.3 : undefined });
+  const g = useMemo(() => skyGeometry(light ? { sunrise: light.sunrise, sunset: light.sunset, goldenStarts: compact ? '' : light.goldenStarts, shootFrom, wrapAt } : null, { width: drawn, height, climb: compact ? 0.3 : undefined }), [light, compact, shootFrom, wrapAt, drawn, height]);
   const heading = (
     <div className={compact ? `${f.skyOver} ${f.skyOverSmall}` : f.skyOver}>
       <div>
@@ -59,14 +59,16 @@ export function Sky({ light, shootFrom = null, wrapAt = null, title, titleId, su
       <svg className={f.skyArt} viewBox={`0 0 ${g.width} ${g.height}`} role="img" aria-label={summary}>
         <path d={g.arc} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.5" strokeDasharray="2 6" strokeLinecap="round" />
         <path d={`M0 ${g.horizon}H${g.width}`} stroke="rgba(255,255,255,.32)" strokeWidth="1" />
-        {g.work && <path d={g.work} fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+        {g.work && <path d={g.work} fill="none" stroke="var(--sky-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+        {g.early && <path className={f.halo} d={`M${g.early.from} ${g.early.y}H${g.early.to}`} strokeWidth="8" strokeLinecap="round" />}
         {g.early && <path d={`M${g.early.from} ${g.early.y}H${g.early.to}`} stroke="var(--limit)" strokeWidth="4" strokeLinecap="round" />}
+        {g.late && <path className={f.halo} d={`M${g.late.from} ${g.late.y}H${g.late.to}`} strokeWidth="8" strokeLinecap="round" />}
         {g.late && <path d={`M${g.late.from} ${g.late.y}H${g.late.to}`} stroke="var(--limit)" strokeWidth="4" strokeLinecap="round" />}
-        <circle cx={g.sunrise.x} cy={g.horizon} r="4.5" fill="#fff" />
-        <circle cx={g.sunset.x} cy={g.horizon} r="4.5" fill="#fff" />
+        <circle cx={g.sunrise.x} cy={g.horizon} r="4.5" fill="var(--sky-ink)" />
+        <circle cx={g.sunset.x} cy={g.horizon} r="4.5" fill="var(--sky-ink)" />
         <circle cx={g.sun.x} cy={g.sun.y} r={compact ? 15 : 24} fill="rgba(255,230,173,.22)" />
-        <circle cx={g.sun.x} cy={g.sun.y} r={compact ? 8 : 13} fill="#ffe6ad" />
-        <g fill="#fff" fontSize="13">
+        <circle cx={g.sun.x} cy={g.sun.y} r={compact ? 8 : 13} fill="var(--sky-sun, #ffe6ad)" />
+        <g fill="var(--sky-ink)" fontSize="13">
           <text x={g.sunrise.x} y={g.horizon - 11} textAnchor="middle">{light.sunrise}</text>
           <text x={g.sunset.x} y={g.horizon - 11} textAnchor="middle">{light.sunset}</text>
         </g>
@@ -74,13 +76,13 @@ export function Sky({ light, shootFrom = null, wrapAt = null, title, titleId, su
         {g.late && g.lateMinutes > 0 && (
           <g>
             <rect x={g.late.to - 52} y={g.late.y + 7} width="52" height="20" rx="4" fill="var(--limit)" />
-            <text x={g.late.to - 26} y={g.late.y + 21.5} textAnchor="middle" fill="#fff" fontSize="12">{`+${hm(g.lateMinutes)}`}</text>
+            <text x={g.late.to - 26} y={g.late.y + 21.5} textAnchor="middle" fill="var(--sky-ink)" fontSize="12">{`+${hm(g.lateMinutes)}`}</text>
           </g>
         )}
         {g.early && g.earlyMinutes > 0 && (
           <g>
             <rect x={g.early.to} y={g.early.y + 7} width="52" height="20" rx="4" fill="var(--limit)" />
-            <text x={g.early.to + 26} y={g.early.y + 21.5} textAnchor="middle" fill="#fff" fontSize="12">{`−${hm(g.earlyMinutes)}`}</text>
+            <text x={g.early.to + 26} y={g.early.y + 21.5} textAnchor="middle" fill="var(--sky-ink)" fontSize="12">{`−${hm(g.earlyMinutes)}`}</text>
           </g>
         )}
       </svg>

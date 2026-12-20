@@ -47,17 +47,17 @@
 .seen b { color: var(--on-paper); font-weight: 700; }
 
 /* Scenes as strips */
-.scene { display: grid; grid-template-columns: 8px 24px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 0; border-bottom: 1px solid rgba(20, 22, 27, 0.18); font-size: var(--text-md); font-weight: 700; }
+.scene { display: grid; grid-template-columns: 8px 24px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 0; border-bottom: 1px solid var(--paper-hair); font-size: var(--text-md); font-weight: 700; }
 .scene u { align-self: stretch; text-decoration: none; margin: 0; min-height: 40px; background: var(--k); }
 .scene i { font-style: normal; font-variant-numeric: tabular-nums; }
 .scene span { overflow-wrap: anywhere; padding: 8px 0; }
 .scene em { font-style: normal; font-weight: 500; font-size: var(--text-sm); color: var(--paper-faint); font-variant-numeric: tabular-nums; padding-right: 2px; }
-.where { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 9px 0; font-size: var(--text-md); font-weight: 700; border-bottom: 1px solid rgba(20, 22, 27, 0.18); }
+.where { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 9px 0; font-size: var(--text-md); font-weight: 700; border-bottom: 1px solid var(--paper-hair); }
 .where span { font-weight: 400; font-size: var(--text-base); color: var(--paper-faint); text-align: right; }
 
 /* Calls: a name, a time, a remark */
 .calls { display: flex; flex-direction: column; }
-.call { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem minmax(0, 1.2fr); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(20, 22, 27, 0.18); }
+.call { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem minmax(0, 1.2fr); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--paper-hair); }
 .call b { font-size: var(--text-base); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call small { font-weight: 400; color: var(--paper-faint); font-size: var(--text-sm); }
 .call input { width: 100%; min-width: 0; padding: 5px 0; border: 0; border-bottom: 1.5px solid transparent; background: transparent; font: 600 var(--text-base)/1.2 var(--ui); color: var(--on-paper); color-scheme: light; font-variant-numeric: tabular-nums; }

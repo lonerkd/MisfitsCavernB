@@ -52,7 +52,7 @@
   background: var(--k); color: var(--on-paper); border: 0;
   transition: transform var(--dur-fast), box-shadow var(--dur-fast), opacity var(--dur-fast);
 }
-.strip:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); transform: translateY(-1px); }
+.strip:hover { box-shadow: 0 6px 18px rgba(var(--scrim-rgb), 0.2); transform: translateY(-1px); }
 /* The scene the script's caret is in (linked split): the follow ring. */
 .strip.stripFollow { outline: 2px solid color-mix(in srgb, var(--ok) 70%, transparent); outline-offset: 1px; }
 .strip:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -66,10 +66,10 @@
 .statusBtn { grid-column: 3; justify-self: end; width: 24px; height: 24px; border-radius: 50%; border: none; background: transparent; cursor: pointer; display: grid; place-items: center; padding: 0; }
 .statusBtn:focus-visible { outline: 2px solid var(--studio); outline-offset: 1px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; }
-.dot_planned { border: 1.5px solid rgba(20, 22, 27, 0.6); }
+.dot_planned { border: 1.5px solid var(--paper-faint); }
 .dot_shot { background: #a15c00; }
 .dot_wrapped { background: #14663f; }
-.wrapped .heading { text-decoration: line-through; text-decoration-color: rgba(20, 22, 27, 0.5); }
+.wrapped .heading { text-decoration: line-through; text-decoration-color: var(--paper-faint); }
 .wrapped { opacity: 0.72; }
 
 /* A company move is a black strip, as on a paper board. */
