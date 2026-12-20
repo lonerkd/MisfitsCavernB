@@ -33,4 +33,15 @@ describe('PhaseTimeline — the one timeline', () => {
     fireEvent.click(screen.getByRole('button', { name: /Release/ }));
     expect(onSelect).toHaveBeenCalledWith(progress.phases.findIndex((ph) => ph.id === 'delivery'));
   });
+
+  it('reads a renamed phase in the format’s own word', () => {
+    const rules = { phase_labels: { production: { label: 'Animation', abbr: 'ANIM' }, 'pre-production': { label: 'Boards & design', abbr: 'BOARD' } }, skip_phases: [], skip_milestones: [], approval_gates: [] };
+    const s = signals({ status: 'production', project_type: 'Anime', format: rules as never });
+    const progress = computeProgress(s);
+    const life = lifecycleOf(s, progress, '2026-12-20')!;
+    const { container } = render(<PhaseTimeline spine={life.spine} progress={progress} selectedIndex={progress.currentIndex} onSelect={() => {}} />);
+    expect(container.querySelector('[data-spine="shoot"]')!.textContent).toContain('Animation');
+    expect(container.querySelector('[data-spine="prep"]')!.textContent).toContain('Boards & design');
+    expect(container.querySelector('[data-spine="write"]')!.textContent).toContain('Write');
+  });
 });

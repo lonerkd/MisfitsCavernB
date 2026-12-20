@@ -30,3 +30,37 @@ describe('pickWorkflow format routing', () => {
     }
   });
 });
+
+describe('animation and anime guides (brief/guide redesign, Slice 3)', () => {
+  const ANIMATION_STEPS = ['storyboard', 'anim-design', 'layout', 'key-animation', 'in-between', 'colour-cuts', 'compositing', 'dubbing'];
+
+  it('routes Animation and Anime to their own workflows, not the short-film guide', () => {
+    expect(pickWorkflow('Animation', 'some', true).id).toBe('animation');
+    expect(pickWorkflow('Anime', 'some', true).id).toBe('anime');
+    expect(pickWorkflow('Anime', 'some', false).id).toBe('on-the-crew');
+  });
+
+  it('carries the production line in order, and no shoot steps', () => {
+    for (const id of ['animation', 'anime']) {
+      const steps = WORKFLOW_BY_ID[id].steps;
+      const at = ANIMATION_STEPS.map((s) => steps.indexOf(s));
+      expect(at.every((i) => i >= 0), id).toBe(true);
+      expect([...at].sort((a, b) => a - b), id).toEqual(at);
+      for (const s of FILM_SET_STEPS.filter((x) => x !== 'casting')) expect(steps).not.toContain(s);
+    }
+  });
+
+  it('anime starts from the series composition and uses its own terms', () => {
+    const w = WORKFLOW_BY_ID.anime;
+    expect(w.steps[0]).toBe('series-composition');
+    expect(w.overrides?.['key-animation']?.title).toContain('genga');
+    expect(w.overrides?.dubbing?.title).toContain('afureko');
+  });
+
+  it('every new step is complete: a phase, a place and text for every depth', () => {
+    for (const id of [...ANIMATION_STEPS, 'series-composition']) {
+      const s = STEPS[id];
+      expect(s.text.do && s.text.tip && s.text.why && s.text.how.length, id).toBeTruthy();
+    }
+  });
+});

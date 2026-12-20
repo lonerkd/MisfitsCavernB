@@ -65,4 +65,31 @@ export const FORMAT_OVERRIDES: FormatQuestionOverrides = {
       },
     },
   },
+
+  // Drawn films: nothing is shot, so the set questions drop out and the
+  // voices are asked in the animator's order.
+  Animation: {
+    voice: {
+      hint: 'Recorded first, the animators draw to the performance; recorded last, the actors match the picture.',
+    },
+    target_runtime: { hint: 'Animation is priced by the minute: the length sets the cost more than anything else.' },
+    budget_tier: { hint: 'Sets the pace the schedule expects, in cuts finished a week rather than days on a set.' },
+  },
+
+  // Japanese anime uses its own words for the same answers (the keys and
+  // option ids are the core catalogue's, so one answer reads in both).
+  Anime: {
+    voice: {
+      label: 'Voice workflow',
+      hint: 'Prelay (presco) records voices against the storyboard before a frame is animated; post-sync (afureko) dubs them to the finished cut.',
+      options: {
+        prelay: { label: 'Prelay (presco)' },
+        postsync: { label: 'Post-sync (afureko)' },
+        mixed: { label: 'Both, by scene' },
+      },
+    },
+    target_runtime: { hint: 'An episode runs about twenty-four minutes with the opening and ending.' },
+    budget_tier: { hint: 'Sets the pace the schedule expects, in cuts finished a week.' },
+    music: { label: 'Music and songs', hint: 'The score and the opening and ending themes.' },
+  },
 };

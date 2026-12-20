@@ -189,9 +189,12 @@ button.card:disabled { opacity: 0.5; cursor: not-allowed; }
 .segmented {
   display: inline-flex; align-items: center; gap: 2px; padding: 3px;
   background: rgba(var(--ink-rgb), 0.03); border: 1px solid var(--border); border-radius: var(--r-full);
+  /* A long set scrolls inside its pill on a phone instead of pushing the page wide (Dec 20). */
+  max-width: 100%; overflow-x: auto; scrollbar-width: none;
 }
+.segmented::-webkit-scrollbar { display: none; }
 .segment {
-  position: relative; border: none; background: transparent; cursor: pointer;
+  flex: none; white-space: nowrap; position: relative; border: none; background: transparent; cursor: pointer;
   border-radius: var(--r-full); padding: 0 14px;
   font-family: var(--ui); font-size: 12px; font-weight: 600; color: var(--fg-dim);
   transition: color var(--dur-med) var(--ease-expo);

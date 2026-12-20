@@ -57,6 +57,7 @@ export function PathMap({ projectId, progress, pack, accent, onNavigate }: {
                   {r.state === 'here' && <MapPin aria-hidden className={m.pin} />}
                   {r.label}
                 </span>
+                {' '}
                 <span className={m.regionLine} aria-hidden>{regionLine(r)}</span>
                 {r.of > 0 && (
                   <span className={m.dots} aria-hidden>
