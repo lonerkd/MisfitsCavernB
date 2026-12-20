@@ -8,6 +8,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { listCases, setCaseStatus, CASE_STATUSES, ADMIN_STATUS_LABEL, type CaseStatus } from '@/lib/hub/support';
+import { SupportMemberContext } from '@/components/admin/SupportMemberContext';
 import { SupportThread } from '@/components/hub/SupportThread';
 import { useToast } from '@/components/ui/Toast';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -80,6 +81,7 @@ export default function AdminSupportPage() {
               options={CASE_STATUSES.map((st) => ({ value: st, label: ADMIN_STATUS_LABEL[st] }))}
               onChange={(st) => void changeStatus(st)} />
           </span>
+          <SupportMemberContext key={`m-${current.opened_by}`} userId={current.opened_by} />
           <SupportThread key={current.id} kase={current} viewer="admin" onChange={loaded.reload} />
         </section>
       )}

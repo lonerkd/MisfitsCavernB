@@ -3,6 +3,7 @@
 // never indexed; only a public page is. It reads through the session-less public client and get_portfolio_page, so a signed-out
 // visitor sees exactly what the database hands out and nothing else.
 
+import { TypeCover } from '@/components/portfolio/TypeCover';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -68,7 +69,8 @@ export default async function PersonPortfolioPage({ params }: Params) {
             {data.pieces.map((p) => (
               <li key={p.share_token}>
                 <Link href={`/p/${p.share_token}`} style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
-                  <div style={{ aspectRatio: '16 / 9', borderRadius: 8, overflow: 'hidden', background: 'var(--panel-2)', border: '1px solid var(--border)' }}>
+                  <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 8, overflow: 'hidden', background: 'var(--panel-2)', border: '1px solid var(--border)' }}>
+                    {!p.cover_url && <TypeCover title={p.title} accent={p.accent_color} />}
                     {p.cover_url && (
                       // eslint-disable-next-line @next/next/no-img-element -- a person's own cover link, not a next/image host
                       <img src={p.cover_url} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
