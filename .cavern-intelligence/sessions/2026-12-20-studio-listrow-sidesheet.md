@@ -5,3 +5,4 @@
 - **Left:** BreakdownView's per-scene and per-day sheets, `StripboardView`, `CallSheetsPanel` and `OnSetView` do not use the blocks yet.
 - **Tests:** `blocks.test.tsx` 9 (two new: ListRow press and expanded state, SideSheet landmark); `components/studio` 328 passed.
 - **Browser (production build, local stack):** `breakdown-cost`, `breakdown-noticed`, `breakdown-doubt`, `breakdown-categories-phone` passed; `breakdown.spec.ts` (all steps, stripboard drag included) passed on its retry, 1 flaky. The doubt spec failed once on the first run after the stack restarted (34 s) and passed on the next.
+- **Primitive ratchet:** `ListRow` renders the `Button` primitive (ghost, sm) with a doubled-specificity class that keeps the old row metrics; the raw button it replaced left BreakdownView, so the adoption baseline shrank (re-recorded; it only went down). Looked at the Breakdown page on the built app: marker, name over scene line, cost at the end, as before.

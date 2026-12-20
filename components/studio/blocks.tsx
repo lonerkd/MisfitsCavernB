@@ -3,6 +3,7 @@
 import React, { useId } from 'react';
 import s from './studio.module.css';
 import b from './blocks.module.css';
+import { Button } from '@/components/ui/Button';
 
 // Three of the Studio's eight shared blocks (3.75 item 6), the ones the record tools repeat by hand: a titled Section,
 // a RecordList of RecordCards, and an InlineAdd form. ToolHeader and EmptyState are the other two that exist; the rest
@@ -70,14 +71,14 @@ export function StatStrip({ items }: { items: Array<{ value: React.ReactNode; la
  */
 export function ListRow({ lead, title, sub, end, selected, onClick }: { lead?: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; end?: React.ReactNode; selected?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={[b.listRow, selected && b.listRowOn].filter(Boolean).join(' ')} aria-expanded={!!selected} onClick={onClick}>
+    <Button variant="ghost" size="sm" className={[b.listRow, selected && b.listRowOn].filter(Boolean).join(' ')} aria-expanded={!!selected} onClick={onClick}>
       {lead ?? <span aria-hidden />}
       <span style={{ minWidth: 0 }}>
         <span className={b.listRowTitle}>{title}</span>
         {sub && <span className={b.listRowSub}>{sub}</span>}
       </span>
       {end != null && <span className={b.listRowEnd}>{end}</span>}
-    </button>
+    </Button>
   );
 }
 
