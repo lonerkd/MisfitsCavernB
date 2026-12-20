@@ -12,6 +12,7 @@ import { headerOf } from '@/lib/portfolio/header';
 import { pageIsIndexable } from '@/lib/portfolio/page-setting';
 import { PrintOneSheetButton } from '@/components/portfolio/PrintOneSheetButton';
 import { laurelLine } from '@/lib/portfolio/laurels';
+import { withoutRepeats } from '@/lib/portfolio/curation';
 import { groupPageCredits } from '@/lib/portfolio/page-credits';
 
 export const dynamic = 'force-dynamic';
@@ -66,7 +67,7 @@ export default async function PersonPortfolioPage({ params }: Params) {
           <p style={{ color: 'var(--fg-dim)' }}>Nothing public here yet.</p>
         ) : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-            {data.pieces.map((p) => (
+            {withoutRepeats(data.pieces.map((p) => ({ ...p, id: p.share_token }))).map((p) => (
               <li key={p.share_token}>
                 <Link href={`/p/${p.share_token}`} style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
                   <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 8, overflow: 'hidden', background: 'var(--panel-2)', border: '1px solid var(--border)' }}>

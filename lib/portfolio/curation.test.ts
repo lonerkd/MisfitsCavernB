@@ -69,3 +69,19 @@ describe('showcase', () => {
     expect(pieces).toHaveLength(2);
   });
 });
+
+describe('withoutRepeats (the public person page)', () => {
+  it('drops a later copy, keeps the order, and shows the copy that has a picture in the earlier place', async () => {
+    const { withoutRepeats } = await import('./curation');
+    const out = withoutRepeats([
+      { id: 'a', title: 'The Pier', year: 2026, category: 'Short', cover_url: null },
+      { id: 'b', title: 'Other', year: 2025, category: 'Short', cover_url: null },
+      { id: 'c', title: 'the pier', year: 2026, category: 'short', cover_url: 'x.png' },
+    ]);
+    expect(out.map((p) => p.id)).toEqual(['c', 'b']);
+  });
+  it('never merges untitled pieces', async () => {
+    const { withoutRepeats } = await import('./curation');
+    expect(withoutRepeats([{ id: 'a', title: '' }, { id: 'b', title: '' }])).toHaveLength(2);
+  });
+});

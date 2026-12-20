@@ -57,7 +57,7 @@ export function PreviewView({ ctx }: { ctx: EditorCtx }) {
     return out;
   }, [lines]);
   return (
-            <div data-preview-page={nightModePreview ? 'night' : 'day'} style={{ flex: 1, overflowY: 'auto', padding: phone ? '32px 20px' : '60px 80px', width: '100%', maxWidth: 850, margin: '20px auto', background: nightModePreview ? 'var(--page-night-bg)' : 'var(--page-bg)', color: nightModePreview ? 'var(--page-night-ink)' : 'var(--page-ink)', boxShadow: '0 0 40px rgba(var(--scrim-rgb), 0.5)', borderRadius: 4, position: 'relative' }}>
+            <div data-preview-page={nightModePreview ? 'night' : 'day'} tabIndex={0} role="region" aria-label="Script preview" style={{ flex: 1, overflowY: 'auto', padding: phone ? '32px 20px' : '60px 80px', width: '100%', maxWidth: 850, margin: '20px auto', background: nightModePreview ? 'var(--page-night-bg)' : 'var(--page-bg)', color: nightModePreview ? 'var(--page-night-ink)' : 'var(--page-ink)', boxShadow: '0 0 40px rgba(var(--scrim-rgb), 0.5)', borderRadius: 4, position: 'relative' }}>
               <div style={{ position: 'absolute', top: 24, right: 40, fontSize: 11, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', fontFamily: 'var(--script)' }}>Page 1</div>
               {showWatermark && (
                 <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-30deg)', fontSize: 80, fontWeight: 900, color: 'rgba(var(--scrim-rgb), 0.04)', textTransform: 'uppercase', fontFamily: 'var(--script)', pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 0 }}>DRAFT</div>
