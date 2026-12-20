@@ -78,6 +78,15 @@ describe('BriefQuestionRow', () => {
     expect(p.onSave.mock.calls[0][0].ask_when).toEqual({ not_answer: { goal: ['web'] } });
   });
 
+  it('saves a project-number condition as facts and refuses a bad line', async () => {
+    const p = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit What is the goal?' }));
+    fireEvent.change(screen.getByLabelText(/Only when the project has/), { target: { value: 'characters >= 4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
+    await waitFor(() => expect(p.onSave).toHaveBeenCalled());
+    expect(p.onSave.mock.calls[0][0].ask_when).toEqual({ facts: { characters: { min: 4 } } });
+  });
+
   it('refuses a bad value with a toast and saves nothing', async () => {
     const p = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Edit What is the goal?' }));

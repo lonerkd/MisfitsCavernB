@@ -58,7 +58,7 @@ describe('ask_when', () => {
   });
 
   it('refuses a missing question, a missing option, self-dependence and a malformed line', () => {
-    const d = (answer: string) => ({ formats: '', notFormats: '', answer, notAnswer: '', roles: '' });
+    const d = (answer: string) => ({ formats: '', notFormats: '', answer, notAnswer: '', roles: '', facts: '' });
     expect(checkAskWhen(d('nope: a'), all, 'self').ok).toBe(false);
     expect(checkAskWhen(d('goal: tv'), all, 'self')).toMatchObject({ ok: false, error: expect.stringContaining('tv') });
     expect(checkAskWhen(d('self: a'), all, 'self').ok).toBe(false);
@@ -67,28 +67,39 @@ describe('ask_when', () => {
   });
 
   it('refuses an unknown format and a format on both sides', () => {
-    expect(checkAskWhen({ formats: 'Mime', notFormats: '', answer: '', notAnswer: '', roles: '' }, all, 'self', { formats: ['Feature'] }).ok).toBe(false);
-    expect(checkAskWhen({ formats: 'Feature', notFormats: 'Feature', answer: '', notAnswer: '', roles: '' }, all, 'self').ok).toBe(false);
+    expect(checkAskWhen({ formats: 'Mime', notFormats: '', answer: '', notAnswer: '', roles: '', facts: '' }, all, 'self', { formats: ['Feature'] }).ok).toBe(false);
+    expect(checkAskWhen({ formats: 'Feature', notFormats: 'Feature', answer: '', notAnswer: '', roles: '', facts: '' }, all, 'self').ok).toBe(false);
   });
 });
 
 describe('checkAskWhen, not_answer', () => {
   const all = [q('goal', ['festivals', 'web']), q('self', ['a'])];
   it('round-trips the skip lines and refuses a missing option', () => {
-    const r = checkAskWhen({ formats: '', notFormats: '', answer: '', notAnswer: 'goal: web', roles: '' }, all, 'self');
+    const r = checkAskWhen({ formats: '', notFormats: '', answer: '', notAnswer: 'goal: web', roles: '', facts: '' }, all, 'self');
     expect(r).toEqual({ ok: true, value: { not_answer: { goal: ['web'] } } });
     expect(draftFromAskWhen({ not_answer: { goal: ['web'] } }).notAnswer).toBe('goal: web');
-    expect(checkAskWhen({ formats: '', notFormats: '', answer: '', notAnswer: 'goal: tv', roles: '' }, all, 'self').ok).toBe(false);
+    expect(checkAskWhen({ formats: '', notFormats: '', answer: '', notAnswer: 'goal: tv', roles: '', facts: '' }, all, 'self').ok).toBe(false);
   });
 });
 
 describe('checkAskWhen, roles', () => {
   const all = [q('goal', ['festivals'])];
   it('round-trips crafts and refuses an unknown one', () => {
-    const d = { formats: '', notFormats: '', answer: '', notAnswer: '', roles: 'editor' };
+    const d = { formats: '', notFormats: '', answer: '', notAnswer: '', roles: 'editor', facts: '' };
     expect(checkAskWhen(d, all, 'self', { crafts: ['Editor'] })).toEqual({ ok: true, value: { roles: ['Editor'] } });
     expect(draftFromAskWhen({ roles: ['Editor'] }).roles).toBe('Editor');
     expect(checkAskWhen({ ...d, roles: 'Wizard' }, all, 'self', { crafts: ['Editor'] }).ok).toBe(false);
+  });
+});
+
+describe('checkAskWhen, facts', () => {
+  const all = [q('goal', ['festivals'])];
+  const d = (facts: string) => ({ formats: '', notFormats: '', answer: '', notAnswer: '', roles: '', facts });
+  it('round-trips ranges and refuses a bad line or an unknown number', () => {
+    expect(checkAskWhen(d('characters >= 4\nbudget <= 0'), all, 'self')).toEqual({ ok: true, value: { facts: { characters: { min: 4 }, budget: { max: 0 } } } });
+    expect(draftFromAskWhen({ facts: { characters: { min: 4 } } }).facts).toBe('characters >= 4');
+    expect(checkAskWhen(d('characters lots'), all, 'self').ok).toBe(false);
+    expect(checkAskWhen(d('wizards >= 1'), all, 'self').ok).toBe(false);
   });
 });
 

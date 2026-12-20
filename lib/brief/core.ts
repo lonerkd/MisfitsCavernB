@@ -69,7 +69,7 @@ export interface BriefQuestion {
   unit: string | null;
   min_value: number | null;
   max_value: number | null;
-  ask_when: { formats?: string[]; not_formats?: string[]; answer?: Record<string, string[]>; not_answer?: Record<string, string[]>; roles?: string[] };
+  ask_when: { formats?: string[]; not_formats?: string[]; answer?: Record<string, string[]>; not_answer?: Record<string, string[]>; roles?: string[]; facts?: Record<string, { min?: number; max?: number }> };
   position: number;
 }
 
@@ -181,7 +181,10 @@ export function chosen(value: BriefValue | undefined): string[] {
 }
 
 /** Whether a question applies to this project (its format, earlier answers). */
-export function isAsked(q: BriefQuestion, answers: Answers, format: string | null, lens: string | null = null): boolean {
+/** The numbers of a project a question can depend on (Slice 5: project-property conditions). */
+export const FACT_KEYS = ['scenes', 'exteriors', 'night_exteriors', 'locations', 'scenes_with_refs', 'shoot_days', 'characters', 'cast', 'crew', 'viewers', 'budget'] as const;
+
+export function isAsked(q: BriefQuestion, answers: Answers, format: string | null, lens: string | null = null, context: ProjectContext | null = null): boolean {
   const w = q.ask_when ?? {};
   // Slice 5, role lens: a question that names crafts is asked of those crafts; a viewer with no craft (the owner) sees all.
   if (lens && w.roles?.length && !w.roles.some((r) => r.toLowerCase() === lens.toLowerCase())) return false;
@@ -190,6 +193,15 @@ export function isAsked(q: BriefQuestion, answers: Answers, format: string | nul
   for (const [key, ids] of Object.entries(w.answer ?? {})) {
     if (!chosen(answers[key]).some((id) => ids.includes(id))) return false;
   }
+  // Slice 5, project properties: with the project's numbers known, ask only when each named number is in range.
+  if (context) {
+    for (const [key, r] of Object.entries(w.facts ?? {})) {
+      const n = (context as unknown as Record<string, unknown>)[key];
+      if (typeof n !== 'number') continue;
+      if (r.min != null && n < r.min) return false;
+      if (r.max != null && n > r.max) return false;
+    }
+  }
   // Slice 5: ask unless an earlier answer was one of these (an unanswered question does not hide this one).
   for (const [key, ids] of Object.entries(w.not_answer ?? {})) {
     if (chosen(answers[key]).some((id) => ids.includes(id))) return false;
@@ -197,9 +209,9 @@ export function isAsked(q: BriefQuestion, answers: Answers, format: string | nul
   return true;
 }
 
-export function visibleQuestions(questions: BriefQuestion[], answers: Answers, format: string | null, lens: string | null = null): BriefQuestion[] {
+export function visibleQuestions(questions: BriefQuestion[], answers: Answers, format: string | null, lens: string | null = null, context: ProjectContext | null = null): BriefQuestion[] {
   return resolveQuestions(questions, format)
-    .filter((q) => isAsked(q, answers, format, lens))
+    .filter((q) => isAsked(q, answers, format, lens, context))
     .sort((a, b) => phaseIndex(a.phase) - phaseIndex(b.phase) || a.position - b.position);
 }
 

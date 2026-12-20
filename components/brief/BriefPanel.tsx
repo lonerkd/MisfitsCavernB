@@ -136,13 +136,13 @@ export function BriefPanel({ brief, projectId, projectTitle, format, phase, canE
   const [carve, setCarve] = useState(false);
   useOnChange(phase, (p) => setTab(p));
 
-  const visible = useMemo(() => visibleQuestions(brief.questions, brief.answers, format, lens), [brief.questions, brief.answers, format, lens]);
+  const visible = useMemo(() => visibleQuestions(brief.questions, brief.answers, format, lens, brief.context), [brief.questions, brief.answers, format, lens, brief.context]);
   const phases = PHASES.filter((p) => visible.some((q) => q.phase === p.id));
   const current = phases.some((p) => p.id === tab) ? tab : (phases[0]?.id ?? tab);
   const inTab = visible.filter((q) => q.phase === current);
   const total = briefProgress(brief.questions, brief.answers, format);
   const summary = briefSummary(brief.questions, brief.answers, format);
-  const rollup = useMemo(() => briefRollup(brief.questions, brief.answers, format, lens), [brief.questions, brief.answers, format, lens]);
+  const rollup = useMemo(() => briefRollup(brief.questions, brief.answers, format, lens, brief.context), [brief.questions, brief.answers, format, lens, brief.context]);
   const upNext = useMemo(() => nextMissing(rollup, phase, PHASES.map((p) => p.id)), [rollup, phase]);
   const moves = brief.moves.filter((m) => m.kind !== 'ask' || canEdit);
   const shown = showAll ? moves : moves.slice(0, 5);

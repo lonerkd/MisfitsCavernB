@@ -62,6 +62,15 @@ describe('which questions apply', () => {
     expect(visibleQuestions([q], {}, 'Feature', 'Gaffer')).toHaveLength(0);
   });
 
+  it('asks only while the project numbers are in range (project properties)', () => {
+    const q = { ...QUESTIONS[0], ask_when: { facts: { characters: { min: 4 }, budget: { max: 0 } } } };
+    const ctx = (o: object) => ({ ...EMPTY_CONTEXT, ...o });
+    expect(isAsked(q, {}, 'Feature')).toBe(true);
+    expect(isAsked(q, {}, 'Feature', null, ctx({ characters: 3 }))).toBe(false);
+    expect(isAsked(q, {}, 'Feature', null, ctx({ characters: 4 }))).toBe(true);
+    expect(isAsked(q, {}, 'Feature', null, ctx({ characters: 9, budget: 5 }))).toBe(false);
+  });
+
   it('skips a question after an answer named in not_answer, and keeps it while unanswered', () => {
     const q = { ...QUESTIONS[0], ask_when: { not_answer: { goal: ['online'] } } };
     expect(isAsked(q, {}, 'Feature')).toBe(true);
