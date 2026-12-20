@@ -13,12 +13,12 @@ export const NEED_READERS = [
   'scenes.location', 'scenes.cast', 'scenes.breakdown', 'scenes.elements', 'scenes.shots', 'scenes.date-days', 'scenes.date-unscheduled',
   'casting.decide', 'paperwork.gaps', 'paperwork.signing',
   'budget.unestimated', 'budget.timesheets', 'budget.approve',
-  'brief.open', 'guide.behind', 'staffing.crafts', 'staffing.posts',
+  'brief.open', 'units.answers', 'guide.behind', 'staffing.crafts', 'staffing.posts',
 ] as const;
 export type NeedReader = (typeof NEED_READERS)[number];
 
 /** What a reader reads: the parts of the brain's input it looks at. */
-export type NeedInput = 'scenes' | 'cast' | 'elementsByScene' | 'candidates' | 'paperwork' | 'signing' | 'budget' | 'brief' | 'guide' | 'staffing';
+export type NeedInput = 'scenes' | 'cast' | 'elementsByScene' | 'candidates' | 'paperwork' | 'signing' | 'budget' | 'brief' | 'guide' | 'staffing' | 'units';
 
 export interface NeedRule {
   reader: NeedReader;
@@ -53,6 +53,7 @@ export const NEED_RULES: NeedRule[] = [
   { reader: 'budget.timesheets', label: 'Budget', capability: 'budget.write', place: view('money'), reads: ['budget'] },
   { reader: 'budget.approve', label: 'Budget', capability: null, ownerOnly: true, place: view('money'), reads: ['budget'] },
   { reader: 'brief.open', label: 'Brief', capability: null, place: { kind: 'hub', anchor: 'brief' }, reads: ['brief'] },
+  { reader: 'units.answers', label: 'Things', capability: null, place: { kind: 'studio', tab: 'overview' }, reads: ['units'] },
   { reader: 'guide.behind', label: 'Guide', capability: null, reads: ['guide'] },
   { reader: 'staffing.crafts', label: 'Staffing', capability: null, place: view('crew'), reads: ['staffing', 'brief'] },
   { reader: 'staffing.posts', label: 'Staffing', capability: null, place: { kind: 'path', path: '/jobs' }, reads: ['staffing'] },

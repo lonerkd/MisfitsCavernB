@@ -698,7 +698,7 @@
     "button": 1
   },
   "components/studio/production/BreakdownView.tsx": {
-    "button": 2,
+    "button": 1,
     "input": 2
   },
   "components/studio/production/BudgetLines.tsx": {

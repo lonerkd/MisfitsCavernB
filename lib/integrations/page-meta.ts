@@ -64,6 +64,18 @@ export function readPageMeta(html: string, pageUrl: string): PageDetails | null 
   };
 }
 
+/**
+ * Wikipedia language editions that get the summary API. The host is always picked
+ * from this fixed list, never built from the link's own text, so a link can only
+ * ever send the request to one of these hosts. Any other edition is read as an
+ * ordinary page.
+ */
+const WIKIPEDIA_EDITIONS = [
+  'en', 'simple', 'ar', 'az', 'be', 'bg', 'bn', 'ca', 'cs', 'cy', 'da', 'de', 'el', 'eo', 'es', 'et', 'eu', 'fa', 'fi', 'fr', 'ga', 'gl',
+  'he', 'hi', 'hr', 'hu', 'hy', 'id', 'is', 'it', 'ja', 'ka', 'kk', 'ko', 'la', 'lt', 'lv', 'mk', 'ml', 'mr', 'ms', 'nl', 'nn', 'no',
+  'pl', 'pt', 'ro', 'ru', 'sh', 'sk', 'sl', 'sq', 'sr', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'uz', 'vi', 'zh', 'yue',
+] as const;
+
 /** The summary-API address for a Wikipedia article link; null for anything else. */
 export function wikipediaSummaryUrl(raw: string): string | null {
   let u: URL;
@@ -72,7 +84,8 @@ export function wikipediaSummaryUrl(raw: string): string | null {
   if (!m || u.protocol !== 'https:' && u.protocol !== 'http:') return null;
   const title = u.pathname.match(/^\/wiki\/(.+)$/)?.[1];
   if (!title) return null;
-  const lang = m[1] ?? 'en';
+  const lang = WIKIPEDIA_EDITIONS.find((e) => e === (m[1] ?? 'en'));
+  if (!lang) return null;
   // A title with a bare % (100%_Pure) is not percent-encoding: it is read as written.
   let name = title;
   try { name = decodeURIComponent(title); } catch { /* kept as written */ }
