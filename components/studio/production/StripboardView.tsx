@@ -341,7 +341,9 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   // One set of drop handlers for every day; the day comes from the section's data-day.
   const dayOf = (e: React.DragEvent) => Number((e.currentTarget as HTMLElement).dataset.day);
   const onDayDragOver = (e: React.DragEvent) => {
-    if (!dragId && dragDay == null) return;
+    // The ref, not the state: a drag that moves quickly reaches the first dragover before dragId has re-rendered, and a
+    // dragover that is not cancelled makes the day an invalid drop target (the drop never fires).
+    if (!dragIdRef.current && !dragId && dragDay == null) return;
     e.preventDefault(); e.dataTransfer.dropEffect = 'move';
     const day = dayOf(e);
     if (dropDay !== day) setDropDay(day);
@@ -363,7 +365,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       else if (to !== from) toast(dayTargets(from, board.length, sentDays).find((t) => t.day === to)?.blocked ?? 'That day cannot move there', 'info');
       return;
     }
-    const sc = list.find((x) => x.id === (e.dataTransfer.getData('text/plain') || dragId));
+    const sc = list.find((x) => x.id === (e.dataTransfer.getData('text/plain') || dragIdRef.current || dragId));
     dragIdRef.current = null; draggedAtRef.current = e.timeStamp;
     setDragId(null); setDropDay(null);
     if (sc) void moveTo(sc, day);

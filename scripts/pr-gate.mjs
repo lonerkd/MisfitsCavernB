@@ -130,7 +130,10 @@ export function evaluate(ctx) {
   const isDeps = /^chore\(deps/.test(ctx.title ?? '') && /^(dependabot|renovate)(\[bot\])?$/i.test(ctx.author ?? '');
 
   // 1. A merged migration is never edited: production has it applied, so an edit is drift. New files only.
-  const edited = files.filter((f) => MIGRATION.test(f.path) && f.status !== 'A');
+  // Exception: a byte-identical rename of one of two files that shared a version on the base (two merged PRs picked the same
+  // timestamp, so a fresh database skips the second). ctx.duplicateRenames holds both paths of such a rename, computed from git.
+  const exempt = ctx.duplicateRenames ?? new Set();
+  const edited = files.filter((f) => MIGRATION.test(f.path) && f.status !== 'A' && !exempt.has(f.path));
   add('migrations-append-only', edited.length === 0,
     edited.length ? `A merged migration was ${edited.map((f) => `${f.status === 'D' ? 'deleted' : 'edited'}: ${f.path}`).join('; ')}. Production has it applied; never edit one. Put the change in a new migration file.` : '');
 
@@ -269,8 +272,18 @@ const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 256 
 export function contextFromGit(base, head, title, body) {
   const names = git('diff', '--name-status', '-M', `${base}...${head}`).split('\n').filter(Boolean).map((l) => {
     const p = l.split('\t');
-    return { status: p[0][0], path: p[p.length - 1], from: p[0][0] === 'R' ? p[1] : undefined };
+    return { status: p[0][0], path: p[p.length - 1], from: p[0][0] === 'R' ? p[1] : undefined, pure: p[0] === 'R100' };
   });
+  // Both paths of a pure rename whose old version is shared by two migration files on the base (see evaluate, rule 1).
+  const baseMigrations = git('ls-tree', '--name-only', base, 'supabase/migrations/').split('\n').filter((f) => MIGRATION.test(f));
+  const versionOf = (f) => f.split('/').pop().split('_')[0];
+  const duplicateRenames = new Set();
+  for (const n of names) {
+    if (n.pure && n.from && MIGRATION.test(n.from) && MIGRATION.test(n.path) && baseMigrations.filter((f) => versionOf(f) === versionOf(n.from)).length >= 2
+      && !baseMigrations.some((f) => versionOf(f) === versionOf(n.path))) {
+      duplicateRenames.add(n.from); duplicateRenames.add(n.path);
+    }
+  }
   // A rename is also a deletion of the old path (moving a migration out of supabase/migrations/ must not slip past).
   const renamedAway = names.filter((n) => n.from).map((n) => ({ path: n.from, status: 'D', added: [] }));
   const files = names.map(({ status, path }) => {
@@ -294,7 +307,7 @@ export function contextFromGit(base, head, title, body) {
   const parse = (ref) => { try { return JSON.parse(show(ref, 'eslint-suppressions.json') || 'null'); } catch { return null; } };
   const parseAdoption = (ref) => { try { return JSON.parse(show(ref, 'scripts/primitive-adoption-baseline.json') || 'null'); } catch { return null; } };
   return {
-    title, body, files, definedTokens,
+    title, body, files, definedTokens, duplicateRenames,
     suppressions: { base: parse(base), head: parse(head) },
     adoption: { base: parseAdoption(base), head: parseAdoption(head) },
     definerDoc: show(head, '.cavern-intelligence/database-and-security.md'),
