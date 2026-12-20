@@ -7264,6 +7264,7 @@ export type Database = {
           username: string;
         }[];
       };
+      admin_member_overview: { Args: { p_user: string }; Returns: Json };
       admin_moderate_report: {
         Args: { p_action: string; p_reason?: string; p_report: string };
         Returns: undefined;

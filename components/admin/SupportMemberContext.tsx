@@ -13,7 +13,7 @@ export function SupportMemberContext({ userId }: { userId: string }) {
 
   if (loaded.loading) return <p aria-busy="true" style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>Loading the member…</p>;
   if (loaded.error || !loaded.data) return <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--danger)' }}>Could not load the member’s context.</p>;
-  const { profile, errors } = loaded.data;
+  const { profile, errors, overview } = loaded.data;
   if (!profile) return <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>This account no longer exists.</p>;
   return (
     <aside aria-label="Member context" style={{ display: 'grid', gap: 6, padding: 12, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.1)', fontSize: 12, color: 'var(--fg-muted)' }}>
@@ -22,6 +22,23 @@ export function SupportMemberContext({ userId }: { userId: string }) {
         {profile.role ? <> · {profile.role}</> : null}
         {profile.created_at ? <> · joined {new Date(profile.created_at).toLocaleDateString()}</> : null}
         {' · '}<Link href="/admin/users" style={{ color: 'var(--accent)' }}>manage account</Link>
+      </div>
+      {overview.suspended_at ? (
+        <div role="status" style={{ color: 'var(--danger)' }}>
+          Suspended {new Date(overview.suspended_at).toLocaleDateString()}{overview.suspended_reason ? ` · ${overview.suspended_reason}` : ''}
+        </div>
+      ) : null}
+      <div>
+        {overview.projects.length === 0 ? 'No projects.' : (
+          <>
+            <div style={{ marginBottom: 4 }}>Projects ({overview.projects.length})</div>
+            <ul style={{ margin: 0, paddingLeft: 16, display: 'grid', gap: 2 }}>
+              {overview.projects.map((p) => (
+                <li key={p.id}><Link href={`/projects/${p.id}`} style={{ color: 'var(--accent)' }}>{p.title}</Link> · {p.relation}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
       <div>
         {errors.length === 0 ? 'No errors reported from their browser.' : (
