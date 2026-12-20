@@ -5,6 +5,6 @@
 - **Welcome:** the per-step "Skip" buttons say "Skip this step", apart from the page's "Skip for now" that leaves setup.
 - **Profile:** the Projects count is the live projects (as the Projects page counts them); shelved ones stay in the list marked archived (`liveProjectCount`).
 - **Found stale, not changed:** Write's Characters card already opens the characters; the island follows the address through Prep, Release, Post and Back, and leaves no selected zone (not reproduced).
-- **Left in 3.83:** stored notices (a migration), the Production page's "Also open" line naming an earlier phase's brief, Settings' narrow column, the editor's blank line, Lounge's "0 of 2 online" and Crew open to work listing a QA account.
+- **Left in 3.83:** stored notices (a migration), the Production page's "Also open" line naming an earlier phase's brief, Settings' narrow column and Crew open to work listing a QA account.
 
 Verified: see the pull request's Verified line.
