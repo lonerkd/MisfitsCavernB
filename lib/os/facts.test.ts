@@ -105,6 +105,12 @@ describe('one read of a project’s facts for every surface', () => {
     expect(t.rpc).toHaveBeenCalledTimes(2);
   });
 
+  it('the context carries the project’s items measured in the format’s own unit', async () => {
+    t.rpc.mockResolvedValueOnce(state({ context: { scenes: 7 } }));
+    t.eq.mockResolvedValueOnce({ data: [{ kind: 'episode', fields: {} }, { kind: 'cut', fields: { minutes: 20 } }], error: null });
+    expect(await readContext('p9')).toEqual({ ...EMPTY_CONTEXT, scenes: 7, units: 2, episodes: 1, cuts: 1, minutes: 20 });
+  });
+
   it('the Brief’s context fills what the server leaves out, and says when it could not read', async () => {
     t.rpc.mockResolvedValueOnce(state({ context: { scenes: 7 } }));
     expect(await readContext('p1')).toEqual({ ...EMPTY_CONTEXT, scenes: 7 });
