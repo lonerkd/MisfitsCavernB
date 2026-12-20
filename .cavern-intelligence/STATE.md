@@ -52,7 +52,7 @@ Only the backlog: [BACKLOG.md](BACKLOG.md) (the owner's list first, then the sco
 
 - Leaked-password protection is off (owner toggle; security advisor WARN).
 - *Production schema drift*: green on 2026-12-14 (dispatch run 49365054166). A push-triggered run on a migration merge fails until the file is applied by hand; apply, then dispatch. It logs in with a read-only catalog role (`tools-and-access.md` §7).
-- *Nightly e2e*: `claude/e2e-green` merged (#1266, 2026-12-19); the smoke nightly on `4eb35a4` is green. Issue #1091 (`e2e-red`) closes after a green run of the full tier on `main`; what may still flake is in BACKLOG 3.78.
+- *Nightly e2e*: **the full tier is green on `8a850ce` (run 50638678665: 375 passed, 5 flaky, 8 skipped, 0 failed, 2026-12-20)**; the flakes are named in `sessions/2026-12-20-e2e-full-tier-green-1091-proof.md`. Earlier: `claude/e2e-green` merged (#1266, 2026-12-19); the smoke nightly on `4eb35a4` is green. Issue #1091 (`e2e-red`) closes after a green run of the full tier on `main`; what may still flake is in BACKLOG 3.78.
 - *Nightly review*: issue #1207 is the current thread. Its Claude step has failed every night since 2026-12-14; #1223 makes it print why.
 - *Runner flake*: CI's `database` job and `mobile-audit` sometimes cannot start Supabase (`failed to bind host port 0.0.0.0:54322/tcp: address already in use`, seen 2026-11-28 to 2026-12-19). A runner problem, not code: re-run the job once.
 - *Mobile audit* (phone layout against its baseline) is not a required check. It has been green on `main`'s content since 2026-11-27; the long history of red PR heads is in [STATE-history.md](STATE-history.md).
