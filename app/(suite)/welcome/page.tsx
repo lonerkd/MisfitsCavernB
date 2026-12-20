@@ -186,7 +186,7 @@ export default function WelcomePage() {
             </div>
             <div className={w.actions}>
               <Button onClick={saveCraft} isLoading={savingCraft} disabled={savingCraft}>Continue <ArrowRight size={14} aria-hidden /></Button>
-              <button type="button" className={w.skip} onClick={() => setStep('guide')}>Skip</button>
+              <button type="button" className={w.skip} onClick={() => setStep('guide')}>Skip this step</button>
             </div>
           </section>
         )}
@@ -196,7 +196,7 @@ export default function WelcomePage() {
             <h1 id="welcome-guide" className={w.title}>How do you work?</h1>
             <p className={w.lead}>Every project gets a guide. These answers set how much it explains and how it paces the work — every step walked through for a first project, a checklist for a seasoned team. Change them any time.</p>
             <GuideSetup initial={prefs.guide} onSave={saveGuide} idPrefix="welcome-guide"
-              saveLabel={<>Continue <ArrowRight size={14} aria-hidden /></>} onCancel={() => setStep('why')} cancelLabel="Skip" />
+              saveLabel={<>Continue <ArrowRight size={14} aria-hidden /></>} onCancel={() => setStep('why')} cancelLabel="Skip this step" />
             <div className={w.actions}>
               <button type="button" className={w.skip} onClick={() => setStep('craft')}><ArrowLeft size={12} aria-hidden /> Back</button>
             </div>

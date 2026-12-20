@@ -91,7 +91,7 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
   );
 }
 
-export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, onDismiss, isOwner = false, offers = [], onDismissOffer, setAside = [], onRestore }: {
+export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, onDismiss, hideAlsoOpen, isOwner = false, offers = [], onDismissOffer, setAside = [], onRestore }: {
   projectId: string;
   rooms: CavernRoom[];
   next: Recommendations;
@@ -104,6 +104,8 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
    * state, not the viewer's task list. Absent, no dismiss is offered.
    */
   onDismiss?: (need: ProjectNeed) => void;
+  /** The Next press above already names the brain's top need as "Also open": say it once (3.83). */
+  hideAlsoOpen?: boolean;
   /** The viewer is the project's owner (it words the "Why this?" answer). */
   isOwner?: boolean;
   /** The suggestion lane: offers ranked below the blockers. Acting on one is the person's tap; the lane never writes. */
@@ -143,7 +145,7 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
             The project&rsquo;s cavern
           </h2>
           <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5, color: 'var(--fg-muted)', maxWidth: 640 }}>{summary}</p>
-          {top && (
+          {top && !hideAlsoOpen && (
             <p style={{ margin: '8px 0 0', fontSize: 14.5, lineHeight: 1.5 }}>
               <span style={{ color: 'var(--fg-dim)' }}>Also open: </span>
               <Link href={placeHref(top.place, projectId)} style={{ color: 'var(--fg-strong)', textDecoration: 'underline', textUnderlineOffset: 3 }}>

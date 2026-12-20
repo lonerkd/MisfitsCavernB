@@ -22,7 +22,7 @@ vi.mock('./client', () => ({
 vi.mock('./activity', () => ({ logActivity: vi.fn() }));
 
 import { logActivity } from './activity';
-import { buildProfileFields, ensureProfile, inviteToCrew } from './profiles';
+import { buildProfileFields, ensureProfile, inviteToCrew, liveProjectCount } from './profiles';
 
 function session(over: Record<string, unknown> = {}): Session {
   return { user: { id: 'u1', email: 'maya.k@example.com', user_metadata: {}, identities: [], ...over } } as unknown as Session;
@@ -101,5 +101,13 @@ describe('ensureProfile', () => {
     existing = { id: 'u1', discord_username: 'mayak' };
     await ensureProfile(session({ identities: [discord] }));
     expect(calls).toEqual([]);
+  });
+});
+
+describe('liveProjectCount (3.83)', () => {
+  const p = (id: string, archived_at: string | null) => ({ id, title: id, status: null, accent_color: null, archived_at });
+  it('counts the live projects and leaves shelved ones out', () => {
+    expect(liveProjectCount([p('a', null), p('b', '2026-12-01T00:00:00Z'), p('c', null)])).toBe(2);
+    expect(liveProjectCount([])).toBe(0);
   });
 });
