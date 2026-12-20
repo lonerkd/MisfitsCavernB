@@ -78,7 +78,7 @@ function Section({ icon, title, keywords, children }: { icon: React.ReactNode; t
     <SettingsSearch.Provider value={{ query, sectionMatch, report }}>
     <PillZone descriptor={{ module: 'settings', title, fields: [{ label: 'Settings', value: title }], actions: [{ id: `view-${id}`, slot: 'view', label: `→ ${title}`, onClick: () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }] }}>
     <section id={id} style={{ marginBottom: 32 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, color: 'var(--accent)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, color: 'var(--accent)' }}>
         <span className={styles.sectionIcon} aria-hidden>{icon}</span>
         <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)' }}>{title}</h2>
       </div>
@@ -95,10 +95,10 @@ function Row({ label, hint, keywords, control }: { label: string; hint?: string;
   const { query, sectionMatch } = React.useContext(SettingsSearch);
   if (query && !sectionMatch && !matchesQuery(query, label, hint, keywords)) return null;
   return (
-    <div className="mc-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', flexWrap: 'wrap' }}>
+    <div className="mc-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', flexWrap: 'wrap' }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 13, color: 'var(--fg)' }}>{label}</div>
-        {hint && <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>{hint}</div>}
+        {hint && <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>{hint}</div>}
       </div>
       <div style={{ flexShrink: 0 }}><RowLabel.Provider value={label}>{control}</RowLabel.Provider></div>
     </div>
@@ -561,9 +561,9 @@ export default function SettingsPage() {
           } />
           <Row label="Reduce motion" hint="Minimise animations and transitions across the app." control={<Toggle on={motion} onChange={setMotionPref} />} />
           <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
-            <div style={{ padding: '14px 16px 0' }}>
+            <div style={{ padding: '12px 16px 0' }}>
               <div style={{ fontSize: 13, color: 'var(--fg)' }}>Theme</div>
-              <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>The look of the whole suite, on every device you sign in on.</div>
+              <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>The look of the whole suite, on every device you sign in on.</div>
             </div>
             <ThemePicker signedIn={!!user} />
           </div>
@@ -684,9 +684,9 @@ export default function SettingsPage() {
           {quiet.on && (
             <Row label="Quiet from / until" hint="Your own night, in this device’s time zone." control={
               <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-                <input type="time" aria-label="Quiet hours start" value={quiet.start} onChange={(e) => e.target.value && saveQuiet({ start: e.target.value })} style={{ background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 }} />
+                <Input type="time" aria-label="Quiet hours start" value={quiet.start} onChange={(e) => e.target.value && saveQuiet({ start: e.target.value })} size="sm" />
                 <span aria-hidden style={{ color: 'var(--fg-dim)' }}>to</span>
-                <input type="time" aria-label="Quiet hours end" value={quiet.end} onChange={(e) => e.target.value && saveQuiet({ end: e.target.value })} style={{ background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 }} />
+                <Input type="time" aria-label="Quiet hours end" value={quiet.end} onChange={(e) => e.target.value && saveQuiet({ end: e.target.value })} size="sm" />
               </span>
             } />
           )}
@@ -739,7 +739,7 @@ export default function SettingsPage() {
       </SettingsSearch.Provider>
         <div style={{ textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 40 }}>
           The Cavern · {user.email}
-          <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18 }}>
+          <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 16 }}>
             <Link href="/privacy" style={{ color: 'inherit' }}>Privacy</Link>
             <Link href="/terms" style={{ color: 'inherit' }}>Terms</Link>
           </div>

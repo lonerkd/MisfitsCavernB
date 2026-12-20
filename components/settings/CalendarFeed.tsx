@@ -10,7 +10,7 @@ import { LoadingText } from '@/components/ui/Skeleton';
 
 const mono: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' };
 const btn: React.CSSProperties = {
-  ...mono, padding: '7px 12px', background: 'transparent', color: 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer',
+  ...mono, padding: '6px 12px', background: 'transparent', color: 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer',
   border: '1px solid rgba(var(--ink-rgb), 0.12)', display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none',
 };
 const hint: React.CSSProperties = { fontSize: 11, color: 'var(--fg-dim)', lineHeight: 1.5, margin: 0 };

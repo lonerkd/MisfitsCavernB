@@ -60,7 +60,7 @@ function ChipBody({ view }: { view: SyncChipView }) {
         <button
           type="button"
           onClick={() => { syncPendingScripts().catch(console.error); }}
-          style={{ background: 'transparent', border: '1px solid currentColor', borderRadius: 8, color: 'inherit', cursor: 'pointer', font: 'inherit', padding: '1px 6px' }}
+          style={{ background: 'transparent', border: '1px solid currentColor', borderRadius: 8, color: 'inherit', cursor: 'pointer', font: 'inherit', padding: '2px 6px' }}
         >
           Sync now
         </button>

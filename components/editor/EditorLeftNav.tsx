@@ -108,14 +108,14 @@ export function EditorLeftNav({
   };
 
   const chipStyle = (on: boolean): React.CSSProperties => ({
-    minHeight: 26, height: 26, padding: '0 9px', borderRadius: 9999, fontSize: 11, fontWeight: 600,
+    minHeight: 26, height: 26, padding: '0 8px', borderRadius: 9999, fontSize: 11, fontWeight: 600,
     fontFamily: 'var(--mono)', border: '1px solid var(--line)',
     background: on ? 'rgba(var(--ink-rgb), 0.1)' : 'transparent', color: on ? 'var(--fg)' : 'var(--fg-dim)',
   });
 
   const menuRow: React.CSSProperties = {
     display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
-    padding: '9px 10px', background: 'transparent', border: 'none', color: 'var(--fg)',
+    padding: '8px 10px', background: 'transparent', border: 'none', color: 'var(--fg)',
     fontSize: 13, cursor: 'pointer', borderRadius: 8, height: 'auto', minHeight: 40,
     justifyContent: 'flex-start',
   };
@@ -165,7 +165,7 @@ export function EditorLeftNav({
         <input ref={fileInputRef} type="file" accept=".fountain,.txt,.fdx,.pdf,.highland" onChange={handleImportFile} style={{ display: 'none' }} />
 
         {scenesList.length > 2 && (
-          <div role="group" aria-label="Filter scenes" style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
+          <div role="group" aria-label="Filter scenes" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
             {(['INT', 'EXT'] as const).map((t) => (
               <Button key={t} variant="ghost" size="sm" aria-pressed={typeFilter === t}
                 onClick={() => setTypeFilter(typeFilter === t ? '' : t)}
@@ -181,7 +181,7 @@ export function EditorLeftNav({
               aria-label={density === 'compact' ? 'Show roomy scene cards' : 'Show compact scene cards'}
               title={density === 'compact' ? 'Roomy cards' : 'Compact cards'}
               onClick={() => chooseDensity(density === 'compact' ? 'comfortable' : 'compact')}
-              style={{ ...chipStyle(false), padding: '0 7px' }}>
+              style={{ ...chipStyle(false), padding: '0 6px' }}>
               {density === 'compact' ? <Rows2 size={14} aria-hidden /> : <Rows3 size={14} aria-hidden />}
             </Button>
           </div>
@@ -291,12 +291,12 @@ export function EditorLeftNav({
                   </span>
                 </span>
                 {!compact && (
-                  <span style={{ display: 'block', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: '4px 0 0 30px' }}>
+                  <span style={{ display: 'block', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: '4px 0 0 32px' }}>
                     {meta}
                   </span>
                 )}
                 {chars.length > 0 && !compact && (
-                  <span style={{ display: 'flex', gap: 5, flexWrap: 'wrap', margin: '6px 0 0 30px' }}>
+                  <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', margin: '6px 0 0 32px' }}>
                     {chars.slice(0, 4).map((c) => (
                       <span key={c} title={c} style={{
                         fontFamily: 'var(--mono)', fontSize: 11,

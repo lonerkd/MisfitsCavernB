@@ -9,6 +9,7 @@ import { undoableDelete } from '@/lib/os/undo-rows';
 import { supabase } from '@/lib/supabase/client';
 import { NOTE_FOCUS_EVENT, noteFocusDone, noteFocusWanted } from '@/lib/notes/focus';
 import { NOTE_SCOPES, addNote, deleteNote, editNote, listNotes, type Note, type NoteScope, type NoteTarget } from '@/lib/supabase/notes';
+import { Textarea } from '@/components/ui/Textarea';
 
 const ICON = { private: Lock, project: Users, writer: PenLine } as const;
 
@@ -104,7 +105,7 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
               style={{ ...field, resize: undefined, flex: 1, minWidth: 0, fontSize: 14, padding: '10px 12px' }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (draft.trim()) void add(); } }} />
             <button type="button" onClick={() => void add()} disabled={busy || !draft.trim()}
-              style={{ padding: '6px 14px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: busy || !draft.trim() ? 'default' : 'pointer', opacity: busy || !draft.trim() ? 0.55 : 1 }}>
+              style={{ padding: '6px 12px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: busy || !draft.trim() ? 'default' : 'pointer', opacity: busy || !draft.trim() ? 0.55 : 1 }}>
               {busy ? 'Saving…' : 'Add'}
             </button>
           </div>
@@ -121,7 +122,7 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
           const Icon = ICON[s];
           return (
             <button key={s} type="button" aria-pressed={scope === s} title={NOTE_SCOPES[s].who} onClick={() => setScope(s)}
-              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '6px 4px', fontSize: 12, borderRadius: 4, cursor: 'pointer',
+              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '6px 4px', fontSize: 12, borderRadius: 4, cursor: 'pointer',
                 border: '1px solid rgba(var(--ink-rgb), 0.12)', background: scope === s ? 'var(--accent)' : 'transparent', color: scope === s ? 'var(--on-accent)' : 'var(--fg)' }}>
               <Icon size={12} aria-hidden /> {NOTE_SCOPES[s].label}
             </button>
@@ -129,10 +130,10 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
         })}
       </div>
       <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>{NOTE_SCOPES[scope].who} can read this{scope !== 'private' ? ', and they are told' : ''}.{context ? ` On ${context}.` : ''}</p>
-      <textarea ref={box} aria-label="New note" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Write a note…" style={field}
+      <Textarea ref={box} aria-label="New note" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Write a note…" 
         onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void add(); } }} />
       <button type="button" onClick={() => void add()} disabled={busy || !draft.trim()}
-        style={{ alignSelf: 'flex-end', padding: '6px 14px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: busy || !draft.trim() ? 'default' : 'pointer', opacity: busy || !draft.trim() ? 0.55 : 1 }}>
+        style={{ alignSelf: 'flex-end', padding: '6px 12px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: busy || !draft.trim() ? 'default' : 'pointer', opacity: busy || !draft.trim() ? 0.55 : 1 }}>
         {busy ? 'Saving…' : 'Add note'}
       </button>
       </>)}
@@ -153,7 +154,7 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
                   </div>
                   {editing === n.id ? (
                     <>
-                      <textarea aria-label="Edit note" value={editText} onChange={(e) => setEditText(e.target.value)} rows={3} maxLength={4000} style={field} />
+                      <Textarea aria-label="Edit note" value={editText} onChange={(e) => setEditText(e.target.value)} rows={3} maxLength={4000}  />
                       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 6 }}>
                         <button type="button" onClick={() => setEditing(null)} style={{ fontSize: 12, background: 'transparent', color: 'var(--fg)', border: 'none', cursor: 'pointer' }}>Cancel</button>
                         <button type="button" onClick={() => void saveEdit(n.id)} style={{ fontSize: 12, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Save</button>

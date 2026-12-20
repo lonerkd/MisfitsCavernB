@@ -93,21 +93,21 @@ export function ScriptAnalytics({
       <TimingPanel timing={timing} characters={characterTiming} currentSceneIdx={currentSceneIdx} onJump={onJumpToScene} onRead={onReadFromScene} targetMinutes={targetMinutes} briefHref={briefHref} charStats={charStats} onRenameCharacter={onRenameCharacter} scenesList={scenesList} sceneWordCounts={sceneWordCounts} sceneCharMap={sceneCharMap} />
 
       {scenesList.length > 0 && (
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Scene Timeline</div>
-          <div style={{ display: 'flex', gap: '4px 14px', flexWrap: 'wrap', marginBottom: 10 }}>
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 12 }}>Scene Timeline</div>
+          <div style={{ display: 'flex', gap: '4px 12px', flexWrap: 'wrap', marginBottom: 10 }}>
             {[
               { label: 'INT/Day', heading: 'INT. X - DAY' }, { label: 'INT/Night', heading: 'INT. X - NIGHT' },
               { label: 'EXT/Day', heading: 'EXT. X - DAY' }, { label: 'EXT/Night', heading: 'EXT. X - NIGHT' },
             ].map(({ label, heading }) => (
-              <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <span style={{ width: 8, height: 8, borderRadius: 4, background: sceneTypeColor({ text: heading } as ScriptLine), flexShrink: 0 }} />
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{label}</span>
               </span>
             ))}
           </div>
 
-          <div role="group" aria-label={`Scene timeline: all ${scenesList.length} scenes`} style={{ display: 'flex', height: 32, borderRadius: 8, overflow: 'hidden', gap: 1, background: 'var(--bg-3)', padding: 4 }}>
+          <div role="group" aria-label={`Scene timeline: all ${scenesList.length} scenes`} style={{ display: 'flex', height: 32, borderRadius: 8, overflow: 'hidden', gap: 2, background: 'var(--bg-3)', padding: 4 }}>
             {timelineBins.map((bin) => (
               <Button
                 variant="ghost" size="sm" key={bin.from} type="button"
@@ -146,17 +146,17 @@ export function ScriptAnalytics({
       )}
 
       {charStats.length > 0 && scenesList.length > 0 && (
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 14 }}>Character Presence</div>
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 12 }}>Character Presence</div>
           <div role="region" aria-label="Character presence by scene">
             {presence.map(({ cs, cells }, ci) => {
               const charColor = CARD_COLORS[ci % CARD_COLORS.length];
               return (
-                <div key={cs.name} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5, minWidth: 0 }}>
+                <div key={cs.name} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, minWidth: 0 }}>
                   <div title={cs.name} style={{ width: 76, textAlign: 'right', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 700, color: charColor, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {cs.name}
                   </div>
-                  <div style={{ display: 'flex', gap: 1, flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', gap: 2, flex: 1, minWidth: 0 }}>
                     {cells.map((appearsHere, si) => {
                       const cellStyle: React.CSSProperties = {
                         flex: '1 1 0', minWidth: 0, height: 14, borderRadius: 4, padding: 0, border: 'none',
@@ -182,7 +182,7 @@ export function ScriptAnalytics({
                 </div>
               );
             })}
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginLeft: 84, marginRight: 44, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginLeft: 48, marginRight: 40, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
               <span>1</span>
               {scenesList.length > 4 && <span>{Math.round(scenesList.length / 2)}</span>}
               <span>{scenesList.length}</span>

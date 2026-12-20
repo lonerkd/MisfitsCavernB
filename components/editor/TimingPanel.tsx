@@ -78,7 +78,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
   return (
     <section aria-labelledby="timing-title" style={{ marginBottom: 40, minWidth: 0 }}>
       <h2 id="timing-title" style={head}>Runtime</h2>
-      <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--fg-muted)', lineHeight: 1.6 }}>
+      <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--fg-muted)', lineHeight: 1.6 }}>
         <strong style={{ color: 'var(--fg)' }}>{formatRuntime(timing.runtime)}</strong> from {timing.pages.toFixed(1)} printed pages
         {timing.readScenes
           ? <> · {timing.readScenes} scene{timing.readScenes === 1 ? '' : 's'} timed at a table read, reading {Math.abs(drift)}% {drift >= 0 ? 'longer' : 'shorter'} than a minute a page — the rest are scaled to match.</>
@@ -89,14 +89,14 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
         const off = Math.round(Math.abs(ratio - 1) * 100);
         const color = ratio > 1.15 || ratio < 0.85 ? 'var(--warn)' : 'var(--ok)';
         return (
-          <p style={{ margin: '-6px 0 14px', fontSize: 12, color: 'var(--fg-muted)' }}>
+          <p style={{ margin: '-6px 0 12px', fontSize: 12, color: 'var(--fg-muted)' }}>
             <span style={{ color }}>●</span> <strong style={{ color: 'var(--fg)' }}>{Math.round(timing.runtime / 60)} min of the brief&rsquo;s {targetMinutes} min</strong>
             {off < 3 ? ' — right on it.' : ` — ${off}% ${ratio > 1 ? 'over' : 'under'}.`}
             {briefHref && <> <a href={briefHref} style={{ color: 'var(--fg-muted)' }}>Change it</a></>}
           </p>
         );
       })() : briefHref ? (
-        <p style={{ margin: '-6px 0 14px', fontSize: 12, color: 'var(--fg-muted)' }}>
+        <p style={{ margin: '-6px 0 12px', fontSize: 12, color: 'var(--fg-muted)' }}>
           <a href={briefHref} style={{ color: 'var(--fg-muted)' }}>Set a target length in the project brief</a> to measure the script against it.
         </p>
       ) : null}
@@ -104,7 +104,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
       {timing.scenes.length > 0 && (
         <>
           <div role="group" aria-label={`Scene lengths: ${timing.scenes.length} scenes, longest ${formatRuntime(max)}. Each bar is ${bins.length === timing.scenes.length ? 'one scene' : `about ${Math.ceil(timing.scenes.length / bins.length)} scenes`}; press a bar to jump there.`}
-            style={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 56, padding: 4, borderRadius: 8, background: 'rgba(var(--fg-rgb), 0.03)' }}>
+            style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 56, padding: 4, borderRadius: 8, background: 'rgba(var(--fg-rgb), 0.03)' }}>
             {bins.map((bin) => (
               <Button variant="ghost" size="sm" key={bin.from} type="button" onClick={() => onJump(bin.from)}
                 aria-label={bin.to - bin.from > 1 ? `Jump to scene ${bin.from + 1} (scenes ${bin.from + 1}–${bin.to})` : `Jump to scene ${bin.from + 1}`}
@@ -117,7 +117,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
                 }} />
             ))}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: '4px 0 14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: '4px 0 12px' }}>
             <span>Scene 1</span>
             <span>green = timed at a read · brighter = more dialogue</span>
             <span>Scene {timing.scenes.length}</span>
@@ -132,12 +132,12 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }} role="group" aria-label="Scene table filter and sort">
               {(['all', 'int', 'ext', 'day', 'night'] as const).map((f) => (
                 <Button variant="ghost" size="sm" key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-                  style={{ fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'var(--caps)', padding: '3px 7px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: filter === f ? 'var(--accent-dim)' : 'transparent', color: filter === f ? 'var(--fg)' : 'var(--fg-muted)' }}>
+                  style={{ fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'var(--caps)', padding: '2px 6px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: filter === f ? 'var(--accent-dim)' : 'transparent', color: filter === f ? 'var(--fg)' : 'var(--fg-muted)' }}>
                   {f === 'all' ? 'All' : f}
                 </Button>
               ))}
               <Button variant="ghost" size="sm" type="button" aria-pressed={sort === 'longest'} onClick={() => setSort(sort === 'longest' ? 'order' : 'longest')}
-                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '3px 7px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: sort === 'longest' ? 'var(--accent-dim)' : 'transparent', color: sort === 'longest' ? 'var(--fg)' : 'var(--fg-muted)' }}>
+                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '2px 6px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: sort === 'longest' ? 'var(--accent-dim)' : 'transparent', color: sort === 'longest' ? 'var(--fg)' : 'var(--fg-muted)' }}>
                 Longest first
               </Button>
             </div>
@@ -197,7 +197,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
 
       {characters.length > 0 && (
         <>
-          <h2 style={{ ...head, marginTop: 28 }}>Who speaks</h2>
+          <h2 style={{ ...head, marginTop: 24 }}>Who speaks</h2>
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
             <caption className="sr-only">Dialogue by character</caption>
             <thead>

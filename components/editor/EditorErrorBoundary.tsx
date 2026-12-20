@@ -35,13 +35,13 @@ export class EditorErrorBoundary extends React.Component<Props, State> {
         }}>
           <div style={{
             background: 'var(--surface)', border: '1px solid rgba(var(--danger-rgb), 0.3)',
-            borderRadius: 14, padding: 28, maxWidth: 380, textAlign: 'center',
+            borderRadius: 14, padding: 24, maxWidth: 380, textAlign: 'center',
           }}>
             <p style={{ color: 'var(--fg-strong)', fontSize: 14, marginBottom: 8 }}>This panel hit an error and had to close.</p>
             <p style={{ color: 'var(--fg-muted)', fontSize: 12, marginBottom: 16 }}>Your script content was not affected. You can keep writing.</p>
             <button
               onClick={() => this.setState({ hasError: false })}
-              style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+              style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
             >
               Dismiss
             </button>

@@ -7,7 +7,7 @@ import { studio, type ReadingCorrection } from '@/lib/studio';
 import type { Doubt } from '@/lib/scriptos/review';
 
 const messageOf = (e: unknown): string => (e as { message?: string } | null)?.message || 'Could not save that';
-const btn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 9px', borderRadius: 8, cursor: 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', fontSize: 12 };
+const btn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 8, cursor: 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', fontSize: 12 };
 
 /**
  * The lines the reader is least sure of, with what it read them as and one tap

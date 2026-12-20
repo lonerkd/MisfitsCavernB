@@ -47,7 +47,7 @@ const when = (iso: string): string => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
 
-const SR_ONLY: React.CSSProperties = { position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 };
+const SR_ONLY: React.CSSProperties = { position: 'absolute', width: 1, height: 1, padding: 0, margin: -2, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 };
 const BTN: React.CSSProperties = { fontSize: 12, background: 'color-mix(in srgb, var(--fg) 6%, transparent)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', minHeight: 32 };
 
 /** The words of a changed line: what came out struck through, what went in underlined (a mark, not only a colour). */
@@ -77,7 +77,7 @@ function Cell({ row, side, kind, label }: { row: CompareRow; side: 'left' | 'rig
     <div
       aria-hidden={empty ? true : undefined}
       style={{
-        display: 'flex', gap: 6, padding: '1px 8px', minHeight: '1.6em',
+        display: 'flex', gap: 6, padding: '2px 8px', minHeight: '1.6em',
         background: tone ? tint(tone, 9) : empty ? tint('var(--fg)', 3) : 'transparent',
         borderLeft: `3px solid ${tone ? tone : 'transparent'}`,
         color: tone || kind === 'same' ? 'var(--fg)' : 'var(--fg-muted)',
@@ -99,14 +99,14 @@ function Row({ row, id, filter, stacked, current }: { row: CompareRow; id: strin
   if (stacked) {
     if (shown === 'same' && !row.renamed) return <div id={id ?? undefined} style={{ ...ring }}><Cell row={row} side="right" kind="same" /></div>;
     return (
-      <div id={id ?? undefined} tabIndex={id ? -1 : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 1, margin: '2px 0', ...ring }}>
+      <div id={id ?? undefined} tabIndex={id ? -1 : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '2px 0', ...ring }}>
         {row.left && <Cell row={row} side="left" kind={shown} label="Version A" />}
         {row.right && <Cell row={row} side="right" kind={shown} label="Version B" />}
       </div>
     );
   }
   return (
-    <div id={id ?? undefined} tabIndex={id ? -1 : undefined} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, ...ring }}>
+    <div id={id ?? undefined} tabIndex={id ? -1 : undefined} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, ...ring }}>
       <Cell row={row} side="left" kind={shown} label="Version A" />
       <Cell row={row} side="right" kind={shown} label="Version B" />
     </div>
@@ -136,7 +136,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
         style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', background: 'transparent', border: 'none', padding: '8px 4px', cursor: 'pointer', color: 'var(--fg)', ...(currentId === sceneId ? { outline: '2px solid var(--accent)', outlineOffset: -2, borderRadius: 8 } : {}) }}
       >
         {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
-        <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-strong)', background: tint(tone.tone, 18), border: `1px solid ${tint(tone.tone, 55)}`, borderRadius: 9999, padding: '1px 8px', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-strong)', background: tint(tone.tone, 18), border: `1px solid ${tint(tone.tone, 55)}`, borderRadius: 9999, padding: '2px 8px', whiteSpace: 'nowrap' }}>
           <span aria-hidden>{tone.mark} </span>{tone.label}{scene.moved && scene.status === 'changed' ? ' · moved' : ''}
         </span>
         <span style={{ fontSize: 13, fontFamily: 'var(--script)', color: 'var(--fg-strong)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
@@ -147,7 +147,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
         {scene.counts.changed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>~{scene.counts.changed}</span>}
       </button>
       {open && scene.status === 'moved' && (
-        <p style={{ margin: '2px 8px 4px 26px', fontSize: 12, color: 'var(--fg-muted)' }}>
+        <p style={{ margin: '2px 8px 4px 24px', fontSize: 12, color: 'var(--fg-muted)' }}>
           Scene {scene.from} became scene {scene.to}. Not a word changed.
         </p>
       )}
@@ -163,7 +163,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
               return scene.rows.slice(it.from, it.from + it.count).map((r, k) => <Row key={`${key}-${k}`} row={r} id={null} filter={filter} stacked={stacked} current={false} />);
             }
             return (
-              <button key={key} onClick={() => onGap(key)} style={{ display: 'block', width: '100%', margin: '2px 0', padding: '3px 8px', fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', background: tint('var(--fg)', 4), border: '1px dashed rgba(var(--ink-rgb), 0.18)', borderRadius: 8, cursor: 'pointer', textAlign: 'center' }}>
+              <button key={key} onClick={() => onGap(key)} style={{ display: 'block', width: '100%', margin: '2px 0', padding: '2px 8px', fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', background: tint('var(--fg)', 4), border: '1px dashed rgba(var(--ink-rgb), 0.18)', borderRadius: 8, cursor: 'pointer', textAlign: 'center' }}>
                 {it.count} unchanged line{it.count === 1 ? '' : 's'} — show
               </button>
             );
@@ -176,7 +176,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
 
 function Stat({ label, value, mark }: { label: string; value: React.ReactNode; mark?: string }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <dt style={{ fontSize: 11, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>{label}</dt>
       <dd style={{ margin: 0, fontSize: 15, fontFamily: 'var(--mono)', color: 'var(--fg-strong)' }}>{mark ? <span aria-hidden>{mark} </span> : null}{value}</dd>
     </div>
@@ -187,7 +187,7 @@ function Stats({ c }: { c: Comparison }) {
   const { scenes, lines, words, pages } = c.stats;
   return (
     <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: '8px 14px' }}>
+      <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: '8px 12px' }}>
         <Stat label="Scenes added" value={scenes.added} mark="+" />
         <Stat label="Scenes cut" value={scenes.removed} mark="−" />
         <Stat label="Scenes changed" value={scenes.changed} mark="~" />
@@ -355,7 +355,7 @@ export function CompareVersions({
 
   const reading = loading || (revisions.length === 0 && read.state === 'loading');
   const nothingToCompare = revisions.length === 0 && read.state === 'ready' && others.length === 0;
-  const message = (text: string, role?: 'status') => <div role={role} style={{ padding: 28, textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>{text}</div>;
+  const message = (text: string, role?: 'status') => <div role={role} style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>{text}</div>;
 
   return (
     <>
@@ -412,7 +412,7 @@ export function CompareVersions({
               <div role="status" aria-live="polite" style={SR_ONLY}>{announce}</div>
 
               {!stacked && comparison && !comparison.identical && (
-                <div aria-hidden style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, padding: '6px 20px 0', fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', flexShrink: 0 }}>
+                <div aria-hidden style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, padding: '6px 20px 0', fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', flexShrink: 0 }}>
                   <span>A · {nameOf(fromId)}</span><span>B · {nameOf(toId)}</span>
                 </div>
               )}
@@ -434,7 +434,7 @@ export function CompareVersions({
                             {it.scenes.length} {filter === 'all' ? 'unchanged scene' : 'scene'}{it.scenes.length === 1 ? '' : 's'}{filter === 'all' ? '' : ' with nothing to show'} — {open ? 'hide' : 'show'}
                           </button>
                           {open && (
-                            <ul style={{ margin: '6px 0 2px', padding: '0 0 0 18px', fontFamily: 'var(--script)', fontSize: 12, color: 'var(--fg-muted)' }}>
+                            <ul style={{ margin: '6px 0 2px', padding: '0 0 0 16px', fontFamily: 'var(--script)', fontSize: 12, color: 'var(--fg-muted)' }}>
                               {it.scenes.map((s) => <li key={s.id}>{s.heading || 'Before the first scene'}</li>)}
                             </ul>
                           )}

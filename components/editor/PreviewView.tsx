@@ -24,7 +24,7 @@ const PreviewPage = React.memo(function PreviewPage({ lines, start, sceneNumbers
   return (
     // content-visibility clips paint to this box: it reaches 56px past the text each side, so the scene numbers in the
     // margins (-44px) still show (a phone shows none).
-    <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 900px', ...(compact ? {} : { margin: '0 -56px', padding: '0 56px' }) }}>
+    <div style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 900px', ...(compact ? {} : { margin: '0 -48px', padding: '0 48px' }) }}>
       {start > 0 && (
         <div style={{ borderTop: `1px dashed ${nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)'}`, margin: '24px 0', position: 'relative' }}>
           <span style={{ position: 'absolute', right: 0, top: -10, fontSize: 11, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', fontFamily: 'var(--script)', background: nightModePreview ? 'var(--page-night-bg)' : 'var(--page-bg)', padding: '0 8px' }}>Page {Math.floor(start / PAGE_LINES) + 1}</span>
@@ -72,7 +72,7 @@ export function PreviewView({ ctx }: { ctx: EditorCtx }) {
                 </div>
               )}
               {lines.length === 0 ? (
-                <div style={{ textAlign: 'center', color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', marginTop: 100, fontStyle: 'italic' }}>Start writing to see preview</div>
+                <div style={{ textAlign: 'center', color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', marginTop: 48, fontStyle: 'italic' }}>Start writing to see preview</div>
               ) : (
                 pages.map((pg) => (
                   <PreviewPage key={pg.start} lines={pg.lines} start={pg.start} sceneNumbers={pg.sceneNumbers} nightModePreview={nightModePreview} showSceneNumbers={showSceneNumbers} compact={phone} />

@@ -159,7 +159,7 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
                           <div style={{ width: 8, height: 8, borderRadius: '50%', background: CARD_COLORS[i % CARD_COLORS.length] }} />
                           <span style={{ fontSize: 13, fontWeight: 700 }}>{name}</span>
                           {cast?.username && (
-                            <span style={{ fontSize: 11, color: 'var(--ok)', background: 'color-mix(in srgb, var(--ok) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)', borderRadius: 4, padding: '1px 6px' }}>
+                            <span style={{ fontSize: 11, color: 'var(--ok)', background: 'color-mix(in srgb, var(--ok) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 30%, transparent)', borderRadius: 4, padding: '2px 6px' }}>
                               Playing: {cast.username}
                             </span>
                           )}

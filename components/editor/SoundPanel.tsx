@@ -39,7 +39,7 @@ const heading = (icon: React.ReactNode, text: string) => (
   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>{icon} {text}</div>
 );
 const round = { flexShrink: 0, width: 44, height: 44, borderRadius: '50%', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } as const;
-const ghost = { minHeight: 44, padding: '0 14px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' } as const;
+const ghost = { minHeight: 44, padding: '0 12px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' } as const;
 
 /** The inline editor for one saved track: which role it plays, whether it is for this scene, and its tags. */
 /**
@@ -116,7 +116,7 @@ export function SoundPanel(p: SoundPanelProps) {
   const tr = p.tableRead;
   const reading = tr.lineIdx != null;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <section aria-label="Table read">
         {heading(<Mic2 size={14} />, 'Table read')}
         <p style={{ margin: '0 0 10px', fontSize: 12, color: 'var(--fg-muted)', lineHeight: 1.4 }}>

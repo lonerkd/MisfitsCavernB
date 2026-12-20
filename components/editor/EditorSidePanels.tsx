@@ -183,7 +183,7 @@ export function EditorRightPanels({
                   label: <><Icon size={15} aria-hidden /> {label}</>,
                 }))} />
 
-              <div style={{ padding: '16px 14px 48px', display: 'flex', flexDirection: 'column', gap: 22, flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'hidden' }}>
+              <div style={{ padding: '16px 12px 48px', display: 'flex', flexDirection: 'column', gap: 20, flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'hidden' }}>
                 {rightPanel === 'scene' && (
                   <>
                     {activeView === 'write' && currentSceneIdx >= 0 && scenesList[currentSceneIdx] && (() => {
@@ -199,7 +199,7 @@ export function EditorRightPanels({
                           background: `${color}0d`,
                           border: `1px solid ${color}28`,
                           borderRadius: 8,
-                          padding: '12px 14px',
+                          padding: '12px 12px',
                         }}>
                           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: readable(color), marginBottom: 8 }}>
                             Now Writing · Scene {currentSceneIdx + 1}
@@ -248,7 +248,7 @@ export function EditorRightPanels({
                           {chars.length > 0 && (
                             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                               {chars.slice(0, 5).map(c => (
-                                <span key={c} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.08)', padding: '2px 7px', borderRadius: 4 }}>{c}</span>
+                                <span key={c} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.08)', padding: '2px 6px', borderRadius: 4 }}>{c}</span>
                               ))}
                               {chars.length > 5 && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '2px 4px' }}>+{chars.length - 5} more</span>}
                             </div>
@@ -320,7 +320,7 @@ export function EditorRightPanels({
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="group" aria-label="Validation severity filter">
                             {([['all', lintIssues.length], ['error', errorCount], ['warning', warnCount], ['info', lintIssues.filter(i => i.type === 'info').length]] as const).map(([f, n]) => (
                               <Button variant="ghost" size="sm" key={f} type="button" aria-pressed={lintFilter === f} onClick={() => setLintFilter(f)}
-                                style={{ fontSize: 11, padding: '3px 9px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: lintFilter === f ? 'var(--accent-dim)' : 'transparent', color: lintFilter === f ? 'var(--fg)' : 'var(--fg-muted)', textTransform: 'var(--caps)', fontFamily: 'var(--mono)' }}>
+                                style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, cursor: 'pointer', border: '1px solid var(--line)', background: lintFilter === f ? 'var(--accent-dim)' : 'transparent', color: lintFilter === f ? 'var(--fg)' : 'var(--fg-muted)', textTransform: 'var(--caps)', fontFamily: 'var(--mono)' }}>
                                 {f === 'all' ? 'All' : `${f}s`} {n}
                               </Button>
                             ))}

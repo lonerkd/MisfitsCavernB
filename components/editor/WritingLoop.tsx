@@ -5,6 +5,7 @@ import { Award, Check, Flame, Minus, Pause, Pencil, Play, Plus, RotateCcw, Targe
 import type { WritingLoop } from '@/lib/writing';
 import { mmss } from '@/lib/writing/clock';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Input } from '@/components/ui/Input';
 
 type Toast = (msg: string, kind?: 'success' | 'error' | 'info') => void;
 
@@ -88,8 +89,8 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
         {editing ? (
           <form onSubmit={(e) => { e.preventDefault(); void saveGoal(); }} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <label htmlFor="daily-goal" style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Daily goal</label>
-            <input id="daily-goal" type="number" min={50} max={20000} step={50} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus
-              style={{ width: 90, background: 'var(--sunken)', border: '1px solid rgba(var(--ink-rgb), 0.15)', borderRadius: 8, color: 'var(--fg)', padding: '4px 6px', fontFamily: 'var(--mono)' }} />
+            <Input id="daily-goal" type="number" min={50} max={20000} step={50} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus
+              size="sm" />
             <button type="submit" style={iconBtn} aria-label="Save the goal"><Check size={12} /></button>
             <button type="button" style={iconBtn} aria-label="Cancel" onClick={() => setEditing(false)}><X size={12} /></button>
           </form>
@@ -148,7 +149,7 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {loop.badges.map((b) => (
             <li key={b.id} title={b.hint}
-              style={{ fontSize: 11, fontFamily: 'var(--mono)', padding: '3px 8px', borderRadius: 9999, border: `1px solid ${b.earned ? 'rgba(52,199,123,0.5)' : 'rgba(var(--ink-rgb), 0.08)'}`, color: b.earned ? 'var(--ok)' : 'var(--fg-muted)' }}>
+              style={{ fontSize: 11, fontFamily: 'var(--mono)', padding: '2px 8px', borderRadius: 9999, border: `1px solid ${b.earned ? 'rgba(52,199,123,0.5)' : 'rgba(var(--ink-rgb), 0.08)'}`, color: b.earned ? 'var(--ok)' : 'var(--fg-muted)' }}>
               {b.earned ? '✓ ' : ''}{b.label}<span className="sr-only">{b.earned ? ' — earned' : ` — ${b.hint}`}</span>
             </li>
           ))}
