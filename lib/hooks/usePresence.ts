@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
+
+/** The person looking at the Lounge is online by definition; the presence channel takes a few seconds to say so. */
+export function withSelf(ids: Set<string>, selfId: string | null | undefined): Set<string> {
+  if (!selfId || ids.has(selfId)) return ids;
+  return new Set([...ids, selfId]);
+}
 
 export function useOnlinePresence(currentUserId: string | null | undefined): Set<string> {
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
@@ -15,5 +21,5 @@ export function useOnlinePresence(currentUserId: string | null | undefined): Set
     return () => { supabase.removeChannel(ch); };
   }, [currentUserId]);
 
-  return onlineIds;
+  return useMemo(() => withSelf(onlineIds, currentUserId), [onlineIds, currentUserId]);
 }
