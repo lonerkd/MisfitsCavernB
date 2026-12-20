@@ -3,10 +3,12 @@ import type { Json } from './database.types';
 import { loadFormats, findFormat } from '@/lib/formats/formats';
 import { composeRules, toPacks } from '@/lib/os/packs';
 import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
-import { toSignals, type ProjectSignals } from '@/lib/os/progress';
+import { tallyItems, toSignals, type ItemTally, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
+import { guideDayFacts, type GuideAck, type GuideSheet } from '@/lib/guides/shoot-day-facts';
+import { todayLocal } from '@/lib/studio/day-path';
 import { dealList, dealWatch, deliverySummary } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
 import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
@@ -32,9 +34,19 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
     const signals = state ? toSignals(state.signals) : null;
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
-    const companions = await companionRules(own.packs, signals.project_type);
-    return { ...signals, items: state.graph?.items ?? 0, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
+    const items = state.graph?.items ?? 0;
+    const [companions, item_tally] = await Promise.all([companionRules(own.packs, signals.project_type), items > 0 ? readItemTally(projectId) : Promise.resolve({})]);
+    return { ...signals, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
   }, !!opts.fresh);
+}
+
+/**
+ * The project's own items counted by kind and Status, for the packs' milestones ("every track mastered"). Read only when the
+ * project has items; a read that fails counts as none, so a milestone stays open rather than ticking on a guess.
+ */
+async function readItemTally(projectId: string): Promise<ItemTally> {
+  const { data, error } = await supabase.from('project_items').select('kind, fields').eq('project_id', projectId).limit(2000);
+  return error || !data ? {} : tallyItems(data);
 }
 
 /** The rules of the companion formats a project carries; one that cannot be read or no longer exists is left out. */
@@ -126,22 +138,28 @@ async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts
 type WorkFacts = Pick<ProjectSignals, 'offloads' | 'offloads_pending' | 'my_sheets_seen' | 'my_hours'>;
 
 /**
- * What the shoot-day steps of the Guide read: the card offloads logged, and the signed-in person's own acknowledged call sheets and
- * hours. Each read that fails (offline, refused) counts as nothing, so the step stays open rather than ticking on a guess.
+ * What the shoot-day steps of the Guide read, for the day that matters now (`lib/guides/shoot-day-facts.ts`): the card offloads
+ * dated the last day shot, whether the signed-in person acknowledged the sheet of their next day, and their hours on the last
+ * day shot. Each read that fails (offline, refused) counts as nothing, so the step stays open rather than ticking on a guess.
  */
 async function readWorkFacts(projectId: string): Promise<WorkFacts> {
-  const out: WorkFacts = { offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0 };
   const uid = await Promise.resolve(supabase.auth?.getUser?.()).then((r) => r?.data?.user?.id).catch(() => undefined);
-  const [rec, acks, hours] = await Promise.all([
+  const none = { data: [], error: null };
+  const [rec, days, sheets, acks, hours] = await Promise.all([
     listRecords(projectId, 'mediaOffloads').catch(() => []),
-    uid ? supabase.from('call_sheet_acks').select('call_sheet_id').eq('project_id', projectId).eq('user_id', uid) : Promise.resolve({ data: [], error: null }),
-    uid ? supabase.from('timesheets').select('id', { count: 'exact', head: true }).eq('project_id', projectId).eq('user_id', uid) : Promise.resolve({ count: 0, error: null }),
+    supabase.from('shoot_days').select('shoot_date').eq('project_id', projectId),
+    supabase.from('call_sheets').select('id, shoot_date, version').eq('project_id', projectId).gt('version', 0),
+    uid ? supabase.from('call_sheet_acks').select('call_sheet_id, version').eq('project_id', projectId).eq('user_id', uid) : Promise.resolve(none),
+    uid ? supabase.from('timesheets').select('work_date').eq('project_id', projectId).eq('user_id', uid) : Promise.resolve(none),
   ]);
-  out.offloads = rec.length;
-  out.offloads_pending = rec.filter((e) => (e as Record<string, unknown>).status === 'pending').length;
-  if (!acks.error) out.my_sheets_seen = (acks.data ?? []).length;
-  if (!hours.error) out.my_hours = hours.count ?? 0;
-  return out;
+  return guideDayFacts({
+    today: todayLocal(),
+    dayDates: days.error ? [] : ((days.data ?? []) as Array<{ shoot_date: string | null }>).map((d) => d.shoot_date),
+    sheets: sheets.error ? [] : (sheets.data ?? []) as GuideSheet[],
+    acks: acks.error ? [] : (acks.data ?? []) as GuideAck[],
+    hours: hours.error ? [] : (hours.data ?? []) as Array<{ work_date: string | null }>,
+    offloads: rec as Array<Record<string, unknown>>,
+  });
 }
 
 /** `projects_progress` reads at most this many ids per call. */

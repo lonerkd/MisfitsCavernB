@@ -238,6 +238,12 @@
 .dock[data-compact='true'] .nav::-webkit-scrollbar { display: none; }
 .dock[data-compact='true'] .handle { min-width: 0; }
 .dock[data-compact='true'] .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A phone's rest pill with the On set link: the link says where the day is, so the page title and the lead step aside and
+   the link truncates before the row can push Capture past the screen's edge (a 320 px phone measured the row at 378 px). */
+.dock[data-compact='true'] .island:has(.onset) .handle .title,
+.dock[data-compact='true'] .island:has(.onset) .handle .lead { display: none; }
+.dock[data-compact='true'] .onset { min-width: 0; flex-shrink: 1; }
+.dock[data-compact='true'] .onsetLink { min-width: 0; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
 .dock[data-compact='true'] .activity { min-width: 0; }
 .dock[data-compact='true'] .activityTitle, .dock[data-compact='true'] .activityDetail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 /* Collapsed, the compact island is ONE row — the pill it replaced was one row. The face and its inline
@@ -247,6 +253,11 @@
    Open (the deck up) is exempt: stacking is its shape. */
 .dock[data-compact='true']:not([data-island='open']) .main { flex-wrap: nowrap; }
 .dock[data-compact='true']:not([data-island='open']) .inline { flex-wrap: nowrap; overflow: hidden; padding: 4px; margin: -4px; }
+/* A thing selected by a hold (the phone's way in) is the one time the collapsed row may grow: the
+   person asked for that thing's controls, and in one clipped row the third and fourth were cut off
+   with no way to reach them. They wrap under the name instead, and scroll if they still do not fit. */
+.dock[data-compact='true'][data-held-pin='true'] .main { flex-wrap: wrap; }
+.dock[data-compact='true'][data-held-pin='true'] .inline { flex-wrap: wrap; overflow-y: auto; max-height: 30dvh; overscroll-behavior: contain; }
 /* Open, the deck's main row wraps and centres — and Capture, riding in that flow, wrapped onto a
    centred line of its own under the controls, a white disc wedged in the middle of the card (the
    owner's landscape shot, Dec 3, 2026: "capture alone caused this"). On the compact surface the open

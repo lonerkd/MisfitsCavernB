@@ -119,8 +119,10 @@ export function PhoneToolStrip(p: PhoneToolStripProps) {
     key('find', 'Find', 'Find and replace', p.find, <Search size={ic} />),
     // Held sideways the page's own bar is gone while typing, so the strip carries Tools; upright the bar above has it.
     c ? key('tools', 'Tools', 'Tools', p.tools, <PanelRight size={ic} />) : key('notes', 'Notes', 'Notes', p.notes, <StickyNote size={ic} />),
-    key('more', 'More', 'More', p.more, <MoreHorizontal size={ic} />),
   ];
+  // More is pinned beside the row, not inside its scroll: the touch floor (44px a key) makes ten keys wider than a phone, and the
+  // row scrolls before More does (e2e/phone-sheet.spec.ts).
+  const more = key('more', 'More', 'More', p.more, <MoreHorizontal size={ic} />);
 
   const bar: CSSProperties = {
     position: 'fixed', left: 0, right: 0, top: p.edge, transform: 'translateY(-100%)', zIndex: 150,
@@ -135,7 +137,11 @@ export function PhoneToolStrip(p: PhoneToolStripProps) {
           padding: c ? '3px 12px' : '6px 10px 4px', paddingLeft: 'max(10px, env(safe-area-inset-left))', paddingRight: 'max(10px, env(safe-area-inset-right))' }}>
         {elements}
         {/* A row that never needs scrolling: every key shares the width. Overflow only as a last resort on the narrowest screens. */}
-        <div style={{ flex: '1 1 auto', display: 'flex', alignItems: 'center', gap: c ? 2 : 0, minWidth: 0, overflowX: 'auto' }}>{keys}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: c ? 2 : 0, minWidth: 0 }}>
+          <div style={{ flex: '1 1 auto', display: 'flex', alignItems: 'center', gap: c ? 2 : 0, minWidth: 0, overflowX: 'auto' }}>{keys}</div>
+          {sep('s3')}
+          <div style={{ flex: '0 0 auto', display: 'flex' }}>{more}</div>
+        </div>
       </div>
     </div>
   );

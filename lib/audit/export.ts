@@ -11,6 +11,8 @@ type Client = SupabaseClient<Database>;
 
 export interface AuditExportFilters {
   action?: AuditAction;
+  /** Any of these actions (a saved filter such as "Suspensions"); `action` narrows it further. */
+  actions?: readonly AuditAction[];
   /** Matches the username, the resource id or the action, case-insensitively. */
   search?: string;
 }
@@ -57,6 +59,7 @@ export async function fetchAllAuditLogs(client: Client, filters: AuditExportFilt
   const query = (embed: string) => {
     let q = client.from('audit_logs').select(`${COLUMNS}, ${embed}`);
     if (filters.action) q = q.eq('action', filters.action);
+    if (filters.actions?.length) q = q.in('action', [...filters.actions]);
     return q;
   };
   const ordered = <Q extends ReturnType<typeof query>>(q: Q, from: number, to: number) =>
@@ -81,6 +84,38 @@ export async function fetchAllAuditLogs(client: Client, filters: AuditExportFilt
   }
   return [...byId.values()].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id.localeCompare(a.id));
 }
+
+/**
+ * One page of the audit log, with the search run in the database over the WHOLE log (A1), not over the rows already
+ * loaded: the action, the resource id, a matching username (resolved to ids first, so one query pages and counts exactly).
+ */
+export async function searchAuditLogsPage(client: Client, filters: AuditExportFilters, offset: number, limit: number): Promise<{ logs: AuditLog[]; count: number }> {
+  const term = filters.search?.trim() ?? '';
+  let q = client.from('audit_logs').select(`${COLUMNS}, profiles:user_id(username)`, { count: 'exact' });
+  if (filters.action) q = q.eq('action', filters.action);
+  if (filters.actions?.length) q = q.in('action', [...filters.actions]);
+  if (term) {
+    const pattern = containsPattern(term);
+    const own = [`action.ilike.${orValue(pattern)}`, `resource_id.ilike.${orValue(pattern)}`];
+    if (DELETED.toLowerCase().includes(term.toLowerCase())) own.push('user_id.is.null');
+    const { data: people, error: peopleError } = await client.from('profiles').select('id').ilike('username', pattern).limit(200);
+    if (peopleError) throw new Error(peopleError.message);
+    const ids = (people ?? []).map((p) => p.id);
+    if (ids.length) own.push(`user_id.in.(${ids.join(',')})`);
+    q = q.or(own.join(','));
+  }
+  const { data, error, count } = await q.order('created_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).range(offset, offset + limit - 1);
+  if (error) throw new Error(error.message);
+  const logs = ((data ?? []) as unknown as Row[]).map(({ profiles, ...log }) => ({ ...log, username: profiles?.username || DELETED }));
+  return { logs, count: count ?? logs.length };
+}
+
+/** The common hunts, one tap each (A1's saved filters). */
+export const AUDIT_PRESETS: readonly { id: string; label: string; actions: readonly AuditAction[] }[] = [
+  { id: 'logins', label: 'Logins', actions: ['user_login', 'user_logout'] },
+  { id: 'admin', label: 'Admin actions', actions: ['admin_action', 'admin_close_job', 'admin_hide_message', 'admin_unhide_message', 'admin_suspend_user', 'admin_unsuspend_user'] },
+  { id: 'suspensions', label: 'Suspensions', actions: ['admin_suspend_user', 'admin_unsuspend_user'] },
+];
 
 /** One CSV cell: quoted, quotes doubled, and a leading = + - @ defused so a spreadsheet won't run it. */
 function cell(value: string): string {

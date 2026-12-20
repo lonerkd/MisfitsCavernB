@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Receipt, Plus, Trash2 } from 'lucide-react';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { NeedsCapability } from '@/components/roles/NeedsCapability';
-import { studio, type BudgetItem, type Vendor } from '@/lib/studio';
+import { studio, type BudgetItem } from '@/lib/studio';
 import { approvedPoTotal } from '@/lib/studio/po-totals';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
+import { LinkField, useLinkTargets } from './RecordLinks';
+import { linkedName } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
@@ -15,7 +17,7 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-type PoEntry = { id: string; poNumber: string; vendor: string; department: string; amount: string; status: 'draft' | 'approved' | 'paid' };
+type PoEntry = { id: string; vendor_id?: string | null; budget_item_id?: string | null; poNumber: string; vendor: string; department: string; amount: string; status: 'draft' | 'approved' | 'paid' };
 
 const STATUSES: PoEntry['status'][] = ['draft', 'approved', 'paid'];
 
@@ -34,12 +36,10 @@ export function PoView() {
   });
   const [filter, setFilter] = useState<'all' | PoEntry['status']>('all');
   const [budgetLines, setBudgetLines] = useState<BudgetItem[]>([]);
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const vendorListId = useId();
-  const departmentListId = useId();
+  // The vendors and budget lines a PO links to (a PO names a real vendor and the line it spends, so the budget can follow it).
+  const links = useLinkTargets({ money: seesMoney });
 
-  // The budget (to read its total and its categories) and the vendors (to name a real one on a PO). Both are read through
-  // RLS; a failed read leaves the list empty rather than blocking the PO list.
+  // The budget, to read its total. Read through RLS; a failed read leaves the list empty rather than blocking the PO list.
   useEffect(() => {
     let live = true;
     if (seesMoney) {
@@ -48,26 +48,15 @@ export function PoView() {
         () => { if (live) setBudgetLines([]); },
       );
     }
-    if (runsMoney) {
-      studio.listVendors(project.id).then(
-        (rows) => { if (live) setVendors(rows); },
-        () => { if (live) setVendors([]); },
-      );
-    }
     return () => { live = false; };
-  }, [project.id, seesMoney, runsMoney]);
+  }, [project.id, seesMoney]);
 
   const filtered = useMemo(() => (filter === 'all' ? shown : shown.filter((i) => i.status === filter)), [shown, filter]);
-
-  const departments = useMemo(
-    () => Array.from(new Set(budgetLines.map((l) => l.category.trim()).filter(Boolean))),
-    [budgetLines],
-  );
 
   const add = async () => {
     if (!draft.vendor.trim()) return;
     if (!(await save([...items, { ...draft, id: `po-${Date.now()}` }]))) return;
-    setDraft({ poNumber: '', vendor: '', department: '', amount: '', status: 'draft' });
+    setDraft({ poNumber: '', vendor: '', vendor_id: null, department: '', budget_item_id: null, amount: '', status: 'draft' });
   };
 
   const updateStatus = async (id: string, status: PoEntry['status']) => {
@@ -97,20 +86,10 @@ export function PoView() {
             <span className={s.label}>PO #</span>
             <input className={s.input} value={draft.poNumber} onChange={(e) => setDraft({ ...draft, poNumber: e.target.value })} placeholder="PO-001" />
           </label>
-          <label className={s.field} style={{ flex: '1 1 160px' }}>
-            <span className={s.label}>Vendor</span>
-            <input className={s.input} list={vendorListId} value={draft.vendor} onChange={(e) => setDraft({ ...draft, vendor: e.target.value })} placeholder="Rental house" />
-            <datalist id={vendorListId}>
-              {vendors.map((v) => <option key={v.id} value={v.name} />)}
-            </datalist>
-          </label>
-          <label className={s.field} style={{ flex: '1 1 140px' }}>
-            <span className={s.label}>Department</span>
-            <input className={s.input} list={departmentListId} value={draft.department} onChange={(e) => setDraft({ ...draft, department: e.target.value })} placeholder="Camera" />
-            <datalist id={departmentListId}>
-              {departments.map((d) => <option key={d} value={d} />)}
-            </datalist>
-          </label>
+          <LinkField label="Vendor" options={links.vendors} id={draft.vendor_id} text={draft.vendor} placeholder="Rental house" otherLabel="A vendor not in the budget yet…"
+            onChange={(n) => setDraft({ ...draft, vendor_id: n.id, vendor: n.text })} />
+          <LinkField label="Budget line" options={links.budgetLines} id={draft.budget_item_id} text={draft.department} placeholder="Camera" otherLabel="A department with no line yet…" flex="1 1 140px"
+            onChange={(n) => setDraft({ ...draft, budget_item_id: n.id, department: n.id ? (links.budgetLineById.get(n.id)?.hint ?? n.text) : n.text })} />
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>Amount</span>
             <input className={s.input} value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="1500" />
@@ -127,8 +106,8 @@ export function PoView() {
           <li key={p.id} className={s.panel} style={{ padding: 12 }}>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               {p.poNumber && <span className={s.tagText}>{p.poNumber}</span>}
-              <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{p.vendor}</span>
-              {p.department && <span className={s.hint}>{p.department}</span>}
+              <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{linkedName(p.vendor_id, p.vendor, links.vendorById)}</span>
+              {linkedName(p.budget_item_id, p.department, links.budgetLineById) && <span className={s.hint}>{linkedName(p.budget_item_id, p.department, links.budgetLineById)}</span>}
               <span className={s.hint}>${parseFloat(p.amount || '0').toFixed(2)}</span>
               <SteppedDisc compact label={`Status of ${p.poNumber || p.vendor}`} value={p.status} disabled={!runsMoney || !canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(p.id, st)} />

@@ -1,5 +1,11 @@
-/** Whether to offer the story interview as the first step of a new film project (BACKLOG 3.25). */
+import { FIRST_RUN_FORMS, formOf } from './forms';
+
+/**
+ * Whether to offer the story interview as the first step of a new project (BACKLOG 3.25): a feature or short film, as before,
+ * and now a song, a book or a game (3.80), each with its own questions. A music video or a commercial is not offered it.
+ */
 const FILM_TYPES = new Set(['Feature', 'Short Film']);
+const offered = (type: string | null | undefined) => FILM_TYPES.has(type ?? '') || FIRST_RUN_FORMS.has(formOf(type));
 
 export const firstRunKey = (projectId: string) => `story-first-run:${projectId}`;
 
@@ -15,7 +21,7 @@ export function offerStoryFirstRun(o: {
   dismissed: string[];
 }): boolean {
   return Boolean(
-    o.projectId && o.isOwner && FILM_TYPES.has(o.projectType ?? '') && !o.scriptText.trim()
+    o.projectId && o.isOwner && offered(o.projectType) && !o.scriptText.trim()
     && o.interviewLoaded && !o.answered && o.prefsLoaded && !o.dismissed.includes(firstRunKey(o.projectId)),
   );
 }

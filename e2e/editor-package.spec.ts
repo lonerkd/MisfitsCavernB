@@ -74,7 +74,7 @@ test.describe('Package for the editor (local Supabase)', () => {
     await expect(missing).toContainText('Scene 1: takes are logged but there is no sound report.');
     await expect(missing).toContainText('1 card is not verified yet: A001.');
     await expect(panel.getByRole('status')).toContainText('3 things the editor cannot use yet');
-    await expect(panel.getByRole('button', { name: /Print \/ PDF: the editor/ })).toBeVisible();
+    await expect(panel.getByRole('button', { name: /Print suite: the editor/ })).toBeVisible();
 
     // The crew fix it: the take is circled, sound is reported, the card is verified.
     await admin.from('production_records').update({ data: { scene_ids: [sceneId], scene: '1', shot_id: shotB, take: 'T3', slate: 'B-1', lens: '50mm', notes: '', circle: true } }).eq('project_id', projectId).eq('item_id', 'n2');

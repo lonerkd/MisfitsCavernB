@@ -13,7 +13,12 @@ export interface TitlePage {
   contact: string;
   copyright: string;
   notes: string;
+  /** Set when the person clears the author on purpose, so an empty author is not filled in again. */
+  noAuthor?: boolean;
 }
+
+/** The fields a person types; `noAuthor` is a flag, not a field. */
+export type TitlePageField = Exclude<keyof TitlePage, 'noAuthor'>;
 
 const TITLE_KEY = 'scriptos_title_page';
 
@@ -32,10 +37,19 @@ export function getDefaultTitlePage(): TitlePage {
 
 const DEFAULT_TITLE_PAGE = getDefaultTitlePage();
 
-/** A title page nobody has filled in says "Untitled Screenplay" over a script that has a name: use the script's own title. */
-export function withScriptTitle(tp: TitlePage, scriptTitle: string | null | undefined): TitlePage {
+const draftDateOf = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+/**
+ * A title page nobody has filled in says "Untitled Screenplay" over a script that has a name: use the script's own
+ * title. Its draft date was today's, so it changed every time the page opened: use the day the script was last
+ * saved, which stays put until the writing changes.
+ */
+export function withScriptTitle(tp: TitlePage, scriptTitle: string | null | undefined, savedAt?: string | null): TitlePage {
   const t = (scriptTitle ?? '').trim();
-  return tp.title === DEFAULT_TITLE_PAGE.title && t ? { ...tp, title: t } : tp;
+  let out = tp.title === DEFAULT_TITLE_PAGE.title && t ? { ...tp, title: t } : tp;
+  const saved = savedAt ? new Date(savedAt) : null;
+  if (saved && !Number.isNaN(saved.getTime()) && tp.draftDate === draftDateOf(new Date())) out = { ...out, draftDate: draftDateOf(saved) };
+  return out;
 }
 
 export async function getTitlePage(scriptId: string): Promise<TitlePage> {
@@ -51,7 +65,40 @@ export async function getTitlePage(scriptId: string): Promise<TitlePage> {
   }
 }
 
+/**
+ * The name a script is "Written by" when nobody has typed one: the signed-in
+ * person's own name from their sign-in (Google's full name, Discord's display
+ * name), else their username. Empty when signed out.
+ */
+export async function accountAuthorName(): Promise<string> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user) return '';
+    const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const discord = user.identities?.find((i) => i.provider === 'discord')?.identity_data as Record<string, unknown> | undefined;
+    const pick = [meta.full_name, meta.name, discord?.global_name, discord?.full_name]
+      .find((v): v is string => typeof v === 'string' && v.trim().length > 0);
+    if (pick) return pick.trim();
+    const { data: profile } = await supabase.from('profiles').select('username').eq('id', user.id).maybeSingle();
+    return (profile?.username ?? '').trim();
+  } catch {
+    return '';
+  }
+}
+
+/** An empty author takes the person's own name, unless they cleared it on purpose (owner, 2026-12-19: "Use my name"). */
+export function withAuthor(tp: TitlePage, name: string): TitlePage {
+  const n = name.trim();
+  return !tp.author.trim() && !tp.noAuthor && n ? { ...tp, author: n } : tp;
+}
+
 export async function loadTitlePage(scriptId: string): Promise<TitlePage> {
+  const tp = await loadStoredTitlePage(scriptId);
+  return withAuthor(tp, await accountAuthorName());
+}
+
+async function loadStoredTitlePage(scriptId: string): Promise<TitlePage> {
   const cached = await getTitlePage(scriptId);
   try {
     const { data } = await supabase

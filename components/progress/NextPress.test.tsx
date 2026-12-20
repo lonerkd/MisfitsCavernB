@@ -14,11 +14,11 @@ describe('NextPress', () => {
     render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)} />);
     expect(screen.getByText(/Next press · Shaping/)).toBeTruthy();
     expect(screen.getAllByText(/12 references/)[0]).toBeTruthy();
-    const link = screen.getByRole('link', { name: /Next press:/ });
+    const link = screen.getByRole('link', { name: /^Next press ·/ });
     expect(link.getAttribute('href')).toBe(placeHref({ kind: 'studio', tab: 'story', view: 'story' }, 'p1'));
   });
 
-  it('Femme Fatale shape: Prep eyebrow, crew press, open fraction, behind-you line', () => {
+  it('Pre-production shape: Prep eyebrow, crew press, open fraction, behind-you line', () => {
     const s = signals({
       status: 'pre-production', logline: true, scripts: 1, scenes: 184, characters: 77,
       media: 1, media_shared: 1, cast_roles: 77, cast_roles_cast: 0,
@@ -48,7 +48,7 @@ describe('NextPress', () => {
     const s = signals({ logline: true, media: 12 });
     render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)}
       guide={{ label: 'Outline three beats', hint: 'Guide hint', place: { kind: 'hub', anchor: 'guide' } }} />);
-    expect(screen.getByRole('link', { name: /Next press: Outline three beats/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Next press ·.*Outline three beats/ })).toBeTruthy();
   });
 
   it('renders nothing for an unphased format', () => {

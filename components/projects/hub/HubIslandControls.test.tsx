@@ -54,7 +54,7 @@ function mount(next: Recommendations, suggestions: typeof BOARD_OFFER[] = []) {
   seen = null;
   return render(
     <PillProvider>
-      <HubIslandControls projectId="p1" title="Femme Fatale" accent="#a33" next={next} suggestions={suggestions} />
+      <HubIslandControls projectId="p1" title="The Pier" accent="#a33" next={next} suggestions={suggestions} />
       <Probe />
     </PillProvider>,
   );
@@ -65,7 +65,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe('the hub’s island controls — the brain’s next-ups where they can be opened', () => {
   it('publishes the next-ups as the island’s jumps, with no deck letter key', () => {
     mount(rec([BRIEF, BUDGET]));
-    expect(seen?.title).toBe('Femme Fatale');
+    expect(seen?.title).toBe('The Pier');
     const actions = seen?.jumps ?? [];
     expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'need:budget:unestimated']);
     expect(actions.map((a) => a.label)).toEqual([BRIEF.detail, BUDGET.detail]);
@@ -78,7 +78,7 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     seen?.jumps?.[0].onClick();
     expect(t.push).toHaveBeenCalledWith('/projects/p1#brief');
     seen?.jumps?.[1].onClick();
-    expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=money');
+    expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=money&project=p1');
   });
 
   it('carries at most the island’s limit, however long the list', () => {
@@ -96,7 +96,7 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     const actions = seen?.jumps ?? [];
     expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'suggestion:stripboard:proposal']);
         actions[1].onClick();
-    expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=schedule');
+    expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=schedule&project=p1');
 
     cleanup();
     mount(rec([]), [BOARD_OFFER]);
@@ -115,7 +115,7 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     expect(seen?.jumps).toHaveLength(1);
     view.rerender(
       <PillProvider>
-        <HubIslandControls projectId="p1" title="Femme Fatale" accent="#a33" next={rec([])} />
+        <HubIslandControls projectId="p1" title="The Pier" accent="#a33" next={rec([])} />
         <Probe />
       </PillProvider>,
     );

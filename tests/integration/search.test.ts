@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject, createScript } from './support/project';
-import { searchSuite } from '@/lib/search/search';
+import { searchSuite, type SearchHit } from '@/lib/search/search';
+import { boardCardFor } from '@/lib/search/to-board';
+import { createCanvasApi } from '@/lib/studio/canvas-api';
+import { createStudioApi } from '@/lib/studio/api';
 
 // Suite-wide search as personas: Sam's production (Jordan on its crew) holds
 // a script, a location and a task; Riley has a public project of their own.
@@ -26,7 +29,15 @@ beforeAll(async () => {
   expect((await admin.from('profiles').update({ role: 'Gaffer' }).eq('id', cast.jordan.id)).error).toBeNull();
   expect((await admin.from('profiles').update({ role: 'Gaffer', is_sample: true }).eq('id', nova.id)).error).toBeNull();
 });
+let secondProject: string;
+beforeAll(async () => {
+  // A second production of Sam's with its own match, and a thing (a project item) in the first.
+  secondProject = (await cast.sam.client.from('projects').insert({ title: `Second ${TAG}`, creator_id: cast.sam.id }).select('id').single()).data!.id;
+  expect((await cast.sam.client.from('project_tasks').insert({ project_id: secondProject, title: `Rent a fog machine ${TAG}` })).error).toBeNull();
+  expect((await cast.sam.client.from('project_items').insert({ project_id: projectId, kind: 'track', label: `Harbour song ${TAG}`, fields: { key: 'D minor' } })).error).toBeNull();
+});
 afterAll(async () => {
+  await adminClient().from('projects').delete().eq('id', secondProject);
   await adminClient().from('projects').delete().eq('id', rileyProject);
   await destroyCast({ ...cast, nova });
 });
@@ -41,7 +52,7 @@ describe('search_suite', () => {
   it('finds your work by word starts, across kinds', async () => {
     const hits = await search(cast.sam.client, `${TAG}`);
     const kinds = new Set(hits.filter((h) => h.project_id === projectId).map((h) => h.kind));
-    expect([...kinds].sort()).toEqual(['location', 'project', 'script', 'task']);
+    expect([...kinds].sort()).toEqual(['item', 'location', 'project', 'script', 'task']);
     const script = (await search(cast.sam.client, 'harbormas nig')).find((h) => h.kind === 'script' && h.project_id === projectId);
     expect(script?.detail).toContain('HARBORMASTER');
     // Punctuation separates words: "harbormaster_office" is two word starts.
@@ -68,10 +79,49 @@ describe('search_suite', () => {
     expect(await people(await name(nova.id))).toEqual([]);
   });
 
+  it('puts the open project first, and finds a thing by its fields', async () => {
+    const lead = async (p: string) => (await cast.sam.client.rpc('search_suite', { p_query: `fog ${TAG}`, p_project: p })).data!.filter((h) => h.kind === 'task')[0]?.project_id;
+    expect(await lead(secondProject)).toBe(secondProject);
+    expect(await lead(projectId)).toBe(projectId);
+    const thing = (await search(cast.sam.client, `${TAG} minor`)).find((h) => h.kind === 'item');
+    expect(thing).toMatchObject({ project_id: projectId, detail: 'track' });
+    // The values of a thing's fields are searched, not their names: "key" is the field, "D minor" its value.
+    expect((await search(cast.sam.client, `${TAG} key`)).some((h) => h.kind === 'item')).toBe(false);
+  });
+
+  it('crew find the production’s things; outsiders do not', async () => {
+    expect((await search(cast.jordan.client, `harbour song ${TAG}`)).some((h) => h.kind === 'item')).toBe(true);
+    expect((await search(cast.riley.client, `harbour song ${TAG}`)).some((h) => h.kind === 'item')).toBe(false);
+  });
+
   it('asks for nothing when there are no words, and needs a signed-in person', async () => {
     expect(await search(cast.sam.client, '   ')).toEqual([]);
     expect(await search(cast.sam.client, '&|!:*()')).toEqual([]);
     expect((await anonClient().rpc('search_suite', { p_query: TAG })).error).not.toBeNull();
+  });
+});
+
+// Drop on canvas: what search finds in the open project goes onto one of its boards, as the person who found it.
+describe('drop on canvas from search', () => {
+  it('Sam puts a found thing and a found place on a board, next to each other; Jordan adds one too; Riley cannot', async () => {
+    const board = (await createStudioApi(cast.sam.client).createMoodBoard(projectId, cast.sam.id, `Drop ${TAG}`, 'free')).board;
+    const where = { id: board.id, project_id: projectId };
+    const found = (await search(cast.sam.client, TAG)) as SearchHit[];
+    const song = found.find((h) => h.kind === 'item' && h.project_id === projectId)!;
+    const pier = found.find((h) => h.kind === 'location' && h.project_id === projectId)!;
+    const sam = createCanvasApi(cast.sam.client);
+    const a = await sam.placeOnBoard(where, cast.sam.id, boardCardFor(song, projectId)!);
+    const b = await sam.placeOnBoard(where, cast.sam.id, boardCardFor(pier, projectId)!);
+    expect([a.entity_id, b.entity_id]).toEqual([song.id, pier.id]);
+    expect([a.x, a.y]).not.toEqual([b.x, b.y]);
+    expect(b.z).toBeGreaterThan(a.z);
+    await expect(sam.placeOnBoard(where, cast.sam.id, boardCardFor(song, projectId)!)).rejects.toThrow(/already on this board/);
+
+    const task = ((await search(cast.jordan.client, `fog ${TAG}`)) as SearchHit[]).find((h) => h.kind === 'task' && h.project_id === projectId)!;
+    const c = await createCanvasApi(cast.jordan.client).placeOnBoard(where, cast.jordan.id, boardCardFor(task, projectId)!);
+    expect(c.entity_id).toBe(task.id);
+
+    await expect(createCanvasApi(cast.riley.client).placeOnBoard(where, cast.riley.id, { entity_id: song.id })).rejects.toThrow();
   });
 });
 

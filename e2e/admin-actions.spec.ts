@@ -48,16 +48,16 @@ test.describe.serial('Admin actions (local Supabase)', () => {
     await page.goto('/admin/users');
     await expect(row(page, member.name)).toBeVisible({ timeout: 30_000 });
 
-    await row(page, member.name).getByRole('button', { name: `Make ${member.name} admin` }).click();
+    await row(page, member.name).getByRole('button', { name: `Make admin: ${member.name}` }).click();
     await expect(page.getByText('Admin rights granted')).toBeVisible({ timeout: 20_000 });
     await expect(row(page, member.name)).toContainText(/admin/i);
     expect((await admin.from('profiles').select('is_admin').eq('id', member.id).single()).data!.is_admin).toBe(true);
-    await row(page, member.name).getByRole('button', { name: `Remove admin from ${member.name}` }).click();
+    await row(page, member.name).getByRole('button', { name: `Remove admin: ${member.name}` }).click();
     await expect(page.getByText('Admin rights removed')).toBeVisible({ timeout: 20_000 });
     expect((await admin.from('profiles').select('is_admin').eq('id', member.id).single()).data!.is_admin).toBe(false);
 
     // Nobody removes their own rights.
-    await expect(row(page, boss.name).getByRole('button', { name: `Remove admin from ${boss.name}` })).toBeDisabled();
+    await expect(row(page, boss.name).getByRole('button', { name: `Remove admin: ${boss.name}` })).toBeDisabled();
 
     expect(await canSignIn()).toBe(true);
     await page.getByRole('button', { name: `Suspend ${member.name}` }).click();
@@ -106,7 +106,7 @@ test.describe.serial('Admin actions (local Supabase)', () => {
       await page.goto('/settings');
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeAttached({ timeout: 30_000 });
       await page.getByText('Delete account').first().waitFor({ timeout: 30_000 });
-      await expect(page.getByRole('link', { name: 'OPEN ADMIN' })).toHaveCount(expected ? 1 : 0);
+      await expect(page.getByRole('link', { name: 'Open admin' })).toHaveCount(expected ? 1 : 0);
       await page.goto('/community');
       await page.waitForLoadState('domcontentloaded');
       await page.locator('body').click();

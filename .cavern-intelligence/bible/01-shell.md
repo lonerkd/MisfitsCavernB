@@ -38,7 +38,7 @@ function (`lib/island/mode.ts`, unit-tested) and is on `nav[data-island]`:
 | `context` | pointer over a page zone that registered controls (`usePillZone`) | that zone's controls |
 | `live` | something was `emit()`ted (saved, synced, someone joined) | the event, briefly |
 | `open` | pointer/focus on it, a menu open, or pinned by a press | the suite strip (apps), the page's numbers and brain next-up jumps |
-| `caps` | Caps Lock on | the open deck (Tab project, Q–P every suite app, 1–9 the hovered/selected thing's controls by verb grammar, `0` the Map, `~` search, split, `Z` undo, Esc) |
+| `caps` | Caps Lock on, or the hold key (Ctrl by default) held on its own and let go (`lib/island/layerHold.ts`; Settings › Island picks the key or turns it off, and can give Caps Lock back to capitals) | the open deck (Tab project, Q–P every suite app, 1–9 the hovered/selected thing's controls by verb grammar, `0` the Map, `~` search, split, `Z` undo, Esc) |
 | `dot` | typing in a field | a dot — out of the way |
 
 **The island switches, workflows control** (owner, 2026-12-11): a page
@@ -47,7 +47,7 @@ switching **jumps** (the brain's go-fix-this) only; the type refuses direct
 controls (`toggles`/`actions` are `never` on a stage, and a coverage ratchet
 test keeps it so). Direct controls live in their workflow (editor header,
 chat header, page headers). Only a hovered thing (`usePillZone`) may publish
-contextual controls, on the 1–9 verb grammar (1 create, 2 open, 3 edit, 4 note, 5 people, 6 share, 7 view, 8 live, 9 more; Shift+1–9 overflow; selection beats hover beats the page, and the deck names and outlines the target). The Caps layer is one registry, `lib/island/keymap.ts` (owner, 2026-12-12): Tab is the project, Q–P are Home/Write/Library/Prep/Shoot/Post/Release/Office/Lounge/Portfolio, and every layer (Shift, Tab, Ctrl, Alt, disc, sync, island) and page context is mapped in `lib/island/keymap-census.ts` with a live/mapped status (kept out of the shell bundle). Bindings rebind per device in Settings › Appearance (presets, swaps, conflict refusal). A page that doesn't publish
+contextual controls, on the 1–9 verb grammar (1 create, 2 open, 3 edit, 4 note, 5 people, 6 share, 7 view, 8 live, 9 more; Shift+1–9 overflow; selection beats hover beats the page, and the deck names and outlines the target). The Caps layer is one registry, `lib/island/keymap.ts` (owner, 2026-12-12): Tab is the project, Q–P are Home/Write/Library/Prep/Shoot/Post/Release/Office/Lounge/Portfolio, and every layer (Shift, Tab, Ctrl, Alt, disc, sync, island) and page context is mapped in `lib/island/keymap-census.ts` with a live/mapped status (kept out of the shell bundle). Bindings rebind per device in Settings › Appearance (presets, swaps, conflict refusal). **Selecting a thing, one model for every input (owner, 2026-12-19):** hover (mouse) or focus (keyboard) previews it; a click, Enter or tap uses it and selects it; holding still on it selects it without using it (touch and pen 480 ms, a mouse 700 ms with its ring from 200 ms; the device ticks where it can: `navigator.vibrate`, or a hidden iOS switch on iPhone, `lib/os/haptic.ts`). A held selection keeps the island's context controls up until it is let go. Moving from a hovered or focused thing straight to the island (within 900 ms) takes it along (`adoptLinger`). Let go with Esc, a click or tap on empty page, or the × on the island; selecting another thing takes the outline off the first, and a selected thing that leaves the page takes its controls with it. A page that doesn't publish
 still gets a name from `lib/island/routes.ts`; tool switching is the Map
 (Caps+0). See `island-coverage.md` (generated). Size is per device (Settings › Island size). It
 overlays the page; `--taskbar-height` is its resting footprint only.
@@ -66,9 +66,12 @@ under 1100px and the Front page icon steps aside under 900px.
 ### Command palette (search)
 
 `components/shell/CommandPalette.tsx`. **Opened from the Caps Lock deck with `~`** (the physical backquote key; E is Library on the app row, no alias; a page's own find lives in its workflow), from the island's search button, the phone's Everything sheet or Today's search button. Navigation and actions filtered as you type,
-and `search_suite` results grouped by kind (project, script incl. its text,
+and `search_suite` results grouped by kind, the open project's first (project, script incl. its text, a project's things,
 scene, character, media, location, document, task, post note, job, person),
-each opening where it lives. `?` opens the shortcuts overlay
+each opening where it lives. **Drop on canvas:** a result that is one of the open project's things (scene, place, task, paperwork, a project item) or Library items
+has a **To board** button (or Shift + Enter on it): the project's boards are listed (the last one dropped on first,
+folded branches left out, and a way to make a new one), and picking one puts the result on that board and opens it
+(`lib/search/to-board.ts`, `placeOnBoard` in `lib/studio/canvas-api.ts`; Esc steps back to the results). `?` opens the shortcuts overlay
 (`ShortcutsOverlay.tsx`: global, island, editor, plot board).
 
 ### Split screen (`/split`)

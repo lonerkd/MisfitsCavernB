@@ -154,7 +154,7 @@ export function CoverField({
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <Button
           variant="ghost"
-          aria-label={`Choose a cover for ${title} from your Library`}
+          aria-label={`${coverUrl ? '' : 'No cover. '}Choose a cover for ${title} from your Library`}
           onClick={() => setPicking(true)}
           style={{ padding: 0, height: 'auto', background: 'none', border: '1px solid var(--line)', borderRadius: 'var(--r-sm)', display: 'block' }}
         >

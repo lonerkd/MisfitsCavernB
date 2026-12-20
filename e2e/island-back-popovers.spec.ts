@@ -9,6 +9,11 @@ const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
 
 const surface = (page: Page) => page.locator('[data-taskbar] .mc-taskbar');
+/** A key press with Caps Lock on (Playwright's own presses never carry the lock), as in island.spec.ts. */
+const capsKey = (page: Page, key: string, type: 'keydown' | 'keyup' = 'keydown') =>
+  page.evaluate(([k, t]) => { window.dispatchEvent(new KeyboardEvent(t, { key: k, modifierCapsLock: true, bubbles: true, cancelable: true })); }, [key, type] as const);
+const capsOff = (page: Page) =>
+  page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'CapsLock', modifierCapsLock: false, bubbles: true })); });
 const back = (page: Page) => page.locator('[data-taskbar]').getByRole('link', { name: /^Back to / });
 
 test.describe('The island: back, popovers, icon row (local Supabase)', () => {
@@ -39,9 +44,12 @@ test.describe('The island: back, popovers, icon row (local Supabase)', () => {
     await page.waitForURL(/\/studio/);
     await expect(page.locator('[data-taskbar]')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1500);
-    await surface(page).hover();
-    await page.locator('[data-taskbar]').getByRole('link', { name: 'Lounge', exact: true }).click();
+    // The deck shows a window of the suite's apps (#1210, 2–6 wide, following the current one), so the Lounge is reached
+    // the way every app is from anywhere: Caps Lock O. It is an in-app move, so the island remembers where it came from.
+    await capsKey(page, 'CapsLock');
+    await capsKey(page, 'O');
     await page.waitForURL(/\/lounge/);
+    await capsOff(page);
     await page.waitForTimeout(800);
     await surface(page).hover();
     await expect(back(page)).toHaveAttribute('aria-label', /Back to Studio/i);

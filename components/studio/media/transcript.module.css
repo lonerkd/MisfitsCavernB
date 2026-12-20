@@ -22,7 +22,7 @@ button.time:hover { color: var(--fg); }
 .time:focus-visible { outline: 2px solid var(--studio); outline-offset: 2px; border-radius: 4px; }
 
 .words { font-size: 13px; line-height: 1.5; color: var(--fg); margin: 0; overflow-wrap: anywhere; }
-.speaker { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--violet); margin-right: 6px; }
+.speaker { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--accent); margin-right: 6px; }
 .mark { background: color-mix(in srgb, var(--warn) 28%, transparent); color: inherit; border-radius: 4px; }
 
 .acts { display: flex; gap: 2px; }

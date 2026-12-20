@@ -27,6 +27,24 @@ Resend for the suite's own mail (that stays: Gmail here is a person sending as t
    Settings › Google.
 2. **Places:** search in `PlacePicker` and Locations (address, pin, time zone from the coordinates as today); the
    nearest hospital and police for a call sheet's safety block, offered, never filled silently.
+   **Search built 2026-12-19, on OpenStreetMap, not Google:** the owner would not link Google billing (a prepayment,
+   and a card that could be charged) and chose OpenStreetMap data through Geoapify's free plan (no card, 3,000
+   searches a day, commercial use allowed; LocationIQ was the other option: a hard daily cap, but its pages do not
+   say whether sign-up asks for a card). `lib/places/search.ts` has a `PlaceProvider` interface, so Google can slot
+   in later (for photos, reviews and small businesses, where OpenStreetMap is thinner). `app/api/places`, a day's cache
+   per server, on Enter or the button only. The hospital and police offer is still to do (Geoapify Places or
+   Overpass, both keyless or on the same key).
+   **Place details built 2026-12-19 (owner: "Frankenstein our own" Google-style details, from open data):** a placed
+   location offers "Photos and details nearby": photos near the spot from Wikimedia Commons (author and licence on each,
+   linked to its page), opening hours, website and phone from OpenStreetMap (Geoapify place details, same key), and a
+   description and lead image from Wikidata when OpenStreetMap links one (`lib/places/about.ts`, `app/api/places/about`).
+   The Scouts tool gains a site checklist (parking, power, noise, light, permits). Mapillary street-level photos need a
+   free account and token (owner step) and are not built yet.
+   **Nearest hospital and police built 2026-12-19:** the call sheet's Emergency section offers the nearest hospital
+   (one that says it has an emergency department wins over a closer unknown, unless it is more than twice as far) and
+   police station to the day's pinned location, from OpenStreetMap through the public Overpass API (keyless,
+   `lib/places/nearest.ts`, `app/api/places/nearest`, a week's cache per spot). It fills the fields only when picked,
+   and says to confirm by phone.
 3. **Contacts:** a picker (People API `connections.list`, name, email, phone) for a location contact, a casting
    candidate, a vendor. Nothing is imported in bulk; the person picks.
 4. **Meet:** "Add a Meet link" on an audition day and a call sheet (Meet REST `spaces.create`); the link is stored on

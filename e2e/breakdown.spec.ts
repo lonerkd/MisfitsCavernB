@@ -82,7 +82,11 @@ test.describe('Breakdown in the script (local Supabase)', () => {
     // The element card: status, cost; the budget reads it.
     await page.getByRole('button', { name: /^old revolver/ }).click();
     const card = page.getByRole('region', { name: 'Element: old revolver' });
-    await card.getByRole('radio', { name: 'Sourcing' }).click();
+    // Status is a stepped disc (Needed → Sourcing → Ready, owner Dec 11): one step on from Needed.
+    const status = card.getByRole('slider', { name: 'Status' });
+    await expect(status).toHaveAttribute('aria-valuetext', 'Needed');
+    await status.click();
+    await expect(status).toHaveAttribute('aria-valuetext', 'Sourcing');
     await card.getByLabel('Cost').fill('85');
     await card.getByLabel('Cost').blur();
     await expect.poll(async () => (await admin.from('breakdown_elements').select('status, cost').eq('name', 'old revolver').single()).data).toEqual({ status: 'sourcing', cost: 85 });

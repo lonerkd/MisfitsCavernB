@@ -18,9 +18,10 @@ import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';
 
 /** The newest review version of each script. */
-function latestByScript<T extends { script_id: string; number: number }>(list: readonly T[]): Map<string, T> {
+function latestByScript<T extends { script_id: string | null; number: number }>(list: readonly T[]): Map<string, T> {
   const out = new Map<string, T>();
   for (const version of list) {
+    if (!version.script_id) continue; // a version of a board or a thing is not a deliverable's
     const current = out.get(version.script_id);
     if (!current || current.number < version.number) out.set(version.script_id, version);
   }
@@ -50,7 +51,7 @@ export function DeliverablesPanel() {
 
   const titleOf = useMemo(() => new Map(scripts.map((script) => [script.id, script.title])), [scripts]);
   const scriptIds = useMemo(() => (deliverables.data ?? []).map((item) => item.script_id), [deliverables.data]);
-  const drafts = useMemo(() => (versions.data ?? []).filter((item) => item.status === 'draft' && scriptIds.includes(item.script_id)), [versions.data, scriptIds]);
+  const drafts = useMemo(() => (versions.data ?? []).filter((item) => item.status === 'draft' && !!item.script_id && scriptIds.includes(item.script_id)), [versions.data, scriptIds]);
   const latest = latestByScript(versions.data ?? []);
 
   useEffect(() => {

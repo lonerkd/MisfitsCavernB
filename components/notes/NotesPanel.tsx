@@ -162,8 +162,8 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
                   ) : <p style={{ margin: 0, fontSize: 13, color: 'var(--fg)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{n.body}</p>}
                   {editing !== n.id && (mine || (n.scope === 'project' && isProjectOwner)) && (
                     <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 6 }}>
-                      {mine && <button type="button" aria-label="Edit note" onClick={() => { setEditing(n.id); setEditText(n.body); }} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><Pencil size={13} /></button>}
-                      <button type="button" aria-label="Delete note" onClick={() => void remove(n)} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><Trash2 size={13} /></button>
+                      {mine && <button type="button" aria-label="Edit note" onClick={() => { setEditing(n.id); setEditText(n.body); }} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><Pencil size={14} aria-hidden /></button>}
+                      <button type="button" aria-label="Delete note" onClick={() => void remove(n)} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><Trash2 size={14} aria-hidden /></button>
                     </div>
                   )}
                 </li>

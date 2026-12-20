@@ -11,7 +11,7 @@
 // slides away while typing so the keyboard gets the room.
 
 import { isTypable } from '@/components/phone/PhoneKeyboard';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -23,6 +23,7 @@ import { useProject, useSession } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
 import { usePill } from '@/lib/os/PillContext';
 import { islandRoute } from '@/lib/island/routes';
+import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
 import { ON_SET_HREF } from '@/lib/island/onset';
 import { useOnSet } from '@/lib/island/useOnSet';
 import { priorityOf, useActivities } from '@/lib/island/activities';
@@ -36,7 +37,6 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
-import { closeTopOverlay } from '@/lib/os/overlayStack';
 import { shouldDismiss } from './sheetDrag';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
@@ -97,13 +97,17 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
   const { activeDescriptor } = usePill();
   const sheetRef = useRef<HTMLDivElement>(null);
 
+  // Once, when the sheet opens: keyed to onClose (fresh on every render of the host) it pulled focus back to the
+  // sheet whenever the bar re-rendered.
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     focusDialogOnOpen(sheetRef.current);
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', esc);
     const unlock = lockScroll();
     return () => { window.removeEventListener('keydown', esc); unlock(); };
-  }, [onClose]);
+  }, []);
 
   const jumps = activeDescriptor?.jumps ?? [];
   const toggles = activeDescriptor?.toggles ?? [];
@@ -214,6 +218,7 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
 
 export default function MobileTabBar() {
   const pathname = usePathname();
+  const backPlan = useBackPlan(pathname);
   const { status } = useSession();
   // The pill steps aside for the keyboard, led by focus (barAside): the moment a field takes focus the pill is
   // already going, instead of riding the keyboard's rise up the screen and dropping behind it once the covered
@@ -333,7 +338,7 @@ export default function MobileTabBar() {
       <nav className={`${m.pill} ${keyboard ? m.hidden : ''}`} aria-label="Suite" data-mobile-tabbar data-keyboard={keyboard ? 'up' : 'down'}
         aria-hidden={keyboard || undefined} inert={keyboard}>
         {route.back && (
-          <Link href={route.back.href} className={m.pillBack} aria-label={`Back to ${route.back.label}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; if (closeTopOverlay()) e.preventDefault(); }}><ChevronLeft size={20} aria-hidden /></Link>
+          <Link href={route.back.href} prefetch={false} className={m.pillBack} aria-label={`Back to ${backPlan.kind === 'history' ? islandRoute(backPlan.path).title : route.back.label}`} onClick={(e) => followBack(e, backPlan)}><ChevronLeft size={20} aria-hidden /></Link>
         )}
         <button type="button" className={m.pillMain} aria-expanded={more} aria-haspopup="dialog" {...pillPress} onClick={() => { if (!longPressed.current) setMore(true); }}
           aria-label={`Menu. ${[activeProject?.title, place, condition.label].filter(Boolean).join(' ')}${unread ? `, ${unread} unread` : ''}`}>

@@ -1,9 +1,6 @@
-bucket assets public=true limit=- mime=-
 bucket project-media public=false limit=52428800 mime={image/*,video/*,audio/*,application/pdf}
 bucket project-papers public=false limit=20971520 mime={application/pdf,image/*}
-bucket sfx-library public=true limit=- mime=-
 bucket sfx_library public=true limit=20971520 mime={audio/*}
-bucket studio-assets public=true limit=- mime=-
 column activity_feed.action text not null
 column activity_feed.created_at timestamp with time zone default now()
 column activity_feed.id uuid default uuid_generate_v4() not null
@@ -315,6 +312,7 @@ column character_arcs.note text
 column character_arcs.position integer default 0 not null
 column character_arcs.project_id uuid not null
 column character_arcs.scene_ref text
+column character_arcs.updated_at timestamp with time zone default now() not null
 column character_cards.character_id uuid not null
 column character_cards.fear text
 column character_cards.flaw text
@@ -468,10 +466,12 @@ column hub_posts.updated_at timestamp with time zone default now() not null
 column hub_reads.post_id uuid not null
 column hub_reads.read_at timestamp with time zone default now() not null
 column hub_reads.user_id uuid default auth.uid() not null
+column item_versions.board_id uuid
 column item_versions.confirmed_at timestamp with time zone
 column item_versions.confirmed_by uuid
 column item_versions.created_at timestamp with time zone default now() not null
 column item_versions.created_by uuid default auth.uid()
+column item_versions.entity_id uuid
 column item_versions.guest_decided_at timestamp with time zone
 column item_versions.guest_decision text
 column item_versions.guest_name text
@@ -479,9 +479,10 @@ column item_versions.id uuid default gen_random_uuid() not null
 column item_versions.label text default ''::text not null
 column item_versions.number integer default 0 not null
 column item_versions.project_id uuid not null
-column item_versions.script_id uuid not null
+column item_versions.script_id uuid
 column item_versions.sent_at timestamp with time zone
 column item_versions.snapshot text default ''::text not null
+column item_versions.snapshot_data jsonb
 column item_versions.status text default 'draft'::text not null
 column job_applications.applicant_id uuid not null
 column job_applications.applied_at timestamp with time zone default now()
@@ -552,12 +553,26 @@ column messages.pinned_by uuid
 column messages.reactions jsonb default '{}'::jsonb
 column messages.receiver_id uuid
 column messages.sender_id uuid
+column mood_board_groups.board_id uuid not null
+column mood_board_groups.created_at timestamp with time zone default now() not null
+column mood_board_groups.created_by uuid default auth.uid()
+column mood_board_groups.h real default 30 not null
+column mood_board_groups.id uuid default gen_random_uuid() not null
+column mood_board_groups.label text not null
+column mood_board_groups.project_id uuid not null
+column mood_board_groups.updated_at timestamp with time zone default now() not null
+column mood_board_groups.w real default 40 not null
+column mood_board_groups.x real default 5 not null
+column mood_board_groups.y real default 5 not null
 column mood_board_items.board_id uuid not null
 column mood_board_items.created_at timestamp with time zone default now() not null
 column mood_board_items.created_by uuid default auth.uid()
+column mood_board_items.entity_id uuid
+column mood_board_items.group_id uuid
 column mood_board_items.id uuid default gen_random_uuid() not null
 column mood_board_items.media_id uuid
 column mood_board_items.note text
+column mood_board_items.person_id uuid
 column mood_board_items.project_id uuid not null
 column mood_board_items.updated_at timestamp with time zone default now() not null
 column mood_board_items.w real default 24 not null
@@ -582,8 +597,11 @@ column mood_board_shares.token text default (replace((gen_random_uuid())::text, 
 column mood_boards.access text default 'open'::text not null
 column mood_boards.created_at timestamp with time zone default now() not null
 column mood_boards.created_by uuid default auth.uid()
+column mood_boards.folded_at timestamp with time zone
 column mood_boards.id uuid default gen_random_uuid() not null
 column mood_boards.name text not null
+column mood_boards.origin_entity_id uuid
+column mood_boards.parent_board_id uuid
 column mood_boards.project_id uuid not null
 column mood_boards.template text default 'free'::text not null
 column mood_boards.updated_at timestamp with time zone default now() not null
@@ -713,6 +731,7 @@ column post_paths.project_id uuid not null
 column post_paths.set_up_at timestamp with time zone default now() not null
 column production_record_departments.department text not null
 column production_record_departments.kind text not null
+column production_records.budget_item_id uuid
 column production_records.character_id uuid
 column production_records.created_at timestamp with time zone default now() not null
 column production_records.created_by uuid default auth.uid()
@@ -720,9 +739,13 @@ column production_records.data jsonb default '{}'::jsonb not null
 column production_records.id uuid default gen_random_uuid() not null
 column production_records.item_id text not null
 column production_records.kind text not null
+column production_records.location_id uuid
+column production_records.person_id uuid
 column production_records.project_id uuid not null
 column production_records.scene_ids uuid[] default '{}'::uuid[] not null
+column production_records.shoot_day_id uuid
 column production_records.updated_at timestamp with time zone default now() not null
+column production_records.vendor_id uuid
 column profiles.avatar_url text
 column profiles.bio text
 column profiles.created_at timestamp with time zone default now()
@@ -810,6 +833,7 @@ column project_formats.blurb text default ''::text not null
 column project_formats.created_at timestamp with time zone default now() not null
 column project_formats.icon text default 'film'::text not null
 column project_formats.kinds jsonb default '[]'::jsonb not null
+column project_formats.layers text[] default '{core,story,production}'::text[] not null
 column project_formats.name text not null
 column project_formats.phase_labels jsonb default '{}'::jsonb not null
 column project_formats.phased boolean default true not null
@@ -817,6 +841,8 @@ column project_formats.position integer default 0 not null
 column project_formats.script_format text default 'screenplay'::text not null
 column project_formats.skip_milestones text[] default '{}'::text[] not null
 column project_formats.skip_phases text[] default '{}'::text[] not null
+column project_formats.tools text[] default '{}'::text[] not null
+column project_formats.words jsonb default '{}'::jsonb not null
 column project_guide_ticks.project_id uuid not null
 column project_guide_ticks.step_key text not null
 column project_guide_ticks.ticked_at timestamp with time zone default now() not null
@@ -1024,10 +1050,12 @@ column script_characters.script_id uuid not null
 column script_characters.updated_at timestamp with time zone default now()
 column script_characters.updated_by uuid
 column script_metadata.character_bible jsonb default '[]'::jsonb not null
+column script_metadata.scene_marks jsonb default '{}'::jsonb not null
 column script_metadata.script_id uuid not null
 column script_metadata.title_page jsonb default '{}'::jsonb not null
 column script_metadata.updated_at timestamp with time zone default now() not null
 column script_metadata.updated_by uuid
+column script_metadata.warning_dismissals jsonb default '[]'::jsonb not null
 column script_revisions.color_index integer default 0 not null
 column script_revisions.created_at timestamp with time zone default now()
 column script_revisions.created_by uuid
@@ -1544,15 +1572,19 @@ constraint hub_posts.hub_posts_title_check CHECK (((char_length(btrim(title)) >=
 constraint hub_reads.hub_reads_pkey PRIMARY KEY (user_id, post_id)
 constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub_posts(id) ON DELETE CASCADE
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint item_versions.item_versions_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
 constraint item_versions.item_versions_confirmed_by_fkey FOREIGN KEY (confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint item_versions.item_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint item_versions.item_versions_entity_fkey FOREIGN KEY (entity_id, project_id) REFERENCES entities(id, project_id) ON DELETE CASCADE
 constraint item_versions.item_versions_guest_decision_check CHECK ((guest_decision = ANY (ARRAY['approved'::text, 'changes_requested'::text])))
 constraint item_versions.item_versions_id_project_id_key UNIQUE (id, project_id)
 constraint item_versions.item_versions_label_check CHECK ((char_length(label) <= 120))
+constraint item_versions.item_versions_one_subject CHECK ((num_nonnulls(script_id, entity_id, board_id) = 1))
 constraint item_versions.item_versions_pkey PRIMARY KEY (id)
 constraint item_versions.item_versions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint item_versions.item_versions_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint item_versions.item_versions_script_id_number_key UNIQUE (script_id, number)
+constraint item_versions.item_versions_snapshot_data_check CHECK (((snapshot_data IS NULL) OR ((jsonb_typeof(snapshot_data) = 'object'::text) AND (octet_length((snapshot_data)::text) <= 262144))))
 constraint item_versions.item_versions_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'sent'::text])))
 constraint job_applications.job_applications_applicant_id_fkey FOREIGN KEY (applicant_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint job_applications.job_applications_job_id_applicant_id_key UNIQUE (job_id, applicant_id)
@@ -1607,12 +1639,24 @@ constraint messages.messages_pinned_by_fkey FOREIGN KEY (pinned_by) REFERENCES p
 constraint messages.messages_pkey PRIMARY KEY (id)
 constraint messages.messages_receiver_id_fkey FOREIGN KEY (receiver_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint messages.messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES profiles(id) ON DELETE SET NULL
+constraint mood_board_groups.mood_board_groups_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
+constraint mood_board_groups.mood_board_groups_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint mood_board_groups.mood_board_groups_h_check CHECK (((h >= (5)::double precision) AND (h <= (100)::double precision)))
+constraint mood_board_groups.mood_board_groups_id_board_key UNIQUE (id, board_id)
+constraint mood_board_groups.mood_board_groups_label_check CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 80)))
+constraint mood_board_groups.mood_board_groups_pkey PRIMARY KEY (id)
+constraint mood_board_groups.mood_board_groups_w_check CHECK (((w >= (5)::double precision) AND (w <= (100)::double precision)))
+constraint mood_board_groups.mood_board_groups_x_check CHECK (((x >= (0)::double precision) AND (x <= (100)::double precision)))
+constraint mood_board_groups.mood_board_groups_y_check CHECK (((y >= (0)::double precision) AND (y <= (100)::double precision)))
 constraint mood_board_items.mood_board_items_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
 constraint mood_board_items.mood_board_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint mood_board_items.mood_board_items_entity_fkey FOREIGN KEY (entity_id, project_id) REFERENCES entities(id, project_id) ON DELETE CASCADE
+constraint mood_board_items.mood_board_items_group_fkey FOREIGN KEY (group_id, board_id) REFERENCES mood_board_groups(id, board_id) ON DELETE SET NULL (group_id)
 constraint mood_board_items.mood_board_items_id_project_key UNIQUE (id, project_id)
 constraint mood_board_items.mood_board_items_media_fkey FOREIGN KEY (media_id, project_id) REFERENCES media(id, project_id) ON DELETE CASCADE
 constraint mood_board_items.mood_board_items_note_check CHECK (((note IS NULL) OR ((char_length(note) >= 1) AND (char_length(note) <= 1000))))
-constraint mood_board_items.mood_board_items_one_thing CHECK (((media_id IS NOT NULL) <> (note IS NOT NULL)))
+constraint mood_board_items.mood_board_items_one_thing CHECK ((num_nonnulls(media_id, note, entity_id, person_id) = 1))
+constraint mood_board_items.mood_board_items_person_fkey FOREIGN KEY (person_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint mood_board_items.mood_board_items_pkey PRIMARY KEY (id)
 constraint mood_board_items.mood_board_items_w_check CHECK (((w >= (5)::double precision) AND (w <= (100)::double precision)))
 constraint mood_board_items.mood_board_items_x_check CHECK (((x >= (0)::double precision) AND (x <= (100)::double precision)))
@@ -1632,6 +1676,9 @@ constraint mood_boards.mood_boards_access_check CHECK ((access = ANY (ARRAY['ope
 constraint mood_boards.mood_boards_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint mood_boards.mood_boards_id_project_key UNIQUE (id, project_id)
 constraint mood_boards.mood_boards_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 120)))
+constraint mood_boards.mood_boards_not_own_parent CHECK ((parent_board_id IS DISTINCT FROM id))
+constraint mood_boards.mood_boards_origin_fkey FOREIGN KEY (origin_entity_id, project_id) REFERENCES entities(id, project_id) ON DELETE SET NULL (origin_entity_id)
+constraint mood_boards.mood_boards_parent_fkey FOREIGN KEY (parent_board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE SET NULL (parent_board_id)
 constraint mood_boards.mood_boards_pkey PRIMARY KEY (id)
 constraint mood_boards.mood_boards_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint mood_boards.mood_boards_template_check CHECK ((template = ANY (ARRAY['free'::text, 'character'::text, 'location'::text, 'tone'::text, 'colour'::text])))
@@ -1725,15 +1772,20 @@ constraint post_paths.post_paths_project_id_fkey FOREIGN KEY (project_id) REFERE
 constraint production_record_departments.production_record_departments_department_len CHECK (((char_length(btrim(department)) >= 1) AND (char_length(btrim(department)) <= 40)))
 constraint production_record_departments.production_record_departments_kind_len CHECK (((char_length(btrim(kind)) >= 1) AND (char_length(btrim(kind)) <= 40)))
 constraint production_record_departments.production_record_departments_pkey PRIMARY KEY (kind, department)
+constraint production_records.production_records_budget_item_fkey FOREIGN KEY (budget_item_id, project_id) REFERENCES budget_items(id, project_id) ON DELETE SET NULL (budget_item_id)
 constraint production_records.production_records_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint production_records.production_records_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint production_records.production_records_data_check CHECK (((jsonb_typeof(data) = 'object'::text) AND (pg_column_size(data) <= 20000)))
 constraint production_records.production_records_item_check CHECK (((char_length(item_id) >= 1) AND (char_length(item_id) <= 80)))
 constraint production_records.production_records_kind_check CHECK ((kind = ANY (ARRAY['safety'::text, 'comms'::text, 'gear'::text, 'wraps'::text, 'rehearsals'::text, 'scouts'::text, 'directorNotes'::text, 'risks'::text, 'cameraReports'::text, 'soundReports'::text, 'vfxShots'::text, 'costumes'::text, 'permits'::text, 'scriptNotes'::text, 'purchaseOrders'::text, 'mediaOffloads'::text, 'makeup'::text, 'stills'::text, 'extras'::text, 'editorial'::text, 'claims'::text, 'cues'::text, 'spotting'::text])))
+constraint production_records.production_records_location_fkey FOREIGN KEY (location_id, project_id) REFERENCES project_locations(id, project_id) ON DELETE SET NULL (location_id)
+constraint production_records.production_records_person_fkey FOREIGN KEY (person_id) REFERENCES profiles(id) ON DELETE SET NULL
 constraint production_records.production_records_pkey PRIMARY KEY (id)
 constraint production_records.production_records_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint production_records.production_records_scene_ids_check CHECK ((cardinality(scene_ids) <= 50))
+constraint production_records.production_records_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint production_records.production_records_unique UNIQUE (project_id, kind, item_id)
+constraint production_records.production_records_vendor_fkey FOREIGN KEY (vendor_id, project_id) REFERENCES vendors(id, project_id) ON DELETE SET NULL (vendor_id)
 constraint profiles.profiles_daily_word_goal_check CHECK (((daily_word_goal >= 50) AND (daily_word_goal <= 20000)))
 constraint profiles.profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint profiles.profiles_pkey PRIMARY KEY (id)
@@ -1788,11 +1840,14 @@ constraint project_formats.project_formats_approval_gates_check CHECK ((approval
 constraint project_formats.project_formats_blurb_len CHECK ((char_length(blurb) <= 140))
 constraint project_formats.project_formats_icon_check CHECK ((icon ~ '^[a-z-]{1,30}$'::text))
 constraint project_formats.project_formats_kinds_check CHECK (((jsonb_typeof(kinds) = 'array'::text) AND (pg_column_size(kinds) <= 12000)))
+constraint project_formats.project_formats_layers_check CHECK (((layers <@ ARRAY['core'::text, 'story'::text, 'production'::text]) AND ('core'::text = ANY (layers))))
 constraint project_formats.project_formats_name_len CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 40)))
 constraint project_formats.project_formats_phase_labels_check CHECK (((jsonb_typeof(phase_labels) = 'object'::text) AND ((phase_labels - ARRAY['development'::text, 'pre-production'::text, 'production'::text, 'post-production'::text, 'delivery'::text]) = '{}'::jsonb)))
 constraint project_formats.project_formats_pkey PRIMARY KEY (name)
-constraint project_formats.project_formats_script_format_check CHECK ((script_format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text])))
+constraint project_formats.project_formats_script_format_check CHECK ((script_format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text, 'lyrics'::text])))
 constraint project_formats.project_formats_skip_phases_check CHECK ((skip_phases <@ ARRAY['pre-production'::text, 'production'::text, 'post-production'::text]))
+constraint project_formats.project_formats_tools_check CHECK ((cardinality(tools) <= 80))
+constraint project_formats.project_formats_words_check CHECK (((jsonb_typeof(words) = 'object'::text) AND (pg_column_size(words) <= 8000)))
 constraint project_guide_ticks.project_guide_ticks_pkey PRIMARY KEY (project_id, step_key)
 constraint project_guide_ticks.project_guide_ticks_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint project_guide_ticks.project_guide_ticks_step_key_check CHECK ((step_key ~ '^[A-Za-z0-9_.:-]{1,80}$'::text))
@@ -1931,8 +1986,10 @@ constraint script_characters.script_characters_script_id_fkey FOREIGN KEY (scrip
 constraint script_characters.script_characters_script_id_name_key UNIQUE (script_id, name)
 constraint script_characters.script_characters_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint script_metadata.script_metadata_pkey PRIMARY KEY (script_id)
+constraint script_metadata.script_metadata_scene_marks_check CHECK (((jsonb_typeof(scene_marks) = 'object'::text) AND (pg_column_size(scene_marks) < 65536)))
 constraint script_metadata.script_metadata_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint script_metadata.script_metadata_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint script_metadata.script_metadata_warning_dismissals_check CHECK (((jsonb_typeof(warning_dismissals) = 'array'::text) AND (jsonb_array_length(warning_dismissals) <= 500) AND (pg_column_size(warning_dismissals) < 32768)))
 constraint script_revisions.script_revisions_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint script_revisions.script_revisions_pkey PRIMARY KEY (id)
 constraint script_revisions.script_revisions_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
@@ -1943,7 +2000,7 @@ constraint script_stash.script_stash_text_len CHECK (((char_length(text) >= 1) A
 constraint script_stash.script_stash_trigger_format CHECK ((trigger ~ '^[a-z0-9][a-z0-9_-]{0,23}$'::text))
 constraint scripts.scripts_branch_of_fkey FOREIGN KEY (branch_of) REFERENCES scripts(id) ON DELETE SET NULL
 constraint scripts.scripts_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
-constraint scripts.scripts_format_check CHECK ((format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text])))
+constraint scripts.scripts_format_check CHECK ((format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text, 'lyrics'::text])))
 constraint scripts.scripts_id_project_key UNIQUE (id, project_id)
 constraint scripts.scripts_last_edited_by_fkey FOREIGN KEY (last_edited_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint scripts.scripts_pkey PRIMARY KEY (id)
@@ -2060,6 +2117,7 @@ function internal.ad_reference_guard() body=9aa5085a86d5c218a0ced89f78749cd4
 function internal.ad_touch_updated_at() body=120910df096ee3401de6a8d5b6799429
 function internal.applied_to(p_job uuid) body=b4ca926169d1b362a9b523b649931545
 function internal.approval_pending(p_project uuid) body=e710b529b87414a1e3c455cc490486ee
+function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) body=af5b4a858367366a701455fcd0d40cc8
 function internal.audio_refs_guard() body=ef569694d0c3833691dde513cf4baecd
 function internal.brief_question_guard() body=b1fe0fda5aa5f679ae8c969ec4f29a72
 function internal.budget_check_over(p_project uuid) body=268905067f3a72f7ea17905d0ed83ef8
@@ -2110,13 +2168,14 @@ function internal.hub_posts_announce_scheduled() body=aa8aeef07e7fce52094f4238f5
 function internal.hub_posts_check_consent() body=627e8ed75a5d3f2bf1eadc5d338453ee
 function internal.hub_posts_touch() body=c072cc45379bf5457d16b3a473ea3cd5
 function internal.in_project_audience(pid uuid, aud text) body=0b751b6d12fe9b75547caadcf4a98d08
+function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) body=94996fbd3356b20837ceea8403c493c3
 function internal.is_project_creator(pid uuid) body=cde749e8dbf09f4c25357e28bd0271fe
 function internal.is_project_member(pid uuid) body=3ec152b6e40d467766b845bd2d662376
-function internal.is_shared_media_object(object_name text) body=3636859539d163e27b9e83d1fbc83576
+function internal.is_shared_media_object(object_name text) body=45648eb39ba285d3667d7d89a15de797
 function internal.is_suspended() body=96c2cea6c81dfd2b96d04837dbec793f
-function internal.item_versions_guard() body=2d51f206903da69aa24f7ab267e3e251
-function internal.item_versions_keep_draft() body=3428e8002d72b78513c3e4e0c6038326
-function internal.item_versions_prepare() body=7bcab8b880d1f1d83a42f02934d6815a
+function internal.item_versions_guard() body=577edf2d6e635fb301989838185d3f96
+function internal.item_versions_keep_draft() body=65352bde508e3f3e29a0f31a8829637b
+function internal.item_versions_prepare() body=208b62f411cc9bfa23a6486b7f7fb7df
 function internal.job_listed(p_creator uuid, p_project uuid) body=ba9899bf9296febceeff1cec4a9ce574
 function internal.jobs_moderation_guard() body=6b13dff2f660d36c48b82aa40b2c2fe7
 function internal.line_overrides_check_script() body=5eefdfb8837a9027246ae1a3d2804f35
@@ -2139,7 +2198,7 @@ function internal.notify_budget_changed() body=85fe57bdf3fe38a683261fe42bfe5323
 function internal.notify_milestones_near() body=7a7a2b76a793b754cf9b98641b76d625
 function internal.notify_open_cut_notes() body=a532d3e573ca86c962728b90fb2e9f43
 function internal.notify_review(p_project uuid, p_version uuid, p_title text, p_body text) body=8cb6efad5b9adf856b058dd6e546df69
-function internal.notify_shoot_soon_permits() body=319dd2c954d8ebd2283a034613654ed5
+function internal.notify_shoot_soon_permits() body=ae5fa469a8246e5b50ec2986f5dfee85
 function internal.notify_signing(p_project uuid, p_title text, p_body text) body=aa5f1c4c7f721f6a991fecbe56a0f5c9
 function internal.notify_stale_call_sheets() body=cbf69ccdc51d156878117c28a339b58d
 function internal.path_project_id(object_name text) body=c78b7805aa86e402c8a05787c6e162d9
@@ -2155,6 +2214,8 @@ function internal.post_notes_guard() body=b1e66dd8d22ccaed960bda9b54dc1dfb
 function internal.post_notes_lock_guard() body=13d130d16173c011e242c93b8c8355db
 function internal.production_records_guard() body=9400f898c173a52968123c0fb5bb741c
 function internal.production_records_links_guard() body=1e5a6ac38b8ea9d29952704cfa3cf8d3
+function internal.production_records_person_guard() body=2f306b7cf1df8133e101c8faff786674
+function internal.production_records_unlink_person() body=3b1cb138e71875c0fb7681337a2fbba0
 function internal.production_records_unlink_scene() body=266ac80dd59d6dd7555b8d770f832771
 function internal.profiles_guard() body=fafcaa92335c9a977106f2e782030c28
 function internal.project_brief_guard() body=446c06f877347d3cb988f20f008791d8
@@ -2162,12 +2223,12 @@ function internal.project_documents_sync_permit() body=ae611c574302739b9cffdb177
 function internal.project_documents_touch() body=edc00bfccf2d67d29293659e88c48d94
 function internal.project_locations_link_scenes() body=42c19954b24b0178b6d9e95605f0b0e4
 function internal.project_locations_touch() body=a646052b252d8724a465c8bc3567d1e3
-function internal.projects_approval_gate() body=8b15610ddd9de0ba54fb76e0a6e44754
+function internal.projects_approval_gate() body=39007a8dfc909e8e75234d07d95ec9d2
 function internal.projects_budget_approval() body=f40ed6c5b95f6ab30c3456cb772a7f2a
 function internal.projects_seed_breakdown() body=54e0ad37a8f72270988db692fbe9e35c
 function internal.projects_withdraw_case_study() body=b17b486dadf766b3fbbd63dcb5865493
 function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
-function internal.push_release_held() body=7f353e8da8462541d9296975ad652cb6
+function internal.push_release_held() body=e9200183d5e3b63e99e8cf06468a6752
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=0abc3b844244c0e62787f8d148b4092b
@@ -2228,9 +2289,9 @@ function public.get_portfolio_page(p_handle text) body=a25bd0c3739fbe8986a46683b
 function public.get_press_kit(p_token text) body=1b8aa2b16d608e23c55abae6bc4cdb37
 function public.get_public_showcase(p_limit integer) body=c083fe9d100557aeffbccf0bcf664fe5
 function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff521fa62e36
-function public.get_recent_work(p_limit integer) body=ba3609057f3798172af37010e283ecb4
-function public.get_review(p_token text) body=911a1941cb14915110ffeec34a9f9513
-function public.get_shared_board(p_token text) body=93b3219917c9445188f514db508478ad
+function public.get_recent_work(p_limit integer) body=8486a97864943299dde00ad50fff3ab0
+function public.get_review(p_token text) body=dd8dfd305f3af7203b25c41f8e6b1c59
+function public.get_shared_board(p_token text) body=39c230865b68142e6ceaf132cc802204
 function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
 function public.get_shared_lookbook(p_token text) body=70cbd83cf183ba01be133a36135dacfc
 function public.get_shared_portfolio(p_token text) body=89658da31f6f315c8648a2c6cb07a886
@@ -2250,6 +2311,7 @@ function public.mark_lounge_read(p_channel uuid, p_partner uuid) body=57f11db548
 function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) body=c22b5386318855b8d952da68ba86c929
 function public.my_capabilities(pid uuid) body=631c2a58e495b45c74ad057fed46f411
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
+function public.my_latest_script_preview() body=7c0266c03b4fecf781c1a829c202d81d
 function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
 function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e1b308fa68bea295ecb87c1e84bd5af
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
@@ -2261,18 +2323,18 @@ function public.project_state(p_project uuid) body=f4e8b29806def75f4952a205c2c7b
 function public.projects_over_budget(p_projects uuid[]) body=c5e1bd8d9eeea0453236b6221c6b9f8a
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
 function public.reading_memory_for_user(p_user_id uuid, p_format text) body=2a66ee1818dfad753f1ee9a348cafd3d
-function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=17a56ee9bd9512a893269fc1968c990a
+function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=c8fcb72e161c684f7c09eabf7f80982d
 function public.request_capability(p_project uuid, p_capability text) body=6eb97fe811e6be17226694990bc75853
 function public.respond_to_application(p_application uuid, p_status text, p_close boolean) body=9ebf4ce019e4068e892c89fa924e25f0
 function public.respond_to_crew_invitation(p_project uuid, p_accept boolean) body=1dda50eb3be81f1d8701dbe9958e8031
-function public.restore_draft_version(p_version uuid) body=ed2742fc6590113ee23079b00b3551d9
+function public.restore_draft_version(p_version uuid) body=9803cdcd773107bc1dc7fadc1a626957
 function public.rls_auto_enable() body=6998ea6b4c2480f5d2e34b5dcf3f8d36
 function public.search_lounge(p_query text, p_channel uuid, p_limit integer) body=eb06476586cc9c7ecf2d318c02705a9a
-function public.search_suite(p_query text, p_limit integer) body=4d14749d29aca4c8937a6d64ac672b57
+function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) body=829bc7223274a5621c55159254b1f5ec
 function public.send_call_sheet_reminders() body=71fca793ad758e7b15271dd6c1b6ed6c
-function public.set_arc_positions(p_ids uuid[], p_positions integer[]) body=069b0a9f62d3ab6920a7c49a8dea2173
-function public.set_my_ui_prefs(p_patch jsonb) body=8568d7ac37ddfb78755edf0f1eee946e
-function public.set_paper_edit(p_project uuid, p_line_ids uuid[]) body=b5a59a26ef1800855579b43d2ea7bc72
+function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) body=f4e66e2ba04aae8f273a519d18dbd245
+function public.set_my_ui_prefs(p_patch jsonb) body=324406f8e693cac854c81fc0b129a54f
+function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) body=2b2a7da5407c1fef8d9d88d2959f6aee
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
 function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) body=e11d8af44e6361708d20daa000b52fd2
@@ -2292,6 +2354,7 @@ grant function internal.ad_reference_guard() postgres
 grant function internal.ad_touch_updated_at() postgres
 grant function internal.applied_to(p_job uuid) anon,authenticated,postgres
 grant function internal.approval_pending(p_project uuid) postgres
+grant function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) postgres
 grant function internal.audio_refs_guard() postgres
 grant function internal.brief_question_guard() postgres
 grant function internal.budget_check_over(p_project uuid) postgres
@@ -2342,6 +2405,7 @@ grant function internal.hub_posts_announce_scheduled() postgres
 grant function internal.hub_posts_check_consent() postgres
 grant function internal.hub_posts_touch() postgres
 grant function internal.in_project_audience(pid uuid, aud text) authenticated,postgres
+grant function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) postgres
 grant function internal.is_project_creator(pid uuid) authenticated,postgres,service_role
 grant function internal.is_project_member(pid uuid) authenticated,postgres,service_role
 grant function internal.is_shared_media_object(object_name text) anon,authenticated,postgres,service_role
@@ -2387,6 +2451,8 @@ grant function internal.post_notes_guard() postgres,service_role
 grant function internal.post_notes_lock_guard() postgres
 grant function internal.production_records_guard() postgres
 grant function internal.production_records_links_guard() postgres
+grant function internal.production_records_person_guard() postgres
+grant function internal.production_records_unlink_person() postgres
 grant function internal.production_records_unlink_scene() postgres
 grant function internal.profiles_guard() postgres,service_role
 grant function internal.project_brief_guard() postgres
@@ -2482,6 +2548,7 @@ grant function public.mark_lounge_read(p_channel uuid, p_partner uuid) authentic
 grant function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) authenticated,postgres,service_role
 grant function public.my_capabilities(pid uuid) authenticated,postgres,service_role
 grant function public.my_crew_invitations() authenticated,postgres,service_role
+grant function public.my_latest_script_preview() authenticated,postgres,service_role
 grant function public.my_record_kinds(pid uuid) authenticated,postgres,service_role
 grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) authenticated,postgres,service_role
 grant function public.pin_message(p_message uuid, p_pinned boolean) authenticated,postgres,service_role
@@ -2500,11 +2567,11 @@ grant function public.respond_to_crew_invitation(p_project uuid, p_accept boolea
 grant function public.restore_draft_version(p_version uuid) authenticated,postgres,service_role
 grant function public.rls_auto_enable() postgres,service_role
 grant function public.search_lounge(p_query text, p_channel uuid, p_limit integer) authenticated,postgres,service_role
-grant function public.search_suite(p_query text, p_limit integer) authenticated,postgres,service_role
+grant function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) authenticated,postgres,service_role
 grant function public.send_call_sheet_reminders() postgres,service_role
-grant function public.set_arc_positions(p_ids uuid[], p_positions integer[]) authenticated,postgres,service_role
+grant function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) authenticated,postgres,service_role
 grant function public.set_my_ui_prefs(p_patch jsonb) authenticated,postgres,service_role
-grant function public.set_paper_edit(p_project uuid, p_line_ids uuid[]) authenticated,postgres,service_role
+grant function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) authenticated,postgres,service_role
 grant function public.set_user_admin(p_user uuid, p_admin boolean) authenticated,postgres,service_role
 grant function public.sign_document(p_token text, p_name text, p_agree boolean) anon,authenticated,postgres,service_role
 grant function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) authenticated,postgres,service_role
@@ -2671,8 +2738,10 @@ index CREATE INDEX idx_shots_project ON public.shots USING btree (project_id)
 index CREATE INDEX idx_timeline_items_assigned_to ON public.timeline_items USING btree (assigned_to)
 index CREATE INDEX idx_timeline_items_created_by ON public.timeline_items USING btree (created_by)
 index CREATE INDEX idx_timeline_items_project ON public.timeline_items USING btree (project_id)
+index CREATE INDEX item_versions_board_idx ON public.item_versions USING btree (board_id, project_id)
 index CREATE INDEX item_versions_confirmed_by_idx ON public.item_versions USING btree (confirmed_by)
 index CREATE INDEX item_versions_created_by_idx ON public.item_versions USING btree (created_by)
+index CREATE INDEX item_versions_entity_idx ON public.item_versions USING btree (entity_id, project_id)
 index CREATE INDEX item_versions_project_idx ON public.item_versions USING btree (project_id, created_at DESC)
 index CREATE INDEX item_versions_sent_idx ON public.item_versions USING btree (project_id, script_id, number DESC) WHERE (status = 'sent'::text)
 index CREATE INDEX jobs_hidden_by_idx ON public.jobs USING btree (hidden_by)
@@ -2694,9 +2763,15 @@ index CREATE INDEX messages_content_search_idx ON public.messages USING gin (to_
 index CREATE INDEX messages_parent_idx ON public.messages USING btree (parent_message_id)
 index CREATE INDEX messages_pinned_by_fkey_idx ON public.messages USING btree (pinned_by)
 index CREATE INDEX messages_pinned_idx ON public.messages USING btree (channel_uuid) WHERE pinned
+index CREATE INDEX mood_board_groups_board_idx ON public.mood_board_groups USING btree (board_id, project_id)
+index CREATE INDEX mood_board_groups_created_by_idx ON public.mood_board_groups USING btree (created_by)
+index CREATE INDEX mood_board_groups_project_idx ON public.mood_board_groups USING btree (project_id)
 index CREATE INDEX mood_board_items_board_idx ON public.mood_board_items USING btree (board_id, project_id)
 index CREATE INDEX mood_board_items_created_by_idx ON public.mood_board_items USING btree (created_by)
+index CREATE INDEX mood_board_items_entity_idx ON public.mood_board_items USING btree (entity_id, project_id)
+index CREATE INDEX mood_board_items_group_idx ON public.mood_board_items USING btree (group_id, board_id)
 index CREATE INDEX mood_board_items_media_idx ON public.mood_board_items USING btree (media_id, project_id)
+index CREATE INDEX mood_board_items_person_idx ON public.mood_board_items USING btree (person_id)
 index CREATE INDEX mood_board_items_project_idx ON public.mood_board_items USING btree (project_id)
 index CREATE INDEX mood_board_pins_created_by_idx ON public.mood_board_pins USING btree (created_by)
 index CREATE INDEX mood_board_pins_item_idx ON public.mood_board_pins USING btree (item_id, project_id)
@@ -2705,6 +2780,8 @@ index CREATE INDEX mood_board_shares_board_fkey_idx ON public.mood_board_shares 
 index CREATE INDEX mood_board_shares_created_by_idx ON public.mood_board_shares USING btree (created_by)
 index CREATE INDEX mood_board_shares_project_idx ON public.mood_board_shares USING btree (project_id)
 index CREATE INDEX mood_boards_created_by_idx ON public.mood_boards USING btree (created_by)
+index CREATE INDEX mood_boards_origin_idx ON public.mood_boards USING btree (origin_entity_id, project_id)
+index CREATE INDEX mood_boards_parent_idx ON public.mood_boards USING btree (parent_board_id, project_id)
 index CREATE INDEX mood_boards_project_idx ON public.mood_boards USING btree (project_id)
 index CREATE INDEX notes_created_by_idx ON public.notes USING btree (created_by, created_at DESC)
 index CREATE INDEX notes_project_idx ON public.notes USING btree (project_id, created_at DESC)
@@ -2739,10 +2816,15 @@ index CREATE INDEX post_notes_cut_idx ON public.post_notes USING btree (cut_id, 
 index CREATE INDEX post_notes_project_idx ON public.post_notes USING btree (project_id)
 index CREATE INDEX post_notes_resolved_by_idx ON public.post_notes USING btree (resolved_by)
 index CREATE INDEX post_notes_scene_fkey_idx ON public.post_notes USING btree (scene_id, project_id)
+index CREATE INDEX production_records_budget_item_idx ON public.production_records USING btree (budget_item_id, project_id)
 index CREATE INDEX production_records_character_idx ON public.production_records USING btree (character_id, project_id)
 index CREATE INDEX production_records_created_by_idx ON public.production_records USING btree (created_by)
+index CREATE INDEX production_records_location_idx ON public.production_records USING btree (location_id, project_id)
+index CREATE INDEX production_records_person_idx ON public.production_records USING btree (person_id)
 index CREATE INDEX production_records_project_idx ON public.production_records USING btree (project_id, kind)
 index CREATE INDEX production_records_scene_ids_idx ON public.production_records USING gin (scene_ids)
+index CREATE INDEX production_records_shoot_day_idx ON public.production_records USING btree (shoot_day_id, project_id)
+index CREATE INDEX production_records_vendor_idx ON public.production_records USING btree (vendor_id, project_id)
 index CREATE INDEX profiles_role_idx ON public.profiles USING btree (role)
 index CREATE INDEX profiles_sample_idx ON public.profiles USING btree (id) WHERE is_sample
 index CREATE INDEX project_audio_references_added_by_fkey_idx ON public.project_audio_references USING btree (added_by)
@@ -2932,6 +3014,8 @@ index CREATE UNIQUE INDEX hub_incident_updates_pkey ON public.hub_incident_updat
 index CREATE UNIQUE INDEX hub_posts_pkey ON public.hub_posts USING btree (id)
 index CREATE UNIQUE INDEX hub_reads_pkey ON public.hub_reads USING btree (user_id, post_id)
 index CREATE UNIQUE INDEX idx_portfolio_projects_source_unique ON public.portfolio_projects USING btree (user_id, source_project_id) WHERE (source_project_id IS NOT NULL)
+index CREATE UNIQUE INDEX item_versions_board_number_key ON public.item_versions USING btree (board_id, number) WHERE (board_id IS NOT NULL)
+index CREATE UNIQUE INDEX item_versions_entity_number_key ON public.item_versions USING btree (entity_id, number) WHERE (entity_id IS NOT NULL)
 index CREATE UNIQUE INDEX item_versions_id_project_id_key ON public.item_versions USING btree (id, project_id)
 index CREATE UNIQUE INDEX item_versions_pkey ON public.item_versions USING btree (id)
 index CREATE UNIQUE INDEX item_versions_script_id_number_key ON public.item_versions USING btree (script_id, number)
@@ -2947,6 +3031,10 @@ index CREATE UNIQUE INDEX media_id_project_key ON public.media USING btree (id, 
 index CREATE UNIQUE INDEX media_pkey ON public.media USING btree (id)
 index CREATE UNIQUE INDEX media_storage_path_key ON public.media USING btree (storage_path)
 index CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)
+index CREATE UNIQUE INDEX mood_board_groups_id_board_key ON public.mood_board_groups USING btree (id, board_id)
+index CREATE UNIQUE INDEX mood_board_groups_pkey ON public.mood_board_groups USING btree (id)
+index CREATE UNIQUE INDEX mood_board_items_board_entity_key ON public.mood_board_items USING btree (board_id, entity_id) WHERE (entity_id IS NOT NULL)
+index CREATE UNIQUE INDEX mood_board_items_board_person_key ON public.mood_board_items USING btree (board_id, person_id) WHERE (person_id IS NOT NULL)
 index CREATE UNIQUE INDEX mood_board_items_id_project_key ON public.mood_board_items USING btree (id, project_id)
 index CREATE UNIQUE INDEX mood_board_items_pkey ON public.mood_board_items USING btree (id)
 index CREATE UNIQUE INDEX mood_board_pins_pkey ON public.mood_board_pins USING btree (id)
@@ -3219,7 +3307,7 @@ policy public.hub_reads "hub reads insert" PERMISSIVE INSERT to authenticated us
 policy public.hub_reads "hub reads read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.item_versions "versions delete" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND (status = 'draft'::text)) check -
 policy public.item_versions "versions insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
-policy public.item_versions "versions read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.item_versions "versions read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((entity_id IS NULL) OR (EXISTS ( SELECT 1 FROM entities e WHERE (e.id = item_versions.entity_id)))) AND ((board_id IS NULL) OR (EXISTS ( SELECT 1 FROM mood_boards b WHERE (b.id = item_versions.board_id))))) check -
 policy public.item_versions "versions update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check internal.can_shape_project(project_id)
 policy public.job_applications "Job owners can update application status" PERMISSIVE UPDATE to authenticated using (job_id IN ( SELECT jobs.id FROM jobs WHERE (jobs.created_by = ( SELECT auth.uid() AS uid)))) check (job_id IN ( SELECT jobs.id FROM jobs WHERE (jobs.created_by = ( SELECT auth.uid() AS uid))))
 policy public.job_applications "Users can apply for jobs" PERMISSIVE INSERT to authenticated using - check (( SELECT auth.uid() AS uid) = applicant_id)
@@ -3239,6 +3327,10 @@ policy public.media "media view" PERMISSIVE SELECT to authenticated using (inter
 policy public.messages "messages delete" PERMISSIVE DELETE to authenticated using ((hidden_at IS NULL) AND ((sender_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND can_manage_channel(channel_uuid)))) check -
 policy public.messages "messages read" PERMISSIVE SELECT to authenticated using ((sender_id = ( SELECT auth.uid() AS uid)) OR (receiver_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND internal.can_view_channel(channel_uuid))) check -
 policy public.messages "messages send" PERMISSIVE INSERT to authenticated using - check ((sender_id = ( SELECT auth.uid() AS uid)) AND (((receiver_id IS NOT NULL) AND (channel_uuid IS NULL)) OR ((receiver_id IS NULL) AND (channel_uuid IS NOT NULL) AND can_post_channel(channel_uuid))) AND (COALESCE(reactions, '{}'::jsonb) = '{}'::jsonb) AND (NOT pinned) AND (pinned_by IS NULL) AND (edited_at IS NULL))
+policy public.mood_board_groups "mood_board_groups delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check -
+policy public.mood_board_groups "mood_board_groups insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
+policy public.mood_board_groups "mood_board_groups update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
+policy public.mood_board_groups "mood_board_groups view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id))))) check -
 policy public.mood_board_items "mood_board_items delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check -
 policy public.mood_board_items "mood_board_items insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
 policy public.mood_board_items "mood_board_items update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
@@ -3467,6 +3559,7 @@ realtime public.expenses
 realtime public.links
 realtime public.media
 realtime public.messages
+realtime public.mood_board_groups
 realtime public.mood_board_items
 realtime public.mood_board_pins
 realtime public.mood_boards
@@ -3562,6 +3655,7 @@ rls links enabled=true forced=false
 rls lounge_reads enabled=true forced=false
 rls media enabled=true forced=false
 rls messages enabled=true forced=false
+rls mood_board_groups enabled=true forced=false
 rls mood_board_items enabled=true forced=false
 rls mood_board_pins enabled=true forced=false
 rls mood_board_shares enabled=true forced=false
@@ -3674,6 +3768,7 @@ trigger CREATE TRIGGER casting_tape_submissions_touch BEFORE UPDATE ON public.ca
 trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF character_name ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.castings_link_character()
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()
 trigger CREATE TRIGGER character_arcs_keep_author BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.character_arcs_keep_author()
+trigger CREATE TRIGGER character_arcs_updated_at BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER character_cards_touch_updated_at BEFORE UPDATE ON public.character_cards FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER character_relationships_keep_author BEFORE UPDATE ON public.character_relationships FOR EACH ROW EXECUTE FUNCTION internal.character_relationships_keep_author()
 trigger CREATE TRIGGER characters_rename AFTER UPDATE OF name ON public.characters FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION internal.characters_rename()
@@ -3738,6 +3833,7 @@ trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_groups FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.mood_board_shares FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
@@ -3756,6 +3852,7 @@ trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT OR UPDATE ON public.support_cases FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
+trigger CREATE TRIGGER mood_board_groups_touch BEFORE UPDATE ON public.mood_board_groups FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER mood_board_items_touch BEFORE UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER mood_board_pins_keep_author BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_board_pins_keep_author()
 trigger CREATE TRIGGER mood_board_pins_touch BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
@@ -3780,6 +3877,8 @@ trigger CREATE TRIGGER post_notes_guard BEFORE UPDATE ON public.post_notes FOR E
 trigger CREATE TRIGGER post_notes_lock_guard BEFORE INSERT ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_lock_guard()
 trigger CREATE TRIGGER production_records_guard BEFORE UPDATE ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_guard()
 trigger CREATE TRIGGER production_records_links_guard BEFORE INSERT OR UPDATE OF scene_ids, project_id ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_links_guard()
+trigger CREATE TRIGGER production_records_person_guard BEFORE INSERT OR UPDATE OF person_id, project_id ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_person_guard()
+trigger CREATE TRIGGER production_records_unlink_person AFTER DELETE ON public.project_crew FOR EACH ROW EXECUTE FUNCTION internal.production_records_unlink_person()
 trigger CREATE TRIGGER production_records_unlink_scene AFTER DELETE ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.production_records_unlink_scene()
 trigger CREATE TRIGGER profiles_guard BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION internal.profiles_guard()
 trigger CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at()

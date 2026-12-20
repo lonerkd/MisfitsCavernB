@@ -50,7 +50,7 @@ test.describe('Table read & runtime (local Supabase)', () => {
   test('runtime per scene, a timed scene calibrates the rest, rows jump to the scene', async ({ page }) => {
     await signInAs(page, { email: email, password: PASSWORD });
 
-    await page.goto(`/editor?view=write&script=${scriptId}`);
+    await page.goto(`/editor?view=write&panel=script&script=${scriptId}`);
     await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveCount(1, { timeout: 20_000 });
 
     // The editor indexes the scenes; record a table-read time on the first.
@@ -62,9 +62,10 @@ test.describe('Table read & runtime (local Supabase)', () => {
 
     // The project pill arrives a beat after the script and shifts the view
     // switcher right; click once the header has settled.
-    await expect(page.locator(`header a[href="/projects/${projectId}"]`)).toBeVisible({ timeout: 20_000 });
-    // The runtime lives in the tools panel's Script section (the centre Stats view folded into it).
-    await page.getByRole('button', { name: 'Script', exact: true, pressed: false }).click();
+    // The header names the project as its picker (the identity block, panels part C2).
+    await expect(page.getByRole('button', { name: /^Project: .*Switch project$/ })).toBeVisible({ timeout: 20_000 });
+    // The runtime lives in the tools panel's Script section (the centre Stats view folded into it); the rail is a TabStrip.
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
     const runtime = page.getByRole('region', { name: 'Runtime' });
     await expect(runtime).toContainText('1 scene timed at a table read', { timeout: 20_000 });
     const table = runtime.getByRole('table', { name: 'Runtime by scene' });
@@ -76,7 +77,7 @@ test.describe('Table read & runtime (local Supabase)', () => {
     expect(await axeViolations(page)).toEqual([]);
 
     // A row jumps to its scene in the script.
-    await table.getByRole('button', { name: /^2\. EXT\. RIDGE - DAWN/ }).click();
+    await table.getByRole('button', { name: /^Jump to scene 2: EXT\. RIDGE - DAWN/ }).click();
     const ta = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(ta).toHaveCount(1, { timeout: 20_000 });
     await expect.poll(() => ta.evaluate((el) => {

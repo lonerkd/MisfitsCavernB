@@ -14,6 +14,7 @@ files at the root are generated from [`RULES.md`](RULES.md) by
 | **What it is** | [`bible/`](bible/README.md) | every part of the suite: purpose, screens, states, rules, connections, gaps; the generated inventory; the audit | when a part changes |
 | **How it works** | the deep docs below | the engineering of each system | with the code |
 | **Product and brand** | [`overview-and-goals.md`](overview-and-goals.md) · [`brand/`](brand/README.md) · [`restructure-proposal.md`](restructure-proposal.md) | vision · the mark and the brand decisions · the plan for the repo | by decision |
+| **History** | [`archive/`](archive/) | old audits, snapshots, the 2026-10 working-system review, the owner's 2026-12 design specs (`design-specs/`) and the island reference shots (`island-shots/`); read for context, never as current | never rewritten; only link fixes and new files |
 | **Generated** | `sync-manifest.json` (not committed — it changes on every run) · `bible/inventory.md` · `bible/screens/` | file map · what each route touches · every screen | `npm run sync-intel` · `npm run bible` · `npm run bible:shots` |
 
 ## Deep docs (how it works)
@@ -39,7 +40,6 @@ files at the root are generated from [`RULES.md`](RULES.md) by
 | Claude Code (local and cloud) | `CLAUDE.md` | `@`-imports `RULES.md`, `STATE.md`, `BACKLOG.md` and `INDEX.md`, plus Claude-only notes — generated |
 | Codex, Cursor, Cline, Windsurf, Zed, Gemini, Jules, Copilot's agent | `AGENTS.md` | a generated mirror of `RULES.md` |
 | GitHub Copilot chat | `.github/copilot-instructions.md` | a generated pointer here |
-| Perch | `.perch/PERCH.md` | a generated pointer here; Perch also reads root `AGENTS.md` as instructions, so it gets the full rules |
 | People | `README.md` | setup and commands; points here |
 | **Agents, any tool, any session** | [`PLAYBOOK.md`](PLAYBOOK.md) | how to consume this system fast and leave it smarter: the fast start, search-first, the skip list, the learning loop, the living pitfalls |
 

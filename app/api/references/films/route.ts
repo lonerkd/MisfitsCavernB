@@ -5,7 +5,7 @@ import { referenceSearchQuerySchema } from '@/lib/validation';
 
 // Film search: a title, a director or a cinematographer, answered from Wikidata (open data, no key). The search
 // words go to Wikidata and nowhere else; the privacy page says so.
-const UA = 'MisfitsCavern/1.0 (film reference search; https://misfits-cavern-b.vercel.app)';
+const UA = 'MisfitsCavern/1.0 (film reference search; https://misfitscavern.com)';
 const EMPTY = (by: FilmSearchBy) => ({ films: [], by });
 
 export async function GET(req: NextRequest) {

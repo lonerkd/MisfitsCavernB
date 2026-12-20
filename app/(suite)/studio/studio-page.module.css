@@ -77,7 +77,7 @@
 }
 .tab:hover { color: var(--fg-muted); }
 @media (pointer: coarse) { .tab { height: 44px; padding: 0 16px; font-size: 12px; } .tabList { scroll-snap-type: x proximity; overscroll-behavior-x: contain; } .tab { scroll-snap-align: center; } }
-.tab:focus-visible { outline: 2px solid var(--studio-color, var(--violet)); outline-offset: 1px; }
+.tab:focus-visible { outline: 2px solid var(--studio-color, var(--accent)); outline-offset: 1px; }
 .tabOn {
   color: var(--fg);
   background: var(--studio-dim);
@@ -136,7 +136,7 @@
   transition: color var(--dur), background var(--dur);
 }
 .rail .railItem:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.04); }
-.rail .railItem:focus-visible { outline: 2px solid var(--studio-color, var(--violet)); outline-offset: 1px; }
+.rail .railItem:focus-visible { outline: 2px solid var(--studio-color, var(--accent)); outline-offset: 1px; }
 .rail .railItemOn { color: var(--fg); background: var(--studio-dim); border-color: var(--studio-line); }
 .rail .railSection { font-weight: 600; }
 .railHead {
@@ -159,6 +159,10 @@
 .crumbs button { all: unset; cursor: pointer; color: var(--fg-muted); }
 .crumbs button:hover, .crumbs button:focus-visible { color: var(--fg); text-decoration: underline; }
 .crumbs [aria-current='page'] { color: var(--fg); }
+/* The open project, in every section: as long as it fits, then cut with an ellipsis (the full name is its title). */
+.crumbProject { min-width: 0; max-width: min(40ch, 60vw); }
+.crumbProject a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); font-weight: 600; text-decoration: none; }
+.crumbProject a:hover, .crumbProject a:focus-visible { color: var(--fg); text-decoration: underline; }
 .toolStrip { margin: 0 0 16px; }
 
 @media (min-width: 1100px) {
@@ -185,3 +189,5 @@
   .frame[data-rail] .content { max-width: none; margin: 0; padding: 32px 0 48px; }
   .toolStrip { display: none; }
 }
+/* A thumb, on a phone: the project's name is a link, so it is as tall as the other controls there. */
+@media (max-width: 640px) { .crumbProject a { display: flex; align-items: center; min-height: var(--mc-touch, 44px); } }

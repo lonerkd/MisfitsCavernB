@@ -4,7 +4,10 @@ import React, { useMemo, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import { FileText, Printer } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { useCallSheets, useSetLog, type CallSheet } from '@/lib/studio';
+import { useCallSheets, useSetLog, useShootDays, type CallSheet } from '@/lib/studio';
+import { useLiveRows } from '@/lib/studio/live';
+import { listRecordLinkSummary, type RecordLinkSummary } from '@/lib/supabase/productionRecords';
+import { recordsByTarget } from '@/lib/studio/record-links';
 import { dayClock } from '@/lib/studio/onset';
 import { dailyReports, hasWrapText, newWrapNote, type WrapNote } from '@/lib/studio/daily-reports';
 import { productionReportDoc } from '@/lib/studio/production-report-print';
@@ -29,8 +32,18 @@ export function ProductionReportView() {
   const sheets = useCallSheets(project.id);
   const log = useSetLog(project.id);
   const wraps = useSettingsList('wraps', { find: false });
+  const days = useShootDays(project.id);
+  // The other records that name each shoot day (media offloads, wrap notes from elsewhere), counted on its report.
+  const linked = useLiveRows<RecordLinkSummary>({
+    scope: project.id, table: 'production_records', filter: `project_id=eq.${project.id}`,
+    load: () => listRecordLinkSummary(project.id), keyOf: (r) => String(r.id),
+    exclude: (r) => !r.shoot_day_id || r.kind === 'wraps', copy: 'production_records-days',
+  });
+  const linkedByDay = useMemo(() => recordsByTarget(linked.rows, 'shoot_day_id'), [linked.rows]);
+  const dayByNumber = useMemo(() => new Map(days.rows.map((d) => [d.day_number, d])), [days.rows]);
+  const numberOfDay = useMemo(() => new Map(days.rows.map((d) => [d.id, d.day_number])), [days.rows]);
 
-  const rows = useMemo(() => dailyReports(sheets.rows, wraps.items as WrapNote[]), [sheets.rows, wraps.items]);
+  const rows = useMemo(() => dailyReports(sheets.rows, wraps.items as WrapNote[], (id) => numberOfDay.get(id)), [sheets.rows, wraps.items, numberOfDay]);
 
   const figures = (day: number, sheet: CallSheet | null) => {
     const dayScenes = scenes.rows.filter((sc) => sc.shoot_day === day);
@@ -68,9 +81,11 @@ export function ProductionReportView() {
   // Writing the wrap for a day: the record for that day is updated, or one is made. Saves go through the shared list (errors say so).
   const saveWrap = async (day: number, sheet: CallSheet | null, wrap: WrapNote | null, fields: { incidents: string; notes: string }) => {
     const items = wraps.items as WrapNote[];
+    // The note links its shoot day, so it stays with that day if the days are renumbered.
+    const dayId = dayByNumber.get(day)?.id ?? null;
     const next = wrap
-      ? items.map((w) => (w.id === wrap.id ? { ...w, ...fields } : w))
-      : [...items, newWrapNote(day, sheet?.shoot_date ?? new Date().toISOString().slice(0, 10), fields, `w-${crypto.randomUUID()}`)];
+      ? items.map((w) => (w.id === wrap.id ? { ...w, ...fields, shoot_day_id: w.shoot_day_id ?? dayId } : w))
+      : [...items, newWrapNote(day, sheet?.shoot_date ?? new Date().toISOString().slice(0, 10), fields, `w-${crypto.randomUUID()}`, dayId)];
     return wraps.save(next as typeof wraps.items);
   };
 
@@ -86,6 +101,8 @@ export function ProductionReportView() {
         {rows.map((r) => {
           const f = figures(r.day, r.sheet);
           const date = r.sheet?.shoot_date ?? (r.wrap?.date || null);
+          const dayRow = dayByNumber.get(r.day);
+          const dayLinks = dayRow ? linkedByDay.get(dayRow.id) : undefined;
           return (
             <li key={r.day} className={s.panel} style={{ padding: 12 }}>
               <div className={s.row} style={{ alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -94,6 +111,7 @@ export function ProductionReportView() {
                 <span className={s.hint}>{f.done.length}/{f.dayScenes.length} scenes</span>
                 {f.dayShots.length > 0 && <span className={s.hint}>{f.dayShots.filter((sh) => sh.status === 'shot').length}/{f.dayShots.length} shots</span>}
                 {!r.sheet && <span className={s.hint}>no call sheet</span>}
+                {dayLinks?.length ? <span className={s.hint}>{dayLinks.map((x) => `${x.count} ${x.label.toLowerCase()}`).join(', ')}</span> : null}
                 <button type="button" className={cx(s.btn, s.small)} style={{ marginLeft: 'auto' }} onClick={() => printReport(r.day, r.sheet, r.wrap, r.extra)}>
                   <Printer size={12} aria-hidden /> Print report
                 </button>

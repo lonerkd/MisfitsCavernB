@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import React, { useState, useEffect } from 'react';
-import { User, Bell, Palette, ShieldCheck, LogOut, Check, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass } from 'lucide-react';
+import { User, Bell, Palette, ShieldCheck, LogOut, Check, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
@@ -26,7 +26,8 @@ import dynamic from 'next/dynamic';
 import styles from './settings.module.css';
 import { OfflineChanges, useOfflineChanges } from '@/components/settings/OfflineChanges';
 import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting';
-import { DEFAULT_ISLAND_PREFS, ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
+import { DEFAULT_ISLAND_PREFS, ISLAND_PREFS_EVENT, ISLAND_STATE_LABELS, readIslandPrefs, writeIslandPrefs } from '@/lib/island/prefs';
+import { saveAccountPrefs } from '@/lib/os/account-prefs';
 import { ISLAND_SCALE_DEFAULT, ISLAND_SCALE_MAX, ISLAND_SCALE_MIN, ISLAND_SCALE_STEP, readIslandScale, writeIslandScale } from '@/lib/island/scale';
 import { GRAIN_AMOUNT_DEFAULT, GRAIN_AMOUNT_MAX, GRAIN_AMOUNT_MIN, GRAIN_AMOUNT_STEP, GRAIN_SPEED_DEFAULT, GRAIN_SPEED_MAX, GRAIN_SPEED_MIN, GRAIN_SPEED_STEP, readGrainAmount, readGrainSpeed, writeGrainAmount, writeGrainSpeed } from '@/lib/ui/grain';
 import { CURSOR_SIZE_DEFAULT, CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP, CURSOR_TRAIL_DEFAULT, CURSOR_TRAIL_MAX, CURSOR_TRAIL_MIN, CURSOR_TRAIL_STEP, applyCursorPreset, readCursorPrefs, writeCursorColour, writeCursorCustomColour, writeCursorHideWhileTyping, writeCursorLabels, writeCursorPress, writeCursorRingWeight, writeCursorSize, writeCursorStretch, writeCursorStyle, writeCursorTrail, type CursorColour, type CursorPreset, type CursorPress, type CursorRingWeight, type CursorStyle } from '@/lib/ui/cursor';
@@ -62,6 +63,7 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 }
 
 // Lazy, with its flag check inside: the flag and the Google code stay out of the chunks other pages share.
+const SignInMethods = dynamic(() => import('@/components/settings/SignInMethods').then((m) => m.SignInMethods), { ssr: false });
 const GoogleSection = dynamic(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection), { ssr: false });
 
 function Section({ icon, title, keywords, children }: { icon: React.ReactNode; title: string; keywords?: string; children: React.ReactNode }) {
@@ -124,14 +126,6 @@ const inputStyle: React.CSSProperties = {
   padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)',
   color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, borderRadius: 8, outline: 'none', width: 200,
 };
-const btnStyle: React.CSSProperties = {
-  padding: '8px 14px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8,
-  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', fontWeight: 600,
-};
-const ghostBtn: React.CSSProperties = {
-  padding: '8px 14px', background: 'transparent', color: 'var(--fg-muted)', border: '1px solid rgba(var(--ink-rgb), 0.12)',
-  borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer',
-};
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -183,6 +177,12 @@ export default function SettingsPage() {
        DEPTHS.find((x) => x.id === depthOf(guide))?.label].filter(Boolean).join(' · ')
     : 'Not set yet — every project’s guide asks the first time.';
 
+  // The account's island choice can arrive after this page opened (AccountPrefsSync).
+  useEffect(() => {
+    const read = () => setIslandStates(readIslandPrefs());
+    window.addEventListener(ISLAND_PREFS_EVENT, read);
+    return () => window.removeEventListener(ISLAND_PREFS_EVENT, read);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -273,12 +273,17 @@ export default function SettingsPage() {
     setGrainAmount(writeGrainAmount(GRAIN_AMOUNT_DEFAULT));
     setGrainSpeed(writeGrainSpeed(GRAIN_SPEED_DEFAULT));
     setIslandScale(writeIslandScale(ISLAND_SCALE_DEFAULT));
-    setIslandStates(writeIslandPrefs({ ...DEFAULT_ISLAND_PREFS }));
+    const islandDefaults = writeIslandPrefs({ ...DEFAULT_ISLAND_PREFS });
+    setIslandStates(islandDefaults);
+    void saveAccountPrefs({ island: islandDefaults }); // the island follows the account, so its reset does too
     setSplitBtnPref(clearSplitButtonPref());
     flash('House defaults restored on this device.');
   };
-  const setIslandDial = (patch: Partial<typeof islandStates>) =>
-    setIslandStates(writeIslandPrefs({ ...islandStates, ...patch }));
+  const setIslandDial = (patch: Partial<typeof islandStates>) => {
+    const next = writeIslandPrefs({ ...islandStates, ...patch });
+    setIslandStates(next);
+    void saveAccountPrefs({ island: next });
+  };
 
   const changeEmail = async () => {
     if (!newEmail || newEmail === user?.email) return;
@@ -386,19 +391,19 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {/* House defaults where they can be found: the whole card is the button. */}
+        {/* House defaults where they can be found: the whole card is the button, and its name is what the card says (WCAG 2.5.3). */}
         {matchesQuery(query, 'House defaults', 'reset cursor grain island defaults') && (
           <Button
             type="button"
             variant="ghost"
             fullWidth
             onClick={resetHouseDefaults}
-            aria-label="Reset to house defaults"
             style={{ display: 'block', height: 'auto', textAlign: 'left', whiteSpace: 'normal', marginBottom: 32, padding: '16px', borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', background: 'color-mix(in srgb, var(--accent) 8%, var(--bg-2))', color: 'var(--fg)' }}
           >
             <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
               <span style={{ fontSize: 13 }}>House defaults</span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)' }}>Reset</span>
+              {/* Ink, not accent: accent text on this accent-tinted card read 4.44:1 on Paper, under the 4.5:1 floor. */}
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 600, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg)' }}>Reset</span>
             </span>
             <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, lineHeight: 1.4 }}>
               {`Cursor ${CURSOR_SIZE_DEFAULT.toFixed(2)}x with ${Math.round(CURSOR_TRAIL_DEFAULT * 100)}% trail, film grain 20% at ${GRAIN_SPEED_DEFAULT.toFixed(2)}x, island ${ISLAND_SCALE_DEFAULT.toFixed(2)}x with every island state and dial at its house setting — on this device. Your stored choices change only when you tap this.`}
@@ -415,18 +420,22 @@ export default function SettingsPage() {
           <Row label="Email address" hint="Changing this sends a confirmation link to the new address." control={
             <div style={{ display: 'flex', gap: 8 }}>
               <input type="email" aria-label="New email address" autoComplete="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} style={inputStyle} />
-              <button style={btnStyle} onClick={changeEmail} disabled={busy === 'email'}>{busy === 'email' ? '…' : 'UPDATE'}</button>
+              <Button size="sm" onClick={changeEmail} isLoading={busy === 'email'} disabled={busy === 'email'}>Update</Button>
             </div>
           } />
           <Row label="Password" hint={PASSWORD_RULES_HINT} control={
             <div style={{ display: 'flex', gap: 8 }}>
               <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password" style={inputStyle} />
-              <button style={btnStyle} onClick={changePassword} disabled={busy === 'password'}>{busy === 'password' ? '…' : 'CHANGE'}</button>
+              <Button size="sm" onClick={changePassword} isLoading={busy === 'password'} disabled={busy === 'password'}>Change</Button>
             </div>
           } />
           <Row label="Public profile" hint="Edit your name, role, bio and availability." control={
-            <Link href="/profile" style={{ ...ghostBtn, textDecoration: 'none', display: 'inline-block' }}>EDIT PROFILE</Link>
+            <Button size="sm" variant="quiet" href="/profile">Edit profile</Button>
           } />
+        </Section>
+
+        <Section icon={<KeyRound />} title="Sign-in methods" keywords="google github discord spotify connect link login account">
+          <SignInMethods Row={Row} />
         </Section>
 
         <Section icon={<LayoutGrid />} title="Workspace" keywords="tools guidance guide">
@@ -437,7 +446,7 @@ export default function SettingsPage() {
             <Toggle on={!uiPrefs.guidance.off} onChange={(v) => { void saveUiPrefs({ guidance: { ...uiPrefs.guidance, off: !v } }).catch((e) => flash(e instanceof Error ? e.message : 'Could not save that setting', false)); }} />
           } />
           <Row label="Project guides" hint={guideSummary} control={
-            <button type="button" style={ghostBtn} aria-label={editingGuide ? 'Close project guides' : 'Edit project guides'} aria-expanded={editingGuide} onClick={() => setEditingGuide((v) => !v)}>{editingGuide ? 'CLOSE' : 'EDIT'}</button>
+            <Button type="button" size="sm" variant="quiet" aria-label={editingGuide ? 'Close project guides' : 'Edit project guides'} aria-expanded={editingGuide} onClick={() => setEditingGuide((v) => !v)}>{editingGuide ? 'Close' : 'Edit'}</Button>
           } />
           {editingGuide && (
             <div style={{ padding: '0 16px 16px', ['--pa' as string]: 'var(--accent)', ['--pa-dim' as string]: 'color-mix(in srgb, var(--accent) 14%, transparent)', ['--pa-line' as string]: 'color-mix(in srgb, var(--accent) 45%, transparent)' }}>
@@ -610,14 +619,14 @@ export default function SettingsPage() {
             <Toggle on={splitButtonVisible(splitBtnPref, islandSurface === 'compact-dock')} onChange={(v) => setSplitBtnPref(writeSplitButtonPref(v))} />
           } />
           {ISLAND_STATE_LABELS.map(({ key, label, hint }) => (
-            <Row key={key} label={label} hint={`${hint} On this device.`} control={
+            <Row key={key} label={label} hint={hint} control={
               <Toggle on={islandStates[key]} onChange={(v) => setIslandDial({ [key]: v })} />
             } />
           ))}
-          <Row label="Lean in when close" hint="The island swells a little as the pointer comes near it. On this device." keywords="near hover swell" control={
+          <Row label="Lean in when close" hint="The island swells a little as the pointer comes near it." keywords="near hover swell" control={
             <Toggle on={islandStates.near} onChange={(v) => setIslandDial({ near: v })} />
           } />
-          <Row label="Deck opens" hint="How the deck opens for a pointer: Hover at once, Rest after the pointer settles, or Press only when you tap the island. Keyboard focus and Caps Lock always open it. On this device." keywords="trigger hover intent click open" control={
+          <Row label="Deck opens" hint="How the deck opens for a pointer: Hover at once, Rest after the pointer settles, or Press only when you tap the island. Keyboard focus and Caps Lock always open it." keywords="trigger hover intent click open" control={
             <SteppedDisc
               label="Deck opens"
               value={islandStates.trigger}
@@ -625,10 +634,10 @@ export default function SettingsPage() {
               onChange={(v) => setIslandDial({ trigger: v })}
             />
           } />
-          <Row label="Caps Lock hints" hint="The row of key hints under the deck while Caps Lock is on. On this device." keywords="hints keys row" control={
+          <Row label="Caps Lock hints" hint="The row of key hints under the deck while Caps Lock is on." keywords="hints keys row" control={
             <Toggle on={islandStates.hints} onChange={(v) => setIslandDial({ hints: v })} />
           } />
-          <Row label="While typing" hint="Dot shrinks the island to a dot, Slim keeps the place named on a small pill, Stay leaves it as it is. On this device." keywords="dot slim stay typing shrink" control={
+          <Row label="While typing" hint="Dot shrinks the island to a dot, Slim keeps the place named on a small pill, Stay leaves it as it is." keywords="dot slim stay typing shrink" control={
             <SteppedDisc
               label="While typing"
               value={islandStates.dot}
@@ -636,7 +645,7 @@ export default function SettingsPage() {
               onChange={(v) => setIslandDial({ dot: v })}
             />
           } />
-          <Row label="Dot holds" hint="How long the dot holds after your last key before the island returns: 2.5 seconds, 6 seconds, or until you leave the field. On this device." keywords="dot idle hold seconds focus" control={
+          <Row label="Dot holds" hint="How long the dot holds after your last key before the island returns: 2.5 seconds, 6 seconds, or until you leave the field." keywords="dot idle hold seconds focus" control={
             <SteppedDisc
               label="Dot holds"
               value={islandStates.dotIdle}
@@ -698,27 +707,27 @@ export default function SettingsPage() {
         <Section icon={<ShieldCheck />} title="Data & Privacy" keywords="export password breach download">
               <Row label="Leaked-password detection" hint="Checks passwords against known data breaches (k-anonymity — only a hash prefix leaves your device)." control={<Toggle on={leakCheck} onChange={v => savePrefs({ leak_check: v }, setLeakCheck, v)} />} />
           <Row label="Export my data" hint="Download your profile, projects, scripts and jobs as JSON." control={
-            <button style={{ ...ghostBtn, display: 'flex', alignItems: 'center', gap: 6 }} onClick={exportData} disabled={busy === 'export'}>
-              {busy === 'export' ? 'PREPARING…' : 'EXPORT'}
-            </button>
+            <Button size="sm" variant="quiet" onClick={exportData} disabled={busy === 'export'}>
+              {busy === 'export' ? 'Preparing…' : 'Export'}
+            </Button>
           } />
         </Section>
 
         <Section icon={<MonitorSmartphone />} title="Sessions" keywords="sign out devices">
           <Row label="Sign out" hint="Sign out of this device only." control={
-            <button style={{ ...ghostBtn, display: 'flex', alignItems: 'center', gap: 6 }} onClick={signOut}><LogOut size={12} /> SIGN OUT</button>
+            <Button size="sm" variant="quiet" onClick={signOut} leftIcon={<LogOut size={12} />}>Sign out</Button>
           } />
           <Row label="Sign out everywhere" hint="End every active session on all devices." control={
-            <button style={{ ...ghostBtn, color: 'var(--danger)', borderColor: 'color-mix(in srgb, var(--danger) 35%, transparent)' }} onClick={signOutEverywhere} disabled={busy === 'global'}>
-              {busy === 'global' ? '…' : 'SIGN OUT ALL'}
-            </button>
+            <Button size="sm" variant="danger" onClick={signOutEverywhere} isLoading={busy === 'global'} disabled={busy === 'global'}>
+              Sign out all
+            </Button>
           } />
         </Section>
 
         {isAdmin && (
           <Section icon={<ShieldCheck />} title="Admin">
             <Row label="Admin area" hint="People, reports, support, errors and the catalogues. Only admins see this." control={
-              <Link href="/admin" style={{ ...ghostBtn, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>OPEN ADMIN</Link>
+              <Button size="sm" variant="quiet" href="/admin">Open admin</Button>
             } />
           </Section>
         )}
@@ -729,10 +738,10 @@ export default function SettingsPage() {
 
       </SettingsSearch.Provider>
         <div style={{ textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 40 }}>
-          THE CAVERN · {user.email}
+          The Cavern · {user.email}
           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18 }}>
-            <Link href="/privacy" style={{ color: 'inherit' }}>PRIVACY</Link>
-            <Link href="/terms" style={{ color: 'inherit' }}>TERMS</Link>
+            <Link href="/privacy" style={{ color: 'inherit' }}>Privacy</Link>
+            <Link href="/terms" style={{ color: 'inherit' }}>Terms</Link>
           </div>
         </div>
       </div>

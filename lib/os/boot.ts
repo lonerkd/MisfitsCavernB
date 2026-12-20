@@ -2,6 +2,7 @@ import { clearUndo } from '@/lib/os/undo';
 import { supabase } from '@/lib/supabase/client';
 import { PUBLIC_PROFILE_COLUMNS } from '@/lib/supabase/profile-columns';
 import { logAuditAction } from '@/lib/supabase/audit';
+import { accountChangeFilter, signInNeedsLog } from './auth-change';
 import { osState } from './store';
 import { fetchProjectDetails } from './queries';
 import { syncActiveProject, syncProjectList, teardownSync } from './sync';
@@ -307,12 +308,16 @@ export async function bootOS() {
     setProject({ status: 'ready' });
   }
 
+  const accountChanged = accountChangeFilter();
   supabase.auth.onAuthStateChange(async (event, session) => {
-    if (event === 'INITIAL_SESSION') return;
-
-    if (event === 'SIGNED_IN' && session?.user) {
-      logAuditAction(session.user.id, 'user_login', 'auth', session.user.id);
+    const changed = accountChanged(event, session);
+    if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && signInNeedsLog(session)) {
+      logAuditAction(session!.user.id, 'user_login', 'auth', session!.user.id);
     }
+    if (event === 'INITIAL_SESSION') return;
+    // The same account again (Supabase repeats SIGNED_IN on load and on coming back to the tab, and refreshes the token
+    // hourly): boot or the sign-in already resolved it, so reading it all again only slowed every page.
+    if (session?.user && !changed && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && osState().session.userId === session.user.id) return;
 
     if (session?.user) {
       try {

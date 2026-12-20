@@ -75,6 +75,9 @@ test.describe('Character insights (local Supabase)', () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { __printed: string[] }).__printed.join('\n'))).toContain('Character bible');
     const printed = await page.evaluate(() => (window as unknown as { __printed: string[] }).__printed.join('\n'));
     for (const s of ['MAYA', 'LUIS', 'DOCK WORKER', 'MAYAH and MAYA look like one character spelled two ways', 'Talks to most']) expect(printed).toContain(s);
+    // The print suite stays open for its other choices; close it before going on.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: /Print suite/ })).toHaveCount(0);
 
     // A phone: the list first, the diagram scrolls inside its own box, the page does not scroll sideways.
     await page.setViewportSize({ width: 390, height: 844 });

@@ -106,11 +106,23 @@ describe('a piece by its share link', () => {
 });
 
 describe('the functions that list pieces', () => {
-  it('get_recent_work lists public pieces only', async () => {
-    const r = await anon.rpc('get_recent_work', { p_limit: 24 });
-    const titles = (r.data ?? []).map((x: { title: string }) => x.title);
-    expect(titles).toContain('Piece public');
-    expect(titles).not.toContain('Piece unlisted');
-    expect(titles).not.toContain('Piece private');
+  const recentTitles = async () => ((await anon.rpc('get_recent_work', { p_limit: 24 })).data ?? []).map((x: { title: string }) => x.title);
+  const setPage = (value: string) => cast.sam.client.from('profiles').update({ portfolio_page: value }).eq('id', cast.sam.id);
+
+  it('get_recent_work leaves out a public piece while its owner’s page is not published', async () => {
+    expect((await setPage('off')).error).toBeNull();
+    expect(await recentTitles()).not.toContain('Piece public');
+  });
+
+  it('get_recent_work lists public pieces only, once the page is published', async () => {
+    expect((await setPage('public')).error).toBeNull();
+    try {
+      const titles = await recentTitles();
+      expect(titles).toContain('Piece public');
+      expect(titles).not.toContain('Piece unlisted');
+      expect(titles).not.toContain('Piece private');
+    } finally {
+      await setPage('off');
+    }
   });
 });

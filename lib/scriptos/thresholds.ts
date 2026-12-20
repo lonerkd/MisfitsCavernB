@@ -242,6 +242,22 @@ export const THRESHOLDS = {
     value: 60,
     what: 'any other line in a game script reads as narration (action)',
   },
+  lyricPartConfidence: {
+    value: 90,
+    what: 'a song part in lyrics ([Verse 1], Chorus:, BRIDGE) reads as a section heading',
+  },
+  lyricChordConfidence: {
+    value: 85,
+    what: 'a line made only of chords in lyrics reads as a chord chart (a performer note)',
+  },
+  lyricDirectionConfidence: {
+    value: 75,
+    what: 'a bracketed or parenthesised line in lyrics that names no part ("(x2)", "[ad lib]") reads as a performer note',
+  },
+  lyricLineConfidence: {
+    value: 70,
+    what: 'any other line in lyrics reads as a sung line',
+  },
   proseNumberedHeadingConfidence: {
     value: 80,
     what: 'a numbered all-caps line in prose reads as a section heading',

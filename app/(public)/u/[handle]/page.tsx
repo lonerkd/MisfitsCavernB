@@ -3,6 +3,7 @@
 // never indexed; only a public page is. It reads through the session-less public client and get_portfolio_page, so a signed-out
 // visitor sees exactly what the database hands out and nothing else.
 
+import { TypeCover } from '@/components/portfolio/TypeCover';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -68,7 +69,8 @@ export default async function PersonPortfolioPage({ params }: Params) {
             {data.pieces.map((p) => (
               <li key={p.share_token}>
                 <Link href={`/p/${p.share_token}`} style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
-                  <div style={{ aspectRatio: '16 / 9', borderRadius: 8, overflow: 'hidden', background: 'var(--panel-2)', border: '1px solid var(--border)' }}>
+                  <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 8, overflow: 'hidden', background: 'var(--panel-2)', border: '1px solid var(--border)' }}>
+                    {!p.cover_url && <TypeCover title={p.title} accent={p.accent_color} />}
                     {p.cover_url && (
                       // eslint-disable-next-line @next/next/no-img-element -- a person's own cover link, not a next/image host
                       <img src={p.cover_url} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
@@ -80,9 +82,9 @@ export default async function PersonPortfolioPage({ params }: Params) {
                   </p>
                 </Link>
                 {p.laurels.length > 0 && (
-                  <ul aria-label={`${p.title}: festivals and awards, as the filmmaker reports them`} style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', display: 'grid', gap: 2 }}>
+                  <ul aria-label={`${p.title}: festivals and awards, as its maker reports them`} style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', display: 'grid', gap: 2 }}>
                     {p.laurels.map((l, i) => <li key={i}>{laurelLine(l)}</li>)}
-                    <li>reported by the filmmaker</li>
+                    <li>reported by its maker</li>
                   </ul>
                 )}
               </li>
@@ -93,7 +95,7 @@ export default async function PersonPortfolioPage({ params }: Params) {
 
       {data.verified_laurels.length > 0 && (
         <section aria-label="Festivals and awards" style={{ maxWidth: 960, margin: '48px auto 0' }}>
-          <h2 style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', margin: '0 0 12px' }}>FESTIVALS · RECORDED BY THE FILM’S OWN TEAM</h2>
+          <h2 style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', margin: '0 0 12px' }}>FESTIVALS AND AWARDS · RECORDED BY THE PROJECT’S OWN TEAM</h2>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
             {data.verified_laurels.map((l, i) => (
               <li key={i} style={{ borderTop: '1px solid var(--border)', padding: '8px 0', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>

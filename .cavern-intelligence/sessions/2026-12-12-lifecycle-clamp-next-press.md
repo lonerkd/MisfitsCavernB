@@ -1,6 +1,6 @@
 # 2026-12-12 — Lifecycle stage clamp + Next Press redesign (3.71)
 
-Owner circled Femme Fatale reading "Next press · Release · Pre-Production"
+Owner circled their project reading "Next press · Release · Pre-Production"
 with every earlier stage ticked and the press "Deliver everything — 0 of 9".
 Root cause: `stageIndexOf` was a furthest-evidence OR-chain; a portfolio
 entry alone read as Release, the ladder truncated away every undone prep
@@ -35,7 +35,7 @@ milestone, and ticks were position, not completion.
 - **STATE**: migration `20261212110000` applied to production then staging
   and verified 2026-12-12; Run D D2–D7 shipped, main `8c214d2`.
 
-Regression fixture: Femme Fatale shape (pre-production, logline, 1 script,
+Regression fixture: Pre-production shape (pre-production, logline, 1 script,
 184 scenes, 1 reference, 0/77 cast, 19 budget lines, breakdown, deliverables
 0/9, portfolio 1) reads Prep, next press "Bring in your crew", Writing open
 3/5, behind-you beats + references — pinned in `lib/os/lifecycle.test.ts`

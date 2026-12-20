@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { flagEnv, routeGate } from '@/lib/flags';
 import { legacyRouteTarget } from '@/lib/os/legacy-routes';
+import { isProbe } from '@/lib/security/probes';
 
 // A flagged route that is off here doesn't exist: the app's 404, never a redirect.
 function flagOff(request: NextRequest, path: string) {
@@ -18,8 +19,13 @@ function keepCookies(from: NextResponse, to: NextResponse) {
   return to;
 }
 
+/** API routes that act for a signed-in person only; a signed-out caller gets 401, never a sign-in page. */
+const SIGNED_IN_APIS = ['/api/links', '/api/references'];
+
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+
+  if (isProbe(path)) return new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'public, max-age=3600' } });
 
   // ── FEATURE FLAGS (lib/flags.ts, ADR 0007) ──────────────────────────
   const gate = routeGate(path, flagEnv());
@@ -63,9 +69,10 @@ export async function proxy(request: NextRequest) {
     '/cast',
   ];
   const isAdminPath = path.startsWith('/admin');
+  const isSignedInApi = SIGNED_IN_APIS.some((p) => path === p || path.startsWith(p + '/'));
   const isProtectedPath = protectedPaths.some((p) => path === p || path.startsWith(p + '/'));
 
-  if (!isAdminPath && !isProtectedPath && !flagNeedsAdmin) {
+  if (!isAdminPath && !isProtectedPath && !isSignedInApi && !flagNeedsAdmin) {
     return NextResponse.next();
   }
 
@@ -77,6 +84,7 @@ export async function proxy(request: NextRequest) {
     // request would crash the middleware instead of failing safe. Redirect
     // to /auth, matching the no-session outcome, rather than 500ing.
     console.error('Middleware: missing Supabase env vars, redirecting to /auth');
+    if (isSignedInApi) return NextResponse.json({ error: 'Sign in first' }, { status: 401 });
     const redirectUrl = new URL('/auth', request.url);
     redirectUrl.searchParams.set('redirect', path + request.nextUrl.search);
     return NextResponse.redirect(redirectUrl);
@@ -105,6 +113,7 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
+    if (isSignedInApi) return NextResponse.json({ error: 'Sign in first' }, { status: 401 });
     if (flagNeedsAdmin && !isAdminPath && !isProtectedPath) return flagOff(request, path);
     const redirectUrl = new URL('/auth', request.url);
     // The whole address, query included — the suite's deep links live in the

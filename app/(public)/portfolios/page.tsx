@@ -62,7 +62,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const plain = !parseQuery(q) && parsePage(page) === 1;
   return {
     title: 'Portfolios — The Cavern',
-    description: 'Filmmakers on The Cavern and their work: directors, writers, crew and cast, in their own words.',
+    description: 'Creatives on The Cavern and their work: writers, directors, musicians, designers, crew and cast, in their own words.',
     robots: { index: plain, follow: plain },
   };
 }
@@ -82,7 +82,7 @@ export default async function PortfoliosPage({ searchParams }: Props) {
     <main style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', padding: 'clamp(24px, 5vw, 64px)' }}>
       <div style={{ maxWidth: 960, margin: '0 auto' }}>
         <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2rem, 6vw, 3.5rem)', lineHeight: 1, margin: '0 0 8px' }}>Portfolios</h1>
-        <p style={{ color: 'var(--fg-dim)', margin: '0 0 24px', maxWidth: 560 }}>Filmmakers who have chosen to be found, and the work they have made public.</p>
+        <p style={{ color: 'var(--fg-dim)', margin: '0 0 24px', maxWidth: 560 }}>Creatives who have chosen to be found, and the work they have made public.</p>
 
         <form action="/portfolios" method="get" role="search" style={{ display: 'flex', gap: 8, marginBottom: 32, flexWrap: 'wrap' }}>
           <Input id="portfolio-search" name="q" defaultValue={q} placeholder="Name, craft or place" maxLength={80}

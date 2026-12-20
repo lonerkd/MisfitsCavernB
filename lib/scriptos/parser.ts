@@ -198,6 +198,10 @@ function speechLike(line: string): boolean {
 /** The words that open a section of a video script. */
 /** The words that open a part of a game script. */
 const GAME_SECTION = /^(ACT|LEVEL|MISSION|QUEST|CHAPTER|SCENE|AREA|HUB|CUTSCENE|ENCOUNTER|NODE)\b/i;
+// A song's parts, the lyrics reader's sections: "[Verse 1]", "Chorus:", "PRE-CHORUS", "[Bridge – half time]".
+const LYRIC_PART = /^\[?\s*(?:intro|verse|pre-?chorus|chorus|post-?chorus|bridge|hook|refrain|outro|interlude|breakdown|drop|instrumental|solo|tag|coda|middle 8)\b[^\]\n]{0,30}\]?\s*:?$/i;
+// A line of chords over the words ("C  G/B  Am7  Fmaj7"): every token is a chord, so it is the chart, not a sung line.
+const CHORD = /^[A-G](?:#|b)?(?:m|maj|min|dim|aug|sus|add|M)?\d{0,2}(?:sus\d|add\d{1,2})?(?:\/[A-G](?:#|b)?)?$/;
 
 const VIDEO_SECTION = /^(HOOK|COLD OPEN|TEASER|INTRO|INTRODUCTION|SPONSOR|AD READ|CHAPTER|SECTION|PART|RECAP|OUTRO|CTA|CALL TO ACTION|END SCREEN)\b/i;
 
@@ -760,6 +764,27 @@ export class ScriptParser {
       return { type: 'action', confidence: THRESHOLDS.gameNarrationConfidence.value, scores, reasoning, meta: {} };
     }
 
+    if (this.format === 'lyrics') {
+      // Lyrics (a song, creative core 3.80): its parts ([Verse 1], [Chorus], Bridge:) are the sections, a line of chords and a
+      // bracketed direction ("(x2)", "(ad lib)", "[guitar solo]" when it names no part) are notes for the performer, and every other
+      // line is a sung line.
+      if (LYRIC_PART.test(text)) {
+        reasoning.push('Song part');
+        return { type: 'slug', confidence: THRESHOLDS.lyricPartConfidence.value, scores, reasoning, meta: { heading: text.replace(/^\[\s*|\s*\]$|\s*:$/g, ''), sceneNumber: this.extractSceneNumber(text) } };
+      }
+      const tokens = text.split(/\s+/);
+      if (text.length <= 80 && tokens.every((t) => CHORD.test(t)) && (tokens.length > 1 || tokens[0].length > 1)) {
+        reasoning.push('Chord line');
+        return { type: 'parenthetical', confidence: THRESHOLDS.lyricChordConfidence.value, scores, reasoning, meta: {} };
+      }
+      if (/^[[(].*[\])]$/.test(text)) {
+        reasoning.push('Performance direction');
+        return { type: 'parenthetical', confidence: THRESHOLDS.lyricDirectionConfidence.value, scores, reasoning, meta: {} };
+      }
+      reasoning.push('Sung line');
+      return { type: 'lyric', confidence: THRESHOLDS.lyricLineConfidence.value, scores, reasoning, meta: {} };
+    }
+
     if (this.format === 'prose') {
       // Prose (a blog post, an essay, a newsletter): headings are the sections, everything else is the text.
       if (/^\d{1,2}[.)]\s+\S.{0,80}$/.test(text) && this.isCaps(text.replace(/^\d{1,2}[.)]\s+/, ''))) {
@@ -839,7 +864,7 @@ export class ScriptParser {
     if (/^=+\s*$/.test(trim) && trim.length >= 3) return { type: 'pagebreak', confidence: THRESHOLDS.forcedPageBreakConfidence.value, scores: this.emptyScores(), reasoning: ['Page break'] };
     if (trim.startsWith('[[') && trim.endsWith(']]')) return { type: 'note', confidence: THRESHOLDS.forcedNoteConfidence.value, scores: this.emptyScores(), reasoning: ['Note'] };
     // A treatment is not Fountain: a `#` heading names a part of the story, so it is a scene, not an outline marker.
-    if (this.format === 'treatment' && /^#{1,6}\s/.test(trim)) return { type: 'slug', confidence: THRESHOLDS.treatmentHeaderConfidence.value, scores: this.emptyScores(), reasoning: ['Treatment section header'], meta: { heading: trim.replace(/^#+\s*/, ''), sceneNumber: this.extractSceneNumber(trim) } };
+    if ((this.format === 'treatment' || this.format === 'lyrics') && /^#{1,6}\s/.test(trim)) return { type: 'slug', confidence: THRESHOLDS.treatmentHeaderConfidence.value, scores: this.emptyScores(), reasoning: ['Treatment section header'], meta: { heading: trim.replace(/^#+\s*/, ''), sceneNumber: this.extractSceneNumber(trim) } };
     if (/^#{1,6}\s/.test(trim)) return { type: 'section', confidence: THRESHOLDS.forcedSectionConfidence.value, scores: this.emptyScores(), reasoning: ['Section'], meta: { level: (trim.match(/^#+/) || ['#'])[0].length } };
     if (/^=\s*(?![\s=])/.test(trim)) return { type: 'synopsis', confidence: THRESHOLDS.forcedSynopsisConfidence.value, scores: this.emptyScores(), reasoning: ['Synopsis'] };
     if (trim.startsWith('~')) return { type: 'lyric', confidence: THRESHOLDS.forcedLyricConfidence.value, scores: this.emptyScores(), reasoning: ['Lyric'] };

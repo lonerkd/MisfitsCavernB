@@ -15,6 +15,31 @@ if (process.env.VERCEL_ENV === 'preview') {
 // A Vercel preview must never run against the production database (ADR 0006).
 assertPreviewNotProduction(process.env);
 
+// The headers every response carries (lib/security/headers.test.ts).
+// HSTS: browsers only ever use HTTPS here, for two years. nosniff: a file is
+// what its type says, never run as a script. Referrer: other sites see the
+// origin, never the path or a share token in it. Permissions: features the
+// suite never uses are off for every frame; camera, microphone, location and
+// fullscreen stay as the browser's defaults (voice rooms, capture, embeds).
+const SECURITY_HEADERS = [
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'payment=(), usb=(), serial=(), hid=(), bluetooth=(), browsing-topics=()' },
+];
+
+// A Content-Security-Policy that cannot break a page: no plugins, no <base>
+// rewriting every link, forms post only here; framing only by this site
+// except on the embeddable share pages. (A script policy is BACKLOG 3.81.)
+function frameRules(ownFramesOnly) {
+  const csp = ["base-uri 'self'", "object-src 'none'", "form-action 'self'"];
+  if (!ownFramesOnly) return [{ key: 'Content-Security-Policy', value: csp.join('; ') }];
+  return [
+    { key: 'Content-Security-Policy', value: [...csp, "frame-ancestors 'self'"].join('; ') },
+    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  ];
+}
+
 const nextConfig = {
   reactStrictMode: true,
   // Pin the tracing/build root to this project. Without it, Next walks up the
@@ -37,17 +62,20 @@ const nextConfig = {
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },
-  // Only this site may frame its pages (the split screen does; nobody else can
-  // — clickjacking). Public share pages and media permalinks stay embeddable.
+  // No "X-Powered-By: Next.js": it only tells a scanner which exploits to try.
+  poweredByHeader: false,
+  // Security headers (routing-and-surface.md › Headers). Every page gets the
+  // baseline; only this site may frame its pages (the split screen does;
+  // nobody else can: clickjacking). Public share pages and media permalinks
+  // stay embeddable, so they get the baseline without the frame rules.
   async headers() {
-    return [{
-      source: '/((?!p/|s/|shared/|m/).*)',
-      headers: [
-        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
-        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-      ],
-    }];
+    return [
+      { source: '/((?!p/|s/|shared/|m/).*)', headers: [...SECURITY_HEADERS, ...frameRules(true)] },
+      { source: '/(p|s|shared|m)/:path*', headers: [...SECURITY_HEADERS, ...frameRules(false)] },
+    ];
   },
 };
 
 module.exports = nextConfig;
+module.exports.SECURITY_HEADERS = SECURITY_HEADERS;
+

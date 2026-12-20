@@ -27,7 +27,8 @@ describe('the Capture sheet leaves the way it should', () => {
   // close path takes the one animated close — these pins keep them all on it.
   it('every dismissal goes through the one close path', () => {
     expect(src).toContain('useOverlayLayer(true, requestClose)');
-    expect(src).toContain("if (e.key === 'Escape') requestClose()");
+    expect(src).toContain("if (e.key === 'Escape') closeRef.current()"); // the latest requestClose, so the sheet is focused once, not on every host render
+    expect(src).toContain('closeRef.current = requestClose');
     expect(src).toContain('{ requestClose(); return; }');
     expect(src).toContain('onClick={requestClose}');
   });

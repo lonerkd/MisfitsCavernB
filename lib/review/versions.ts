@@ -1,16 +1,24 @@
-// Versions and the guest review link (supabase/migrations/20261030000000_versions_and_reviews.sql).
-// A version is a numbered snapshot of a project script the database takes; it
-// is sent for review through a link a client opens without an account. RLS
+// Versions and the guest review link (supabase/migrations/20261030000000_versions_and_reviews.sql;
+// any thing and any board since 20261219170000_versions_of_anything.sql).
+// A version is a numbered snapshot the database takes, of a script, of any thing
+// the project keeps (a track, a scene, a character, a cut in the Library…) or of a
+// board; it is sent for review through a link a client opens without an account. RLS
 // decides who proposes (anyone on the project), sends and confirms (people who
 // shape it) and reads the link tokens (the same people).
 
 import { supabase } from '@/lib/supabase/client';
 import type { ReviewLayer } from './audiences';
+import type { Database } from '@/lib/supabase/database.types';
+
+/** What a version is a version of: exactly one, as the database checks. */
+export type VersionSubject = { kind: 'script'; id: string } | { kind: 'thing'; id: string } | { kind: 'board'; id: string };
 
 export type VersionRow = {
   id: string;
   project_id: string;
-  script_id: string;
+  script_id: string | null;
+  entity_id: string | null;
+  board_id: string | null;
   number: number;
   label: string;
   status: 'draft' | 'sent';
@@ -20,6 +28,9 @@ export type VersionRow = {
   guest_name: string | null;
   confirmed_at: string | null;
   created_at: string;
+  /** The structure the database kept for a thing or a board (null for a script, whose text is `snapshot`). */
+  snapshot_data: unknown;
+  snapshot: string;
 };
 export type ReviewLinkRow = {
   id: string; project_id: string; token: string; label: string; version_ids: string[]; layer: ReviewLayer;
@@ -27,7 +38,19 @@ export type ReviewLinkRow = {
 };
 export type ReviewCommentRow = { id: string; version_id: string; author_id: string | null; guest_name: string | null; body: string; created_at: string };
 
-const VERSION_COLUMNS = 'id, project_id, script_id, number, label, status, sent_at, guest_decision, guest_decided_at, guest_name, confirmed_at, created_at';
+const VERSION_COLUMNS = 'id, project_id, script_id, entity_id, board_id, number, label, status, sent_at, guest_decision, guest_decided_at, guest_name, confirmed_at, created_at, snapshot, snapshot_data';
+
+/** What a version row is a version of. */
+export function subjectOf(v: Pick<VersionRow, 'script_id' | 'entity_id' | 'board_id'>): VersionSubject {
+  if (v.script_id) return { kind: 'script', id: v.script_id };
+  if (v.board_id) return { kind: 'board', id: v.board_id };
+  return { kind: 'thing', id: v.entity_id ?? '' };
+}
+/** One key per subject, so versions of the same thing group and compare. */
+export const subjectKey = (v: Pick<VersionRow, 'script_id' | 'entity_id' | 'board_id'>): string => {
+  const s = subjectOf(v);
+  return `${s.kind}:${s.id}`;
+};
 
 export type VersionState = 'draft' | 'with-client' | 'approved' | 'changes-requested' | 'confirmed';
 
@@ -49,14 +72,16 @@ export const reviewUrl = (origin: string, token: string) => `${origin.replace(/\
 /** A link a client can still use. */
 /**
  * Why a phase that needs the client's approval cannot be left yet, or null when
- * it can. Mirrors internal.approval_pending: at least one version has been sent,
+ * it can, for one pack's work (pass that pack's versions). Mirrors
+ * internal.approval_pending_for: at least one version has been sent,
  * and for every script that has been sent, its latest sent version is approved
  * by the client and confirmed by the team.
  */
 export function approvalBlocker(versions: Array<Pick<VersionRow, 'script_id' | 'number' | 'status' | 'guest_decision' | 'confirmed_at'>>): string | null {
   const latest = new Map<string, (typeof versions)[number]>();
   for (const v of versions) {
-    if (v.status !== 'sent') continue;
+    // The gates read scripts (and a deliverable's copy) only: a version of a board or a thing neither passes nor blocks one.
+    if (v.status !== 'sent' || !v.script_id) continue;
     const have = latest.get(v.script_id);
     if (!have || v.number > have.number) latest.set(v.script_id, v);
   }
@@ -89,9 +114,17 @@ export async function listComments(versionIds: string[]): Promise<ReviewCommentR
   return (data ?? []) as ReviewCommentRow[];
 }
 
-/** Save the script as it is now as the next version. Returns an error message, or null. */
-export async function saveVersion(projectId: string, scriptId: string, label: string): Promise<string | null> {
-  const { error } = await supabase.from('item_versions').insert({ project_id: projectId, script_id: scriptId, label: label.trim().slice(0, 120) });
+/** The insert for a version of this subject: the database takes the number and the snapshot. */
+export function versionInsert(projectId: string, subject: string | VersionSubject, label: string): Database['public']['Tables']['item_versions']['Insert'] {
+  const s: VersionSubject = typeof subject === 'string' ? { kind: 'script', id: subject } : subject;
+  const base = { project_id: projectId, label: label.trim().slice(0, 120) };
+  if (s.kind === 'script') return { ...base, script_id: s.id };
+  if (s.kind === 'board') return { ...base, board_id: s.id };
+  return { ...base, entity_id: s.id };
+}
+/** Save the script, thing or board as it is now as its next version. Returns an error message, or null. */
+export async function saveVersion(projectId: string, subject: string | VersionSubject, label: string): Promise<string | null> {
+  const { error } = await supabase.from('item_versions').insert(versionInsert(projectId, subject, label));
   return error ? error.message : null;
 }
 /** Send a draft (it can't be changed afterwards). Returns an error message, or null. */
@@ -156,7 +189,11 @@ export async function revokeLink(id: string): Promise<string | null> {
 
 export type GuestComment = { name: string; from_team: boolean; body: string; at: string };
 export type GuestVersion = {
-  id: string; number: number; label: string; script_title: string; script_format: string; snapshot: string; sent_at: string | null;
+  id: string; number: number; label: string;
+  /** What it is a version of, and which one (to group and compare versions of the same thing on one link). Older links' rows read as scripts. */
+  subject?: 'script' | 'thing' | 'board'; subject_id?: string;
+  /** The title of the script, or the label the thing or board had when the version was taken. */
+  script_title: string; script_format: string | null; snapshot: string; snapshot_data?: unknown; sent_at: string | null;
   decision: 'approved' | 'changes_requested' | null; decided_at: string | null; decided_by: string | null; comments: GuestComment[];
 };
 export type GuestReview = { layer: ReviewLayer; label: string; versions: GuestVersion[] };

@@ -31,6 +31,8 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { Select } from '@/components/ui/Select';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { TabStrip } from '@/components/ui/TabStrip';
+import { usePackShape } from '../StudioSections';
+import { sectionLabel, shapeShows, toolLabel } from '@/lib/os/studio-sections';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import { PRODUCTION_VIEW_LABELS, type Place, type PostToolView } from '@/lib/os/progress';
@@ -82,6 +84,8 @@ function useProjectPeople(projectId: string, ownerId: string | undefined) {
  * departments, and run the post pipeline and deliverables to delivery.
  */
 export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (place: Place) => boolean; tool?: PostToolView | null; onTool?: (tool: PostToolView | null) => void } = {}) {
+  // The project's pack shape: the post tools it shows and its words for them (creative core B).
+  const pack = usePackShape();
   // A link can open the tab on the finishing path (?section=pipeline, from a milestone's Go).
   const section = useSearchParam('section');
   const [view, setViewRaw] = useState<View>(section === 'pipeline' ? 'pipeline' : section === 'paper' ? 'paper' : 'review');
@@ -103,7 +107,7 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
   });
   return (
     <section aria-labelledby="post-title">
-      <TabHeader id="post-title" title="Post" tool={{ icon: <Film size={16} />, eyebrow: 'Studio', purpose: 'Review cuts with timecoded notes, run the post pipeline to delivery, and the tools that feed it: the editor\'s handoff, sound spotting, music cues and VFX.' }} />
+      <TabHeader id="post-title" title={sectionLabel('post', pack)} tool={{ icon: <Film size={16} />, eyebrow: 'Studio', purpose: shapeShows(pack, 'post:review') ? 'Review cuts with timecoded notes, run the post pipeline to delivery, and the tools that feed it: the editor\'s handoff, sound spotting, music cues and VFX.' : 'The finishing path: every step between the work and the finished thing, in order.' }} />
       <TabStrip
         label="Post views"
         value={tool ?? view}
@@ -114,11 +118,11 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
           else onTool?.(v as PostToolView);
         }}
         options={[
-          { value: 'review', label: <><Film size={12} /> Cut review</> },
-          { value: 'paper', label: <><FileText size={12} /> Paper edit</> },
-          { value: 'pipeline', label: <><ListChecks size={12} /> Finishing path</> },
-          ...(onTool ? POST_TOOLS.map((t) => ({ value: t.id, label: <>{t.icon} {PRODUCTION_VIEW_LABELS[t.id]}</> })) : []),
-        ]}
+          { value: 'review', label: <><Film size={12} /> {toolLabel('post:review', 'Cut review', pack)}</> },
+          { value: 'paper', label: <><FileText size={12} /> {toolLabel('post:paper', 'Paper edit', pack)}</> },
+          { value: 'pipeline', label: <><ListChecks size={12} /> {toolLabel('post:pipeline', 'Finishing path', pack)}</> },
+          ...(onTool ? POST_TOOLS.map((t) => ({ value: t.id, label: <>{t.icon} {toolLabel(`post:${t.id}`, PRODUCTION_VIEW_LABELS[t.id], pack)}</> })) : []),
+        ].filter((o) => shapeShows(pack, `post:${o.value}`))}
       />
       <UnderTabHeaderContext.Provider value>
       {tool ? (

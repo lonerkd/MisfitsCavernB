@@ -38,8 +38,12 @@ test.describe('Delete account (local Supabase)', () => {
     await signInAs(page, { email: leaver.email, password: PASSWORD });
 
     await page.goto('/settings');
-    await page.getByRole('button', { name: 'DELETE ACCOUNT…' }).click();
-    await expect(page.getByText('First, hand these over')).toBeVisible({ timeout: 15_000 });
+    // Settings is a long page: a click that lands before it has hydrated does nothing, so press again until the plan shows.
+    const start = page.getByRole('button', { name: 'DELETE ACCOUNT…' });
+    await expect(async () => {
+      if (await start.isVisible()) await start.click();
+      await expect(page.getByText('First, hand these over')).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 45_000 });
     const remove = page.getByRole('button', { name: 'DELETE MY ACCOUNT' });
     await expect(remove).toBeDisabled();
 

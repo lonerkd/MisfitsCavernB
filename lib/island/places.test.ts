@@ -23,10 +23,10 @@ describe('the Map places', () => {
 
   it('resolves hrefs through the Studio address rules', () => {
     const byId = Object.fromEntries(MAP_PLACES.map((p) => [p.id, p]));
-    expect(placeCellHref(byId.breakdown, 'p1')).toBe('/studio?tab=production&view=breakdown');
-    expect(placeCellHref(byId.characters, 'p1')).toBe('/studio?tab=story&section=characters');
-    expect(placeCellHref(byId.vfx, 'p1')).toBe('/studio?tab=post&view=vfx');
-    expect(placeCellHref(byId.schedule, 'p1')).toBe('/studio?tab=production&view=schedule');
+    expect(placeCellHref(byId.breakdown, 'p1')).toBe('/studio?tab=production&view=breakdown&project=p1');
+    expect(placeCellHref(byId.characters, 'p1')).toBe('/studio?tab=story&section=characters&project=p1');
+    expect(placeCellHref(byId.vfx, 'p1')).toBe('/studio?tab=post&view=vfx&project=p1');
+    expect(placeCellHref(byId.schedule, 'p1')).toBe('/studio?tab=production&view=schedule&project=p1');
     expect(placeCellHref(byId.hub, 'p1')).toBe('/projects/p1');
     expect(placeCellHref(byId.hub, null)).toBe('/projects');
     expect(placeCellHref(byId.script, null)).toBe('/editor');

@@ -121,11 +121,11 @@ describe('toSignals', () => {
 describe('placeHref', () => {
   it('links to the hub, a Studio tab/view, or a page', () => {
     expect(placeHref({ kind: 'hub', anchor: 'logline' }, 'p1')).toBe('/projects/p1#logline');
-    expect(placeHref({ kind: 'studio', tab: 'production', view: 'schedule' }, 'p1')).toBe('/studio?tab=production&view=schedule');
+    expect(placeHref({ kind: 'studio', tab: 'production', view: 'schedule' }, 'p1')).toBe('/studio?tab=production&view=schedule&project=p1');
     expect(placeHref({ kind: 'path', path: '/editor' }, 'p1')).toBe('/editor');
     // Sound is a Library section now, and its tool place names the section.
     const sound = TOOLS.find((t) => t.id === 'soundtrack')!;
-    expect(placeHref(sound.place, 'p1')).toBe('/studio?tab=library&section=sound');
+    expect(placeHref(sound.place, 'p1')).toBe('/studio?tab=library&section=sound&project=p1');
   });
 });
 
@@ -139,7 +139,9 @@ describe('unlock_all', () => {
 // Expected counts are derived from MILESTONES / TOOLS (never a literal total),
 // so adding a milestone doesn't break these; they pin the engine's behaviour.
 
-const allMilestoneIds = MILESTONES.map((m) => m.id);
+// Every format's milestones (a pack's own, `formats`, show only in that pack; tested in packs.test.ts).
+const EVERYONES = MILESTONES.filter((m) => !m.formats?.length);
+const allMilestoneIds = EVERYONES.map((m) => m.id);
 const idsOf = (p: ProjectProgress) => p.phases.flatMap((ph) => ph.milestones.map((m) => m.id));
 const milestone = (p: ProjectProgress, id: string) => p.phases.flatMap((ph) => ph.milestones).find((m) => m.id === id);
 
@@ -154,7 +156,7 @@ describe('computeProgress edge cases', () => {
       expect(p.phases.map((ph) => ph.id)).toEqual(PHASES.map((ph) => ph.id));
       expect(p.phases.map((ph) => ph.index)).toEqual([0, 1, 2, 3, 4]);
       expect(p.ready).toBe(false);
-      expect(p.totals).toEqual({ done: 0, total: MILESTONES.length });
+      expect(p.totals).toEqual({ done: 0, total: EVERYONES.length });
       expect(idsOf(p)).toEqual(allMilestoneIds);
       expect(p.phases.every((ph) => ph.done === 0 && ph.total === ph.milestones.length)).toBe(true);
     });
@@ -291,7 +293,7 @@ describe('computeProgress edge cases', () => {
 
     it('a skipped phase folds its milestones into the phase before it', () => {
       const p = computeProgress(signals({ format: PODCAST }));
-      const expected = MILESTONES
+      const expected = EVERYONES
         .filter((m) => (m.phase === 'development' || m.phase === 'pre-production') && !PODCAST.skip_milestones.includes(m.id))
         .map((m) => m.id);
       expect(p.phases[0].milestones.map((m) => m.id)).toEqual(expected);
@@ -373,8 +375,8 @@ void _ids;
 describe('where the toolkit and the milestones send you', () => {
   it('the Budget and Revisions tiles open the Studio tools that carry those names, not the editor or the project page', () => {
     const tool = (id: string) => TOOLS.find((t) => t.id === id)!;
-    expect(placeHref(tool('budget').place, 'p1')).toBe('/studio?tab=production&view=money');
-    expect(placeHref(tool('revisions').place, 'p1')).toBe('/studio?tab=production&view=revisions');
+    expect(placeHref(tool('budget').place, 'p1')).toBe('/studio?tab=production&view=money&project=p1');
+    expect(placeHref(tool('revisions').place, 'p1')).toBe('/studio?tab=production&view=revisions&project=p1');
   });
   it('"Build a character" opens the editor on the Script section, where the Character Report is', () => {
     const m = MILESTONES.find((x) => x.id === 'characters')!;

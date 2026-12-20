@@ -40,10 +40,10 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 
 | Route | Tier | Module | Key files |
 |---|---|---|---|
-| `/` | public | Landing — **the front page**, for everyone, signed in or out; never redirects (shared links and previews stay the same). Signed in, its button reads "Open Community". Reached from the shell by **Front page** (taskbar beside Profile / Settings, the phone's More sheet, the command palette) | `app/(suite)/page.tsx`, `components/PhotoScatter`, `ParticleBackground` |
+| `/` | public | Landing — **the front page**, for everyone, signed in or out; never redirects (shared links and previews stay the same). Signed in, its button reads "Open Community". Reached from the shell by **Front page** (taskbar beside Profile / Settings, the phone's More sheet, the command palette) | `app/(suite)/page.tsx`, `components/PhotoScatter` |
 | `/auth` | public | Auth | `app/(suite)/auth/page.tsx`, `lib/account/password-strength.ts` |
 | `/auth/reset` | public | Auth | `app/(suite)/auth/reset` — the password-reset landing (the link in the reset email) |
-| `/auth/callback` | public | Auth | OAuth code exchange |
+| `/auth/callback` | public | Auth | OAuth code exchange (sign-in and Settings › Sign-in methods' connect); a provider's or the exchange's error goes back to `/auth?oauth_error=` (or to Settings when still signed in), said plainly (`lib/auth/oauth.ts`) |
 | `/auth/spotify-callback` | protected* | Sound | `lib/spotify/*`, `SpotifyContext`; lands on Library § Sound, Find room (`&sound=search`) |
 | `/community` | protected | (redirect) | old home address: a real redirect to `/` in `proxy.ts`, query kept |
 | `/today` | protected | Today | `app/(suite)/today`, `lib/today/core.ts` — the working home on a phone (first tab), fine on a desk (dock): the coming days on set with your call and the way there (maps), your tasks by urgency (tick off here), Lounge unread by channel/person (deep links), updates, your projects with Script/Studio/Schedule jumps. Crew see issued days; the owner sees drafts too. |
@@ -101,8 +101,11 @@ mid-OAuth from an authed session.
 |---|---|---|---|
 | `/api/discord/notify` | POST | **Bearer access token** (401 without); derives sender from verified JWT; 403 unless caller can view the channel under RLS | posts a channel message to a Discord webhook |
 | `/api/discord/test` | POST | **Bearer access token** (401 without) + rate limited | webhook connectivity test |
-| `/api/references/search` | GET | — (public; IP rate limited) | reference-image search for Studio boards (Openverse) |
-| `/api/links` | GET | — (public; rate limited) | what a pasted link is: a YouTube/Vimeo title (oEmbed) or a public Pinterest board's pins; fetches only fixed provider endpoints built from a checked address |
+| `/api/references/search` | GET | — (public; IP rate limited) | reference-image search for Studio boards: Openverse, or Wikimedia Commons when Openverse refuses, fails or finds nothing; `from=` keeps paging with the source that answered |
+| `/api/references/open` | GET | — (public; IP rate limited) | books (Open Library) and public-domain art (the Art Institute of Chicago) for Find › Books and Art (`lib/references/open-sources.ts`) |
+| `/api/references/wiki` | GET | — (public; IP rate limited) | Wikipedia article search for Find › Wiki (`lib/references/wiki.ts`) |
+| `/api/music/search` | GET | — (public; IP rate limited) | song search without Spotify: Apple's iTunes Search, then Deezer; 30-second previews (`lib/music/catalogue.ts`) |
+| `/api/links` | GET | — (public; rate limited) | what a pasted link is: a YouTube/Vimeo title (oEmbed), a public Pinterest board's pins, a Wikipedia article's summary, a single pin's picture, or any page's own title, description and picture. Video, board and Wikipedia answers come from fixed provider endpoints; any other page is fetched through `lib/integrations/safe-fetch.ts` (https only, internal addresses refused before every hop, three redirects, HTML only, 512 KB) |
 | `/api/references/films` | GET | — (public; IP rate limited) | film search by title, director or cinematographer, from Wikidata |
 | `/api/push/dispatch` | POST | shared secret (`PUSH_DISPATCH_SECRET`) | sends queued Web Push notifications |
 | `/api/time` | GET | — (public) | the server's clock in ms, so a voice room orders seats the same for everyone |
@@ -201,9 +204,28 @@ against `lib/supabase/database.types.ts` (generated: `npm run db:types`).
 call `supabase.from()` directly (BACKLOG 3.2). New queries go in `lib/`. See
 `conventions.md`.
 
-## Framing
+## Headers, crawlers and scanners
 
-`next.config.js` sends `Content-Security-Policy: frame-ancestors 'self'` and
-`X-Frame-Options: SAMEORIGIN` on every page except the public share pages
-(`/p`, `/s`, `/shared`) and media permalinks (`/m`): only the split screen may
-frame the app; nobody else can (clickjacking).
+`next.config.js` sends the same security headers on every response
+(`lib/security/headers.test.ts` checks them): `Strict-Transport-Security`
+(two years), `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off what the
+suite never uses (payment, USB, serial, HID, Bluetooth, topics; camera,
+microphone, location and fullscreen stay usable for voice rooms, capture and
+embeds), no `X-Powered-By`, and a `Content-Security-Policy` of `base-uri 'self';
+object-src 'none'; form-action 'self'`. Every page except the public share pages
+(`/p`, `/s`, `/shared`) and media permalinks (`/m`) adds `frame-ancestors 'self'`
+and `X-Frame-Options: SAMEORIGIN`: only the split screen may frame the app;
+nobody else can (clickjacking). A script policy is BACKLOG 3.81.
+
+`app/robots.ts` (`lib/security/robots.ts`) welcomes every crawler, search
+engines and AI assistants included, to the public pages and the sitemap
+(`app/sitemap.ts`: the front door, the showcase, the portfolio directory and
+every public portfolio page), and asks them to stay off signed-in areas, share
+links and APIs. It hides nothing: the proxy and the database rules do that.
+
+`proxy.ts` answers what only a scanner asks for (`lib/security/probes.ts`:
+dotfiles such as `/.env` and `/.git`, PHP and other server scripts, WordPress,
+admin panels, backups and config files at the top of the site) with a bare 404
+before any other work, and gives a signed-out caller of a signed-in API
+(`/api/links`, `/api/references/*`) a 401 instead of a sign-in redirect.

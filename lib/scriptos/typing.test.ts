@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { acceptCompletion, cycleLine, setLineType, enterInHeading, insertSnippet, suggestionsAt, wrapInParens } from './typing';
+import { acceptCompletion, cycleLine, setLineType, enterInHeading, insertSnippet, startElement, suggestionsAt, wrapInParens } from './typing';
 import type { LineType } from './types';
+
+describe('startElement', () => {
+  it('puts the same template in and leaves the caret at the end of the element, on its line', () => {
+    const e = startElement('A\n', 2, 2, 'action');
+    expect(e.next).toBe('A\n\n\nAction description here.\n\n');
+    expect(e.next.substring(0, e.caret).split('\n').pop()).toBe('Action description here.');
+    const c = startElement('', 0, 0, 'character');
+    expect(c.next.substring(0, c.caret).split('\n').pop()).toBe('CHARACTER NAME');
+  });
+});
 
 describe('insertSnippet', () => {
   it('puts the template at the selection and leaves the caret before its last character', () => {

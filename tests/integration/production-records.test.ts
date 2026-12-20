@@ -141,4 +141,65 @@ describe('production records', () => {
       expect(r.data?.data).toEqual({ character: 'Maya' });
     });
   });
+
+  describe('links to places, people, shoot days, vendors and budget lines', () => {
+    let placeId: string;
+    let dayId: string;
+    let vendorId: string;
+    let lineId: string;
+    let foreignPlaceId: string;
+
+    beforeAll(async () => {
+      const other = await createCrewedProject(cast, 'Elsewhere too');
+      const must = (r: { data: { id: string } | null; error: unknown }) => { if (r.error || !r.data) throw r.error ?? new Error('no row'); return r.data; };
+      placeId = must(await cast.sam.client.from('project_locations').insert({ project_id: projectId, name: 'PIER 9' }).select('id').single()).id;
+      dayId = must(await cast.sam.client.from('shoot_days').insert({ project_id: projectId, day_number: 91, shoot_date: '2027-03-01' }).select('id').single()).id;
+      vendorId = must(await cast.sam.client.from('vendors').insert({ project_id: projectId, name: 'Lens House' }).select('id').single()).id;
+      lineId = must(await cast.sam.client.from('budget_items').insert({ project_id: projectId, category: 'Camera', description: 'Lenses', amount: 100 }).select('id').single()).id;
+      foreignPlaceId = must(await cast.sam.client.from('project_locations').insert({ project_id: other.projectId, name: 'GARDEN' }).select('id').single()).id;
+    });
+
+    const link = (who: Who, item_id: string, kind: string, extra: Record<string, unknown>) =>
+      cast[who].client.from('production_records').insert({ project_id: projectId, kind, item_id, data: { location: 'Pier 9' }, ...extra } as never)
+        .select('id, location_id, person_id, shoot_day_id, vendor_id, budget_item_id');
+
+    it('crew link records to a place, a shoot day, a vendor and a budget line of this project', async () => {
+      const a = await link('jordan', 'm-1', 'permits', { location_id: placeId });
+      expect(a.error).toBeNull(); expect(a.data?.[0].location_id).toBe(placeId);
+      const b = await link('jordan', 'm-2', 'wraps', { shoot_day_id: dayId });
+      expect(b.error).toBeNull(); expect(b.data?.[0].shoot_day_id).toBe(dayId);
+      const c = await link('sam', 'm-3', 'purchaseOrders', { vendor_id: vendorId, budget_item_id: lineId });
+      expect(c.error).toBeNull(); expect(c.data?.[0].vendor_id).toBe(vendorId); expect(c.data?.[0].budget_item_id).toBe(lineId);
+    });
+
+    it('a place of another project cannot be linked (the foreign key carries the project)', async () => {
+      expect((await link('sam', 'm-4', 'permits', { location_id: foreignPlaceId })).error?.code).toBe('23503');
+    });
+
+    it('a person must be on the project: the owner and crew link, an outsider is refused', async () => {
+      const crew = await link('sam', 'm-5', 'safety', { person_id: cast.jordan.id });
+      expect(crew.error).toBeNull(); expect(crew.data?.[0].person_id).toBe(cast.jordan.id);
+      expect((await link('jordan', 'm-6', 'risks', { person_id: cast.sam.id })).error).toBeNull();
+      expect((await link('sam', 'm-7', 'safety', { person_id: cast.riley.id })).error?.code).toBe('23514');
+      const moved = await cast.sam.client.from('production_records').update({ person_id: cast.riley.id } as never).eq('project_id', projectId).eq('item_id', 'm-5');
+      expect(moved.error?.code).toBe('23514');
+    });
+
+    it('an outsider cannot read the links', async () => {
+      expect((await cast.riley.client.from('production_records').select('location_id').eq('item_id', 'm-1')).data ?? []).toEqual([]);
+    });
+
+    it('deleting the place clears the link and keeps the record and its label', async () => {
+      await cast.sam.client.from('project_locations').delete().eq('id', placeId);
+      const r = await cast.sam.client.from('production_records').select('location_id, data').eq('project_id', projectId).eq('item_id', 'm-1').single();
+      expect(r.data?.location_id).toBeNull();
+      expect(r.data?.data).toEqual({ location: 'Pier 9' });
+    });
+
+    it('taking someone off the crew clears them from the records that named them; the owner stays linked', async () => {
+      await cast.sam.client.from('project_crew').delete().eq('project_id', projectId).eq('user_id', cast.jordan.id);
+      const r = await cast.sam.client.from('production_records').select('item_id, person_id').eq('project_id', projectId).in('item_id', ['m-5', 'm-6']).order('item_id');
+      expect(r.data).toEqual([{ item_id: 'm-5', person_id: null }, { item_id: 'm-6', person_id: cast.sam.id }]);
+    });
+  });
 });

@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
+import { openPrintSuite } from './support/print';
 
 // Budget fringes and per diems (Studio › Production › Money): a line, two typed fringes (one capped) applied to it, and a per diem.
 // The screen shows the fringed total, the database holds the same figure, and the Excel file's grand total is it too.
@@ -65,6 +66,7 @@ test.describe('Budget fringes and per diems (local Supabase)', () => {
         { category: 'Crew per diem', amount: 300, fringe_amount: 0, kind: 'per_diem' },
       ]);
 
+      await openPrintSuite(page, 'the budget');
       const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Excel: the budget' }).click()]);
       const xml = readFileSync((await download.path())!, 'utf8');
       const parsed = await page.evaluate((x) => {

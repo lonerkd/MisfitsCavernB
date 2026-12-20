@@ -135,14 +135,14 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
   test('covers are picked from the Library: no raw cover link fields, and an unpublished upload says why it cannot be one', async ({ browser }) => {
     const me = await signIn(browser);
     await me.goto('/portfolio/manage');
-    await expect(me.getByRole('button', { name: 'Choose a cover for Private Film from your Library' })).toBeVisible();
+    await expect(me.getByRole('button', { name: /Choose a cover for Private Film from your Library$/ })).toBeVisible();
     // The cover is no longer a paste-a-link field, on a piece or on the new-piece form.
     await expect(me.getByLabel(/Cover image/)).toHaveCount(0);
     await expect(me.getByPlaceholder(/Cover image link/)).toHaveCount(0);
     // The media link stays a link: the piece itself lives elsewhere.
     await expect(me.getByLabel('Media link for Private Film')).toBeVisible();
 
-    await me.getByRole('button', { name: 'Choose a cover for Private Film from your Library' }).click();
+    await me.getByRole('button', { name: /Choose a cover for Private Film from your Library$/ }).click();
     const dialog = me.getByRole('dialog');
     await expect(dialog.getByText(/Include in share link/)).toBeVisible();
     await expect(dialog.getByRole('button', { name: /Unpublished still cannot be a cover yet/ })).toBeDisabled();

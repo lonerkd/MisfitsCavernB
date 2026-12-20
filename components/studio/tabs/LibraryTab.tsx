@@ -21,7 +21,6 @@ import { useUploader } from '../media/useUploader';
 import { rememberBoard, rememberedBoard } from '../media/libraryMemory';
 import { FindReferences } from '../media/FindReferences';
 import { FromYourScript, type BriefSearch } from '../media/FromYourScript';
-import { BoardsPanel } from '../boards/BoardsPanel';
 import { PanelLoading } from '@/components/ui/Loading';
 import { TabStrip } from '@/components/ui/TabStrip';
 import studioCss from '../studio.module.css';
@@ -31,6 +30,8 @@ import studioCss from '../studio.module.css';
 const sectionLoading = () => <PanelLoading />;
 const PitchSection = dynamic(() => import('./PitchTab').then((m) => m.PitchTab), { loading: sectionLoading });
 const PitchBoardSection = dynamic(() => import('../pitch/PitchBoard').then((m) => m.PitchBoard), { loading: sectionLoading });
+// The boards are the project's canvas (3.80 D): loaded when the section opens, like Pitch and Sound.
+const BoardsPanel = dynamic(() => import('../boards/BoardsPanel').then((m) => m.BoardsPanel), { loading: sectionLoading });
 const SoundSection = dynamic(() => import('@/components/audio/SoundRoom').then((m) => m.SoundRoom), { loading: sectionLoading });
 
 export const LIBRARY_SECTION_LABELS: Record<LibrarySection, { label: string; icon: React.ReactNode }> = {
@@ -158,6 +159,7 @@ export function LibraryTab({ section, sections, onSection }: {
           onAdded={onUploaded}
           onSeeLibrary={() => goTo('references')}
           initialSearch={pendingSearch}
+          format={project.project_type ?? null}
         />
       </section>
     );

@@ -35,9 +35,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "app/(suite)/crew/[id]/page.tsx": {
@@ -114,11 +111,6 @@
   "app/(suite)/showcase/page.tsx": {
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "app/api/references/search/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
     }
   },
   "app/error.tsx": {
@@ -282,14 +274,6 @@
       "count": 1
     }
   },
-  "components/ui/ParticleBackground.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "e2e/cut-notes.spec.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -397,9 +381,6 @@
   "lib/spotify/search.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "lib/storage/cache-versioning.ts": {
@@ -489,11 +470,6 @@
     }
   },
   "scripts/sync-intel.js": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
-    }
-  },
-  "scripts/test-anon-rls.js": {
     "@typescript-eslint/no-require-imports": {
       "count": 2
     }

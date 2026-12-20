@@ -237,7 +237,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   const signed = useSignedUrls([asset?.storage_path]);
   const fileUrl = asset ? mediaSrc(asset, signed) : row.asset_url;
   const probeable = step.asset && (asset ? asset.kind === 'video' || asset.kind === 'audio' : !!row.asset_url) && PROBE_STEPS.has(step.key);
-  const specResult = asset && step.kind === 'deliverable' && hasSpec(step.key as DeliverableKey) ? checkDeliverable(step.key as DeliverableKey, asset) : null;
+  const specResult = asset && step.kind === 'deliverable' && hasSpec(step.key as DeliverableKey, format) ? checkDeliverable(step.key as DeliverableKey, asset, format) : null;
   const doneBy = row.done_by ? people.find((p) => p.id === row.done_by)?.username : null;
   const linkedCut = step.kind === 'deliverable' ? cutForDeliverable(cuts.rows, step.key) : null;
   // A waiting step says only what it waits on, in one line (its own work shows once those are done); the steps it waits on are on

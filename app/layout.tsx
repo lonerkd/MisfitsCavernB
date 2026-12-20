@@ -8,6 +8,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { ConfirmProvider } from '@/components/ui/Confirm';
 import MotionPreference from '@/components/ui/MotionPreference';
 import { DEFAULT_THEME_ID, EARLY_THEME_SCRIPT } from '@/lib/themes/themes';
+import { DESCRIPTION } from '@/components/landing/words';
 
 // The suite's typefaces ship with it (app/fonts, SIL Open Font License), so a
 // build never depends on reaching Google Fonts — the one thing that failed CI.
@@ -64,9 +65,9 @@ const courierPrime = localFont({
 
 export const metadata: Metadata = {
   title: 'The Cavern — by Misfits Cavern',
-  description: 'The production suite for independent filmmakers — script, pre-production, the shoot, post and release in one connected system.',
+  description: DESCRIPTION,
   applicationName: 'The Cavern',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://misfits-cavern-b.vercel.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://misfitscavern.com'),
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
