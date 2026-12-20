@@ -14,3 +14,5 @@
 **Tests:** `lib/os/creative-packs.test.ts` (18), the milestone, progress and script-format tests updated to keep film's list exact (pack milestones excluded by `formats`).
 
 **Left (backlog 3.80):** B's words and layers for the three rows (whichever of B and C lands second fills them); the pack milestones' places point at the Overview's Things; a by-eye pass of a Music, Book and Design project once the rows are on staging.
+
+**Size (2026-12-20):** the pack kinds, milestones and finishing paths sit in the shared progress chunk, so CI measured 3 to 6 kB more on 21 pages; `performance-budget.json` sets each to its measurement plus 2 kB. Lazy-loading the pack data per format is the way to win it back (not done).
