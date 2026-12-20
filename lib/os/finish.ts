@@ -90,8 +90,12 @@ export const FINISH_STEPS: Record<FinishKey, FinishStepDef> = {
   'cover-art': deliverable('cover-art', 'Cover art', 'The square image the feed shows.', 'general', [], ['Producer', 'Director'], 'the cover art'),
 };
 
-/** A step on a format's path: its key, and the name this format gives it (if not the standard one). */
-export type PathEntry = FinishKey | readonly [FinishKey, string];
+/**
+ * A step on a format's path: its key, and the name this format gives it (if not the standard one). A pack whose work only borrows
+ * a step's mechanics (attach a file, tick it once it is there) also gives its own hint, who does it and what the file is called, so a
+ * music project's streaming master never reads like a film's delivery file.
+ */
+export type PathEntry = FinishKey | readonly [FinishKey, string] | { key: FinishKey; label: string; hint?: string; roles?: string[]; assetLabel?: string };
 
 const FILM: readonly PathEntry[] = [
   'picture-lock', 'vfx', 'sound-mix', 'music', 'colour-grade', 'titles', 'master',
@@ -120,6 +124,29 @@ export const FINISH_PATHS: Record<string, readonly PathEntry[]> = {
   YouTube: ['picture-lock', 'sound-mix', 'colour-grade', 'titles', ['master', 'Export the master'], ['picture-master', 'Upload master'], 'thumbnail', 'captions', 'social-cut'],
   Podcast: [['picture-lock', 'Lock the edit'], ['sound-mix', 'Mix and level'], ['master', 'Master the episode'], 'episode-file', 'transcript', 'show-notes', 'cover-art'],
   'Video Game': [['picture-lock', 'Lock the cinematics cut'], 'vfx', 'sound-mix', 'music', 'colour-grade', 'master', 'trailer', 'key-art', ['stills', 'Screenshots'], 'press-kit'],
+  // The creative core's packs (BACKLOG 3.80) take no film stage: a mix or a manuscript is not a locked picture cut. They take the
+  // deliverables, each the file that leaves the building, in the pack's own words and checked against its own spec
+  // (lib/os/deliverable-specs.ts `FORMAT_SPECS`).
+  Music: [
+    { key: 'episode-file', label: 'Streaming master', hint: 'The mastered audio as a lossless file (WAV or FLAC), the file a distributor takes. For an EP or album, one file per track or a folder link.', roles: ['Mastering engineer'], assetLabel: 'the streaming master' },
+    { key: 'cover-art', label: 'Cover art', hint: 'A square image, at least 3000 pixels on a side: what stores and streaming services show.', roles: ['Graphic designer', 'Illustrator'], assetLabel: 'the cover art' },
+    { key: 'audio-stems', label: 'Stems', hint: 'Each mix split into its groups (vocals, drums, bass, music) for remixes, sync and live shows.', roles: ['Mixing engineer'], assetLabel: 'the stems' },
+    { key: 'show-notes', label: 'Lyric sheet', hint: 'The lyrics as a document, for the distributor’s lyrics field and the liner notes.', roles: ['Songwriter'], assetLabel: 'the lyric sheet' },
+    { key: 'press-kit', label: 'Press kit (EPK)', hint: 'The bio, photos, the story of the release and its links, for press and playlist curators.', roles: ['Record producer', 'Songwriter'], assetLabel: 'the press kit' },
+  ],
+  Book: [
+    { key: 'picture-master', label: 'Print interior (PDF)', hint: 'The typeset pages as one PDF, fonts embedded, at the trim size the printer asks for.', roles: ['Book designer'], assetLabel: 'the print PDF' },
+    { key: 'transcript', label: 'E-book (EPUB)', hint: 'The reflowable e-book the stores sell.', roles: ['Book designer'], assetLabel: 'the EPUB' },
+    { key: 'key-art', label: 'Front cover', hint: 'The cover image for the stores, at least 1600 × 2560 pixels and taller than wide; the printer’s full wrap is a file of its own.', roles: ['Book designer', 'Illustrator'], assetLabel: 'the cover' },
+    { key: 'show-notes', label: 'Description and metadata', hint: 'The description, the author bio, the categories and the keywords a store asks for.', roles: ['Author'], assetLabel: 'the description' },
+    { key: 'press-kit', label: 'Press kit', hint: 'For reviewers and booksellers: the pitch, a sample chapter and the author photo.', roles: ['Author'], assetLabel: 'the press kit' },
+  ],
+  Design: [
+    { key: 'key-art', label: 'Final artwork', hint: 'The finished work at full size, as an image.', roles: ['Graphic designer', 'Illustrator'], assetLabel: 'the artwork' },
+    { key: 'picture-master', label: 'Print-ready file (PDF)', hint: 'Fonts outlined or embedded, with bleed and crop marks where it is printed.', roles: ['Graphic designer'], assetLabel: 'the print-ready PDF' },
+    { key: 'stills', label: 'Mockups', hint: 'The work shown in place: on the shirt, the sign, the screen.', roles: ['Graphic designer'], assetLabel: 'the mockups' },
+    { key: 'press-kit', label: 'Brand guidelines', hint: 'How the work is used: the mark and its space, colours, type and what not to do. Not a brand? The project owner can remove this step.', roles: ['Brand designer'], assetLabel: 'the guidelines' },
+  ],
   Copywriting: [],
   'Blog / Newsletter': [],
   Notes: [],
@@ -131,7 +158,11 @@ export interface PathStepDef extends FinishStepDef { position: number }
 export function pathFor(format: string | null | undefined): PathStepDef[] {
   const entries = (format != null && Object.prototype.hasOwnProperty.call(FINISH_PATHS, format) ? FINISH_PATHS[format] : FILM);
   return entries.map((e, position) => {
-    const [key, label] = typeof e === 'string' ? [e, null] : e;
+    if (typeof e === 'object' && !Array.isArray(e)) {
+      const o = e as Exclude<PathEntry, FinishKey | readonly [FinishKey, string]>;
+      return { ...FINISH_STEPS[o.key], label: o.label, ...(o.hint ? { hint: o.hint } : {}), ...(o.roles ? { roles: o.roles } : {}), ...(o.assetLabel ? { assetLabel: o.assetLabel } : {}), position };
+    }
+    const [key, label] = typeof e === 'string' ? [e, null] : (e as readonly [FinishKey, string]);
     return { ...FINISH_STEPS[key], ...(label ? { label } : {}), position };
   });
 }
@@ -295,9 +326,11 @@ export function finishSteps(signals: Pick<ProjectSignals, 'project_type' | 'fini
   if (!signals) return [];
   const format = signals.project_type;
   const order = ORDER(format);
+  const onPath = new Map(pathFor(format).map((p) => [p.key, p]));
   const rank = (s: FinishSignal) => (s.kind === 'stage' ? 0 : 1000) + (order.get(s.key) ?? 500);
   return [...signals.finish].sort((a, b) => rank(a) - rank(b)).map((f) => {
-    const def = FINISH_STEPS[f.key];
+    // The format's own words for the step (its hint, who does it, what the file is) where it gives them.
+    const def = onPath.get(f.key) ?? FINISH_STEPS[f.key];
     const parsed = f.blockers.map(parseBlocker);
     const done = f.status === 'done';
     const state: StepState = done ? (parsed.length ? 'lapsed' : 'done')

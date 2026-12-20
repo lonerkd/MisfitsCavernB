@@ -181,6 +181,10 @@ The reader's own cut-off numbers: the document profile, the offer of a second re
 | `gameSpeakerConfidence` | 95 | a "NAME: words" line in a game script reads as that speaker's dialogue |
 | `gamePartHeaderConfidence` | 80 | a short all-caps line in a game script reads as a part header |
 | `gameNarrationConfidence` | 60 | any other line in a game script reads as narration (action) |
+| `lyricPartConfidence` | 90 | a song part in lyrics ([Verse 1], Chorus:, BRIDGE) reads as a section heading |
+| `lyricChordConfidence` | 85 | a line made only of chords in lyrics reads as a chord chart (a performer note) |
+| `lyricDirectionConfidence` | 75 | a bracketed or parenthesised line in lyrics that names no part ("(x2)", "[ad lib]") reads as a performer note |
+| `lyricLineConfidence` | 70 | any other line in lyrics reads as a sung line |
 | `proseNumberedHeadingConfidence` | 80 | a numbered all-caps line in prose reads as a section heading |
 | `proseHeadingConfidence` | 80 | a short all-caps line in prose reads as a section heading |
 | `prosePullQuoteConfidence` | 65 | a line wrapped in quotation marks in prose reads as a pull quote (dialogue) |

@@ -5,14 +5,15 @@
 // project will go through, not just a name.
 
 import React, { useRef } from 'react';
-import { Clapperboard, Film, Globe, Megaphone, Mic, Music, NotebookPen, Sparkles, Tv, Video, type LucideIcon } from 'lucide-react';
+import { BookOpen, Clapperboard, Film, Globe, Megaphone, Mic, Music, NotebookPen, Palette, Sparkles, Tv, Video, type LucideIcon } from 'lucide-react';
 import { type ProjectFormat, findFormat, formatPhases, useFormats } from '@/lib/formats/formats';
 import { SCRIPT_FORMAT_LABELS } from '@/lib/types/settings';
+import { isBetaFormat } from '@/lib/os/kinds';
 import styles from './formatPicker.module.css';
 
 const ICONS: Record<string, LucideIcon> = {
   film: Film, clapperboard: Clapperboard, tv: Tv, globe: Globe, music: Music,
-  video: Video, megaphone: Megaphone, mic: Mic, sparkles: Sparkles, 'notebook-pen': NotebookPen,
+  video: Video, megaphone: Megaphone, mic: Mic, sparkles: Sparkles, 'notebook-pen': NotebookPen, 'book-open': BookOpen, palette: Palette,
 };
 
 export function FormatIcon({ icon, size = 16 }: { icon: string | null | undefined; size?: number }) {
@@ -70,7 +71,7 @@ export function FormatPicker({ value, onChange, label = 'Format', disabled }: {
                 onKeyDown={(e) => onKeyDown(e, i)}
               >
                 <span className={styles.icon}><FormatIcon icon={f.icon} /></span>
-                <span className={styles.name}>{f.name}</span>
+                <span className={styles.name}>{f.name}{isBetaFormat(f.name) && <span className={styles.beta}>Beta</span>}</span>
               </button>
             );
           })}

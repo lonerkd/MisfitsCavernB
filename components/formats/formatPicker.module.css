@@ -18,6 +18,8 @@
 .icon { display: flex; color: var(--fg-muted); flex-shrink: 0; }
 .cardOn .icon { color: var(--accent); }
 .name { line-height: 1.2; }
+/* A pack still being proven (lib/os/kinds BETA_FORMATS): said, not hidden. */
+.beta { margin-left: 6px; padding: 0 4px; border-radius: 4px; border: 1px solid rgba(var(--fg-rgb), 0.2); font-size: 11px; color: var(--fg-muted); }
 
 .journey {
   display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px;

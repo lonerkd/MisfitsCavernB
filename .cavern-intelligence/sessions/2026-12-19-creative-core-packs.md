@@ -1,0 +1,18 @@
+# 2026-12-19: five packs: Music, Book, Design, and YouTube and Blog kinds (3.80, workstream C)
+
+**Owner ask:** the Cavern as the creative space for every kind of creative project, film the richest pack; build it all today. Plan `plans/2026-12-19-creative-core.md`, workstream C. Data rows are the solo migration PR (`2026-12-19-creative-core-pack-rows.md`); this is the code, merged after that migration is applied.
+
+**The seven-part test, per pack:**
+1. **Kinds** (`lib/os/kinds.ts`): Music track, session, collaborator (role, writing share, PRO, Proposed / Agreed / Signed), release; Book chapter, comic page, beta reader, submission; Design concept, revision round, asset; YouTube sponsor, thumbnail idea, short; Blog piece, source. `PACK_FORMATS`, `PackId` and `packOf` name them (G builds structures on these ids). `BETA_FORMATS` / `isBetaFormat`: the five show a Beta label in the format picker.
+2. **Reader:** a lyrics reader (`lib/scriptos/parser.ts`, `format === 'lyrics'`): `[Verse 1]`, `Chorus:`, `BRIDGE` and `# Bridge` are sections, a line of chords and a bracketed direction are performer notes, every other line is sung (`lyric`). Four weights in `thresholds.ts` (parser reference regenerated). Exports as PDF and text, not Fountain. Book reads as prose (chapters as headings), Design's brief as a treatment.
+3. **Stages and milestones** (`lib/os/rules/milestones.ts`): 30 pack milestones, each with `formats` so only its pack (or a project carrying it as a companion) has it (`inPack` in `computeProgress`). They read the project's own items through two new condition ops, `items` and `items_all`, and an `items` progress term, over `item_tally` (kind → Status → count), folded into the signals by `readSignals` only when the project has items. Checked (`check.ts`), described (`describe.ts`), and editable in Admin › Path as JSON.
+4. **Tools:** film tools borrowed only where the work is the same (a session schedule, paperwork, money in the new crafts' toolkits); which Studio sections show is workstream B's (told: Music, Book and Design need Post's pipeline, no Prep or Shoot; Book the story layer).
+5. **Structures:** workstream G (song forms, chapter arcs) on `PackId`.
+6. **Deliverables:** the finishing path (`lib/os/finish.ts`) takes per-format words, hints, roles and file names (`PathEntry` object form); Music, Book and Design take deliverables only, never a film stage (those need a locked picture cut). File checks per format (`lib/os/deliverable-specs.ts` `FORMAT_SPECS`): a streaming master is lossless audio, cover art a 3000-pixel square, a book's interior a PDF, its e-book an EPUB, its cover tall; a design's print-ready file and guidelines PDFs. `FinishingPath` passes the format to the check.
+7. **People:** 25 crafts (migration) each with a toolkit (`lib/roles/toolkit.ts`), its gap named; every pack milestone and path step names real crafts (tests).
+
+**Tests:** `lib/os/creative-packs.test.ts` (18), the milestone, progress and script-format tests updated to keep film's list exact (pack milestones excluded by `formats`).
+
+**Left (backlog 3.80):** B's words and layers for the three rows (whichever of B and C lands second fills them); the pack milestones' places point at the Overview's Things; a by-eye pass of a Music, Book and Design project once the rows are on staging.
+
+**Size (2026-12-20):** the pack kinds, milestones and finishing paths sit in the shared progress chunk, so CI measured 3 to 6 kB more on 21 pages; `performance-budget.json` sets each to its measurement plus 2 kB. Lazy-loading the pack data per format is the way to win it back (not done).

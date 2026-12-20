@@ -96,7 +96,9 @@ describe('a whole new milestone an admin added', () => {
     expect(MILESTONE_ROLES['added-book-the-rehearsal']).toEqual(['Director']);
     expect(MILESTONES.length).toBe(MILESTONE_RULES.length + 1);
     const ids = MILESTONES.map((x) => x.id);
-    expect(ids.indexOf('added-book-the-rehearsal')).toBe(ids.indexOf('call-sheet') + 1);
+    // After the last shipped milestone of its stage (a pack's own milestones are shipped too, after the film ones).
+    const lastShipped = MILESTONE_RULES.filter((r) => r.stage === 'pre-production').at(-1)!.id;
+    expect(ids.indexOf('added-book-the-rehearsal')).toBe(ids.indexOf(lastShipped) + 1);
     applyRuleRows([]);
     expect(milestone('added-book-the-rehearsal')).toBeUndefined();
   });

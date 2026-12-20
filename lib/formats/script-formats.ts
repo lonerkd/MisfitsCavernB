@@ -14,6 +14,7 @@ export const SCRIPT_FORMAT_REGISTRY = {
   'video-script': { label: 'YouTube / Video Script' },
   prose: { label: 'Article / Blog / Newsletter' },
   'game-script': { label: 'Game / Interactive Script' },
+  lyrics: { label: 'Lyrics' },
 } as const satisfies Record<string, { label: string }>;
 
 export type ScriptFormat = keyof typeof SCRIPT_FORMAT_REGISTRY;

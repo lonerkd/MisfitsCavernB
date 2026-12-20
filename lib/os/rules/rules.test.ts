@@ -60,13 +60,14 @@ function projects(n: number): ProjectSignals[] {
 
 describe('the milestone rules', () => {
   it('replace every milestone that was code, in the same order, and nothing else', () => {
-    expect(MILESTONE_RULES.map((r) => r.id)).toEqual(Object.keys(LEGACY));
+    // The packs' own milestones (creative core, `formats`) came after the code was replaced; they are pinned in packs-milestones.test.ts.
+    expect(MILESTONE_RULES.filter((r) => !r.formats).map((r) => r.id)).toEqual(Object.keys(LEGACY));
     expect(new Set(MILESTONE_RULES.map((r) => r.id)).size).toBe(MILESTONE_RULES.length);
   });
 
   it('give exactly the answers the code gave, done and progress, on 3,000 projects', () => {
     const grid = projects(3000);
-    for (const m of MILESTONES) {
+    for (const m of MILESTONES.filter((x) => !x.formats)) {
       const old = LEGACY[m.id];
       for (const s of grid) {
         expect(m.done(s), `${m.id} done`).toBe(old.done(s));

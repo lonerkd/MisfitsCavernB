@@ -28,7 +28,7 @@ describe('pathMap', () => {
     const progress = computeProgress(signals({ logline: true, scripts: 1 }));
     const map = pathMap(progress)!;
     expect(map.regions.map((r) => r.label)).toEqual(PHASES.map((p) => p.label));
-    expect(map.regions.flatMap((r) => r.places.map((p) => p.id))).toEqual(MILESTONES.map((m) => m.id));
+    expect(map.regions.flatMap((r) => r.places.map((p) => p.id))).toEqual(MILESTONES.filter((m) => !m.formats).map((m) => m.id));
     expect(map.regions.flatMap((r) => r.tools.map((t) => t.id)).sort()).toEqual(TOOLS.map((t) => t.id).sort());
     expect(map.hereIndex).toBe(0);
     expect(map.regions.map((r) => r.state)).toEqual(['here', 'ahead', 'ahead', 'ahead', 'ahead']);
