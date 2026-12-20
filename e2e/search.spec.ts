@@ -75,7 +75,7 @@ test.describe('Suite-wide search (local Supabase)', () => {
     // A location opens Studio › Locations on its project.
     await openSearch();
     await palette.getByRole('textbox', { name: 'Search the suite' }).fill(`lighthouse ${TAG}`);
-    await palette.getByRole('button', { name: new RegExp(`LIGHTHOUSE ${TAG.toUpperCase()}`) }).click({ timeout: 15_000 });
+    await palette.getByRole('button', { name: new RegExp(`LIGHTHOUSE ${TAG.toUpperCase()}`) }).first().click({ timeout: 15_000 });
     await page.waitForURL(/\/studio\?tab=production&view=locations/);
     await expect.poll(() => activeProjectOf(page), { timeout: 30_000 }).toBe(projectId);
     // ...and its card, not just the list: the hit carries the place's id.

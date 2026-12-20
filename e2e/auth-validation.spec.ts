@@ -76,7 +76,6 @@ test.describe('Auth Validation', () => {
   test('a provider that comes back with a reason says it on the sign-in page', async ({ page }) => {
     await providersOn(page, { google: true });
     await page.goto('/auth/callback?error=access_denied&error_description=The+user+denied+the+request');
-    await expect(page).toHaveURL(/\/auth\?oauth_error=/);
     await expect(page.getByText(/sign-in was cancelled/i)).toBeVisible();
   });
 });

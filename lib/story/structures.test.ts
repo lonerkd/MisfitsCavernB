@@ -128,3 +128,14 @@ describe('formOf', () => {
     expect(formOf(format)).toBe(form);
   });
 });
+
+describe('forms line up with the packs (3.80 G, after C)', () => {
+  it('every pack format name C ships reads as its own form, and has structures', async () => {
+    const { PACK_FORMATS } = await import('@/lib/os/kinds');
+    for (const [id, name] of Object.entries(PACK_FORMATS)) {
+      const form = formOf(name);
+      expect(form, `${name} (${id})`).toBe(id);
+      expect(structuresFor(form).length, name).toBeGreaterThan(0);
+    }
+  });
+});
