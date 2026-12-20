@@ -38,6 +38,8 @@ vi.mock('@/lib/supabase/progress', () => ({ fetchProjectSignals: t.fetchProjectS
 vi.mock('@/lib/supabase/crew-management', () => ({ getMyCraftOn: t.getMyCraftOn }));
 vi.mock('@/lib/brief', () => ({ loadQuestions: t.loadQuestions, loadAnswers: t.loadAnswers }));
 vi.mock('@/lib/guides', () => ({ loadGuideProgress: t.loadGuideProgress }));
+vi.mock('@/lib/film/items', () => ({ listItems: async () => [] }));
+vi.mock('@/lib/formats/formats', () => ({ loadFormats: async () => [] }));
 vi.mock('@/lib/os/uiPrefs', () => ({ loadUiPrefs: t.loadUiPrefs }));
 // The shared fact reads (lib/os/facts) pass straight through to the mocked loaders: their caching has its own test.
 vi.mock('@/lib/os/facts', () => ({
