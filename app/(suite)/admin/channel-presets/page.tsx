@@ -4,6 +4,7 @@
 // each phase (public.channel_presets). Admins add and remove them without a
 // deploy; channels already made from a suggestion are not touched.
 
+import { CatalogueFeed } from '@/components/admin/CatalogueFeed';
 import React, { useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useLoad } from '@/lib/hooks/useLoad';
@@ -99,6 +100,7 @@ export default function AdminChannelPresetsPage() {
           </ul>
         </section>
       ))}
+      <CatalogueFeed table="channel_presets" label="Channel presets" />
     </>
   );
 }

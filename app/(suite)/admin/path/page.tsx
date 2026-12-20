@@ -5,6 +5,7 @@
 // change on its next page load, no deploy. A saved row holds only what differs from the shipped rule; putting the shipped
 // rule back deletes the row. A rule can be switched off. What a rule can read (the project's facts) is fixed in code.
 
+import { CatalogueFeed } from '@/components/admin/CatalogueFeed';
 import React, { useMemo, useState } from 'react';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { loadRuleEdits, type RuleEdit } from '@/lib/supabase/admin-path';
@@ -161,6 +162,7 @@ export default function AdminPathPage() {
           ))}
         </ul>
       )}
+      <CatalogueFeed table="path_rules" label="Path" />
     </>
   );
 }

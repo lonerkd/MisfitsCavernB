@@ -2181,6 +2181,7 @@ function internal.jobs_moderation_guard() body=6b13dff2f660d36c48b82aa40b2c2fe7
 function internal.line_overrides_check_script() body=5eefdfb8837a9027246ae1a3d2804f35
 function internal.line_overrides_set_forced_by() body=c8eeafbd092d3e2d935511489889ea3f
 function internal.live_review_link(p_token text) body=971884db2ab87ec35d014433112e3758
+function internal.log_catalogue_change() body=75f6f7ff80d87de82a5559d92a5535c4
 function internal.media_guard() body=887de08bd61e84332e8c1a4d7369da24
 function internal.media_lifecycle_guard() body=3e399863bb6be99f8cecb601a5858d2d
 function internal.media_moderation_guard() body=cee35b4f7a86acef8a71a34014794229
@@ -2418,6 +2419,7 @@ grant function internal.jobs_moderation_guard() postgres,service_role
 grant function internal.line_overrides_check_script() postgres
 grant function internal.line_overrides_set_forced_by() postgres
 grant function internal.live_review_link(p_token text) postgres
+grant function internal.log_catalogue_change() postgres
 grant function internal.media_guard() postgres,service_role
 grant function internal.media_lifecycle_guard() postgres
 grant function internal.media_moderation_guard() postgres,service_role
@@ -3766,12 +3768,14 @@ trigger CREATE TRIGGER casting_notes_link_character BEFORE INSERT OR UPDATE OF c
 trigger CREATE TRIGGER casting_tape_requests_link_character BEFORE INSERT OR UPDATE OF character_name, character_id ON public.casting_tape_requests FOR EACH ROW EXECUTE FUNCTION internal.casting_tape_requests_link_character()
 trigger CREATE TRIGGER casting_tape_submissions_touch BEFORE UPDATE ON public.casting_tape_submissions FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF character_name ON public.character_castings FOR EACH ROW EXECUTE FUNCTION internal.castings_link_character()
+trigger CREATE TRIGGER channel_presets_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.channel_presets FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('key')
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()
 trigger CREATE TRIGGER character_arcs_keep_author BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.character_arcs_keep_author()
 trigger CREATE TRIGGER character_arcs_updated_at BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER character_cards_touch_updated_at BEFORE UPDATE ON public.character_cards FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER character_relationships_keep_author BEFORE UPDATE ON public.character_relationships FOR EACH ROW EXECUTE FUNCTION internal.character_relationships_keep_author()
 trigger CREATE TRIGGER characters_rename AFTER UPDATE OF name ON public.characters FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION internal.characters_rename()
+trigger CREATE TRIGGER crafts_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.crafts FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('name')
 trigger CREATE TRIGGER credit_requests_guard BEFORE UPDATE ON public.credit_requests FOR EACH ROW EXECUTE FUNCTION internal.credit_requests_guard()
 trigger CREATE TRIGGER deliverables_touch_updated_at BEFORE UPDATE ON public.deliverables FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF day_number ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
@@ -3863,6 +3867,7 @@ trigger CREATE TRIGGER notifications_project BEFORE INSERT OR UPDATE ON public.n
 trigger CREATE TRIGGER notifications_push AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION internal.push_notification()
 trigger CREATE TRIGGER notifications_timing_guard BEFORE INSERT OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION internal.notifications_timing_guard()
 trigger CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user()
+trigger CREATE TRIGGER path_rules_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.path_rules FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('key')
 trigger CREATE TRIGGER path_rules_touch_updated_at BEFORE UPDATE ON public.path_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER portfolio_laurels_guard BEFORE INSERT OR UPDATE ON public.portfolio_laurels FOR EACH ROW EXECUTE FUNCTION internal.portfolio_laurels_guard()
 trigger CREATE TRIGGER portfolio_moderation_guard BEFORE INSERT OR UPDATE ON public.portfolio_projects FOR EACH ROW EXECUTE FUNCTION internal.portfolio_moderation_guard()
@@ -3886,6 +3891,7 @@ trigger CREATE TRIGGER project_beats_touch_updated_at BEFORE UPDATE ON public.pr
 trigger CREATE TRIGGER project_brief_guard BEFORE INSERT OR UPDATE ON public.project_brief FOR EACH ROW EXECUTE FUNCTION internal.project_brief_guard()
 trigger CREATE TRIGGER project_documents_sync_permit AFTER INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_sync_permit()
 trigger CREATE TRIGGER project_documents_touch BEFORE INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_touch()
+trigger CREATE TRIGGER project_formats_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.project_formats FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('name')
 trigger CREATE TRIGGER project_items_touch_updated_at BEFORE UPDATE ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER project_locations_link_scenes AFTER INSERT ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_link_scenes()
 trigger CREATE TRIGGER project_locations_touch BEFORE INSERT OR UPDATE ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_touch()

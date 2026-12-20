@@ -63,6 +63,9 @@ test.describe.serial('Admin crafts (local Supabase)', () => {
     await boss.page.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(boss.page.getByText(`Removed ${CRAFT}`)).toBeVisible({ timeout: 20_000 });
     expect((await admin.from('crafts').select('name').eq('name', CRAFT)).data).toEqual([]);
+    // A4: the edit is in the change feed under the list.
+    await boss.page.reload();
+    await expect(boss.page.getByRole('region', { name: 'Crafts changes' })).toContainText(`Removed “${CRAFT}”`, { timeout: 20_000 });
     await boss.ctx.close();
   });
 
