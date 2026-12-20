@@ -69,6 +69,15 @@ describe('BriefQuestionRow', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Question saved', 'success'));
   });
 
+  it('saves a skip-after-answer line as not_answer', async () => {
+    const p = setup({ q: { ...goal, key: 'self', label: 'Self?' }, all: [goal, extra] });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Self?' }));
+    fireEvent.change(screen.getByLabelText(/Skip after an earlier answer/), { target: { value: 'goal: web' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
+    await waitFor(() => expect(p.onSave).toHaveBeenCalled());
+    expect(p.onSave.mock.calls[0][0].ask_when).toEqual({ not_answer: { goal: ['web'] } });
+  });
+
   it('refuses a bad value with a toast and saves nothing', async () => {
     const p = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Edit What is the goal?' }));
