@@ -19,6 +19,10 @@ on:
     paths: ['supabase/**']
   workflow_dispatch:
 
+# Least privilege: every job here only reads the repository. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
 jobs:
   drift:
     runs-on: ubuntu-latest
