@@ -176,6 +176,20 @@ export default function ProjectHubPage() {
     }
   };
 
+  // One Next slot (§6.4): deadline > guide > lifecycle, brain also-open. The Path below keeps guide/brief detail without a second headline.
+  const nextPressSlot = (isRealProject && progressState.signals && progressState.progress && !guidance.state.off
+          && guideView.loaded && guideView.progressLoaded && (
+          <div style={{ marginBottom: 16 }}>
+            <NextPress projectId={id} signals={progressState.signals} progress={progressState.progress}
+              accent={project.accent || 'var(--accent)'}
+              guide={me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next
+                ? { label: guideView.view.next.title, hint: guideView.view.next.text.do, place: guideView.view.next.place }
+                : null}
+              brain={brain.next.items[0] ? { label: brain.next.items[0].detail, place: brain.next.items[0].place } : null} />
+          </div>
+        ));
+  const nextPressShown = !!nextPressSlot;
+
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', overflow: 'hidden' }}>
       <GrainOverlay />
@@ -223,13 +237,16 @@ export default function ProjectHubPage() {
           />
         </motion.div>
 
+        {/* On a phone the seven room cards would push the one thing to do below the fold, so the Next press goes first (3.83). */}
+        {phone.phone && nextPressSlot}
+
         {/* The project's cavern leads the page (owner decision, Nov 26 2026: above the stat sections; and Dec 4 2026: above
             the phase, brief and guide panels too): what needs this viewer first, the tracking below it, as Home does. */}
         {brainWaiting && <CavernSkeleton phone={phone.phone} />}
         {brain.rooms && brain.read && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
             <ProjectCavern
-              projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color}
+              projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color} hideAlsoOpen={nextPressShown}
               onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
               isOwner={ownerSoFar}
               offers={brain.suggestions}
@@ -243,19 +260,7 @@ export default function ProjectHubPage() {
           </motion.div>
         )}
 
-        {/* One Next slot (§6.4): deadline > guide > lifecycle, brain also-open.
-            The Path below keeps guide/brief detail without a second headline. */}
-        {isRealProject && progressState.signals && progressState.progress && !guidance.state.off
-          && guideView.loaded && guideView.progressLoaded && (
-          <div style={{ marginBottom: 16 }}>
-            <NextPress projectId={id} signals={progressState.signals} progress={progressState.progress}
-              accent={project.accent || 'var(--accent)'}
-              guide={me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next
-                ? { label: guideView.view.next.title, hint: guideView.view.next.text.do, place: guideView.view.next.place }
-                : null}
-              brain={brain.next.items[0] ? { label: brain.next.items[0].detail, place: brain.next.items[0].place } : null} />
-          </div>
-        )}
+        {!phone.phone && nextPressSlot}
 
         <motion.div
           initial={{ opacity: 0, y: 16 }}

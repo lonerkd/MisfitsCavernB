@@ -48,6 +48,22 @@ export function repointHref(href: string, toId: string): string | null {
   return `${nextPath}${qs ? `?${qs}` : ''}${hash ? `#${hash}` : ''}`;
 }
 
+/**
+ * A pane that names no project but a script of one: `/editor?script=<id>` keeps the old project's script through a switch
+ * (split screen showed another project's script, 3.83). Re-pointed at the plain editor it opens the active project's own.
+ * Null when the address is not an editor with a script.
+ */
+export function dropScriptOnSwitch(href: string): string | null {
+  const [beforeHash, hash = ''] = href.split('#');
+  const [path, query = ''] = beforeHash.split('?');
+  if (path !== '/editor') return null;
+  const q = new URLSearchParams(query);
+  if (!q.has('script')) return null;
+  q.delete('script');
+  const qs = q.toString();
+  return `${path}${qs ? `?${qs}` : ''}${hash ? `#${hash}` : ''}`;
+}
+
 /** Ask the page to handle a switch itself; true when nobody did (the caller switches). */
 export function offerSwitch(id: string, target: Pick<Window, 'dispatchEvent'> = window): boolean {
   return target.dispatchEvent(new CustomEvent<SwitchProjectDetail>(SWITCH_PROJECT_EVENT, { detail: { id }, cancelable: true }));

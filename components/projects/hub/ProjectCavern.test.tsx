@@ -64,6 +64,9 @@ describe('ProjectCavern — the hub cavern', () => {
     expect(screen.getByText('· +1 more')).toBeTruthy();
     rerender(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={2} accent="#e8431a" />);
     expect(screen.queryByText('Also open:')).toBeNull();
+    // The Next press above already says it: the cavern does not repeat the line (3.83).
+    rerender(<ProjectCavern projectId="p1" rooms={rooms} next={next} blockedScenes={2} accent="#e8431a" hideAlsoOpen />);
+    expect(screen.queryByText('Also open:')).toBeNull();
   });
 
   it('an all-lit cavern says so in one line', () => {

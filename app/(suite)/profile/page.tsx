@@ -5,7 +5,7 @@ import { Save, LogOut, ExternalLink, Film, FileText, Briefcase, Settings } from 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
-import { getMyWork, getProfile, saveMyProfile } from '@/lib/supabase/profiles';
+import { getMyWork, getProfile, liveProjectCount, saveMyProfile } from '@/lib/supabase/profiles';
 import { withTimeout } from '@/lib/supabase/withTimeout';
 import Avatar from '@/components/ui/Avatar';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -58,7 +58,7 @@ export default function ProfilePage() {
       setProjectsList(work.projects);
       setJobsList(work.jobs);
 
-      setStats({ scripts: work.scripts.length, projects: work.projects.length, jobs: work.jobs.length });
+      setStats({ scripts: work.scripts.length, projects: liveProjectCount(work.projects), jobs: work.jobs.length });
       setLoading(false);
     }).catch((err) => {
       console.error('Failed to load profile:', err);
@@ -237,7 +237,7 @@ export default function ProfilePage() {
                   <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 12, color: 'var(--fg-dim)' }}>No projects created yet.</div>
                 ) : (
                   projectsList.map(p => (
-                    <PillZone key={p.id} descriptor={{ module: 'profile', title: p.title, accent: p.accent_color || undefined, fields: [{ label: 'Project', value: p.status || 'production' }], actions: [{ id: `open-project-${p.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${p.id}`) }] }}>
+                    <PillZone key={p.id} descriptor={{ module: 'profile', title: p.title, accent: p.accent_color || undefined, fields: [{ label: 'Project', value: p.archived_at ? 'archived' : (p.status || 'production') }], actions: [{ id: `open-project-${p.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${p.id}`) }] }}>
                     <Link
                       href={`/projects/${p.id}`}
                       style={{
@@ -253,7 +253,7 @@ export default function ProfilePage() {
                         {p.title}
                       </span>
                       <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
-                        {p.status || 'production'}
+                        {p.archived_at ? 'archived' : (p.status || 'production')}
                       </span>
                     </Link>
                     </PillZone>

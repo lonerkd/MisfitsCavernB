@@ -9,7 +9,7 @@ import { PHONE_QUERY } from '@/lib/os/usePhone';
 import { currentPlaceId, recordPlace } from '@/lib/island/places';
 import { readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
 import { ACTIVE_PROJECT_KEY, useProject } from '@/lib/os';
-import { SWITCH_PROJECT_EVENT, projectNamedBy, repointHref, type SwitchProjectDetail } from '@/lib/os/project-switch';
+import { SWITCH_PROJECT_EVENT, dropScriptOnSwitch, projectNamedBy, repointHref, type SwitchProjectDetail } from '@/lib/os/project-switch';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, ChevronDown, Columns2, Maximize2, Rows2, X } from 'lucide-react';
 import {
@@ -199,9 +199,15 @@ function Split({ search }: { search: string }) {
   // already follows the active project by itself (lib/os/boot).
   const hereRef = useRef(here);
   useLayoutEffect(() => { hereRef.current = here; });
+  const pointedAt = useRef<string | null>(null);
+  useEffect(() => { if (pointedAt.current === null && activeProject?.id) pointedAt.current = activeProject.id; }, [activeProject?.id]);
   const repointPanes = useCallback((toId: string) => {
     const cur = hereRef.current;
-    const next = { a: repointHref(cur.a.href, toId), b: repointHref(cur.b.href, toId) };
+    // An editor pane holds a script of the old project in its address; on a real change of project it opens the new one's own.
+    const changed = pointedAt.current !== toId;
+    pointedAt.current = toId;
+    const pane = (href: string) => repointHref(href, toId) ?? (changed ? dropScriptOnSwitch(href) : null);
+    const next = { a: pane(cur.a.href), b: pane(cur.b.href) };
     if (!next.a && !next.b) return;
     setSrc((v) => ({ a: next.a ?? v.a, b: next.b ?? v.b }));
     setHere((h) => ({ a: next.a ? { href: next.a, title: '' } : h.a, b: next.b ? { href: next.b, title: '' } : h.b }));
