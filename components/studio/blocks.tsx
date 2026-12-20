@@ -2,6 +2,7 @@
 
 import React, { useId } from 'react';
 import s from './studio.module.css';
+import b from './blocks.module.css';
 
 // Three of the Studio's eight shared blocks (3.75 item 6), the ones the record tools repeat by hand: a titled Section,
 // a RecordList of RecordCards, and an InlineAdd form. ToolHeader and EmptyState are the other two that exist; the rest
@@ -49,5 +50,16 @@ export function InlineAdd({ onSubmit, label, children }: { onSubmit: (e: React.F
     <form onSubmit={onSubmit} aria-label={label} className={s.panel} style={{ padding: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, alignItems: 'end' }}>
       {children}
     </form>
+  );
+}
+
+/** A row of totals: a figure over a small caption, in the same boxes every tool's top strip used by hand. Pass `null`/`false` items to leave one out. */
+export function StatStrip({ items }: { items: Array<{ value: React.ReactNode; label: React.ReactNode } | null | false | undefined> }) {
+  return (
+    <div className={b.stats}>
+      {items.map((it, i) => it ? (
+        <div key={i} className={b.stat}><div className={b.statValue}>{it.value}</div><div className={b.statLabel}>{it.label}</div></div>
+      ) : null)}
+    </div>
   );
 }
