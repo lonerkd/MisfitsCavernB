@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Calendar, DollarSign, Trash2, Users, X } from 'lucide-react';
 import { useConfirm } from '@/components/ui/Confirm';
 import { undoableDelete } from '@/lib/os/undo-rows';

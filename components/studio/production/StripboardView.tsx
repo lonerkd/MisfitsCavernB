@@ -5,7 +5,7 @@ import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import Link from 'next/link';
-import { AlertTriangle, Calendar, ChevronLeft, ChevronRight, Minus, PanelRightOpen, Plus, Printer, Sun, Wand2 } from 'lucide-react';
+import { AlertTriangle, Calendar, ChevronLeft, ChevronRight, Minus, PanelRightOpen, Plus, Printer, Wand2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useProject } from '@/lib/os';
@@ -425,7 +425,6 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
               const date = dateOf.get(d.day);
               const fd = film.get(d.day);
               const light = fd?.light;
-              const polar = fd?.notes.find((n) => n.kind === 'polar');
               const kmBetween = new Map((fd?.moves ?? []).map((m) => [`${m.from}|${m.to}`, m.km]));
               return (
                 <section key={d.day} aria-labelledby={`day-${d.day}`} className={cx(b.day, d.over && b.dayOver, dropDay === d.day && b.dayDrop)} data-day={d.day} onDragOver={onDayDragOver} onDragLeave={onDayDragLeave} onDrop={onDayDrop}>

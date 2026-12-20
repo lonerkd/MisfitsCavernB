@@ -2,11 +2,10 @@
 
 import { stepTarget, focusSelector } from '@/lib/util/reorderKeys';
 import { DUR, EASE_EXPO, staggerDelay } from '@/lib/ui/motion';
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Plus, ArrowUpRight, Clock, Archive, ArchiveRestore, Search } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
 import Link from 'next/link';
-import { Mark } from '@/components/brand/Mark';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import GrainOverlay from '@/components/ui/GrainOverlay';

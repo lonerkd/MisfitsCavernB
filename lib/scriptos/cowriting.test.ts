@@ -14,7 +14,6 @@ import {
   rebaseSeededDoc,
   reconcileOpenedScript,
   reconcileScriptText,
-  REMOTE_EDIT_ORIGIN,
   restoreScriptTextState,
   SCRIPT_TEXT_FIELD,
   seedScriptText,

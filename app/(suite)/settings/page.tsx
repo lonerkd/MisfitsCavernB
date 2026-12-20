@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { collectMyData } from '@/lib/supabase/profiles';
-import { getNotificationPrefs, mutedProjects, saveNotificationPrefs, setProjectMuted, DEFAULT_NOTIFICATION_PREFS, type NotificationPrefs } from '@/lib/supabase/notifications';
+import { getNotificationPrefs, mutedProjects, saveNotificationPrefs, setProjectMuted, type NotificationPrefs } from '@/lib/supabase/notifications';
 import { DEFAULT_QUIET_HOURS, type QuietHours } from '@/lib/notifications/prefs';
 import { KIND_SWITCHES, type KindSwitch } from '@/lib/notifications/kinds';
 import { checkHibpBreach, checkPasswordComplexity, checkPasswordWeakness, PASSWORD_RULES_HINT } from '@/lib/account/password-strength';

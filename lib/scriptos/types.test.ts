@@ -1,15 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   LineType,
-  ScriptLineMeta,
   ScriptLine,
   Scene,
-  SceneElements,
   Character,
-  ScriptMetadata,
   ScreenplayDocument,
-  ParseResult,
-  StashItem,
 } from './types';
 
 describe('types', () => {

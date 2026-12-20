@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { textOn } from '@/lib/util/color';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 

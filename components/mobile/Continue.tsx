@@ -7,7 +7,7 @@
 // Shift — script, 20 min ago". The offer is waved off per device, and taking
 // it switches to the right project first (Studio follows the active project).
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight, Laptop, Smartphone, X } from 'lucide-react';
 import { getScriptMeta } from '@/lib/supabase/scripts';

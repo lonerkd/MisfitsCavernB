@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Camera, Clapperboard, ClipboardList, DollarSign, Layers, MapPin, AlertTriangle } from 'lucide-react';
+import { Camera, ClipboardList, DollarSign, Layers, MapPin, AlertTriangle } from 'lucide-react';
 import { recordTotal } from '@/lib/studio/record-links';
 import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';

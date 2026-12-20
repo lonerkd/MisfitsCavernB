@@ -155,7 +155,6 @@ export function buildDays(
         const extDayScenes = dayScenes.filter((s) => isExterior(s) && isDay(s)).map(lightOf).filter((l) => !l.polar);
         const extNightScenes = dayScenes.filter((s) => isExterior(s) && isNight(s)).map(lightOf).filter((l) => !l.polar);
         const extDay = extDayScenes.length;
-        const extNight = extNightScenes.length;
         if (wrapMinutes != null) {
           const late = extDayScenes.filter((l) => l.sunset && wrapMinutes > minutesOf(l.sunset));
           if (late.length) {

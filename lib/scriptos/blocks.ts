@@ -24,7 +24,6 @@ export function newBlockId(): string {
   return `b${Date.now().toString(36)}-${_seq.toString(36)}`;
 }
 
-const SCENE_PREFIX = /^(INT\.?\/EXT\.?|EXT\.?\/INT\.?|INT\.?|EXT\.?|EST\.?|I\/E)\b/i;
 
 export function renderBlockText(b: Block): string {
   const t = b.text.replace(/\s+$/g, '').replace(/^\s+/g, '');
