@@ -11,7 +11,7 @@ import { useBreakdown } from '@/lib/breakdown';
 import { byStoryDay, lookChangeText, lookChanges } from '@/lib/film/continuity';
 import { storyChanges, storyLabel, type StoryScene } from '@/lib/film/story';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
+
 import { PrintButton } from '@/components/ui/PrintButton';
 import { continuityDoc, wardrobeDoc } from '@/lib/studio/continuity-print';
 import { ToolHeader } from '../ToolHeader';
@@ -19,6 +19,8 @@ import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 const PARTS = ['dawn', 'morning', 'day', 'afternoon', 'evening', 'dusk', 'night'];
 
@@ -181,15 +183,15 @@ export function ContinuityView() {
               <div className={s.row}>
                 <label className={s.stack}>
                   <span className={s.hint}>Story day</span>
-                  <input type="number" min={1} className={s.input} style={{ width: 90 }} defaultValue={sc.story_day ?? ''} key={`d${sc.id}${sc.story_day}`}
+                  <Input type="number" min={1} size="sm" style={{ width: 90 }} defaultValue={sc.story_day ?? ''} key={`d${sc.id}${sc.story_day}`}
                     onBlur={(e) => { const v = e.target.value.trim(); const n = v ? Math.max(1, Math.round(Number(v))) : null; if (n !== sc.story_day) void saveStory(sc, { story_day: n, story_time: sc.story_time }, true); }} />
                 </label>
                 <label className={s.stack}>
                   <span className={s.hint}>Time</span>
-                  <select className={cx(s.select)} value={sc.story_time ?? ''} onChange={(e) => void saveStory(sc, { story_day: sc.story_day, story_time: e.target.value || null }, true)}>
+                  <Select size="sm" value={sc.story_time ?? ''} onChange={(e) => void saveStory(sc, { story_day: sc.story_day, story_time: e.target.value || null }, true)}>
                     <option value="">—</option>
                     {PARTS.map((p) => <option key={p} value={p}>{p}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </div>
               {castOf(sc).map((name) => {
@@ -203,17 +205,17 @@ export function ContinuityView() {
                   <div key={name} className={s.stack}>
                     <label className={s.stack}>
                       <span className={s.hint}>{name}</span>
-                      <input className={s.input} placeholder="Look, wardrobe, make-up" maxLength={500} defaultValue={prev?.look ?? ''} key={`${sc.id}${id}${prev?.look ?? ''}`}
+                      <Input size="sm" placeholder="Look, wardrobe, make-up" maxLength={500} defaultValue={prev?.look ?? ''} key={`${sc.id}${id}${prev?.look ?? ''}`}
                         onBlur={(e) => void saveLook(sc, id, e.target.value, prev)} />
                     </label>
                     <div className={s.row} style={{ alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                       {photoSrc && <img src={photoSrc} alt={`Reference for ${name}: ${photo?.title ?? 'photo'}`} style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 8 }} />}
                       <label className={s.stack}>
                         <span className="sr-only">Photo for {name} in scene {sceneLabel(sc)}</span>
-                        <select className={s.select} value={prev?.media_id ?? ''} onChange={(e) => void setPhoto(sc, id, prev, e.target.value)}>
+                        <Select size="sm" value={prev?.media_id ?? ''} onChange={(e) => void setPhoto(sc, id, prev, e.target.value)}>
                           <option value="">No photo</option>
                           {photos.map((m) => <option key={m.id} value={m.id}>{m.title || 'Untitled photo'}</option>)}
-                        </select>
+                        </Select>
                       </label>
                       {mine.map((e) => (
                         <span key={e.id} className={s.tagText}>
@@ -223,10 +225,10 @@ export function ContinuityView() {
                       ))}
                       <label className={s.stack}>
                         <span className="sr-only">Add an element to {name}’s look in scene {sceneLabel(sc)}</span>
-                        <select className={s.select} value="" onChange={(e) => { if (e.target.value) void toggleElement(sc, id, prev, e.target.value, true); }}>
+                        <Select size="sm" value="" onChange={(e) => { if (e.target.value) void toggleElement(sc, id, prev, e.target.value, true); }}>
                           <option value="">Add wardrobe, make-up or prop…</option>
                           {lookElements.filter((e) => !mine.some((m) => m.id === e.id)).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-                        </select>
+                        </Select>
                       </label>
                     </div>
                   </div>

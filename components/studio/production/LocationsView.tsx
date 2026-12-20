@@ -31,6 +31,9 @@ import { useLiveRows } from '@/lib/studio/live';
 import { listRecordLinkSummary, type RecordLinkSummary } from '@/lib/supabase/productionRecords';
 import { recordsByTarget, type KindCount } from '@/lib/studio/record-links';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 // Open-data photos and details load on demand, so their code stays off the page until a location is placed.
 const PlaceAbout = dynamic(() => import('./PlaceAbout').then((m) => m.PlaceAbout), { ssr: false });
@@ -159,7 +162,7 @@ export function LocationsView() {
         </section>
       )}
       <form onSubmit={addOther} className={s.row} style={{ gap: 8 }}>
-        <input className={s.input} style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
+        <Input size="sm" style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
           value={adding} maxLength={200} onChange={(e) => setAdding(e.target.value)} />
         <Button type="submit" variant="quiet" size="sm" disabled={!adding.trim()}><Plus size={12} /> Add</Button>
       </form>
@@ -252,29 +255,29 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
             <SteppedDisc compact label={`${row.name} status`} value={(rec?.status ?? 'scouting') as (typeof LOCATION_STATUS)[number]['id']}
               options={LOCATION_STATUS.map((st) => ({ value: st.id, label: st.label }))}
               onChange={(st) => void save({ status: st })} />
-            <select className={s.select} aria-label={`${row.name} permit`} value={rec?.permit ?? 'unknown'} onChange={(e) => void save({ permit: e.target.value })} style={{ width: 'auto' }}>
+            <Select size="sm" aria-label={`${row.name} permit`} value={rec?.permit ?? 'unknown'} onChange={(e) => void save({ permit: e.target.value })} style={{ width: 'auto' }}>
               {PERMIT_STATE.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
+            </Select>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
             {rec && (
               <label className={s.stack} style={{ gap: 4 }}>
                 <span className={s.hint}>Name (every scene at this place follows)</span>
-                <input className={s.input} defaultValue={rec.name} key={`name:${rec.name}`} maxLength={200} onBlur={(e) => void rename(e.target)} />
+                <Input size="sm" defaultValue={rec.name} key={`name:${rec.name}`} maxLength={200} onBlur={(e) => void rename(e.target)} />
               </label>
             )}
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Address</span>
-              <input className={s.input} defaultValue={rec?.address ?? ''} key={`a:${rec?.address}`} maxLength={500} onBlur={(e) => text('address', e.target.value)} />
+              <Input size="sm" defaultValue={rec?.address ?? ''} key={`a:${rec?.address}`} maxLength={500} onBlur={(e) => text('address', e.target.value)} />
             </label>
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Contact (name, phone)</span>
-              <input className={s.input} defaultValue={rec?.contact ?? ''} key={`c:${rec?.contact}`} maxLength={300} onBlur={(e) => text('contact', e.target.value)} />
+              <Input size="sm" defaultValue={rec?.contact ?? ''} key={`c:${rec?.contact}`} maxLength={300} onBlur={(e) => text('contact', e.target.value)} />
               <GoogleContactPicker onPick={(g) => text('contact', [g.name, g.phone ?? g.email].filter(Boolean).join(', '))} />
             </label>
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Cost</span>
-              <input className={s.input} type="number" min={0} step="0.01" defaultValue={rec?.cost ?? ''} key={`$:${rec?.cost}`}
+              <Input size="sm" type="number" min={0} step="0.01" defaultValue={rec?.cost ?? ''} key={`$:${rec?.cost}`}
                 onBlur={(e) => { const v = e.target.value.trim(); const n = v ? Number(v) : null; if (n !== (rec?.cost ?? null) && (n === null || Number.isFinite(n))) void save({ cost: n }); }} />
             </label>
           </div>
@@ -298,7 +301,7 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
           )}
           <label className={s.stack} style={{ gap: 4 }}>
             <span className={s.hint}>Notes (access, parking, power, noise, hours)</span>
-            <textarea className={s.textarea} rows={2} defaultValue={rec?.notes ?? ''} key={`n:${rec?.notes}`} maxLength={5000} onBlur={(e) => text('notes', e.target.value)} />
+            <Textarea  rows={2} defaultValue={rec?.notes ?? ''} key={`n:${rec?.notes}`} maxLength={5000} onBlur={(e) => text('notes', e.target.value)} />
           </label>
           <Appearances name={row.name} where={where} />
           <div className={s.row} style={{ gap: 8 }}>

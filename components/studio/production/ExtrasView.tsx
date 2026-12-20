@@ -11,6 +11,8 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type ExtraEntry = { id: string; scene_ids?: string[]; scene: string; role: string; count: string; wardrobe: string; call: string; status: 'requested' | 'booked' | 'confirmed'; notes: string };
 const STATUSES: ExtraEntry['status'][] = ['requested', 'booked', 'confirmed'];
@@ -39,15 +41,15 @@ export function ExtrasView() {
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '1 1 180px' }}>
             <span className={s.label}>Role</span>
-            <input className={s.input} value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder="Café patrons" />
+            <Input size="sm" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder="Café patrons" />
           </label>
           <label className={s.field} style={{ flex: '0 0 110px' }}>
             <span className={s.label}>How many</span>
-            <input className={s.input} value={draft.count} onChange={(e) => setDraft({ ...draft, count: e.target.value })} placeholder="12" />
+            <Input size="sm" value={draft.count} onChange={(e) => setDraft({ ...draft, count: e.target.value })} placeholder="12" />
           </label>
           <label className={s.field} style={{ flex: '1 1 140px' }}>
             <span className={s.label}>Wardrobe</span>
-            <input className={s.input} value={draft.wardrobe} onChange={(e) => setDraft({ ...draft, wardrobe: e.target.value })} placeholder="Smart casual" />
+            <Input size="sm" value={draft.wardrobe} onChange={(e) => setDraft({ ...draft, wardrobe: e.target.value })} placeholder="Smart casual" />
           </label>
           <Button variant="primary" size="sm" onClick={add} disabled={!draft.role.trim()}>
             <Plus size={12} /> Log
@@ -55,7 +57,7 @@ export function ExtrasView() {
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}

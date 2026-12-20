@@ -12,6 +12,8 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type StillEntry = { id: string; scene_ids?: string[]; scene: string; frames: string; photographer: string; person_id?: string | null; subject: string; status: 'shot' | 'selected' | 'delivered'; notes: string };
 const STATUSES: StillEntry['status'][] = ['shot', 'selected', 'delivered'];
@@ -41,11 +43,11 @@ export function StillsView() {
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '1 1 180px' }}>
             <span className={s.label}>Subject</span>
-            <input className={s.input} value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} placeholder="Maya at the window" />
+            <Input size="sm" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} placeholder="Maya at the window" />
           </label>
           <label className={s.field} style={{ flex: '0 0 110px' }}>
             <span className={s.label}>Frames</span>
-            <input className={s.input} value={draft.frames} onChange={(e) => setDraft({ ...draft, frames: e.target.value })} placeholder="0412–0440" />
+            <Input size="sm" value={draft.frames} onChange={(e) => setDraft({ ...draft, frames: e.target.value })} placeholder="0412–0440" />
           </label>
           <LinkField label="Photographer" options={links.people} id={draft.person_id} text={draft.photographer} placeholder="Name" otherLabel="Someone not on the crew…" flex="1 1 160px"
             onChange={(n) => setDraft({ ...draft, person_id: n.id, photographer: n.text })} />
@@ -55,7 +57,7 @@ export function StillsView() {
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}

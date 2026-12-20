@@ -14,6 +14,7 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Textarea';
 
 const STATUSES: ScoutEntry['status'][] = ['scouted', 'approved', 'rejected'];
 
@@ -55,13 +56,13 @@ export function ScoutView() {
             onChange={(n) => setDraft({ ...draft, location_id: n.id, locationName: n.text })} />
           <label className={s.field} style={{ flex: '0 0 120px' }}>
             <span className={s.label}>Date</span>
-            <input type="date" className={s.input} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+            <Input type="date" size="sm" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
           </label>
           <LinkField label="Scout" options={t.people} id={draft.person_id} text={draft.scout} placeholder="Name" otherLabel="Someone not on the crew…" flex="0 0 160px"
             onChange={(n) => setDraft({ ...draft, person_id: n.id, scout: n.text })} />
           <label className={s.field} style={{ flex: '1 1 200px' }}>
             <span className={s.label}>Photos (URLs)</span>
-            <input className={s.input} value={draft.photos} onChange={(e) => setDraft({ ...draft, photos: e.target.value })} placeholder="comma-separated" />
+            <Input size="sm" value={draft.photos} onChange={(e) => setDraft({ ...draft, photos: e.target.value })} placeholder="comma-separated" />
           </label>
           <Button variant="primary" size="sm" onClick={add} disabled={!draft.locationName.trim()}>
             <Plus size={12} /> Log
@@ -75,7 +76,7 @@ export function ScoutView() {
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}

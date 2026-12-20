@@ -15,6 +15,8 @@ import { ToolHeader } from '../ToolHeader';
 import { useKindItems } from './useKindItems';
 import s from '../studio.module.css';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 export function TitlesView() {
   const { project } = useStudio();
@@ -50,11 +52,11 @@ export function TitlesView() {
       )}
       <form className={s.row} style={{ gap: 8, flexWrap: 'wrap' }} onSubmit={async (e) => { e.preventDefault(); if (!name.trim() || busy) return; setBusy(true); if (await add(name.trim(), { role: role.trim(), section })) { setName(''); setRole(''); } setBusy(false); }}>
         <label className={s.srOnly} htmlFor="credit-name">Name</label>
-        <input id="credit-name" className={s.input} style={{ flex: '1 1 160px' }} placeholder="Name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+        <Input id="credit-name" size="sm" style={{ flex: '1 1 160px' }} placeholder="Name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         <label className={s.srOnly} htmlFor="credit-role">Role</label>
-        <input id="credit-role" className={s.input} style={{ flex: '1 1 160px' }} placeholder="Role (Director, Mara…)" value={role} maxLength={120} onChange={(e) => setRole(e.target.value)} />
+        <Input id="credit-role" size="sm" style={{ flex: '1 1 160px' }} placeholder="Role (Director, Mara…)" value={role} maxLength={120} onChange={(e) => setRole(e.target.value)} />
         <label className={s.srOnly} htmlFor="credit-section">Section</label>
-        <select id="credit-section" className={s.select} value={section} onChange={(e) => setSection(e.target.value)}>{CREDIT_SECTIONS.map((c) => <option key={c}>{c}</option>)}</select>
+        <Select id="credit-section" size="sm" value={section} onChange={(e) => setSection(e.target.value)}>{CREDIT_SECTIONS.map((c) => <option key={c}>{c}</option>)}</Select>
         <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || busy}><Plus size={12} /> Add credit</Button>
       </form>
       {status === 'ready' && rows.length === 0 && <p className={s.hint}>No credits yet. Add the cast and the crew, in the order they should roll.</p>}
@@ -65,9 +67,9 @@ export function TitlesView() {
             {(group as unknown as typeof rows).map((r) => (
               <li key={r.id} className={s.panel} style={{ padding: 8 }}>
                 <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <input className={s.input} aria-label={`Name of ${r.label}`} style={{ flex: '1 1 160px' }} defaultValue={r.label} maxLength={120} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== r.label) void change(r, { label: v }); }} />
-                  <input className={s.input} aria-label={`Role of ${r.label}`} style={{ flex: '1 1 160px' }} defaultValue={text(r.fields.role)} maxLength={120} onBlur={(e) => { if (e.target.value !== text(r.fields.role)) void change(r, { fields: { ...r.fields, role: e.target.value.trim() } as Fields }); }} />
-                  <select className={s.select} aria-label={`Section of ${r.label}`} value={sec} onChange={(e) => void change(r, { fields: { ...r.fields, section: e.target.value } as Fields })}>{CREDIT_SECTIONS.map((c) => <option key={c}>{c}</option>)}</select>
+                  <Input size="sm" aria-label={`Name of ${r.label}`} style={{ flex: '1 1 160px' }} defaultValue={r.label} maxLength={120} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== r.label) void change(r, { label: v }); }} />
+                  <Input size="sm" aria-label={`Role of ${r.label}`} style={{ flex: '1 1 160px' }} defaultValue={text(r.fields.role)} maxLength={120} onBlur={(e) => { if (e.target.value !== text(r.fields.role)) void change(r, { fields: { ...r.fields, role: e.target.value.trim() } as Fields }); }} />
+                  <Select size="sm" aria-label={`Section of ${r.label}`} value={sec} onChange={(e) => void change(r, { fields: { ...r.fields, section: e.target.value } as Fields })}>{CREDIT_SECTIONS.map((c) => <option key={c}>{c}</option>)}</Select>
                   <Button type="button" variant="quiet" size="sm" aria-label={`Remove ${r.label}`} onClick={() => void remove(r, 'credit')}><Trash2 size={12} /></Button>
                 </div>
               </li>

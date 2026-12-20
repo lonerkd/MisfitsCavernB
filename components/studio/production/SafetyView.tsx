@@ -15,6 +15,8 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type Severity = 'low' | 'medium' | 'high';
 type ItemStatus = 'identified' | 'mitigated' | 'resolved';
@@ -52,7 +54,7 @@ function SafetyEditForm({ item, links, onSave, onCancel }: {
   const [owner, setOwner] = useState({ id: item.person_id ?? null, text: linkedName(item.person_id, item.owner, links.personById) });
   return (
     <form className={s.stack} style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); onSave({ hazard: String(fd.get('hazard') ?? ''), location: place.text, location_id: place.id, severity, mitigation: String(fd.get('mitigation') ?? ''), owner: owner.text, person_id: owner.id, status }); }}>
-      <input name="hazard" className={s.input} defaultValue={item.hazard} aria-label="Hazard" />
+      <Input name="hazard" size="sm" defaultValue={item.hazard} aria-label="Hazard" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, alignItems: 'end' }}>
         <LinkField label="Location" options={links.places} id={place.id} text={place.text} placeholder="Where" otherLabel="A place not in Locations yet…" onChange={setPlace} />
         <span className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Severity</span>
@@ -65,7 +67,7 @@ function SafetyEditForm({ item, links, onSave, onCancel }: {
             options={(['identified', 'mitigated', 'resolved'] as ItemStatus[]).map((st) => ({ value: st, label: STATUS_LABEL[st] }))}
             onChange={setStatus} /></span>
       </div>
-      <textarea name="mitigation" className={s.textarea} rows={2} defaultValue={item.mitigation} placeholder="Mitigation" aria-label="Mitigation" />
+      <Textarea name="mitigation"  rows={2} defaultValue={item.mitigation} placeholder="Mitigation" aria-label="Mitigation" />
       <div className={s.row} style={{ gap: 8 }}>
         <Button type="submit" variant="primary" size="sm">Save</Button>
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
@@ -136,7 +138,7 @@ export function SafetyView() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
             <label className={s.stack} style={{ gap: 4, gridColumn: '1 / -1' }}>
               <span className={s.hint}>Hazard</span>
-              <input className={s.input} autoFocus placeholder="e.g. Stunt fall, pyrotechnics, working at height" value={draft.hazard} onChange={(e) => setDraft({ ...draft, hazard: e.target.value })} />
+              <Input size="sm" autoFocus placeholder="e.g. Stunt fall, pyrotechnics, working at height" value={draft.hazard} onChange={(e) => setDraft({ ...draft, hazard: e.target.value })} />
             </label>
             <LinkField label="Location" options={links.places} id={draft.location_id} text={draft.location} placeholder="Where" otherLabel="A place not in Locations yet…"
               onChange={(n) => setDraft({ ...draft, location_id: n.id, location: n.text })} />
@@ -152,7 +154,7 @@ export function SafetyView() {
           </div>
           <label className={s.stack} style={{ gap: 4 }}>
             <span className={s.hint}>Mitigation</span>
-            <textarea className={s.textarea} rows={2} placeholder="What's being done about it" value={draft.mitigation} onChange={(e) => setDraft({ ...draft, mitigation: e.target.value })} />
+            <Textarea  rows={2} placeholder="What's being done about it" value={draft.mitigation} onChange={(e) => setDraft({ ...draft, mitigation: e.target.value })} />
           </label>
           <div className={s.row} style={{ gap: 8 }}>
             <Button type="submit" variant="primary" size="sm" disabled={!draft.hazard.trim()}>Add</Button>

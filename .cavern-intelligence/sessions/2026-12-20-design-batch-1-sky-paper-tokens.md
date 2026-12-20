@@ -15,3 +15,8 @@ AST codemod over `components/studio/production`: every `<button className={s.btn
 Visible change to look at: Studio primary buttons now use the suite accent/primary instead of `--studio` indigo, and sentence-case Hanken instead of 11px mono.
 Verified: tsc, eslint (0 errors), vitest (6205 passed; 1 failure, `switch-consistency` Windows path separators, fails on the base too), `next build`. Not verified: the app in a browser, Playwright specs.
 Left: 95 inputs, 21 selects, 19 textareas (`s.input` wrappers add a div, so each needs a layout check), ~50 module-specific buttons.
+
+## Slice 3: 175 inputs, selects and textareas onto `components/ui`
+Same AST approach: `<input|select|textarea className={s.input|select|textarea}>` became `Input`/`Select` (`size="sm"`, 32px) and `Textarea`. Fields with spreads, extra classes, or their own size/label props were left alone. Raw inputs 324 to 201, selects 102 to 72, textareas 67 to 45; raw controls outside `components/ui` now 1101 (from 1,461 at the start of the batch).
+Look at: the shared field wraps the control in a div (inside the old `<label>`), `Textarea` auto-resizes and starts 96px tall (was 64px), and focus rings follow the suite accent, not `--studio`.
+Verified: tsc, eslint (0 errors), vitest components+lib (5989 passed, same single Windows-path failure as the base), build. Not verified: layouts in a browser, Playwright specs.

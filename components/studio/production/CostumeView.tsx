@@ -13,6 +13,7 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 type CostumeEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; change: string; status: 'fitting' | 'ready' | 'on-set' | 'cleaning' | 'returned' };
 
@@ -54,7 +55,7 @@ export function CostumeView() {
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '1 1 200px' }}>
             <span className={s.label}>Costume change</span>
-            <input className={s.input} value={draft.change} onChange={(e) => setDraft({ ...draft, change: e.target.value })} placeholder="Blue dress, boots" />
+            <Input size="sm" value={draft.change} onChange={(e) => setDraft({ ...draft, change: e.target.value })} placeholder="Blue dress, boots" />
           </label>
           <Button variant="primary" size="sm" onClick={add} disabled={!draft.character.trim()}>
             <Plus size={12} /> Add

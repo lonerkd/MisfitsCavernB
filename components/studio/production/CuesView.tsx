@@ -15,6 +15,8 @@ import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 const BLANK: Omit<Cue, 'id'> = {
   scene: '', cue: '', title: '', kind: 'score', use: 'background instrumental', composer: '', publisher: '', pro: '', masterOwner: '',
@@ -55,20 +57,20 @@ export function CuesView() {
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 80px' }}><span className={s.label}>Cue #</span>
-            <input className={s.input} value={draft.cue} onChange={(e) => setDraft({ ...draft, cue: e.target.value })} placeholder="1M1" /></label>
+            <Input size="sm" value={draft.cue} onChange={(e) => setDraft({ ...draft, cue: e.target.value })} placeholder="1M1" /></label>
           <label className={s.field} style={{ flex: '1 1 180px' }}><span className={s.label}>Title</span>
-            <input className={s.input} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Harbour theme" /></label>
+            <Input size="sm" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Harbour theme" /></label>
           <label className={s.field} style={{ flex: '0 0 130px' }}><span className={s.label}>Kind</span>
-            <select className={s.select} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as Cue['kind'] })}>
-              {CUE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
+            <Select size="sm" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as Cue['kind'] })}>
+              {CUE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</Select></label>
           <label className={s.field} style={{ flex: '0 0 190px' }}><span className={s.label}>How it is heard</span>
-            <select className={s.select} value={draft.use} onChange={(e) => setDraft({ ...draft, use: e.target.value as Cue['use'] })}>
-              {CUE_USES.map((u) => <option key={u} value={u}>{u}</option>)}</select></label>
+            <Select size="sm" value={draft.use} onChange={(e) => setDraft({ ...draft, use: e.target.value as Cue['use'] })}>
+              {CUE_USES.map((u) => <option key={u} value={u}>{u}</option>)}</Select></label>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '0 0 90px' }}><span className={s.label}>In</span>
-            <input className={s.input} value={draft.tcIn} onChange={(e) => setDraft({ ...draft, tcIn: e.target.value })} placeholder="1:05:00" /></label>
+            <Input size="sm" value={draft.tcIn} onChange={(e) => setDraft({ ...draft, tcIn: e.target.value })} placeholder="1:05:00" /></label>
           <label className={s.field} style={{ flex: '0 0 90px' }}><span className={s.label}>Out</span>
-            <input className={s.input} value={draft.tcOut} onChange={(e) => setDraft({ ...draft, tcOut: e.target.value })} placeholder="1:06:30" /></label>
+            <Input size="sm" value={draft.tcOut} onChange={(e) => setDraft({ ...draft, tcOut: e.target.value })} placeholder="1:06:30" /></label>
           <Button variant="primary" size="sm" onClick={() => void add()} disabled={!draft.title.trim()}><Plus size={12} /> Add cue</Button>
         </div>
       </div>
@@ -93,8 +95,8 @@ export function CuesView() {
                 <span className={s.hint}>{c.kind} · {c.use}</span>
                 {sceneChip(c, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(c, t.sceneById)}</span>}
                 {secs != null && <span className={s.hint}>{c.tcIn}–{c.tcOut} · {fmtDuration(secs)}</span>}
-                <select className={s.select} style={{ marginLeft: 'auto', width: 170 }} disabled={!canWrite} aria-label={`Licence for ${c.title}`} value={c.status} onChange={(e) => void patch(c.id, { status: e.target.value as LicenceStatus })}>
-                  {LICENCE_STATUSES.map((st) => <option key={st} value={st}>{LICENCE_LABEL[st]}</option>)}</select>
+                <Select size="sm" style={{ marginLeft: 'auto', width: 170 }} disabled={!canWrite} aria-label={`Licence for ${c.title}`} value={c.status} onChange={(e) => void patch(c.id, { status: e.target.value as LicenceStatus })}>
+                  {LICENCE_STATUSES.map((st) => <option key={st} value={st}>{LICENCE_LABEL[st]}</option>)}</Select>
                 {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(c.id)} aria-label={`Delete ${c.title}`}><Trash2 size={12} /></Button>}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
@@ -126,7 +128,7 @@ export function CuesView() {
 function Field({ label, value, onSave, placeholder, canWrite }: { label: string; value: string; onSave: (v: string) => unknown; placeholder?: string; canWrite: boolean }) {
   return (
     <label className={s.field}><span className={s.label}>{label}</span>
-      <input className={s.input} defaultValue={value} key={value} placeholder={placeholder} maxLength={200} disabled={!canWrite}
+      <Input size="sm" defaultValue={value} key={value} placeholder={placeholder} maxLength={200} disabled={!canWrite}
         onBlur={(e) => { const v = e.target.value.trim(); if (v !== value) void onSave(v); }} /></label>
   );
 }

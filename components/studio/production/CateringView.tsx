@@ -16,6 +16,8 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type MealStatus = 'planned' | 'ordered' | 'delivered';
 
@@ -142,15 +144,15 @@ export function CateringView() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
                     <label className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Headcount</span>
-                      <input type="number" min={0} className={s.input} value={draft.headcount} onChange={(e) => setDraft({ ...draft, headcount: Number(e.target.value) || 0 })} />
+                      <Input type="number" min={0} size="sm" value={draft.headcount} onChange={(e) => setDraft({ ...draft, headcount: Number(e.target.value) || 0 })} />
                     </label>
                     <label className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Meal time</span>
-                      <input className={s.input} placeholder="12:30" value={draft.mealTime} onChange={(e) => setDraft({ ...draft, mealTime: e.target.value })} />
+                      <Input size="sm" placeholder="12:30" value={draft.mealTime} onChange={(e) => setDraft({ ...draft, mealTime: e.target.value })} />
                     </label>
                     <label className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Vendor</span>
-                      <input className={s.input} placeholder="Caterer name" value={draft.vendor} onChange={(e) => setDraft({ ...draft, vendor: e.target.value })} />
+                      <Input size="sm" placeholder="Caterer name" value={draft.vendor} onChange={(e) => setDraft({ ...draft, vendor: e.target.value })} />
                     </label>
                     <span className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Status</span>
@@ -161,11 +163,11 @@ export function CateringView() {
                   </div>
                   <label className={s.stack} style={{ gap: 4 }}>
                     <span className={s.hint}>Dietary requirements</span>
-                    <input className={s.input} placeholder="e.g. 2 vegetarian, 1 gluten-free" value={draft.dietary} onChange={(e) => setDraft({ ...draft, dietary: e.target.value })} />
+                    <Input size="sm" placeholder="e.g. 2 vegetarian, 1 gluten-free" value={draft.dietary} onChange={(e) => setDraft({ ...draft, dietary: e.target.value })} />
                   </label>
                   <label className={s.stack} style={{ gap: 4 }}>
                     <span className={s.hint}>Notes</span>
-                    <textarea className={s.textarea} rows={2} placeholder="Menu, allergies, delivery location…" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
+                    <Textarea  rows={2} placeholder="Menu, allergies, delivery location…" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
                   </label>
                   <div className={s.row} style={{ gap: 8 }}>
                     <Button type="submit" variant="primary" size="sm">Save</Button>

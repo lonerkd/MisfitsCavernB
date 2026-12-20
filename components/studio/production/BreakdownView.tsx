@@ -591,12 +591,12 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
             <input id={`cc-${c.id}`} type="color" className={cx(v.colorInput, v.edSw)} defaultValue={c.color} onBlur={(e) => { if (e.target.value !== c.color) void save(c, { color: e.target.value }); }} />
             <div className={v.edName}>
               <label className="sr-only" htmlFor={`cl-${c.id}`}>{c.label} name</label>
-              <input id={`cl-${c.id}`} className={s.input} defaultValue={c.label} maxLength={60}
+              <Input id={`cl-${c.id}`} size="sm" defaultValue={c.label} maxLength={60}
                 onBlur={(e) => { const x = e.target.value.trim(); if (x && x !== c.label) void save(c, { label: x }); else e.target.value = c.label; }} />
             </div>
             <div className={v.edRate}>
               <label className="sr-only" htmlFor={`cu-${c.id}`}>{c.label} unit cost</label>
-              <input id={`cu-${c.id}`} className={s.input} inputMode="decimal" defaultValue={c.unit_cost ? String(c.unit_cost) : ''} placeholder="$ each"
+              <Input id={`cu-${c.id}`} size="sm" inputMode="decimal" defaultValue={c.unit_cost ? String(c.unit_cost) : ''} placeholder="$ each"
                 onBlur={(e) => { const n = e.target.value.trim() === '' ? 0 : Number(e.target.value.replace(/[^0-9.]/g, '')); if (Number.isFinite(n) && n !== c.unit_cost) void save(c, { unit_cost: n }); }} />
             </div>
             <div className={v.edCount} data-testid="cat-count">{countOf(c.id)} element{countOf(c.id) === 1 ? '' : 's'}</div>
@@ -612,7 +612,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
           <input id="cc-new" type="color" className={v.colorInput} value={color} onChange={(e) => setColor(e.target.value)} />
           <div>
             <label className="sr-only" htmlFor="cl-new">New category name</label>
-            <input id="cl-new" className={s.input} value={label} maxLength={60} placeholder="New category, e.g. Weapons" onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
+            <Input id="cl-new" size="sm" value={label} maxLength={60} placeholder="New category, e.g. Weapons" onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
           </div>
           <Button type="button" variant="quiet" size="sm" onClick={() => void add()} disabled={!label.trim()}><Plus size={12} aria-hidden /> Add</Button>
         </div>

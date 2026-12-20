@@ -10,6 +10,8 @@ import { deviceZone } from '@/lib/film/studio';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
 
 export interface Place { latitude: number | null; longitude: number | null; timezone: string | null }
 /** A change of place; a pick from search also carries the place's address. */
@@ -67,10 +69,10 @@ export function PlacePicker({ name, value, onChange }: { name: string; value: Pl
     return (
       <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <span className={s.hint} style={{ color: 'var(--fg)', display: 'inline-flex', alignItems: 'center', gap: 6 }}><MapPin size={12} aria-hidden /> {lat.toFixed(4)}, {lng.toFixed(4)}</span>
-        <select className={s.select} style={{ width: 'auto', maxWidth: 240 }} aria-label={`${name} time zone`} value={zone}
+        <Select size="sm" style={{ width: 'auto', maxWidth: 240 }} aria-label={`${name} time zone`} value={zone}
           onChange={(e) => void onChange({ latitude: lat, longitude: lng, timezone: e.target.value })}>
           {zoneList.map((z) => <option key={z} value={z}>{z}</option>)}
-        </select>
+        </Select>
         <a href={mapHref(lat, lng)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}>Open map<span className="sr-only"> (opens in a new tab)</span></a>
         <Button type="button" variant="ghost" size="sm" onClick={() => void onChange({ latitude: null, longitude: null, timezone: null })}>
           <X size={12} aria-hidden /> Clear position<span className="sr-only"> of {name}</span>
@@ -89,7 +91,7 @@ export function PlacePicker({ name, value, onChange }: { name: string; value: Pl
         </Button>
         <label className={s.stack} style={{ gap: 4, flex: '1 1 240px' }} htmlFor={fieldId}>
           <span className={s.hint}>Coordinates or a map link</span>
-          <input id={fieldId} className={s.input} value={text} placeholder="51.0447, -114.0719" inputMode="text" autoComplete="off"
+          <Input id={fieldId} size="sm" value={text} placeholder="51.0447, -114.0719" inputMode="text" autoComplete="off"
             aria-invalid={bad} aria-describedby={bad ? errorId : undefined}
             onChange={(e) => { setText(e.target.value); if (bad) setBad(false); }}
             onBlur={submit}

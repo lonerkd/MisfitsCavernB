@@ -18,6 +18,7 @@ import { useSettingsList } from './useSettingsList';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Textarea';
 
 const shortDate = (iso: string) => new Date(iso + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -167,11 +168,11 @@ function WrapNotes({ day, wrap, canWrite, onSave }: { day: number; wrap: WrapNot
     }}>
       <label className={s.field}>
         <span className={s.label}>Incidents, day {day}</span>
-        <textarea className={s.textarea} value={incidents} onChange={(e) => setIncidents(e.target.value)} rows={2} />
+        <Textarea  value={incidents} onChange={(e) => setIncidents(e.target.value)} rows={2} />
       </label>
       <label className={s.field} style={{ marginTop: 8 }}>
         <span className={s.label}>Wrap notes, day {day}</span>
-        <textarea className={s.textarea} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        <Textarea  value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
       </label>
       <div className={s.row} style={{ gap: 8, marginTop: 8 }}>
         <Button type="submit" variant="primary" size="sm" disabled={busy || !changed}>Save</Button>

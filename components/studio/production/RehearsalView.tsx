@@ -11,6 +11,8 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type RehearsalEntry = { id: string; scene_ids?: string[]; character_id?: string | null; date: string; time: string; location: string; location_id?: string | null; participants: string; scenes: string; notes: string };
 
@@ -44,17 +46,17 @@ export function RehearsalView() {
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 120px' }}>
             <span className={s.label}>Date</span>
-            <input type="date" className={s.input} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+            <Input type="date" size="sm" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
           </label>
           <label className={s.field} style={{ flex: '0 0 90px' }}>
             <span className={s.label}>Time</span>
-            <input type="time" className={s.input} value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} />
+            <Input type="time" size="sm" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} />
           </label>
           <LinkField label="Location" options={links.places} id={draft.location_id} text={draft.location} placeholder="Rehearsal room" otherLabel="A place not in Locations yet…" flex="1 1 160px"
             onChange={(n) => setDraft({ ...draft, location_id: n.id, location: n.text })} />
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Participants</span>
-            <input className={s.input} value={draft.participants} onChange={(e) => setDraft({ ...draft, participants: e.target.value })} placeholder="Cast names" />
+            <Input size="sm" value={draft.participants} onChange={(e) => setDraft({ ...draft, participants: e.target.value })} placeholder="Cast names" />
           </label>
           <SceneLinkField label="Scenes" scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scenes} onChange={(n) => setDraft({ ...draft, scenes: n.text, scene_ids: n.ids })} placeholder="1, 4, 7" />
           <Button variant="primary" size="sm" onClick={add}>
@@ -63,7 +65,7 @@ export function RehearsalView() {
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}

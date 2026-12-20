@@ -8,6 +8,9 @@ import { createSigningRequest, voidSigningRequest, type SigningRequest } from '@
 import { SIGNING_TEMPLATES, signUrl, signingState, type SigningTemplateId } from '@/lib/studio/signing-templates';
 import s from '../studio.module.css';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 type CrewRow = { user_id: string; username: string; craft: string | null };
 
@@ -86,7 +89,7 @@ export function SendForSignature({ projectId, projectTitle, userId, documentId, 
     return (
       <div style={{ padding: '0 12px 12px', display: 'grid', gap: 8 }}>
         <p className={s.hint} style={{ margin: 0 }}>Send this link to {made.signer_label || 'the signer'}. It works for 30 days, needs no account, and the paperwork row turns to Signed when they sign.</p>
-        <input readOnly className={s.input} aria-label="Signing link" value={link(made.token)} onFocus={(e) => e.currentTarget.select()} />
+        <Input readOnly size="sm" aria-label="Signing link" value={link(made.token)} onFocus={(e) => e.currentTarget.select()} />
         <div className={s.row} style={{ gap: 8 }}>
           <Button type="button" variant="quiet" size="sm" onClick={() => void copy(made.token)}><Copy size={12} /> Copy link</Button>
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>Done</Button>
@@ -98,21 +101,21 @@ export function SendForSignature({ projectId, projectTitle, userId, documentId, 
     <form style={{ padding: '0 12px 12px', display: 'grid', gap: 10 }} onSubmit={(e) => { e.preventDefault(); void make(); }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Text</span>
-          <select className={s.select} value={tid} onChange={(e) => { setTid(e.target.value as SigningTemplateId); setEdited(null); }}>
+          <Select size="sm" value={tid} onChange={(e) => { setTid(e.target.value as SigningTemplateId); setEdited(null); }}>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-          </select></label>
+          </Select></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Signer’s full name</span>
-          <input className={s.input} value={signer} maxLength={120} onChange={(e) => setSigner(e.target.value)} list="signers" /></label>
+          <Input size="sm" value={signer} maxLength={120} onChange={(e) => setSigner(e.target.value)} list="signers" /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>{tid === 'location-release' ? 'Location' : tid === 'appearance-release' ? 'Part' : 'Position'}</span>
-          <input className={s.input} value={role} maxLength={120} onChange={(e) => setRole(e.target.value)} /></label>
+          <Input size="sm" value={role} maxLength={120} onChange={(e) => setRole(e.target.value)} /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Rate or fee</span>
-          <input className={s.input} value={rate} maxLength={80} placeholder="$250 per day" onChange={(e) => setRate(e.target.value)} /></label>
+          <Input size="sm" value={rate} maxLength={80} placeholder="$250 per day" onChange={(e) => setRate(e.target.value)} /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Date or range</span>
-          <input className={s.input} value={dates} maxLength={80} placeholder="1–3 Dec 2026" onChange={(e) => setDates(e.target.value)} /></label>
+          <Input size="sm" value={dates} maxLength={80} placeholder="1–3 Dec 2026" onChange={(e) => setDates(e.target.value)} /></label>
       </div>
       <datalist id="signers">{crew.map((c) => <option key={c.user_id} value={c.username} />)}</datalist>
       <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>What they will read and sign. Edit it freely.</span>
-        <textarea className={s.textarea} rows={12} maxLength={20000} value={body} onChange={(e) => setEdited({ base: generated, text: e.target.value })} /></label>
+        <Textarea  rows={12} maxLength={20000} value={body} onChange={(e) => setEdited({ base: generated, text: e.target.value })} /></label>
       <p className={s.hint} style={{ margin: 0 }}>This is a starting text, not legal advice, and The Cavern is not a party to what you send: you are responsible for it. Have a lawyer review anything you rely on. A typed name and an agreement tick is the signature; the production keeps the name, the time and a fingerprint of the text.</p>
       {/\[[a-z ]+\]/i.test(body) && <p className={s.hint} style={{ margin: 0, color: 'var(--warn)' }}>The text still has [blanks] to fill in.</p>}
       <div className={s.row} style={{ gap: 8 }}>

@@ -16,6 +16,8 @@ import { BeatCard } from '../CrewBoards';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 /** The story outline (beats). The character bible is its own Story section now; this keeps only the door to it. */
 export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void }) {
@@ -92,9 +94,9 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
         {adding && (
           <form onSubmit={add} className={s.panel} style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label className={s.srOnly} htmlFor="beat-title">Beat title</label>
-            <input id="beat-title" autoFocus className={s.input} placeholder="Beat title — e.g. “The match goes out”" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+            <Input id="beat-title" autoFocus size="sm" placeholder="Beat title — e.g. “The match goes out”" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
             <label className={s.srOnly} htmlFor="beat-content">What happens</label>
-            <textarea id="beat-content" className={s.textarea} placeholder="What happens in this beat?" value={content} onChange={(e) => setContent(e.target.value)} />
+            <Textarea id="beat-content"  placeholder="What happens in this beat?" value={content} onChange={(e) => setContent(e.target.value)} />
             <div className={s.row}>
               <Button type="submit" variant="primary" size="sm" disabled={busy || !title.trim()}>{busy ? 'Adding…' : 'Add beat'}</Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>Cancel</Button>

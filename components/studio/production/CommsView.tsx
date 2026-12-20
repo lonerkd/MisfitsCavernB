@@ -13,6 +13,9 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 type CommEntry = { id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending' };
 
@@ -74,24 +77,24 @@ export function CommsView() {
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 120px' }}>
             <span className={s.label}>Date</span>
-            <input type="date" className={s.input} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+            <Input type="date" size="sm" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
           </label>
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>To</span>
-            <input className={s.input} list={namesListId} value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder="Crew member" />
+            <Input size="sm" list={namesListId} value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder="Crew member" />
             <datalist id={namesListId}>
               {names.map((n) => <option key={n} value={n} />)}
             </datalist>
           </label>
           <label className={s.field} style={{ flex: '0 0 110px' }}>
             <span className={s.label}>Channel</span>
-            <select className={s.input} value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: e.target.value as CommEntry['channel'] })}>
+            <Select size="sm" value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: e.target.value as CommEntry['channel'] })}>
               {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </Select>
           </label>
           <label className={s.field} style={{ flex: '1 1 200px' }}>
             <span className={s.label}>Subject</span>
-            <input className={s.input} value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} placeholder="What was communicated" />
+            <Input size="sm" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} placeholder="What was communicated" />
           </label>
           <Button variant="primary" size="sm" onClick={add} disabled={!draft.to.trim() || !draft.subject.trim()}>
             <Plus size={12} /> Log
@@ -99,7 +102,7 @@ export function CommsView() {
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}

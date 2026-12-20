@@ -24,6 +24,9 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Textarea } from '@/components/ui/Textarea';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
 
 function localToday(): string {
   const d = new Date();
@@ -446,14 +449,14 @@ function ContinuityComposer({ sync, projectId, userId, scene, shots, onLog, onUn
   return (
     <div className={o.composer}>
       <label className={s.srOnly} htmlFor={`${id}-body`}>Continuity note for scene {sceneLabel(scene)}</label>
-      <textarea id={`${id}-body`} className={s.textarea} rows={2} maxLength={2000} placeholder="What to match — hair, props, eyelines, what’s in whose hand…"
+      <Textarea id={`${id}-body`}  rows={2} maxLength={2000} placeholder="What to match — hair, props, eyelines, what’s in whose hand…"
         value={body} onChange={(e) => setBody(e.target.value)} />
       <div className={o.composerRow}>
         {shots.length > 0 && (
-          <select className={s.select} aria-label="Shot" value={shotId} onChange={(e) => setShotId(e.target.value)}>
+          <Select size="sm" aria-label="Shot" value={shotId} onChange={(e) => setShotId(e.target.value)}>
             <option value="">Whole scene</option>
             {shots.map((sh) => <option key={sh.id} value={sh.id}>Shot {sh.shot_number}</option>)}
-          </select>
+          </Select>
         )}
         <label className={s.srOnly} htmlFor={`${id}-take`}>Take</label>
         <input id={`${id}-take`} className={cx(s.input, s.mono)} style={{ width: 72 }} inputMode="numeric" placeholder="Take" value={take} onChange={(e) => setTake(e.target.value.replace(/\D/g, '').slice(0, 3))} />
@@ -502,7 +505,7 @@ function DayNotes({ sync, sheetId, rows, onLog, onUnlog }: { sync: OnSetSync; sh
       )}
       <div className={o.composerRow}>
         <label className={s.srOnly} htmlFor="onset-note">Note for the day</label>
-        <input id="onset-note" className={s.input} style={{ flex: 1 }} maxLength={2000} placeholder="Note for the day — a delay, a change, a win…" value={body}
+        <Input id="onset-note" size="sm" style={{ flex: 1 }} maxLength={2000} placeholder="Note for the day — a delay, a change, a win…" value={body}
           onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
         <Button type="button" variant="quiet" size="sm" onClick={() => void add()} disabled={!body.trim()}><Plus size={12} /> Note</Button>
       </div>

@@ -12,6 +12,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 
 const CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'JPY'];
 
@@ -84,10 +85,10 @@ export function TaxSection({ lines, projectCurrency, onCurrency, onChange }: {
         purpose="The currency the budget is kept in, and the jurisdiction rates that apply to it." />
       <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <label htmlFor="project-currency" style={{ fontSize: 12 }}>Project currency</label>
-        <select id="project-currency" className={s.input} style={{ width: 110 }} value={projectCurrency}
+        <Select id="project-currency" size="sm" style={{ width: 110 }} value={projectCurrency}
           disabled={!canWrite} onChange={(e) => void changeCurrency(e.target.value)}>
           {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
+        </Select>
         <span className={s.hint} style={{ margin: 0 }}>Every total is read in it. A line written in another currency converts at the rate stored on the line.</span>
       </div>
       {profiles && profiles.length > 0 && (

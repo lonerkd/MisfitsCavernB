@@ -17,6 +17,7 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 type PoEntry = { id: string; vendor_id?: string | null; budget_item_id?: string | null; poNumber: string; vendor: string; department: string; amount: string; status: 'draft' | 'approved' | 'paid' };
 
@@ -85,7 +86,7 @@ export function PoView() {
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>PO #</span>
-            <input className={s.input} value={draft.poNumber} onChange={(e) => setDraft({ ...draft, poNumber: e.target.value })} placeholder="PO-001" />
+            <Input size="sm" value={draft.poNumber} onChange={(e) => setDraft({ ...draft, poNumber: e.target.value })} placeholder="PO-001" />
           </label>
           <LinkField label="Vendor" options={links.vendors} id={draft.vendor_id} text={draft.vendor} placeholder="Rental house" otherLabel="A vendor not in the budget yet…"
             onChange={(n) => setDraft({ ...draft, vendor_id: n.id, vendor: n.text })} />
@@ -93,7 +94,7 @@ export function PoView() {
             onChange={(n) => setDraft({ ...draft, budget_item_id: n.id, department: n.id ? (links.budgetLineById.get(n.id)?.hint ?? n.text) : n.text })} />
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>Amount</span>
-            <input className={s.input} value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="1500" />
+            <Input size="sm" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="1500" />
           </label>
           <Button variant="primary" size="sm" onClick={add} disabled={!draft.vendor.trim()}>
             <Plus size={12} /> Add

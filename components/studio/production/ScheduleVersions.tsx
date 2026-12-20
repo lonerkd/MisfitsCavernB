@@ -9,10 +9,11 @@ import { supabase } from '@/lib/supabase/client';
 import { studio, type SceneRow, type ShootDay } from '@/lib/studio';
 import { describeDiff, diffSchedules, parseSnapshot, restorePlan, type ScheduleSnapshot } from '@/lib/studio/schedule-versions';
 import { autoVersionLabel, createScheduleVersionsApi, VERSION_LABEL_MAX, type ScheduleVersion } from '@/lib/studio/schedule-versions-api';
-import s from '../studio.module.css';
+
 import b from './stripboard.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 const scheduleVersions = createScheduleVersionsApi(supabase);
 const when = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -129,7 +130,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
         <div id="schedule-versions" className={b.versionsPanel} role="region" aria-label="Schedule versions">
           {canWrite ? (
             <form className={b.versionsSave} onSubmit={(e) => { e.preventDefault(); void save(); }}>
-              <input className={s.input} aria-label="Version name" placeholder="Name this version, e.g. Locations first" maxLength={VERSION_LABEL_MAX} value={label} onChange={(e) => setLabel(e.target.value)} />
+              <Input size="sm" aria-label="Version name" placeholder="Name this version, e.g. Locations first" maxLength={VERSION_LABEL_MAX} value={label} onChange={(e) => setLabel(e.target.value)} />
               <Button type="submit" variant="quiet" size="sm" disabled={busy || !label.trim()}><Save size={12} aria-hidden /> Save a version</Button>
             </form>
           ) : (

@@ -33,6 +33,8 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 type CrewName = { user_id: string; username: string };
 
@@ -323,34 +325,34 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
     <Section id="money-spend" icon={<Store size={14} />} title="Spend" aside="· purchase orders and payments">
       <InlineAdd onSubmit={add} label="Add spend">
         <label className={s.stack} style={{ gap: 4, gridColumn: 'span 2' }}><span className={s.hint}>What for</span>
-          <input className={s.input} value={form.description} maxLength={300} required onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Lens package, 3 days" /></label>
+          <Input size="sm" value={form.description} maxLength={300} required onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Lens package, 3 days" /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Amount ($)</span>
-          <input className={s.input} type="number" min={0} step="0.01" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label>
+          <Input size="sm" type="number" min={0} step="0.01" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Budget line</span>
-          <select className={s.select} value={form.line} onChange={(e) => setForm({ ...form, line: e.target.value })}>
+          <Select size="sm" value={form.line} onChange={(e) => setForm({ ...form, line: e.target.value })}>
             <option value="">Not charged to a line</option>
             {lines.map((l) => <option key={l.id} value={l.id}>{lineName.get(l.id)}</option>)}
-          </select></label>
+          </Select></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Vendor</span>
-          <select className={s.select} value={form.vendor} onChange={(e) => setForm({ ...form, vendor: e.target.value })}>
+          <Select size="sm" value={form.vendor} onChange={(e) => setForm({ ...form, vendor: e.target.value })}>
             <option value="">No vendor</option>
             {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             <option value="__new">+ New vendor…</option>
-          </select></label>
+          </Select></label>
         {form.vendor === '__new' && (<>
           <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>New vendor name</span>
-            <input className={s.input} value={form.newVendor} maxLength={200} onChange={(e) => setForm({ ...form, newVendor: e.target.value })} /></label>
+            <Input size="sm" value={form.newVendor} maxLength={200} onChange={(e) => setForm({ ...form, newVendor: e.target.value })} /></label>
           <GoogleContactPicker onPick={(g) => setForm((f) => ({ ...f, newVendor: g.name }))} />
         </>)}
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Status</span>
-          <select className={s.select} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+          <Select size="sm" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
             <option value="committed">Committed (PO out)</option>
             <option value="paid">Paid</option>
-          </select></label>
+          </Select></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>PO number</span>
-          <input className={s.input} value={form.po} maxLength={40} onChange={(e) => setForm({ ...form, po: e.target.value })} /></label>
+          <Input size="sm" value={form.po} maxLength={40} onChange={(e) => setForm({ ...form, po: e.target.value })} /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Date</span>
-          <input className={s.input} type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
+          <Input size="sm" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
         <Button type="submit" variant="primary" size="sm" disabled={busy || !form.description.trim() || form.amount === ''}><Plus size={12} /> Add spend</Button>
       </InlineAdd>
       {rows.length === 0 ? (
@@ -410,11 +412,11 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
     <Section id="money-hours" icon={<Clock size={14} />} title={canShape ? 'Timesheets' : 'Your hours'} aside={canShape && pending.length > 0 ? `· ${pending.length} to approve` : undefined}>
       <form onSubmit={log} className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Day</span>
-          <input className={s.input} type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <Input size="sm" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Hours</span>
-          <input className={s.input} type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} style={{ width: 90 }} /></label>
+          <Input size="sm" type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} style={{ width: 90 }} /></label>
         <label className={s.stack} style={{ gap: 4, flex: '1 1 200px' }}><span className={s.hint}>Note (optional)</span>
-          <input className={s.input} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Prep day, wrap-out…" /></label>
+          <Input size="sm" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Prep day, wrap-out…" /></label>
         <Button type="submit" variant="primary" size="sm" disabled={!(Number(hours) > 0)}><Plus size={12} /> Log my hours</Button>
       </form>
       {rows.length === 0 ? (
@@ -438,7 +440,7 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
                 </span>
                 {canShape && t.status === 'submitted' && (
                   <>
-                    <input className={s.input} type="number" min={0} step="0.01" placeholder="Rate $/h" aria-label={`Hourly rate for ${who} on ${t.work_date}`}
+                    <Input size="sm" type="number" min={0} step="0.01" placeholder="Rate $/h" aria-label={`Hourly rate for ${who} on ${t.work_date}`}
                       value={rates[t.id] ?? (t.rate != null ? String(t.rate) : '')} onChange={(e) => setRates((r) => ({ ...r, [t.id]: e.target.value }))} style={{ width: 100 }} />
                     <Button type="button" variant="quiet" size="sm" onClick={() => void decide(t, 'approved')}><Check size={12} /> Approve</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => void decide(t, 'rejected')}><X size={12} /> Reject</Button>

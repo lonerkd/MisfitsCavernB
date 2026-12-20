@@ -20,6 +20,7 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 /**
  * Labour, priced (money slice 2): each cast and crew member's day rate — their own, or their craft's default — against
@@ -129,7 +130,7 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
                 </td>
                 <td style={{ padding: 6, textAlign: 'right' }}>
                   {canWrite ? (
-                    <input className={s.input} style={{ width: 100, textAlign: 'right' }} type="number" min="0" step="any"
+                    <Input size="sm" style={{ width: 100, textAlign: 'right' }} type="number" min="0" step="any"
                       aria-label={`${row.name}'s day rate`}
                       placeholder={row.rateSource === 'craft' && row.rate != null ? `craft ${row.rate}` : 'No rate'}
                       value={drafts.get(row.userId) ?? (row.rateSource === 'person' && row.rate != null ? String(row.rate) : '')}

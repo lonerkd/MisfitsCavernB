@@ -20,6 +20,8 @@ import { templateTotal, type BudgetTemplate } from '@/lib/studio/budget-template
 import { applyBudgetTemplate, listBudgetTemplates, setBudgetAboveTheLine } from '@/lib/supabase/budget-templates';
 import s from '../studio.module.css';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 /**
  * The budget's lines, made and kept here: the one budget in the suite (it used to be a second panel on the project page).
@@ -255,19 +257,19 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
       )}
       <form onSubmit={add} className={s.row} style={{ gap: 8, flexWrap: 'wrap' }}>
         <label className="sr-only" htmlFor="budget-line-category">Category</label>
-        <input id="budget-line-category" className={s.input} style={{ flex: '1 1 160px' }} placeholder="Category" value={category} onChange={(e) => setCategory(e.target.value)} />
+        <Input id="budget-line-category" size="sm" style={{ flex: '1 1 160px' }} placeholder="Category" value={category} onChange={(e) => setCategory(e.target.value)} />
         <label className="sr-only" htmlFor="budget-line-amount">Planned amount</label>
-        <input id="budget-line-amount" className={s.input} style={{ width: 120 }} type="number" min="0" step="any" placeholder="Planned $" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <Input id="budget-line-amount" size="sm" style={{ width: 120 }} type="number" min="0" step="any" placeholder="Planned $" value={amount} onChange={(e) => setAmount(e.target.value)} />
         <label className="sr-only" htmlFor="budget-line-currency">Line currency</label>
-        <select id="budget-line-currency" className={s.input} style={{ width: 96 }} value={lineCurrency} onChange={(e) => setLineCurrency(e.target.value)}
+        <Select id="budget-line-currency" size="sm" style={{ width: 96 }} value={lineCurrency} onChange={(e) => setLineCurrency(e.target.value)}
           title={`The line's currency — ${projectCurrency} is the project's`}>
           <option value="">{projectCurrency}</option>
           {LINE_CURRENCIES.filter((c) => c !== projectCurrency).map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
+        </Select>
         {lineCurrency && lineCurrency !== projectCurrency && (
           <>
             <label className="sr-only" htmlFor="budget-line-fx">Fx rate to {projectCurrency}</label>
-            <input id="budget-line-fx" className={s.input} style={{ width: 130 }} type="number" min="0" step="any"
+            <Input id="budget-line-fx" size="sm" style={{ width: 130 }} type="number" min="0" step="any"
               placeholder={`${projectCurrency} per 1 ${lineCurrency}`} value={lineFx} onChange={(e) => setLineFx(e.target.value)} />
           </>
         )}
@@ -275,13 +277,13 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
       </form>
       <form onSubmit={addPerDiemLine} className={s.row} style={{ gap: 8, flexWrap: 'wrap' }} aria-label="Add a per diem">
         <label className="sr-only" htmlFor="budget-pd-name">Per diem name</label>
-        <input id="budget-pd-name" className={s.input} style={{ flex: '1 1 160px' }} placeholder="Per diem or allowance" value={pdName} onChange={(e) => setPdName(e.target.value)} />
+        <Input id="budget-pd-name" size="sm" style={{ flex: '1 1 160px' }} placeholder="Per diem or allowance" value={pdName} onChange={(e) => setPdName(e.target.value)} />
         <label className="sr-only" htmlFor="budget-pd-days">Days</label>
-        <input id="budget-pd-days" className={s.input} style={{ width: 80 }} type="number" min="0" step="any" placeholder="Days" value={pdDays} onChange={(e) => setPdDays(e.target.value)} />
+        <Input id="budget-pd-days" size="sm" style={{ width: 80 }} type="number" min="0" step="any" placeholder="Days" value={pdDays} onChange={(e) => setPdDays(e.target.value)} />
         <label className="sr-only" htmlFor="budget-pd-rate">Daily rate</label>
-        <input id="budget-pd-rate" className={s.input} style={{ width: 100 }} type="number" min="0" step="any" placeholder="Daily rate $" value={pdRate} onChange={(e) => setPdRate(e.target.value)} />
+        <Input id="budget-pd-rate" size="sm" style={{ width: 100 }} type="number" min="0" step="any" placeholder="Daily rate $" value={pdRate} onChange={(e) => setPdRate(e.target.value)} />
         <label className="sr-only" htmlFor="budget-pd-people">People</label>
-        <input id="budget-pd-people" className={s.input} style={{ width: 80 }} type="number" min="0" step="any" placeholder="People" value={pdPeople} onChange={(e) => setPdPeople(e.target.value)} />
+        <Input id="budget-pd-people" size="sm" style={{ width: 80 }} type="number" min="0" step="any" placeholder="People" value={pdPeople} onChange={(e) => setPdPeople(e.target.value)} />
         <span className={s.hint} style={{ margin: 0 }} aria-live="polite">{pdDays && pdRate ? `= ${money(perDiemAmount(pdDays, pdRate, pdPeople))}` : ''}</span>
         <Button type="submit" variant="quiet" size="sm" disabled={!pdName.trim() || pdDays === '' || pdRate === '' || busy}><Plus size={12} aria-hidden /> Add per diem</Button>
       </form>
@@ -299,11 +301,11 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
         )}
         <form onSubmit={addFringeRate} className={s.row} style={{ gap: 8, flexWrap: 'wrap' }} aria-label="Add a fringe">
           <label className="sr-only" htmlFor="budget-fringe-name">Fringe name</label>
-          <input id="budget-fringe-name" className={s.input} style={{ flex: '1 1 160px' }} placeholder="Fringe name" value={fName} onChange={(e) => setFName(e.target.value)} />
+          <Input id="budget-fringe-name" size="sm" style={{ flex: '1 1 160px' }} placeholder="Fringe name" value={fName} onChange={(e) => setFName(e.target.value)} />
           <label className="sr-only" htmlFor="budget-fringe-percent">Fringe percent</label>
-          <input id="budget-fringe-percent" className={s.input} style={{ width: 100 }} type="number" min="0" max="100" step="any" placeholder="Percent %" value={fPercent} onChange={(e) => setFPercent(e.target.value)} />
+          <Input id="budget-fringe-percent" size="sm" style={{ width: 100 }} type="number" min="0" max="100" step="any" placeholder="Percent %" value={fPercent} onChange={(e) => setFPercent(e.target.value)} />
           <label className="sr-only" htmlFor="budget-fringe-cap">Cap per line</label>
-          <input id="budget-fringe-cap" className={s.input} style={{ width: 120 }} type="number" min="0" step="any" placeholder="Cap per line $ (optional)" value={fCap} onChange={(e) => setFCap(e.target.value)} />
+          <Input id="budget-fringe-cap" size="sm" style={{ width: 120 }} type="number" min="0" step="any" placeholder="Cap per line $ (optional)" value={fCap} onChange={(e) => setFCap(e.target.value)} />
           <Button type="submit" variant="quiet" size="sm" disabled={!fName.trim() || fPercent === '' || busy}><Plus size={12} aria-hidden /> Add fringe</Button>
         </form>
       </div>
