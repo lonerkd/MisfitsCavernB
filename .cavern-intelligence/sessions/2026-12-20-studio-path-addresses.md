@@ -4,4 +4,6 @@
 
 **Not changed, on purpose:** the suite still emits and reads the query address (`StudioContext`, split panes, the auth redirect, the Spotify callback and about 50 files of links and specs), so nothing else moved. Emitting path links from the rail is the next step, once each of those readers takes a path.
 
+Verified: typecheck clean, eslint, unit tests; local-stack build, then opened /studio/prep/readiness, /studio/post/review, /studio/zzz with a project on desktop 1440 and phone 390: each landed on the right tool (or Studio Home) with the project kept.
+
 Tests: `lib/os/studio-paths.test.ts` (every tool of every section round-trips; slugs are unique inside a section; unknown paths refused).
