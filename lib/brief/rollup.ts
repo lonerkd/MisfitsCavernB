@@ -36,8 +36,8 @@ export function answerWords(q: BriefQuestion, v: BriefValue | undefined): string
 }
 
 /** Every question this project is asked, as a known or missing line, in the catalogue's order. */
-export function briefRollup(questions: BriefQuestion[], answers: Answers, format: string | null): RollupRow[] {
-  return visibleQuestions(questions, answers, format).map((q) => {
+export function briefRollup(questions: BriefQuestion[], answers: Answers, format: string | null, lens: string | null = null): RollupRow[] {
+  return visibleQuestions(questions, answers, format, lens).map((q) => {
     const place = questionOwner(q);
     return {
       key: q.key, label: q.label, phase: q.phase, known: answerWords(q, answers[q.key]),

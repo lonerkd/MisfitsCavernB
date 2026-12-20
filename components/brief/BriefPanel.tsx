@@ -113,7 +113,7 @@ function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit, quest
  * phase — beside what would move it forward now, read from the brief and
  * everything the suite already knows about the project.
  */
-export function BriefPanel({ brief, projectId, projectTitle, format, phase, canEdit, accent, guidanceOff = false, embedded = false }: {
+export function BriefPanel({ brief, projectId, projectTitle, format, phase, canEdit, accent, guidanceOff = false, embedded = false, lens = null }: {
   brief: ProjectBrief;
   /** With it, each missing answer links to the tool that owns it. */
   projectId?: string;
@@ -126,6 +126,8 @@ export function BriefPanel({ brief, projectId, projectTitle, format, phase, canE
   guidanceOff?: boolean;
   /** Drawn as the Path panel's "About this project" drawer (BACKLOG 3.57): the panel gives the frame. */
   embedded?: boolean;
+  /** The viewer's craft (null for the owner): questions that name crafts are asked only of those. */
+  lens?: string | null;
 }) {
   const { toast } = useToast();
   const [tab, setTab] = useState<Phase>(phase);
@@ -134,13 +136,13 @@ export function BriefPanel({ brief, projectId, projectTitle, format, phase, canE
   const [carve, setCarve] = useState(false);
   useOnChange(phase, (p) => setTab(p));
 
-  const visible = useMemo(() => visibleQuestions(brief.questions, brief.answers, format), [brief.questions, brief.answers, format]);
+  const visible = useMemo(() => visibleQuestions(brief.questions, brief.answers, format, lens), [brief.questions, brief.answers, format, lens]);
   const phases = PHASES.filter((p) => visible.some((q) => q.phase === p.id));
   const current = phases.some((p) => p.id === tab) ? tab : (phases[0]?.id ?? tab);
   const inTab = visible.filter((q) => q.phase === current);
   const total = briefProgress(brief.questions, brief.answers, format);
   const summary = briefSummary(brief.questions, brief.answers, format);
-  const rollup = useMemo(() => briefRollup(brief.questions, brief.answers, format), [brief.questions, brief.answers, format]);
+  const rollup = useMemo(() => briefRollup(brief.questions, brief.answers, format, lens), [brief.questions, brief.answers, format, lens]);
   const upNext = useMemo(() => nextMissing(rollup, phase, PHASES.map((p) => p.id)), [rollup, phase]);
   const moves = brief.moves.filter((m) => m.kind !== 'ask' || canEdit);
   const shown = showAll ? moves : moves.slice(0, 5);

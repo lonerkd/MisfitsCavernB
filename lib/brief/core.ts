@@ -69,7 +69,7 @@ export interface BriefQuestion {
   unit: string | null;
   min_value: number | null;
   max_value: number | null;
-  ask_when: { formats?: string[]; not_formats?: string[]; answer?: Record<string, string[]>; not_answer?: Record<string, string[]> };
+  ask_when: { formats?: string[]; not_formats?: string[]; answer?: Record<string, string[]>; not_answer?: Record<string, string[]>; roles?: string[] };
   position: number;
 }
 
@@ -181,8 +181,10 @@ export function chosen(value: BriefValue | undefined): string[] {
 }
 
 /** Whether a question applies to this project (its format, earlier answers). */
-export function isAsked(q: BriefQuestion, answers: Answers, format: string | null): boolean {
+export function isAsked(q: BriefQuestion, answers: Answers, format: string | null, lens: string | null = null): boolean {
   const w = q.ask_when ?? {};
+  // Slice 5, role lens: a question that names crafts is asked of those crafts; a viewer with no craft (the owner) sees all.
+  if (lens && w.roles?.length && !w.roles.some((r) => r.toLowerCase() === lens.toLowerCase())) return false;
   if (w.formats?.length && !(format && w.formats.includes(format))) return false;
   if (w.not_formats?.length && format && w.not_formats.includes(format)) return false;
   for (const [key, ids] of Object.entries(w.answer ?? {})) {
@@ -195,9 +197,9 @@ export function isAsked(q: BriefQuestion, answers: Answers, format: string | nul
   return true;
 }
 
-export function visibleQuestions(questions: BriefQuestion[], answers: Answers, format: string | null): BriefQuestion[] {
+export function visibleQuestions(questions: BriefQuestion[], answers: Answers, format: string | null, lens: string | null = null): BriefQuestion[] {
   return resolveQuestions(questions, format)
-    .filter((q) => isAsked(q, answers, format))
+    .filter((q) => isAsked(q, answers, format, lens))
     .sort((a, b) => phaseIndex(a.phase) - phaseIndex(b.phase) || a.position - b.position);
 }
 

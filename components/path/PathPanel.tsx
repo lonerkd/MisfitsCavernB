@@ -113,7 +113,7 @@ export function PathPanel({
       )}
       {briefOpen && phase && (
         <BriefPanel embedded brief={brief} projectId={projectId} projectTitle={projectTitle} format={format} phase={phase}
-          canEdit={canEdit} accent={accent} guidanceOff={guidanceOff} />
+          canEdit={canEdit} accent={accent} guidanceOff={guidanceOff} lens={isOwner ? null : role} />
       )}
     </section>
   );

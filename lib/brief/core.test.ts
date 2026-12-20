@@ -54,6 +54,14 @@ describe('which questions apply', () => {
     expect(isAsked(festivals, { goal: ['festivals'] }, 'Feature')).toBe(true);
   });
 
+  it('asks a craft-named question only of that craft; no lens sees all', () => {
+    const q = { ...QUESTIONS[0], ask_when: { roles: ['Editor'] } };
+    expect(isAsked(q, {}, 'Feature')).toBe(true);
+    expect(isAsked(q, {}, 'Feature', 'editor')).toBe(true);
+    expect(isAsked(q, {}, 'Feature', 'Gaffer')).toBe(false);
+    expect(visibleQuestions([q], {}, 'Feature', 'Gaffer')).toHaveLength(0);
+  });
+
   it('skips a question after an answer named in not_answer, and keeps it while unanswered', () => {
     const q = { ...QUESTIONS[0], ask_when: { not_answer: { goal: ['online'] } } };
     expect(isAsked(q, {}, 'Feature')).toBe(true);
