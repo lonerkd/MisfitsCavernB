@@ -53,7 +53,7 @@ import dynamic from 'next/dynamic';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
-import { StatStrip } from '../blocks';
+import { ListRow, SideSheet, StatStrip } from '../blocks';
 
 // The "From your script" offers load on demand: their engine and UI
 // stay out of the Studio page's first-load graph (the page sits at its
@@ -400,16 +400,11 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                               <PillZone descriptor={{ module: 'studio', title: e.name, fields: [{ label: 'Category', value: c.label }, { label: 'Status', value: STATUS_LABEL[e.status] }, { label: 'Scenes', value: where.length ? where.map((x) => sceneLabel(x)).join(' · ') : 'Not in this script' }], actions: [
                                 { id: `open-element-${e.id}`, slot: 'open', label: openId === e.id ? 'Close element' : '→ Open element', onClick: () => toggleElement(e.id) },
                               ] }}>
-                              <button type="button" className={cx(v.row, openId === e.id && v.rowOn)} aria-expanded={openId === e.id} onClick={() => toggleElement(e.id)}>
-                                <span className={cx(v.status, v[`status_${e.status}`])} aria-hidden />
-                                <span style={{ minWidth: 0 }}>
-                                  <span className={v.rowName} style={{ display: 'block' }}>{e.name}<span className="sr-only">, {STATUS_LABEL[e.status]}</span></span>
-                                  <span className={v.rowSub} style={{ display: 'block' }}>
-                                    {where.length ? `Sc ${where.map((x) => sceneLabel(x)).join(' · ')}` : 'Not in this script'}{owner ? ` · ${owner}` : ''}
-                                  </span>
-                                </span>
-                                <span className={v.rowCost}>{e.cost != null ? money(e.cost) : c.unit_cost ? `${money(c.unit_cost)}*` : '—'}</span>
-                              </button>
+                              <ListRow selected={openId === e.id} onClick={() => toggleElement(e.id)}
+                                lead={<span className={cx(v.status, v[`status_${e.status}`])} aria-hidden />}
+                                title={<>{e.name}<span className="sr-only">, {STATUS_LABEL[e.status]}</span></>}
+                                sub={<>{where.length ? `Sc ${where.map((x) => sceneLabel(x)).join(' · ')}` : 'Not in this script'}{owner ? ` · ${owner}` : ''}</>}
+                                end={e.cost != null ? money(e.cost) : c.unit_cost ? `${money(c.unit_cost)}*` : '—'} />
                               </PillZone>
                             </li>
                           );
@@ -502,7 +497,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
             )}
 
             {open && (
-              <div className={v.drawer}>
+              <SideSheet label="Element details">
                 <ElementCard
                   key={open.id}
                   element={open}
@@ -513,7 +508,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                   onClose={() => setOpenId(null)}
                   onNavigate={onNavigate}
                 />
-              </div>
+              </SideSheet>
             )}
           </div>
         </>

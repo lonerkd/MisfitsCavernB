@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { InlineAdd, RecordCard, RecordList, Section, StatStrip } from './blocks';
+import { InlineAdd, RecordCard, RecordList, Section, StatStrip, ListRow, SideSheet } from './blocks';
 
 afterEach(cleanup);
 
@@ -45,5 +45,22 @@ describe('Studio blocks', () => {
     expect(screen.getByText('12').nextSibling?.textContent).toBe('Elements');
     expect(screen.getByText('40%').nextSibling?.textContent).toBe('Ready');
     expect(screen.getAllByText(/Elements|Ready/)).toHaveLength(2);
+  });
+
+  it('ListRow is a button that says whether its detail is open and calls back on press', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<ListRow title="Lantern" sub="Sc 2" end="$40" onClick={onClick} />);
+    const row = screen.getByRole('button', { name: /Lantern/ });
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('$40').textContent).toBe('$40');
+    fireEvent.click(row);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    rerender(<ListRow title="Lantern" selected onClick={onClick} />);
+    expect(screen.getByRole('button', { name: /Lantern/ }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('SideSheet is a named complementary region around its detail', () => {
+    render(<SideSheet label="Element details"><p>Inside</p></SideSheet>);
+    expect(screen.getByRole('complementary', { name: 'Element details' }).textContent).toBe('Inside');
   });
 });
