@@ -255,7 +255,7 @@ export default function StudioPage() {
           // The pill and the Everything sheet already name the project; the page is the Studio (it used to say the project twice).
           title: 'Studio',
           accent: activeProject.accent_color || '#6366f1',
-          fields: [{ label: 'Section', value: sectionLabel(current, shape), color: 'var(--violet)' }],
+          fields: [{ label: 'Section', value: sectionLabel(current, shape), color: 'var(--accent)' }],
           // Brain next-ups are switching verbs and stay as jumps; waving a need
           // off lives on the brain strip where the need is read, tab-cycling is
           // gone (the Map, Caps+0, jumps by name), and Add a note lives on the

@@ -77,7 +77,7 @@
 }
 .tab:hover { color: var(--fg-muted); }
 @media (pointer: coarse) { .tab { height: 44px; padding: 0 16px; font-size: 12px; } .tabList { scroll-snap-type: x proximity; overscroll-behavior-x: contain; } .tab { scroll-snap-align: center; } }
-.tab:focus-visible { outline: 2px solid var(--studio-color, var(--violet)); outline-offset: 1px; }
+.tab:focus-visible { outline: 2px solid var(--studio-color, var(--accent)); outline-offset: 1px; }
 .tabOn {
   color: var(--fg);
   background: var(--studio-dim);
@@ -136,7 +136,7 @@
   transition: color var(--dur), background var(--dur);
 }
 .rail .railItem:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.04); }
-.rail .railItem:focus-visible { outline: 2px solid var(--studio-color, var(--violet)); outline-offset: 1px; }
+.rail .railItem:focus-visible { outline: 2px solid var(--studio-color, var(--accent)); outline-offset: 1px; }
 .rail .railItemOn { color: var(--fg); background: var(--studio-dim); border-color: var(--studio-line); }
 .rail .railSection { font-weight: 600; }
 .railHead {
