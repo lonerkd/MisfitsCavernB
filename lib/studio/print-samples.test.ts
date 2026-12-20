@@ -3,7 +3,9 @@
 // PRINT_SAMPLES=1, so the normal suite is unaffected:
 //   PRINT_SAMPLES=1 npx vitest run lib/studio/print-samples.test.ts
 import { describe, it } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { printHtml } from '@/lib/print/kit';
 import { budgetDoc } from './budget-print';
 import { locationsDoc } from './locations-print';
@@ -28,7 +30,7 @@ import { editorPackageDoc } from './editor-package-print';
 import { recordsDoc } from './records-print';
 import { boardPrintHtml } from './boards-print';
 
-const OUT = '/tmp/print-samples';
+const OUT = process.env.PRINT_SAMPLES_DIR ?? mkdtempSync(join(tmpdir(), 'print-samples-'));
 const N = 40;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const LONG = 'A long note that keeps going so the cell has to wrap onto several lines, mentioning the ferry, the tide, the wet coat and a missing key; call the production office before 06:00 if the gate is locked.';

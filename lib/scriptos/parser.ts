@@ -1249,7 +1249,7 @@ export class ScriptParser {
       }
     }
 
-    let bestType: LineType = 'action';
+    let bestType: LineType;
 
     if (scores.slug >= THRESHOLDS.pickSlugAt.value) bestType = 'slug';
     else if (scores.transition >= THRESHOLDS.pickTransitionAt.value) bestType = 'transition';

@@ -10,7 +10,7 @@
 //
 // Reads the per-page client manifests (Next 16, webpack or Turbopack), or
 // webpack's app-build-manifest.json from older builds.
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,9 +37,10 @@ function pageChunks() {
   const rootMain = JSON.parse(readFileSync(buildManifest, 'utf8')).rootMainFiles ?? [];
   const out = [];
   const walk = (dir) => {
-    for (const name of readdirSync(dir)) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const name = entry.name;
       const full = path.join(dir, name);
-      if (statSync(full).isDirectory()) { walk(full); continue; }
+      if (entry.isDirectory()) { walk(full); continue; }
       if (name !== 'page_client-reference-manifest.js') continue;
       const sandbox = { globalThis: {} };
       sandbox.globalThis = sandbox;

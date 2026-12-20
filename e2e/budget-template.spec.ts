@@ -1,6 +1,9 @@
 import { chromium } from '@playwright/test';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
 
+/** A string as a literal inside a RegExp. */
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Start a budget from a template (Studio › Production › Money): an empty budget offers Micro, Low, Indie and Studio; choosing Indie
 // writes its lines (budget_items), the budget groups under Above the line and Below the line with subtotals, and a line can be moved
 // across the line (persisted). Opt-in: E2E_LOCAL_STACK=1 (see e2e/support/stack.ts).
@@ -43,15 +46,15 @@ test.describe('Budget templates in Studio › Money (local Supabase)', () => {
       // The budget is grouped, with a subtotal per group, and the templates are gone (there are lines now).
       await expect(page.getByRole('rowgroup', { name: 'Above the line' })).toBeVisible({ timeout: 15_000 });
       await expect(page.getByRole('rowgroup', { name: 'Below the line' })).toBeVisible();
-      await expect(page.getByRole('row', { name: new RegExp(`Above the line subtotal ${usd(sum(above)).replace('$', '\\$')}`) })).toBeVisible();
-      await expect(page.getByRole('row', { name: new RegExp(`Below the line subtotal ${usd(sum(below)).replace('$', '\\$')}`) })).toBeVisible();
+      await expect(page.getByRole('row', { name: new RegExp(`Above the line subtotal ${esc(usd(sum(above)))}`) })).toBeVisible();
+      await expect(page.getByRole('row', { name: new RegExp(`Below the line subtotal ${esc(usd(sum(below)))}`) })).toBeVisible();
       await expect(group).toHaveCount(0);
 
       // Move one below-the-line line above it: the toggle persists and the subtotals follow.
       const moved = below[0];
       await page.getByRole('switch', { name: `${moved.category} is above the line` }).click();
       await expect.poll(async () => (await admin.from('budget_items').select('above_the_line').eq('id', moved.id).single()).data?.above_the_line).toBe(true);
-      await expect(page.getByRole('row', { name: new RegExp(`Above the line subtotal ${usd(sum(above) + Number(moved.amount)).replace('$', '\\$')}`) })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('row', { name: new RegExp(`Above the line subtotal ${esc(usd(sum(above) + Number(moved.amount)))}`) })).toBeVisible({ timeout: 15_000 });
 
       await page.reload();
       await expect(page.getByRole('switch', { name: `${moved.category} is above the line` })).toHaveAttribute('aria-checked', 'true', { timeout: 30_000 });

@@ -28,7 +28,7 @@ test.describe('Music from the Cavern (local Supabase)', () => {
     // It opens on Solitude, with Spotify's player already in the page.
     const frame = page.locator('iframe[title="Spotify player: Solitude"]');
     await expect(frame).toHaveCount(1);
-    await expect(frame).toHaveAttribute('src', /open\.spotify\.com\/embed\/playlist\/3iFM46jnAkoQmsucygQMas/);
+    await expect(frame).toHaveAttribute('src', /^https:\/\/open\.spotify\.com\/embed\/playlist\/3iFM46jnAkoQmsucygQMas/);
     await expect(section.getByRole('button', { name: 'Solitude' })).toHaveAttribute('aria-pressed', 'true');
     await expect(section.getByRole('link', { name: /Open “Solitude” in Spotify/ })).toHaveAttribute('href', 'https://open.spotify.com/playlist/3iFM46jnAkoQmsucygQMas');
 

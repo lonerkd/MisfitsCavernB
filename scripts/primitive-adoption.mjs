@@ -16,7 +16,7 @@
 //
 // If Wave 1's design census lands, this count folds into it and this file
 // retires; until then it stands alone in the mobile-audit ratchet's shape.
-import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -83,8 +83,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const t = totals(current);
   console.log(`raw controls outside components/ui: ${t.all} (button ${t.button}, input ${t.input}, select ${t.select}, textarea ${t.textarea}) in ${Object.keys(current).length} files`);
   if (process.argv.includes('--write')) {
-    if (existsSync(BASELINE_PATH)) {
-      const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+    let raw = null;
+    try { raw = readFileSync(BASELINE_PATH, 'utf8'); } catch { /* no baseline yet */ }
+    if (raw !== null) {
+      const baseline = JSON.parse(raw);
       const grew = growth(current, baseline);
       if (grew.length) {
         console.error(`Refusing to record a grown baseline:\n  ${grew.slice(0, 10).join('\n  ')}\nMigrate the new raw controls to the primitives instead.`);
