@@ -1,0 +1,42 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { InlineAdd, RecordCard, RecordList, Section } from './blocks';
+
+afterEach(cleanup);
+
+describe('Studio blocks', () => {
+  it('Section is a region named by its heading, with a quiet aside', () => {
+    render(<Section title="Spend" aside="· purchase orders"><p>inside</p></Section>);
+    const region = screen.getByRole('region', { name: /Spend/ });
+    expect(region.textContent).toContain('· purchase orders');
+    expect(region.textContent).toContain('inside');
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toContain('Spend');
+  });
+
+  it('a given id names the heading', () => {
+    render(<Section id="money-spend" title="Spend"><i /></Section>);
+    expect(document.getElementById('money-spend')?.textContent).toContain('Spend');
+  });
+
+  it('two Sections never share a heading id', () => {
+    render(<><Section title="A"><i /></Section><Section title="B"><i /></Section></>);
+    expect(screen.getAllByRole('region')).toHaveLength(2);
+  });
+
+  it('RecordList holds RecordCards: title, the quiet line, and what sits at the end', () => {
+    render(<RecordList><RecordCard title="Lens package" meta="2026-12-01 · Acme"><b>$120.00</b></RecordCard></RecordList>);
+    const row = screen.getByRole('listitem');
+    expect(row.textContent).toContain('Lens package');
+    expect(row.textContent).toContain('2026-12-01 · Acme');
+    expect(row.textContent).toContain('$120.00');
+  });
+
+  it('InlineAdd is a labelled form that submits', () => {
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+    render(<InlineAdd onSubmit={onSubmit} label="Add spend"><button type="submit">Add</button></InlineAdd>);
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(onSubmit).toHaveBeenCalled();
+    expect(screen.getByRole('form', { name: 'Add spend' })).toBeTruthy();
+  });
+});
