@@ -93,7 +93,7 @@ export default function AdminPathPage() {
       <div role="tablist" aria-label="Kinds of rule" style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         {TABS.map((t) => (
           <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            style={{ padding: '6px 14px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: tab === t.id ? 'rgba(var(--ink-rgb), 0.12)' : 'transparent', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 13 }}>
+            style={{ padding: '6px 12px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: tab === t.id ? 'rgba(var(--ink-rgb), 0.12)' : 'transparent', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 13 }}>
             {t.label}{count(t.id) > 0 ? ` · ${count(t.id)} edited` : ''}
           </button>
         ))}

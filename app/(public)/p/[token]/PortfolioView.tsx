@@ -124,7 +124,7 @@ export function PortfolioView({ token }: { token: string }) {
           href="/portfolio"
           style={{
             marginTop: 8,
-            padding: '10px 28px',
+            padding: '10px 24px',
             border: '1px solid rgba(var(--ink-rgb), 0.15)',
             color: 'var(--fg)',
             fontFamily: 'var(--mono)',
@@ -172,7 +172,7 @@ export function PortfolioView({ token }: { token: string }) {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'flex-end',
-        padding: 'clamp(32px, 5vw, 64px)',
+        padding: 'clamp(32px, 5vw, 48px)',
         overflow: 'hidden',
       }}>
         {project.cover_url && (
@@ -274,7 +274,7 @@ export function PortfolioView({ token }: { token: string }) {
       <section style={{
         maxWidth: 900,
         margin: '0 auto',
-        padding: 'clamp(32px, 5vw, 56px) clamp(20px, 5vw, 64px)',
+        padding: 'clamp(32px, 5vw, 48px) clamp(20px, 5vw, 48px)',
       }}>
         {(year || role) && (
           <div style={{
@@ -343,9 +343,9 @@ export function PortfolioView({ token }: { token: string }) {
         <section style={{
           maxWidth: 900,
           margin: '0 auto',
-          padding: '0 clamp(20px, 5vw, 64px) clamp(40px, 6vw, 72px)',
+          padding: '0 clamp(20px, 5vw, 48px) clamp(40px, 6vw, 48px)',
         }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {blocks.map(b => <DeckBlock key={b.id} block={b} />)}
           </div>
         </section>
@@ -355,7 +355,7 @@ export function PortfolioView({ token }: { token: string }) {
         <section style={{
           maxWidth: 'var(--w-content)',
           margin: '0 auto',
-          padding: '0 clamp(20px, 5vw, 64px) clamp(56px, 8vw, 100px)',
+          padding: '0 clamp(20px, 5vw, 48px) clamp(48px, 8vw, 48px)',
         }}>
           <div style={{
             fontFamily: 'var(--mono)',
@@ -385,7 +385,7 @@ export function PortfolioView({ token }: { token: string }) {
         <div style={{
           maxWidth: 900,
           margin: '0 auto',
-          padding: '0 clamp(20px, 5vw, 64px) 80px',
+          padding: '0 clamp(20px, 5vw, 48px) 48px',
         }}>
           <div style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.05)', paddingTop: 32 }}>
             <EmptyState icon={<Film size={28} />} title="No media yet" />
@@ -395,7 +395,7 @@ export function PortfolioView({ token }: { token: string }) {
 
       <footer style={{
         borderTop: '1px solid rgba(var(--ink-rgb), 0.04)',
-        padding: '28px 24px',
+        padding: '24px 24px',
         textAlign: 'center',
       }}>
         {viewerId && project.user_id !== viewerId && (
@@ -556,7 +556,7 @@ function DeckBlock({ block }: { block: PortfolioBlock }) {
 
     case 'crew':
       return (
-        <div style={{ ...wrap, display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ ...wrap, display: 'flex', alignItems: 'center', gap: 12 }}>
           {block.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- avatars from any host
             <img src={block.image_url} alt={block.title || ''} width={48} height={48} loading="lazy" referrerPolicy="no-referrer" style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
@@ -741,7 +741,7 @@ function FooterLink() {
           color: 'var(--fg)',
           textDecoration: 'none',
           borderBottom: '1px solid rgba(var(--ink-rgb), 0.15)',
-          paddingBottom: 1,
+          paddingBottom: 2,
           transition: 'color var(--dur), border-color var(--dur)',
         }}
         onMouseEnter={e => {
@@ -762,7 +762,7 @@ function FooterLink() {
           color: 'var(--fg)',
           textDecoration: 'none',
           borderBottom: '1px solid rgba(var(--ink-rgb), 0.15)',
-          paddingBottom: 1,
+          paddingBottom: 2,
           transition: 'color var(--dur), border-color var(--dur)',
         }}
         onMouseEnter={e => {

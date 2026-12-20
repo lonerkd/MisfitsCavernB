@@ -8,7 +8,7 @@ export function StatsTicker({ items }: { items: string[] }) {
     <div className="marquee-wrap" aria-label="Happening now" role="marquee" style={{
       borderTop: '1px solid var(--border)',
       borderBottom: '1px solid var(--border)',
-      padding: '14px 0',
+      padding: '12px 0',
     }}>
       <div className="marquee-track">
         {repeated.map((item, i) => (
@@ -19,10 +19,10 @@ export function StatsTicker({ items }: { items: string[] }) {
             letterSpacing: 'var(--caps-track)',
             textTransform: 'var(--caps)',
             color: 'var(--fg-dim)',
-            padding: '0 36px',
+            padding: '0 32px',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 36,
+            gap: 32,
           }}>
             {item}
             <span style={{ width: 3, height: 3, borderRadius: '50%', background: 'var(--accent)', opacity: 0.6, display: 'inline-block' }} />

@@ -6,9 +6,7 @@
     "button": 1
   },
   "app/(public)/review/[token]/ReviewClient.tsx": {
-    "button": 3,
-    "input": 1,
-    "textarea": 1
+    "button": 3
   },
   "app/(public)/shared/[token]/AskToBeCredited.tsx": {
     "button": 4,
@@ -26,39 +24,33 @@
   "app/(suite)/admin/brief-questions/page.tsx": {
     "button": 1,
     "input": 5,
-    "select": 2,
     "textarea": 1
   },
   "app/(suite)/admin/channel-presets/page.tsx": {
     "button": 1,
-    "input": 3,
-    "select": 1
+    "input": 2
   },
   "app/(suite)/admin/crafts/page.tsx": {
     "button": 1,
-    "input": 3
+    "input": 1
   },
   "app/(suite)/admin/errors/page.tsx": {
     "button": 3
   },
   "app/(suite)/admin/formats/page.tsx": {
     "button": 2,
-    "input": 3,
-    "select": 2,
+    "input": 2,
     "textarea": 1
   },
   "app/(suite)/admin/hub/page.tsx": {
     "button": 4,
-    "input": 2,
-    "select": 3,
     "textarea": 1
   },
   "app/(suite)/admin/path/page.tsx": {
     "button": 2
   },
   "app/(suite)/admin/reports/page.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 2
   },
   "app/(suite)/admin/support/page.tsx": {
     "button": 3
@@ -158,23 +150,14 @@
     "button": 1
   },
   "components/ad/BrandKitPanel.tsx": {
-    "button": 5,
-    "input": 2,
-    "select": 2,
     "textarea": 1
   },
   "components/ad/CopyEditor.tsx": {
     "textarea": 1
   },
-  "components/ad/DeliverablesPanel.tsx": {
-    "button": 6,
-    "input": 3,
-    "select": 2
-  },
   "components/admin/BriefQuestionRow.tsx": {
     "button": 4,
     "input": 12,
-    "select": 1,
     "textarea": 1
   },
   "components/admin/ConditionEditor.tsx": {
@@ -184,9 +167,7 @@
     "textarea": 1
   },
   "components/admin/PathRuleRow.tsx": {
-    "input": 4,
-    "select": 1,
-    "textarea": 5
+    "input": 1
   },
   "components/audio/ListenWithoutPremium.tsx": {
     "button": 1

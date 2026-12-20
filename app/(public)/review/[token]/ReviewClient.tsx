@@ -13,8 +13,9 @@ import { parseCopy } from '@/lib/ad/copy';
 import { audienceOf } from '@/lib/review/audiences';
 import { readVersionData, thingFields, versionChanges, type BoardData, type ThingData } from '@/lib/review/compare';
 import { readableKind } from '@/lib/studio/canvas';
+import { Textarea } from '@/components/ui/Textarea';
+import { Input } from '@/components/ui/Input';
 
-const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 15, width: '100%' };
 const btn = (primary: boolean): React.CSSProperties => ({
   padding: '10px 16px', borderRadius: 8, fontSize: 14, cursor: 'pointer', fontWeight: 600,
   border: `1px solid ${primary ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.2)'}`,
@@ -40,7 +41,7 @@ function ThingBody({ d, urls }: { d: ThingData; urls: Record<string, string> }) 
         </div>
       )}
       {fields.length > 0 && (
-        <dl style={{ ...panel, margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 14px' }}>
+        <dl style={{ ...panel, margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 12px' }}>
           {fields.map((f) => (
             <React.Fragment key={f.key}>
               <dt style={{ fontSize: 13, color: 'var(--fg-muted)' }}>{f.name}</dt>
@@ -156,7 +157,7 @@ function VersionCard({ token, v, previous, urls, name, canComment, canDecide }: 
             </section>
           ))}
         </div>
-      ) : <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'var(--script)', fontSize: 15, lineHeight: 1.5, background: 'rgba(var(--ink-rgb), 0.04)', borderRadius: 8, padding: 14, margin: '0 0 16px', overflowX: 'auto' }}>{v.snapshot || '(empty)'}</pre>}
+      ) : <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'var(--script)', fontSize: 15, lineHeight: 1.5, background: 'rgba(var(--ink-rgb), 0.04)', borderRadius: 8, padding: 12, margin: '0 0 16px', overflowX: 'auto' }}>{v.snapshot || '(empty)'}</pre>}
 
       {decision && (
         <p role="status" style={{ margin: '0 0 12px', fontWeight: 600, color: decision === 'approved' ? 'var(--ok, var(--accent))' : 'var(--warn)' }}>
@@ -178,7 +179,7 @@ function VersionCard({ token, v, previous, urls, name, canComment, canDecide }: 
       {(canComment || canDecide) && (
         <div style={{ display: 'grid', gap: 8 }}>
           <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>{canDecide ? 'Your comment (optional with a decision)' : 'Your comment'}
-            <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={3} style={field} />
+            <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={3}  />
           </label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {canDecide && <button type="button" style={btn(true)} disabled={busy} onClick={() => void decide('approved')}>Approve this version</button>}
@@ -204,7 +205,7 @@ export function ReviewClient({ token, review, urls = {} }: { token: string; revi
   const [name, setName] = useState('');
   const audience = audienceOf(review.layer);
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 16px 96px', color: 'var(--fg)' }}>
+    <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 16px 48px', color: 'var(--fg)' }}>
       <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, margin: '0 0 4px' }}>{review.label || 'For your review'}</h1>
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>
         {audience.canDecide
@@ -215,7 +216,7 @@ export function ReviewClient({ token, review, urls = {} }: { token: string; revi
       </p>
       {audience.canComment && (
         <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)', maxWidth: 320, marginBottom: 24 }}>Your name
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" style={field} />
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" size="sm" />
         </label>
       )}
       {review.versions.length === 0 && <p style={{ color: 'var(--fg-muted)' }}>Nothing has been sent on this link yet.</p>}

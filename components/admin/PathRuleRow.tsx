@@ -14,9 +14,12 @@ import { ConditionEditor } from './ConditionEditor';
 import { Button } from '@/components/ui/Button';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg-strong)', fontSize: 13 };
-const lab: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, color: 'var(--fg-muted)' };
+const lab: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, color: 'var(--fg-muted)' };
 
 /** The values of a rule as shipped, in the shape of a patch. */
 export interface Shipped {
@@ -110,7 +113,7 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
   const toggleCraft = (c: string) => setF({ ...f, crafts: f.crafts.includes(c) ? f.crafts.filter((x) => x !== c) : [...f.crafts, c] });
 
   return (
-    <li style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: '10px 14px', opacity: off ? 0.65 : 1 }}>
+    <li style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: '10px 12px', opacity: off ? 0.65 : 1 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <strong style={{ fontSize: 14 }}>{name}</strong>
@@ -128,8 +131,8 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
       </div>
       {open && (
         <form onSubmit={(e) => { e.preventDefault(); void save(); }} aria-label={`Edit ${name}`} style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-          {kind !== 'step' && <label style={lab}>Label<input value={f.label} maxLength={kind === 'need' ? 60 : 120} onChange={(e) => setF({ ...f, label: e.target.value })} style={field} /></label>}
-          {kind === 'milestone' && <label style={lab}>Hint<input value={f.hint} maxLength={300} onChange={(e) => setF({ ...f, hint: e.target.value })} style={field} /></label>}
+          {kind !== 'step' && <label style={lab}>Label<Input value={f.label} maxLength={kind === 'need' ? 60 : 120} onChange={(e) => setF({ ...f, label: e.target.value })} size="sm" /></label>}
+          {kind === 'milestone' && <label style={lab}>Hint<Input value={f.hint} maxLength={300} onChange={(e) => setF({ ...f, hint: e.target.value })} size="sm" /></label>}
           {kind === 'milestone' && (
             <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
               <legend style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 4 }}>Who usually does it</legend>
@@ -151,21 +154,21 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
           )}
           {kind === 'need' && (
             <label style={lab}>Who can act on it (anyone who can shape the project, if none is picked)
-              <select value={f.capability ?? ''} onChange={(e) => setF({ ...f, capability: e.target.value === '' ? null : e.target.value })} style={field}>
+              <Select value={f.capability ?? ''} onChange={(e) => setF({ ...f, capability: e.target.value === '' ? null : e.target.value })} size="sm">
                 <option value="">Anyone who can shape the project</option>
                 {[...new Set([...(f.capability ? [f.capability] : []), ...capabilities])].map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           {kind === 'step' && (
             <>
-              <label style={lab}>Title<input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} style={field} /></label>
+              <label style={lab}>Title<Input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} size="sm" /></label>
               <label style={lab}>Hours (at a first-timer’s pace the Guide scales it)<input type="number" min={0.5} step={0.5} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} style={{ ...field, width: 110 }} /></label>
-              <label style={lab}>What to do<textarea rows={2} value={f.do} maxLength={600} onChange={(e) => setF({ ...f, do: e.target.value })} style={field} /></label>
-              <label style={lab}>Tip<textarea rows={2} value={f.tip} maxLength={600} onChange={(e) => setF({ ...f, tip: e.target.value })} style={field} /></label>
-              <label style={lab}>Why<textarea rows={3} value={f.why} maxLength={600} onChange={(e) => setF({ ...f, why: e.target.value })} style={field} /></label>
-              <label style={lab}>How, one line per step<textarea rows={4} value={f.how} onChange={(e) => setF({ ...f, how: e.target.value })} style={field} /></label>
-              <label style={lab}>Watch for<textarea rows={2} value={f.watch} maxLength={600} onChange={(e) => setF({ ...f, watch: e.target.value })} style={field} /></label>
+              <label style={lab}>What to do<Textarea rows={2} value={f.do} maxLength={600} onChange={(e) => setF({ ...f, do: e.target.value })}  /></label>
+              <label style={lab}>Tip<Textarea rows={2} value={f.tip} maxLength={600} onChange={(e) => setF({ ...f, tip: e.target.value })}  /></label>
+              <label style={lab}>Why<Textarea rows={3} value={f.why} maxLength={600} onChange={(e) => setF({ ...f, why: e.target.value })}  /></label>
+              <label style={lab}>How, one line per step<Textarea rows={4} value={f.how} onChange={(e) => setF({ ...f, how: e.target.value })}  /></label>
+              <label style={lab}>Watch for<Textarea rows={2} value={f.watch} maxLength={600} onChange={(e) => setF({ ...f, watch: e.target.value })}  /></label>
             </>
           )}
           <div style={{ display: 'flex', gap: 8 }}>

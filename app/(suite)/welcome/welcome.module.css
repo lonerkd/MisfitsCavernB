@@ -21,7 +21,7 @@
 
 .actions { display: flex; align-items: center; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
 .skip {
-  display: inline-flex; align-items: center; gap: 5px; background: none; border: none; padding: 6px 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px; background: none; border: none; padding: 6px 0; cursor: pointer;
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted);
 }
 .skip:hover { color: var(--fg); }
@@ -29,8 +29,8 @@
 
 .paths { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .path {
-  width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px; align-items: center; gap: 14px;
-  padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(var(--ink-rgb), 0.02);
+  width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px; align-items: center; gap: 12px;
+  padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(var(--ink-rgb), 0.02);
   color: var(--fg); text-decoration: none; text-align: left; cursor: pointer; font: inherit;
   transition: border-color var(--dur), background var(--dur);
 }
@@ -39,14 +39,14 @@
   width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
   background: var(--pa-dim); color: var(--pa); border: 1px solid var(--pa-line);
 }
-.pathText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pathText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pathTitle { font-size: 14px; font-weight: 600; }
 .pathBody { font-size: 12px; color: var(--fg-muted); line-height: 1.45; }
 .pathArrow { color: var(--fg-muted); }
 
 .form { display: flex; flex-direction: column; gap: 16px; }
-.brief { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 4px; }
-.briefTitle { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0 0 14px; font-weight: 400; }
+.brief { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 4px; }
+.briefTitle { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0 0 12px; font-weight: 400; }
 .optional { letter-spacing: var(--caps-track); text-transform: none; }
 .questions { display: flex; flex-direction: column; gap: 16px; }
 

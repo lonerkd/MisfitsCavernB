@@ -16,6 +16,9 @@ import { sendDraftsForReview, listVersions, getVersionSnapshot, reviewUrl, STATE
 import { useToast } from '@/components/ui/Toast';
 import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
 
 /** The newest review version of each script. */
 function latestByScript<T extends { script_id: string | null; number: number }>(list: readonly T[]): Map<string, T> {
@@ -158,7 +161,7 @@ export function DeliverablesPanel() {
     <section className={s.panel} aria-labelledby="ad-deliverables-title">
       <div className={s.panelTitle} id="ad-deliverables-title">Campaign deliverables</div>
       <p className={s.hint}>The project is the campaign; each copy script is one piece with its own limits and review versions.</p>
-      {deliverables.error != null && <p className={s.hint} role="alert">Could not load deliverables. <button type="button" className={s.btn} onClick={deliverables.reload}>Try again</button></p>}
+      {deliverables.error != null && <p className={s.hint} role="alert">Could not load deliverables. <Button type="button" variant="quiet" size="sm" onClick={deliverables.reload}>Try again</Button></p>}
       {deliverables.data && (
         <>
           <p className={s.hint}>
@@ -179,28 +182,28 @@ export function DeliverablesPanel() {
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }} role="group" aria-label={`Export ${item.title}`}>
-                        <button type="button" className={s.btn} disabled={busy} onClick={() => void exportPieces(item, 'txt')}>Text</button>
-                        <button type="button" className={s.btn} disabled={busy} onClick={() => void exportPieces(item, 'pdf')}>Print / PDF</button>
+                        <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void exportPieces(item, 'txt')}>Text</Button>
+                        <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void exportPieces(item, 'pdf')}>Print / PDF</Button>
                         {past.length > 0 && (
-                          <select aria-label={`Print a past version of ${item.title}`} className={s.input} value="" disabled={busy}
+                          <Select aria-label={`Print a past version of ${item.title}`} size="sm" value="" disabled={busy}
                             onChange={(event) => { const v = past.find((x) => x.id === event.target.value); if (v) void printPastVersion(item, v); }}>
                             <option value="">Past version…</option>
                             {past.map((v) => <option key={v.id} value={v.id}>{`v${v.number}${v.label ? ` · ${v.label}` : ''} · ${STATE_LABEL[versionState(v)]}`}</option>)}
-                          </select>
+                          </Select>
                         )}
                       </div>
                       <label className={s.hint}>Piece type
-                        <select aria-label={`Piece type for ${item.title}`} className={s.input} value={item.kind} disabled={!canShape || busy}
+                        <Select aria-label={`Piece type for ${item.title}`} size="sm" value={item.kind} disabled={!canShape || busy}
                           onChange={(event) => {
                             if (!isDeliverableKind(event.target.value)) return;
                             const preset = DELIVERABLE_KINDS[event.target.value];
                             void save(item, { kind: event.target.value, max_chars: preset.max_chars, max_seconds: preset.max_seconds });
                           }}>
                           {Object.entries(DELIVERABLE_KINDS).map(([kind, preset]) => <option key={kind} value={kind}>{preset.label}</option>)}
-                        </select>
+                        </Select>
                       </label>
                       <label className={s.hint}>Max characters
-                        <input aria-label={`Character limit for ${item.title}`} className={s.input} type="number" min="1" max="100000" defaultValue={item.max_chars ?? ''}
+                        <Input aria-label={`Character limit for ${item.title}`} size="sm" type="number" min="1" max="100000" defaultValue={item.max_chars ?? ''}
                           key={`${item.script_id}-chars-${item.max_chars}`} disabled={!canShape || busy}
                           onBlur={(event) => {
                             const raw = event.currentTarget.value;
@@ -209,7 +212,7 @@ export function DeliverablesPanel() {
                           }} />
                       </label>
                       <label className={s.hint}>Max seconds
-                        <input aria-label={`Time limit for ${item.title}`} className={s.input} type="number" min="1" max="3600" defaultValue={item.max_seconds ?? ''}
+                        <Input aria-label={`Time limit for ${item.title}`} size="sm" type="number" min="1" max="3600" defaultValue={item.max_seconds ?? ''}
                           key={`${item.script_id}-seconds-${item.max_seconds}`} disabled={!canShape || busy}
                           onBlur={(event) => {
                             const raw = event.currentTarget.value;
@@ -218,7 +221,7 @@ export function DeliverablesPanel() {
                           }} />
                       </label>
                       <label className={s.hint}>Words / second
-                        <input aria-label={`Reading pace for ${item.title}`} className={s.input} type="number" min="0.5" max="5" step="0.1" defaultValue={item.words_per_second}
+                        <Input aria-label={`Reading pace for ${item.title}`} size="sm" type="number" min="0.5" max="5" step="0.1" defaultValue={item.words_per_second}
                           key={`${item.script_id}-pace-${item.words_per_second}`} disabled={!canShape || busy} onBlur={(event) => {
                             const value = Number(event.target.value);
                             if (Number.isFinite(value) && value >= 0.5 && value <= 5 && value !== item.words_per_second) void save(item, { words_per_second: value });
@@ -232,14 +235,14 @@ export function DeliverablesPanel() {
           {deliverables.data.length > 0 && (
             <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center', flexWrap: 'wrap' }} role="group" aria-label="Export the whole campaign">
               <span className={s.hint}>Export all {deliverables.data.length} pieces</span>
-              <button type="button" className={s.btn} disabled={busy} onClick={() => void exportPieces(null, 'txt')}>Text</button>
-              <button type="button" className={s.btn} disabled={busy} onClick={() => void exportPieces(null, 'pdf')}>Print / PDF</button>
+              <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void exportPieces(null, 'txt')}>Text</Button>
+              <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void exportPieces(null, 'pdf')}>Print / PDF</Button>
             </div>
           )}
           {canShape && (
-            <button type="button" className={s.btnPrimary} style={{ marginTop: 12 }} onClick={() => void sendAll()} disabled={busy || drafts.length === 0}>
+            <Button type="button" variant="primary" size="sm" style={{ marginTop: 12 }} onClick={() => void sendAll()} disabled={busy || drafts.length === 0}>
               Send all {drafts.length || ''} draft version{drafts.length === 1 ? '' : 's'} for review
-            </button>
+            </Button>
           )}
         </>
       )}

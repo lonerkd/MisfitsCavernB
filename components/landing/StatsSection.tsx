@@ -16,8 +16,8 @@ import type { PlatformStats } from '@/components/home/useHomeData';
 export function StatsSection({ stats }: { stats: PlatformStats | null }) {
   if (!stats) {
     return (
-      <section style={{ maxWidth: 1000, margin: '0 auto', padding: '20px 24px 60px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14 }}>
+      <section style={{ maxWidth: 1000, margin: '0 auto', padding: '20px 24px 48px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
           {[
             { label: 'Creators', color: 'var(--ok)' },
             { label: 'Scripts', color: 'var(--accent)' },
@@ -42,8 +42,8 @@ export function StatsSection({ stats }: { stats: PlatformStats | null }) {
   if ((stats.creators + stats.scripts + stats.projects + stats.concepts) <= 0) return null;
 
   return (
-    <section style={{ maxWidth: 1000, margin: '0 auto', padding: '20px 24px 60px' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14 }}>
+    <section style={{ maxWidth: 1000, margin: '0 auto', padding: '20px 24px 48px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
         {[
           { n: stats.creators, label: 'Creators', color: 'var(--ok)' },
           { n: stats.scripts, label: 'Scripts', color: 'var(--accent)' },

@@ -72,7 +72,7 @@ export function Hero({
           transition={{ duration: 1, delay: 0.4 }}
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-            marginTop: 18,
+            marginTop: 16,
             fontFamily: 'var(--mono)',
             fontSize: 11,
             letterSpacing: 'var(--caps-track)',
@@ -96,7 +96,7 @@ export function Hero({
             fontStyle: 'italic',
             fontWeight: 300,
             letterSpacing: 'var(--caps-track)',
-            marginTop: 28,
+            marginTop: 24,
             // A sentence now, not a slogan: kept to a readable measure.
             maxWidth: 560,
             marginInline: 'auto',
