@@ -171,6 +171,32 @@ export const WORKFLOWS: Workflow[] = [
     },
   },
   {
+    id: 'animation', label: 'Animation', blurb: 'Story, boards, design, layout, animation, colour, compositing and the voices.',
+    steps: ['logline', 'brief', 'references', 'beats', 'characters', 'script', 'draft', 'table-read', 'rewrite', 'storyboard', 'anim-design', 'layout', 'crew', 'casting', 'budget', 'schedule', 'paperwork',
+      'key-animation', 'in-between', 'colour-cuts', 'compositing', 'dubbing', 'notes', 'notes-resolved', 'music', 'pipeline', 'deliverables', 'share', 'release-plan', 'festival', 'portfolio'],
+    overrides: {
+      crew: { text: { tip: 'Animators and layout artists are the slow hire: find them before the boards are done.' } },
+      casting: { title: 'Cast the voices', text: { do: 'Match every speaking character to a voice actor.' } },
+      schedule: { text: { tip: 'Schedule by cuts finished per week, not by days on a set.' } },
+    },
+  },
+  {
+    id: 'anime', label: 'Anime', blurb: 'Series composition, scripts, boards, key animation, finishing and the dub — the Japanese production line.',
+    steps: ['series-composition', 'logline', 'brief', 'references', 'characters', 'script', 'draft', 'rewrite', 'storyboard', 'anim-design', 'layout', 'crew', 'casting', 'budget', 'schedule', 'paperwork',
+      'key-animation', 'in-between', 'colour-cuts', 'compositing', 'dubbing', 'notes', 'notes-resolved', 'music', 'pipeline', 'deliverables', 'share', 'release-plan', 'festival', 'portfolio'],
+    overrides: {
+      script: { title: 'Write the episode script', text: { do: 'Write each episode from the series composition, one script at a time.' } },
+      storyboard: { title: 'Draw the storyboard (e-conte)', text: { tip: 'The e-conte is the film in drawing: nothing is animated until it is approved.' } },
+      layout: { title: 'Lay out the cuts' },
+      'key-animation': { title: 'Key animation (genga)' },
+      'in-between': { title: 'In-betweens and clean up (douga)' },
+      'colour-cuts': { title: 'Colour finishing (shiage)' },
+      compositing: { title: 'Compositing and photography (satsuei)' },
+      dubbing: { title: 'Voice recording and mix (afureko)', text: { do: 'Record the voices to the finished picture, or to the board if you chose prelay (presco), and mix.' } },
+      casting: { title: 'Cast the voices' },
+    },
+  },
+  {
     id: 'on-the-crew', label: 'On the crew', blurb: 'What your part of someone else’s production needs from you.', crew: true,
     steps: ['crew-hello', 'crew-read', 'crew-references', 'crew-scenes', 'crew-lines', 'crew-breakdown', 'crew-shots', 'crew-paperwork',
       'learn-set', 'crew-call', 'crew-hours', 'crew-cut', 'crew-portfolio'],
@@ -195,6 +221,8 @@ export function pickWorkflow(format: string | null | undefined, experience: Expe
       : f === 'youtube' ? 'youtube'
       : f.includes('blog') || f.includes('newsletter') || f === 'article' ? 'blog'
       : f === 'video game' || f === 'game' ? 'game'
+      : f === 'anime' ? 'anime'
+      : f === 'animation' ? 'animation'
       : experience === 'first' ? 'short-first' : 'short';
   return WORKFLOW_BY_ID[id];
 }

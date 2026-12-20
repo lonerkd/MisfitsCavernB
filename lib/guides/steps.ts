@@ -173,6 +173,62 @@ const S: StepDef[] = [
     why: 'The treatment is what the artist (or client) approves and what the crew plans from.',
     how: ['A paragraph on the concept and the look.', 'Section by section: what we see.', 'References from the Library alongside.'],
   } },
+  // ── Animation and anime (brief/guide redesign, Slice 3) ──────────
+  { id: 'series-composition', phase: 'development', title: 'Plan the whole series', place: hub('brief'), hours: 6, text: {
+    do: 'Lay out every episode in a line or two before any one of them is written.',
+    tip: 'Know where each episode ends before you write where it begins.',
+    why: 'Animation is too expensive to find the story while making it. In Japanese anime the series composition is the planning document the whole run is written from: one person holds the arc, and every episode script answers to it.',
+    how: ['One line per episode: what changes.', 'Mark the turning points, the cliffhangers and the finale.', 'Decide the episode count and length now: they set the budget.'],
+    watch: 'Adding an episode later means another full pass through every stage below.',
+  } },
+  { id: 'storyboard', phase: 'pre-production', title: 'Board the film', place: studio('scenes'), hours: 24, milestone: 'shots', text: {
+    do: 'Draw every shot as a board, in order, with its timing.',
+    tip: 'Board it as a timed animatic and watch it before anyone draws a frame.',
+    why: 'The storyboard is the film in cheap form. Everything downstream (layout, animation, the voices if they are recorded first) is made from it, so a mistake caught here costs a drawing, not a week.',
+    how: ['One board per shot, with action, camera and dialogue.', 'Time each shot in the animatic.', 'Get the board approved before layout starts.'],
+  } },
+  { id: 'anim-design', phase: 'pre-production', title: 'Design the look', place: studio('library'), hours: 12, text: {
+    do: 'Settle the character sheets, the colour script and the backgrounds.',
+    tip: 'Design every character so a new animator can draw it from the sheet alone.',
+    why: 'Designs are the contract between the people drawing. A model sheet that is loose now becomes a drifting character across hundreds of cuts.',
+    how: ['A model sheet for each main character: turnaround, expressions, size against the others.', 'A colour script: the palette of each sequence.', 'Background art for the places the story returns to.'],
+  } },
+  { id: 'layout', phase: 'pre-production', title: 'Lay out the shots', place: studio('scenes'), hours: 16, text: {
+    do: 'Turn each board into a layout: the framing, the camera move and the background it plays on.',
+    tip: 'Fix the camera here. Changing it after animation is the most expensive change there is.',
+    why: 'Layout is where a board becomes a drawing the animators can work over. It fixes staging, perspective and the camera before the costly work starts.',
+    how: ['One layout per cut.', 'Draw the camera move and the key poses.', 'Check each against the animatic.'],
+  } },
+  { id: 'key-animation', phase: 'production', title: 'Animate the key poses', place: studio('post'), hours: 60, text: {
+    do: 'Draw the key frames of every cut and have them checked.',
+    tip: 'Review keys as a rough pass before anyone starts the in-betweens.',
+    why: 'The key animator decides the performance. Fixing a pose now costs a drawing; fixing it after in-betweening costs the cut.',
+    how: ['Assign each cut to a key animator.', 'Review the keys against the animatic.', 'Send the approved keys on.'],
+  } },
+  { id: 'in-between', phase: 'production', title: 'In-between and clean up', place: studio('post'), hours: 80, text: {
+    do: 'Complete the drawings between the keys and clean up each cut.',
+    tip: 'Track cuts, not frames: the number of cuts finished is the number that matters.',
+    why: 'In-betweening is the bulk of the labour. Tracking each cut through it is how a schedule stays honest.',
+    how: ['A tracking row per cut.', 'Check for drifting, flicker and off-model drawings.', 'Mark each cut done as it leaves the stage.'],
+  } },
+  { id: 'colour-cuts', phase: 'production', title: 'Paint and colour the cuts', place: studio('post'), hours: 40, text: {
+    do: 'Colour every cut against the colour script.',
+    tip: 'Colour a whole sequence at once so it holds together.',
+    why: 'Colour carries mood. Doing it a sequence at a time keeps the palette consistent from cut to cut.',
+    how: ['Work from the colour script and model sheets.', 'Colour a sequence, then watch it through.', 'Fix anything that jumps.'],
+  } },
+  { id: 'compositing', phase: 'post-production', title: 'Composite the cuts', place: studio('post'), hours: 40, milestone: 'cut', text: {
+    do: 'Combine drawings, backgrounds and effects into finished shots and assemble the cut.',
+    tip: 'Composite one finished sequence early to find out what the whole look will cost.',
+    why: 'Compositing is where layers become a picture: effects, camera, lighting and the final grade. It is also where late problems show.',
+    how: ['Composite each cut.', 'Assemble them in order.', 'Add the cut in Studio › Post and watch it with the team.'],
+  } },
+  { id: 'dubbing', phase: 'post-production', title: 'Record and mix the voices', place: studio('post'), hours: 16, text: {
+    do: 'Record the voices — to the board or to the finished cut, as you chose — and mix them with music and effects.',
+    tip: 'If voices come first, give the actors the animatic; if they come last, give them the finished cut.',
+    why: 'Animation and voice depend on each other. Recorded first, the animators match the performance; recorded last, the actors match the picture. Either way, plan the sessions before the first frame is drawn.',
+    how: ['Book the actors and the studio.', 'Record against the board or the finished cut.', 'Mix voices, music and effects, then check the sync.'],
+  } },
   { id: 'client-brief', phase: 'development', title: 'Pin down the brief', place: hub('brief'), hours: 2, text: {
     do: 'Write down what the client needs: message, audience, lengths, deadline.',
     tip: 'Ask for the “must-haves” in writing — logo, product shots, legal lines.',
