@@ -22,8 +22,8 @@ UPDATE public.brief_questions q
 
 INSERT INTO public.brief_questions (key, phase, label, hint, kind, options, unit, min_value, max_value, ask_when, position) VALUES
   ('anim_medium', 'development', 'How it’s made', 'The technique decides the crew, the tools and the schedule.', 'one', '[
-    {"id":"2d_hand","label":"2D, hand-drawn","implies":{"crafts":["Key animator","In-betweener"]}},
-    {"id":"2d_digital","label":"2D, digital","implies":{"crafts":["Key animator","In-betweener"]}},
+    {"id":"2d_hand","label":"2D, hand-drawn"},
+    {"id":"2d_digital","label":"2D, digital"},
     {"id":"3d","label":"3D / CG","implies":{"crafts":["VFX artist"]}},
     {"id":"stop_motion","label":"Stop motion","hint":"Puppets, clay or cut-outs shot frame by frame"},
     {"id":"motion_graphics","label":"Motion graphics"},

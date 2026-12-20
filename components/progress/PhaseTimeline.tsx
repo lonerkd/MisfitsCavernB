@@ -23,6 +23,8 @@ const BAND_PHASE: Record<LifecycleSpine['id'], Phase> = {
   release: 'delivery',
 };
 
+const CANONICAL: Record<string, string> = { development: 'Development', 'pre-production': 'Pre-Production', production: 'Production', 'post-production': 'Post-Production', delivery: 'Delivery' };
+
 export function PhaseTimeline({ spine, progress, selectedIndex, onSelect }: {
   spine: LifecycleSpine[];
   progress: ProjectProgress;
@@ -35,8 +37,10 @@ export function PhaseTimeline({ spine, progress, selectedIndex, onSelect }: {
         const phaseIndex = progress.phases.findIndex((ph) => ph.id === BAND_PHASE[band.id]);
         const phase = phaseIndex >= 0 ? progress.phases[phaseIndex] : null;
         const current = band.state === 'current';
+        // A format that renames the phase (an anime's "Animation", a podcast's "Recording") is read in its own word, not the spine's.
+        const word = phase && phase.label !== CANONICAL[phase.id] ? phase.label : band.label;
         // The name holds every word the pill shows, the count as it is drawn (WCAG 2.5.3: a person who says what they see can press it).
-        const label = `${band.label}${band.subLabel ? `, ${band.subLabel}` : ''}: ${band.total > 0 ? `${band.done}/${band.total} milestones` : 'no milestones'}${current ? ', current' : ''}${band.earned && !current ? ', earned' : ''}`;
+        const label = `${word}${band.subLabel ? `, ${band.subLabel}` : ''}: ${band.total > 0 ? `${band.done}/${band.total} milestones` : 'no milestones'}${current ? ', current' : ''}${band.earned && !current ? ', earned' : ''}`;
         return (
           <li key={band.id} className={p.timelineItem}>
             <Button
@@ -53,7 +57,7 @@ export function PhaseTimeline({ spine, progress, selectedIndex, onSelect }: {
               onClick={() => { if (phaseIndex >= 0) onSelect(phaseIndex); }}
             >
               {band.earned && !current && <Check size={12} aria-hidden />}
-              {band.label}
+              {word}
               {/* The spaces keep the words apart for anyone reading the text (and the label check): the spans sit flush otherwise. */}
               {band.subLabel && <>{' '}<span className={p.nextPressSub}>· {band.subLabel}</span></>}
               {band.total > 0 && <>{' '}<span className={p.railCount} aria-hidden>{band.done}/{band.total}</span></>}

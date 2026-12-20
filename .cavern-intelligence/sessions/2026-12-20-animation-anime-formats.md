@@ -7,3 +7,5 @@
 **Verified:** 803 unit tests in the touched areas, `tsc`, lint (0 errors). New tests pin the routing, the step order, no set steps, the anime terms and the voice override ids.
 
 **Not verified:** the migration has not been applied to a database yet (apply to production, then staging, then dispatch the drift check); an Anime project's Path has not been looked at in a browser.
+
+**Follow-up in the same PR:** the catalogue test (`tests/integration/brief.test.ts`) found that "Key animator" and "In-betweener" are not crafts, so the technique options no longer imply them (VFX artist and Voice actor exist). The project's phase bar (`PhaseTimeline`) now reads a format-renamed phase in the format's own word (an anime's "Animation", a podcast's "Recording") instead of the spine's Write/Prep/Shoot; pinned by a test.
