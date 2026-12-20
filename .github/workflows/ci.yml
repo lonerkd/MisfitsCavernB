@@ -14,6 +14,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Least privilege: every job here only reads the repository. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
 jobs:
   # What the PR touches. A docs-only change (Markdown, the knowledge hub)
   # can't break the schema or a journey, so it skips those jobs; `checks`
