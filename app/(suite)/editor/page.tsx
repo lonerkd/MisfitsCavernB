@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
 import { matchChord } from '@/lib/os/chords';
@@ -132,6 +133,9 @@ import {
 } from '@/components/editor/editorPageParts';
 
 export default function EditorPage() {
+  // The router's address, not window.location: during a client-side navigation (a jump from the Studio, a link) the
+  // window's address is still the old page's, so a ?scene= link would be read as no link at all.
+  const addressParams = useSearchParams();
   const { user: sessionUser } = useOSGate();
   const { activeProject, projects, loading: projectsLoading } = useProject();
   const switchProject = useSwitchProject();
@@ -305,7 +309,7 @@ export default function EditorPage() {
   const [readAddress, setReadAddress] = useState(false);
   if (hydrated && !readAddress) {
     setReadAddress(true);
-    const q = new URLSearchParams(window.location.search);
+    const q = addressParams;
     const view = q.get('view');
     if (view === 'write' || view === 'preview' || view === 'board' || view === 'outline') setActiveView(view);
     else if (q.has('line') || q.has('scene') || q.has('note')) setActiveView('write');
@@ -912,7 +916,7 @@ export default function EditorPage() {
   useLayoutEffect(() => { jumpRef.current = jumpToScene; jumpLineRef.current = jumpToLine; });
 
   // A cut note to open once its line is placed (?note=, or from the Studio pane).
-  const [pendingNote, setPendingNote] = useState<string | null>(() => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('note') : null));
+  const [pendingNote, setPendingNote] = useState<string | null>(() => addressParams.get('note'));
   useSplitMessages((msg) => {
     // The Studio pane picked another script: open it here too.
     if (msg.type === 'open-script') {
@@ -931,7 +935,7 @@ export default function EditorPage() {
   // `?panel=script` (a milestone's "Build a character" points at the character numbers, now in Analytics' Who speaks) opens that section of the rail, Analytics open,
   // once the script is up, in the sheet on a phone and in the side rail on a desk.
   const [initialPanel] = useState<RightPanelTab | null>(() => {
-    const want = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('panel') : null;
+    const want = addressParams.get('panel');
     return want === 'scene' || want === 'audio' || want === 'script' || want === 'notes' ? want : null;
   });
   const panelParam = useRef<RightPanelTab | null>(initialPanel);
@@ -942,7 +946,7 @@ export default function EditorPage() {
     setRightPanel(want);
     if (isMobile) setSheet('tools'); else setShowRightSidebar(true);
   }, [currentScript?.id, isMobile]);
-  const sceneParam = useRef<string | null>(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('scene') : null);
+  const sceneParam = useRef<string | null>(addressParams.get('scene'));
   useEffect(() => {
     const want = sceneParam.current;
     if (!want || !currentScript?.id) return;
@@ -953,7 +957,7 @@ export default function EditorPage() {
   }, [currentScript?.id, sceneIds]);
 
   // `?line=N` (a character warning in the Studio): put the caret on that line once the script is read.
-  const lineParam = useRef<number | null>(typeof window !== 'undefined' && /^\d+$/.test(new URLSearchParams(window.location.search).get('line') ?? '') ? Number(new URLSearchParams(window.location.search).get('line')) : null);
+  const lineParam = useRef<number | null>(/^\d+$/.test(addressParams.get('line') ?? '') ? Number(addressParams.get('line')) : null);
   useEffect(() => {
     const want = lineParam.current;
     if (want === null || !currentScript?.id || lines.length === 0) return;
