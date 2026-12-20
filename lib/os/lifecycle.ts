@@ -64,7 +64,12 @@ export interface LifecycleSpine {
   subLabel: string | null;
 }
 
+/** A stage the format adds inside a phase, with where its milestones stand. */
+export interface FormatStageState { id: string; label: string; phase: Phase; done: number; total: number; state: 'done' | 'current' | 'ahead' }
+
 export interface Lifecycle {
+  /** The format's own stages (an anime's storyboard to compositing), empty for a format with none. */
+  formatStages: FormatStageState[];
   stage: LifecycleStageId;
   stageLabel: string;
   stageIndex: number;
@@ -266,6 +271,18 @@ export function lifecycleOf(signals: ProjectSignals, progress: ProjectProgress, 
     const earned = total > 0 && done === total;
     return { id: st.id, label: st.label, state: stateOf(i, earned), earned, done, total };
   });
+  // The format's own stages: each is closed by its milestones; the first one still open inside the current phase is the current one.
+  const formatStages: FormatStageState[] = [];
+  let currentTaken = false;
+  for (const fs of signals.format?.stages ?? []) {
+    const { done, total } = countOf(fs.milestones);
+    if (total === 0) continue;
+    const closed = done === total;
+    const inPhase = fs.phase === progress.current.id;
+    const state = closed ? 'done' : inPhase && !currentTaken ? 'current' : 'ahead';
+    if (state === 'current') currentTaken = true;
+    formatStages.push({ id: fs.id, label: fs.label, phase: fs.phase, done, total, state });
+  }
   const spine: LifecycleSpine[] = SPINE.map((band) => {
     const { done, total } = countOf(band.fraction);
     const earned = total > 0 && done === total;
@@ -273,7 +290,7 @@ export function lifecycleOf(signals: ProjectSignals, progress: ProjectProgress, 
     return {
       id: band.id, label: band.label, earned, done, total,
       state: current ? 'current' : earned ? 'done' : band.stages[band.stages.length - 1] < stageIndex ? 'open' : 'ahead',
-      subLabel: current && STAGES[stageIndex].label !== band.label ? STAGES[stageIndex].label : null,
+      subLabel: current ? (formatStages.find((f) => f.state === 'current')?.label ?? (STAGES[stageIndex].label !== band.label ? STAGES[stageIndex].label : null)) : null,
     };
   });
 
@@ -307,6 +324,7 @@ export function lifecycleOf(signals: ProjectSignals, progress: ProjectProgress, 
     stageLabel: STAGES[stageIndex].label,
     stageIndex,
     stages,
+    formatStages,
     spine,
     phaseLabel: progress.current.label !== CANONICAL_PHASE_LABEL[progress.current.id] ? progress.current.label : null,
     evidence: evidenceOf(signals, stageIndex),

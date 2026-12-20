@@ -163,6 +163,38 @@ export const MILESTONE_RULES: MilestoneRule[] = [
   // ── The packs' own milestones (creative core, BACKLOG 3.80). Each is read from the project's own items (lib/os/kinds) or its
   // files, never ticked by hand, and belongs only to its pack's format. The stage ids are the five phases; the pack names them.
 
+  // Animation and anime: boarded, laid out, keyed, in-betweened, coloured, composited, delivered. A project keeps its episodes and
+  // cuts in Things (the formats' own kinds); each milestone reads how far every cut has come. The format's stages (project_formats.stages)
+  // group them: storyboard, layout, animation, finishing, compositing.
+  ...pack(['Animation', 'Anime'], [
+    { id: 'anim-board', stage: 'pre-production', label: 'Approve the storyboard', hint: 'Mark an episode Storyboard approved once its board is signed off: nothing is laid out before that.',
+      place: THINGS, done: { op: 'items_all', kind: 'episode', statuses: ['Storyboard approved', 'Animating', 'Finishing', 'Delivered'] },
+      progress: { value: { items: 'episode', statuses: ['Storyboard approved', 'Animating', 'Finishing', 'Delivered'] }, of: { items: 'episode' } },
+      crafts: ['Director', 'Producer'] },
+    { id: 'anim-layout', stage: 'pre-production', label: 'Lay out every cut', hint: 'A cut is Laid out once its framing, camera and background are fixed.',
+      place: THINGS, done: { op: 'items_all', kind: 'cut', statuses: ['Laid out', 'Keyed', 'In-betweened', 'Coloured', 'Composited'] },
+      progress: { value: { items: 'cut', statuses: ['Laid out', 'Keyed', 'In-betweened', 'Coloured', 'Composited'] }, of: { items: 'cut' } },
+      crafts: ['Director', 'Producer'] },
+    { id: 'anim-keys', stage: 'production', label: 'Key-animate every cut', hint: 'A cut is Keyed once its key poses are drawn and checked.',
+      place: THINGS, done: { op: 'items_all', kind: 'cut', statuses: ['Keyed', 'In-betweened', 'Coloured', 'Composited'] },
+      progress: { value: { items: 'cut', statuses: ['Keyed', 'In-betweened', 'Coloured', 'Composited'] }, of: { items: 'cut' } },
+      crafts: ['Director', 'Producer'] },
+    { id: 'anim-inbetween', stage: 'production', label: 'In-between every cut', hint: 'A cut is In-betweened once every drawing between the keys is done and cleaned up.',
+      place: THINGS, done: { op: 'items_all', kind: 'cut', statuses: ['In-betweened', 'Coloured', 'Composited'] },
+      progress: { value: { items: 'cut', statuses: ['In-betweened', 'Coloured', 'Composited'] }, of: { items: 'cut' } },
+      crafts: ['Director', 'Producer'] },
+    { id: 'anim-colour', stage: 'post-production', label: 'Colour every cut', hint: 'A cut is Coloured once it follows the colour script.',
+      place: THINGS, done: { op: 'items_all', kind: 'cut', statuses: ['Coloured', 'Composited'] },
+      progress: { value: { items: 'cut', statuses: ['Coloured', 'Composited'] }, of: { items: 'cut' } },
+      crafts: ['Colorist', 'Director'] },
+    { id: 'anim-composited', stage: 'post-production', label: 'All cuts up', hint: 'Every cut composited and in the cut: the episode can be watched through.',
+      place: THINGS, done: { op: 'items_all', kind: 'cut', statuses: ['Composited'] },
+      progress: { value: { items: 'cut', statuses: ['Composited'] }, of: { items: 'cut' } },
+      crafts: ['VFX artist', 'Editor'] },
+    { id: 'anim-delivered', stage: 'delivery', label: 'Deliver the first episode', hint: 'An episode marked Delivered: finished, checked and handed over.',
+      place: THINGS, done: { op: 'items', kind: 'episode', statuses: ['Delivered'], min: 1 }, crafts: ['Producer', 'Editor'] },
+  ]),
+
   // Music: Writing · Demo · Recording · Mix & master · Release.
   ...pack(PACK_FORMATS.music, [
     { id: 'music-lyrics', stage: 'development', label: 'Write the lyrics', hint: 'In the lyrics editor: mark each part [Verse 1], [Chorus], [Bridge] and it becomes a section of the song.',
@@ -272,6 +304,6 @@ export const MILESTONE_RULES: MilestoneRule[] = [
 ];
 
 /** A pack's milestones, each tied to its format. */
-function pack(format: string, rules: Omit<MilestoneRule, 'formats'>[]): MilestoneRule[] {
-  return rules.map((r) => ({ ...r, formats: [format] }));
+function pack(format: string | string[], rules: Omit<MilestoneRule, 'formats'>[]): MilestoneRule[] {
+  return rules.map((r) => ({ ...r, formats: Array.isArray(format) ? format : [format] }));
 }

@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { Check } from 'lucide-react';
-import type { LifecycleSpine } from '@/lib/os/lifecycle';
+import type { FormatStageState, LifecycleSpine } from '@/lib/os/lifecycle';
 import type { Phase } from '@/lib/os/phases';
 import type { ProjectProgress } from '@/lib/os/progress';
 import p from './progress.module.css';
@@ -25,13 +25,16 @@ const BAND_PHASE: Record<LifecycleSpine['id'], Phase> = {
 
 const CANONICAL: Record<string, string> = { development: 'Development', 'pre-production': 'Pre-Production', production: 'Production', 'post-production': 'Post-Production', delivery: 'Delivery' };
 
-export function PhaseTimeline({ spine, progress, selectedIndex, onSelect }: {
+export function PhaseTimeline({ spine, progress, selectedIndex, onSelect, stages = [] }: {
+  /** The stages the format adds inside its phases (an anime's storyboard to compositing), with where each stands. */
+  stages?: FormatStageState[];
   spine: LifecycleSpine[];
   progress: ProjectProgress;
   selectedIndex: number;
   onSelect: (phaseIndex: number) => void;
 }) {
   return (
+    <>
     <ol className={p.timeline} aria-label="Project timeline">
       {spine.map((band, i) => {
         const phaseIndex = progress.phases.findIndex((ph) => ph.id === BAND_PHASE[band.id]);
@@ -67,5 +70,16 @@ export function PhaseTimeline({ spine, progress, selectedIndex, onSelect }: {
         );
       })}
     </ol>
+    {stages.length > 0 && (
+      <ol aria-label="Stages" data-testid="format-stages" style={{ listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0 0', padding: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>
+        {stages.map((st) => (
+          <li key={st.id} data-state={st.state} aria-current={st.state === 'current' ? 'step' : undefined}
+            style={{ padding: '4px 8px', borderRadius: 9999, border: '1px solid var(--border)', color: st.state === 'ahead' ? 'var(--fg-dim)' : 'var(--fg-strong)', background: st.state === 'current' ? 'var(--bg-3)' : 'transparent', opacity: st.state === 'done' ? 0.7 : 1 }}>
+            {st.state === 'done' ? '✓ ' : ''}{st.label} <span aria-hidden>{st.done}/{st.total}</span>
+          </li>
+        ))}
+      </ol>
+    )}
+    </>
   );
 }

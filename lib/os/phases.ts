@@ -8,6 +8,9 @@ export type Phase = 'development' | 'pre-production' | 'production' | 'post-prod
 
 export interface PhaseDef { id: Phase; label: string; abbr: string }
 
+/** A stage a format adds inside one of the five phases (an anime's storyboard, layout, animation, finishing, compositing). */
+export interface FormatStage { id: string; label: string; phase: Phase; /** The milestones that close it. */ milestones: string[] }
+
 /** What a format changes about the five phases (and which milestones don't apply). */
 export interface FormatRules {
   phase_labels: Partial<Record<Phase, { label: string; abbr: string }>>;
@@ -15,6 +18,8 @@ export interface FormatRules {
   skip_milestones: string[];
   /** Phases that cannot be left until the client has approved the work. Read from the formats list (lib/formats), not from project_progress(). */
   approval_gates?: Phase[];
+  /** Stages the format adds inside its phases, in order: each is closed by its own milestones. */
+  stages?: FormatStage[];
   /** False for a project with no phases at all (a notes-and-files space): no checklist, every tool open. Absent means true. */
   phased?: boolean;
 }
@@ -70,14 +75,34 @@ export function toFormatRules(raw: unknown): FormatRules | null {
     }
   }
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const stages = toFormatStages(r.stages);
   return {
     phase_labels: labels,
     // The first and last phase are always there.
     skip_phases: strings(r.skip_phases).filter((p): p is Phase => PHASE_IDS.has(p) && p !== 'development' && p !== 'delivery'),
     skip_milestones: strings(r.skip_milestones),
     approval_gates: strings(r.approval_gates).filter((p): p is Phase => PHASE_IDS.has(p) && p !== 'delivery'),
+    ...(stages.length ? { stages } : {}),
     ...(r.phased === false ? { phased: false } : {}),
   };
+}
+
+/** Stages from storage; anything malformed is dropped, never half-read. */
+export function toFormatStages(raw: unknown): FormatStage[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: FormatStage[] = [];
+  for (const v of raw.slice(0, 12)) {
+    const o = v as { id?: unknown; label?: unknown; phase?: unknown; milestones?: unknown } | null;
+    if (!o || typeof o.id !== 'string' || !/^[a-z][a-z0-9-]{0,30}$/.test(o.id) || seen.has(o.id)) continue;
+    if (typeof o.label !== 'string' || !o.label.trim() || o.label.length > 30) continue;
+    if (typeof o.phase !== 'string' || !PHASE_IDS.has(o.phase)) continue;
+    const milestones = Array.isArray(o.milestones) ? o.milestones.filter((m): m is string => typeof m === 'string') : [];
+    if (!milestones.length) continue;
+    seen.add(o.id);
+    out.push({ id: o.id, label: o.label.trim(), phase: o.phase as Phase, milestones });
+  }
+  return out;
 }
 
 export function phasesFor(format?: FormatRules | null): PhaseDef[] {

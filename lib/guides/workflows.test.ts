@@ -63,4 +63,9 @@ describe('animation and anime guides (brief/guide redesign, Slice 3)', () => {
       expect(s.text.do && s.text.tip && s.text.why && s.text.how.length, id).toBeTruthy();
     }
   });
+
+  it('the production steps tick themselves from the cuts and episodes', () => {
+    const ticks: Record<string, string> = { storyboard: 'anim-board', layout: 'anim-layout', 'key-animation': 'anim-keys', 'in-between': 'anim-inbetween', 'colour-cuts': 'anim-colour', compositing: 'anim-composited' };
+    for (const [step, milestone] of Object.entries(ticks)) expect(STEPS[step].milestone, step).toBe(milestone);
+  });
 });

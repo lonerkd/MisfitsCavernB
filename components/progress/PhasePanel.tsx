@@ -281,7 +281,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
       )}
 
       {(() => { const life = lifecycleOf(signals, progress, localDay()); return life ? (
-        <PhaseTimeline spine={life.spine} progress={progress} selectedIndex={shown.index}
+        <PhaseTimeline spine={life.spine} stages={life.formatStages} progress={progress} selectedIndex={shown.index}
           onSelect={(i) => setSelected(i === progress.currentIndex ? null : i)} />
       ) : null; })()}
 

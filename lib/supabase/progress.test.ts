@@ -1,3 +1,4 @@
+import { loadFormats } from '@/lib/formats/formats';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useFake } from '@/tests/unit-support/fakeSupabase';
 
@@ -155,8 +156,18 @@ describe('readSignals composes the project\'s packs', () => {
 
   it('keeps a phase the main format skips when a companion keeps it', async () => {
     useFake({ projects: { data: { settings: { packs: ['Feature'] } } }, project_formats: { data: [{ ...podcast, name: 'Feature', skip_phases: [], skip_milestones: [] }] } }, { project_state: state(mv) });
+    // The earlier reads (which look for the format's stages) cached the list; this test brings its own.
+    await loadFormats(true);
     const s = await readSignals('p-packs-1', { fresh: true });
     expect(s?.format?.skip_phases).toEqual([]);
     expect(s?.format?.skip_milestones).toEqual([]);
+  });
+
+  it('lays a format’s stages (from the formats list) over the rules project_progress() returns', async () => {
+    const stages = [{ id: 'layout', label: 'Layout', phase: 'pre-production', milestones: ['anim-layout'] }];
+    useFake({ projects: { data: { settings: {} } }, project_formats: { data: [{ ...podcast, name: 'Anime', skip_phases: [], skip_milestones: [], stages }] } }, { project_state: { data: { signals: { project_type: 'Anime', format: { phase_labels: {}, skip_phases: [], skip_milestones: [], approval_gates: [] } }, answers: {} } } });
+    await loadFormats(true);
+    const s = await readSignals('p-stages', { fresh: true });
+    expect(s?.format?.stages?.map((x) => x.id)).toEqual(['layout']);
   });
 });

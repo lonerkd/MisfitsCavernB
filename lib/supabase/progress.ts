@@ -2,7 +2,7 @@ import { supabase } from './client';
 import type { Json } from './database.types';
 import { loadFormats, findFormat } from '@/lib/formats/formats';
 import { composeRules, toPacks } from '@/lib/os/packs';
-import { PHASE_STATUS, type Phase } from '@/lib/os/phases';
+import { PHASE_STATUS, type FormatStage, type Phase } from '@/lib/os/phases';
 import { tallyItems, toSignals, type ItemTally, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
@@ -35,8 +35,11 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
     const items = state.graph?.items ?? 0;
-    const [companions, item_tally] = await Promise.all([companionRules(own.packs, signals.project_type), items > 0 ? readItemTally(projectId) : Promise.resolve({})]);
-    return { ...signals, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(composeRules(signals.format, companions), own.stages) };
+    const [companions, item_tally, stages] = await Promise.all([companionRules(own.packs, signals.project_type), items > 0 ? readItemTally(projectId) : Promise.resolve({}), formatStagesOf(signals.project_type)]);
+    const rules = composeRules(signals.format, companions);
+    // The stages a format adds come from the formats list, as the approval gates do: project_progress() does not carry them.
+    const withStages = rules && stages.length ? { ...rules, stages } : rules;
+    return { ...signals, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(withStages, own.stages) };
   }, !!opts.fresh);
 }
 
@@ -47,6 +50,12 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
 async function readItemTally(projectId: string): Promise<ItemTally> {
   const { data, error } = await supabase.from('project_items').select('kind, fields').eq('project_id', projectId).limit(2000);
   return error || !data ? {} : tallyItems(data);
+}
+
+/** The stages a format adds inside its phases; none when it has none or the list cannot be read. */
+async function formatStagesOf(name: string | null): Promise<FormatStage[]> {
+  if (!name) return [];
+  try { return findFormat(await loadFormats(), name)?.rules.stages ?? []; } catch { return []; }
 }
 
 /** The rules of the companion formats a project carries; one that cannot be read or no longer exists is left out. */

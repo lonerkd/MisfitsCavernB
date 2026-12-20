@@ -44,4 +44,18 @@ describe('PhaseTimeline — the one timeline', () => {
     expect(container.querySelector('[data-spine="prep"]')!.textContent).toContain('Boards & design');
     expect(container.querySelector('[data-spine="write"]')!.textContent).toContain('Write');
   });
+
+  it('draws the stages a format adds, with the current one marked', () => {
+    const stages = [
+      { id: 'storyboard', label: 'Storyboard', phase: 'pre-production' as const, done: 1, total: 1, state: 'done' as const },
+      { id: 'layout', label: 'Layout', phase: 'pre-production' as const, done: 0, total: 1, state: 'current' as const },
+    ];
+    const s = signals({ status: 'pre-production' });
+    const progress = computeProgress(s);
+    const life = lifecycleOf(s, progress, '2026-12-20')!;
+    const { container } = render(<PhaseTimeline spine={life.spine} progress={progress} selectedIndex={progress.currentIndex} onSelect={() => {}} stages={stages} />);
+    const list = container.querySelector('[data-testid="format-stages"]')!;
+    expect(list.textContent).toContain('Storyboard');
+    expect(list.querySelector('[aria-current="step"]')!.textContent).toContain('Layout');
+  });
 });
