@@ -20,6 +20,22 @@ afterAll(async () => {
   await adminClient().from('project_formats').delete().in('name', ['Stage Show', 'Live Show']);
 });
 
+describe('the stages a format adds (brief/guide redesign, Slice 4)', () => {
+  it('Anime carries its stages and its kinds, readable by anyone', async () => {
+    const { data, error } = await anonClient().from('project_formats').select('stages, kinds').eq('name', 'Anime').single();
+    expect(error).toBeNull();
+    expect((data!.stages as Array<{ id: string }>).map((x) => x.id)).toEqual(['storyboard', 'layout', 'animation', 'finishing', 'compositing', 'delivered']);
+    expect((data!.kinds as Array<{ kind: string }>).map((k) => k.kind)).toEqual(['episode', 'cut']);
+  });
+
+  it('only an admin sets them, and they must be a list', async () => {
+    expect((await cast.sam.client.from('project_formats').update({ stages: [] }).eq('name', 'Anime')).error ?? null).toBeNull();
+    const { data } = await anonClient().from('project_formats').select('stages').eq('name', 'Anime').single();
+    expect((data!.stages as unknown[]).length).toBe(6);
+    expect((await adminClient().from('project_formats').update({ stages: { not: 'a list' } }).eq('name', 'Anime')).error).not.toBeNull();
+  });
+});
+
 describe('the list', () => {
   it('everyone can read it, signed in or not', async () => {
     const { data, error } = await anonClient().from('project_formats').select('name, script_format').order('position');

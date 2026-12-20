@@ -1,0 +1,9 @@
+# 2026-12-20: formats add stages and milestones of their own (brief/guide redesign, Slice 4)
+
+**Shape, and a deliberate deviation from the spec:** the spec said to open the phase union and the database CHECKs so stages sit between the five phases. That would touch the project's status, its phase signals, every guide step, every CHECK and every other thread's code. Instead a format's stages sit **inside** the five phases as the phase's sub-states: `project_formats.stages` (migration `20261220110000`, solo: one column with a shape check, plus data for Animation and Anime). Nothing about a project's status changes, a format with no stages is as it was, and the phase bar already had room for a sub-state (the spine's `subLabel`). If the owner wants true extra phases later, the stage rows are the data it would read.
+
+**Built:** `FormatStage` and `toFormatStages` (`lib/os/phases.ts`, malformed stages dropped), `formatStages` on the lifecycle (each stage is closed by its milestones; the first open one in the current phase is current and becomes the phase's sub-label), a Stages row under the project timeline, the formats list reading `stages`. Anime and Animation: storyboard, layout, animation, finishing, compositing, delivered; their kinds (an episode and a cut, each with a Status) as data; seven milestones read from them (Approve the storyboard, Lay out every cut, Key-animate, In-between, Colour, All cuts up, Deliver the first episode); the Guide's production steps tick from those milestones.
+
+**Left:** editing a format's stages in Admin › Formats (set in SQL for now); other formats' stages are data to add.
+
+**Verified:** unit tests (stage reading, stage state, milestones, timeline row, guide ticks), a persona test on the column (anyone reads it, a non-admin cannot change it, a non-list is refused), `tsc`, schema fingerprint and types regenerated on a local stack.

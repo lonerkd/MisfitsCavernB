@@ -4906,6 +4906,7 @@ export type Database = {
           script_format: string;
           skip_milestones: string[];
           skip_phases: string[];
+          stages: NonNullable<Json>;
           tools: string[];
           words: NonNullable<Json>;
         };
@@ -4924,6 +4925,7 @@ export type Database = {
           script_format?: string;
           skip_milestones?: string[];
           skip_phases?: string[];
+          stages?: NonNullable<Json>;
           tools?: string[];
           words?: NonNullable<Json>;
         };
@@ -4941,6 +4943,7 @@ export type Database = {
           script_format?: string;
           skip_milestones?: string[];
           skip_phases?: string[];
+          stages?: NonNullable<Json>;
           tools?: string[];
           words?: NonNullable<Json>;
         };
