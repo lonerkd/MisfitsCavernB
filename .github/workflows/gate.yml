@@ -15,6 +15,10 @@ concurrency:
   group: gate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Least privilege: every job here only reads the repository. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
 jobs:
   # The merge gate: the same deterministic checks for every author (person, Claude, Copilot, any agent).
   # The script is read from the BASE branch, so a pull request cannot weaken the gate that judges it.

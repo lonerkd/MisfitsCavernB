@@ -16,6 +16,10 @@ on:
   # was checked on the PR before it could enter the queue, so there the job only reports success.
   merge_group:
 
+# Least privilege: every job here only reads the repository. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
 jobs:
   conventional:
     runs-on: ubuntu-latest

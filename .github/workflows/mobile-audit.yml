@@ -25,6 +25,10 @@ concurrency:
   group: mobile-audit-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Least privilege: every job here only reads the repository. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
 jobs:
   mobile-audit:
     runs-on: ubuntu-latest

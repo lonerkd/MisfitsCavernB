@@ -15,6 +15,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Least privilege: every job here only reads the repository. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
 jobs:
   sbom:
     runs-on: ubuntu-latest
