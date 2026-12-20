@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**56 pages · 23 API routes · 134 tables · 98 database functions · 206 e2e specs**
+**57 pages · 23 API routes · 134 tables · 99 database functions · 207 e2e specs**
 
 ## Routes
 
@@ -25,6 +25,7 @@
 | `/admin/crafts` | admin | `app/(suite)/admin/crafts/page.tsx` (101) | 19 files · components: admin, ui · lib: crafts, hooks, offline, supabase, ui, util | accessibility, admin-actions, admin-crafts, admin-sweep |
 | `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (123) | 13 files · components: ui · lib: errors, hooks, offline, supabase, ui, util | admin-actions, admin-sweep, errors |
 | `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (237) | 41 files · components: admin, formats, ui · lib: brief, formats, hooks, offline, os, projects, supabase, types, ui, util, writing | accessibility, admin-actions, admin-formats, admin-sweep |
+| `/admin/health` | admin | `app/(suite)/admin/health/page.tsx` (50) | 9 files · components: ui · lib: admin, hooks, offline, supabase | admin-health |
 | `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (178) | 18 files · components: hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-sweep |
 | `/admin` | admin | `app/(suite)/admin/page.tsx` (100) | 24 files · components: island, ui · lib: hooks, hub, island, moderation, offline, os, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
 | `/admin/path` | admin | `app/(suite)/admin/path/page.tsx` (169) | 87 files · components: admin, brand, ui · lib: auth, brief, formats, guides, hooks, offline, os, projects, push, pwa, roles, scriptos, studio, supabase, types, ui, util, validation, writing | admin-path, admin-sweep |
@@ -173,6 +174,11 @@
 ### `/admin/formats`
 
 - **Tables:** `audit_logs`, `crafts`, `project_formats`
+
+### `/admin/health`
+
+- **Tables:** —
+- **Functions:** `admin_platform_usage`
 
 ### `/admin/hub`
 
@@ -648,6 +654,7 @@
 | `admin_moderate_report` | internal (policies, triggers, other functions) |
 | `admin_move_brief_question` | called from a route |
 | `admin_platform_analytics` | called from a route |
+| `admin_platform_usage` | called from a route |
 | `admin_remove_brief_option` | called from a route |
 | `admin_remove_brief_question` | called from a route |
 | `admin_report_target` | internal (policies, triggers, other functions) |
@@ -744,6 +751,7 @@
 | `admin-channel-presets.spec.ts` | `/admin/channel-presets` |
 | `admin-crafts.spec.ts` | `/admin/crafts` |
 | `admin-formats.spec.ts` | `/admin/formats` |
+| `admin-health.spec.ts` | `/admin/health` |
 | `admin-path.spec.ts` | `/admin/path`, `/projects/*` |
 | `admin-support-analytics.spec.ts` | `/admin`, `/admin/analytics`, `/admin/support`, `/hub/help`, `/hub/help/*` |
 | `admin-sweep.spec.ts` | `/admin`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users` |

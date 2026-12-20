@@ -17,10 +17,10 @@ describe('AdminShell', () => {
     const tabs = screen.getByRole('navigation', { name: 'Admin' }).querySelectorAll('a');
     expect([...tabs].map((a) => a.getAttribute('href'))).toEqual(ADMIN_TABS.map((t) => t.href));
     expect([...tabs].map((a) => a.textContent)).toEqual([
-      'Overview', 'Users', 'Reports', 'Support', 'Errors', 'Hub posts', 'Analytics',
+      'Overview', 'Users', 'Reports', 'Support', 'Errors', 'Hub posts', 'Analytics', 'Health',
       'Audit log', 'Crafts', 'Formats', 'Brief questions', 'Channels', 'Path',
     ]);
-    expect(new Set(ADMIN_TABS.map((t) => t.href)).size).toBe(13);
+    expect(new Set(ADMIN_TABS.map((t) => t.href)).size).toBe(14);
   });
 
   it('heads the screen with its one h1 and marks only its tab current', () => {
@@ -37,7 +37,7 @@ describe('AdminShell', () => {
   it('keeps the heading each screen has always opened with', () => {
     expect(ADMIN_TABS.map((t) => t.title)).toEqual([
       'Admin panel', 'User management', 'Reports', 'Support', 'Errors', 'Hub posts',
-      'Analytics', 'Audit logs', 'Crafts', 'Project formats', 'Brief questions',
+      'Analytics', 'Platform health', 'Audit logs', 'Crafts', 'Project formats', 'Brief questions',
       'Channel suggestions', 'The Path’s rules',
     ]);
   });
