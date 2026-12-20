@@ -40,6 +40,23 @@ function frameRules(ownFramesOnly) {
   ];
 }
 
+// The script policy, stage one (BACKLOG 3.81): Report-Only, so nothing is ever blocked. It names where scripts, connections,
+// frames and workers may come from today and sends every miss to /api/csp-report, which logs one line per report. Inline scripts
+// are still allowed (the theme script, Next's own), and images and media are left out on purpose: people paste any address
+// there. Stage two (a per-request nonce, then enforcing) waits for a week of reports with nothing the suite needs.
+const SUPABASE_HOST = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host
+  : 'fxsryglwpwcqkfjljbrm.supabase.co';
+const REPORT_ONLY_CSP = [
+  "script-src 'self' 'unsafe-inline'",
+  `connect-src 'self' https://${SUPABASE_HOST} wss://${SUPABASE_HOST} https://api.spotify.com https://accounts.spotify.com https://*.googleapis.com`,
+  "frame-src 'self' https://open.spotify.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com https://maps.google.com https://www.openstreetmap.org https://drive.google.com",
+  "worker-src 'self' blob:",
+  'report-uri /api/csp-report',
+].join('; ');
+
+const REPORT_ONLY = { key: 'Content-Security-Policy-Report-Only', value: REPORT_ONLY_CSP };
+
 const nextConfig = {
   reactStrictMode: true,
   // Pin the tracing/build root to this project. Without it, Next walks up the
@@ -70,8 +87,8 @@ const nextConfig = {
   // stay embeddable, so they get the baseline without the frame rules.
   async headers() {
     return [
-      { source: '/((?!p/|s/|shared/|m/).*)', headers: [...SECURITY_HEADERS, ...frameRules(true)] },
-      { source: '/(p|s|shared|m)/:path*', headers: [...SECURITY_HEADERS, ...frameRules(false)] },
+      { source: '/((?!p/|s/|shared/|m/).*)', headers: [...SECURITY_HEADERS, ...frameRules(true), REPORT_ONLY] },
+      { source: '/(p|s|shared|m)/:path*', headers: [...SECURITY_HEADERS, ...frameRules(false), REPORT_ONLY] },
     ];
   },
 };
