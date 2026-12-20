@@ -99,9 +99,7 @@
     "button": 1
   },
   "app/(suite)/hub/help/page.tsx": {
-    "button": 1,
-    "input": 1,
-    "textarea": 1
+    "button": 1
   },
   "app/(suite)/jobs/[id]/page.tsx": {
     "button": 4
@@ -427,12 +425,8 @@
   "components/hub/IncidentBanner.tsx": {
     "button": 1
   },
-  "components/hub/IncidentDetail.tsx": {
-    "textarea": 1
-  },
   "components/hub/SupportThread.tsx": {
-    "button": 1,
-    "textarea": 1
+    "button": 1
   },
   "components/island/IslandActivity.tsx": {
     "button": 2
@@ -525,7 +519,7 @@
     "input": 1
   },
   "components/progress/PhaseGate.tsx": {
-    "button": 4
+    "button": 1
   },
   "components/progress/PhasePanel.tsx": {
     "button": 12
@@ -535,9 +529,6 @@
   },
   "components/progress/UnlockReveal.tsx": {
     "button": 1
-  },
-  "components/projects/AnnouncementBox.tsx": {
-    "textarea": 1
   },
   "components/projects/hub/ProductionManager.tsx": {
     "button": 7,
@@ -558,8 +549,7 @@
     "button": 1
   },
   "components/projects/ViewAs.tsx": {
-    "button": 2,
-    "select": 1
+    "button": 2
   },
   "components/roles/NeedsCapability.tsx": {
     "button": 1

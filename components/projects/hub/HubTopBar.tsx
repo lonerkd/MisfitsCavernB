@@ -15,7 +15,7 @@ export function HubTopBar({
   tasksDone: number;
 }) {
   return (
-    <div className="mc-project-top" style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'flex-end', padding: '16px 28px 0' }}>
+    <div className="mc-project-top" style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'flex-end', padding: '16px 24px 0' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         {onlineCount > 0 && (
           <div className="mc-hide-phone" style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)', letterSpacing: 'var(--caps-track)' }}>
@@ -26,7 +26,7 @@ export function HubTopBar({
         {tasks > 0 && (
         <div title="Tasks completed" className="mc-hide-phone" style={{
           fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)',
-          padding: '5px 10px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.04)',
+          padding: '4px 10px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.04)',
         }}>
           {tasksDone}/{tasks} tasks done
         </div>
