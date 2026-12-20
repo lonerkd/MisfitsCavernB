@@ -25,7 +25,7 @@
 | `/admin/crafts` | admin | `app/(suite)/admin/crafts/page.tsx` (101) | 19 files · components: admin, ui · lib: crafts, hooks, offline, supabase, ui, util | accessibility, admin-actions, admin-crafts, admin-sweep |
 | `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (123) | 13 files · components: ui · lib: errors, hooks, offline, supabase, ui, util | admin-actions, admin-sweep, errors |
 | `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (237) | 41 files · components: admin, formats, ui · lib: brief, formats, hooks, offline, os, projects, supabase, types, ui, util, writing | accessibility, admin-actions, admin-formats, admin-sweep |
-| `/admin/health` | admin | `app/(suite)/admin/health/page.tsx` (50) | 9 files · components: ui · lib: admin, hooks, offline, supabase | admin-health |
+| `/admin/health` | admin | `app/(suite)/admin/health/page.tsx` (50) | 9 files · components: ui · lib: admin, hooks, offline, supabase | admin-health, admin-sweep |
 | `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (178) | 18 files · components: hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-sweep |
 | `/admin` | admin | `app/(suite)/admin/page.tsx` (100) | 24 files · components: island, ui · lib: hooks, hub, island, moderation, offline, os, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
 | `/admin/path` | admin | `app/(suite)/admin/path/page.tsx` (169) | 87 files · components: admin, brand, ui · lib: auth, brief, formats, guides, hooks, offline, os, projects, push, pwa, roles, scriptos, studio, supabase, types, ui, util, validation, writing | admin-path, admin-sweep |
@@ -754,7 +754,7 @@
 | `admin-health.spec.ts` | `/admin/health` |
 | `admin-path.spec.ts` | `/admin/path`, `/projects/*` |
 | `admin-support-analytics.spec.ts` | `/admin`, `/admin/analytics`, `/admin/support`, `/hub/help`, `/hub/help/*` |
-| `admin-sweep.spec.ts` | `/admin`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/hub`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users` |
+| `admin-sweep.spec.ts` | `/admin`, `/admin/analytics`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/errors`, `/admin/formats`, `/admin/health`, `/admin/hub`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users` |
 | `announcements.spec.ts` | `/lounge`, `/projects/*` |
 | `approve-and-lock.spec.ts` | `/studio` |
 | `ask-in-place.spec.ts` | `/studio`, `/tmp/ask-after.png`, `/tmp/ask-before.png` |
