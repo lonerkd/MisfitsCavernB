@@ -73,5 +73,6 @@ describe('WorldEditor', () => {
       const el = (screen.queryByPlaceholderText(label) ?? screen.getByLabelText(label)) as HTMLElement;
       expect(el.style.minWidth).toBe('0px');
     }
+    expect((screen.getByLabelText('World').firstElementChild as HTMLElement).style.gridTemplateColumns).toBe('minmax(0, 1fr)');
   });
 });

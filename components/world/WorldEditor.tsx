@@ -88,7 +88,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
   const located = world.locations.filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number');
   const patch = (id: string, p: Partial<WorldLocation>) => setWorld((w) => ({ ...w, locations: w.locations.map((l) => (l.id === id ? { ...l, ...p } : l)) }));
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         {!canEdit && <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Only the project owner can change the world. You can read and print it.</span>}
         {saveError && (
@@ -102,7 +102,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         </span>
       </div>
       <fieldset disabled={!canEdit} aria-label="World" style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
-      <div style={{ display: 'grid', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8 }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Location name" style={{ flex: 1, minWidth: 0, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 8 }} />
         <button type="button" onClick={() => { if (!name.trim()) return; setWorld((w) => addLocation(w, { id: crypto.randomUUID(), name: name.trim(), description: '', mood: '' })); setName(''); }} style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
@@ -126,7 +126,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         {located.length === 0 && <p style={{ margin: 0, padding: 12, fontSize: 12, color: 'var(--fg-muted)' }}>Add coordinates to a location to see it on the map.</p>}
       </div>
 
-      <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>
+      <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
         {world.locations.map((l: WorldLocation) => (
           <li key={l.id} style={{ background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 8, padding: 8, display: 'grid', gap: 6, gridTemplateColumns: '1fr auto auto' }}>
             <span>{l.name}</span>
@@ -136,7 +136,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         ))}
       </ul>
 
-      <section style={{ display: 'grid', gap: 6 }}>
+      <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
         <h3 style={{ margin: 0, fontSize: 12, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>Lore</h3>
         {world.lore.map((l: WorldLore) => (
           <div key={l.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -151,7 +151,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         </div>
       </section>
 
-      <section style={{ display: 'grid', gap: 6 }}>
+      <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
         <h3 style={{ margin: 0, fontSize: 12, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>Rules</h3>
         {world.rules.map((r: WorldRule) => (
           <div key={r.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -165,7 +165,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         </div>
       </section>
 
-      <section style={{ display: 'grid', gap: 6 }}>
+      <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
         <h3 style={{ margin: 0, fontSize: 12, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>Timeline</h3>
         {world.timeline.map((t: WorldTimelineEvent) => (
           <div key={t.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
