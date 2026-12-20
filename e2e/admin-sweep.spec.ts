@@ -24,6 +24,7 @@ const SCREENS: Array<{ path: string; heading: RegExp }> = [
   { path: '/admin', heading: /admin panel/i },
   { path: '/admin/users', heading: /user management/i },
   { path: '/admin/analytics', heading: /analytics/i },
+  { path: '/admin/health', heading: /platform health/i },
   { path: '/admin/errors', heading: /^errors$/i },
   { path: '/admin/audit-logs', heading: /audit logs/i },
   { path: '/admin/hub', heading: /hub posts/i },
