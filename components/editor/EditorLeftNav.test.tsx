@@ -76,4 +76,28 @@ describe('EditorLeftNav — the panel is Scenes (Dec 12)', () => {
     expect(screen.getByText('1 of 20 scenes')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Scene 5:/ })).toBeTruthy();
   });
+
+  it('filters by INT/EXT and Day/Night, says how many, and clears', () => {
+    render(<EditorLeftNav {...props()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'EXT' }));
+    expect(screen.getByText('1 of 3 scenes')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Scene 2:/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Day' }));
+    expect(screen.getByText('No scene matches that filter.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('button', { name: /Scene 2:/ })).toBeTruthy();
+  });
+
+  it('compact density drops chips and meta and is remembered on the device', () => {
+    localStorage.clear();
+    const { unmount } = render(<EditorLeftNav {...props()} />);
+    expect(screen.getByText('INTERVIEWER')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show compact scene cards' }));
+    expect(screen.queryByText('INTERVIEWER')).toBeNull();
+    expect(localStorage.getItem('mc_scene_density')).toBe('compact');
+    unmount();
+    render(<EditorLeftNav {...props()} />);
+    expect(screen.queryByText('INTERVIEWER')).toBeNull();
+    localStorage.clear();
+  });
 });
