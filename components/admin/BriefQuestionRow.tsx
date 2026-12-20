@@ -14,6 +14,7 @@ import {
   checkAskWhen, checkOptionLabel, checkOptionRules, checkWords, draftFromAskWhen, draftFromOption, newOptionId,
   type AskWhenDraft, type OptionRulesDraft, type RuleVocab,
 } from '@/lib/brief/rules';
+import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
@@ -135,7 +136,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
               <textarea value={when.answer} onChange={(e) => setWhen({ ...when, answer: e.target.value })} rows={2} placeholder="goal: festivals" style={{ ...field, minWidth: 260, resize: 'vertical' }} />
             </label>
             <label style={labelStyle}>Skip after an earlier answer, one line each: question_key: option, option
-              <textarea value={when.notAnswer} onChange={(e) => setWhen({ ...when, notAnswer: e.target.value })} rows={2} placeholder="goal: private" style={{ ...field, minWidth: 260, resize: 'vertical' }} />
+              <Textarea value={when.notAnswer} onChange={(e) => setWhen({ ...when, notAnswer: e.target.value })} rows={2} placeholder="goal: private" style={{ ...field, minWidth: 260 }} />
             </label>
           </fieldset>
 
