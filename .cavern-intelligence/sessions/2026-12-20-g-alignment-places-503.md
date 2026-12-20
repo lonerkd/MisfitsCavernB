@@ -9,3 +9,8 @@
 - **Left of G:** a by-eye pass signed in, on desktop and phone.
 
 Verified: `tsc --noEmit`, `eslint` on the changed files, `vitest` on `lib/story`, `lib/craft`, `components/story` (157 tests) and `app/api/places` (3). Not looked at in a browser: no UI changed.
+
+## The full e2e run on `main` (run 50587507840, 2026-12-20): what it found
+
+Full tier on `9181665` failed in 4 of 5 shards (10 specs). Five are spec drift after the new UI, fixed here and run green locally (10 tests): `review-audiences` (two "Look" headings), `search` (two matching buttons), `admin-formats` (two "Name" labels), `credit-request` (the press-kit heading is now "Created by"), `auth-validation` (the page removes `oauth_error` from the address once it has shown the message; the message is still asserted).
+**Still red, not fixed (#1091 stays open):** `call-sheets` (the island's dock covers the Send to crew button in the screenshot; Issued v1 never shows), `onset-phone` (a 71×18 "Underground" control under the thumb size), `phone-sheet` (More not in view with the keyboard up), `accessibility` (every page, 2.3 min timeout), `mobile` Pocket (2 min timeout). Reproduce one at a time on the local stack.
