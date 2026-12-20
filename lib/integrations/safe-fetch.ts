@@ -105,10 +105,7 @@ export const guardedLookup: LookupFunction = (hostname, options, callback) => {
 /** A GET over https whose connection goes through `guardedLookup`, answered as a web Response. No redirects are followed here. */
 export function guardedFetch(url: string, init: { headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<Response> {
   return new Promise((resolve, reject) => {
-    let target: URL;
-    try { target = new URL(url); } catch { reject(new Error('Not an address')); return; }
-    if (target.protocol !== 'https:') { reject(new Error('Only https addresses are fetched')); return; }
-    const req = request(target, { method: 'GET', headers: init.headers, lookup: guardedLookup, signal: init.signal }, (res) => {
+    const req = request(url, { method: 'GET', headers: init.headers, lookup: guardedLookup, signal: init.signal }, (res) => {
       // Whatever the far end answers must become a rejection, never a throw here: this callback runs outside the
       // promise, so a throw would crash the server.
       try {

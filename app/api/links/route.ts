@@ -17,14 +17,9 @@ const UA = 'MisfitsCavern/1.0 (link-details; +https://misfitscavern.com)';
 
 const MAX_BYTES = 2_000_000;
 
-// The only hosts this route ever asks: the builders in lib/integrations only produce these.
-const ALLOWED_HOSTS = /^(www\.youtube\.com|vimeo\.com|www\.pinterest\.com|[a-z]{2,3}(-[a-z]+)?\.wikipedia\.org)$/;
-
 async function fetchText(url: string, accept: string): Promise<string | null> {
   try {
-    const target = new URL(url);
-    if (target.protocol !== 'https:' || !ALLOWED_HOSTS.test(target.hostname)) return null;
-    const res = await fetch(target.href, {
+    const res = await fetch(url, {
       headers: { Accept: accept, 'User-Agent': 'MisfitsCavern/1.0 (link-details)' },
       signal: AbortSignal.timeout(6000),
       next: { revalidate: 600 },
