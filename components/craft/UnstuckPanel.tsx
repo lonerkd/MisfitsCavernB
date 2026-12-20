@@ -8,6 +8,7 @@
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/Button';
 import type { UnstuckEntity, UnstuckLink } from '@/lib/craft/unstuck';
 
@@ -29,6 +30,8 @@ export interface UnstuckPanelProps {
   scenes?: ReadonlyArray<{ id: string; scene_number: number; ordinal?: number | null }>;
   /** Open a referenced thing (in the card, its trail). */
   onOpen?: (id: string) => void;
+  /** For a narrow host (a card on the canvas): the help opens as a panel over the page, not inside the host. */
+  floating?: boolean;
 }
 
 /** The button, and the help once it is pressed. Nothing is read until then. */
@@ -44,5 +47,15 @@ export function UnstuckPanel(props: UnstuckPanelProps) {
       </Button>
     );
   }
-  return <UnstuckHelp {...props} onClose={() => setOpen(false)} />;
+  const { floating, ...rest } = props;
+  const help = <UnstuckHelp {...rest} onClose={() => setOpen(false)} />;
+  if (!floating || typeof document === 'undefined') return help;
+  // Portalled to the body: a frosted card is a containing block for fixed children, so the panel would be clipped to it.
+  return createPortal(
+    <div role="presentation" style={{ position: 'fixed', zIndex: 60, left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'min(440px, calc(100vw - 24px))', maxHeight: 'min(80vh, 640px)', overflowY: 'auto', borderRadius: 14, boxShadow: 'var(--shadow-3)', background: 'var(--surface)' }}
+      onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }}>
+      {help}
+    </div>,
+    document.body,
+  );
 }

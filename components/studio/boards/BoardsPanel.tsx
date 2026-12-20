@@ -758,7 +758,7 @@ export function BoardsPanel() {
                               onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') setEditing(null); }} />
                           : <div className={b.noteText}><Hl text={i.note} query={query} /></div>
                       ) : i.entity_id ? (
-                        ent ? <ThingCard kind={kindName(ent.kind)} label={ent.label} highlight={<Hl text={ent.label} query={query} />} actions={<UnstuckPanel projectId={project.id} format={project.type} entity={{ id: ent.id, kind: ent.kind, label: ent.label }} entities={entities.rows} links={links.rows} onOpen={openCard} />} /> : <div className={b.noteText}>This was removed from the project.</div>
+                        ent ? <ThingCard kind={kindName(ent.kind)} label={ent.label} highlight={<Hl text={ent.label} query={query} />} actions={<UnstuckPanel floating projectId={project.id} format={project.type} entity={{ id: ent.id, kind: ent.kind, label: ent.label }} entities={entities.rows} links={links.rows} onOpen={openCard} />} /> : <div className={b.noteText}>This was removed from the project.</div>
                       ) : i.person_id ? (
                         <PersonCard name={person?.name ?? 'Someone on the project'} role={person?.role} avatar={person?.avatar} highlight={<Hl text={person?.name ?? 'Someone on the project'} query={query} />} />
                       ) : m ? (
