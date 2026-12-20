@@ -27,7 +27,8 @@ export type AuditAction =
   | 'admin_unhide_profile'
   | 'admin_moderate_report'
   | 'admin_suspend_user'
-  | 'admin_unsuspend_user';
+  | 'admin_unsuspend_user'
+  | 'catalogue_change';
 
 export interface AuditLog {
   id: string;
@@ -209,4 +210,27 @@ export async function getMostActiveUsers(limit: number = 10) {
     console.error('Error fetching active users:', error);
     return [];
   }
+}
+
+export interface CatalogueChange { id: string; who: string; op: 'insert' | 'update' | 'delete'; key: string; changed: string[]; at: string }
+
+/** The latest edits to one catalogue (`crafts`, `project_formats`, `channel_presets`, `path_rules`), newest first: who, what, when (3.58 A4). Admins only (RLS). */
+export async function listCatalogueChanges(table: string, limit = 20): Promise<CatalogueChange[]> {
+  const { data, error } = await supabase
+    .from('audit_logs')
+    .select('id, resource_id, details, created_at, profiles:user_id(username)')
+    .eq('action', 'catalogue_change').eq('resource_type', table)
+    .order('created_at', { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => {
+    const d = (r.details ?? {}) as { op?: string; changed?: string[] };
+    return { id: r.id, who: (r.profiles as { username: string | null } | null)?.username || 'Deleted account', op: (d.op as CatalogueChange['op']) ?? 'update', key: r.resource_id ?? '', changed: d.changed ?? [], at: r.created_at ?? '' };
+  });
+}
+
+/** One change as a sentence: "Added “Gaffer”", "Changed color on “Gaffer”", "Removed “Gaffer”". */
+export function describeCatalogueChange(c: Pick<CatalogueChange, 'op' | 'key' | 'changed'>): string {
+  if (c.op === 'insert') return `Added “${c.key}”`;
+  if (c.op === 'delete') return `Removed “${c.key}”`;
+  return `Changed ${c.changed.length ? c.changed.join(', ') : 'it'} on “${c.key}”`;
 }

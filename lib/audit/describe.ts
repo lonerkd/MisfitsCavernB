@@ -31,6 +31,7 @@ const SENTENCES: Record<string, string> = {
   admin_moderate_report: 'Settled a report (admin)',
   admin_suspend_user: 'Suspended an account (admin)',
   admin_unsuspend_user: 'Lifted a suspension (admin)',
+  catalogue_change: 'Edited a catalogue (admin)',
   admin_remove_brief_question: 'Removed a brief question (admin)',
   admin_remove_brief_option: 'Removed an option of a brief question (admin)',
 };

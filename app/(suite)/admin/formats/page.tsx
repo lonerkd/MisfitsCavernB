@@ -6,6 +6,7 @@
 // remove them without a deploy; a project can also carry companion packs (lib/os/packs). A pack also shapes the Studio
 // (creative core B): the layers it takes, the tools it shows and what it calls its sections and tools.
 
+import { CatalogueFeed } from '@/components/admin/CatalogueFeed';
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLoad } from '@/lib/hooks/useLoad';
@@ -229,6 +230,7 @@ export default function AdminFormatsPage() {
           ))}
         </ul>
       )}
+      <CatalogueFeed table="project_formats" label="Formats" />
     </>
   );
 }

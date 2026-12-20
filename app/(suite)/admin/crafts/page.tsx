@@ -6,6 +6,7 @@
 // row is stored there by name, so renaming is not offered — add a new one and
 // retire the old one when nothing uses it.
 
+import { CatalogueFeed } from '@/components/admin/CatalogueFeed';
 import React, { useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { addCraft, removeCraft } from '@/lib/supabase/admin-crafts';
@@ -93,6 +94,7 @@ export default function AdminCraftsPage() {
           </ul>
         </section>
       ))}
+      <CatalogueFeed table="crafts" label="Crafts" />
     </>
   );
 }
