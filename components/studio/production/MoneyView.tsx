@@ -1,5 +1,6 @@
 'use client';
 
+import { GoogleContactPicker } from '@/components/google/GoogleContactPicker';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -335,10 +336,11 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
             {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             <option value="__new">+ New vendor…</option>
           </select></label>
-        {form.vendor === '__new' && (
+        {form.vendor === '__new' && (<>
           <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>New vendor name</span>
             <input className={s.input} value={form.newVendor} maxLength={200} onChange={(e) => setForm({ ...form, newVendor: e.target.value })} /></label>
-        )}
+          <GoogleContactPicker onPick={(g) => setForm((f) => ({ ...f, newVendor: g.name }))} />
+        </>)}
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Status</span>
           <select className={s.select} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
             <option value="committed">Committed (PO out)</option>

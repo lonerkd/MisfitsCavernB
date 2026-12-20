@@ -1,5 +1,6 @@
 'use client';
 
+import { GoogleContactPicker } from '@/components/google/GoogleContactPicker';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import EmptyState from '@/components/ui/EmptyState';
@@ -268,6 +269,7 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Contact (name, phone)</span>
               <input className={s.input} defaultValue={rec?.contact ?? ''} key={`c:${rec?.contact}`} maxLength={300} onBlur={(e) => text('contact', e.target.value)} />
+              <GoogleContactPicker onPick={(g) => text('contact', [g.name, g.phone ?? g.email].filter(Boolean).join(', '))} />
             </label>
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Cost</span>

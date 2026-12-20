@@ -59,3 +59,18 @@ export function googleOutcomeMessage(outcome: string | null): { text: string; ki
     default: return null;
   }
 }
+
+/** A Google feature call. When Google needs the person's permission for it, the error says which, so the UI can ask. */
+export class GoogleNeeds extends Error {
+  constructor(message: string, readonly reason: string | undefined) { super(message); }
+}
+async function feature<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+  const body = (await res.json().catch(() => ({}))) as T & { error?: string; reason?: string };
+  if (!res.ok) throw new GoogleNeeds(body.error || 'Google didn’t answer. Try again.', body.reason);
+  return body;
+}
+export const searchContacts = (q: string) => feature<{ contacts: import('./contacts').GoogleContact[] }>(`/api/google/contacts?q=${encodeURIComponent(q)}`).then((r) => r.contacts);
+export const makeMeetLink = () => feature<{ link: string }>('/api/google/meet', { method: 'POST' }).then((r) => r.link);
+export const sendGmail = (m: { to: string; subject: string; body: string }) =>
+  feature<{ ok: true }>('/api/google/gmail', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) });

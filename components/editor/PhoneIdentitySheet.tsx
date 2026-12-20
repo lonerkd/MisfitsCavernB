@@ -13,6 +13,7 @@
 // pickers, because it is the state that matters at the moment of
 // switching.
 
+import { usePersistedOpen } from '@/lib/hooks/usePersistedOpen';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, FileText } from 'lucide-react';
@@ -24,6 +25,7 @@ const head: React.CSSProperties = {
   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
   textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: '16px 4px 6px',
 };
+const sectionToggle: React.CSSProperties = { font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', color: 'inherit', padding: 0, minHeight: 32, height: 'auto', justifyContent: 'flex-start' };
 const row: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left',
   minHeight: 48, padding: '8px 12px', background: 'transparent', border: 'none',
@@ -44,6 +46,8 @@ export function PhoneIdentitySheet({ ctx, scenes, onClose }: {
     saving, syncPending = false, onOpenScript, onSwitchProject, onCreateScript,
     onImportScript, onTitlePage, templateChoices = [],
   } = ctx;
+  const [projectOpen, toggleProject] = usePersistedOpen('mc_identity_project_open');
+  const [scriptOpen, toggleScript] = usePersistedOpen('mc_identity_script_open');
   const scriptProjectId = currentScript?.project_id ?? null;
   const scriptProject = scriptProjectId
     ? projects.find((p) => p.id === scriptProjectId) ?? null
@@ -71,8 +75,12 @@ export function PhoneIdentitySheet({ ctx, scenes, onClose }: {
           {saving ? 'Saving…' : syncPending ? 'On this device — will sync' : 'Saved'}
         </p>
 
-        <h3 style={head}>{scriptProjectId ? 'Project' : 'No project — switch to one'}</h3>
-        <div role="group" aria-label="Switch project">
+        <h3 style={head}>
+          <Button variant="ghost" size="sm" aria-expanded={projectOpen} onClick={toggleProject} style={sectionToggle}>
+            <span aria-hidden>{projectOpen ? '▾ ' : '▸ '}</span>{scriptProjectId ? 'Project' : 'No project — switch to one'}
+          </Button>
+        </h3>
+        <div role="group" aria-label="Switch project" hidden={!projectOpen}>
           {projects.length === 0 && (
             <p role={projectsLoading ? 'status' : undefined} style={{ fontSize: 14, color: 'var(--fg-muted)', padding: '8px 12px', margin: 0 }}>
               {projectsLoading ? 'Loading projects…' : 'No projects yet.'}
@@ -110,8 +118,12 @@ export function PhoneIdentitySheet({ ctx, scenes, onClose }: {
           </Link>
         </div>
 
-        <h3 style={head}>Script in {projectName ?? 'this workspace'}</h3>
-        <div role="group" aria-label="Switch script">
+        <h3 style={head}>
+          <Button variant="ghost" size="sm" aria-expanded={scriptOpen} onClick={toggleScript} style={sectionToggle}>
+            <span aria-hidden>{scriptOpen ? '▾ ' : '▸ '}</span>Script in {projectName ?? 'this workspace'}
+          </Button>
+        </h3>
+        <div role="group" aria-label="Switch script" hidden={!scriptOpen}>
           {scriptChoices.length === 0 && (
             <p style={{ fontSize: 14, color: 'var(--fg-muted)', padding: '8px 12px', margin: 0 }}>Only this script.</p>
           )}
