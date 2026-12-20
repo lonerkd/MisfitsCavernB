@@ -67,7 +67,7 @@ export function Sky({ light, shootFrom = null, wrapAt = null, title, titleId, su
         <circle cx={g.sunrise.x} cy={g.horizon} r="4.5" fill="var(--sky-ink)" />
         <circle cx={g.sunset.x} cy={g.horizon} r="4.5" fill="var(--sky-ink)" />
         <circle cx={g.sun.x} cy={g.sun.y} r={compact ? 15 : 24} fill="rgba(255,230,173,.22)" />
-        <circle cx={g.sun.x} cy={g.sun.y} r={compact ? 8 : 13} fill="var(--sky-sun, #ffe6ad)" />
+        <circle cx={g.sun.x} cy={g.sun.y} r={compact ? 8 : 13} fill="var(--sky-sun)" />
         <g fill="var(--sky-ink)" fontSize="13">
           <text x={g.sunrise.x} y={g.horizon - 11} textAnchor="middle">{light.sunrise}</text>
           <text x={g.sunset.x} y={g.horizon - 11} textAnchor="middle">{light.sunset}</text>

@@ -161,6 +161,7 @@
   --sky-ink-dim: rgba(255, 255, 255, 0.88);
   --sky-stamp: #ff7a4d;
   --sky-halo: rgba(4, 7, 16, 0.6);
+  --sky-sun: #ffe6ad;
 
   /* Module accent colors (used sparingly as glows) */
   --studio-color:    #4f46e5;
