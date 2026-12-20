@@ -698,11 +698,11 @@
     "button": 1
   },
   "components/studio/production/BreakdownView.tsx": {
-    "button": 5,
+    "button": 2,
     "input": 2
   },
   "components/studio/production/BudgetLines.tsx": {
-    "button": 4
+    "button": 1
   },
   "components/studio/production/CallSheetsPanel.tsx": {
     "button": 7,

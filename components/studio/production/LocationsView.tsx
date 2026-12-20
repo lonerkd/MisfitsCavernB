@@ -147,7 +147,7 @@ export function LocationsView() {
             {unlisted.map((row) => {
               const w = world.get(row.name);
               return (
-                <li key={row.name} className={s.panel} data-testid="unlisted-place" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 14px' }}>
+                <li key={row.name} className={s.panel} data-testid="unlisted-place" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 12px' }}>
                   <span style={{ flex: '1 1 200px', minWidth: 0 }}>
                     <span style={{ display: 'block', fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>{row.name}</span>
                     <span className={s.hint}>{row.scenes.length} scene{row.scenes.length === 1 ? '' : 's'}{w && w.appearances.length ? ` · scene${w.appearances.length === 1 ? '' : 's'} ${w.appearances.map((a) => a.number).join(', ')}` : ''}</span>
@@ -238,7 +238,7 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
   return (
     <li className={s.panel} style={{ padding: 0 }}>
       <button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={id}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: ready.ready ? 'var(--ok)' : rec ? 'var(--warn)' : 'rgba(var(--ink-rgb), 0.25)' }} aria-hidden />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>{row.name}</span>
@@ -250,7 +250,7 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
         <ChevronDown size={14} aria-hidden style={{ transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 0.2s' }} />
       </button>
       {expanded && (
-        <div id={id} className={s.stack} style={{ gap: 12, padding: '0 14px 14px' }}>
+        <div id={id} className={s.stack} style={{ gap: 12, padding: '0 12px 12px' }}>
           <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <SteppedDisc compact label={`${row.name} status`} value={(rec?.status ?? 'scouting') as (typeof LOCATION_STATUS)[number]['id']}
               options={LOCATION_STATUS.map((st) => ({ value: st.id, label: st.label }))}

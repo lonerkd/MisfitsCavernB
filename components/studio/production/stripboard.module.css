@@ -20,8 +20,8 @@
   transition: border-color 0.15s, background 0.15s;
 }
 .dayBody { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; }
-.limits { display: flex; flex-direction: column; gap: 3px; }
-.limit { font-family: var(--ui); font-size: var(--text-sm); font-weight: 700; color: var(--limit); display: flex; align-items: center; gap: 5px; }
+.limits { display: flex; flex-direction: column; gap: 2px; }
+.limit { font-family: var(--ui); font-size: var(--text-sm); font-weight: 700; color: var(--limit); display: flex; align-items: center; gap: 4px; }
 .quiet { font-size: var(--text-sm); color: var(--fg-dim); }
 .dayOver { border-color: var(--limit); }
 .dayDrop { border-color: var(--studio); background: var(--studio-dim); }
@@ -29,26 +29,26 @@
 .dayHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .dayName { font-family: var(--display); font-size: 1.35rem; letter-spacing: -0.02em; color: var(--fg); line-height: 1; margin: 0; font-weight: 400; }
 .dayDate { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
-.dayDateInput { font: 600 var(--text-xs)/1 var(--ui); color: var(--fg); background: var(--sunken, rgba(var(--ink-rgb), 0.06)); border: 1px solid var(--border-2); border-radius: 4px; padding: 3px 4px; max-width: 118px; }
+.dayDateInput { font: 600 var(--text-xs)/1 var(--ui); color: var(--fg); background: var(--sunken, rgba(var(--ink-rgb), 0.06)); border: 1px solid var(--border-2); border-radius: 4px; padding: 2px 4px; max-width: 118px; }
 .dayMove { display: flex; gap: 4px; }
-.dayMoveBtn { display: inline-flex; align-items: center; gap: 2px; font: 600 var(--text-xs)/1 var(--ui); color: var(--fg-muted); background: none; border: 1px solid var(--border-2); border-radius: 4px; padding: 3px 6px; cursor: pointer; }
+.dayMoveBtn { display: inline-flex; align-items: center; gap: 2px; font: 600 var(--text-xs)/1 var(--ui); color: var(--fg-muted); background: none; border: 1px solid var(--border-2); border-radius: 4px; padding: 2px 6px; cursor: pointer; }
 .dayMoveBtn:hover:not(:disabled), .dayMoveBtn:focus-visible { color: var(--fg); border-color: var(--fg-muted); }
 .dayMoveBtn:disabled { opacity: 0.45; cursor: default; }
 .dayDateInput:hover, .dayDateInput:focus-visible { border-color: var(--fg-muted); }
-.light { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.light { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .lightLink { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); text-decoration: underline; text-underline-offset: 2px; }
 .lightLink:hover { color: var(--fg); }
 .dayStats { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
 .over { color: var(--danger); }
-.move { font-family: var(--mono); font-size: 11px; color: var(--warn); display: flex; align-items: center; gap: 5px; }
-.castRow { display: flex; flex-wrap: wrap; gap: 3px; }
-.castChip { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); border: 1px solid var(--border-2); border-radius: 4px; padding: 1px 5px; }
+.move { font-family: var(--mono); font-size: 11px; color: var(--warn); display: flex; align-items: center; gap: 4px; }
+.castRow { display: flex; flex-wrap: wrap; gap: 2px; }
+.castChip { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); border: 1px solid var(--border-2); border-radius: 4px; padding: 2px 4px; }
 
-.strips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; min-height: 40px; }
+.strips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; min-height: 40px; }
 .strip {
   --k: #f6f3e6;
   position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center;
-  padding: 7px 8px 7px 10px; border-radius: 4px; cursor: grab;
+  padding: 6px 8px 6px 10px; border-radius: 4px; cursor: grab;
   background: var(--k); color: var(--on-paper); border: 0;
   transition: transform var(--dur-fast), box-shadow var(--dur-fast), opacity var(--dur-fast);
 }
@@ -76,7 +76,7 @@
 .moveStrip { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #000; color: #fff; border-radius: 4px; font: 700 var(--text-xs)/1.2 var(--ui); }
 .moveStrip em { font-style: normal; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
 
-.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
 .legendItem { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 10px; height: 10px; border-radius: 4px; }
 .hint { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); line-height: 1.5; }
@@ -84,8 +84,8 @@
 .dood { overflow-x: auto; }
 .doodTable { border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
 .doodTable th { font-weight: 400; color: var(--fg-dim); font-size: 11px; letter-spacing: var(--caps-track); padding: 4px 6px; text-align: center; border-bottom: 1px solid var(--border-2); }
-.doodTable th:first-child, .doodTable td:first-child { text-align: left; padding-right: 14px; color: var(--fg); white-space: nowrap; }
-.doodTable td { padding: 5px 6px; text-align: center; border-bottom: 1px dashed var(--border); color: var(--fg-muted); }
+.doodTable th:first-child, .doodTable td:first-child { text-align: left; padding-right: 12px; color: var(--fg); white-space: nowrap; }
+.doodTable td { padding: 4px 6px; text-align: center; border-bottom: 1px dashed var(--border); color: var(--fg-muted); }
 .code_S, .code_SF { color: var(--ok); font-weight: 700; }
 .code_F { color: var(--danger); font-weight: 700; }
 .code_H { color: var(--warn); }
@@ -105,7 +105,7 @@
 .versionName { font-weight: 700; color: var(--fg); flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .versionName em { font-style: normal; font-weight: 400; color: var(--fg-dim); }
 .versionDiff { border-top: 1px solid var(--border-2); padding-top: 8px; font-size: var(--text-sm); color: var(--fg-muted); }
-.versionDiff ul { margin: 6px 0 0; padding-left: 18px; }
+.versionDiff ul { margin: 6px 0 0; padding-left: 16px; }
 /* A whole day in the hand: its grip, and the "Move to…" picker beside Earlier / Later (3.18). */
 .dayGrip { display: inline-flex; align-items: center; color: var(--fg-muted); padding: 0 2px; cursor: grab; }
 .dayGrip[draggable="false"] { opacity: 0.45; cursor: default; }

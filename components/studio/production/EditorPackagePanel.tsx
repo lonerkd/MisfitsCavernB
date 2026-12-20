@@ -84,7 +84,7 @@ export function EditorPackagePanel() {
           <p role="status" className={s.hint} style={{ margin: '8px 0', color: pkg.ready ? undefined : 'var(--warn)' }}>
             {pkg.ready ? 'Everything logged is ready for editorial.' : `${pkg.attention.length} thing${pkg.attention.length === 1 ? '' : 's'} the editor cannot use yet.`}
           </p>
-          {pkg.attention.length > 0 && <ul aria-label="Not ready" style={{ margin: '0 0 8px', paddingLeft: 18 }}>{pkg.attention.map((a) => <li key={a} className={s.hint} style={{ color: 'var(--warn)' }}>{a}</li>)}</ul>}
+          {pkg.attention.length > 0 && <ul aria-label="Not ready" style={{ margin: '0 0 8px', paddingLeft: 16 }}>{pkg.attention.map((a) => <li key={a} className={s.hint} style={{ color: 'var(--warn)' }}>{a}</li>)}</ul>}
           <ul aria-label="Scenes in the package" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
             {pkg.scenes.map((sc) => (
               <li key={sc.scene_id}>

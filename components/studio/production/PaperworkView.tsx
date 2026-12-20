@@ -126,7 +126,7 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
         </div>} />
 
       {canShape && gaps.length > 0 && (
-        <section aria-labelledby="paper-gaps" className={s.panel} style={{ padding: 14 }}>
+        <section aria-labelledby="paper-gaps" className={s.panel} style={{ padding: 12 }}>
           <h3 id="paper-gaps" className={s.hint} style={{ margin: '0 0 8px', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}><Lightbulb size={12} aria-hidden /> Still needed</h3>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {gaps.map((g) => (

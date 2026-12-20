@@ -20,3 +20,7 @@ Left: 95 inputs, 21 selects, 19 textareas (`s.input` wrappers add a div, so each
 Same AST approach: `<input|select|textarea className={s.input|select|textarea}>` became `Input`/`Select` (`size="sm"`, 32px) and `Textarea`. Fields with spreads, extra classes, or their own size/label props were left alone. Raw inputs 324 to 201, selects 102 to 72, textareas 67 to 45; raw controls outside `components/ui` now 1101 (from 1,461 at the start of the batch).
 Look at: the shared field wraps the control in a div (inside the old `<label>`), `Textarea` auto-resizes and starts 96px tall (was 64px), and focus rings follow the suite accent, not `--studio`.
 Verified: tsc, eslint (0 errors), vitest components+lib (5989 passed, same single Windows-path failure as the base), build. Not verified: layouts in a browser, Playwright specs.
+
+## Slice 4: spacing snapped, icon buttons, what stays raw
+Off-scale padding/margin/gap in the production and film CSS modules and inline styles snapped to the nearest step of the 2px scale (59 values; census 823 to 764). Six `s.iconBtn` buttons became `Button variant="icon"`. 
+The ~45 raw controls left in `components/studio/production` are deliberate: row and disclosure toggles, the stepper and day-move buttons, the call sheet's paper-styled buttons, colour and file pickers (hidden or native by design). They stay in the adoption baseline as the short list of exceptions.

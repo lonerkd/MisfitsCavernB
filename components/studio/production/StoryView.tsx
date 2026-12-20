@@ -104,7 +104,7 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
           </form>
         )}
         {beats.length ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
             {beats.map((beat, i) => <BeatCard key={beat.id} beat={beat} index={i} onDelete={remove} onPush={push} pushing={pushing === beat.id} />)}
           </div>
         ) : (

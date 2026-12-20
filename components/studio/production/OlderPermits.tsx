@@ -73,7 +73,7 @@ export function OlderPermits({ locations, onAdded }: { locations: Pick<ProjectLo
   };
 
   return (
-    <section aria-labelledby="older-permits" className={s.panel} style={{ padding: 14 }}>
+    <section aria-labelledby="older-permits" className={s.panel} style={{ padding: 12 }}>
       <h3 id="older-permits" className={s.hint} style={{ margin: '0 0 6px', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>From the old Permits list · {left.length}</h3>
       <p className={s.hint} style={{ margin: '0 0 8px' }}>Permits now live with the paperwork, where each one keeps its file and when it ends. Copy these in; the old list is kept.</p>
       <ul style={{ listStyle: 'none', margin: '0 0 10px', padding: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>

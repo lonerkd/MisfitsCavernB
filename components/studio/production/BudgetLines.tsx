@@ -232,13 +232,13 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
                 </span>
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-muted)' }}
                   title={Number(line.fringe_amount) ? `${money(Number(line.amount) || 0)} + ${money(Number(line.fringe_amount))} fringe` : undefined}>{money(line.currency && line.currency.toUpperCase() !== projectCurrency.toUpperCase() ? plannedInProject(line, projectCurrency) : lineCost(line))}</span>
-                <button type="button" className={s.iconBtn} disabled={isPosted || posting === line.id} onClick={() => void postJob(line)}
+                <Button type="button" variant="icon" size="sm" disabled={isPosted || posting === line.id} onClick={() => void postJob(line)}
                   aria-label={isPosted ? `${line.category} is already on the Jobs board` : `Post ${line.category} as a job`} title={isPosted ? 'Already posted to Jobs' : 'Post this line as an open Jobs listing'}>
                   <Briefcase size={14} aria-hidden />
-                </button>
-                <button type="button" className={s.iconBtn} onClick={() => void remove(line)} aria-label={`Delete ${line.category}`} title="Delete this line">
+                </Button>
+                <Button type="button" variant="icon" size="sm" onClick={() => void remove(line)} aria-label={`Delete ${line.category}`} title="Delete this line">
                   <Trash2 size={14} aria-hidden />
-                </button>
+                </Button>
                 {fringes.length > 0 && (
                   <div role="group" aria-label={`Fringes on ${line.category}`} style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>
                     {fringes.map((f) => (
@@ -294,7 +294,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
             {fringes.map((f) => (
               <li key={f.id} className={s.panel} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', fontSize: 12 }}>
                 <span>{f.name} {Number(f.percent)}%{f.cap_per_line != null ? `, cap ${money(Number(f.cap_per_line))} a line` : ''}</span>
-                <button type="button" className={s.iconBtn} onClick={() => void removeFringe(f)} aria-label={`Delete the fringe ${f.name}`} title="Delete this fringe"><Trash2 size={12} aria-hidden /></button>
+                <Button type="button" variant="icon" size="sm" onClick={() => void removeFringe(f)} aria-label={`Delete the fringe ${f.name}`} title="Delete this fringe"><Trash2 size={12} aria-hidden /></Button>
               </li>
             ))}
           </ul>

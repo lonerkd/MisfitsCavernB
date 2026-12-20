@@ -601,9 +601,9 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
             </div>
             <div className={v.edCount} data-testid="cat-count">{countOf(c.id)} element{countOf(c.id) === 1 ? '' : 's'}</div>
             <div className={v.edActions}>
-              <button type="button" className={s.iconBtn} aria-label={`Move ${c.label} up`} disabled={i === 0} onClick={() => void move(i, -1)}><ArrowUp size={14} /></button>
-              <button type="button" className={s.iconBtn} aria-label={`Move ${c.label} down`} disabled={i === cats.length - 1} onClick={() => void move(i, 1)}><ArrowDown size={14} /></button>
-              {isOwner && <button type="button" className={s.iconBtn} aria-label={`Delete ${c.label}`} onClick={() => void remove(c)}><Trash2 size={14} /></button>}
+              <Button type="button" variant="icon" size="sm" aria-label={`Move ${c.label} up`} disabled={i === 0} onClick={() => void move(i, -1)}><ArrowUp size={14} /></Button>
+              <Button type="button" variant="icon" size="sm" aria-label={`Move ${c.label} down`} disabled={i === cats.length - 1} onClick={() => void move(i, 1)}><ArrowDown size={14} /></Button>
+              {isOwner && <Button type="button" variant="icon" size="sm" aria-label={`Delete ${c.label}`} onClick={() => void remove(c)}><Trash2 size={14} /></Button>}
             </div>
           </div>
         ))}

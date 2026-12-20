@@ -44,7 +44,7 @@ export function YourWorkflow({ craft, department, openable, onView, projectId, s
         {STAGES.filter((st) => (w.stages[st] ?? []).length > 0).map((st) => (
           <section key={st} aria-label={st}>
             <h4 style={{ margin: '0 0 4px', fontSize: 12, color: 'var(--fg-muted)' }}>{st}</h4>
-            <ol style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 3 }}>
+            <ol style={{ margin: 0, paddingLeft: 16, display: 'grid', gap: 2 }}>
               {readiness(w, st, ev).map(({ step, done }) => (
                 <li key={step.text} style={{ fontSize: 13 }}>
                   {done !== null && (done ? <CheckCircle2 size={14} aria-label="Ready" style={{ color: 'var(--accent)', verticalAlign: '-2px', marginRight: 4 }} /> : <Circle size={14} aria-label="Not started" style={{ color: 'var(--fg-muted)', verticalAlign: '-2px', marginRight: 4 }} />)}

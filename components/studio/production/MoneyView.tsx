@@ -100,7 +100,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
   const nameOf = useMemo(() => new Map(crew.map((c) => [c.user_id, c.username])), [crew]);
 
   return (
-    <div className={s.stack} style={{ gap: 28, maxWidth: 1000 }}>
+    <div className={s.stack} style={{ gap: 24, maxWidth: 1000 }}>
       {!caps.loading && !seesBudget && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.read" lead="The budget is held by the people who run the money. Your own hours are below." />
       )}
@@ -247,7 +247,7 @@ function SceneCostSection() {
                     const c = costs.byScene.get(r.id)!;
                     return (
                       <tr key={r.id} style={{ borderTop: '1px solid var(--hairline)' }}>
-                        <td style={{ padding: '6px 6px 6px 18px' }}>{r.scene_number != null ? `${r.scene_number}. ` : ''}{r.heading ?? 'Scene'}</td>
+                        <td style={{ padding: '6px 6px 6px 16px' }}>{r.scene_number != null ? `${r.scene_number}. ` : ''}{r.heading ?? 'Scene'}</td>
                         <td style={{ padding: 6, textAlign: 'right' }} title={c.shared > 0 ? `${money(c.own)} its own, ${money(c.shared)} its share of things used in other scenes too` : undefined}>{c.elements > 0 ? money(c.total) : '—'}</td>
                         <td style={{ padding: 6 }} className={s.hint}>{c.elements === 0 ? 'nothing tagged' : [c.shared > 0 ? `incl. ${money(c.shared)} shared` : '', costNote(c.estimated, c.unpriced)].filter(Boolean).join(' · ')}</td>
                       </tr>

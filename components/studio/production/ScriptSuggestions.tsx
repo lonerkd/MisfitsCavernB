@@ -89,7 +89,7 @@ export function ScriptSuggestions({ projectId, bd, scenes, sceneLines, castOf, d
   };
 
   return (
-    <section aria-label="From your script" style={{ marginBottom: 16, border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: '12px 14px' }}>
+    <section aria-label="From your script" style={{ marginBottom: 16, border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: '12px 12px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
         <h3 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: 0 }}>From your script</h3>
         <span className={s.hint}>{suggestions.length} {suggestions.length === 1 ? 'element' : 'elements'} the script names, untagged</span>

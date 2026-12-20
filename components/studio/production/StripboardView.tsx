@@ -399,7 +399,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       </div>
 
       {offer && (
-        <section aria-label="A first board from your script" style={{ marginBottom: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <section aria-label="A first board from your script" style={{ marginBottom: 12, border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: '12px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontWeight: 600 }}>A first board: {offer.length} days</div>
             <div className={s.hint}>{list.length} scenes placed across {new Set(offer.flatMap((d) => d.locations)).size} locations, grouped by location, day before night — from the script, no typing.</div>
@@ -410,7 +410,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
         </section>
       )}
 
-      <div style={{ marginBottom: 14 }}>
+      <div style={{ marginBottom: 12 }}>
         <ScheduleVersions key={project.id} projectId={project.id} live={liveSnapshot} canWrite={canVersion} upsertScene={scenes.upsertLocal} upsertDay={shootDays.upsertLocal} onAnnounce={setAnnounce} />
       </div>
 

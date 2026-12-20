@@ -50,7 +50,7 @@ export function GrantRequestBar({ projectId, ownerId, crew, overrides, onGranted
   };
 
   return (
-    <div role="status" aria-label="Request for access" style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 14, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+    <div role="status" aria-label="Request for access" style={{ marginBottom: 12, padding: '12px 12px', borderRadius: 14, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
       <span style={{ flex: 1, minWidth: 200, fontSize: 13, color: 'var(--fg-strong)' }}>
         {already ? <>{name} can {label.toLowerCase()}.</> : <>{name} asked for access: <strong>{label.toLowerCase()}</strong>.</>}
       </span>
