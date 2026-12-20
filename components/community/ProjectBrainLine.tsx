@@ -12,14 +12,14 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import Link from 'next/link';
 import { fetchBrainInput } from '@/lib/brain/assemble';
 import { useBrainMemory } from '@/lib/brain/memory';
-import { projectNeeds, type ProjectNeed, type ProjectNeeds } from '@/lib/brain/needs';
+import { projectNeeds, type ProjectNeeds } from '@/lib/brain/needs';
 import { recommend } from '@/lib/brain/rank';
-import { whyNeed } from '@/lib/brain/why';
+import { WhyThis } from '@/components/brain/WhyThis';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { useCurrentUser } from '@/lib/os/hooks';
 import { placeHref } from '@/lib/os/progress';
-import { useCapabilityLabel, useMyCapabilities } from '@/lib/roles/capabilities';
+import { useMyCapabilities } from '@/lib/roles/capabilities';
 
 /**
  * The line reads its project only once its card is near the screen and the page around it has finished its own reads
@@ -95,16 +95,5 @@ function BrainLineRead({ projectId, isOwner }: { projectId: string; isOwner: boo
         {why && <WhyThis need={top} isOwner={isOwner} />}
       </span>
     </p>
-  );
-}
-
-/** Mounts only when asked, so the capability catalogue loads on demand. */
-function WhyThis({ need, isOwner }: { need: ProjectNeed; isOwner: boolean }) {
-  const label = useCapabilityLabel(need.capability ?? '');
-  const w = whyNeed(need, { isOwner }, label);
-  return (
-    <span data-testid="brain-why" style={{ display: 'block', marginTop: 4, color: 'var(--fg-dim)' }}>
-      {w.read && <>Read {w.read}. </>}{w.found}. {w.rank} {w.audience}
-    </span>
   );
 }

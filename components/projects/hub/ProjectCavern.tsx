@@ -15,7 +15,10 @@ import { ArrowRight, X } from 'lucide-react';
 import type { CavernRoom } from '@/lib/brain/cavern';
 import type { ProjectNeed } from '@/lib/brain/needs';
 import type { Recommendations } from '@/lib/brain/rank';
+import type { BrainSuggestion } from '@/lib/brain/suggest';
 import { placeHref } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { WhyThisToggle } from '@/components/brain/WhyThis';
 
 const STATE_WORD: Record<CavernRoom['state'], string> = {
   flowing: 'Flowing',
@@ -88,7 +91,7 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
   );
 }
 
-export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, onDismiss, hideAlsoOpen }: {
+export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, onDismiss, hideAlsoOpen, isOwner = false, offers = [], onDismissOffer, setAside = [], onRestore }: {
   projectId: string;
   rooms: CavernRoom[];
   next: Recommendations;
@@ -103,6 +106,14 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
   onDismiss?: (need: ProjectNeed) => void;
   /** The Next press above already names the brain's top need as "Also open": say it once (3.83). */
   hideAlsoOpen?: boolean;
+  /** The viewer is the project's owner (it words the "Why this?" answer). */
+  isOwner?: boolean;
+  /** The suggestion lane: offers ranked below the blockers. Acting on one is the person's tap; the lane never writes. */
+  offers?: BrainSuggestion[];
+  onDismissOffer?: (offer: BrainSuggestion) => void;
+  /** What this viewer set aside, so a dismissal can be taken back. */
+  setAside?: Array<{ id: string; label: string }>;
+  onRestore?: (id: string) => void;
 }) {
   const marked = rooms.filter((r) => r.state === 'blocked');
   const top = next.items[0] ?? null;
@@ -142,6 +153,7 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
               </Link>
               {next.items.length > 1 && <span style={{ color: 'var(--fg-dim)' }}> · +{next.items.length - 1} more</span>}
               <ArrowRight size={14} aria-hidden style={{ marginLeft: 6, verticalAlign: '-2px', color: 'var(--fg-dim)' }} />
+              <WhyThisToggle need={top} isOwner={isOwner} />
               {onDismiss && (
                 <button
                   type="button"
@@ -161,6 +173,35 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
             </p>
           )}
         </div>
+        {offers.length > 0 && (
+          <div data-testid="brain-offers">
+            <h3 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: '0 0 6px' }}>The brain can also offer</h3>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {offers.map((o) => (
+                <li key={o.id} style={{ fontSize: 14, lineHeight: 1.45 }}>
+                  <Link href={placeHref(o.place, projectId)} style={{ color: 'var(--fg-strong)', textDecoration: 'underline', textUnderlineOffset: 3 }}>{o.label}</Link>
+                  {o.detail && <span style={{ color: 'var(--fg-dim)' }}> — {o.detail}</span>}
+                  {onDismissOffer && (
+                    <Button variant="ghost" size="sm" aria-label={`Dismiss offer: ${o.label}`} onClick={() => onDismissOffer(o)}>Dismiss</Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {setAside.length > 0 && onRestore && (
+          <div data-testid="brain-set-aside">
+            <h3 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: '0 0 6px' }}>You set aside</h3>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {setAside.map((d) => (
+                <li key={d.id} style={{ fontSize: 13, color: 'var(--fg-muted)' }}>
+                  {d.label}
+                  <Button variant="ghost" size="sm" aria-label={`Undo: ${d.label}`} onClick={() => onRestore(d.id)}>Undo</Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
           {rooms.map((room) => <RoomChamber key={room.domain} room={room} projectId={projectId} onDismiss={onDismiss} />)}
         </div>
