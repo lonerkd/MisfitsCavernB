@@ -26,7 +26,7 @@ export interface Implies {
 }
 
 /** The tools a question's answer is felt in, read off what its options imply (no new data): crafts are Crew, breakdown categories are the Breakdown, channels the Lounge, a pace the Schedule, extras and performer crafts (stunts) the Cast. */
-export type AskPlace = 'crew' | 'breakdown' | 'lounge' | 'schedule' | 'cast';
+export type AskPlace = 'crew' | 'breakdown' | 'lounge' | 'schedule' | 'cast' | 'story' | 'post' | 'share';
 /** A craft that is a person in front of the camera or with the cast: its question is felt in Cast as well as Crew. */
 const CAST_CRAFT = /stunt|performer|actor|cast|intimacy|choreograph/i;
 export function questionPlaces(q: Pick<BriefQuestion, 'options'>): AskPlace[] {
@@ -39,6 +39,22 @@ export function questionPlaces(q: Pick<BriefQuestion, 'options'>): AskPlace[] {
     if (o.implies?.breakdown?.includes('extras') || o.implies?.crafts?.some((c) => CAST_CRAFT.test(c))) out.add('cast');
   }
   return [...out];
+}
+
+/** Questions whose answer is felt in one tool whatever their phase says. */
+const OWNER_OVERRIDE: Record<string, AskPlace> = { voice: 'cast' };
+/** Where a phase's questions are worked when nothing they imply names a tool. */
+const PHASE_OWNER: Record<Phase, AskPlace> = {
+  development: 'story', 'pre-production': 'schedule', production: 'schedule', 'post-production': 'post', delivery: 'share',
+};
+
+/**
+ * The one tool that owns a question (brief/guide redesign, Slice 2): the first place its answers are felt (the crew it
+ * asks for, the breakdown it tags), else the tool where its phase's work is done. A question is asked there, in place, when
+ * that step is worked, and the rollup deep-links to it.
+ */
+export function questionOwner(q: Pick<BriefQuestion, 'key' | 'phase' | 'options'>): AskPlace {
+  return OWNER_OVERRIDE[q.key] ?? questionPlaces(q)[0] ?? PHASE_OWNER[q.phase];
 }
 
 export interface BriefOption { id: string; label: string; hint?: string; implies?: Implies; detect?: Detect }

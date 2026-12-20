@@ -8,7 +8,7 @@ import { accentVars } from '@/components/progress/Bricks';
 import { useToast } from '@/components/ui/Toast';
 import type { Phase } from '@/lib/os/phases';
 import { pushUndo } from '@/lib/os/undo';
-import { questionPlaces, rolePost, rolePostHref, useCanShape, useProjectBrief, type AskPlace, type BriefValue, type Move } from '@/lib/brief';
+import { questionOwner, questionPlaces, rolePost, rolePostHref, useCanShape, useProjectBrief, type AskPlace, type BriefValue, type Move } from '@/lib/brief';
 import { Question } from './BriefPanel';
 import b from './brief.module.css';
 
@@ -32,7 +32,7 @@ export function BriefHints({ projectId, projectTitle, ids, accent, style, place,
   // Ask in place: the most useful open question whose answer is felt in this tool, one at a time. Answering applies at once
   // and offers Undo; the same answer can be taken back with Ctrl+Z.
   const ask = place && canShape
-    ? brief.moves.map((m) => (m.kind === 'ask' && m.question ? brief.questions.find((q) => q.key === m.question) : undefined)).find((q) => q && questionPlaces(q).includes(place))
+    ? brief.moves.map((m) => (m.kind === 'ask' && m.question ? brief.questions.find((q) => q.key === m.question) : undefined)).find((q) => q && (questionPlaces(q).includes(place) || questionOwner(q) === place))
     : undefined;
   const answer = async (key: string, label: string, v: BriefValue | null) => {
     const before = brief.answers[key] ?? null;
