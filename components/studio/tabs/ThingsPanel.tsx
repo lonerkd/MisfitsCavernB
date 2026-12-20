@@ -13,7 +13,7 @@ import { intakeKind, proposeFromScript } from '@/lib/os/intake';
 import { toPacks } from '@/lib/os/packs';
 import { formatKindsOf } from '@/lib/formats/core';
 import { useFormats } from '@/lib/formats/formats';
-import { kindDefOf, kindsFor, slugOfKind, toCustomKinds, withField, withoutField, type FieldType, type KindDef } from '@/lib/os/kinds';
+import { kindDefOf, kindsFor, slugOfKind, toCustomKinds, unitCoverage, withField, withoutField, type FieldType, type KindDef } from '@/lib/os/kinds';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
@@ -21,15 +21,17 @@ import s from '../studio.module.css';
 export function ThingsPanel() {
   const { project, isOwner, openCard, scenes } = useStudio();
   const { toast } = useToast();
+  // The database column is `project_type`; `type` is the older name some callers still set.
+  const format = project.project_type ?? project.type;
   const items = useItems(project.id);
-  const characters = useCharacters(intakeKind(project.type) ? project.id : null);
-  const sceneCharacters = useSceneCharacters(intakeKind(project.type) ? project.id : null);
+  const characters = useCharacters(intakeKind(format) ? project.id : null);
+  const sceneCharacters = useSceneCharacters(intakeKind(format) ? project.id : null);
   const [reading, setReading] = useState(false);
   const [custom, setCustom] = useState<unknown>(project.settings?.kinds);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [newKind, setNewKind] = useState('');
   const { formats } = useFormats();
-  const kinds = useMemo(() => kindsFor(project.type, custom, toPacks(project.settings?.packs, project.type), formatKindsOf(formats)), [project.type, project.settings?.packs, custom, formats]);
+  const kinds = useMemo(() => kindsFor(format, custom, toPacks(project.settings?.packs, format), formatKindsOf(formats)), [format, project.settings?.packs, custom, formats]);
   const byKind = useMemo(() => {
     const m = new Map<string, ProjectItem[]>();
     for (const i of items.rows) m.set(i.kind, [...(m.get(i.kind) ?? []), i]);
@@ -40,10 +42,10 @@ export function ThingsPanel() {
 
   // What the script already says about the project's people (a podcast's speakers, a documentary's subjects), offered, not made.
   const proposals = proposeFromScript({
-    format: project.type, characters: characters.rows, sceneCharacters: sceneCharacters.rows,
+    format, characters: characters.rows, sceneCharacters: sceneCharacters.rows,
     sceneIds: scenes.rows.map((r) => r.id), items: items.rows,
   });
-  const kindName = kinds.find((k) => k.kind === intakeKind(project.type));
+  const kindName = kinds.find((k) => k.kind === intakeKind(format));
 
   if (!isOwner && items.rows.length === 0 && kinds.every((k) => k.kind === 'idea')) return null;
   if (items.status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load this project’s things. <button type="button" onClick={() => void items.reload()}>Try again</button></p></div>;
@@ -116,14 +118,21 @@ export function ThingsPanel() {
       <div className={s.stack} style={{ gap: 16 }}>
         {shown.map((def) => {
           const list = byKind.get(def.kind) ?? [];
+          const cover = unitCoverage(def, list);
+          const asked = cover.fields.filter((f) => f.answered < f.total);
           return (
             <section key={def.kind} aria-label={def.plural}>
               <div style={{ fontSize: 12, color: 'var(--fg-muted)', fontWeight: 600, marginBottom: 6 }}>{def.plural}{list.length ? ` · ${list.length}` : ''}</div>
+              {asked.length > 0 && (
+                <p data-testid={`unit-coverage-${def.kind}`} className={s.hint} style={{ margin: '0 0 6px' }}>
+                  Still to answer for your {def.plural.toLowerCase()}: {asked.map((f) => `${f.label} ${f.answered} of ${f.total}`).join(' · ')}
+                </p>
+              )}
               {list.length > 0 && (
                 <ul style={{ listStyle: 'none', margin: '0 0 6px', padding: 0, display: 'grid', gap: 4 }}>
                   {list.map((i) => (
                     <li key={i.id}>
-                      <button type="button" className={s.btnGhost} style={{ width: '100%', textAlign: 'left' }} onClick={() => openCard(i.id)}>{i.label}</button>
+                      <button type="button" className={s.btnGhost} style={{ width: '100%', textAlign: 'left' }} onClick={() => openCard(i.id)}><span>{i.label}</span>{cover.missing[i.id]?.length ? <span className={s.hint} style={{ marginLeft: 8 }}>needs {cover.missing[i.id].slice(0, 2).join(', ')}{cover.missing[i.id].length > 2 ? '…' : ''}</span> : null}</button>
                     </li>
                   ))}
                 </ul>

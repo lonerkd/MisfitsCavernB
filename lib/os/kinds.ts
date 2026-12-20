@@ -377,3 +377,33 @@ export function parseKindsText(input: string): { kinds: KindDef[] } | { error: s
   if (kinds.length > 12) return { error: 'A format can name at most 12 kinds' };
   return { kinds };
 }
+
+// ── Per-unit questions (brief/guide Slice 5) ──────────────────────────────────────────────────────────────────────
+// A kind's declared fields are the questions each unit (each episode, each cut, each guest) is asked. A field counts as answered
+// when the unit holds a value for it; free text notes and yes/no checks are not questions (an unticked box is an answer).
+
+export interface UnitCoverage {
+  /** The declared fields that are questions, each with how many of the units hold an answer. */
+  fields: Array<{ key: string; label: string; answered: number; total: number }>;
+  /** Per unit: the labels of the declared questions it has not answered yet, in field order. */
+  missing: Record<string, string[]>;
+  /** Units with every question answered. */
+  complete: number;
+}
+
+const answered = (v: FieldValue | undefined) => v !== undefined && !(typeof v === 'string' && v.trim() === '');
+
+export function unitCoverage(def: KindDef, units: Array<{ id: string; fields: Fields }>): UnitCoverage {
+  const questions = def.fields.filter((f) => f.type !== 'longtext' && f.type !== 'check');
+  const missing: Record<string, string[]> = {};
+  let complete = 0;
+  for (const u of units) {
+    const gaps = questions.filter((f) => !answered(u.fields[f.key])).map((f) => f.label);
+    missing[u.id] = gaps;
+    if (!gaps.length) complete += 1;
+  }
+  return {
+    fields: questions.map((f) => ({ key: f.key, label: f.label, answered: units.filter((u) => answered(u.fields[f.key])).length, total: units.length })),
+    missing, complete,
+  };
+}

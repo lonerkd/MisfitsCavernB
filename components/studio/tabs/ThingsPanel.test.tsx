@@ -7,7 +7,7 @@ const toast = vi.fn();
 const addItem = vi.fn();
 const patch = vi.fn();
 const people = { rows: [] as Array<Record<string, string>> };
-const studio = { scenes: { rows: [] as Array<{ id: string }> }, project: { id: 'p1', type: 'Podcast', settings: {} as Record<string, unknown> }, isOwner: true, openCard: vi.fn() };
+const studio = { scenes: { rows: [] as Array<{ id: string }> }, project: { id: 'p1', type: 'Podcast' as string | undefined, project_type: undefined as string | undefined, settings: {} as Record<string, unknown> }, isOwner: true, openCard: vi.fn() };
 const rows = [{ id: 'i1', project_id: 'p1', kind: 'guest', label: 'Ada', fields: {}, sort_order: 0, created_by: null, updated_at: '' }];
 const upsertLocal = vi.fn();
 const sceneLinks = { rows: [] as Array<Record<string, string>> };
@@ -35,8 +35,22 @@ describe('ThingsPanel', () => {
   it('lists a podcast’s kinds with what is in them, and opens an item’s card', () => {
     render(<ThingsPanel />);
     expect(screen.getByRole('region', { name: 'Episodes' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Ada' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ada/ }));
     expect(studio.openCard).toHaveBeenCalledWith('i1');
+  });
+
+  it('says which questions each unit still lacks, per kind', () => {
+    render(<ThingsPanel />);
+    expect(screen.getByTestId('unit-coverage-guest').textContent).toContain('Who they are 0 of 1');
+    expect(screen.getByRole('button', { name: /^Ada/ }).textContent).toContain('needs Who they are, How to reach them');
+    expect(screen.queryByTestId('unit-coverage-episode')).toBeNull();
+  });
+
+  it('reads the project\u2019s format from project_type, the database column', () => {
+    studio.project.type = undefined; studio.project.project_type = 'Podcast';
+    render(<ThingsPanel />);
+    expect(screen.getByRole('region', { name: 'Episodes' })).toBeTruthy();
+    studio.project.project_type = undefined;
   });
 
   it('adds an item under its kind, after the last one', async () => {
