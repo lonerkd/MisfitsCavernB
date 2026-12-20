@@ -1,0 +1,9 @@
+# 2026-12-20: CodeQL sweep (JS/TS) and the Actions suite merged
+
+**#1296** (workflow permissions, one pinned action) was refreshed from `main` through the update-branch API (its base was 45bbd09's predecessor, so `database` was red on the old duplicate migration), went green on `conventional`, `checks`, `database`, `gate`, CodeQL and both Analyze jobs, and was squash-merged. The CodeQL CLI bundle run on the merged head: **0 Actions results**.
+
+**JS/TS:** no earlier fix commit exists on any branch or PR (searched branches, PRs, sessions), so the fixes were redone from a local CodeQL run (`javascript-security-and-quality`) on `main`: 114 results before, 95 after. Fixed: tag stripping that could leave a tag behind (`lib/scriptos/import.ts`, `lib/studio/transcript.ts`, `scripts/brand-sheet.mjs`, `--!>` in `subtitles.ts`), the early theme script's inline JSON (`<` and line separators escaped), the drift log no longer prints a password length, insecure randomness in the test personas, unescaped `$` and unanchored URL regexes in e2e and the coverage test, an own-name temp directory for print samples, two file-system races in scripts, Avatar's address check, and dead assignments and an always-true condition (`projects/page`, `runner`, `parser`, a no-op replace); `WriteView`'s table-read conditions were left alone, since a UI change needs a browser look.
+
+Not fixed and why: the list in backlog 3.84. This session's token cannot read or dismiss code-scanning alerts (403), so the counts are from the local run, not the Security tab; nothing was dismissed.
+
+Verified: `npm run typecheck`, eslint on every touched file, vitest on `lib/scriptos lib/studio lib/themes lib/cavern lib/island components scripts` (all pass), CodeQL re-scan before and after. Residual gap only a person can close: the Security tab counts (this token cannot read alerts).

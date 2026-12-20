@@ -12,7 +12,7 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) { if (name !== 'node_modules' && name !== '.next') walk(p, out); }
-    else if (/\.(tsx|ts)$/.test(name) && !/\.test\.|\.d\.ts$/.test(name)) out.push(p);
+    else if (/\.(tsx|ts)$/.test(name) && !/(?:\.test\.|\.d\.ts$)/.test(name)) out.push(p);
   }
   return out;
 }
@@ -166,7 +166,7 @@ describe('stages carry no controls (the ratchet)', () => {
       for (const name of readdirSync(dir)) {
         const p = join(dir, name);
         if (statSync(p).isDirectory()) { if (name !== 'node_modules' && name !== '.next') walkAll(p, out); }
-        else if (/\.(tsx|ts)$/.test(name) && !/\.test\.|\.d\.ts$/.test(name)) out.push(p);
+        else if (/\.(tsx|ts)$/.test(name) && !/(?:\.test\.|\.d\.ts$)/.test(name)) out.push(p);
       }
       return out;
     };

@@ -120,7 +120,7 @@ export function stepRunner(prev: Runner, dt: number, input: Input, cave: Cave, p
 
   // The pace. Steered: right is faster, left slower (it never runs backwards). On its own it cruises, a little faster across open
   // ground. Paused music slows it to a stroll. Speed always eases, so taking the controls never jerks it.
-  let target = CRUISE;
+  let target: number;
   if (!auto) target = input.right ? FAST : input.left ? SLOW : CRUISE;
   else target = CRUISE * (0.92 + 0.16 * Math.sin(r.x * 0.21));
   if (!playing) target *= 0.25;

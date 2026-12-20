@@ -154,7 +154,7 @@ describe('compareScripts', () => {
   });
 
   it('groups unchanged scenes and collapses unchanged lines', () => {
-    const c = compareScripts(S1, S1.replace('Hey.', 'Hey.').replace('Leo waits by the door.', 'Leo waits by the big door.'));
+    const c = compareScripts(S1, S1.replace('Leo waits by the door.', 'Leo waits by the big door.'));
     const items = groupScenes(c, 'all');
     expect(items.map((i) => i.type)).toEqual(['unchanged', 'scene']);
     expect(sceneVisible(c.scenes[0], 'all')).toBe(false);

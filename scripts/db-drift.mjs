@@ -110,7 +110,7 @@ function describeTarget(raw) {
   if (/^["'`]|["'`]$/.test(text.trim())) notes.push('is wrapped in quotes');
   try {
     const u = new URL(text.trim());
-    return `${u.protocol}//${decodeURIComponent(u.username)}:<${u.password.length} chars>@${u.hostname}:${u.port || '(default)'}${u.pathname}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+    return `${u.protocol}//${decodeURIComponent(u.username)}:<hidden>@${u.hostname}:${u.port || '(default)'}${u.pathname}${notes.length ? ` (${notes.join(', ')})` : ''}`;
   } catch {
     const start = /^postgres(ql)?:\/\//.test(text.trim()) ? 'starts with postgresql://' : 'does not start with postgresql://';
     return `not a valid URL: ${text.length} chars, ${start}${notes.length ? `, ${notes.join(', ')}` : ''}`;

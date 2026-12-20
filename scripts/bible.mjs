@@ -111,7 +111,7 @@ const pages = walk('app', (p) => /\/(page|route)\.tsx?$/.test(p)).sort();
 const rel = (p) => posix(relative(ROOT, p));
 const routeOf = (p) => '/' + posix(relative('app', dirname(p))).split('/').filter((s) => !/^\(.*\)$/.test(s)).join('/');
 const rows = pages.map((file) => {
-  const route = routeOf(file).replace(/^\/$/, '/') || '/';
+  const route = routeOf(file) || '/';
   const files = closure(file);
   const own = files.filter((f) => !f.includes('/lib/supabase/client'));
   return {

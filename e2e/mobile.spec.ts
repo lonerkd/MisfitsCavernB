@@ -80,7 +80,7 @@ test.describe('The suite on a phone (local Supabase)', () => {
     await expect(page.locator('[data-mobile-tabbar]')).toBeHidden();
     const day = page.getByRole('article', { name: new RegExp(`Tidewater ${TAG}, day 2, Today`) });
     await expect(day).toContainText('7:30', { timeout: 20_000 });
-    await expect(day.getByRole('link', { name: /12 Harbour Rd/ })).toHaveAttribute('href', /maps\.google\.com/);
+    await expect(day.getByRole('link', { name: /12 Harbour Rd/ })).toHaveAttribute('href', /^https?:\/\/maps\.google\.com\//);
     await page.getByRole('button', { name: `Mark done: Confirm the boat ${TAG}` }).click();
     await expect.poll(async () => (await admin.from('project_tasks').select('completed').eq('id', taskId).single()).data?.completed).toBe(true);
     const violations = await axeViolations(page);

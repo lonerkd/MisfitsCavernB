@@ -51,7 +51,9 @@ const STAMPED = new RegExp(String.raw`^[\[(]?(${TC})[\])]?\s*(?:[-–—|]\s*)?(
 const SPEAKER = /^([A-Z][\p{L}0-9 .'’-]{0,58}?|[\p{Lu}0-9 .'’-]{1,59})\s*(?::|\s[-–—]\s)\s*(.+)$/u;
 
 function clean(s: string): string {
-  return s.replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '').replace(/\s+/g, ' ').trim();
+  let prev: string;
+  do { prev = s; s = s.replace(/<[^>]*>/g, ''); } while (s !== prev);
+  return s.replace(/\{\\[^}]*\}/g, '').replace(/\s+/g, ' ').trim();
 }
 
 function splitSpeaker(text: string): { speaker: string | null; text: string } {

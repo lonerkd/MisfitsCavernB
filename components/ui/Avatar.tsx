@@ -4,6 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { textOn } from '@/lib/util/color';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 
+/** Only an http(s), blob or image data address may reach an <img>; anything else (javascript:, file:) falls back to the initial. */
+const SAFE_SRC = /^(https?:\/\/|blob:|\/(?!\/)|data:image\/(png|jpe?g|gif|webp|avif);)/i;
+
 export default function Avatar({ src, name, size = 40, radius, accent = 'var(--accent)', style }: {
   src?: string | null;
   name?: string | null;
@@ -17,7 +20,7 @@ export default function Avatar({ src, name, size = 40, radius, accent = 'var(--a
   const initial = (name || '?').trim().charAt(0).toUpperCase() || '?';
   const br = radius ?? '50%';
 
-  if (src && !broken) {
+  if (src && SAFE_SRC.test(src) && !broken) {
     return (
       // Avatars can be any URL a person pastes in; next/image only serves listed
       // hosts, so a plain img (with an initial as the fallback) is the honest choice.

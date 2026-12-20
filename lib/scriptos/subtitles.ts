@@ -92,7 +92,7 @@ function stamp(ms: number, decimal: ',' | '.'): string {
 }
 
 /** A line of dialogue must not read as a cue's time line. */
-const noArrow = (s: string) => s.replace(/-->/g, '->');
+const noArrow = (s: string) => s.replace(/--!?>/g, '->');
 
 export function toSrt(cues: SubtitleCue[]): string {
   return cues
