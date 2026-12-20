@@ -17,6 +17,7 @@ import type { ProjectNeed } from '@/lib/brain/needs';
 import type { Recommendations } from '@/lib/brain/rank';
 import type { BrainSuggestion } from '@/lib/brain/suggest';
 import { placeHref } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 import { WhyThisToggle } from '@/components/brain/WhyThis';
 
 const STATE_WORD: Record<CavernRoom['state'], string> = {
@@ -179,10 +180,7 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
                   <Link href={placeHref(o.place, projectId)} style={{ color: 'var(--fg-strong)', textDecoration: 'underline', textUnderlineOffset: 3 }}>{o.label}</Link>
                   {o.detail && <span style={{ color: 'var(--fg-dim)' }}> — {o.detail}</span>}
                   {onDismissOffer && (
-                    <button type="button" aria-label={`Dismiss offer: ${o.label}`} onClick={() => onDismissOffer(o)}
-                      style={{ marginLeft: 10, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: 12.5, color: 'var(--fg-dim)' }}>
-                      Dismiss
-                    </button>
+                    <Button variant="ghost" size="sm" aria-label={`Dismiss offer: ${o.label}`} onClick={() => onDismissOffer(o)}>Dismiss</Button>
                   )}
                 </li>
               ))}
@@ -196,10 +194,7 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
               {setAside.map((d) => (
                 <li key={d.id} style={{ fontSize: 13, color: 'var(--fg-muted)' }}>
                   {d.label}
-                  <button type="button" aria-label={`Undo: ${d.label}`} onClick={() => onRestore(d.id)}
-                    style={{ marginLeft: 10, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: 12.5, color: 'var(--fg-dim)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
-                    Undo
-                  </button>
+                  <Button variant="ghost" size="sm" aria-label={`Undo: ${d.label}`} onClick={() => onRestore(d.id)}>Undo</Button>
                 </li>
               ))}
             </ul>

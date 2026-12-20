@@ -5,6 +5,7 @@
 // The capability catalogue loads only when the panel is opened.
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
 import type { ProjectNeed } from '@/lib/brain/needs';
 import { whyNeed } from '@/lib/brain/why';
 import { useCapabilityLabel } from '@/lib/roles/capabilities';
@@ -25,12 +26,7 @@ export function WhyThisToggle({ need, isOwner }: { need: ProjectNeed; isOwner: b
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}
-        style={{ marginLeft: 10, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontSize: 12.5, color: 'var(--fg-dim)', textDecoration: 'underline', textUnderlineOffset: 3 }}
-      >
-        Why this?
-      </button>
+      <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Why this?</Button>
       {open && <WhyThis need={need} isOwner={isOwner} />}
     </>
   );
