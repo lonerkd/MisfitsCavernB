@@ -3,8 +3,8 @@ import {
   implications, resolveQuestion, resolveQuestions, visibleQuestions,
   type BriefQuestion, type FormatQuestionOverrides,
 } from './core';
-import { FORMAT_OVERRIDES } from './formats';
 
+import { FORMAT_OVERRIDES } from './formats';
 // Fixture questions carry the core catalogue's real wording (the seed in
 // supabase/migrations/20260928020000_project_brief.sql) for the questions
 // the shipped format modules touch, so the pins below test the modules
@@ -175,7 +175,7 @@ describe('the shipped format modules fix the named leaks', () => {
   });
 
   it('the shipped modules only touch the formats they name', () => {
-    expect(Object.keys(FORMAT_OVERRIDES).sort()).toEqual(['Blog / Newsletter', 'Music Video', 'Video Game']);
+    expect(Object.keys(FORMAT_OVERRIDES).sort()).toEqual(['Animation', 'Anime', 'Blog / Newsletter', 'Music Video', 'Video Game']);
   });
 });
 
@@ -183,7 +183,7 @@ describe('the shipped format modules fix the named leaks', () => {
 // the override mechanism must already be able to ask the voice question in
 // anime's own terms — prelay vs post-sync — without forking the key, so the
 // same answer reads the same in the core vocabulary and in anime's.
-describe('the anime vocabulary case (fixture module, ahead of Slice 3)', () => {
+describe('the anime vocabulary case (fixture module)', () => {
   const voice = q({ key: 'voice', phase: 'pre-production', kind: 'one', position: 16,
     label: 'Voice recording', hint: 'When voices are recorded against the picture.', options: [
       { id: 'prelay', label: 'Recorded first, picture follows', implies: { crafts: ['Voice actor'] } },
@@ -222,5 +222,33 @@ describe('the anime vocabulary case (fixture module, ahead of Slice 3)', () => {
   it('leaves the core wording in place for every other format', () => {
     expect(resolveQuestion(voice, 'Animation', ANIME)).toBe(voice);
     expect(resolveQuestion(voice, null, ANIME)).toBe(voice);
+  });
+});
+
+
+describe('the shipped Animation and Anime modules (Slice 3)', () => {
+  const voice = q({ key: 'voice', phase: 'pre-production', kind: 'one', position: 16,
+    label: 'Voice recording', hint: 'When voices are recorded against the picture.', options: [
+      { id: 'prelay', label: 'Recorded first, picture follows', implies: { crafts: ['Voice actor'] } },
+      { id: 'postsync', label: 'Recorded to the finished picture' },
+      { id: 'mixed', label: 'Both, scene by scene' },
+    ] });
+
+  it('asks Anime’s voice question in anime’s words, with the core ids', () => {
+    const r = resolveQuestion(voice, 'Anime', FORMAT_OVERRIDES);
+    expect(r.label).toBe('Voice workflow');
+    expect(r.options.map((o) => o.id)).toEqual(['prelay', 'postsync', 'mixed']);
+    expect(r.options[0].label).toBe('Prelay (presco)');
+    expect(r.options[0].implies).toEqual({ crafts: ['Voice actor'] });
+  });
+
+  it('keeps Animation’s own label and changes only the hint', () => {
+    const r = resolveQuestion(voice, 'Animation', FORMAT_OVERRIDES);
+    expect(r.label).toBe('Voice recording');
+    expect(r.hint).toContain('animators');
+  });
+
+  it('leaves live action alone', () => {
+    expect(resolveQuestion(voice, 'Feature', FORMAT_OVERRIDES)).toBe(voice);
   });
 });
