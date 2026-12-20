@@ -31,6 +31,7 @@ import { highlightSegments, matchCards, matchLabel, stepMatch } from '@/lib/stud
 import { toSlides } from '@/lib/studio/board-slides';
 import { boardPrintHtml } from '@/lib/studio/boards-print';
 import { useStudio } from '../StudioContext';
+import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { attach, detach, kindName, useEntities, useLinks } from '@/lib/film/links';
 import { addBoardGroup, addBoardPeople, addBoardThings, branchBoard, foldBranch, removeBoardGroup, reopenBranch, setCardGroup, moveCards, updateBoardGroup, useMoodBoardGroups } from '@/lib/studio/canvas-api';
 import { boardLines, branchSeed, branchesOf, cardCentre, foldPlan, frameAround, groupAt, moveGroup, nodeOf, placeCandidates, trailOf, type GroupRow } from '@/lib/studio/canvas';
@@ -757,7 +758,7 @@ export function BoardsPanel() {
                               onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') setEditing(null); }} />
                           : <div className={b.noteText}><Hl text={i.note} query={query} /></div>
                       ) : i.entity_id ? (
-                        ent ? <ThingCard kind={kindName(ent.kind)} label={ent.label} highlight={<Hl text={ent.label} query={query} />} /> : <div className={b.noteText}>This was removed from the project.</div>
+                        ent ? <ThingCard kind={kindName(ent.kind)} label={ent.label} highlight={<Hl text={ent.label} query={query} />} actions={<UnstuckPanel projectId={project.id} format={project.type} entity={{ id: ent.id, kind: ent.kind, label: ent.label }} entities={entities.rows} links={links.rows} onOpen={openCard} />} /> : <div className={b.noteText}>This was removed from the project.</div>
                       ) : i.person_id ? (
                         <PersonCard name={person?.name ?? 'Someone on the project'} role={person?.role} avatar={person?.avatar} highlight={<Hl text={person?.name ?? 'Someone on the project'} query={query} />} />
                       ) : m ? (
