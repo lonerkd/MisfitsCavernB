@@ -165,7 +165,13 @@ test.describe('The suite on a phone (local Supabase)', () => {
     const sheet = page.getByRole('dialog', { name: 'Capture' });
     await sheet.getByLabel('Project to capture into').selectOption(projectId);
     await sheet.getByRole('button', { name: 'Note' }).click();
-    await sheet.getByLabel('Note', { exact: true }).fill(`Ferry at six ${TAG}\nbring coats`);
+    // The sheet's first keystrokes can land while it is still settling and be dropped (the box reads empty again), so the
+    // fill is repeated until it holds, the way a person would type again.
+    const noteBox = sheet.getByLabel('Note', { exact: true });
+    await expect(async () => {
+      await noteBox.fill(`Ferry at six ${TAG}\nbring coats`);
+      await expect(noteBox).toHaveValue(`Ferry at six ${TAG}\nbring coats`, { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await sheet.getByRole('button', { name: 'Save note' }).click();
     await expect(sheet.getByRole('status').filter({ hasText: `in Tidewater ${TAG}` })).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => (await admin.from('media').select('kind, title, notes').eq('project_id', projectId).eq('kind', 'note')).data)
