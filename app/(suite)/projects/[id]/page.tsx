@@ -231,6 +231,14 @@ export default function ProjectHubPage() {
             <ProjectCavern
               projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color}
               onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
+              isOwner={ownerSoFar}
+              offers={brain.suggestions}
+              onDismissOffer={(o) => { brain.dismiss(o.id).catch(() => toast('Could not save that dismissal — the offer will stay for now.', 'error')); }}
+              setAside={brain.decisions.filter((d) => d.decision === 'dismissed').map((d) => ({
+                id: d.need_id,
+                label: brain.read?.needs.find((n) => n.id === d.need_id)?.detail ?? (d.need_id.startsWith('stripboard:') ? 'A first board' : d.need_id.startsWith('breakdown:') ? `Tag ${d.need_id.slice(10)}` : d.need_id),
+              }))}
+              onRestore={(id) => { brain.clearDecision(id).catch(() => toast('Could not take that back — try again.', 'error')); }}
             />
           </motion.div>
         )}

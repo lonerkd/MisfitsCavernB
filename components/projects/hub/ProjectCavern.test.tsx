@@ -102,4 +102,28 @@ describe('ProjectCavern — the hub cavern', () => {
       expect(screen.getByText('1 need')).toBeTruthy();
     });
   });
+
+  it('offers the suggestion lane below the blockers, and a dismissal can be undone', () => {
+    const onDismissOffer = vi.fn(); const onRestore = vi.fn();
+    const offer = { id: 'stripboard:proposal', kind: 'stripboard' as const, label: 'A first board: 3 days', detail: '12 scenes placed', weight: 12, place: { kind: 'studio' as const, tab: 'production' as const, view: 'schedule' as const } };
+    render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={0} accent="#e8431a" offers={[offer]} onDismissOffer={onDismissOffer} setAside={[{ id: 'scenes:cast', label: 'Cast MAYA' }]} onRestore={onRestore} />);
+    expect(screen.getByText('A first board: 3 days')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss offer: A first board: 3 days' }));
+    expect(onDismissOffer).toHaveBeenCalledWith(offer);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo: Cast MAYA' }));
+    expect(onRestore).toHaveBeenCalledWith('scenes:cast');
+  });
+
+  it('says nothing about offers or set-aside needs when there are none', () => {
+    render(<ProjectCavern projectId="p1" rooms={rooms} next={QUIET} blockedScenes={0} accent="#e8431a" />);
+    expect(screen.queryByTestId('brain-offers')).toBeNull();
+    expect(screen.queryByTestId('brain-set-aside')).toBeNull();
+  });
+
+  it('offers Why this? on the next-up need', () => {
+    const top = need({ id: 'scenes:cast', domain: 'scenes' });
+    render(<ProjectCavern projectId="p1" rooms={rooms} next={{ items: [top], quiet: false } as never} blockedScenes={2} accent="#e8431a" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Why this?' }));
+    expect(screen.getByTestId('brain-why').textContent).toContain('Cast MAYA');
+  });
 });
