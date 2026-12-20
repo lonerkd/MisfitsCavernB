@@ -75,7 +75,7 @@
 | `/api/google/gmail` (api) | open (page checks) | `app/api/google/gmail/route.ts` (17) | 9 files · components: — · lib: google, supabase | **none** |
 | `/api/google/meet` (api) | open (page checks) | `app/api/google/meet/route.ts` (14) | 8 files · components: — · lib: google, supabase | **none** |
 | `/api/google/status` (api) | open (page checks) | `app/api/google/status/route.ts` (23) | 7 files · components: — · lib: google, supabase | google-settings |
-| `/api/links` (api) | open (page checks) | `app/api/links/route.ts` (81) | 6 files · components: — · lib: integrations, studio, util | **none** |
+| `/api/links` (api) | open (page checks) | `app/api/links/route.ts` (76) | 6 files · components: — · lib: integrations, studio, util | **none** |
 | `/api/music/search` (api) | open (page checks) | `app/api/music/search/route.ts` (41) | 4 files · components: — · lib: music, util, validation | **none** |
 | `/api/places/about` (api) | open (page checks) | `app/api/places/about/route.ts` (33) | 9 files · components: — · lib: google, places, supabase, util | **none** |
 | `/api/places/nearest` (api) | open (page checks) | `app/api/places/nearest/route.ts` (42) | 10 files · components: — · lib: google, places, supabase, util | **none** |
