@@ -179,7 +179,8 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
                   acks={acks.rows.filter((a) => a.call_sheet_id === sheet?.id)}
                   onIssued={(row) => sheets.upsertLocal(row)}
                   calls={dayCalls}
-                  onSheet={(row) => sheets.upsertLocal(row)}
+                  // A save that was already in flight when the sheet was issued comes back with the pre-issue row: it must not put an issued sheet back to Draft.
+                  onSheet={(row) => { const cur = sheets.rows.find((r) => r.id === row.id); if (cur && (cur.version ?? 0) > (row.version ?? 0)) return; sheets.upsertLocal(row); }}
                   onCall={(row, removedId) => { if (row) calls.upsertLocal(row); else if (removedId) calls.removeLocal(removedId); }}
                   defaults={safetyDefaults}
                   onPrint={() => print(day)}
