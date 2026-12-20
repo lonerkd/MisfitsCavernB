@@ -52,7 +52,7 @@ export function UnstuckPanel(props: UnstuckPanelProps) {
   if (!floating || typeof document === 'undefined') return help;
   // Portalled to the body: a frosted card is a containing block for fixed children, so the panel would be clipped to it.
   return createPortal(
-    <div role="presentation" style={{ position: 'fixed', zIndex: 60, left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'min(440px, calc(100vw - 24px))', maxHeight: 'min(80vh, 640px)', overflowY: 'auto', borderRadius: 14, boxShadow: 'var(--shadow-3)', background: 'var(--surface)' }}
+    <div role="presentation" style={{ position: 'fixed', zIndex: 60, left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'min(440px, calc(100vw - 24px))', maxHeight: 'min(80dvh, 640px)', overflowY: 'auto', borderRadius: 14, background: 'var(--surface)' }}
       onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }}>
       {help}
     </div>,
