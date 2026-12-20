@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { SWITCH_PROJECT_EVENT, offerSwitch, projectNamedBy, repointHref } from './project-switch';
+import { SWITCH_PROJECT_EVENT, dropScriptOnSwitch, offerSwitch, projectNamedBy, repointHref } from './project-switch';
 
 describe('one project verb (3.67 slice 5)', () => {
   it('reads the project an address names', () => {
@@ -33,5 +33,12 @@ describe('one project verb (3.67 slice 5)', () => {
     target.addEventListener(SWITCH_PROJECT_EVENT, (e) => { heard = (e as CustomEvent<{ id: string }>).detail.id; e.preventDefault(); });
     expect(offerSwitch('p2', target)).toBe(false);
     expect(heard).toBe('p2');
+  });
+
+  it('an editor pane keeps no other project\'s script through a switch', () => {
+    expect(dropScriptOnSwitch('/editor?script=s1')).toBe('/editor');
+    expect(dropScriptOnSwitch('/editor?script=s1&view=preview#top')).toBe('/editor?view=preview#top');
+    expect(dropScriptOnSwitch('/editor')).toBeNull();
+    expect(dropScriptOnSwitch('/studio?script=s1')).toBeNull();
   });
 });

@@ -92,15 +92,20 @@ export async function saveMyProfile(userId: string, fields: Omit<TablesInsert<'p
 
 export interface MyWork {
   scripts: { id: string; title: string; updated_at: string | null }[];
-  projects: { id: string; title: string; status: string | null; accent_color: string | null }[];
+  projects: { id: string; title: string; status: string | null; accent_color: string | null; archived_at?: string | null }[];
   jobs: { id: string; title: string; role: string; status: string | null; created_at: string | null }[];
+}
+
+/** The projects count on a profile is the live ones, as the Projects page counts them; shelved ones stay listed, marked (3.83). */
+export function liveProjectCount(projects: MyWork['projects']): number {
+  return projects.filter((p) => !p.archived_at).length;
 }
 
 /** What someone has made, for their profile: scripts they wrote or edited, projects they own, jobs they posted. */
 export async function getMyWork(userId: string): Promise<MyWork> {
   const [scripts, projects, jobs] = await Promise.all([
     supabase.from('scripts').select('id, title, updated_at').or(`created_by.eq.${userId},last_edited_by.eq.${userId}`).order('updated_at', { ascending: false }),
-    supabase.from('projects').select('id, title, status, accent_color').eq('creator_id', userId).order('updated_at', { ascending: false }),
+    supabase.from('projects').select('id, title, status, accent_color, archived_at').eq('creator_id', userId).order('updated_at', { ascending: false }),
     supabase.from('jobs').select('id, title, role, status, created_at').eq('created_by', userId).order('created_at', { ascending: false }),
   ]);
   for (const r of [scripts, projects, jobs]) if (r.error) throw r.error;

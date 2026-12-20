@@ -226,6 +226,23 @@ test.describe('Split screen (local Supabase)', () => {
     }
   });
 
+  test('switching project does not leave the editor pane on the old project\'s script (3.83)', async ({ page }) => {
+    await signInAs(page, { email: email, password: PASSWORD });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/studio?tab=scenes');
+    await chooseProject(page, projectId);
+    const a = encodeURIComponent(`/editor?view=write&script=${scriptId}`);
+    await page.goto(`/split?a=${a}&b=${encodeURIComponent('/lounge')}`);
+    const island = page.getByRole('navigation', { name: 'Split island' });
+    await expect(island.getByRole('button', { name: /Switch project/ })).toBeVisible({ timeout: 20_000 });
+    expect(new URL(page.url()).searchParams.get('a')).toContain(`script=${scriptId}`);
+    await island.getByRole('button', { name: /Switch project/ }).click();
+    await page.getByRole('listbox', { name: 'Projects' }).getByRole('option', { name: /Other Side/ }).click();
+    // The pane that held Two Panes' script is re-pointed at the plain editor, which opens the active project's own.
+    await expect.poll(() => new URL(page.url()).searchParams.get('a') ?? '', { timeout: 20_000 }).not.toContain('script=');
+    expect(new URL(page.url()).searchParams.get('a')).toContain('/editor');
+  });
+
   test('the split island: Map acts on the focused pane, Shift+Enter on the other, Caps+0 relays from a pane', async ({ page }) => {
     await signInAs(page, { email: email, password: PASSWORD });
     await page.setViewportSize({ width: 1440, height: 900 });
