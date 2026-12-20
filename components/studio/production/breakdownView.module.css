@@ -2,10 +2,6 @@
    the element card beside them, and the category editor. */
 
 .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.totals { display: flex; gap: 8px; flex-wrap: wrap; }
-.total { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); min-width: 92px; }
-.totalValue { font-family: var(--mono); font-size: 16px; color: var(--fg); }
-.totalLabel { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); margin-top: 2px; }
 .spacer { flex: 1; }
 .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .search { width: 200px; }

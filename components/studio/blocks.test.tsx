@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { InlineAdd, RecordCard, RecordList, Section } from './blocks';
+import { InlineAdd, RecordCard, RecordList, Section, StatStrip } from './blocks';
 
 afterEach(cleanup);
 
@@ -38,5 +38,12 @@ describe('Studio blocks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(onSubmit).toHaveBeenCalled();
     expect(screen.getByRole('form', { name: 'Add spend' })).toBeTruthy();
+  });
+
+  it('StatStrip shows each figure over its caption and leaves out a false item', () => {
+    render(<StatStrip items={[{ value: 12, label: 'Elements' }, false, { value: '40%', label: 'Ready' }]} />);
+    expect(screen.getByText('12').nextSibling?.textContent).toBe('Elements');
+    expect(screen.getByText('40%').nextSibling?.textContent).toBe('Ready');
+    expect(screen.getAllByText(/Elements|Ready/)).toHaveLength(2);
   });
 });

@@ -53,6 +53,7 @@ import dynamic from 'next/dynamic';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
+import { StatStrip } from '../blocks';
 
 // The "From your script" offers load on demand: their engine and UI
 // stay out of the Studio page's first-load graph (the page sits at its
@@ -315,12 +316,12 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
       <BreakdownFocus focus={focus} projectId={project.id} onAction={onFocusAction} readinessHref="/studio?tab=production&view=readiness" />
       {budgetNow && !budgetNow.lines && <ErrorBar message="Could not read the budget, so nothing is said about it here." onRetry={() => setBudgetAttempt((n) => n + 1)} />}
       <div className={v.top}>
-        <div className={v.totals}>
-          <div className={v.total}><div className={v.totalValue}>{elements.length}</div><div className={v.totalLabel}>Elements</div></div>
-          <div className={v.total}><div className={v.totalValue}>{elements.length ? Math.round((ready / elements.length) * 100) : 0}%</div><div className={v.totalLabel}>Ready</div></div>
-          <div className={v.total}><div className={v.totalValue}>{money(total)}</div><div className={v.totalLabel}>Est. cost</div></div>
-          {unpriced > 0 && <div className={v.total}><div className={v.totalValue}>{unpriced}</div><div className={v.totalLabel}>Unpriced</div></div>}
-        </div>
+        <StatStrip items={[
+          { value: elements.length, label: 'Elements' },
+          { value: `${elements.length ? Math.round((ready / elements.length) * 100) : 0}%`, label: 'Ready' },
+          { value: money(total), label: 'Est. cost' },
+          unpriced > 0 && { value: unpriced, label: 'Unpriced' },
+        ]} />
         <span className={v.spacer} />
         <Button variant="quiet" size="sm" onClick={() => setEditing(true)} leftIcon={<Settings2 aria-hidden />}>Categories & rates</Button>
         <Button variant="quiet" size="sm" onClick={pushToBudget} disabled={pushing || !elements.length} isLoading={pushing} title="Write the breakdown’s cost per category into the project budget" leftIcon={<DollarSign aria-hidden />}>{pushing ? 'Updating…' : 'Push to budget'}</Button>

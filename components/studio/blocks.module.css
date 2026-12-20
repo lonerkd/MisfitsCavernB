@@ -1,0 +1,4 @@
+.stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.stat { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); min-width: 92px; }
+.statValue { font-family: var(--mono); font-size: 16px; color: var(--fg); }
+.statLabel { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); margin-top: 2px; }
