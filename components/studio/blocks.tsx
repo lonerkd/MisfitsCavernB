@@ -3,6 +3,7 @@
 import React, { useId } from 'react';
 import s from './studio.module.css';
 import b from './blocks.module.css';
+import { Button } from '@/components/ui/Button';
 
 // Three of the Studio's eight shared blocks (3.75 item 6), the ones the record tools repeat by hand: a titled Section,
 // a RecordList of RecordCards, and an InlineAdd form. ToolHeader and EmptyState are the other two that exist; the rest
@@ -62,4 +63,26 @@ export function StatStrip({ items }: { items: Array<{ value: React.ReactNode; la
       ) : null)}
     </div>
   );
+}
+
+/**
+ * One selectable row in a dense list: a marker at the start, a title with a quiet line under it, a figure at the end.
+ * It is a button that says whether its detail is open (`aria-expanded`); `selected` tints it.
+ */
+export function ListRow({ lead, title, sub, end, selected, onClick }: { lead?: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; end?: React.ReactNode; selected?: boolean; onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" className={[b.listRow, selected && b.listRowOn].filter(Boolean).join(' ')} aria-expanded={!!selected} onClick={onClick}>
+      {lead ?? <span aria-hidden />}
+      <span style={{ minWidth: 0 }}>
+        <span className={b.listRowTitle}>{title}</span>
+        {sub && <span className={b.listRowSub}>{sub}</span>}
+      </span>
+      {end != null && <span className={b.listRowEnd}>{end}</span>}
+    </Button>
+  );
+}
+
+/** The detail beside a list: a named complementary region that stays in view while the list scrolls. */
+export function SideSheet({ label, children }: { label: string; children: React.ReactNode }) {
+  return <aside aria-label={label} className={b.sideSheet}>{children}</aside>;
 }
