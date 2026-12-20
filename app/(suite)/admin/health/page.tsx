@@ -36,7 +36,7 @@ export default function AdminHealthPage() {
             <Meter label="Accounts (monthly active limit)" used={data.users} limit={FREE_PLAN.monthlyActiveUsers} show={(n) => n.toLocaleString()} />
           </div>
           <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.1rem', margin: '0 0 8px' }}>Largest tables</h2>
-          <ul style={{ margin: '0 0 24px', paddingLeft: 18, display: 'grid', gap: 2, fontSize: 13 }}>
+          <ul style={{ margin: '0 0 24px', paddingLeft: 16, display: 'grid', gap: 2, fontSize: 13 }}>
             {data.largest_tables.map((t) => <li key={t.name}><code>{t.name}</code> · {formatBytes(t.bytes)}</li>)}
           </ul>
           <div role="note" style={{ padding: 16, borderRadius: 8, border: '1px dashed rgba(var(--ink-rgb), 0.2)', fontSize: 13, color: 'var(--fg-muted)', maxWidth: '70ch' }}>
