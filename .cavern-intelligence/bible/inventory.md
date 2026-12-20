@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**56 pages · 23 API routes · 134 tables · 97 database functions · 205 e2e specs**
+**56 pages · 23 API routes · 134 tables · 98 database functions · 205 e2e specs**
 
 ## Routes
 
@@ -199,6 +199,7 @@
 ### `/admin/support`
 
 - **Tables:** `client_errors`, `profiles`, `support_case_messages`, `support_cases`
+- **Functions:** `admin_member_overview`
 
 ### `/admin/users`
 
@@ -643,6 +644,7 @@
 | `admin_hide_content` | internal (policies, triggers, other functions) |
 | `admin_hide_message` | internal (policies, triggers, other functions) |
 | `admin_list_users` | called from a route |
+| `admin_member_overview` | called from a route |
 | `admin_moderate_report` | internal (policies, triggers, other functions) |
 | `admin_move_brief_question` | called from a route |
 | `admin_platform_analytics` | called from a route |
