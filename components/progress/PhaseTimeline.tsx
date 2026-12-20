@@ -71,10 +71,10 @@ export function PhaseTimeline({ spine, progress, selectedIndex, onSelect, stages
       })}
     </ol>
     {stages.length > 0 && (
-      <ol aria-label="Stages" data-testid="format-stages" style={{ listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0 0', padding: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>
+      <ol aria-label="Stages" data-testid="format-stages" style={{ listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0 0', padding: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>
         {stages.map((st) => (
           <li key={st.id} data-state={st.state} aria-current={st.state === 'current' ? 'step' : undefined}
-            style={{ padding: '3px 9px', borderRadius: 9999, border: '1px solid var(--border)', color: st.state === 'ahead' ? 'var(--fg-dim)' : 'var(--fg-strong)', background: st.state === 'current' ? 'var(--bg-3)' : 'transparent', opacity: st.state === 'done' ? 0.7 : 1 }}>
+            style={{ padding: '4px 8px', borderRadius: 9999, border: '1px solid var(--border)', color: st.state === 'ahead' ? 'var(--fg-dim)' : 'var(--fg-strong)', background: st.state === 'current' ? 'var(--bg-3)' : 'transparent', opacity: st.state === 'done' ? 0.7 : 1 }}>
             {st.state === 'done' ? '✓ ' : ''}{st.label} <span aria-hidden>{st.done}/{st.total}</span>
           </li>
         ))}
