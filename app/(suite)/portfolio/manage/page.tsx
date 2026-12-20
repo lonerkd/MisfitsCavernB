@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Copy, Film, Pin, ArrowUp, ArrowDown } from 'lucide-react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase/client';
 import { getPortfolioProjects, createPortfolioProject, addPortfolioMedia, deletePortfolioProject, deletePortfolioMedia, setPortfolioCover, setPortfolioVisibility, savePortfolioOrder } from '@/lib/supabase/portfolio';
 import { arrange, move, placements, togglePin, MAX_PINNED } from '@/lib/portfolio/curation';
 import { removedNote } from '@/lib/moderation/moderation';

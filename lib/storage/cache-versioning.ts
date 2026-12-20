@@ -3,7 +3,6 @@
 import { get, set, keys, del } from 'idb-keyval';
 import { assertValidRules, runMigrations, type MigrationTable } from './migrations';
 
-const CACHE_VERSION_KEY = 'app_cache_version';
 const CURRENT_CACHE_VERSION = 1;
 
 interface CacheEntry {

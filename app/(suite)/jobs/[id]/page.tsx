@@ -3,7 +3,7 @@
 import { PanelLoading } from '@/components/ui/Loading';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import React, { useState, useEffect, useEffectEvent } from 'react';
-import { ArrowLeft, DollarSign, CheckCircle, XCircle, Clock, User } from 'lucide-react';
+import { DollarSign, CheckCircle, XCircle, Clock, User } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Textarea } from '@/components/ui/Textarea';

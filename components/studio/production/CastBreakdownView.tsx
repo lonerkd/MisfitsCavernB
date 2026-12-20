@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import { Users, Check, X } from 'lucide-react';
 import { useStudio } from '../StudioContext';
@@ -8,7 +8,6 @@ import { useScriptCharacters } from './useScriptCharacters';
 import { useCharacters, useSceneCharacters, useCastings } from '@/lib/studio';
 import { castByScene } from '@/lib/film/cast';
 import { weightsByName } from '@/lib/characters/weight';
-import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { castDoc } from '@/lib/studio/cast-print';
 import { ToolHeader } from '../ToolHeader';

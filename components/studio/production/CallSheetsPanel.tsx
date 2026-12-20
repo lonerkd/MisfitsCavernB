@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Download, ExternalLink, Printer, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -23,7 +23,7 @@ import { sidesHtml } from '@/lib/film/sides-print';
 import { callSheetDoc } from '@/lib/studio/call-sheet-print';
 import { printDocument, printHtmlString } from '@/lib/print/print';
 import { downloadCsv } from '@/lib/print/download';
-import { buildBoard, stripKind, type StripKind } from '@/lib/studio/stripboard';
+import { stripKind, type StripKind } from '@/lib/studio/stripboard';
 import { Sky } from '@/components/film/Sky';
 import { Stamp } from '@/components/film/Stamp';
 import { MeetLinkButton } from '@/components/google/MeetLinkButton';

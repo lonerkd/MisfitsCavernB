@@ -77,7 +77,6 @@ import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreak
 import { BreakdownPanel } from '@/components/editor/breakdown/BreakdownPanel';
 import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
 import { PanelResizeHandle, useEditorRails } from '@/components/editor/panelResize';
-import type { DiffKind } from '@/components/editor/DiffModal';
 import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 
 // The revision diff (and its diff library) loads the first time it's opened.
@@ -126,9 +125,9 @@ import EditorLoading from './loading';
 import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
 import {
-  PRINT_COLORS, TEMPLATES, PLACEHOLDER, TRANSITIONS, ELEMENT_STATUS,
-  TAB_TYPE_CYCLE, stripLineDecoration, toSentenceCase,
-  transformLineForType, LinePreview,
+  TEMPLATES, TRANSITIONS, 
+  TAB_TYPE_CYCLE, 
+  transformLineForType,
 } from '@/components/editor/editorPageParts';
 
 export default function EditorPage() {

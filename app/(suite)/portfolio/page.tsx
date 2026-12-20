@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
-import { Play, X, ExternalLink, ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { Play, X, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import SectionLabel from '@/components/ui/SectionLabel';

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { setProjectLogline } from '@/lib/supabase/progress';
 import p from './progress.module.css';

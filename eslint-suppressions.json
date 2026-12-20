@@ -34,7 +34,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "app/(suite)/crew/[id]/page.tsx": {
@@ -45,16 +45,10 @@
   "app/(suite)/editor/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 7
     }
   },
   "app/(suite)/jobs/[id]/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
     "no-restricted-syntax": {
@@ -69,17 +63,11 @@
   "app/(suite)/portfolio/manage/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 5
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "app/(suite)/portfolio/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 7
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 4
     }
   },
   "app/(suite)/profile/page.tsx": {
@@ -95,9 +83,6 @@
   "app/(suite)/projects/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 5
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "app/(suite)/settings/page.tsx": {
@@ -105,7 +90,7 @@
       "count": 5
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "app/(suite)/showcase/page.tsx": {
@@ -121,16 +106,6 @@
   "app/global-error.tsx": {
     "no-restricted-syntax": {
       "count": 5
-    }
-  },
-  "components/breakdown/ElementCard.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/brief/BriefPanel.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "components/editor/CutNoteMarkers.tsx": {
@@ -156,9 +131,6 @@
   "components/editor/WriteFooter.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 121
     }
   },
   "components/editor/editorCtx.ts": {
@@ -191,16 +163,6 @@
       "count": 12
     }
   },
-  "components/mobile/Continue.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/progress/LoglineEditor.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "components/projects/ViewAs.tsx": {
     "no-restricted-syntax": {
       "count": 1
@@ -229,34 +191,9 @@
       "count": 3
     }
   },
-  "components/studio/ScenePassport.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/studio/media/MediaDetail.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "components/studio/post/CutPlayer.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    }
-  },
-  "components/studio/production/CallSheetsPanel.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/studio/production/CastBreakdownView.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/studio/production/StripboardView.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "components/studio/production/TransportView.tsx": {
@@ -269,11 +206,6 @@
       "count": 1
     }
   },
-  "components/ui/Avatar.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "e2e/cut-notes.spec.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -281,16 +213,6 @@
   },
   "e2e/push.spec.ts": {
     "@typescript-eslint/no-require-imports": {
-      "count": 1
-    }
-  },
-  "lib/film/days.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "lib/island/scale.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -312,11 +234,6 @@
       "count": 3
     }
   },
-  "lib/os/hooks.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "lib/os/queries.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -333,15 +250,7 @@
     }
   },
   "lib/scriptos/blocks.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "prefer-const": {
-      "count": 1
-    }
-  },
-  "lib/scriptos/cowriting.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -373,11 +282,6 @@
       "count": 1
     }
   },
-  "lib/scriptos/types.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 5
-    }
-  },
   "lib/spotify/search.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -386,9 +290,6 @@
   "lib/storage/cache-versioning.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 5
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     },
     "prefer-const": {
       "count": 1

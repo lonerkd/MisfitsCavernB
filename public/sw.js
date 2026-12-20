@@ -149,7 +149,9 @@ async function keepPages(paths) {
   for (const p of paths.slice(0, LIMIT)) {
     if (!KEEPABLE(p)) { failed++; continue; }
     try {
-      const res = await fetch(p, { credentials: 'same-origin' });
+      const target = new URL(p, self.location.origin);
+      if (target.origin !== self.location.origin) { failed++; continue; }
+      const res = await fetch(target.pathname + target.search, { credentials: 'same-origin' });
       if (!res.ok || res.redirected || res.type !== 'basic') { failed++; continue; }
       const html = await res.clone().text();
       await cache.put(p, res);
@@ -179,6 +181,7 @@ async function keepPages(paths) {
 }
 
 self.addEventListener('message', (event) => {
+  if (event.origin && event.origin !== self.location.origin) return;
   const d = event.data;
   if (!d || d.type !== 'mc-keep-pages' || !Array.isArray(d.paths)) return;
   const port = event.ports && event.ports[0];

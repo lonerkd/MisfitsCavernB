@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, CircleDashed, HelpCircle, Lightbulb } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';

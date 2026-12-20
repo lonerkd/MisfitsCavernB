@@ -92,7 +92,6 @@ describe('readIslandScale', () => {
   it('returns 1 when localStorage is not available (fallback)', () => {
     // Mock localStorage to throw an error
     const originalStorage = global.localStorage;
-    let storageError: Error | undefined;
 
     if (typeof window !== 'undefined' && window.localStorage) {
       Object.defineProperty(window.localStorage, 'getItem', {
