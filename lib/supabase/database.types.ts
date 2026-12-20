@@ -7281,6 +7281,7 @@ export type Database = {
           completed_projects: number;
         }[];
       };
+      admin_platform_usage: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_remove_brief_option: {
         Args: { p_key: string; p_option: string };
         Returns: number;
