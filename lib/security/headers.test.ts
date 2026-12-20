@@ -22,6 +22,13 @@ describe('security headers', () => {
     expect(headerOf(app, 'X-Frame-Options')).toBe('SAMEORIGIN');
     expect(headerOf(share, 'Content-Security-Policy')).not.toContain('frame-ancestors');
     expect(headerOf(share, 'X-Frame-Options')).toBeUndefined();
+    // The script policy only reports (stage one of 3.81): it must never be the enforcing header.
+    for (const rule of [app, share]) {
+      const ro = headerOf(rule, 'Content-Security-Policy-Report-Only') ?? '';
+      expect(ro).toContain("script-src 'self'");
+      expect(ro).toContain('report-uri /api/csp-report');
+      expect(headerOf(rule, 'Content-Security-Policy')).not.toContain('script-src');
+    }
     // Camera, microphone and fullscreen stay usable: voice rooms, capture and video embeds need them.
     expect(headerOf(app, 'Permissions-Policy')).not.toMatch(/camera|microphone|fullscreen/);
   });
