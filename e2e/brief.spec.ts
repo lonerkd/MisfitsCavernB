@@ -70,6 +70,9 @@ test.describe('Project brief (local Supabase)', () => {
     const brief = page.getByRole('region', { name: 'About this project' });
     await expect(brief).toBeVisible({ timeout: 20_000 });
 
+    // The brief opens as a summary of what is known; the tabbed form is behind "Answer them all now".
+    await brief.getByRole('button', { name: 'Answer them all now' }).click();
+
     // Development: genre and a target length.
     await brief.getByRole('tab', { name: /^Development/ }).click();
     await brief.getByRole('group', { name: 'Genre' }).getByRole('button', { name: 'Horror' }).click();
