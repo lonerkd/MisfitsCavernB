@@ -34,6 +34,15 @@ describe('NextPress', () => {
     expect(screen.getByText(/Then: Cast a role/)).toBeTruthy();
   });
 
+  it('folds a long backlog of earlier steps into one line with a count', () => {
+    const s = signals({ status: 'production' });
+    const { container } = render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)} />);
+    const line = container.textContent?.match(/Still open behind you: (\d+) steps from earlier phases, first [^·]+/);
+    expect(line).toBeTruthy();
+    expect(Number(line![1])).toBeGreaterThan(3);
+    expect(container.textContent).not.toMatch(/\+\d+ more/);
+  });
+
   it('one Next slot: deadline headlines, guide/lifecycle/brain are also-open', () => {
     const s = signals({ status: 'pre-production', logline: true, scripts: 1, selling_deadline: 'closes today' });
     render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)}
