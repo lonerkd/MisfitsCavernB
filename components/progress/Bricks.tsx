@@ -77,7 +77,7 @@ export function Brick({ tool, projectId, onNavigate }: { tool: ToolState; projec
   if (!tool.unlocked) {
     return (
       <div className={`${p.brick} ${p.brickLocked}`}>
-        <span className={p.brickIcon} aria-hidden><Icon size={15} /></span>
+        <span className={p.brickIcon} aria-hidden><Icon size={16} /></span>
         <span className={p.brickLabel}>{tool.label}</span>
         <span className={p.lockLine}><Lock size={9} aria-hidden /> Opens in {tool.phaseLabel}</span>
       </div>
@@ -86,7 +86,7 @@ export function Brick({ tool, projectId, onNavigate }: { tool: ToolState; projec
   return (
     <PlaceLink place={tool.place} projectId={projectId} onNavigate={onNavigate} className={p.brick} title={tool.blurb}>
       {tool.early && <span className={p.brickTag} title="Open early: you have already started on it, before its phase">Early<span className="sr-only"> — you have already started on this before its phase</span></span>}
-      <span className={p.brickIcon} aria-hidden><Icon size={15} /></span>
+      <span className={p.brickIcon} aria-hidden><Icon size={16} /></span>
       <span className={p.brickLabel}>{tool.label}</span>
     </PlaceLink>
   );
