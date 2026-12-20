@@ -1,5 +1,6 @@
 'use client';
 
+import { StageDot } from './StageDot';
 import React from 'react';
 import Link from 'next/link';
 import { Archive, BookOpen, Briefcase, ClipboardList, Film, Globe, LayoutGrid, Lock, Video, type LucideIcon } from 'lucide-react';
@@ -86,9 +87,7 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
       >
         <SectionIcon id={id} /> {L(id)}
         {stage && stage.section === id && (
-          <span aria-label={`current stage ${stage.label}, ${stage.done} of ${stage.total} milestones`} style={{ marginLeft: 'auto', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
-            ● {stage.done}/{stage.total}
-          </span>
+          <StageDot label={stage.label} done={stage.done} total={stage.total} />
         )}
         {lock && <LockMark phase={lock.phaseLabel} />}
       </Button>
