@@ -34,6 +34,8 @@ describe('Wikipedia links', () => {
     expect(wikipediaSummaryUrl('https://fr.m.wikipedia.org/wiki/Cin%C3%A9ma')).toBe('https://fr.wikipedia.org/api/rest_v1/page/summary/Cin%C3%A9ma');
     expect(wikipediaSummaryUrl('https://en.wikipedia.org/w/index.php?title=X')).toBeNull();
     expect(wikipediaSummaryUrl('https://wikipedia.org.evil.test/wiki/X')).toBeNull();
+    // An edition outside the fixed list is read as an ordinary page, not asked for here.
+    expect(wikipediaSummaryUrl('https://zzz.wikipedia.org/wiki/X')).toBeNull();
   });
   it('reads a summary', () => {
     expect(readWikipediaSummary({ type: 'standard', title: 'Film noir', extract: 'A style.', thumbnail: { source: 'https://upload.wikimedia.org/n.jpg' } }))
