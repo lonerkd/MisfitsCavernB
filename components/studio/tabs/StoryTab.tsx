@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { Archive, BookOpen, Clapperboard, Globe, Users } from 'lucide-react';
 import { PRODUCTION_VIEW_LABELS, type Place, type StoryToolView } from '@/lib/os/progress';
 import { TabHeader } from '../TabHeader';
+import { StudioBriefAsk } from '../StudioBriefAsk';
 import { UnderTabHeaderContext } from '../ToolHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { TabStrip } from '@/components/ui/TabStrip';
@@ -57,6 +58,7 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
     <ToolHereContext.Provider value={section ? `studio:story:${section}` : `production:${view}`}>
     <section aria-labelledby="story-title">
       <TabHeader id="story-title" title={sectionLabel('write', pack)} tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', purpose: 'The story, its characters and scenes, and the world it obeys. References live in the Library.' }} />
+      <StudioBriefAsk place="story" />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
         <TabStrip
           label="Story sections"

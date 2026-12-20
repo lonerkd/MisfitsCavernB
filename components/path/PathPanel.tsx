@@ -112,7 +112,7 @@ export function PathPanel({
           accent={accent} userId={userId} role={role} projectOff={projectOff} onProjectOff={onProjectOff} />
       )}
       {briefOpen && phase && (
-        <BriefPanel embedded brief={brief} projectTitle={projectTitle} format={format} phase={phase}
+        <BriefPanel embedded brief={brief} projectId={projectId} projectTitle={projectTitle} format={format} phase={phase}
           canEdit={canEdit} accent={accent} guidanceOff={guidanceOff} />
       )}
     </section>

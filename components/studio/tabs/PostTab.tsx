@@ -21,6 +21,7 @@ import { CutScript, type LinePick } from '../post/CutScript';
 import { PaperEdit } from '../post/PaperEdit';
 import { ErrorBar, cx } from '../ui';
 import { TabHeader } from '../TabHeader';
+import { StudioBriefAsk } from '../StudioBriefAsk';
 import { ToolFindProvider, ToolHereContext, useRecordFind } from '../toolFind';
 import { ToolActionsContext, UnderTabHeaderContext } from '../ToolHeader';
 import { recordKindOfView } from '@/lib/studio/records-print';
@@ -108,6 +109,7 @@ export function PostTab({ onNavigate, tool = null, onTool }: { onNavigate?: (pla
   return (
     <section aria-labelledby="post-title">
       <TabHeader id="post-title" title={sectionLabel('post', pack)} tool={{ icon: <Film size={16} />, eyebrow: 'Studio', purpose: shapeShows(pack, 'post:review') ? 'Review cuts with timecoded notes, run the post pipeline to delivery, and the tools that feed it: the editor\'s handoff, sound spotting, music cues and VFX.' : 'The finishing path: every step between the work and the finished thing, in order.' }} />
+      <StudioBriefAsk place="post" />
       <TabStrip
         label="Post views"
         value={tool ?? view}
