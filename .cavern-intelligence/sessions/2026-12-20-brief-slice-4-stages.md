@@ -7,3 +7,5 @@
 **Left:** editing a format's stages in Admin › Formats (set in SQL for now); other formats' stages are data to add.
 
 **Verified:** unit tests (stage reading, stage state, milestones, timeline row, guide ticks), a persona test on the column (anyone reads it, a non-admin cannot change it, a non-list is refused), `tsc`, schema fingerprint and types regenerated on a local stack.
+
+CI fix at merge: the `checks` job failed only on page weight (`/auth/spotify-callback` 373.2 kB against 373, the known build-to-build drift; 372.9 locally); its budget is now 376, the same 3 kB headroom #1230 gave other routes. Typecheck, lint, the full unit suite (6133 passed) and the budget run clean on the merged tree.
