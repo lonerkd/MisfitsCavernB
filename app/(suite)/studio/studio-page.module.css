@@ -190,4 +190,4 @@
   .toolStrip { display: none; }
 }
 /* A thumb, on a phone: the project's name is a link, so it is as tall as the other controls there. */
-@media (max-width: 640px) { .crumbProject a { display: flex; align-items: center; min-height: 40px; } }
+@media (max-width: 640px) { .crumbProject a { display: flex; align-items: center; min-height: var(--mc-touch, 44px); } }
