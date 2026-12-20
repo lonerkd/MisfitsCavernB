@@ -84,3 +84,20 @@ export function showcase<T extends Showable>(list: readonly T[]): { pieces: T[];
   }
   return { pieces, repeats };
 }
+
+/**
+ * The same repeat rule for a list already in its final order (the public person page reads its order from the database,
+ * pins first): a piece with the same title, year and kind as an earlier one is left out, keeping the earlier place, unless
+ * only the later copy has a picture, which then shows there.
+ */
+export function withoutRepeats<T extends Showable>(list: readonly T[]): T[] {
+  const out: T[] = [];
+  const at = new Map<string, number>();
+  for (const p of list) {
+    const key = sameKey(p);
+    const i = p.title?.trim() ? at.get(key) : undefined;
+    if (i === undefined) { const n = out.push(p) - 1; if (p.title?.trim()) at.set(key, n); continue; }
+    if (!hasPicture(out[i]) && hasPicture(p)) out[i] = p;
+  }
+  return out;
+}
