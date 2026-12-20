@@ -47,6 +47,22 @@ export async function logActivity(action: string, targetType: string, targetId: 
   return data;
 }
 
+export type ActivityRun = Activity & { count: number };
+
+/**
+ * Collapse consecutive entries by the same person with the same action into one ("moved to production" seven times in a minute
+ * reads once, with a count). The input is newest first; the run keeps its newest entry's time.
+ */
+export function collapseActivity(list: Activity[]): ActivityRun[] {
+  const out: ActivityRun[] = [];
+  for (const a of list) {
+    const last = out[out.length - 1];
+    if (last && last.user_id === a.user_id && last.action === a.action) last.count += 1;
+    else out.push({ ...a, count: 1 });
+  }
+  return out;
+}
+
 /** Recent activity in one project. */
 export async function getProjectActivities(projectId: string, limit = 10) {
   const { data, error } = await supabase

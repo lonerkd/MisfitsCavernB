@@ -198,7 +198,7 @@ export function SafetyView() {
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
 
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Safety items are stored with the project. For formal risk assessments, attach the document in Production › Paperwork.
+        Safety items are stored with the project. For formal risk assessments, attach the document in Paperwork.
       </p>
     </div>
   );

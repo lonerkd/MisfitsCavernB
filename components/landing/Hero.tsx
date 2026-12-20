@@ -114,7 +114,7 @@ export function Hero({
         >
          <div style={{ display: 'flex', gap: 20, justifyContent: 'center', marginTop: 40, flexWrap: 'wrap' }}>
             <Button href="/auth" variant="primary" size="lg">Enter The Cavern</Button>
-            <Button href="/showcase" variant="ghost" size="lg">View Work</Button>
+            <Button href="/portfolios" variant="ghost" size="lg">View Work</Button>
         </div>
         </motion.div>
       </motion.div>
