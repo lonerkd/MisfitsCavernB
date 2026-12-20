@@ -263,7 +263,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
     return false;
   };
 
-  const { annotationDraft, annotations, broadcastCursor, content, cursorLine, focusMode, handleEditorChange, handleEditorKeyDown, highlightRef, lines, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, setAnnotationDraft, setCursorLine, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, typewriterMode } = ctx;
+  const { annotationDraft, annotations, broadcastCursor, content, cursorLine, focusMode, handleEditorChange, handleEditorKeyDown, highlightRef, lines, pauseTableRead, removeAnnotation, resumeTableRead, revisionMode, setAnnotationDraft, setCursorLine, startTableRead, stopTableRead, submitAnnotation, tableReadLineIdx, tableReadPlaying, textareaRef, typewriterMode } = ctx;
   // Margin notes by line, stable across keystrokes (S4): rebuilt only when
   // the notes themselves change, so memoised highlight lines keep their
   // per-line array identity and bail out.
@@ -407,19 +407,21 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   borderRadius: 20, padding: '6px 10px', backdropFilter: 'var(--blur-md)',
                 }}>
                   <button type="button" aria-label={tableReadPlaying ? 'Pause table read' : 'Resume table read'}
-                    onClick={() => (tableReadPlaying ? pauseTableRead() : resumeTableRead())}
+                    onClick={() => (tableReadPlaying ? pauseTableRead() : (tableReadLineIdx != null ? resumeTableRead() : startTableRead(0)))}
                     title={tableReadPlaying ? 'Pause table read' : 'Play table read'}
                     style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                   >
                     {tableReadPlaying ? <Pause size={16} /> : <Play size={16} />}
                   </button>
-                  <button aria-label="Stop table read"
-                    onClick={stopTableRead}
-                    title="Stop table read"
-                    style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                  >
-                    <X size={14} />
-                  </button>
+                  {tableReadLineIdx != null && (
+                    <button aria-label="Stop table read"
+                      onClick={stopTableRead}
+                      title="Stop table read"
+                      style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>
                     Table Read
                   </span>
