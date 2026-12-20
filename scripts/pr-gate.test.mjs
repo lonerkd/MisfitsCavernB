@@ -85,3 +85,52 @@ describe('check 11: a surface change moves its e2e spec with it', () => {
     expect(check(c).ok).toBe(false);
   });
 });
+
+describe('check 1: a merged migration is never edited, except to undo a duplicate version', () => {
+  const base = (files, duplicateRenames) => ({
+    title: 'fix(db): a rename', body: 'Verified: a fresh database applies both.', files, duplicateRenames,
+    tracked: () => null, grep: () => true, definerDoc: '', definedTokens: new Set(),
+  });
+  const rule = (c) => evaluate(c).find((r) => r.id === 'migrations-append-only');
+  const old = 'supabase/migrations/20261220110000_b.sql';
+  const moved = 'supabase/migrations/20261220120000_b.sql';
+  const rename = [{ path: moved, status: 'R', added: [] }, { path: old, status: 'D', added: [] }];
+
+  it('fails a rename of a merged migration with nothing shared', () => {
+    expect(rule(base(rename)).ok).toBe(false);
+  });
+  it('passes a rename whose paths git found to be a duplicate-version rename', () => {
+    expect(rule(base(rename, new Set([old, moved]))).ok).toBe(true);
+  });
+  it('still fails an edit to another merged migration in the same change', () => {
+    const files = [...rename, { path: 'supabase/migrations/20261220100000_a.sql', status: 'M', added: ['x'] }];
+    expect(rule(base(files, new Set([old, moved]))).ok).toBe(false);
+  });
+});
+
+describe('contextFromGit: which renames are duplicate-version renames', () => {
+  it('exempts a pure rename of one of two files sharing a version, and nothing else', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { mkdtempSync, mkdirSync, writeFileSync, renameSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { contextFromGit } = await import('./pr-gate.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'gate-'));
+    const g = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' });
+    const here = process.cwd();
+    g('init', '-q'); g('config', 'user.email', 't@t'); g('config', 'user.name', 't');
+    mkdirSync(join(dir, 'supabase/migrations'), { recursive: true });
+    const m = (n) => join(dir, 'supabase/migrations', n);
+    for (const n of ['20261220110000_a.sql', '20261220110000_b.sql', '20261220100000_c.sql']) writeFileSync(m(n), `-- ${n}\nselect 1;\n`);
+    g('add', '-A'); g('commit', '-qm', 'base'); const baseSha = g('rev-parse', 'HEAD').trim();
+    renameSync(m('20261220110000_b.sql'), m('20261220120000_b.sql'));
+    renameSync(m('20261220100000_c.sql'), m('20261220130000_c.sql'));
+    g('add', '-A'); g('commit', '-qm', 'head'); const headSha = g('rev-parse', 'HEAD').trim();
+    process.chdir(dir);
+    try {
+      const ctx = contextFromGit(baseSha, headSha, 't', 'b');
+      expect([...ctx.duplicateRenames].sort()).toEqual([
+        'supabase/migrations/20261220110000_b.sql', 'supabase/migrations/20261220120000_b.sql']);
+    } finally { process.chdir(here); }
+  });
+});
