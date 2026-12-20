@@ -3,7 +3,7 @@
 
 import type { Phase } from '@/lib/os/phases';
 import type { Place } from '@/lib/os/progress';
-import { questionOwner, visibleQuestions, type Answers, type AskPlace, type BriefQuestion, type BriefValue } from './core';
+import { questionOwner, visibleQuestions, type Answers, type AskPlace, type BriefQuestion, type BriefValue, type ProjectContext } from './core';
 
 /** Each tool a question can be asked in: its name and the place that opens it. */
 export const ASK_TARGETS: Record<AskPlace, { label: string; place: Place }> = {
@@ -36,8 +36,8 @@ export function answerWords(q: BriefQuestion, v: BriefValue | undefined): string
 }
 
 /** Every question this project is asked, as a known or missing line, in the catalogue's order. */
-export function briefRollup(questions: BriefQuestion[], answers: Answers, format: string | null, lens: string | null = null): RollupRow[] {
-  return visibleQuestions(questions, answers, format, lens).map((q) => {
+export function briefRollup(questions: BriefQuestion[], answers: Answers, format: string | null, lens: string | null = null, context: ProjectContext | null = null): RollupRow[] {
+  return visibleQuestions(questions, answers, format, lens, context).map((q) => {
     const place = questionOwner(q);
     return {
       key: q.key, label: q.label, phase: q.phase, known: answerWords(q, answers[q.key]),

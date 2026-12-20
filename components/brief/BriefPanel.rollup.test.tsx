@@ -3,7 +3,7 @@ import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { BriefPanel } from './BriefPanel';
-import type { BriefQuestion } from '@/lib/brief';
+import { EMPTY_CONTEXT, type BriefQuestion } from '@/lib/brief';
 
 afterEach(cleanup);
 
@@ -48,5 +48,13 @@ describe('BriefPanel — the rollup', () => {
     expect(screen.getByTestId('brief-rollup').textContent).toContain('Grade');
     rerender(<BriefPanel brief={lensed} projectId="p1" projectTitle="T" format="Feature" phase="development" canEdit />);
     expect(screen.getByTestId('brief-rollup').textContent).toContain('Grade');
+  });
+
+  it('hides a question until the project numbers meet its condition', () => {
+    const gated = { ...(brief as object), questions: [...questions, q({ key: 'cast_size', phase: 'development', kind: 'one', label: 'Casting call', options: [{ id: 'a', label: 'A' }], ask_when: { facts: { characters: { min: 4 } } } })], context: { ...EMPTY_CONTEXT, characters: 2 } } as never;
+    const { rerender } = render(<BriefPanel brief={gated} projectId="p1" projectTitle="T" format="Feature" phase="development" canEdit />);
+    expect(screen.getByTestId('brief-rollup').textContent).not.toContain('Casting call');
+    rerender(<BriefPanel brief={{ ...(gated as object), context: { ...EMPTY_CONTEXT, characters: 5 } } as never} projectId="p1" projectTitle="T" format="Feature" phase="development" canEdit />);
+    expect(screen.getByTestId('brief-rollup').textContent).toContain('Casting call');
   });
 });

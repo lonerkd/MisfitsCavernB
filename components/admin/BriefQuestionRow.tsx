@@ -139,6 +139,9 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
             <label style={labelStyle}>Only for crafts (the owner sees every question)
               <Input value={when.roles} onChange={(e) => setWhen({ ...when, roles: e.target.value })} placeholder="Director, Editor" style={{ ...field, minWidth: 200 }} />
             </label>
+            <label style={labelStyle}>Only when the project has, one line each: characters &gt;= 4
+              <Textarea value={when.facts} onChange={(e) => setWhen({ ...when, facts: e.target.value })} rows={2} placeholder="shoot_days >= 1" style={{ ...field, minWidth: 260 }} />
+            </label>
             <label style={labelStyle}>Skip after an earlier answer, one line each: question_key: option, option
               <Textarea value={when.notAnswer} onChange={(e) => setWhen({ ...when, notAnswer: e.target.value })} rows={2} placeholder="goal: private" style={{ ...field, minWidth: 260 }} />
             </label>

@@ -5,7 +5,7 @@
 // earlier answer). Pure: no database. The shapes are the ones
 // lib/brief/core.ts and lib/brief/parsers.ts read.
 
-import type { BriefOption, BriefQuestion } from './core';
+import { FACT_KEYS, type BriefOption, type BriefQuestion } from './core';
 import { slug } from './check';
 
 /** The names an `implies` may point at; a list left out is not checked against the catalogue. */
@@ -34,6 +34,8 @@ export interface AskWhenDraft {
   notAnswer: string;
   /** Crafts the question is asked of, comma separated (empty: everyone). */
   roles: string;
+  /** One line per project number: `characters >= 4`, `budget <= 0`, `shoot_days = 3`. */
+  facts: string;
 }
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -115,6 +117,7 @@ export function draftFromAskWhen(w: BriefQuestion['ask_when'] | null | undefined
     formats: (w?.formats ?? []).join(', '),
     notFormats: (w?.not_formats ?? []).join(', '),
     answer: Object.entries(w?.answer ?? {}).map(([k, ids]) => `${k}: ${ids.join(', ')}`).join('\n'),
+    facts: Object.entries(w?.facts ?? {}).flatMap(([k, r]) => [...(r.min != null ? [`${k} >= ${r.min}`] : []), ...(r.max != null ? [`${k} <= ${r.max}`] : [])]).join('\n'),
     roles: (w?.roles ?? []).join(', '),
     notAnswer: Object.entries(w?.not_answer ?? {}).map(([k, ids]) => `${k}: ${ids.join(', ')}`).join('\n'),
   };
@@ -152,6 +155,15 @@ export function checkAskWhen(d: AskWhenDraft, questions: BriefQuestion[], selfKe
   const roles = canon(splitList(d.roles ?? ''), vocab.crafts);
   const badRole = unknown('crafts', roles, vocab.crafts);
   if (badRole) return { ok: false, error: badRole };
+  const facts: Record<string, { min?: number; max?: number }> = {};
+  for (const raw of (d.facts ?? '').split('\n').map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([a-z_]+)\s*(>=|<=|=)\s*(\d+)$/.exec(raw);
+    if (!m) return { ok: false, error: `“${raw}”: write it as a project number, then >=, <= or =, then a whole number (characters >= 4).` };
+    if (!(FACT_KEYS as readonly string[]).includes(m[1])) return { ok: false, error: `“${m[1]}” is not a project number (${FACT_KEYS.join(', ')}).` };
+    const n = Number(m[3]);
+    const f = (facts[m[1]] ??= {});
+    if (m[2] === '>=') f.min = n; else if (m[2] === '<=') f.max = n; else { f.min = n; f.max = n; }
+  }
   const answer = a.value;
   const notAnswer = n.value;
 
@@ -159,6 +171,7 @@ export function checkAskWhen(d: AskWhenDraft, questions: BriefQuestion[], selfKe
   if (formats.length) out.formats = formats;
   if (notFormats.length) out.not_formats = notFormats;
   if (roles.length) out.roles = roles;
+  if (Object.keys(facts).length) out.facts = facts;
   if (Object.keys(answer).length) out.answer = answer;
   if (Object.keys(notAnswer).length) out.not_answer = notAnswer;
   return { ok: true, value: out };
