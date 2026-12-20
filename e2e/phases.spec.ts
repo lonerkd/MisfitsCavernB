@@ -54,7 +54,7 @@ test.describe('Phases v2 (local Supabase)', () => {
     await suggestion.getByRole('button', { name: 'Not yet' }).click();
     await expect(suggestion).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Pre-Production' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: 'Pre-Production', level: 2, exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('status').filter({ hasText: 'Looks like Production' })).toHaveCount(0);
   });
 
