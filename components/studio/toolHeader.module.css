@@ -39,3 +39,14 @@
 .dots { display: inline-flex; }
 .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg-2, #000); margin-left: -4px; }
 .dot:first-child { margin-left: 0; }
+
+/* P1, the phone form (Production overhaul): the title, the one stat that matters and the actions; the purpose line,
+   the eyebrow, the icon and the stats after the first return on a desk. The purpose is also the tool's description, so
+   it stays reachable to a screen reader (clipped, not removed). */
+@media (max-width: 640px) {
+  .head { gap: 6px; padding-bottom: 8px; }
+  .icon, .eyebrow { display: none; }
+  .purpose { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  .stats { flex-wrap: nowrap; overflow: hidden; }
+  .stat:nth-child(n+2) { display: none; }
+}
