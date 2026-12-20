@@ -19,6 +19,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Button } from '@/components/ui/Button';
 
 /**
  * Labour, priced (money slice 2): each cast and crew member's day rate — their own, or their craft's default — against
@@ -153,7 +154,7 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
       )}
       {canWrite && plan && plan.rows.length > 0 && (
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className={s.btn} onClick={() => void sync()} disabled={syncing}>Write labour lines to the budget</button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => void sync()} disabled={syncing}>Write labour lines to the budget</Button>
           <span className={s.hint} style={{ margin: 0 }}>One line per priced person, from the schedule. Move the schedule, write again, and the lines follow.</span>
         </div>
       )}

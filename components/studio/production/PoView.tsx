@@ -16,6 +16,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type PoEntry = { id: string; vendor_id?: string | null; budget_item_id?: string | null; poNumber: string; vendor: string; department: string; amount: string; status: 'draft' | 'approved' | 'paid' };
 
@@ -94,9 +95,9 @@ export function PoView() {
             <span className={s.label}>Amount</span>
             <input className={s.input} value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="1500" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.vendor.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.vendor.trim()}>
             <Plus size={12} /> Add
-          </button>
+          </Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />)}
@@ -112,9 +113,9 @@ export function PoView() {
               <SteppedDisc compact label={`Status of ${p.poNumber || p.vendor}`} value={p.status} disabled={!runsMoney || !canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(p.id, st)} />
               {runsMoney && canWrite && (
-                <button className={s.btn} onClick={() => remove(p.id)} title="Delete">
+                <Button variant="quiet" size="sm" onClick={() => remove(p.id)} title="Delete">
                   <Trash2 size={12} />
-                </button>
+                </Button>
               )}
             </div>
           </li>

@@ -582,7 +582,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
   };
 
   return (
-    <Modal title="Categories & rates" compact onClose={onClose} actions={<button type="button" className={cx(s.btnPrimary, s.small)} onClick={onClose}>Done</button>}>
+    <Modal title="Categories & rates" compact onClose={onClose} actions={<Button type="button" variant="primary" size="sm" onClick={onClose}>Done</Button>}>
       <p className={s.hint} style={{ marginTop: 0 }}>A unit cost prices any element in the category that has none of its own.</p>
       <div className={v.edRows}>
         {cats.map((c, i) => (
@@ -614,7 +614,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
             <label className="sr-only" htmlFor="cl-new">New category name</label>
             <input id="cl-new" className={s.input} value={label} maxLength={60} placeholder="New category, e.g. Weapons" onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
           </div>
-          <button type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!label.trim()}><Plus size={12} aria-hidden /> Add</button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => void add()} disabled={!label.trim()}><Plus size={12} aria-hidden /> Add</Button>
         </div>
       </div>
     </Modal>

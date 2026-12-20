@@ -19,9 +19,9 @@ import type { ScriptTake } from '@/lib/studio/lined-script';
 import { takeSpan } from '@/lib/studio/lined-script';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import s from '../studio.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { Button } from '@/components/ui/Button';
 
 export function EditorPackagePanel() {
   const { project, shots, userId } = useStudio();
@@ -72,7 +72,7 @@ export function EditorPackagePanel() {
       <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <h3 id="ed-package" className={s.panelTitle} style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}><PackageCheck size={14} aria-hidden /> Package for the editor</h3>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6 }}>
-          {pkg.scenes.length > 0 && <button type="button" className={cx(s.btn, s.small)} onClick={() => void send()} disabled={sending} aria-label="Send to editor: the package"><Send size={12} aria-hidden /> Send to editor</button>}
+          {pkg.scenes.length > 0 && <Button type="button" variant="quiet" size="sm" onClick={() => void send()} disabled={sending} aria-label="Send to editor: the package"><Send size={12} aria-hidden /> Send to editor</Button>}
           <PrintButton label="the editor's package" build={doc} />
         </span>
       </div>

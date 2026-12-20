@@ -388,8 +388,8 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           <span className={b.stepValue} title={isOwner ? 'How many pages the crew shoots in a day' : 'Set by the project owner'}>{pages(capacity)} pp / day</span>
           <button type="button" className={b.stepBtn} aria-label="Longer day" disabled={!isOwner || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={12} /></button>
         </div>
-        <button type="button" className={cx(s.btn, s.small)} onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={12} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</button>
-        <button type="button" className={cx(s.btn, s.small)} onClick={print} disabled={!list.length}><Printer size={12} aria-hidden /> Print</button>
+        <Button type="button" variant="quiet" size="sm" onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={12} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</Button>
+        <Button type="button" variant="quiet" size="sm" onClick={print} disabled={!list.length}><Printer size={12} aria-hidden /> Print</Button>
         {list.length > 0 && (
           <div role="group" aria-label="One-liner report" className={b.report}>
             <span className={b.summary}>One-liner</span>
@@ -405,8 +405,8 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
             <div className={s.hint}>{list.length} scenes placed across {new Set(offer.flatMap((d) => d.locations)).size} locations, grouped by location, day before night — from the script, no typing.</div>
           </div>
           <span className={b.spacer} />
-          <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void applyProposal()}>{busy ? 'Scheduling…' : 'Use this board'}</button>
-          <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => setOfferDismissed(true)}>Not now</button>
+          <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void applyProposal()}>{busy ? 'Scheduling…' : 'Use this board'}</Button>
+          <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => setOfferDismissed(true)}>Not now</Button>
         </section>
       )}
 

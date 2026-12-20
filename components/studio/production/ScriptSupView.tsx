@@ -23,6 +23,7 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type Draft = Omit<ScriptTake, 'id'> & { slate: string; lens: string; notes: string; scene: string };
 const EMPTY: Draft = { scene: '', take: '', slate: '', lens: '', notes: '', circle: false, shot_id: null, from_line: null, to_line: null, off_camera: false, media_id: null, duration_s: null };
@@ -133,9 +134,9 @@ export function ScriptSupView() {
             <DiscSwitch compact hideState label="Circle" text={<span className={s.label} style={{ marginBottom: 0 }}>Circle</span>}
               on={draft.circle} onChange={(next) => setDraft({ ...draft, circle: next })} />
           </span>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.take.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.take.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Continuity photo (from the library)</span>
@@ -164,13 +165,13 @@ export function ScriptSupView() {
                 {n.lens && <span className={s.hint}>{n.lens}</span>}
                 {formatDuration(n.duration_s) && <span className={s.hint}>{formatDuration(n.duration_s)}</span>}
                 {span && <span className={s.hint}>{span.from === span.to ? `line ${span.from}` : `lines ${span.from}–${span.to}`}{n.off_camera ? ' · off camera' : ''}</span>}
-                {canWrite && <button className={s.btn} onClick={() => toggleCircle(n.id)} aria-pressed={n.circle} title={n.circle ? 'Uncircle' : 'Circle (print this take)'} aria-label={n.circle ? `Uncircle take ${n.take}` : `Circle take ${n.take}`} style={n.circle ? { color: 'var(--warn)' } : {}}>
+                {canWrite && <Button variant="quiet" size="sm" onClick={() => toggleCircle(n.id)} aria-pressed={n.circle} title={n.circle ? 'Uncircle' : 'Circle (print this take)'} aria-label={n.circle ? `Uncircle take ${n.take}` : `Circle take ${n.take}`} style={n.circle ? { color: 'var(--warn)' } : {}}>
                   <Star size={12} fill={n.circle ? 'currentColor' : 'none'} />
-                </button>}
+                </Button>}
                 {canWrite && (
-                <button className={s.btn} onClick={() => remove(n.id)} title="Delete" aria-label={`Delete take ${n.take}`}>
+                <Button variant="quiet" size="sm" onClick={() => remove(n.id)} title="Delete" aria-label={`Delete take ${n.take}`}>
                   <Trash2 size={12} />
-                </button>
+                </Button>
                 )}
               </div>
               {n.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{n.notes}</p>}

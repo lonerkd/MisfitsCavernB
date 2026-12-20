@@ -98,7 +98,7 @@ export function SceneLinkField({ label = 'Scene', scenes, sceneById, ids, text, 
       {free && (
         <div className={s.row} style={{ gap: 6 }}>
           <input className={s.input} aria-label={`${label} (typed)`} value={text} onChange={(e) => onChange({ ids: [], text: e.target.value })} placeholder={placeholder} />
-          <button type="button" className={s.btn} onClick={() => { setOther(false); onChange({ ids: [], text: '' }); }}>Pick</button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => { setOther(false); onChange({ ids: [], text: '' }); }}>Pick</Button>
         </div>
       )}
     </div>
@@ -122,7 +122,7 @@ export function CharacterLinkField({ characters, id, text, onChange, placeholder
         <span className={s.label}>Character</span>
         <div className={s.row} style={{ gap: 6 }}>
           <input className={s.input} value={text} onChange={(e) => onChange({ id: null, text: e.target.value })} placeholder={placeholder} />
-          {characters.length > 0 && <button type="button" className={s.btn} onClick={() => { setOther(false); onChange({ id: null, text: '' }); }}>Pick</button>}
+          {characters.length > 0 && <Button type="button" variant="quiet" size="sm" onClick={() => { setOther(false); onChange({ id: null, text: '' }); }}>Pick</Button>}
         </div>
       </label>
     );

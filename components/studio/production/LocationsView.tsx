@@ -30,6 +30,7 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { useLiveRows } from '@/lib/studio/live';
 import { listRecordLinkSummary, type RecordLinkSummary } from '@/lib/supabase/productionRecords';
 import { recordsByTarget, type KindCount } from '@/lib/studio/record-links';
+import { Button } from '@/components/ui/Button';
 
 // Open-data photos and details load on demand, so their code stays off the page until a location is placed.
 const PlaceAbout = dynamic(() => import('./PlaceAbout').then((m) => m.PlaceAbout), { ssr: false });
@@ -148,9 +149,9 @@ export function LocationsView() {
                     <span style={{ display: 'block', fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>{row.name}</span>
                     <span className={s.hint}>{row.scenes.length} scene{row.scenes.length === 1 ? '' : 's'}{w && w.appearances.length ? ` · scene${w.appearances.length === 1 ? '' : 's'} ${w.appearances.map((a) => a.number).join(', ')}` : ''}</span>
                   </span>
-                  <button type="button" className={cx(s.btn, s.small)} disabled={busyAdd === row.name} onClick={() => void addPlace(row.name)} aria-label={`Add as location: ${row.name}`}>
+                  <Button type="button" variant="quiet" size="sm" disabled={busyAdd === row.name} onClick={() => void addPlace(row.name)} aria-label={`Add as location: ${row.name}`}>
                     <Plus size={12} aria-hidden /> Add as location
-                  </button>
+                  </Button>
                 </li>
               );
             })}
@@ -160,7 +161,7 @@ export function LocationsView() {
       <form onSubmit={addOther} className={s.row} style={{ gap: 8 }}>
         <input className={s.input} style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
           value={adding} maxLength={200} onChange={(e) => setAdding(e.target.value)} />
-        <button type="submit" className={cx(s.btn, s.small)} disabled={!adding.trim()}><Plus size={12} /> Add</button>
+        <Button type="submit" variant="quiet" size="sm" disabled={!adding.trim()}><Plus size={12} /> Add</Button>
       </form>
       <WorldInsights scenes={scenes.rows} records={records.rows} days={days.rows} />
     </div>
@@ -302,7 +303,7 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
           <Appearances name={row.name} where={where} />
           <div className={s.row} style={{ gap: 8 }}>
             {rec?.address && <a href={mapHref(rec.address)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}><MapPin size={12} /> Map<span className="sr-only"> (opens in a new tab)</span></a>}
-            {rec && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void remove()}><Trash2 size={12} /> Remove record</button>}
+            {rec && <Button type="button" variant="ghost" size="sm" onClick={() => void remove()}><Trash2 size={12} /> Remove record</Button>}
           </div>
         </div>
       )}
@@ -331,9 +332,9 @@ function Appearances({ name, where }: { name: string; where?: WorldLocation }) {
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {list.map((a) => (
               <li key={a.sceneId} data-testid="appearance" style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
-                <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => openInScript({ id: a.sceneId, script_id: a.scriptId ?? scriptId })} aria-label={`Sc ${a.number} — open scene ${a.number} in the script`}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => openInScript({ id: a.sceneId, script_id: a.scriptId ?? scriptId })} aria-label={`Sc ${a.number} — open scene ${a.number} in the script`}>
                   Sc {a.number} <ArrowRight size={12} aria-hidden />
-                </button>
+                </Button>
                 <span style={{ flex: '1 1 160px', minWidth: 0, fontSize: 13, color: 'var(--fg)' }}>{a.heading || `Scene ${a.number}`}</span>
                 <span className={s.hint}>{meta(a)}</span>
               </li>

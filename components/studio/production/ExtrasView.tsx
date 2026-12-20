@@ -10,6 +10,7 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type ExtraEntry = { id: string; scene_ids?: string[]; scene: string; role: string; count: string; wardrobe: string; call: string; status: 'requested' | 'booked' | 'confirmed'; notes: string };
 const STATUSES: ExtraEntry['status'][] = ['requested', 'booked', 'confirmed'];
@@ -48,9 +49,9 @@ export function ExtrasView() {
             <span className={s.label}>Wardrobe</span>
             <input className={s.input} value={draft.wardrobe} onChange={(e) => setDraft({ ...draft, wardrobe: e.target.value })} placeholder="Smart casual" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.role.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.role.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
@@ -70,7 +71,7 @@ export function ExtrasView() {
               {m.wardrobe && <span className={s.hint}>{m.wardrobe}</span>}
               <SteppedDisc compact label={`Status of ${m.role}`} value={m.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
-              {canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
+              {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></Button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
           </li>

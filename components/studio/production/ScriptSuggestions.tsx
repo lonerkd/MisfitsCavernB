@@ -4,9 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { breakdown, useBreakdownMemory, type BreakdownState } from '@/lib/breakdown';
 import type { ProjectSuggestion } from '@/lib/breakdown/disperse';
-import { cx } from '../ui';
 import s from '../studio.module.css';
 import v from './breakdownView.module.css';
+import { Button } from '@/components/ui/Button';
 
 /**
  * From your script (D-1): the elements the script's action names, computed
@@ -95,9 +95,9 @@ export function ScriptSuggestions({ projectId, bd, scenes, sceneLines, castOf, d
         <span className={s.hint}>{suggestions.length} {suggestions.length === 1 ? 'element' : 'elements'} the script names, untagged</span>
         <span className={v.spacer} />
         {sure.length > 1 && (
-          <button type="button" className={cx(s.btn, s.small)} disabled={busy != null} onClick={() => void acceptSure()}>
+          <Button type="button" variant="quiet" size="sm" disabled={busy != null} onClick={() => void acceptSure()}>
             {busy === '*' ? 'Tagging…' : `Accept the sure ones (${sure.length})`}
-          </button>
+          </Button>
         )}
       </div>
       <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'grid', gap: 6 }}>
@@ -107,10 +107,10 @@ export function ScriptSuggestions({ projectId, bd, scenes, sceneLines, castOf, d
             <span className={s.hint}>{categoryLabel(one.categoryId)}</span>
             <span className={s.hint}>{one.sceneIds.length} {one.sceneIds.length === 1 ? 'scene' : 'scenes'}{one.reason === 'detected' || one.reason === 'noticed' ? ' · new in the script' : ''}</span>
             <span className={v.spacer} />
-            <button type="button" className={cx(s.btn, s.small)} disabled={busy != null} onClick={() => void accept(one)}>
+            <Button type="button" variant="quiet" size="sm" disabled={busy != null} onClick={() => void accept(one)}>
               {busy === one.name ? 'Tagging…' : 'Tag it'}
-            </button>
-            <button type="button" className={cx(s.btn, s.small)} disabled={busy != null} onClick={() => void dismiss(one)}>Dismiss</button>
+            </Button>
+            <Button type="button" variant="quiet" size="sm" disabled={busy != null} onClick={() => void dismiss(one)}>Dismiss</Button>
           </li>
         ))}
       </ul>

@@ -25,6 +25,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { OlderPermits } from './OlderPermits';
+import { Button } from '@/components/ui/Button';
 
 type CrewRow = { user_id: string; username: string; craft: string | null };
 
@@ -119,7 +120,7 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
               generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
             });
           }} />}
-          {canShape && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding({ kind: only ?? 'other', title: '' })}><Plus size={12} /> {onlyKind ? `Add a ${onlyKind.label.toLowerCase()}` : 'Add a document'}</button>}
+          {canShape && <Button type="button" variant="quiet" size="sm" onClick={() => setAdding({ kind: only ?? 'other', title: '' })}><Plus size={12} /> {onlyKind ? `Add a ${onlyKind.label.toLowerCase()}` : 'Add a document'}</Button>}
         </div>} />
 
       {canShape && gaps.length > 0 && (
@@ -129,10 +130,10 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
             {gaps.map((g) => (
               <li key={g.key} className={s.row} style={{ gap: 10, flexWrap: 'wrap' }}>
                 <span style={{ flex: '1 1 260px', fontSize: 13 }}>{g.title} <span className={s.hint}>— {g.why}</span></span>
-                <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Add ${g.title}`}
+                <Button type="button" variant="ghost" size="sm" aria-label={`Add ${g.title}`}
                   onClick={() => void add({ kind: g.kind, title: g.title, person_id: g.person_id ?? null, location_id: g.location_id ?? null })}>
                   <Plus size={12} /> Add
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -149,8 +150,8 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
             </select></label>}
           <label className={s.stack} style={{ gap: 4, flex: '1 1 260px' }}><span className={s.hint}>Title</span>
             <input className={s.input} autoFocus value={adding.title} maxLength={200} onChange={(e) => setAdding({ ...adding, title: e.target.value })} placeholder="Equipment insurance certificate" /></label>
-          <button type="submit" className={s.btnPrimary} disabled={!adding.title.trim()}>Add</button>
-          <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => setAdding(null)}>Cancel</button>
+          <Button type="submit" variant="primary" size="sm" disabled={!adding.title.trim()}>Add</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(null)}>Cancel</Button>
         </form>
       )}
 
@@ -247,14 +248,14 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
         </span>
         <span className={s.hint} style={{ color: TONE[st.tone] }}>{st.label}</span>
         {doc.storage_path
-          ? <button type="button" className={cx(s.btn, s.small)} onClick={() => void openFile()}>Open {doc.file_name}</button>
+          ? <Button type="button" variant="quiet" size="sm" onClick={() => void openFile()}>Open {doc.file_name}</Button>
           : <span className={s.hint}>No file</span>}
         {/* A document is an entity under its own id: its card holds what is attached to it (scenes, locations, people, tasks). */}
-        <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Open the card for ${doc.title}`} onClick={() => openCard(doc.id)}>Card</button>
+        <Button type="button" variant="ghost" size="sm" aria-label={`Open the card for ${doc.title}`} onClick={() => openCard(doc.id)}>Card</Button>
         {canShape && (doc.kind === 'release' || doc.kind === 'contract') && doc.status !== 'done' && (
-          <button type="button" className={cx(s.btn, s.small)} aria-expanded={sending} onClick={() => setSending((v) => !v)}>Send for signature</button>
+          <Button type="button" variant="quiet" size="sm" aria-expanded={sending} onClick={() => setSending((v) => !v)}>Send for signature</Button>
         )}
-        {canShape && <button type="button" className={cx(s.btnGhost, s.small)} aria-expanded={open} aria-label={open ? `Done editing ${doc.title}` : `Edit ${doc.title}`} onClick={() => setOpen((v) => !v)}>{open ? 'Done' : 'Edit'}</button>}
+        {canShape && <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-label={open ? `Done editing ${doc.title}` : `Edit ${doc.title}`} onClick={() => setOpen((v) => !v)}>{open ? 'Done' : 'Edit'}</Button>}
       </div>
       {canShape && <SigningStatus requests={requests} onChanged={(r) => { onRequest(r); }} />}
       {canShape && sending && (
@@ -299,7 +300,7 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
             <label htmlFor={`file-${doc.id}`} className={cx(s.btn, s.small)} style={{ cursor: 'pointer' }}>
               <FileUp size={12} /> {busy ? 'Uploading…' : doc.storage_path ? 'Replace file' : 'Attach file'}
             </label>
-            <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${doc.title}`} onClick={() => void remove()}><Trash2 size={12} /></button>
+            <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${doc.title}`} onClick={() => void remove()}><Trash2 size={12} /></Button>
           </div>
         </div>
       )}

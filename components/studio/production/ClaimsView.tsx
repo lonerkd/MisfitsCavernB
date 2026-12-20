@@ -12,6 +12,7 @@ import { ClaimsFromWraps } from './ClaimsFromWraps';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type Entry = { id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string };
 const STATUSES: Entry['status'][] = ['filed', 'in review', 'paid', 'denied'];
@@ -64,7 +65,7 @@ export function ClaimsView() {
             <span className={s.label}>Amount</span>
             <input className={s.input} value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="2400" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.incident.trim()}><Plus size={12} /> Log claim</button>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.incident.trim()}><Plus size={12} /> Log claim</Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
@@ -83,7 +84,7 @@ export function ClaimsView() {
               {m.amount && <span className={s.tagText}>{m.amount}</span>}
               <SteppedDisc compact label={`Status of ${m.incident}`} value={m.status} disabled={!runsMoney || !canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
-              {runsMoney && canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
+              {runsMoney && canWrite && <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></Button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
           </li>

@@ -12,6 +12,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type RiskEntry = { id: string; risk: string; category: string; probability: 'low' | 'medium' | 'high'; impact: 'low' | 'medium' | 'high'; mitigation: string; owner: string; person_id?: string | null; status: 'open' | 'mitigated' | 'closed'; scene_ids?: string[]; scene?: string };
 
@@ -83,9 +84,9 @@ export function RiskRegisterView() {
           </span>
           <LinkField label="Owner" options={links.people} id={draft.person_id} text={draft.owner} placeholder="Name" otherLabel="Someone not on the crew…" flex="0 0 160px"
             onChange={(n) => setDraft({ ...draft, person_id: n.id, owner: n.text })} />
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.risk.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.risk.trim()}>
             <Plus size={12} /> Add
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Mitigation</span>
@@ -105,9 +106,9 @@ export function RiskRegisterView() {
               <SteppedDisc compact label={`Status of ${r.risk}`} value={r.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(r.id, st)} />
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(r.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(r.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {r.mitigation && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}><b>Mitigation:</b> {r.mitigation}</p>}

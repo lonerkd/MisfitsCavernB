@@ -10,6 +10,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type GearEntry = { id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned' };
 
@@ -55,9 +56,9 @@ export function GearView() {
             <span className={s.label}>Owner</span>
             <input className={s.input} value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} placeholder="Rental house" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.item.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.item.trim()}>
             <Plus size={12} /> Add
-          </button>
+          </Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -72,9 +73,9 @@ export function GearView() {
               <SteppedDisc compact label={`Status of ${g.item}`} value={g.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(g.id, st)} />
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(g.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(g.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
           </li>

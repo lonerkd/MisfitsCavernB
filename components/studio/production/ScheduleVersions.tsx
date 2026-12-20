@@ -9,10 +9,10 @@ import { supabase } from '@/lib/supabase/client';
 import { studio, type SceneRow, type ShootDay } from '@/lib/studio';
 import { describeDiff, diffSchedules, parseSnapshot, restorePlan, type ScheduleSnapshot } from '@/lib/studio/schedule-versions';
 import { autoVersionLabel, createScheduleVersionsApi, VERSION_LABEL_MAX, type ScheduleVersion } from '@/lib/studio/schedule-versions-api';
-import { cx } from '../ui';
 import s from '../studio.module.css';
 import b from './stripboard.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { Button } from '@/components/ui/Button';
 
 const scheduleVersions = createScheduleVersionsApi(supabase);
 const when = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -122,21 +122,21 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
 
   return (
     <div className={b.versions}>
-      <button type="button" className={cx(s.btn, s.small)} aria-expanded={open} aria-controls="schedule-versions" onClick={toggle}>
+      <Button type="button" variant="quiet" size="sm" aria-expanded={open} aria-controls="schedule-versions" onClick={toggle}>
         <History size={12} aria-hidden /> Versions{versions && versions.length ? ` (${versions.length})` : ''}
-      </button>
+      </Button>
       {open && (
         <div id="schedule-versions" className={b.versionsPanel} role="region" aria-label="Schedule versions">
           {canWrite ? (
             <form className={b.versionsSave} onSubmit={(e) => { e.preventDefault(); void save(); }}>
               <input className={s.input} aria-label="Version name" placeholder="Name this version, e.g. Locations first" maxLength={VERSION_LABEL_MAX} value={label} onChange={(e) => setLabel(e.target.value)} />
-              <button type="submit" className={cx(s.btn, s.small)} disabled={busy || !label.trim()}><Save size={12} aria-hidden /> Save a version</button>
+              <Button type="submit" variant="quiet" size="sm" disabled={busy || !label.trim()}><Save size={12} aria-hidden /> Save a version</Button>
             </form>
           ) : (
             <p className={b.hint}>Saving and restoring versions is for the owner, and for leads and contributors on a project that is not private.</p>
           )}
           {versions === null && !loadError && <SkeletonList label="Loading schedule versions" rows={2} height={44} />}
-          {versions === null && loadError && <p className={b.hint} role="alert">{loadError} <button type="button" className={cx(s.btn, s.small)} onClick={() => void load()}>Try again</button></p>}
+          {versions === null && loadError && <p className={b.hint} role="alert">{loadError} <Button type="button" variant="quiet" size="sm" onClick={() => void load()}>Try again</Button></p>}
           {versions && versions.length === 0 && <p className={b.hint}>No versions yet. Save one before you try a different order.</p>}
           {versions && versions.length > 0 && (
             <ul className={b.versionList} aria-label="Saved versions">
@@ -144,9 +144,9 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
                 <li key={v.id} className={b.versionRow} data-testid="schedule-version">
                   <span className={b.versionName}>{v.label}{v.auto && <em> · auto-saved</em>}</span>
                   <span className={b.hint}>{when(v.created_at)}</span>
-                  <button type="button" className={cx(s.btn, s.small)} aria-pressed={comparing === v.id} aria-label={`Compare “${v.label}” with the live schedule`} onClick={() => setComparing(comparing === v.id ? null : v.id)}><GitCompare size={12} aria-hidden /> Compare</button>
-                  {canWrite && <button type="button" className={cx(s.btn, s.small)} disabled={busy} aria-label={`Restore “${v.label}”`} onClick={() => void restore(v)}><RotateCcw size={12} aria-hidden /> Restore</button>}
-                  {canWrite && <button type="button" className={cx(s.btn, s.small)} disabled={busy} aria-label={`Delete “${v.label}”`} onClick={() => void remove(v)}><Trash2 size={12} aria-hidden /></button>}
+                  <Button type="button" variant="quiet" size="sm" aria-pressed={comparing === v.id} aria-label={`Compare “${v.label}” with the live schedule`} onClick={() => setComparing(comparing === v.id ? null : v.id)}><GitCompare size={12} aria-hidden /> Compare</Button>
+                  {canWrite && <Button type="button" variant="quiet" size="sm" disabled={busy} aria-label={`Restore “${v.label}”`} onClick={() => void restore(v)}><RotateCcw size={12} aria-hidden /> Restore</Button>}
+                  {canWrite && <Button type="button" variant="quiet" size="sm" disabled={busy} aria-label={`Delete “${v.label}”`} onClick={() => void remove(v)}><Trash2 size={12} aria-hidden /></Button>}
                 </li>
               ))}
             </ul>

@@ -19,6 +19,7 @@ import { addFringe, addPerDiem, deleteFringe, listFringeLinks, listFringes, setL
 import { templateTotal, type BudgetTemplate } from '@/lib/studio/budget-templates';
 import { applyBudgetTemplate, listBudgetTemplates, setBudgetAboveTheLine } from '@/lib/supabase/budget-templates';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 /**
  * The budget's lines, made and kept here: the one budget in the suite (it used to be a second panel on the project page).
@@ -270,7 +271,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
               placeholder={`${projectCurrency} per 1 ${lineCurrency}`} value={lineFx} onChange={(e) => setLineFx(e.target.value)} />
           </>
         )}
-        <button type="submit" className={s.btn} disabled={!category.trim() || busy}><Plus size={12} aria-hidden /> Add line</button>
+        <Button type="submit" variant="quiet" size="sm" disabled={!category.trim() || busy}><Plus size={12} aria-hidden /> Add line</Button>
       </form>
       <form onSubmit={addPerDiemLine} className={s.row} style={{ gap: 8, flexWrap: 'wrap' }} aria-label="Add a per diem">
         <label className="sr-only" htmlFor="budget-pd-name">Per diem name</label>
@@ -282,7 +283,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
         <label className="sr-only" htmlFor="budget-pd-people">People</label>
         <input id="budget-pd-people" className={s.input} style={{ width: 80 }} type="number" min="0" step="any" placeholder="People" value={pdPeople} onChange={(e) => setPdPeople(e.target.value)} />
         <span className={s.hint} style={{ margin: 0 }} aria-live="polite">{pdDays && pdRate ? `= ${money(perDiemAmount(pdDays, pdRate, pdPeople))}` : ''}</span>
-        <button type="submit" className={s.btn} disabled={!pdName.trim() || pdDays === '' || pdRate === '' || busy}><Plus size={12} aria-hidden /> Add per diem</button>
+        <Button type="submit" variant="quiet" size="sm" disabled={!pdName.trim() || pdDays === '' || pdRate === '' || busy}><Plus size={12} aria-hidden /> Add per diem</Button>
       </form>
       <div className={s.stack} style={{ gap: 6 }} role="group" aria-label="Fringes">
         <div className={s.hint}>Fringes: named rates you apply to lines (payroll tax, pension, vacation, a union rate). A cap limits one fringe on one line. Nothing is preset: type your own.</div>
@@ -303,10 +304,10 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
           <input id="budget-fringe-percent" className={s.input} style={{ width: 100 }} type="number" min="0" max="100" step="any" placeholder="Percent %" value={fPercent} onChange={(e) => setFPercent(e.target.value)} />
           <label className="sr-only" htmlFor="budget-fringe-cap">Cap per line</label>
           <input id="budget-fringe-cap" className={s.input} style={{ width: 120 }} type="number" min="0" step="any" placeholder="Cap per line $ (optional)" value={fCap} onChange={(e) => setFCap(e.target.value)} />
-          <button type="submit" className={s.btn} disabled={!fName.trim() || fPercent === '' || busy}><Plus size={12} aria-hidden /> Add fringe</button>
+          <Button type="submit" variant="quiet" size="sm" disabled={!fName.trim() || fPercent === '' || busy}><Plus size={12} aria-hidden /> Add fringe</Button>
         </form>
       </div>
-      <button type="button" className={s.btn} onClick={() => void syncFromBreakdown()} disabled={busy}>Update from the breakdown</button>
+      <Button type="button" variant="quiet" size="sm" onClick={() => void syncFromBreakdown()} disabled={busy}>Update from the breakdown</Button>
       <p className={s.hint} style={{ margin: 0 }}>
         {note ?? 'Writes one “Breakdown · …” line per category from the cost of its elements.'}{' '}
         <Link href="/studio?tab=production&view=breakdown" style={{ textDecoration: 'underline' }}>Open the breakdown</Link>

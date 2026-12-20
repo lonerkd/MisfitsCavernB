@@ -12,6 +12,7 @@ import { EditorPackagePanel } from './EditorPackagePanel';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; person_id?: string | null; due: string; status: 'pending' | 'sent' | 'received'; notes: string };
 const STATUSES: Entry['status'][] = ['pending', 'sent', 'received'];
@@ -53,7 +54,7 @@ export function EditorialView() {
             <span className={s.label}>Due</span>
             <input className={s.input} type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.item.trim()}><Plus size={12} /> Log</button>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.item.trim()}><Plus size={12} /> Log</Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
@@ -73,7 +74,7 @@ export function EditorialView() {
               {m.due && <span className={s.hint}>due {m.due}</span>}
               <SteppedDisc compact label={`Status of ${m.item}`} value={m.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
-              {canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
+              {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></Button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
           </li>

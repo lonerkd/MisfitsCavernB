@@ -9,6 +9,7 @@ import { isCoordinate } from '@/lib/film/daylight';
 import { deviceZone } from '@/lib/film/studio';
 import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 export interface Place { latitude: number | null; longitude: number | null; timezone: string | null }
 /** A change of place; a pick from search also carries the place's address. */
@@ -71,9 +72,9 @@ export function PlacePicker({ name, value, onChange }: { name: string; value: Pl
           {zoneList.map((z) => <option key={z} value={z}>{z}</option>)}
         </select>
         <a href={mapHref(lat, lng)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}>Open map<span className="sr-only"> (opens in a new tab)</span></a>
-        <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void onChange({ latitude: null, longitude: null, timezone: null })}>
+        <Button type="button" variant="ghost" size="sm" onClick={() => void onChange({ latitude: null, longitude: null, timezone: null })}>
           <X size={12} aria-hidden /> Clear position<span className="sr-only"> of {name}</span>
-        </button>
+        </Button>
       </div>
     );
   }
@@ -83,9 +84,9 @@ export function PlacePicker({ name, value, onChange }: { name: string; value: Pl
       <p className={s.hint} style={{ margin: 0 }}>Add where this is to see its light.</p>
       <PlaceSearch name={name} onPick={(p) => { setText(''); setBad(false); void onChange({ latitude: round(p.latitude), longitude: round(p.longitude), timezone: value.timezone || deviceZone(), ...(p.address ? { address: p.address } : {}) }); }} />
       <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <button type="button" className={cx(s.btn, s.small)} onClick={here} disabled={locating}>
+        <Button type="button" variant="quiet" size="sm" onClick={here} disabled={locating}>
           <LocateFixed size={12} aria-hidden /> {locating ? 'Finding you…' : 'I’m here now'}
-        </button>
+        </Button>
         <label className={s.stack} style={{ gap: 4, flex: '1 1 240px' }} htmlFor={fieldId}>
           <span className={s.hint}>Coordinates or a map link</span>
           <input id={fieldId} className={s.input} value={text} placeholder="51.0447, -114.0719" inputMode="text" autoComplete="off"

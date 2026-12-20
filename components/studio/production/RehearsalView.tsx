@@ -10,6 +10,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type RehearsalEntry = { id: string; scene_ids?: string[]; character_id?: string | null; date: string; time: string; location: string; location_id?: string | null; participants: string; scenes: string; notes: string };
 
@@ -56,9 +57,9 @@ export function RehearsalView() {
             <input className={s.input} value={draft.participants} onChange={(e) => setDraft({ ...draft, participants: e.target.value })} placeholder="Cast names" />
           </label>
           <SceneLinkField label="Scenes" scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scenes} onChange={(n) => setDraft({ ...draft, scenes: n.text, scene_ids: n.ids })} placeholder="1, 4, 7" />
-          <button className={s.btnPrimary} onClick={add}>
+          <Button variant="primary" size="sm" onClick={add}>
             <Plus size={12} /> Schedule
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
@@ -75,9 +76,9 @@ export function RehearsalView() {
               <span className={s.tagText}>{r.time}</span>
               {linkedName(r.location_id, r.location, links.placeById) && <span className={s.hint}>{linkedName(r.location_id, r.location, links.placeById)}</span>}
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(r.id)} title="Delete" style={{ marginLeft: 'auto' }}>
+              <Button variant="quiet" size="sm" onClick={() => remove(r.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {r.participants && <p className={s.hint} style={{ marginTop: 4 }}><b>Cast:</b> {r.participants}</p>}

@@ -8,10 +8,10 @@ import { useToast } from '@/components/ui/Toast';
 import { useProjectLocations, useShootDays, studio, type ShootDay } from '@/lib/studio';
 import { dayExposure, weatherAdvice } from '@/lib/studio/weather-plan';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 interface DayWeather {
   date: string;
@@ -188,9 +188,9 @@ export function WeatherView() {
                     <span className={s.hint}>{w.precipitation}mm rain</span>
                     <span className={s.hint}><Wind size={12} style={{ verticalAlign: -2 }} /> {w.windSpeed} km/h</span>
                     {bad && <span style={{ color: 'var(--danger)', fontSize: 12, fontWeight: 600 }}>⚠ Risk</span>}
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void copyToCallSheet(day, w)} title="Copy to call sheet">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void copyToCallSheet(day, w)} title="Copy to call sheet">
                       Copy to call sheet
-                    </button>
+                    </Button>
                   </>
                 )}
                 {!w && !loading && <span className={s.hint}>No forecast data</span>}

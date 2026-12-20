@@ -6,8 +6,8 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { createSigningRequest, voidSigningRequest, type SigningRequest } from '@/lib/supabase/signing';
 import { SIGNING_TEMPLATES, signUrl, signingState, type SigningTemplateId } from '@/lib/studio/signing-templates';
-import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 type CrewRow = { user_id: string; username: string; craft: string | null };
 
@@ -37,8 +37,8 @@ export function SigningStatus({ requests, onChanged }: { requests: SigningReques
           <li key={r.id} className={s.row} style={{ gap: 8, flexWrap: 'wrap' }}>
             <PenLine size={12} aria-hidden />
             <span className={s.hint} style={{ flex: '1 1 220px', color: TONE[st.tone] }}>{r.signer_label ? `${r.signer_label}: ` : ''}{st.label}</span>
-            {open && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void copy(r.token)}><Copy size={12} /> Copy link</button>}
-            {open && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void withdraw(r)}><Undo2 size={12} /> Withdraw</button>}
+            {open && <Button type="button" variant="ghost" size="sm" onClick={() => void copy(r.token)}><Copy size={12} /> Copy link</Button>}
+            {open && <Button type="button" variant="ghost" size="sm" onClick={() => void withdraw(r)}><Undo2 size={12} /> Withdraw</Button>}
           </li>
         );
       })}
@@ -88,8 +88,8 @@ export function SendForSignature({ projectId, projectTitle, userId, documentId, 
         <p className={s.hint} style={{ margin: 0 }}>Send this link to {made.signer_label || 'the signer'}. It works for 30 days, needs no account, and the paperwork row turns to Signed when they sign.</p>
         <input readOnly className={s.input} aria-label="Signing link" value={link(made.token)} onFocus={(e) => e.currentTarget.select()} />
         <div className={s.row} style={{ gap: 8 }}>
-          <button type="button" className={cx(s.btn, s.small)} onClick={() => void copy(made.token)}><Copy size={12} /> Copy link</button>
-          <button type="button" className={cx(s.btnGhost, s.small)} onClick={onClose}>Done</button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => void copy(made.token)}><Copy size={12} /> Copy link</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>Done</Button>
         </div>
       </div>
     );
@@ -116,8 +116,8 @@ export function SendForSignature({ projectId, projectTitle, userId, documentId, 
       <p className={s.hint} style={{ margin: 0 }}>This is a starting text, not legal advice, and The Cavern is not a party to what you send: you are responsible for it. Have a lawyer review anything you rely on. A typed name and an agreement tick is the signature; the production keeps the name, the time and a fingerprint of the text.</p>
       {/\[[a-z ]+\]/i.test(body) && <p className={s.hint} style={{ margin: 0, color: 'var(--warn)' }}>The text still has [blanks] to fill in.</p>}
       <div className={s.row} style={{ gap: 8 }}>
-        <button type="submit" className={s.btnPrimary} disabled={busy || !signer.trim() || !body.trim()}>{busy ? 'Making…' : 'Make the signing link'}</button>
-        <button type="button" className={cx(s.btnGhost, s.small)} onClick={onClose}>Cancel</button>
+        <Button type="submit" variant="primary" size="sm" disabled={busy || !signer.trim() || !body.trim()}>{busy ? 'Making…' : 'Make the signing link'}</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
       </div>
     </form>
   );

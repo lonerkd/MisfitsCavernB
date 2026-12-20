@@ -10,11 +10,11 @@ import { ReadOnlyNote } from './ReadOnlyNote';
 import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets, type LinkTargets } from './RecordLinks';
 import { linkedName, sceneChip } from '@/lib/studio/record-links';
 import { SafetyFromScript } from './SafetyFromScript';
-import { cx } from '../ui';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type Severity = 'low' | 'medium' | 'high';
 type ItemStatus = 'identified' | 'mitigated' | 'resolved';
@@ -67,8 +67,8 @@ function SafetyEditForm({ item, links, onSave, onCancel }: {
       </div>
       <textarea name="mitigation" className={s.textarea} rows={2} defaultValue={item.mitigation} placeholder="Mitigation" aria-label="Mitigation" />
       <div className={s.row} style={{ gap: 8 }}>
-        <button type="submit" className={s.btnPrimary}>Save</button>
-        <button type="button" className={cx(s.btnGhost, s.small)} onClick={onCancel}>Cancel</button>
+        <Button type="submit" variant="primary" size="sm">Save</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
       </div>
     </form>
   );
@@ -120,14 +120,14 @@ export function SafetyView() {
         icon={<Shield size={26} />}
         title="No safety items yet"
         subtitle="Track hazards, mitigations and who owns them."
-        action={canWrite ? <button type="button" className={s.btnPrimary} onClick={() => setAdding(true)}><Plus size={12} /> Add a hazard</button> : undefined}
+        action={canWrite ? <Button type="button" variant="primary" size="sm" onClick={() => setAdding(true)}><Plus size={12} /> Add a hazard</Button> : undefined}
       />
     );
   }
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && canWrite && <button type="button" className={cx(s.btn, s.small)} onClick={() => setAdding(true)}><Plus size={12} /> Add hazard</button>}</>} />
+      <ToolHeader icon={<Shield size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.safety} title="Safety & risk" purpose="Hazards, who is responsible, and whether each is resolved." summary={<>{counts.resolved} of {counts.total} resolved{counts.high > 0 ? ` · ${counts.high} high-risk open` : ''}</>} actions={<>{!adding && canWrite && <Button type="button" variant="quiet" size="sm" onClick={() => setAdding(true)}><Plus size={12} /> Add hazard</Button>}</>} />
 
       {canWrite && <SafetyFromScript items={items} save={save} />}
 
@@ -155,8 +155,8 @@ export function SafetyView() {
             <textarea className={s.textarea} rows={2} placeholder="What's being done about it" value={draft.mitigation} onChange={(e) => setDraft({ ...draft, mitigation: e.target.value })} />
           </label>
           <div className={s.row} style={{ gap: 8 }}>
-            <button type="submit" className={s.btnPrimary} disabled={!draft.hazard.trim()}>Add</button>
-            <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => setAdding(false)}>Cancel</button>
+            <Button type="submit" variant="primary" size="sm" disabled={!draft.hazard.trim()}>Add</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>Cancel</Button>
           </div>
         </form>
       )}
@@ -177,10 +177,10 @@ export function SafetyView() {
                     <span style={{ color: SEV_COLOR[item.severity], fontSize: 12, fontWeight: 600 }}>{SEV_LABEL[item.severity]}</span>
                     <span style={{ color: STATUS_COLOR[item.status], fontSize: 12, fontWeight: 600 }}>{STATUS_LABEL[item.status]}</span>
                     {canWrite && (
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => setEditing(item.id)}>Edit</button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(item.id)}>Edit</Button>
                     )}
                     {canWrite && (
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void removeItem(item.id)} aria-label="Remove"><Trash2 size={12} /></button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void removeItem(item.id)} aria-label="Remove"><Trash2 size={12} /></Button>
                     )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4, fontSize: 12 }}>

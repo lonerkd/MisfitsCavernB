@@ -13,6 +13,7 @@ import type { Fields } from '@/lib/os/kinds';
 import { useKindItems } from './useKindItems';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { Button } from '@/components/ui/Button';
 
 const LOOK = 'look';
 
@@ -34,7 +35,7 @@ export function ColourView() {
       <form className={s.row} style={{ gap: 8 }} onSubmit={async (e) => { e.preventDefault(); if (!name.trim() || busy) return; setBusy(true); if (await add(name.trim(), { status: LOOK_STATUSES[0] })) setName(''); setBusy(false); }}>
         <label className={s.srOnly} htmlFor="look-name">Name of the look</label>
         <input id="look-name" className={s.input} style={{ flex: 1 }} placeholder="A look: “Warm interiors”, “Night exteriors”…" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-        <button type="submit" className={s.btnPrimary} disabled={!name.trim() || busy}><Plus size={12} /> Add look</button>
+        <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || busy}><Plus size={12} /> Add look</Button>
       </form>
       {status === 'ready' && rows.length === 0 && <p className={s.hint}>No looks yet. Add one for each way the film is graded; the colour-grade step then has something to be checked against.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -54,7 +55,7 @@ export function ColourView() {
                   options={LOOK_STATUSES.map((st) => ({ value: st, label: st }))}
                   onChange={(st) => void setField(r, 'status', st)}
                 /></span>
-              <button type="button" className={s.btn} aria-label={`Remove ${r.label}`} onClick={() => void remove(r, 'look')}><Trash2 size={12} /></button>
+              <Button type="button" variant="quiet" size="sm" aria-label={`Remove ${r.label}`} onClick={() => void remove(r, 'look')}><Trash2 size={12} /></Button>
             </div>
             <label className={s.field} style={{ marginTop: 8 }}><span className={s.label}>Notes</span>
               <input className={s.input} defaultValue={text(r.fields.notes)} placeholder="Contrast, skin tones, what to protect" maxLength={400} onBlur={(e) => { if (e.target.value !== text(r.fields.notes)) void setField(r, 'notes', e.target.value); }} /></label>

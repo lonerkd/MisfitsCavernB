@@ -10,8 +10,8 @@ import { readiness, readySummary, recordKindsNeeded } from '@/lib/roles/readines
 import { listRecords, type RecordKind } from '@/lib/supabase/productionRecords';
 import { PROGRESS_EVENT } from '@/lib/supabase/progress';
 import { PRODUCTION_VIEW_LABELS } from '@/lib/os/progress';
-import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 export function YourWorkflow({ craft, department, openable, onView, projectId, signals }: { craft: string | null; department: string | null | undefined; openable: readonly ProductionView[]; onView: (v: ProductionView) => void; projectId?: string; signals?: ProjectSignals | null }) {
   const w = workflowFor(craft, department);
@@ -49,7 +49,7 @@ export function YourWorkflow({ craft, department, openable, onView, projectId, s
                 <li key={step.text} style={{ fontSize: 13 }}>
                   {done !== null && (done ? <CheckCircle2 size={14} aria-label="Ready" style={{ color: 'var(--accent)', verticalAlign: '-2px', marginRight: 4 }} /> : <Circle size={14} aria-label="Not started" style={{ color: 'var(--fg-muted)', verticalAlign: '-2px', marginRight: 4 }} />)}
                   {step.text}{' '}
-                  {step.tool && openable.includes(step.tool) && <button type="button" className={cx(s.btn, s.small)} onClick={() => onView(step.tool as ProductionView)} aria-label={`${step.text} Open ${PRODUCTION_VIEW_LABELS[step.tool]}`}>Open {PRODUCTION_VIEW_LABELS[step.tool]}</button>}
+                  {step.tool && openable.includes(step.tool) && <Button type="button" variant="quiet" size="sm" onClick={() => onView(step.tool as ProductionView)} aria-label={`${step.text} Open ${PRODUCTION_VIEW_LABELS[step.tool]}`}>Open {PRODUCTION_VIEW_LABELS[step.tool]}</Button>}
                 </li>
               ))}
             </ol>

@@ -18,7 +18,7 @@ import {
 } from '@/lib/studio';
 import { groupAboveBelow } from '@/lib/studio/budget-templates';
 import { useStudio } from '../StudioContext';
-import { ErrorBar, cx } from '../ui';
+import { ErrorBar, } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { budgetDoc } from '@/lib/studio/budget-print';
@@ -32,6 +32,7 @@ import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
+import { Button } from '@/components/ui/Button';
 
 type CrewName = { user_id: string; username: string };
 
@@ -350,7 +351,7 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
           <input className={s.input} value={form.po} maxLength={40} onChange={(e) => setForm({ ...form, po: e.target.value })} /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Date</span>
           <input className={s.input} type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
-        <button type="submit" className={s.btnPrimary} disabled={busy || !form.description.trim() || form.amount === ''}><Plus size={12} /> Add spend</button>
+        <Button type="submit" variant="primary" size="sm" disabled={busy || !form.description.trim() || form.amount === ''}><Plus size={12} /> Add spend</Button>
       </InlineAdd>
       {rows.length === 0 ? (
         <p className={s.hint}>Nothing spent yet.</p>
@@ -364,8 +365,8 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
             <RecordCard title={x.description} meta={[x.spent_on, x.vendor_id ? vendorName.get(x.vendor_id) : null, x.budget_item_id ? lineName.get(x.budget_item_id) : 'no line', x.po_number].filter(Boolean).join(' · ')}>
               <span style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{money(Number(x.amount))}</span>
               <span className={s.hint} style={{ color: x.status === 'paid' ? 'var(--ok)' : undefined }}>{x.status === 'paid' ? 'Paid' : 'Committed'}</span>
-              {x.status !== 'paid' && <button type="button" className={cx(s.btn, s.small)} onClick={() => void markPaid(x)}><Check size={12} /> Mark paid</button>}
-              <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${x.description}`} onClick={() => void remove(x)}><Trash2 size={12} /></button>
+              {x.status !== 'paid' && <Button type="button" variant="quiet" size="sm" onClick={() => void markPaid(x)}><Check size={12} /> Mark paid</Button>}
+              <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${x.description}`} onClick={() => void remove(x)}><Trash2 size={12} /></Button>
             </RecordCard>
             </PillZone>
           ))}
@@ -414,7 +415,7 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
           <input className={s.input} type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} style={{ width: 90 }} /></label>
         <label className={s.stack} style={{ gap: 4, flex: '1 1 200px' }}><span className={s.hint}>Note (optional)</span>
           <input className={s.input} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Prep day, wrap-out…" /></label>
-        <button type="submit" className={s.btnPrimary} disabled={!(Number(hours) > 0)}><Plus size={12} /> Log my hours</button>
+        <Button type="submit" variant="primary" size="sm" disabled={!(Number(hours) > 0)}><Plus size={12} /> Log my hours</Button>
       </form>
       {rows.length === 0 ? (
         <p className={s.hint}>{canShape ? 'No hours yet.' : 'No hours yet.'}</p>
@@ -439,12 +440,12 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
                   <>
                     <input className={s.input} type="number" min={0} step="0.01" placeholder="Rate $/h" aria-label={`Hourly rate for ${who} on ${t.work_date}`}
                       value={rates[t.id] ?? (t.rate != null ? String(t.rate) : '')} onChange={(e) => setRates((r) => ({ ...r, [t.id]: e.target.value }))} style={{ width: 100 }} />
-                    <button type="button" className={cx(s.btn, s.small)} onClick={() => void decide(t, 'approved')}><Check size={12} /> Approve</button>
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void decide(t, 'rejected')}><X size={12} /> Reject</button>
+                    <Button type="button" variant="quiet" size="sm" onClick={() => void decide(t, 'approved')}><Check size={12} /> Approve</Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void decide(t, 'rejected')}><X size={12} /> Reject</Button>
                   </>
                 )}
                 {(canShape || (t.user_id === userId && t.status === 'submitted')) && (
-                  <button type="button" className={cx(s.btnGhost, s.small)} aria-label={`Remove ${who}’s hours on ${t.work_date}`} onClick={() => void remove(t)}><Trash2 size={12} /></button>
+                  <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${who}’s hours on ${t.work_date}`} onClick={() => void remove(t)}><Trash2 size={12} /></Button>
                 )}
               </li>
               </PillZone>

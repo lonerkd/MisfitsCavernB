@@ -18,6 +18,7 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { Button } from '@/components/ui/Button';
 
 const PARTS = ['dawn', 'morning', 'day', 'afternoon', 'evening', 'dusk', 'night'];
 
@@ -152,9 +153,9 @@ export function ContinuityView() {
           generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
         })} />
         {guesses.length > 0 && (
-          <button type="button" className={s.btnPrimary} disabled={busy} onClick={() => void applyGuesses()}>
+          <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void applyGuesses()}>
             <Wand2 size={12} aria-hidden /> Read story time from the script ({guesses.length})
-          </button>
+          </Button>
         )}</>} />
 
       {warnings.length > 0 && (
@@ -217,7 +218,7 @@ export function ContinuityView() {
                       {mine.map((e) => (
                         <span key={e.id} className={s.tagText}>
                           {e.name}
-                          <button type="button" aria-label={`Remove ${e.name} from ${name}’s look`} className={s.btnGhost} onClick={() => void toggleElement(sc, id, prev, e.id, false)}>×</button>
+                          <Button type="button" aria-label={`Remove ${e.name} from ${name}’s look`} variant="ghost" size="sm" onClick={() => void toggleElement(sc, id, prev, e.id, false)}>×</Button>
                         </span>
                       ))}
                       <label className={s.stack}>

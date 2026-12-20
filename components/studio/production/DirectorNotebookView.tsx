@@ -12,6 +12,7 @@ import { ToolHeader } from '../ToolHeader';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type NoteEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; notified_at?: string | null; notified_count?: number | null };
 
@@ -67,9 +68,9 @@ export function DirectorNotebookView() {
               title="Mark a note that changes the plan, so you can tell the departments it touches"
               on={!!draft.change} onChange={(next) => setDraft({ ...draft, change: next })} />
           </span>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.title.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.title.trim()}>
             <Plus size={12} /> Add
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes / blocking / intent</span>
@@ -87,9 +88,9 @@ export function DirectorNotebookView() {
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{n.title}</span>
               <span className={s.hint} style={{ fontSize: 11 }}>{new Date(n.createdAt).toLocaleDateString()}</span>
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(n.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(n.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {n.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{n.notes}</p>}

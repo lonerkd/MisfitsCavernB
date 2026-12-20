@@ -12,6 +12,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { FilterBar } from '@/components/ui/FilterBar';
+import { Button } from '@/components/ui/Button';
 
 const BLANK: Omit<Spot, 'id'> = { scene: '', tc: '', kind: 'effect', note: '', source: '', status: 'to spot' };
 
@@ -52,7 +53,7 @@ export function SpottingView() {
             <input className={s.input} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Rain on a tin roof, building" /></label>
           <label className={s.field} style={{ flex: '1 1 140px' }}><span className={s.label}>Source</span>
             <input className={s.input} value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} placeholder="Library, record, Foley" /></label>
-          <button className={s.btnPrimary} onClick={() => void add()} disabled={!draft.note.trim()}><Plus size={12} /> Add</button>
+          <Button variant="primary" size="sm" onClick={() => void add()} disabled={!draft.note.trim()}><Plus size={12} /> Add</Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -72,7 +73,7 @@ export function SpottingView() {
               {i.source && <span className={s.hint}>{i.source}</span>}
               <SteppedDisc compact label={`Status of ${i.note}`} value={i.status} disabled={!canWrite}
                 options={SPOT_STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void patch(i.id, { status: st })} />
-              {canWrite && <button className={s.btn} onClick={() => remove(i.id)} aria-label={`Delete ${i.note}`}><Trash2 size={12} /></button>}
+              {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(i.id)} aria-label={`Delete ${i.note}`}><Trash2 size={12} /></Button>}
             </div>
           </li>
         ))}

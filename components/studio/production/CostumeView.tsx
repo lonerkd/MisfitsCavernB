@@ -12,6 +12,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type CostumeEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; change: string; status: 'fitting' | 'ready' | 'on-set' | 'cleaning' | 'returned' };
 
@@ -55,9 +56,9 @@ export function CostumeView() {
             <span className={s.label}>Costume change</span>
             <input className={s.input} value={draft.change} onChange={(e) => setDraft({ ...draft, change: e.target.value })} placeholder="Blue dress, boots" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.character.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.character.trim()}>
             <Plus size={12} /> Add
-          </button>
+          </Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -73,9 +74,9 @@ export function CostumeView() {
               <SteppedDisc compact label={`Status of ${characterName(c, t.characterById)}`} value={c.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(c.id, st)} />
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(c.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(c.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             <NotInSceneNote record={c} t={t} />

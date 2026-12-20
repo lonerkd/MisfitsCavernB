@@ -14,6 +14,7 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { FilterBar } from '@/components/ui/FilterBar';
+import { Button } from '@/components/ui/Button';
 
 const BLANK: Omit<Cue, 'id'> = {
   scene: '', cue: '', title: '', kind: 'score', use: 'background instrumental', composer: '', publisher: '', pro: '', masterOwner: '',
@@ -68,7 +69,7 @@ export function CuesView() {
             <input className={s.input} value={draft.tcIn} onChange={(e) => setDraft({ ...draft, tcIn: e.target.value })} placeholder="1:05:00" /></label>
           <label className={s.field} style={{ flex: '0 0 90px' }}><span className={s.label}>Out</span>
             <input className={s.input} value={draft.tcOut} onChange={(e) => setDraft({ ...draft, tcOut: e.target.value })} placeholder="1:06:30" /></label>
-          <button className={s.btnPrimary} onClick={() => void add()} disabled={!draft.title.trim()}><Plus size={12} /> Add cue</button>
+          <Button variant="primary" size="sm" onClick={() => void add()} disabled={!draft.title.trim()}><Plus size={12} /> Add cue</Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -94,7 +95,7 @@ export function CuesView() {
                 {secs != null && <span className={s.hint}>{c.tcIn}–{c.tcOut} · {fmtDuration(secs)}</span>}
                 <select className={s.select} style={{ marginLeft: 'auto', width: 170 }} disabled={!canWrite} aria-label={`Licence for ${c.title}`} value={c.status} onChange={(e) => void patch(c.id, { status: e.target.value as LicenceStatus })}>
                   {LICENCE_STATUSES.map((st) => <option key={st} value={st}>{LICENCE_LABEL[st]}</option>)}</select>
-                {canWrite && <button className={s.btn} onClick={() => remove(c.id)} aria-label={`Delete ${c.title}`}><Trash2 size={12} /></button>}
+                {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(c.id)} aria-label={`Delete ${c.title}`}><Trash2 size={12} /></Button>}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
                 <Field label="Composer" value={c.composer} canWrite={canWrite} onSave={(v) => patch(c.id, { composer: v })} />

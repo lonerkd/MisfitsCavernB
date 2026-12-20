@@ -13,6 +13,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 const STATUSES: ScoutEntry['status'][] = ['scouted', 'approved', 'rejected'];
 
@@ -62,9 +63,9 @@ export function ScoutView() {
             <span className={s.label}>Photos (URLs)</span>
             <input className={s.input} value={draft.photos} onChange={(e) => setDraft({ ...draft, photos: e.target.value })} placeholder="comma-separated" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.locationName.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.locationName.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, marginTop: 8 }}>
           {SITE_CHECKS.map((c) => (
@@ -89,9 +90,9 @@ export function ScoutView() {
               <SteppedDisc compact label={`Status of ${sc.locationName}`} value={sc.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(sc.id, st)} />
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(sc.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(sc.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {sc.photos && <p className={s.hint} style={{ marginTop: 4, fontSize: 11 }}>{sc.photos}</p>}

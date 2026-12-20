@@ -9,6 +9,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type SoundEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; take: string; mic: string; wildTrack: string; roomTone: string; notes: string };
 
@@ -54,9 +55,9 @@ export function SoundReportView() {
             <span className={s.label}>Room tone</span>
             <input className={s.input} value={draft.roomTone} onChange={(e) => setDraft({ ...draft, roomTone: e.target.value })} placeholder="30s" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.take.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.take.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
@@ -75,9 +76,9 @@ export function SoundReportView() {
               {s2.wildTrack && <span className={s.hint}>Wild: {s2.wildTrack}</span>}
               {s2.roomTone && <span className={s.hint}>RT: {s2.roomTone}</span>}
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(s2.id)} title="Delete" style={{ marginLeft: 'auto' }}>
+              <Button variant="quiet" size="sm" onClick={() => remove(s2.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {s2.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{s2.notes}</p>}

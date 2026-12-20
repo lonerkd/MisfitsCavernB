@@ -12,6 +12,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type CommEntry = { id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending' };
 
@@ -92,9 +93,9 @@ export function CommsView() {
             <span className={s.label}>Subject</span>
             <input className={s.input} value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} placeholder="What was communicated" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.to.trim() || !draft.subject.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.to.trim() || !draft.subject.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
@@ -120,9 +121,9 @@ export function CommsView() {
                 <SteppedDisc compact label={`Status of ${c.subject}`} value={c.status} disabled={!canWrite}
                   options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(c.id, st)} />
                 {canWrite && (
-                <button className={s.btn} onClick={() => remove(c.id)} title="Delete">
+                <Button variant="quiet" size="sm" onClick={() => remove(c.id)} title="Delete">
                   <Trash2 size={12} />
-                </button>
+                </Button>
                 )}
               </div>
               {c.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{c.notes}</p>}

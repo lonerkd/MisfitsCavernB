@@ -13,6 +13,7 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { todayLocal } from '@/lib/studio/day-path';
+import { Button } from '@/components/ui/Button';
 
 type MediaEntry = { id: string; shoot_day_id?: string | null; date?: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' };
 
@@ -79,9 +80,9 @@ export function MediaOffloadView() {
             <span className={s.label}>Destination</span>
             <input className={s.input} value={draft.destination} onChange={(e) => setDraft({ ...draft, destination: e.target.value })} placeholder="RAID 1" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.card.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.card.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -99,9 +100,9 @@ export function MediaOffloadView() {
               <SteppedDisc compact label={`Status of ${m.card ?? m.destination ?? 'card'}`} value={m.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(m.id, st)} />
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(m.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {m.checksum && <p className={s.hint} style={{ marginTop: 4, fontSize: 11, fontFamily: 'monospace' }}>{m.checksum}</p>}

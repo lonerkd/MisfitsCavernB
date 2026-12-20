@@ -11,6 +11,7 @@ import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 const CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'JPY'];
 
@@ -105,12 +106,12 @@ export function TaxSection({ lines, projectCurrency, onCurrency, onChange }: {
                 {p.kind === 'tax' ? (
                   <>
                     <span className={s.hint} style={{ margin: 0, fontSize: 11 }}>≈ {money(estimate)} if applied to every line</span>
-                    {canWrite && <button type="button" className={s.btn} disabled={busy === p.id} onClick={() => void adoptTax(p)}>Add as a fringe</button>}
+                    {canWrite && <Button type="button" variant="quiet" size="sm" disabled={busy === p.id} onClick={() => void adoptTax(p)}>Add as a fringe</Button>}
                   </>
                 ) : (
                   <>
                     <span className={s.hint} style={{ margin: 0, fontSize: 11 }}>{credit > 0 ? `${money(credit)} back on the labour so far` : 'No eligible labour yet'}</span>
-                    {canWrite && <button type="button" className={s.btn} disabled={busy === p.id || credit <= 0} onClick={() => void writeCredit(p)}>Write the credit line</button>}
+                    {canWrite && <Button type="button" variant="quiet" size="sm" disabled={busy === p.id || credit <= 0} onClick={() => void writeCredit(p)}>Write the credit line</Button>}
                   </>
                 )}
               </li>

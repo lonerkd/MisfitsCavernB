@@ -7,8 +7,8 @@ import { locationKey, placeName, studio, type ProjectDocument, type ProjectLocat
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 /** An entry of the old Permits list, as a permit document: the status it had, who issued it, when it ends, its place when the name matches one. */
 export function permitAsDocument(
@@ -79,7 +79,7 @@ export function OlderPermits({ locations, onAdded }: { locations: Pick<ProjectLo
       <ul style={{ listStyle: 'none', margin: '0 0 10px', padding: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
         {left.map((p) => <li key={p.id}>{p.location}{p.permitType ? ` · ${p.permitType}` : ''} <span className={s.hint}>({p.status}{p.expiry ? `, ends ${p.expiry}` : ''})</span></li>)}
       </ul>
-      {canWrite ? <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void copy()} disabled={busy}><FileUp size={12} /> {busy ? 'Copying…' : `Copy ${left.length === 1 ? 'it' : `all ${left.length}`} into Paperwork`}</button> : <ReadOnlyNote reason={readOnlyReason} />}
+      {canWrite ? <Button type="button" variant="primary" size="sm" onClick={() => void copy()} disabled={busy}><FileUp size={12} /> {busy ? 'Copying…' : `Copy ${left.length === 1 ? 'it' : `all ${left.length}`} into Paperwork`}</Button> : <ReadOnlyNote reason={readOnlyReason} />}
     </section>
   );
 }

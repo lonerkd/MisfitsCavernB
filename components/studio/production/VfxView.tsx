@@ -13,6 +13,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type VfxEntry = { id: string; vendor_id?: string | null; scene_ids?: string[]; character_id?: string | null; shot: string; scene: string; vendor: string; plateReq: string; status: 'identified' | 'shot' | 'delivered' | 'approved' };
 
@@ -63,9 +64,9 @@ export function VfxView() {
             <span className={s.label}>Plate requirements</span>
             <input className={s.input} value={draft.plateReq} onChange={(e) => setDraft({ ...draft, plateReq: e.target.value })} placeholder="HDRI, lidar, clean plate" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.shot.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.shot.trim()}>
             <Plus size={12} /> Add
-          </button>
+          </Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -81,9 +82,9 @@ export function VfxView() {
               <SteppedDisc compact label={`Status of ${v.shot}`} value={v.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(v.id, st)} />
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(v.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(v.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
           </li>

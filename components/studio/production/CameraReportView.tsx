@@ -9,6 +9,7 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
 
 type CameraEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; shot: string; lens: string; tStop: string; filter: string; camera: string; media: string; notes: string };
 
@@ -64,9 +65,9 @@ export function CameraReportView() {
             <span className={s.label}>Media card</span>
             <input className={s.input} value={draft.media} onChange={(e) => setDraft({ ...draft, media: e.target.value })} placeholder="Card 3" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.shot.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.shot.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
@@ -88,9 +89,9 @@ export function CameraReportView() {
               {c.camera && <span className={s.hint}>{c.camera}</span>}
               {c.media && <span className={s.tagText}>{c.media}</span>}
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(c.id)} title="Delete" style={{ marginLeft: 'auto' }}>
+              <Button variant="quiet" size="sm" onClick={() => remove(c.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {c.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{c.notes}</p>}
