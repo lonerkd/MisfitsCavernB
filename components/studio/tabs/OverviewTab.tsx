@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { Activity as ActivityIcon, DollarSign } from 'lucide-react';
 import Avatar from '@/components/ui/Avatar';
 import { supabase } from '@/lib/supabase/client';
-import { getProjectActivities, type Activity } from '@/lib/supabase/activity';
+import { getProjectActivities, collapseActivity, type ActivityRun } from '@/lib/supabase/activity';
 import { PhasePanel } from '@/components/progress/PhasePanel';
 import { NextPress } from '@/components/progress/NextPress';
 import { useGuidance } from '@/lib/guides/useGuidance';
@@ -26,11 +26,11 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
   const { project, media, scenes, links, scripts, isOwner, userId } = useStudio();
   const progressState = useProgressContext();
   const guidance = useGuidance(project.id, project.settings?.guidanceOff === true);
-  const [activity, setActivity] = useState<Activity[]>([]);
+  const [activity, setActivity] = useState<ActivityRun[]>([]);
 
   useEffect(() => {
     let alive = true;
-    const load = () => getProjectActivities(project.id, 8).then((a) => { if (alive) setActivity(a); });
+    const load = () => getProjectActivities(project.id, 40).then((a) => { if (alive) setActivity(collapseActivity(a).slice(0, 8)); });
     void load();
     // RLS already limits events to what this user may see; reload on ours.
     const channel = supabase
@@ -78,7 +78,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
                 <div key={a.id} className={s.row} style={{ alignItems: 'flex-start' }}>
                   <Avatar src={a.profiles?.avatar_url} name={a.profiles?.username || '?'} size={24} />
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12 }}><strong>{a.profiles?.username || 'Someone'}</strong> <span className={s.muted}>{a.action}</span></div>
+                    <div style={{ fontSize: 12 }}><strong>{a.profiles?.username || 'Someone'}</strong> <span className={s.muted}>{a.action}</span>{a.count > 1 && <span className={s.muted}> ×{a.count}</span>}</div>
                     <div className={s.hint}>{new Date(a.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
                   </div>
                 </div>
@@ -145,7 +145,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
                 <div key={a.id} className={s.row} style={{ alignItems: 'flex-start' }}>
                   <Avatar src={a.profiles?.avatar_url} name={a.profiles?.username || '?'} size={24} />
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12 }}><strong>{a.profiles?.username || 'Someone'}</strong> <span className={s.muted}>{a.action}</span></div>
+                    <div style={{ fontSize: 12 }}><strong>{a.profiles?.username || 'Someone'}</strong> <span className={s.muted}>{a.action}</span>{a.count > 1 && <span className={s.muted}> ×{a.count}</span>}</div>
                     <div className={s.hint}>{new Date(a.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
                   </div>
                 </div>
