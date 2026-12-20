@@ -39,4 +39,14 @@ describe('BriefPanel — the rollup', () => {
     render(<BriefPanel brief={brief} projectTitle="T" format="Feature" phase="development" canEdit={false} />);
     expect(screen.queryByRole('button', { name: 'Answer them all now' })).toBeNull();
   });
+
+  it('shows a craft-named question only to that craft (the role lens); the owner sees it', () => {
+    const lensed = { ...(brief as object), questions: [...questions, q({ key: 'grade', phase: 'post-production', kind: 'one', label: 'Grade', options: [{ id: 'a', label: 'A' }], ask_when: { roles: ['Colorist'] } })] } as never;
+    const { rerender } = render(<BriefPanel brief={lensed} projectId="p1" projectTitle="T" format="Feature" phase="development" canEdit lens="Gaffer" />);
+    expect(screen.getByTestId('brief-rollup').textContent).not.toContain('Grade');
+    rerender(<BriefPanel brief={lensed} projectId="p1" projectTitle="T" format="Feature" phase="development" canEdit lens="Colorist" />);
+    expect(screen.getByTestId('brief-rollup').textContent).toContain('Grade');
+    rerender(<BriefPanel brief={lensed} projectId="p1" projectTitle="T" format="Feature" phase="development" canEdit />);
+    expect(screen.getByTestId('brief-rollup').textContent).toContain('Grade');
+  });
 });

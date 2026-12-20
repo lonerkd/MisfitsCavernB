@@ -32,6 +32,8 @@ export interface AskWhenDraft {
   answer: string;
   /** The same lines, for the answers that skip this question. */
   notAnswer: string;
+  /** Crafts the question is asked of, comma separated (empty: everyone). */
+  roles: string;
 }
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -113,6 +115,7 @@ export function draftFromAskWhen(w: BriefQuestion['ask_when'] | null | undefined
     formats: (w?.formats ?? []).join(', '),
     notFormats: (w?.not_formats ?? []).join(', '),
     answer: Object.entries(w?.answer ?? {}).map(([k, ids]) => `${k}: ${ids.join(', ')}`).join('\n'),
+    roles: (w?.roles ?? []).join(', '),
     notAnswer: Object.entries(w?.not_answer ?? {}).map(([k, ids]) => `${k}: ${ids.join(', ')}`).join('\n'),
   };
 }
@@ -146,12 +149,16 @@ export function checkAskWhen(d: AskWhenDraft, questions: BriefQuestion[], selfKe
   if (!a.ok) return a;
   const n = lines(d.notAnswer ?? '');
   if (!n.ok) return n;
+  const roles = canon(splitList(d.roles ?? ''), vocab.crafts);
+  const badRole = unknown('crafts', roles, vocab.crafts);
+  if (badRole) return { ok: false, error: badRole };
   const answer = a.value;
   const notAnswer = n.value;
 
   const out: BriefQuestion['ask_when'] = {};
   if (formats.length) out.formats = formats;
   if (notFormats.length) out.not_formats = notFormats;
+  if (roles.length) out.roles = roles;
   if (Object.keys(answer).length) out.answer = answer;
   if (Object.keys(notAnswer).length) out.not_answer = notAnswer;
   return { ok: true, value: out };
