@@ -23,7 +23,7 @@ import { sidesHtml } from '@/lib/film/sides-print';
 import { callSheetDoc } from '@/lib/studio/call-sheet-print';
 import { printDocument, printHtmlString } from '@/lib/print/print';
 import { downloadCsv } from '@/lib/print/download';
-import { stripKind, type StripKind } from '@/lib/studio/stripboard';
+import { stripKind, unsplitCallSheetNote, type StripKind } from '@/lib/studio/stripboard';
 import { Sky } from '@/components/film/Sky';
 import { Stamp } from '@/components/film/Stamp';
 import { MeetLinkButton } from '@/components/google/MeetLinkButton';
@@ -173,6 +173,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
         { value: tally.draft, label: 'Draft' },
         tally.changed > 0 && { value: tally.changed, label: 'Changed' },
       ]} />
+      {unsplitCallSheetNote(scenes) && <div className={s.hint} data-testid="unsplit-note">{unsplitCallSheetNote(scenes)}</div>}
       {(sheets.status === 'error' || calls.status === 'error') && <div className={s.hint} style={{ color: 'var(--danger)' }}>{sheets.error || calls.error}</div>}
       <div className={c.list}>
         {days.map((day) => {
