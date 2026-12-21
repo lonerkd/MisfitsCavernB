@@ -79,7 +79,7 @@ export function Brick({ tool, projectId, onNavigate }: { tool: ToolState; projec
       <div className={`${p.brick} ${p.brickLocked}`}>
         <span className={p.brickIcon} aria-hidden><Icon size={16} /></span>
         <span className={p.brickLabel}>{tool.label}</span>
-        <span className={p.lockLine}><Lock size={9} aria-hidden /> Opens in {tool.phaseLabel}</span>
+        <span className={p.lockLine}><Lock size={12} aria-hidden /> Opens in {tool.phaseLabel}</span>
       </div>
     );
   }
