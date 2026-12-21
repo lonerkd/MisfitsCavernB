@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Mic, Plus, Trash2 } from 'lucide-react';
+import { Mic, Plus } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
@@ -10,6 +10,8 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import EmptyState from '@/components/ui/EmptyState';
+import { RecordInlineEdit, RecordRowActions } from './RecordInlineEdit';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 
@@ -27,6 +29,7 @@ export function SoundReportView() {
     notes: '',
   });
 
+  const [editing, setEditing] = useState<string | null>(null);
   const add = async () => {
     if (!draft.take.trim()) return;
     if (!(await save([...items, { ...draft, id: `snd-${Date.now()}` }]))) return;
@@ -71,6 +74,10 @@ export function SoundReportView() {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((s2) => (
           <li key={s2.id} className={s.panel} style={{ padding: 12 }}>
+            {editing === s2.id ? (
+              <RecordInlineEdit record={s2} required="take" fields={[{ key: 'scene', label: 'Scene' }, { key: 'take', label: 'Take' }, { key: 'mic', label: 'Mic / input' }, { key: 'wildTrack', label: 'Wild track' }, { key: 'roomTone', label: 'Room tone' }, { key: 'notes', label: 'Notes', long: true }]} onCancel={() => setEditing(null)}
+                onSave={(next) => save(items.map((x) => (x.id === next.id ? next : x)))} />
+            ) : (<>
             <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {sceneChip(s2, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(s2, t.sceneById)}</span>}
               <span style={{ fontWeight: 600 }}>{s2.take}</span>
@@ -78,15 +85,17 @@ export function SoundReportView() {
               {s2.wildTrack && <span className={s.hint}>Wild: {s2.wildTrack}</span>}
               {s2.roomTone && <span className={s.hint}>RT: {s2.roomTone}</span>}
               {canWrite && (
-              <Button variant="quiet" size="sm" onClick={() => remove(s2.id)} title="Delete" style={{ marginLeft: 'auto' }}>
-                <Trash2 size={12} />
-              </Button>
+              <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
+                <RecordRowActions onEdit={() => setEditing(s2.id)} onDelete={() => remove(s2.id)} />
+              </span>
               )}
             </div>
             {s2.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{s2.notes}</p>}
+          </>)}
           </li>
         ))}
       </ul>
+      {items.length === 0 && <EmptyState icon={null} title="No takes logged yet" subtitle="Log each take with its mic, wild track and room tone so post knows what exists." />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
     </div>
   );
