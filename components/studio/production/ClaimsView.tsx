@@ -7,6 +7,7 @@ import { NeedsCapability } from '@/components/roles/NeedsCapability';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
+import EmptyState from '@/components/ui/EmptyState';
 import { ToolHeader } from '../ToolHeader';
 import { ClaimsFromWraps } from './ClaimsFromWraps';
 import s from '../studio.module.css';
@@ -75,6 +76,7 @@ export function ClaimsView() {
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />)}
+      {items.length === 0 && <EmptyState icon={null} title="No insurance claims" subtitle="Log an incident with what happened and the amount to follow it to a close." />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (
