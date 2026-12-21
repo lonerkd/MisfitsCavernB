@@ -576,8 +576,8 @@ Full reports: [archive/2026-12-05-alignment-audit/](archive/2026-12-05-alignment
 - ~~`lib/roles/toolkit.ts:93` Actor line~~ — fixed 2026-12-06: it now says Learn my lines exists and only self-tape is missing (`lib/roles/toolkit.test.ts` pins it).
 - ~~3.60: the hub's task and milestone deletes~~ — undoable 2026-12-07 (`undoableDelete`); crew and festival removes undoable 2026-12-12.
 - 3.18: confirm with the owner whether `20261129000600_shoot_day_number_freeze.sql` settles the day-renumbering decision (STATE lists it as waiting); `lib/supabase/today.ts` still reads the integer `shoot_day`.
-- `e2e/call-sheet-safety.spec.ts` and about 19 other specs are named in no doc; `island-onset-clock` and `coverage` skip at some times of day.
-- `20261027214814_activity_feed_shaper_audience.sql` (paperwork activity visible only to shapers) has no session note; it is covered by `database-and-security.md`.
+- ~~`e2e/call-sheet-safety.spec.ts` and about 19 other specs are named in no doc~~ — checked 2026-12-21: all 207 specs are named in the generated `bible/inventory.md` (a loop over `e2e/*.spec.ts` finds none missing from the docs). Still true, and by design: `island-onset-clock` skips near midnight (the day would straddle two dates) and `coverage` skips before 04:00 and from 21:00 (its times are relative to now).
+- ~~`20261027214814_activity_feed_shaper_audience.sql` has no session note~~ — written 2026-12-21 (`sessions/2026-12-21-shaper-audience-note.md`); it was already persona-tested (`tests/integration/activity-feed.test.ts`) and described in `database-and-security.md` §activity_feed.
 - `.perch/` is out of the repository (2026-12-19); git history keeps an older CourtListener value from its `mcp.json`: rotating it is the owner's.
 - Owner housekeeping: delete the superseded remote branches (list in the 2026-12-05 audit note); `cavern-offline` is the owner's call; check the Sound page's "Connect Spotify" gate against the backlog (from `claude/sound-batch`).
 
