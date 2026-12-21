@@ -308,6 +308,7 @@ export default function StudioPage() {
           sections={sections}
           current={current}
           onSection={goSection}
+          projectId={activeProject?.id}
           lockOf={sectionLock}
           tools={tools}
           openTool={openTool}
