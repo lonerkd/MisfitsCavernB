@@ -58,12 +58,12 @@ test.describe.serial('Report logs: empty state and in-place edit (local Supabase
     await expect(page.getByText('35mm')).toBeVisible({ timeout: 20_000 });
   });
 
-  for (const [view, title] of [['extras', 'No extras booked yet'], ['stills', 'No stills logged yet'], ['editorial', 'Nothing handed to editorial yet'], ['spotting', 'No spotting notes yet'], ['vfx', 'No VFX shots yet'], ['claims', 'No insurance claims']] as const) {
+  for (const [view, title] of [['extras', 'No extras booked yet'], ['stills', 'No stills logged yet'], ['editorial', 'Nothing handed to editorial yet'], ['spotting', 'No spotting notes yet'], ['vfx', 'No VFX shots yet'], ['claims', 'No insurance claims'], ['colour', 'No looks yet'], ['titles', 'No credits yet']] as const) {
     test(`the ${view} log says what it is for when empty`, async ({ page }) => {
       test.setTimeout(100_000);
       await signInAs(page, { email: owner.email, password: PASSWORD });
       await page.goto(`/studio?tab=production&view=${view}&project=${projectId}`);
-      await expect(page.getByText(title)).toBeVisible({ timeout: 40_000 });
+      await expect(page.getByRole('paragraph').filter({ hasText: title }).or(page.getByText(title, { exact: true })).first()).toBeVisible({ timeout: 40_000 });
     });
   }
 });
