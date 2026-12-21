@@ -106,6 +106,11 @@ describe('what the brief implies', () => {
     expect(briefSummary(QUESTIONS, { genre: ['horror', 'drama'], target_runtime: 12, goal: ['festivals'] }, 'Feature')).toBe('Horror, Drama · 12 min · Festivals');
   });
 
+  it('scales the tier’s pace by the format (a documentary takes 0.7 of it)', () => {
+    expect(implications(QUESTIONS, { budget_tier: 'micro' }, 'Feature').pagesPerDay).toBe(5);
+    expect(implications(QUESTIONS, { budget_tier: 'micro' }, 'Documentary').pagesPerDay).toBe(3.5);
+  });
+
   it('works out shooting days from pages and pace', () => {
     expect(shootDaysNeeded(12, 5)).toBe(3);
     expect(shootDaysNeeded(0.5, 5)).toBe(1);
