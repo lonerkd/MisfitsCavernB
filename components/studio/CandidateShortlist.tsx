@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { GoogleContactPicker } from '@/components/google/GoogleContactPicker';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
@@ -119,7 +120,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
           <button type="button" disabled={compared.length < 2} onClick={() => setComparing(true)} style={{ ...field, cursor: compared.length < 2 ? 'default' : 'pointer', opacity: compared.length < 2 ? 0.5 : 1 }}>
             Compare {compared.length >= 2 ? compared.length : ''}
           </button>
-          {picked.length > 0 && <button type="button" onClick={() => { setPicked([]); setComparing(false); }} style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 11 }}>Clear</button>}
+          {picked.length > 0 && <Button type="button" onClick={() => { setPicked([]); setComparing(false); }} variant="ghost" size="sm">Clear</Button>}
         </div>
       )}
       {comparing && compared.length >= 2 && <CandidateCompare character={character} candidates={compared} photos={photos} tapes={tapes} onClose={() => setComparing(false)} />}
@@ -160,7 +161,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
                   {tapes[c.id].map((t) => (
                     <li key={t.media_id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
                       <div style={{ flex: 1, minWidth: 0 }}><TapePlayer tape={t} who={c.name} /></div>
-                      {canEdit && <button type="button" onClick={() => void detachTape(c, t.media_id)} aria-label={`Remove tape ${t.title || ''} from ${c.name}`} style={{ background: 'none', color: 'var(--fg-muted)', border: 'none', cursor: 'pointer', fontSize: 12, padding: '0 2px' }}>×</button>}
+                      {canEdit && <Button type="button" onClick={() => void detachTape(c, t.media_id)} aria-label={`Remove tape ${t.title || ''} from ${c.name}`} variant="ghost" size="sm">×</Button>}
                     </li>
                   ))}
                 </ul>
@@ -194,7 +195,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
           <GoogleContactPicker onPick={(g) => { setName(g.name); if (g.email) setNote((n) => n || g.email!); }} />
           <input value={reel} onChange={(e) => setReel(e.target.value)} placeholder="Reel link" aria-label="Reel link" style={{ ...field, flex: '1 1 140px' }} />
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note" aria-label="Candidate note" style={{ ...field, flex: '2 1 180px' }} />
-          <button type="button" onClick={() => void add()} disabled={busy || !name.trim()} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Shortlist</button>
+          <Button type="button" onClick={() => void add()} disabled={busy || !name.trim()} variant="primary" size="sm">Shortlist</Button>
         </div>
       )}
       {canEdit && <TapeRequests projectId={projectId} character={character} characterId={characterId} onShortlisted={() => { void load(); onChanged?.(); }} />}

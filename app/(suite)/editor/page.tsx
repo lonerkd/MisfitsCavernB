@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { useSearchParams } from 'next/navigation';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
@@ -1475,8 +1476,8 @@ export default function EditorPage() {
                 { label: 'Focus mode', run: () => setFocusMode(true) },
                 ...exportChoicesFor(currentScript?.format).map((fmt) => ({ label: `Export ${exportChoiceLabel(fmt)}`, run: () => handleExport(fmt) })),
               ].map((a) => (
-                <button key={a.label} type="button" onClick={() => { closeSheet(); a.run(); }}
-                  style={{ minHeight: 48, textAlign: 'left', padding: '0 16px', borderRadius: 14, fontSize: 16, cursor: 'pointer', border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'transparent', color: 'var(--fg)' }}>{a.label}</button>
+                <Button key={a.label} type="button" onClick={() => { closeSheet(); a.run(); }}
+                  variant="ghost" size="sm" style={{ textAlign: 'left' }}>{a.label}</Button>
               ))}
               <div style={{ minHeight: 48, display: 'flex', alignItems: 'center' }}>
                 <ShareScriptButton script={currentScript} projectCreatorId={activeProject?.id === currentScript?.project_id ? activeProject?.creator_id : null} />

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { Lamp } from '@/components/ui/DiscSwitch';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -553,24 +554,20 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {hunks.length > 0 && (
                 <>
-                  <button onClick={() => jumpToHunk(currentHunk - 1)} style={{ fontSize: 12, padding: '6px 12px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.07)', border: 'none', color: 'rgba(var(--ink-rgb), 0.6)', cursor: 'pointer' }}>‹ Prev</button>
-                  <button onClick={() => jumpToHunk(currentHunk + 1)} style={{ fontSize: 12, padding: '6px 12px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.07)', border: 'none', color: 'rgba(var(--ink-rgb), 0.6)', cursor: 'pointer' }}>Next ›</button>
+                  <Button onClick={() => jumpToHunk(currentHunk - 1)} variant="quiet" size="sm">‹ Prev</Button>
+                  <Button onClick={() => jumpToHunk(currentHunk + 1)} variant="quiet" size="sm">Next ›</Button>
                 </>
               )}
               <PrintButton local label="the change list" build={() => diffDoc({
                 label, project: projectTitle, accent, logo, changes: Diff.diffLines(originalText, modifiedText),
                 generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
               })} />
-              <button
+              <Button
                 onClick={onClose}
-                style={{
-                  fontSize: 12, padding: '6px 16px', borderRadius: 8,
-                  background: 'rgba(var(--ink-rgb), 0.07)', border: 'none',
-                  color: 'rgba(var(--ink-rgb), 0.6)', cursor: 'pointer',
-                }}
+                variant="quiet" size="sm"
               >
                 Close
-              </button>
+              </Button>
             </div>
           </div>
         </motion.div>

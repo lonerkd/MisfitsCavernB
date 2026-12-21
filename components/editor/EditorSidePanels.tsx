@@ -227,13 +227,13 @@ export function EditorRightPanels({
                                   style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', fontSize: 12 }} />
                                 <datalist id="known-places">{knownPlaces.map((n) => <option key={n} value={n} />)}</datalist>
                               </label>
-                              <button type="submit" disabled={placeRename.busy} style={{ minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', fontSize: 12, cursor: 'pointer' }}>{placeRename.busy ? 'Renaming…' : 'Rename place'}</button>
-                              <button type="button" onClick={() => setPlaceRename(null)} style={{ minHeight: 32, padding: '0 10px', borderRadius: 8, border: 'none', background: 'transparent', color: 'var(--fg-muted)', fontSize: 12, cursor: 'pointer' }}>Cancel</button>
+                              <Button type="submit" disabled={placeRename.busy} variant="ghost" size="sm">{placeRename.busy ? 'Renaming…' : 'Rename place'}</Button>
+                              <Button type="button" onClick={() => setPlaceRename(null)} variant="ghost" size="sm">Cancel</Button>
                               {placeRename.error && <div role="alert" style={{ flexBasis: '100%', fontSize: 11, color: 'var(--danger)' }}>{placeRename.error}</div>}
                             </form>
                           ) : (
-                            <button type="button" onClick={() => { setPlaceRename({ value: slugPlace(scene.text)!, error: null, busy: false }); void loadPlaceNames?.().then(setKnownPlaces); }}
-                              style={{ marginBottom: 10, padding: 0, border: 'none', background: 'transparent', color: 'var(--violet)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Rename place… <span className="sr-only">{slugPlace(scene.text)}</span></button>
+                            <Button type="button" onClick={() => { setPlaceRename({ value: slugPlace(scene.text)!, error: null, busy: false }); void loadPlaceNames?.().then(setKnownPlaces); }}
+                              variant="ghost" size="sm" style={{ marginBottom: 10 }}>Rename place… <span className="sr-only">{slugPlace(scene.text)}</span></Button>
                           ))}
                           <div style={{ display: 'flex', gap: 8, marginBottom: chars.length ? 10 : 0 }}>
                             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: readable(color), background: `${color}18`, padding: '2px 8px', borderRadius: 4 }}>{typeTag}</span>
@@ -263,7 +263,7 @@ export function EditorRightPanels({
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                         {['scene', 'action', 'character', 'dialogue', 'transition', 'note'].map(type => (
-                          <button key={type} onClick={() => insertElement(type)} style={{ padding: '8px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.05)', borderRadius: 8, color: 'var(--fg)', fontSize: 12, fontWeight: 500, textTransform: 'capitalize', cursor: 'pointer' }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.08)'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.03)'}>{type}</button>
+                          <Button key={type} onClick={() => insertElement(type)} variant="quiet" size="sm" onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.08)'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.03)'}>{type}</Button>
                         ))}
                       </div>
                     </div>
@@ -381,9 +381,9 @@ export function EditorRightPanels({
                         right={(
                           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flexShrink: 0 }}>
                             {onCompare && (
-                              <button onClick={(e) => { e.stopPropagation(); onCompare(); }} title="Compare two versions" style={{ fontSize: 11, background: 'transparent', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer' }}>Compare</button>
+                              <Button onClick={(e) => { e.stopPropagation(); onCompare(); }} title="Compare two versions" variant="ghost" size="sm">Compare</Button>
                             )}
-                            <button onClick={(e) => { e.stopPropagation(); handleLockRevision(); }} style={{ fontSize: 11, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-strong)', cursor: 'pointer' }}>Lock Current</button>
+                            <Button onClick={(e) => { e.stopPropagation(); handleLockRevision(); }} variant="quiet" size="sm">Lock Current</Button>
                           </div>
                         )}
                       />
@@ -418,12 +418,12 @@ export function EditorRightPanels({
                                       Restore…
                                     </Button>
                                   )}
-                                  <button
+                                  <Button
                                     onClick={() => onViewRevision(rev.id)}
-                                    style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}
+                                    variant="ghost" size="sm"
                                   >
                                     View
-                                  </button>
+                                  </Button>
                                 </div>
                               </div>
                             );
@@ -442,7 +442,7 @@ export function EditorRightPanels({
                         open={stashOpen}
                         onToggle={() => setStashOpen(o => !o)}
                         right={(
-                          <button onClick={(e) => {
+                          <Button onClick={(e) => {
                             e.stopPropagation();
                             const sel = textareaRef.current?.value.substring(textareaRef.current.selectionStart, textareaRef.current.selectionEnd);
                             if (!sel?.trim()) { toast('Select text to stash', 'error'); return; }
@@ -450,7 +450,7 @@ export function EditorRightPanels({
                             addToStash(currentScript.id, sel)
                               .then((row) => { stash.upsertLocal(row); toast('Added to stash', 'success'); })
                               .catch((err: Error) => toast(err.message || 'Could not stash that', 'error'));
-                          }} style={{ fontSize: 11, background: 'rgba(var(--ink-rgb), 0.05)', border: 'none', padding: '4px 8px', borderRadius: 4, color: 'var(--fg-strong)', cursor: 'pointer' }}>+ Add Selected</button>
+                          }} variant="quiet" size="sm">+ Add Selected</Button>
                         )}
                       />
                       {stashOpen && (
@@ -471,7 +471,7 @@ export function EditorRightPanels({
                                       <StashTrigger item={item} onSaved={stash.upsertLocal} toast={toast} />
                                     </span>
                                     <div style={{ display: 'flex', gap: 8 }}>
-                                      <button onClick={() => {
+                                      <Button onClick={() => {
                                         if (textareaRef.current) {
                                           const val = textareaRef.current.value;
                                           const start = textareaRef.current.selectionStart;
@@ -479,8 +479,8 @@ export function EditorRightPanels({
                                           setContent(val.substring(0, start) + item.text + val.substring(end));
                                           toast('Inserted from stash', 'success');
                                         }
-                                      }} style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>Insert</button>
-                                      <button onClick={() => { stash.removeLocal(item.id); undoableDelete({ label: 'Deleted a snippet from the stash', sources: [{ table: 'script_stash', column: 'id', value: item.id }], remove: () => removeFromStash(item.id), after: () => stash.upsertLocal(item), redoAfter: () => stash.removeLocal(item.id) }).catch((err: Error) => { stash.upsertLocal(item); toast(err.message || 'Could not delete', 'error'); }); }} style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }}>Delete</button>
+                                      }} variant="ghost" size="sm">Insert</Button>
+                                      <Button onClick={() => { stash.removeLocal(item.id); undoableDelete({ label: 'Deleted a snippet from the stash', sources: [{ table: 'script_stash', column: 'id', value: item.id }], remove: () => removeFromStash(item.id), after: () => stash.upsertLocal(item), redoAfter: () => stash.removeLocal(item.id) }).catch((err: Error) => { stash.upsertLocal(item); toast(err.message || 'Could not delete', 'error'); }); }} variant="danger" size="sm">Delete</Button>
                                     </div>
                                   </div>
                                 </div>

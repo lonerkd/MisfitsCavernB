@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import { ReportButton } from '@/components/ui/ReportButton';
@@ -89,8 +90,8 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
                 style={{ width: '100%', background: 'var(--sunken)', border: '1px solid rgba(var(--ink-rgb), 0.15)', borderRadius: 8, color: 'var(--fg)', fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.55, padding: '6px 8px', resize: 'vertical' }} />
               <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', fontFamily: 'var(--mono)', fontSize: 11 }}>
                 <span style={{ color: 'var(--fg-dim)', marginRight: 'auto', alignSelf: 'center' }}>Enter saves · Esc cancels</span>
-                <button type="button" onClick={() => { setDraft(msg.text); setEditing(false); }} style={{ background: 'none', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 4, color: 'var(--fg-muted)', padding: '2px 8px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>Cancel</button>
-                <button type="button" onClick={() => void saveEdit()} disabled={!draft.trim()} style={{ background: 'var(--accent)', border: 'none', borderRadius: 4, color: 'var(--on-accent)', padding: '2px 10px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600 }}>Save</button>
+                <Button type="button" onClick={() => { setDraft(msg.text); setEditing(false); }} variant="ghost" size="sm">Cancel</Button>
+                <Button type="button" onClick={() => void saveEdit()} disabled={!draft.trim()} variant="primary" size="sm">Save</Button>
               </div>
             </div>
           ) : (
@@ -111,7 +112,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
           {pickerOpen && (
             <div className="mc-lounge-reactpicker" style={{ position: 'absolute', bottom: '100%', [isMe ? 'right' : 'left']: 0, marginBottom: 6, display: 'flex', gap: 2, padding: 4, background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, boxShadow: '0 10px 30px rgba(var(--scrim-rgb), 0.6)', zIndex: 20 } as React.CSSProperties}>
               {REACTION_CHOICES.map(e => (
-                <button key={e} onClick={() => { onReact(msg.id, e); setPickerOpen(false); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, padding: '2px 4px', borderRadius: 8 }}>{e}</button>
+                <Button key={e} onClick={() => { onReact(msg.id, e); setPickerOpen(false); }} variant="ghost" size="sm">{e}</Button>
               ))}
             </div>
           )}

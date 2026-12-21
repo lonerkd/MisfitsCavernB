@@ -80,7 +80,7 @@ export default function AdminCraftsPage() {
       </form>
 
       {state === 'loading' && <SkeletonList label="Loading crafts" rows={5} height={36} />}
-      {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the crafts. <button type="button" onClick={reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
+      {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the crafts. <Button type="button" onClick={reload} variant="ghost" size="sm">Try again</Button></p>}
       {state === 'ready' && groups.map((g) => (
         <section key={g.department} aria-label={g.department} style={{ marginBottom: 24 }}>
           <h2 style={{ fontSize: 14, margin: '0 0 8px', color: 'var(--fg-muted)' }}>{g.department}</h2>

@@ -120,7 +120,7 @@ export default function JobsPage() {
                   icon={<Briefcase size={28} />}
                   title="Couldn't load job listings"
                   subtitle={loadError}
-                  action={<button onClick={loadJobs} style={{ marginTop: 16, padding: '8px 20px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Retry</button>}
+                  action={<Button onClick={loadJobs} variant="primary" size="sm" style={{ marginTop: 16 }}>Retry</Button>}
                 />
               ) : filtered.length === 0 && jobs.length > 0 ? (
                 <EmptyState

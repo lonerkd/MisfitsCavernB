@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { Music, Play } from 'lucide-react';
 
 export interface SceneMusicProps {
@@ -32,9 +33,9 @@ export function SceneMusic({ sceneId, refs, play, openSound }: SceneMusicProps) 
           </div>
         </div>
       ))}
-      <button type="button" onClick={openSound} style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 12px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' }}>
+      <Button type="button" onClick={openSound} variant="ghost" size="sm" style={{ alignSelf: 'flex-start' }}>
         {mine.length === 0 ? 'Find music in Sound' : 'Manage in Sound'}
-      </button>
+      </Button>
     </div>
   );
 }

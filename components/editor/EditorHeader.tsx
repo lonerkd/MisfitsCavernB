@@ -182,11 +182,11 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                     <><span style={{ color: 'var(--fg-muted)', fontWeight: 500 }}>{projectName} › </span>{scriptName}</>
                   )}
                 </span>
-                <button type="button" aria-label={`Rename script ${scriptName}`} title="Rename script"
+                <Button type="button" aria-label={`Rename script ${scriptName}`} title="Rename script"
                   onClick={() => setRenaming(scriptName)}
-                  style={{ display: 'inline-flex', padding: 4, background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', flexShrink: 0 }}>
+                  variant="ghost" size="sm" style={{ display: 'inline-flex', flexShrink: 0 }}>
                   <Pencil size={14} aria-hidden />
-                </button>
+                </Button>
               </>
             )}
             {tools.revisions && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { Lock, Send, Smile } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Lounge } from '@/components/lounge/useLounge';
@@ -48,7 +49,7 @@ export function Composer({ l }: { l: Lounge }) {
           {showEmoji && (
             <div style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 8, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, padding: 8, display: 'flex', gap: 4, flexWrap: 'wrap', width: 180, boxShadow: '0 12px 30px rgba(var(--scrim-rgb), 0.6)' }}>
               {['😀','😂','🔥','❤️','👍','🎬','🎥','✨','💡','🎉','😮','🙏'].map(e => (
-                <button key={e} onClick={() => { setInput(prev => prev + e); setShowEmoji(false); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, padding: 2 }}>{e}</button>
+                <Button key={e} onClick={() => { setInput(prev => prev + e); setShowEmoji(false); }} variant="ghost" size="sm">{e}</Button>
               ))}
             </div>
           )}

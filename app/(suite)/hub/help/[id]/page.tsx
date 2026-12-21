@@ -3,6 +3,7 @@
 // /hub/help/<id> — one support case: its conversation and a reply box. Only the
 // opener and admins can read it (RLS); anyone else sees "not here".
 
+import { Button } from '@/components/ui/Button';
 import React, { use } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -25,7 +26,7 @@ export default function HelpCasePage({ params }: { params: Promise<{ id: string 
         {loaded.loading && !loaded.data && <SkeletonList label="Loading this case" rows={2} height={72} style={{ marginTop: 16 }} />}
         {loaded.error != null && (
           <p role="alert" style={{ color: 'var(--danger)' }}>
-            Could not load this case. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
+            Could not load this case. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button>
           </p>
         )}
         {!loaded.loading && !loaded.error && !kase && <p style={{ color: 'var(--fg-muted)', marginTop: 24 }}>This case isn’t here.</p>}

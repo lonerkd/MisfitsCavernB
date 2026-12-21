@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React from 'react';
 import { Eye } from 'lucide-react';
 import { setViewAs, setViewAsRole, useViewAs, useViewAsRole, VIEW_AS_LABEL, type PreviewTier, type ViewAsMode } from '@/lib/os/viewAs';
@@ -71,7 +72,7 @@ export function ViewAsBanner({ projectId }: { projectId: string }) {
       <span>{mode === 'crew'
         ? `Previewing as ${role.craft ?? 'a crew member'}: ${sentence ? `${sentence} ` : ''}The screens show what this role sees; your real access has not changed.`
         : NOTE[mode]}</span>
-      <button type="button" onClick={() => setViewAs(projectId, 'owner')} style={{ padding: '2px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: 12 }}>Back to me</button>
+      <Button type="button" onClick={() => setViewAs(projectId, 'owner')} variant="ghost" size="sm">Back to me</Button>
     </div>
   );
 }

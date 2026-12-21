@@ -412,13 +412,13 @@ export default function AuthPage() {
             )}
             {mode === 'signin' && (
               <p style={{ margin: '-8px 0 20px', textAlign: 'right' }}>
-                <button
+                <Button
                   type="button"
                   onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textDecoration: 'underline', cursor: 'pointer' }}
+                  variant="ghost" size="sm"
                 >
                   Forgot password?
-                </button>
+                </Button>
               </p>
             )}
             {mode === 'forgot' && (
@@ -521,17 +521,9 @@ export default function AuthPage() {
             letterSpacing: 'var(--caps-track)',
           }}>
             {mode === 'signin' ? "New here? " : 'Have an account? '}
-            <button onClick={switchMode} style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--accent)',
-              fontFamily: 'var(--mono)',
-              fontSize: 11,
-              letterSpacing: 'var(--caps-track)',
-              textDecoration: 'underline',
-            }}>
+            <Button onClick={switchMode} variant="ghost" size="sm">
               {mode === 'signin' ? 'Sign Up' : 'Sign In'}
-            </button>
+            </Button>
           </p>
         </motion.div>
       </div>

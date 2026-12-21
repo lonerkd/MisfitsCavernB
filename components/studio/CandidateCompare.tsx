@@ -4,6 +4,7 @@
 // self-tapes playing inline where it is a YouTube, Vimeo or Drive link, the note and where each stands. Read-only: decisions stay on the
 // shortlist cards, so this view cannot drift from them.
 
+import { Button } from '@/components/ui/Button';
 import React from 'react';
 import { videoEmbed } from '@/lib/studio/media-kind';
 import { TapePlayer } from './TapePlayer';
@@ -26,7 +27,7 @@ export function CandidateCompare({ character, candidates, photos, tapes = {}, on
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div style={{ fontSize: 12, fontWeight: 700 }}>Side by side · {character}</div>
-        <button type="button" onClick={onClose} autoFocus style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '4px 10px', fontSize: 12, color: 'var(--fg)', cursor: 'pointer' }}>Close compare</button>
+        <Button type="button" onClick={onClose} autoFocus variant="ghost" size="sm">Close compare</Button>
       </div>
       {/* On a phone the columns keep their width and this box scrolls sideways; containment stops them widening the panel. */}
       <div style={{ overflowX: 'auto', contain: 'inline-size' }}>

@@ -259,21 +259,21 @@ export default function ManagePortfolioPage() {
                       style={{ background: project.pinned ? 'var(--accent)' : 'var(--panel-2)', border: '1px solid var(--border)', color: project.pinned ? 'var(--on-accent)' : 'var(--fg)', cursor: 'pointer', padding: 6, display: 'flex' }}>
                       <Pin size={12} />
                     </button>
-                    <button onClick={() => void rearrange(move(projects, project.id, -1))} disabled={index === 0 || !!shownList[index - 1].pinned !== !!project.pinned} aria-label={`Move ${project.title} up`} title="Move up"
-                      style={{ background: 'var(--panel-2)', border: '1px solid var(--border)', color: 'var(--fg)', cursor: 'pointer', padding: 6, display: 'flex' }}>
+                    <Button onClick={() => void rearrange(move(projects, project.id, -1))} disabled={index === 0 || !!shownList[index - 1].pinned !== !!project.pinned} aria-label={`Move ${project.title} up`} title="Move up"
+                      variant="quiet" size="sm" style={{ display: 'flex' }}>
                       <ArrowUp size={12} />
-                    </button>
-                    <button onClick={() => void rearrange(move(projects, project.id, 1))} disabled={index === shownList.length - 1 || !!shownList[index + 1].pinned !== !!project.pinned} aria-label={`Move ${project.title} down`} title="Move down"
-                      style={{ background: 'var(--panel-2)', border: '1px solid var(--border)', color: 'var(--fg)', cursor: 'pointer', padding: 6, display: 'flex' }}>
+                    </Button>
+                    <Button onClick={() => void rearrange(move(projects, project.id, 1))} disabled={index === shownList.length - 1 || !!shownList[index + 1].pinned !== !!project.pinned} aria-label={`Move ${project.title} down`} title="Move down"
+                      variant="quiet" size="sm" style={{ display: 'flex' }}>
                       <ArrowDown size={12} />
-                    </button>
-                    <button onClick={() => copyShareLink(project.share_token)} disabled={!hasLiveLink(visibilityOf(project.visibility))} title={hasLiveLink(visibilityOf(project.visibility)) ? 'Copy share link' : 'Private: make it link only or public to get a link'} aria-label="Copy share link"
-                      style={{ background: 'var(--panel-2)', border: '1px solid var(--border)', color: 'var(--fg)', cursor: 'pointer', padding: 6, display: 'flex' }}>
+                    </Button>
+                    <Button onClick={() => copyShareLink(project.share_token)} disabled={!hasLiveLink(visibilityOf(project.visibility))} title={hasLiveLink(visibilityOf(project.visibility)) ? 'Copy share link' : 'Private: make it link only or public to get a link'} aria-label="Copy share link"
+                      variant="quiet" size="sm" style={{ display: 'flex' }}>
                       <Copy size={12} />
-                    </button>
-                    <button onClick={() => removeProject(project.id)} aria-label={`Delete ${project.title}`} title="Delete" style={{ background: 'none', border: 'none', color: 'var(--fg)', cursor: 'pointer', opacity: 0.4, padding: 6 }}>
+                    </Button>
+                    <Button onClick={() => removeProject(project.id)} aria-label={`Delete ${project.title}`} title="Delete" variant="ghost" size="sm" style={{ opacity: 0.4 }}>
                       <Trash2 size={14} />
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -298,7 +298,7 @@ export default function ManagePortfolioPage() {
                     <div key={media.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid var(--hairline)' }}>
                       <span style={{ fontSize: 11, fontFamily: 'var(--mono)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>{media.media_type}</span>
                       <span style={{ flex: 1, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{media.title || media.url}</span>
-                      <button onClick={() => removeMedia(project.id, media.id)} aria-label={`Remove ${media.title || 'media'}`} title="Remove" style={{ background: 'none', border: 'none', color: 'var(--fg)', cursor: 'pointer', opacity: 0.3 }}><Trash2 size={12} /></button>
+                      <Button onClick={() => removeMedia(project.id, media.id)} aria-label={`Remove ${media.title || 'media'}`} title="Remove" variant="ghost" size="sm" style={{ opacity: 0.3 }}><Trash2 size={12} /></Button>
                     </div>
                   ))}
                 </div>
