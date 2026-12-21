@@ -8,8 +8,8 @@ import { Check } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { acknowledgeChange, listChangeAcks, unacknowledgeChange, type ChangeAck } from '@/lib/supabase/change-acks';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 export function ChangeAckBar({ noteId, told }: { noteId: string; told: number | null | undefined }) {
   const { project, userId } = useStudio();
@@ -41,9 +41,9 @@ export function ChangeAckBar({ noteId, told }: { noteId: string; told: number | 
 
   return (
     <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
-      <button type="button" className={cx(s.btn, s.small)} style={{ minHeight: 44 }} aria-pressed={mine} onClick={() => void toggle()} disabled={busy}>
+      <Button type="button" variant="quiet" size="sm" style={{ minHeight: 44 }} aria-pressed={mine} onClick={() => void toggle()} disabled={busy}>
         <Check size={12} aria-hidden /> {mine ? 'Seen (undo)' : 'I have seen this'}
-      </button>
+      </Button>
       {others.length > 0 && (
         <span className={s.hint}>Seen by {others.map((a) => a.username ?? 'someone').join(', ')}{told ? ` (${acks.length} of ${told} told)` : ''}</span>
       )}

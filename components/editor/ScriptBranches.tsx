@@ -124,7 +124,7 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
         {state.kind === 'error' && <p role="status" style={{ padding: 24, color: 'var(--danger)', fontSize: 13 }}>Could not read “{other.title}”: {state.message}</p>}
         {result && (
           <>
-            <div role="status" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 12, color: 'var(--fg-muted)', flexShrink: 0 }}>
+            <div role="status" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 12, color: 'var(--fg-muted)', flexShrink: 0 }}>
               {result.upToDate
                 ? <span>Nothing to bring in: this script already holds every change from “{other.title}”.</span>
                 : <>

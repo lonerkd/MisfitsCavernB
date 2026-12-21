@@ -5,6 +5,7 @@ import { Eye } from 'lucide-react';
 import { setViewAs, setViewAsRole, useViewAs, useViewAsRole, VIEW_AS_LABEL, type PreviewTier, type ViewAsMode } from '@/lib/os/viewAs';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { useRoleSentence } from '@/lib/roles/capabilities';
+import { Select } from '@/components/ui/Select';
 
 const MODES: ViewAsMode[] = ['owner', 'crew', 'outsider'];
 
@@ -43,16 +44,16 @@ function RolePicker({ projectId }: { projectId: string }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       <CraftPicker label="Preview as craft" value={role.craft} onChange={(craft) => setViewAsRole(projectId, { ...role, craft })} placeholder="Any crew member" noneLabel="No craft" />
-      <select
+      <Select
         aria-label="Preview with access"
         value={role.tier}
         onChange={(e) => setViewAsRole(projectId, { ...role, tier: e.target.value as PreviewTier })}
-        style={{ fontSize: 12, padding: '4px 6px', borderRadius: 8, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.14)' }}
+        size="sm"
       >
         <option value="contributor">Crew access</option>
         <option value="lead">Lead access</option>
         <option value="viewer">View only</option>
-      </select>
+      </Select>
     </span>
   );
 }
@@ -70,7 +71,7 @@ export function ViewAsBanner({ projectId }: { projectId: string }) {
       <span>{mode === 'crew'
         ? `Previewing as ${role.craft ?? 'a crew member'}: ${sentence ? `${sentence} ` : ''}The screens show what this role sees; your real access has not changed.`
         : NOTE[mode]}</span>
-      <button type="button" onClick={() => setViewAs(projectId, 'owner')} style={{ padding: '3px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: 12 }}>Back to me</button>
+      <button type="button" onClick={() => setViewAs(projectId, 'owner')} style={{ padding: '2px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: 12 }}>Back to me</button>
     </div>
   );
 }

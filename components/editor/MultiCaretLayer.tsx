@@ -43,9 +43,9 @@ export function MultiCaretLayer({ textareaRef, text, ranges, accent = 'var(--acc
     const b = Math.max(r.anchor, r.head);
     const caretFirst = r.head === a;
     parts.push(<span key={`t${i}`}>{text.slice(at, a)}</span>);
-    if (caretFirst) parts.push(<span key={`c${i}`} data-caret style={{ borderLeft: `2px solid ${accent}`, marginLeft: -1, marginRight: -1 }} />);
+    if (caretFirst) parts.push(<span key={`c${i}`} data-caret style={{ borderLeft: `2px solid ${accent}`, marginLeft: -2, marginRight: -2 }} />);
     if (b > a) parts.push(<mark key={`s${i}`} style={{ background: `color-mix(in srgb, ${accent} 28%, transparent)`, color: 'transparent', borderRadius: 4 }}>{text.slice(a, b)}</mark>);
-    if (!caretFirst) parts.push(<span key={`c${i}`} data-caret style={{ borderLeft: `2px solid ${accent}`, marginLeft: -1, marginRight: -1 }} />);
+    if (!caretFirst) parts.push(<span key={`c${i}`} data-caret style={{ borderLeft: `2px solid ${accent}`, marginLeft: -2, marginRight: -2 }} />);
     at = b;
   });
   parts.push(<span key="end">{text.slice(at)}</span>);

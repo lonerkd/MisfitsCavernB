@@ -55,7 +55,7 @@ export function EditorStatusBar({ sprint, pageEst, sceneCount, wordCount, collab
         )}
         <SyncStatusChip />
         <span style={{
-          display: 'flex', alignItems: 'center', gap: 5,
+          display: 'flex', alignItems: 'center', gap: 4,
           color: isSyncing ? 'var(--violet)' : 'var(--ok)',
         }}>
           <span style={{

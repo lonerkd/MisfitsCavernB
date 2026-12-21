@@ -9,6 +9,7 @@ import { announceProgressChange } from '@/lib/supabase/progress';
 import { useProject } from '@/lib/os';
 import { money, type BudgetItem } from '@/lib/studio';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 /** Where the budget stands against what the owner approved: approved as it is, changed since, or not approved. Pure. */
 export function approvalState(
@@ -76,8 +77,8 @@ export function BudgetApproval({ projectId, isOwner, lines, approvedAt, approved
       </div>
       {isOwner && (
         <div style={{ display: 'flex', gap: 6 }}>
-          {state !== 'approved' && <button type="button" className={s.btnPrimary} disabled={busy || lines.length === 0} onClick={() => void save(true)}>{state === 'changed' ? 'Approve again' : 'Approve budget'}</button>}
-          {state !== 'none' && <button type="button" className={s.btn} disabled={busy} onClick={() => void save(false)}>Withdraw</button>}
+          {state !== 'approved' && <Button type="button" variant="primary" size="sm" disabled={busy || lines.length === 0} onClick={() => void save(true)}>{state === 'changed' ? 'Approve again' : 'Approve budget'}</Button>}
+          {state !== 'none' && <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void save(false)}>Withdraw</Button>}
         </div>
       )}
     </div>

@@ -50,7 +50,7 @@ export function RejectedNames({ rows, onRemoved }: { rows: ReadingCorrection[]; 
     }
   };
   return (
-    <section aria-label="Names not read as characters" style={{ marginTop: 20, paddingTop: 14, borderTop: '1px solid rgba(var(--ink-rgb), 0.08)' }}>
+    <section aria-label="Names not read as characters" style={{ marginTop: 20, paddingTop: 12, borderTop: '1px solid rgba(var(--ink-rgb), 0.08)' }}>
       <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 8 }}>Not read as characters</div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {rows.map((r) => (

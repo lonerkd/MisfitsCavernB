@@ -37,7 +37,7 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
       href={placeHref(target, projectId)}
       style={{
         display: 'flex', flexDirection: 'column', gap: 6, minHeight: 96, flex: 1,
-        padding: '14px 16px', borderRadius: 14, textDecoration: 'none', color: 'inherit',
+        padding: '12px 16px', borderRadius: 14, textDecoration: 'none', color: 'inherit',
         border: room.state === 'unlit'
           ? '1px dashed var(--border)'
           : `1px solid color-mix(in srgb, ${tint} 45%, transparent)`,
@@ -127,7 +127,7 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
   return (
     <section aria-label="The project's cavern" style={{
       position: 'relative', overflow: 'hidden',
-      background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 20, padding: '20px 22px',
+      background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 20, padding: '20px 20px',
     }}>
       {/* The room light, oversized past the panel's edges so no scroll or
           resize ever meets a hard seam (the owner's lighting rule). */}
@@ -136,7 +136,7 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
         pointerEvents: 'none',
         background: `radial-gradient(ellipse at 50% 0%, color-mix(in srgb, ${accent} 13%, transparent) 0%, transparent 62%)`,
       }} />
-      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
           <h2 style={{
             fontFamily: 'var(--mono)', fontSize: 11,

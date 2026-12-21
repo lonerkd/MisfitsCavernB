@@ -25,7 +25,7 @@ export function PackPicker({ projectId, packs, onChange, accent }: { projectId: 
       {options.map((f) => {
         const on = chosen.some((c) => c.toLowerCase() === f.name.toLowerCase());
         return (
-          <div key={f.name} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}>
+          <div key={f.name} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0' }}>
             <span style={{ flex: 1, fontSize: 11 }}>{f.name}</span>
             {!on && chosen.length >= MAX_COMPANIONS
               ? <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>Up to {MAX_COMPANIONS}</span>

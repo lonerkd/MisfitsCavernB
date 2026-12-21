@@ -17,7 +17,7 @@ export function LoungeTopBar({ l }: { l: Lounge }) {
     <nav className="mc-lounge-top" aria-label="Lounge status" style={{
       position: 'sticky',
       top: 0,
-      padding: '0 clamp(16px, 4vw, 28px)',
+      padding: '0 clamp(16px, 4vw, 24px)',
       minHeight: 44,
       gap: 12,
       display: 'flex', justifyContent: 'flex-end', alignItems: 'center',
@@ -28,7 +28,7 @@ export function LoungeTopBar({ l }: { l: Lounge }) {
     }}>
       <div className="mc-lounge-online" style={{
         display: 'flex', alignItems: 'center', gap: 8,
-        padding: '7px 14px',
+        padding: '6px 12px',
         background: 'rgba(var(--ink-rgb), 0.03)',
         border: '1px solid var(--hairline)',
         borderRadius: 'var(--radius-full)',

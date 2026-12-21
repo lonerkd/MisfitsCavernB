@@ -196,7 +196,7 @@ export default function ManagePortfolioPage() {
         <Button onClick={() => setShowNew(v => !v)} leftIcon={<Plus size={12} />}>New project</Button>
       </header>
 
-      <div style={{ maxWidth: 'var(--w-reading)', margin: '8px auto 0', padding: '40px 24px 80px' }}>
+      <div style={{ maxWidth: 'var(--w-reading)', margin: '8px auto 0', padding: '40px 24px 48px' }}>
         {user && <PagePublishSetting userId={user.id} />}
         {showNew && (
           <div style={{ padding: 20, background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.08)', marginBottom: 24, display: 'grid', gap: 12 }}>

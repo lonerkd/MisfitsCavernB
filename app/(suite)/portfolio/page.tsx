@@ -206,7 +206,7 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
           <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: DUR.slower, ease: EASE_EXPO }}>
             <SectionLabel text={project.year ? `Project Bible — ${project.year}` : 'Project Bible'} />
             <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(3rem, 10vw, 7rem)', letterSpacing: '-0.02em', lineHeight: 1, marginBottom: 20 }}>{project.title}</h1>
-            <div style={{ display: 'flex', gap: 24, marginBottom: 60 }}>
+            <div style={{ display: 'flex', gap: 24, marginBottom: 48 }}>
                <div>
                  <div style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Role</div>
                  <div style={{ fontSize: 14, color: 'var(--fg-strong)' }}>{project.role}</div>
@@ -218,7 +218,7 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
             </div>
           </motion.div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 24, marginBottom: 80 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 24, marginBottom: 48 }}>
             <div style={{ aspectRatio: '16/9', background: 'var(--media-bg)', border: '1px solid var(--hairline)', borderRadius: 8, overflow: 'hidden' }}>
               {project.embedSrc ? (
                 <iframe
@@ -417,8 +417,8 @@ export default function PortfolioPage() {
           const active = view === key;
           return (
             <button key={key} onClick={() => setView(key)} style={{
-              padding: '18px 22px', background: 'transparent', border: 'none', cursor: 'pointer',
-              borderBottom: active ? '2px solid #f59e0b' : '2px solid transparent', marginBottom: -1,
+              padding: '16px 20px', background: 'transparent', border: 'none', cursor: 'pointer',
+              borderBottom: active ? '2px solid #f59e0b' : '2px solid transparent', marginBottom: -2,
               color: active ? 'var(--fg)' : 'var(--fg-dim)', fontFamily: 'var(--mono)',
               fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', transition: 'color var(--dur)',
             }}
@@ -430,24 +430,24 @@ export default function PortfolioPage() {
       </div>
 
       {view === 'distribution' && (
-        <section style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '60px 20px 80px' }}>
+        <section style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '48px 20px 48px' }}>
           <AnimatedSection>
             <SectionLabel text="Festival Circuit" />
-            <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--fg-muted)', maxWidth: 560, lineHeight: 1.6, marginBottom: 28 }}>
+            <p style={{ fontFamily: 'var(--serif)', fontSize: 15, color: 'var(--fg-muted)', maxWidth: 560, lineHeight: 1.6, marginBottom: 24 }}>
               Where the finished work is going — festival submissions and promotional campaigns across every production.
             </p>
           </AnimatedSection>
           {festivals.length === 0 ? (
             <div style={{ padding: '48px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>No festival submissions tracked yet — add them from a project&rsquo;s Distribution panel.</div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14, marginBottom: 64 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, marginBottom: 48 }}>
               {festivals.map(f => {
                 const col = FEST_COLOR[f.status] || '#6b7280';
                 return (
                   <div key={f.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderLeft: `3px solid ${col}`, borderRadius: 8, padding: 16 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
                       <span style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em' }}>{f.name}</span>
-                      <span style={{ flexShrink: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: col, background: `color-mix(in srgb, ${col} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${col} 27%, transparent)`, borderRadius: 9999, padding: '3px 9px' }}>{f.status}</span>
+                      <span style={{ flexShrink: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: col, background: `color-mix(in srgb, ${col} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${col} 27%, transparent)`, borderRadius: 9999, padding: '2px 8px' }}>{f.status}</span>
                     </div>
                     <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{f.projectTitle}{f.deadline ? ` · ${f.deadline}` : ''}</div>
                   </div>
@@ -462,12 +462,12 @@ export default function PortfolioPage() {
           {campaigns.length === 0 ? (
             <div style={{ padding: '32px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>No campaigns planned yet — build them in Studio&rsquo;s Promos tab.</div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
               {campaigns.map(c => (
                 <div key={c.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderRadius: 8, padding: 16 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
                     <span style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em' }}>{c.title}</span>
-                    {c.platform && <span style={{ flexShrink: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--jobs-text)', background: 'rgba(var(--violet-rgb), 0.14)', border: '1px solid rgba(var(--violet-rgb), 0.3)', borderRadius: 9999, padding: '3px 9px' }}>{c.platform}</span>}
+                    {c.platform && <span style={{ flexShrink: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--jobs-text)', background: 'rgba(var(--violet-rgb), 0.14)', border: '1px solid rgba(var(--violet-rgb), 0.3)', borderRadius: 9999, padding: '2px 8px' }}>{c.platform}</span>}
                   </div>
                   <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{c.projectTitle}{c.budget ? ` · $${Number(c.budget).toLocaleString()}` : ''}</div>
                 </div>
@@ -478,7 +478,7 @@ export default function PortfolioPage() {
       )}
 
       {view === 'showcase' && (<>
-      <section style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '80px 20px 80px' }}>
+      <section style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '48px 20px 48px' }}>
         <AnimatedSection>
           <SectionLabel text={`The Work — ${videosList.length} ${videosList.length === 1 ? 'Project' : 'Projects'}`} />
         </AnimatedSection>
@@ -486,7 +486,7 @@ export default function PortfolioPage() {
         {loading && videosList.length === 0 ? (
           <SkeletonList label="Loading published work" rows={3} height={120} gap={16} />
         ) : videosList.length === 0 ? (
-          <div style={{ padding: '80px 0', textAlign: 'center', border: '1px dashed var(--line)', borderRadius: 14 }}>
+          <div style={{ padding: '48px 0', textAlign: 'center', border: '1px dashed var(--line)', borderRadius: 14 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 10 }}>
               {loadError ? `⚠ ${loadError}` : 'NO PUBLISHED WORK YET'}
             </div>

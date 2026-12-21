@@ -22,7 +22,7 @@ const AUD_ICON: Record<string, typeof Hash> = { public: Globe, admins: Shield, o
 /** The count on a row or a section: a pill in the Lounge's colour. Its words are on the row's own label. */
 function Count({ n }: { n: number }) {
   if (n <= 0) return null;
-  return <span aria-hidden className="mc-lounge-count" style={{ marginLeft: 'auto', flexShrink: 0, minWidth: 16, padding: '0 5px', borderRadius: 9999, background: 'var(--lounge-color)', color: 'var(--on-accent)', fontSize: MONO, fontWeight: 700, lineHeight: '15px', textAlign: 'center' }}>{unreadLabel(n)}</span>;
+  return <span aria-hidden className="mc-lounge-count" style={{ marginLeft: 'auto', flexShrink: 0, minWidth: 16, padding: '0 4px', borderRadius: 9999, background: 'var(--lounge-color)', color: 'var(--on-accent)', fontSize: MONO, fontWeight: 700, lineHeight: '15px', textAlign: 'center' }}>{unreadLabel(n)}</span>;
 }
 
 /** A labelled, collapsible area of the rail. Open or shut is remembered on this device; a shut area still shows what is unread in it. */
@@ -32,7 +32,7 @@ function Section({ area, unread, action, children }: { area: RailArea; unread: n
   const shut = useDeviceValue(`mc.lounge.rail.${area}`) === 'shut';
   const Chevron = shut ? ChevronRight : ChevronDown;
   return (
-    <section className="mc-lounge-section" data-area={area} aria-label={meta.label} style={{ marginBottom: 14 }}>
+    <section className="mc-lounge-section" data-area={area} aria-label={meta.label} style={{ marginBottom: 12 }}>
       <div className="mc-lounge-sechead" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         <button type="button" aria-expanded={!shut} aria-controls={bodyId} title={meta.purpose}
           aria-label={unread > 0 ? `${meta.label}, ${unread} unread` : meta.label}
@@ -176,7 +176,7 @@ export function ChannelRail({ l }: { l: Lounge }) {
                   {suggested.map((p) => (
                     <button key={p.key} type="button" className="mc-lounge-row" onClick={() => void addPreset(p)} title={`${p.why} ${p.topic}`.trim()}
                       aria-label={`${p.type === 'voice' ? 'Voice room ' : ''}#${p.name} ${audienceLabel(p.audience)}, add this channel`}
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '5px 8px', borderRadius: 4, background: 'transparent', border: '1px dashed var(--line)', color: 'var(--fg-muted)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, textAlign: 'left', marginBottom: 4 }}>
+                      style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '4px 8px', borderRadius: 4, background: 'transparent', border: '1px dashed var(--line)', color: 'var(--fg-muted)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, textAlign: 'left', marginBottom: 4 }}>
                       <span aria-hidden style={{ color: 'var(--accent)' }}>+</span>
                       <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.type === 'voice' ? '🔊 ' : '#'}{p.name}</span>{' '}
                       <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{audienceLabel(p.audience)}</span>

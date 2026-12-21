@@ -93,7 +93,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
       style={{
         background: 'var(--glass)',
         border: `1px solid ${hovered ? color + '33' : 'rgba(var(--ink-rgb), 0.06)'}`,
-        borderRadius: 14, padding: '22px 24px',
+        borderRadius: 14, padding: '20px 24px',
         position: 'relative', overflow: 'hidden', cursor: 'pointer',
         boxShadow: hovered ? `0 16px 48px rgba(var(--scrim-rgb), 0.6), 0 0 28px ${color}10` : '0 2px 8px rgba(var(--scrim-rgb), 0.3)',
         transition: 'border-color 0.3s, box-shadow 0.3s',
@@ -185,7 +185,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
               transition={{ duration: 0.2 }}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
-                padding: '10px 18px', borderRadius: 9999,
+                padding: '10px 16px', borderRadius: 9999,
                 background: `${color}18`,
                 border: `1px solid ${color}44`,
                 color: readable(color), cursor: 'pointer',
@@ -217,7 +217,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
             onClick={openReport}
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
-              width: '100%', textAlign: 'left', padding: '9px 14px',
+              width: '100%', textAlign: 'left', padding: '8px 12px',
               background: 'transparent', border: 'none', color: 'var(--fg-muted)',
               fontSize: 11, cursor: 'pointer', borderRadius: 8,
               textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)',
@@ -240,7 +240,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
             placeholder="Your experience, your reel, when you're free." rows={3} maxLength={2000} />
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <button type="button" onClick={() => void send()} disabled={sending} style={{
-              padding: '9px 18px', borderRadius: 9999, border: 'none', cursor: 'pointer', background: 'var(--jobs-color)', color: '#fff',
+              padding: '8px 16px', borderRadius: 9999, border: 'none', cursor: 'pointer', background: 'var(--jobs-color)', color: '#fff',
               fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontWeight: 600,
             }}>{sending ? 'Sending…' : 'Send application'}</button>
             <button type="button" onClick={() => setComposing(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>Cancel</button>
@@ -266,7 +266,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
       style={{
         background: 'var(--glass)',
         border: '1px solid var(--hairline)',
-        borderRadius: 14, padding: '22px 24px',
+        borderRadius: 14, padding: '20px 24px',
       }}
     >
       {/* The same anatomy as the board's card: the title leads, then one quiet meta line (role · status · applicants), and the one action. */}
@@ -298,7 +298,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
               setClosing(false);
             }}
             style={{
-              padding: '7px 14px', borderRadius: 9999, minHeight: 32,
+              padding: '6px 12px', borderRadius: 9999, minHeight: 32,
               background: 'transparent',
               border: '1px solid rgba(var(--ink-rgb), 0.08)',
               color: 'var(--fg-dim)',

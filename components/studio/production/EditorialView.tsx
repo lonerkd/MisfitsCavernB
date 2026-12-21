@@ -12,6 +12,9 @@ import { EditorPackagePanel } from './EditorPackagePanel';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; person_id?: string | null; due: string; status: 'pending' | 'sent' | 'received'; notes: string };
 const STATUSES: Entry['status'][] = ['pending', 'sent', 'received'];
@@ -41,23 +44,23 @@ export function EditorialView() {
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '1 1 180px' }}>
             <span className={s.label}>Item</span>
-            <input className={s.input} value={draft.item} onChange={(e) => setDraft({ ...draft, item: e.target.value })} placeholder="Day 3 dailies" />
+            <Input size="sm" value={draft.item} onChange={(e) => setDraft({ ...draft, item: e.target.value })} placeholder="Day 3 dailies" />
           </label>
           <label className={s.field} style={{ flex: '0 0 90px' }}>
             <span className={s.label}>Version</span>
-            <input className={s.input} value={draft.version} onChange={(e) => setDraft({ ...draft, version: e.target.value })} placeholder="v1" />
+            <Input size="sm" value={draft.version} onChange={(e) => setDraft({ ...draft, version: e.target.value })} placeholder="v1" />
           </label>
           <LinkField label="To" options={links.people} id={draft.person_id} text={draft.recipient} placeholder="Editor" otherLabel="Someone off the crew (an outside editor)…" flex="1 1 160px"
             onChange={(n) => setDraft({ ...draft, person_id: n.id, recipient: n.text })} />
           <label className={s.field} style={{ flex: '0 0 140px' }}>
             <span className={s.label}>Due</span>
-            <input className={s.input} type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} />
+            <Input size="sm" type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.item.trim()}><Plus size={12} /> Log</button>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.item.trim()}><Plus size={12} /> Log</Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -73,7 +76,7 @@ export function EditorialView() {
               {m.due && <span className={s.hint}>due {m.due}</span>}
               <SteppedDisc compact label={`Status of ${m.item}`} value={m.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
-              {canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
+              {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></Button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
           </li>

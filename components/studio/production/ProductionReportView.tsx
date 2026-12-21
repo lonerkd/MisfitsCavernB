@@ -13,11 +13,12 @@ import { dailyReports, hasWrapText, newWrapNote, type WrapNote } from '@/lib/stu
 import { productionReportDoc } from '@/lib/studio/production-report-print';
 import { printDocument } from '@/lib/print/print';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import { useSettingsList } from './useSettingsList';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Textarea';
 
 const shortDate = (iso: string) => new Date(iso + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -112,9 +113,9 @@ export function ProductionReportView() {
                 {f.dayShots.length > 0 && <span className={s.hint}>{f.dayShots.filter((sh) => sh.status === 'shot').length}/{f.dayShots.length} shots</span>}
                 {!r.sheet && <span className={s.hint}>no call sheet</span>}
                 {dayLinks?.length ? <span className={s.hint}>{dayLinks.map((x) => `${x.count} ${x.label.toLowerCase()}`).join(', ')}</span> : null}
-                <button type="button" className={cx(s.btn, s.small)} style={{ marginLeft: 'auto' }} onClick={() => printReport(r.day, r.sheet, r.wrap, r.extra)}>
+                <Button type="button" variant="quiet" size="sm" style={{ marginLeft: 'auto' }} onClick={() => printReport(r.day, r.sheet, r.wrap, r.extra)}>
                   <Printer size={12} aria-hidden /> Print report
-                </button>
+                </Button>
               </div>
               <WrapNotes key={r.wrap?.id ?? `new-${r.day}`} day={r.day} wrap={r.wrap} canWrite={wraps.canWrite} onSave={(fields) => saveWrap(r.day, r.sheet, r.wrap, fields)} />
               {r.wrap && (r.wrap.shotsGot > 0 || r.wrap.pages) && (
@@ -150,12 +151,12 @@ function WrapNotes({ day, wrap, canWrite, onSave }: { day: number; wrap: WrapNot
             {wrap?.notes?.trim() && <div>{wrap.notes}</div>}
           </div>
         )}
-        {canWrite && <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => {
+        {canWrite && <Button type="button" variant="ghost" size="sm" style={{ marginTop: 4 }} onClick={() => {
           // An edit starts from the record as it is now, so a crew member's newer save (Realtime) is never written over.
           setIncidents(wrap?.incidents ?? ''); setNotes(wrap?.notes ?? ''); setOpen(true);
         }}>
           {written ? 'Edit the wrap notes' : 'Write the wrap notes'}
-        </button>}
+        </Button>}
       </div>
     );
   }
@@ -167,15 +168,15 @@ function WrapNotes({ day, wrap, canWrite, onSave }: { day: number; wrap: WrapNot
     }}>
       <label className={s.field}>
         <span className={s.label}>Incidents, day {day}</span>
-        <textarea className={s.textarea} value={incidents} onChange={(e) => setIncidents(e.target.value)} rows={2} />
+        <Textarea  value={incidents} onChange={(e) => setIncidents(e.target.value)} rows={2} />
       </label>
       <label className={s.field} style={{ marginTop: 8 }}>
         <span className={s.label}>Wrap notes, day {day}</span>
-        <textarea className={s.textarea} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        <Textarea  value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
       </label>
       <div className={s.row} style={{ gap: 8, marginTop: 8 }}>
-        <button type="submit" className={cx(s.btnPrimary, s.small)} disabled={busy || !changed}>Save</button>
-        <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => { setIncidents(wrap?.incidents ?? ''); setNotes(wrap?.notes ?? ''); setOpen(false); }}>Cancel</button>
+        <Button type="submit" variant="primary" size="sm" disabled={busy || !changed}>Save</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => { setIncidents(wrap?.incidents ?? ''); setNotes(wrap?.notes ?? ''); setOpen(false); }}>Cancel</Button>
       </div>
     </form>
   );

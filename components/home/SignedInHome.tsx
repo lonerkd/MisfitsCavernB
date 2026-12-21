@@ -26,7 +26,7 @@ export function SignedInHome() {
   return (
     <div>
       <YourDay />
-      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 16px 96px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 16px 48px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <NewNotesProject />
         <Section id="home-hub" icon={<Newspaper size={14} aria-hidden />} title="What's new">
           <HubFeed />

@@ -20,7 +20,7 @@ const statusBadgeStyle = (status: string): React.CSSProperties => {
     fontFamily: 'var(--mono)',
     fontSize: 11,
     letterSpacing: 'var(--caps-track)',
-    padding: '3px 8px',
+    padding: '2px 8px',
     textTransform: 'var(--caps)' as const,
     border: '1px solid',
   };
@@ -204,20 +204,20 @@ export default function JobDetailPage() {
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
 
-      <header style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 28px 0' }}>
+      <header style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 24px 0' }}>
         <span style={statusBadgeStyle(job.status)}>{job.status}</span>
       </header>
 
-      <div style={{ maxWidth: 'var(--w-reading)', margin: '0 auto', padding: '48px 24px 100px' }}>
+      <div style={{ maxWidth: 'var(--w-reading)', margin: '0 auto', padding: '48px 24px 48px' }}>
 
         {job.hidden_at && (
-          <p role="status" style={{ margin: '0 0 24px', padding: '12px 14px', border: '1px solid var(--danger)', borderRadius: 8, color: 'var(--danger)', fontSize: 14 }}>
+          <p role="status" style={{ margin: '0 0 24px', padding: '12px 12px', border: '1px solid var(--danger)', borderRadius: 8, color: 'var(--danger)', fontSize: 14 }}>
             {isCreator ? removedNote('job', job.hidden_reason) : `Hidden by moderators.${job.hidden_reason ? ` Reason: ${job.hidden_reason}` : ''}`}
           </p>
         )}
 
         <div style={{ marginBottom: 40 }}>
-          <div style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 12 }}>
             <span style={{
               fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
               color: 'var(--accent)', textTransform: 'var(--caps)',
@@ -239,7 +239,7 @@ export default function JobDetailPage() {
             {job.title}
           </h1>
           {job.character_name && (
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', margin: '-8px 0 18px' }}>
+            <p style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', margin: '-8px 0 16px' }}>
               Casting call · the role of <strong style={{ color: 'var(--fg)' }}>{job.character_name}</strong>{job.projects?.title ? ` in ${job.projects.title}` : ''}
             </p>
           )}
@@ -401,7 +401,7 @@ export default function JobDetailPage() {
                           onClick={() => handleApplicationStatus(app.id, 'accepted')}
                           disabled={responding !== null}
                           style={{
-                            padding: '7px 18px',
+                            padding: '6px 16px',
                             background: 'rgba(34,197,94,0.1)', border: '1px solid var(--ok)',
                             color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 11,
                             letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'background var(--dur-med)',
@@ -416,7 +416,7 @@ export default function JobDetailPage() {
                           onClick={() => handleApplicationStatus(app.id, 'rejected')}
                           disabled={responding !== null}
                           style={{
-                            padding: '7px 18px',
+                            padding: '6px 16px',
                             background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.15)',
                             color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11,
                             letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'all var(--dur-med)',
@@ -450,7 +450,7 @@ export default function JobDetailPage() {
                         disabled={responding !== null}
                         style={{
                           marginTop: 16,
-                          padding: '6px 14px',
+                          padding: '6px 12px',
                           background: 'transparent', border: '1px solid var(--line)',
                           color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11,
                           letterSpacing: 'var(--caps-track)', cursor: responding ? 'wait' : 'pointer', transition: 'all var(--dur-med)',
@@ -490,7 +490,7 @@ export default function JobDetailPage() {
                   You need to be signed in to apply.
                 </p>
                 <Link href="/auth" style={{
-                  display: 'inline-block', padding: '10px 28px',
+                  display: 'inline-block', padding: '10px 24px',
                   background: 'var(--accent)', color: 'var(--on-accent)',
                   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textDecoration: 'none',
                 }}>
@@ -503,7 +503,7 @@ export default function JobDetailPage() {
               <div style={{
                 padding: 32, border: '1px solid var(--ok)',
                 background: 'rgba(34,197,94,0.05)',
-                display: 'flex', alignItems: 'center', gap: 14,
+                display: 'flex', alignItems: 'center', gap: 12,
               }}>
                 <CheckCircle size={20} style={{ color: 'var(--ok)', flexShrink: 0 }} />
                 <div>
@@ -538,7 +538,7 @@ export default function JobDetailPage() {
                   disabled={applying}
                   style={{
                     alignSelf: 'flex-start',
-                    padding: '12px 36px',
+                    padding: '12px 32px',
                     background: applying ? 'var(--accent-dim)' : 'var(--accent)',
                     color: applying ? 'var(--fg)' : 'var(--on-accent)', border: 'none',
                     fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',

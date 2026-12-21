@@ -91,9 +91,7 @@
     "button": 1
   },
   "app/(suite)/hub/help/page.tsx": {
-    "button": 1,
-    "input": 1,
-    "textarea": 1
+    "button": 1
   },
   "app/(suite)/jobs/[id]/page.tsx": {
     "button": 4
@@ -128,7 +126,7 @@
     "select": 1
   },
   "app/(suite)/settings/page.tsx": {
-    "input": 9,
+    "input": 7,
     "select": 2
   },
   "app/(suite)/split/page.tsx": {
@@ -350,8 +348,7 @@
     "input": 1
   },
   "components/editor/StashTrigger.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 2
   },
   "components/editor/SyncStatusChip.tsx": {
     "button": 1
@@ -365,8 +362,7 @@
     "textarea": 1
   },
   "components/editor/WritingLoop.tsx": {
-    "button": 7,
-    "input": 1
+    "button": 7
   },
   "components/film/EntityCard.tsx": {
     "button": 9,
@@ -408,12 +404,8 @@
   "components/hub/IncidentBanner.tsx": {
     "button": 1
   },
-  "components/hub/IncidentDetail.tsx": {
-    "textarea": 1
-  },
   "components/hub/SupportThread.tsx": {
-    "button": 1,
-    "textarea": 1
+    "button": 1
   },
   "components/island/IslandActivity.tsx": {
     "button": 2
@@ -477,16 +469,14 @@
   },
   "components/notes/NotesPanel.tsx": {
     "button": 8,
-    "input": 1,
-    "textarea": 2
+    "input": 1
   },
   "components/phone/BottomSheet.tsx": {
     "button": 1
   },
   "components/portfolio/LaurelsEditor.tsx": {
     "button": 2,
-    "input": 2,
-    "select": 1
+    "input": 2
   },
   "components/portfolio/PagePublishSetting.tsx": {
     "button": 1,
@@ -506,7 +496,7 @@
     "input": 1
   },
   "components/progress/PhaseGate.tsx": {
-    "button": 4
+    "button": 1
   },
   "components/progress/PhasePanel.tsx": {
     "button": 12
@@ -516,9 +506,6 @@
   },
   "components/progress/UnlockReveal.tsx": {
     "button": 1
-  },
-  "components/projects/AnnouncementBox.tsx": {
-    "textarea": 1
   },
   "components/projects/hub/ProductionManager.tsx": {
     "button": 7,
@@ -539,8 +526,7 @@
     "button": 1
   },
   "components/projects/ViewAs.tsx": {
-    "button": 2,
-    "select": 1
+    "button": 2
   },
   "components/roles/NeedsCapability.tsx": {
     "button": 1
@@ -676,265 +662,47 @@
     "button": 6
   },
   "components/studio/production/BreakdownFocus.tsx": {
-    "button": 2
-  },
-  "components/studio/production/BreakdownView.tsx": {
-    "button": 6,
-    "input": 5
-  },
-  "components/studio/production/BudgetApproval.tsx": {
-    "button": 2
-  },
-  "components/studio/production/BudgetLines.tsx": {
-    "button": 8,
-    "input": 10,
-    "select": 1
-  },
-  "components/studio/production/CallSheetsPanel.tsx": {
-    "button": 8,
-    "input": 4,
-    "textarea": 1
-  },
-  "components/studio/production/CameraReportView.tsx": {
-    "button": 2,
-    "input": 6,
-    "textarea": 1
-  },
-  "components/studio/production/CateringView.tsx": {
-    "button": 5,
-    "input": 4,
-    "textarea": 1
-  },
-  "components/studio/production/ChangeAckBar.tsx": {
     "button": 1
   },
-  "components/studio/production/ChangeImpactPanel.tsx": {
-    "button": 2
+  "components/studio/production/BreakdownView.tsx": {
+    "button": 1,
+    "input": 2
   },
-  "components/studio/production/ClaimsFromWraps.tsx": {
-    "button": 2
+  "components/studio/production/BudgetLines.tsx": {
+    "button": 1
   },
-  "components/studio/production/ClaimsView.tsx": {
-    "button": 2,
+  "components/studio/production/CallSheetsPanel.tsx": {
+    "button": 7,
     "input": 4,
     "textarea": 1
   },
   "components/studio/production/ColourView.tsx": {
-    "button": 3,
-    "input": 4
-  },
-  "components/studio/production/CommsView.tsx": {
-    "button": 2,
-    "input": 3,
-    "select": 1,
-    "textarea": 1
-  },
-  "components/studio/production/ContinuityView.tsx": {
-    "button": 2,
-    "input": 2,
-    "select": 3
-  },
-  "components/studio/production/CostumeView.tsx": {
-    "button": 2,
-    "input": 1
-  },
-  "components/studio/production/CrewView.tsx": {
-    "button": 2
-  },
-  "components/studio/production/CuesView.tsx": {
-    "button": 2,
-    "input": 5,
-    "select": 3
+    "button": 1
   },
   "components/studio/production/DayPath.tsx": {
     "button": 1
   },
-  "components/studio/production/DirectorNotebookView.tsx": {
-    "button": 2,
-    "input": 3,
-    "textarea": 1
-  },
-  "components/studio/production/EditorialView.tsx": {
-    "button": 2,
-    "input": 3,
-    "textarea": 1
-  },
-  "components/studio/production/EditorPackagePanel.tsx": {
-    "button": 1
-  },
-  "components/studio/production/ExtrasView.tsx": {
-    "button": 2,
-    "input": 3,
-    "textarea": 1
-  },
-  "components/studio/production/GearFromReports.tsx": {
-    "button": 2
-  },
-  "components/studio/production/GearView.tsx": {
-    "button": 2,
-    "input": 3
-  },
-  "components/studio/production/GrantRequestBar.tsx": {
-    "button": 1
-  },
-  "components/studio/production/LabourSection.tsx": {
-    "button": 1,
-    "input": 1
-  },
   "components/studio/production/LocationsView.tsx": {
-    "button": 5,
-    "input": 5,
-    "select": 1,
-    "textarea": 1
-  },
-  "components/studio/production/MakeupView.tsx": {
-    "button": 2,
-    "input": 2,
-    "textarea": 1
-  },
-  "components/studio/production/MediaOffloadView.tsx": {
-    "button": 2,
-    "input": 6
-  },
-  "components/studio/production/MoneyView.tsx": {
-    "button": 7,
-    "input": 9,
-    "select": 3
-  },
-  "components/studio/production/OffloadsFromReports.tsx": {
-    "button": 2
-  },
-  "components/studio/production/OlderPermits.tsx": {
     "button": 1
   },
   "components/studio/production/OnSetView.tsx": {
-    "button": 13,
-    "input": 4,
-    "select": 1,
-    "textarea": 1
+    "button": 10,
+    "input": 3
   },
   "components/studio/production/PaperworkView.tsx": {
-    "button": 9,
-    "input": 4,
-    "select": 4
-  },
-  "components/studio/production/PlacePicker.tsx": {
-    "button": 2,
-    "input": 1,
-    "select": 1
-  },
-  "components/studio/production/PoView.tsx": {
-    "button": 2,
-    "input": 2
-  },
-  "components/studio/production/PrintRecordsButton.tsx": {
-    "button": 1
-  },
-  "components/studio/production/ProductionReportView.tsx": {
-    "button": 4,
-    "textarea": 2
+    "input": 1
   },
   "components/studio/production/ReadinessView.tsx": {
-    "button": 5
+    "button": 1
   },
   "components/studio/production/RecordLinks.tsx": {
-    "button": 3,
-    "input": 2,
-    "select": 2
-  },
-  "components/studio/production/RehearsalView.tsx": {
-    "button": 2,
-    "input": 3,
-    "textarea": 1
-  },
-  "components/studio/production/RiskFromScript.tsx": {
-    "button": 2
-  },
-  "components/studio/production/RiskRegisterView.tsx": {
-    "button": 2,
-    "input": 2,
-    "textarea": 1
-  },
-  "components/studio/production/SafetyFromScript.tsx": {
-    "button": 2
-  },
-  "components/studio/production/SafetyView.tsx": {
-    "button": 8,
-    "input": 2,
-    "textarea": 2
-  },
-  "components/studio/production/ScheduleVersions.tsx": {
-    "button": 6,
-    "input": 1
-  },
-  "components/studio/production/ScoutsFromLocations.tsx": {
-    "button": 2
-  },
-  "components/studio/production/ScoutView.tsx": {
-    "button": 2,
-    "input": 2,
-    "textarea": 1
-  },
-  "components/studio/production/ScriptSuggestions.tsx": {
-    "button": 3
-  },
-  "components/studio/production/ScriptSupView.tsx": {
-    "button": 3,
-    "input": 6,
-    "select": 3,
-    "textarea": 1
-  },
-  "components/studio/production/SendForSignature.tsx": {
-    "button": 6,
-    "input": 5,
-    "select": 1,
-    "textarea": 1
-  },
-  "components/studio/production/ShotListView.tsx": {
-    "select": 1
-  },
-  "components/studio/production/SoundReportView.tsx": {
-    "button": 2,
-    "input": 4,
-    "textarea": 1
-  },
-  "components/studio/production/SpottingView.tsx": {
-    "button": 2,
-    "input": 3,
-    "select": 1
-  },
-  "components/studio/production/StillsView.tsx": {
-    "button": 2,
-    "input": 2,
-    "textarea": 1
-  },
-  "components/studio/production/StoryView.tsx": {
-    "button": 3,
-    "input": 1,
-    "textarea": 1
+    "button": 1
   },
   "components/studio/production/StripboardView.tsx": {
-    "button": 10,
+    "button": 6,
     "input": 1
   },
-  "components/studio/production/TaxSection.tsx": {
-    "button": 2,
-    "select": 1
-  },
   "components/studio/production/TitlesView.tsx": {
-    "button": 5,
-    "input": 4,
-    "select": 2
-  },
-  "components/studio/production/VfxView.tsx": {
-    "button": 2,
-    "input": 2
-  },
-  "components/studio/production/WeatherView.tsx": {
-    "button": 1,
-    "select": 1
-  },
-  "components/studio/production/YourWorkflow.tsx": {
     "button": 1
   },
   "components/studio/shots/ShotDesigner.tsx": {

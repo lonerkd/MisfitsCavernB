@@ -18,7 +18,7 @@ export function PrintOneSheetButton({ data }: { data: PortfolioPageData }) {
   };
   return (
     <button type="button" onClick={go}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: 'var(--panel-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 12 }}>
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', background: 'var(--panel-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 12 }}>
       <Printer size={14} /> One-sheet (print or PDF)
     </button>
   );

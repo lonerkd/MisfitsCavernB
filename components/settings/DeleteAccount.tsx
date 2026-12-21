@@ -10,11 +10,11 @@ import { getDeletionPlan, transferProject, deleteMyAccount, type DeletionPlan, t
 
 const mono: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' };
 const dangerBtn: React.CSSProperties = {
-  ...mono, padding: '8px 14px', background: 'transparent', color: 'var(--danger)', borderRadius: 8, cursor: 'pointer',
+  ...mono, padding: '8px 12px', background: 'transparent', color: 'var(--danger)', borderRadius: 8, cursor: 'pointer',
   border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)', display: 'inline-flex', alignItems: 'center', gap: 6,
 };
 const ghostBtn: React.CSSProperties = {
-  ...mono, padding: '7px 12px', background: 'transparent', color: 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer',
+  ...mono, padding: '6px 12px', background: 'transparent', color: 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer',
   border: '1px solid rgba(var(--ink-rgb), 0.12)', display: 'inline-flex', alignItems: 'center', gap: 6,
 };
 const field: React.CSSProperties = {
@@ -107,10 +107,10 @@ export default function DeleteAccount({ userId }: { userId: string }) {
 
   if (!plan) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 16px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 16px', flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0, flex: '1 1 220px' }}>
           <div style={{ fontSize: 13, color: 'var(--fg)' }}>Delete account</div>
-          <p style={{ ...hint, marginTop: 3 }}>Remove your account and the projects only you work on. Projects other people work on are handed over first.</p>
+          <p style={{ ...hint, marginTop: 2 }}>Remove your account and the projects only you work on. Projects other people work on are handed over first.</p>
         </div>
         <button type="button" style={dangerBtn} onClick={load} disabled={loading}>
           <Trash2 size={12} /> {loading ? '…' : 'DELETE ACCOUNT…'}
@@ -123,7 +123,7 @@ export default function DeleteAccount({ userId }: { userId: string }) {
   const matches = typed.trim() === plan.username;
 
   return (
-    <div style={{ padding: '14px 16px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 14 }}>
+    <div style={{ padding: '12px 16px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
       {blocked && (
         <div>
           <div style={{ fontSize: 13, color: 'var(--fg)', marginBottom: 4 }}>First, hand these over</div>

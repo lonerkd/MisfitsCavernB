@@ -76,7 +76,7 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
           <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 }}><X size={16} aria-hidden /></button>
         </div>
 
-        <div role="status" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 12, color: 'var(--fg-muted)', flexShrink: 0 }}>
+        <div role="status" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 12, color: 'var(--fg-muted)', flexShrink: 0 }}>
           {offered.length === 0
             ? <span>Nothing to take: the draft already reads the same as “{otherTitle}”.</span>
             : <span><strong style={{ color: 'var(--fg-strong)' }}>{taken}</strong> of {offered.length} change{offered.length === 1 ? '' : 's'} chosen</span>}

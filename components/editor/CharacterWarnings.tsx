@@ -92,7 +92,7 @@ export function CharacterWarnings({ lines, scenes, rejectedNames, storageKey, on
     </li>
   );
   return (
-    <section aria-label="Consistency warnings" data-testid="character-warnings" style={{ marginTop: 20, paddingTop: 14, borderTop: '1px solid rgba(var(--ink-rgb), 0.08)' }}>
+    <section aria-label="Consistency warnings" data-testid="character-warnings" style={{ marginTop: 20, paddingTop: 12, borderTop: '1px solid rgba(var(--ink-rgb), 0.08)' }}>
       <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--fg-strong)', margin: '0 0 4px' }}>Consistency {shown.length > 0 && <span style={{ color: 'var(--fg-muted)', fontWeight: 400 }}>· {shown.length}</span>}</h3>
       <p style={{ fontSize: 12, color: 'var(--fg-muted)', margin: '0 0 10px' }}>Read from the script itself. Dismissing hides a warning for everyone working on this script.</p>
       {all.length === 0 && <p style={{ fontSize: 12, color: 'var(--fg-muted)', margin: 0 }}>Nothing looks inconsistent: no name spelled two ways, no one speaking after dying.</p>}
