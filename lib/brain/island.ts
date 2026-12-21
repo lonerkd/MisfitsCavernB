@@ -35,6 +35,8 @@ export interface BrainControl {
    * when the surface cannot offer it.
    */
   dismiss?: () => void;
+  /** Why this is offered, in one sentence — the island's second pill button shows it. Absent on a suggestion. */
+  why?: string;
 }
 
 /** How many needs the island carries at once — the deck is a glance, not a list. */
