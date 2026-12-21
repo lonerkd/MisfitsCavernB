@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildBoard, dayOutOfDays, isUnsplitBoard, pages, scheduleSummary, stripKind, type StripScene } from './stripboard';
+import { buildBoard, dayOutOfDays, isUnsplitBoard, unsplitCallSheetNote, pages, scheduleSummary, stripKind, type StripScene } from './stripboard';
 
 /** Who is in each scene: the app reads this from the graph's links; here it is what the factory was given. */
 const CAST = new Map<string, string[]>();
@@ -70,5 +70,13 @@ describe('isUnsplitBoard', () => {
     expect(isUnsplitBoard([{ shoot_day: 1 }, { shoot_day: 2 }])).toBe(false);
     expect(isUnsplitBoard([{ shoot_day: 1 }])).toBe(false);
     expect(isUnsplitBoard([])).toBe(false);
+  });
+});
+
+describe('unsplitCallSheetNote', () => {
+  it('speaks only for a board still on day 1', () => {
+    expect(unsplitCallSheetNote([{ shoot_day: 1 }, { shoot_day: null }])).toMatch(/still on day 1/);
+    expect(unsplitCallSheetNote([{ shoot_day: 1 }, { shoot_day: 2 }])).toBeNull();
+    expect(unsplitCallSheetNote([{ shoot_day: 1 }])).toBeNull();
   });
 });
