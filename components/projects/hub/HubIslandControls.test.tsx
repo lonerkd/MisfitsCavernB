@@ -67,8 +67,9 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     mount(rec([BRIEF, BUDGET]));
     expect(seen?.title).toBe('The Pier');
     const actions = seen?.jumps ?? [];
-    expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'need:budget:unestimated']);
-    expect(actions.map((a) => a.label)).toEqual([BRIEF.detail, BUDGET.detail]);
+    // Each need is followed by its "Why this?" button.
+    expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'need:brief:development:why', 'need:budget:unestimated', 'need:budget:unestimated:why']);
+    expect(actions.map((a) => a.label)).toEqual([BRIEF.detail, 'Why this?', BUDGET.detail, 'Why this?']);
     expect(seen?.actions).toBeUndefined();
     expect(seen?.toggles).toBeUndefined();
   });
@@ -77,13 +78,13 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     mount(rec([BRIEF, BUDGET]));
     seen?.jumps?.[0].onClick();
     expect(t.push).toHaveBeenCalledWith('/projects/p1#brief');
-    seen?.jumps?.[1].onClick();
+    seen?.jumps?.[2].onClick();
     expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=money&project=p1');
   });
 
   it('carries at most the island’s limit, however long the list', () => {
     mount(rec([BRIEF, BUDGET, CAST]));
-    expect(seen?.jumps).toHaveLength(2);
+    expect(seen?.jumps?.filter((a) => !a.id.endsWith(':why'))).toHaveLength(2);
   });
 
   it('publishes nothing while the brain is quiet — the island keeps its route face', () => {
@@ -94,8 +95,8 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
   it('an offer rides under the needs, in the room they leave free — and leads when nothing is blocked', () => {
     mount(rec([BRIEF]), [BOARD_OFFER]);
     const actions = seen?.jumps ?? [];
-    expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'suggestion:stripboard:proposal']);
-        actions[1].onClick();
+    expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'need:brief:development:why', 'suggestion:stripboard:proposal']);
+    actions[2].onClick();
     expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=schedule&project=p1');
 
     cleanup();
@@ -107,12 +108,20 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
 
   it('a full deck of needs leaves no room for offers', () => {
     mount(rec([BRIEF, BUDGET]), [BOARD_OFFER]);
-    expect(seen?.jumps?.map((a) => a.id)).toEqual(['need:brief:development', 'need:budget:unestimated']);
+    expect(seen?.jumps?.map((a) => a.id).filter((id) => !id.endsWith(':why'))).toEqual(['need:brief:development', 'need:budget:unestimated']);
+  });
+
+  it('the Why this? button after a need does not navigate', () => {
+    mount(rec([BRIEF]));
+    const why = seen?.jumps?.find((a) => a.id === 'need:brief:development:why');
+    expect(why?.label).toBe('Why this?');
+    why?.onClick();
+    expect(t.push).not.toHaveBeenCalled();
   });
 
   it('the jumps leave the island when the read goes quiet', () => {
     const view = mount(rec([BRIEF]));
-    expect(seen?.jumps).toHaveLength(1);
+    expect(seen?.jumps).toHaveLength(2);
     view.rerender(
       <PillProvider>
         <HubIslandControls projectId="p1" title="The Pier" accent="#a33" next={rec([])} />
