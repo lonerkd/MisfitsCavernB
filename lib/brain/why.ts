@@ -52,3 +52,9 @@ export function whyNeed(need: ProjectNeed, viewer: { isOwner: boolean }, capabil
       : 'Anyone who can shape the project can act on it.';
   return { read, found: need.detail, rank, audience };
 }
+
+/** The reason in one sentence, for a place that has room for a line and not a panel (the island's second pill button). */
+export function whyLine(need: ProjectNeed, viewer: { isOwner: boolean }, capabilityLabel?: string | null): string {
+  const w = whyNeed(need, viewer, capabilityLabel);
+  return `${w.read ? `Read from ${w.read}. ` : ''}${w.found} ${w.rank} ${w.audience}`.replace(/\s+/g, ' ').trim();
+}

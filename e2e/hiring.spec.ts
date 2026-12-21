@@ -58,7 +58,13 @@ test.describe('Hiring loop (local Supabase)', () => {
     await ana.goto('/jobs');
     const card = ana.getByTestId('job-card').filter({ hasText: 'Casting call · the role of Maya' });
     await card.getByRole('button', { name: /Apply/ }).click();
-    await card.getByLabel(/A note to/).fill('Stage and screen, reel on my profile.');
+    // The form can be re-rendered by the page's first data load right after it opens, which drops what was typed: type again until
+    // the note is held (CI once sent the application with no note, the field having been cleared between fill and send).
+    const noteField = card.getByLabel(/A note to/);
+    await expect(async () => {
+      await noteField.fill('Stage and screen, reel on my profile.');
+      await expect(noteField).toHaveValue('Stage and screen, reel on my profile.', { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await card.getByRole('button', { name: 'Send application' }).click();
     await expect(card.getByRole('status')).toHaveText(/Applied · pending/i);
     expect((await admin.from('job_applications').select('cover_note').eq('job_id', jobId).single()).data?.cover_note).toBe('Stage and screen, reel on my profile.');

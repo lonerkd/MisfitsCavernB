@@ -5,6 +5,20 @@ import { formatKindsOf } from '../formats/core';
 import type { ProjectFormat } from '../formats/core';
 import { kindDefOf, kindsFor, unitCoverage } from '../os/kinds';
 import { toPacks } from '../os/packs';
+import type { Dept } from '../guides/steps';
+
+/**
+ * Which departments answer a kind's questions (derived from the existing crafts' departments, lib/guides/steps `departmentOf`).
+ * A kind not named here is everyone's. A viewer who holds a craft is shown the gaps of their own department's kinds and of the
+ * unnamed kinds; the owner (and a viewer with no craft) sees them all.
+ */
+export const KIND_DEPARTMENTS: Record<string, ReadonlyArray<Dept>> = {
+  chapter: ['writing'], comic_page: ['writing', 'art'], reader: ['writing'], submission: ['writing', 'production'],
+  track: ['sound'], session: ['sound'], release: ['sound', 'production'], collaborator: ['sound', 'production'],
+  concept: ['art'], round: ['art'], asset: ['art', 'post'], thumbnail: ['art', 'post'], short: ['post'],
+  guest: ['production'], interview: ['production', 'direction'], sponsor: ['production'], source: ['production', 'writing'],
+  level: ['art', 'direction'], quest: ['writing', 'direction'], mechanic: ['direction'],
+};
 
 export interface UnitGap { kind: string; plural: string; open: number; total: number; next: { unit: string; field: string } }
 
@@ -13,11 +27,15 @@ export function unitGaps(
   settings: unknown,
   formats: ReadonlyArray<ProjectFormat>,
   items: ReadonlyArray<{ id: string; kind: string; label: string; fields: Record<string, string | number | boolean> }>,
+  /** The viewer's department; null for the owner or someone with no craft: every kind shows. */
+  dept: Dept | null = null,
 ): UnitGap[] {
   const s = (settings && typeof settings === 'object' ? settings : {}) as { kinds?: unknown; packs?: unknown };
   const kinds = kindsFor(format, s.kinds, toPacks(s.packs, format), formatKindsOf(formats));
   const out: UnitGap[] = [];
   for (const kind of [...new Set(items.map((i) => i.kind))]) {
+    const owners = KIND_DEPARTMENTS[kind];
+    if (dept && dept !== 'other' && owners && !owners.includes(dept)) continue;
     const def = kindDefOf(kinds, kind);
     const units = items.filter((i) => i.kind === kind);
     const cover = unitCoverage(def, units);

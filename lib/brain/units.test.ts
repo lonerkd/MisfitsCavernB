@@ -23,3 +23,16 @@ describe('the unit need', () => {
     expect(n?.detail).toContain('Second needs Number');
   });
 });
+
+describe('unit gaps by role', () => {
+  const items = [{ id: 'g', kind: 'guest', label: 'Dana', fields: {} }];
+  const formats: never[] = [];
+  it('a viewer whose department does not own the kind does not see its gaps; the owner and the owning department do', () => {
+    const base = unitGaps('Podcast', {}, formats, items);
+    expect(base.length).toBeGreaterThan(0);
+    expect(unitGaps('Podcast', {}, formats, items, 'production')).toEqual(base);
+    expect(unitGaps('Podcast', {}, formats, items, 'sound')).toEqual([]);
+    expect(unitGaps('Podcast', {}, formats, items, 'other')).toEqual(base);
+    expect(unitGaps('Podcast', {}, formats, items, null)).toEqual(base);
+  });
+});

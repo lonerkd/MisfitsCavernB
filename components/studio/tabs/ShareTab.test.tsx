@@ -23,6 +23,7 @@ vi.mock('../StudioContext', () => ({
     goTo: vi.fn(),
   }),
 }));
+vi.mock('@/components/guides/ToolGuidance', () => ({ ToolGuidance: () => null }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/lib/os', () => ({ refreshActiveProject: vi.fn(async () => {}) }));
 vi.mock('@/lib/supabase/projects', async (importOriginal) => ({

@@ -75,4 +75,13 @@ test.describe.serial('Report logs: empty state and in-place edit (local Supabase
     await page.reload();
     await expect(page.getByText('Ana, Ben, Cy')).toBeVisible({ timeout: 30_000 });
   });
+
+  for (const [view, title] of [['extras', 'No extras booked yet'], ['stills', 'No stills logged yet'], ['editorial', 'Nothing handed to editorial yet'], ['spotting', 'No spotting notes yet'], ['vfx', 'No VFX shots yet'], ['claims', 'No insurance claims']] as const) {
+    test(`the ${view} log says what it is for when empty`, async ({ page }) => {
+      test.setTimeout(100_000);
+      await signInAs(page, { email: owner.email, password: PASSWORD });
+      await page.goto(`/studio?tab=production&view=${view}&project=${projectId}`);
+      await expect(page.getByText(title)).toBeVisible({ timeout: 40_000 });
+    });
+  }
 });

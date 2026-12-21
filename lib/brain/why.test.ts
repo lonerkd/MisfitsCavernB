@@ -28,3 +28,15 @@ describe('whyNeed', () => {
     expect(whyNeed(need({ rule: undefined, capability: null }), { isOwner: false }).read).toBe('');
   });
 });
+
+import { whyLine } from './why';
+describe('whyLine', () => {
+  it('is one sentence: what was read, what it found, why first, why you', () => {
+    const need = { id: 'n', domain: 'scenes', label: 'Location', detail: '3 scenes have no location.', unblocks: 3, capability: null, ownerOnly: false, rule: 'scenes.location', place: { kind: 'hub' } } as unknown as Parameters<typeof whyLine>[0];
+    const line = whyLine(need, { isOwner: false });
+    expect(line).toContain('3 scenes have no location.');
+    expect(line).toContain('holds up 3 scenes');
+    expect(line).toContain('Anyone who can shape the project can act on it.');
+    expect(line).not.toMatch(/\s{2,}/);
+  });
+});
