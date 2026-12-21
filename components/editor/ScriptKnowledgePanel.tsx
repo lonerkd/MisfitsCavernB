@@ -10,11 +10,11 @@ import { useToast } from '@/components/ui/Toast';
 import { studio, type ReadingCorrection } from '@/lib/studio';
 
 const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' as never, margin: '0 0 6px' };
-const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, color: 'var(--fg)', padding: '3px 0', overflowWrap: 'anywhere' };
+const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, color: 'var(--fg)', padding: '2px 0', overflowWrap: 'anywhere' };
 const dim: React.CSSProperties = { color: 'var(--fg-muted)', fontSize: 11 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const btn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 32, padding: '4px 9px', borderRadius: 8, cursor: 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', fontSize: 12 };
+const btn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 32, padding: '4px 8px', borderRadius: 8, cursor: 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', fontSize: 12 };
 const formatLabel = (f: string) => (isScriptFormat(f) ? SCRIPT_FORMAT_REGISTRY[f].label : f);
 
 /**
@@ -115,7 +115,7 @@ export function ScriptKnowledgePanel({ knowledge: k, previousDraft, suite, proje
   return (
     <details aria-label="What the reader knows" style={{ margin: '0 0 24px' }}>
       <summary style={{ ...label, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>What the reader knows</summary>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 6 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 6 }}>
         {fromProject && <FromTheProject suite={suite} projectId={projectId} onCorrected={onCorrected} format={format} />}
         {earlier && (
           <section aria-label="Previous draft">

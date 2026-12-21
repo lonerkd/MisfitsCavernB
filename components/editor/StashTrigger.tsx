@@ -7,6 +7,7 @@
 import React, { useState } from 'react';
 import { normalizeTrigger } from '@/lib/scriptos/snippets';
 import { setStashTrigger, type StashItem } from '@/lib/scriptos/stash';
+import { Input } from '@/components/ui/Input';
 
 type Toast = (msg: string, kind?: 'success' | 'error' | 'info') => void;
 
@@ -46,12 +47,12 @@ export function StashTrigger({ item, onSaved, toast }: { item: StashItem; onSave
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save(); }} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
       <span aria-hidden style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)' }}>;</span>
-      <input
+      <Input
         autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} disabled={saving} maxLength={25}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); } }}
         onBlur={() => { if (!saving && draft.trim().replace(/^;\s*/, '') === (item.trigger ?? '')) setEditing(false); }}
         aria-label="Trigger word for this snippet" placeholder="word"
-        style={{ width: 90, fontSize: 11, fontFamily: 'var(--mono)', background: 'transparent', border: '1px solid var(--line-strong)', borderRadius: 4, padding: '2px 6px', color: 'var(--fg-strong)' }}
+        size="sm"
       />
       <button type="submit" disabled={saving} aria-label="Save trigger" style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>{saving ? 'Saving…' : 'Save'}</button>
     </form>

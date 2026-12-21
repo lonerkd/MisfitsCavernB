@@ -153,7 +153,7 @@ export const HighlightLine = React.memo(function HighlightLine({
                 onClick={() => setAnnotationDraft((d) => d ? { ...d, type: t } : d)}
                 style={{
                   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
-                  padding: '3px 7px', borderRadius: 9999, cursor: 'pointer',
+                  padding: '2px 6px', borderRadius: 9999, cursor: 'pointer',
                   background: annotationDraft.type === t ? `${ANNOTATION_META[t].color}2e` : 'rgba(var(--ink-rgb), 0.04)',
                   border: `1px solid ${annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)'}`,
                   color: annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)',
@@ -170,8 +170,8 @@ export const HighlightLine = React.memo(function HighlightLine({
             style={{ width: '100%', padding: '6px 8px', background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-strong)', fontSize: 11, marginBottom: 8 }}
           />
           <div style={{ display: 'flex', gap: 6 }}>
-            <button onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(var(--ok-rgb), 0.18)', border: '1px solid rgba(var(--ok-rgb), 0.4)', color: 'var(--ok)', borderRadius: 8, padding: '5px', cursor: 'pointer', fontSize: 11 }}>Add</button>
-            <button onClick={() => setAnnotationDraft(null)} style={{ background: 'none', border: '1px solid var(--line)', color: 'var(--fg-dim)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontSize: 11 }}>Cancel</button>
+            <button onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(var(--ok-rgb), 0.18)', border: '1px solid rgba(var(--ok-rgb), 0.4)', color: 'var(--ok)', borderRadius: 8, padding: '4px', cursor: 'pointer', fontSize: 11 }}>Add</button>
+            <button onClick={() => setAnnotationDraft(null)} style={{ background: 'none', border: '1px solid var(--line)', color: 'var(--fg-dim)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontSize: 11 }}>Cancel</button>
           </div>
         </div>
       )}
@@ -437,7 +437,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                     padding: '6px 16px', background: 'var(--bg-2)', borderTop: '1px solid var(--hairline)',
                     fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                   }}>
-                    <span style={{ display: 'flex', gap: 14, alignItems: 'center', minWidth: 0 }}>
+                    <span style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0 }}>
                       <span style={{ color, textTransform: 'var(--caps)', fontWeight: 700, flexShrink: 0 }}>{status.label}</span>
                       {/* Sticky scene context (S4): where you are in a long script, always named. */}
                       {ctx.scenesList?.[ctx.currentSceneIdx] && (

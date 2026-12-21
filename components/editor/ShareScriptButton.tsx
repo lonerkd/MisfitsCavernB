@@ -110,7 +110,7 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
         aria-haspopup="dialog"
         title="Share a read-only link"
         style={{
-          display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px',
+          display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px',
           background: current?.shared ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.05)',
           color: current?.shared ? 'var(--accent)' : 'var(--fg-muted)',
           border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 9999, cursor: 'pointer', ...label,

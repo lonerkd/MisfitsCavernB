@@ -73,7 +73,7 @@ export function BoardView({
   if (scenesList.length === 0) {
     return (
       <div style={{ flex: 1, overflowY: 'auto', padding: '40px', display: 'flex', flexWrap: 'wrap', gap: 20, alignContent: 'flex-start' }}>
-        <div style={{ width: '100%', textAlign: 'center', color: 'var(--fg-dim)', marginTop: 100, fontStyle: 'italic' }}>No scenes to display on board.</div>
+        <div style={{ width: '100%', textAlign: 'center', color: 'var(--fg-dim)', marginTop: 48, fontStyle: 'italic' }}>No scenes to display on board.</div>
       </div>
     );
   }
@@ -293,7 +293,7 @@ export function OutlineView({
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
         {(['all', 'int', 'ext', 'day', 'night'] as const).map(f => (
-          <button key={f} onClick={() => setSceneFilter(f)} style={{ padding: '6px 14px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: sceneFilter === f ? 'rgba(var(--ink-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.03)', color: sceneFilter === f ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>{f}</button>
+          <button key={f} onClick={() => setSceneFilter(f)} style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: sceneFilter === f ? 'rgba(var(--ink-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.03)', color: sceneFilter === f ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>{f}</button>
         ))}
         <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--fg-muted)', alignSelf: 'center' }}>{filteredScenes.length} scene{filteredScenes.length !== 1 ? 's' : ''}</span>
         {onStoryInterview && (
@@ -301,7 +301,7 @@ export function OutlineView({
         )}
       </div>
       {filteredScenes.length === 0 ? (
-        <div style={{ textAlign: 'center', color: 'var(--fg-dim)', marginTop: 80, fontStyle: 'italic' }}>No scenes match the filter.</div>
+        <div style={{ textAlign: 'center', color: 'var(--fg-dim)', marginTop: 48, fontStyle: 'italic' }}>No scenes match the filter.</div>
       ) : (
         filteredScenes.map((scene, i) => {
           const row = rowBySceneId.get(scene.id);

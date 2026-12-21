@@ -110,7 +110,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
   };
   const row: React.CSSProperties = {
     display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
-    padding: '9px 10px', background: 'transparent', border: 'none', color: 'var(--fg)',
+    padding: '8px 10px', background: 'transparent', border: 'none', color: 'var(--fg)',
     fontSize: 13, cursor: 'pointer', borderRadius: 8, height: 'auto', minHeight: 40,
     justifyContent: 'flex-start',
   };
@@ -119,7 +119,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
     textTransform: 'var(--caps)', color: 'var(--fg-dim)', padding: '8px 10px 6px',
   };
   const chip = (kind: 'project' | 'script'): React.CSSProperties => ({
-    display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 22, padding: '1px 8px',
+    display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 22, padding: '2px 8px',
     borderRadius: 9999, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11,
     letterSpacing: 'var(--caps-track)', fontWeight: 700, whiteSpace: 'nowrap',
     border: kind === 'project' && scriptProjectId ? `1px solid ${accent}` : '1px dashed var(--line)',
@@ -147,7 +147,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
         </Button>
 
         {/* Identity: two labelled levels, one printed name. */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, maxWidth: 380 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, maxWidth: 380 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button type="button" style={chip('project')} onClick={openMenu('project')}
               aria-haspopup="menu" aria-expanded={menu === 'project'}
@@ -172,7 +172,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                 onChange={(e) => { setRenaming(e.target.value); commitRename(e.target.value); }}
                 onBlur={() => setRenaming(null)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') setRenaming(null); }}
-                style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: 'none', color: 'var(--fg-strong)', fontSize: 15, fontWeight: 700, outline: 'none', padding: '1px 6px', borderRadius: 4, minWidth: 120, maxWidth: 300 }}
+                style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: 'none', color: 'var(--fg-strong)', fontSize: 15, fontWeight: 700, outline: 'none', padding: '2px 6px', borderRadius: 4, minWidth: 120, maxWidth: 300 }}
               />
             ) : (
               <>

@@ -69,6 +69,6 @@ export function SceneNumberLock({ content, lines, apply, toast }: {
 }
 
 const BTN: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 8, fontSize: 11,
+  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 8, fontSize: 11,
   background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', color: 'var(--fg)', cursor: 'pointer',
 };

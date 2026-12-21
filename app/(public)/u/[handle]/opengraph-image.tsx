@@ -16,11 +16,11 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const text = data ? shareCardText(data.profile, data.pieces.length, data.credits.length) : { name: 'The Cavern', line: 'by Misfits Cavern', count: '' };
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', background: C.ink, color: C.cream, padding: 80 }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', background: C.ink, color: C.cream, padding: 48 }}>
         <div style={{ fontSize: 30, color: C.ember, letterSpacing: 4 }}>THE CAVERN</div>
         <div style={{ fontSize: 112, fontWeight: 700, letterSpacing: -2, lineHeight: 1.05, marginTop: 24 }}>{text.name}</div>
         {text.line && <div style={{ fontSize: 44, color: C.ember, marginTop: 20 }}>{text.line}</div>}
-        {text.count && <div style={{ fontSize: 32, color: C.dim, marginTop: 36 }}>{text.count}</div>}
+        {text.count && <div style={{ fontSize: 32, color: C.dim, marginTop: 32 }}>{text.count}</div>}
       </div>
     ),
     size,

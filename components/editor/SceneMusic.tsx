@@ -32,7 +32,7 @@ export function SceneMusic({ sceneId, refs, play, openSound }: SceneMusicProps) 
           </div>
         </div>
       ))}
-      <button type="button" onClick={openSound} style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 14px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' }}>
+      <button type="button" onClick={openSound} style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 12px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' }}>
         {mine.length === 0 ? 'Find music in Sound' : 'Manage in Sound'}
       </button>
     </div>

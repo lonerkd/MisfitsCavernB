@@ -271,7 +271,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
         >
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '14px 20px', borderBottom: '1px solid var(--hairline)',
+            padding: '12px 20px', borderBottom: '1px solid var(--hairline)',
             gap: 12, flexShrink: 0,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -365,7 +365,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
 
           <div style={{ flex: 1, overflowY: 'auto', padding: '12px 0' }}>
             {noChanges ? (
-              <div style={{ textAlign: 'center', padding: '60px 24px', color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 13 }}>
+              <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 13 }}>
                 No changes detected between snapshots.
               </div>
             ) : mode === 'words' ? (
@@ -403,9 +403,9 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                       const text = row[side];
                       const changed = row.type !== 'same';
                       const bg = text == null ? 'transparent' : changed ? (side === 'left' ? 'rgba(var(--danger-rgb), 0.1)' : 'rgba(var(--ok-rgb), 0.1)') : 'transparent';
-                      const fg = text == null ? 'transparent' : changed ? (side === 'left' ? '#f87171' : '#34d399') : 'rgba(var(--ink-rgb), 0.55)';
+                      const fg = text == null ? 'transparent' : changed ? (side === 'left' ? 'var(--danger)' : 'var(--ok)') : 'rgba(var(--ink-rgb), 0.55)';
                       return (
-                        <div key={side} style={{ background: bg, borderLeft: changed ? `3px solid ${side === 'left' ? '#f87171' : '#34d399'}` : '3px solid transparent', padding: '2px 8px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: fg, lineHeight: 1.6 }}>
+                        <div key={side} style={{ background: bg, borderLeft: changed ? `3px solid ${side === 'left' ? 'var(--danger)' : 'var(--ok)'}` : '3px solid transparent', padding: '2px 8px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: fg, lineHeight: 1.6 }}>
                           {text ?? ''}
                         </div>
                       );
@@ -466,8 +466,8 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                         const state = reviews[key];
                         return (
                           <div style={{ display: 'flex', gap: 6, padding: '2px 20px 4px', alignItems: 'center' }}>
-                            <button type="button" onClick={() => void decide(key, 'accept')} style={{ padding: '3px 10px', borderRadius: 8, border: 'none', background: state === 'accept' ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.06)', color: state === 'accept' ? 'var(--on-accent)' : 'var(--fg-muted)', cursor: 'pointer', fontSize: 11 }}>Accept</button>
-                            <button type="button" onClick={() => void decide(key, 'reject')} style={{ padding: '3px 10px', borderRadius: 8, border: 'none', background: state === 'reject' ? 'var(--danger)' : 'rgba(var(--ink-rgb), 0.06)', color: state === 'reject' ? 'var(--on-accent)' : 'var(--fg-muted)', cursor: 'pointer', fontSize: 11 }}>Reject</button>
+                            <button type="button" onClick={() => void decide(key, 'accept')} style={{ padding: '2px 10px', borderRadius: 8, border: 'none', background: state === 'accept' ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.06)', color: state === 'accept' ? 'var(--on-accent)' : 'var(--fg-muted)', cursor: 'pointer', fontSize: 11 }}>Accept</button>
+                            <button type="button" onClick={() => void decide(key, 'reject')} style={{ padding: '2px 10px', borderRadius: 8, border: 'none', background: state === 'reject' ? 'var(--danger)' : 'rgba(var(--ink-rgb), 0.06)', color: state === 'reject' ? 'var(--on-accent)' : 'var(--fg-muted)', cursor: 'pointer', fontSize: 11 }}>Reject</button>
                             {state && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>{state}</span>}
                           </div>
                         );
@@ -482,8 +482,8 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                           part.type === 'removed' ? 'rgba(var(--danger-rgb), 0.1)' :
                           'transparent';
                         const fg =
-                          part.type === 'added' ? '#34d399' :
-                          part.type === 'removed' ? '#f87171' :
+                          part.type === 'added' ? 'var(--ok)' :
+                          part.type === 'removed' ? 'var(--danger)' :
                           'rgba(var(--ink-rgb), 0.4)';
                         const gutter =
                           part.type === 'added' ? '+' :
@@ -496,7 +496,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                               display: 'flex', alignItems: 'baseline', gap: 0,
                               background: bg,
                               borderLeft: part.type !== 'unchanged'
-                                ? `3px solid ${part.type === 'added' ? '#34d399' : '#f87171'}`
+                                ? `3px solid ${part.type === 'added' ? 'var(--ok)' : 'var(--danger)'}`
                                 : '3px solid transparent',
                             }}
                           >

@@ -134,7 +134,7 @@
     "select": 1
   },
   "app/(suite)/settings/page.tsx": {
-    "input": 9,
+    "input": 7,
     "select": 2
   },
   "app/(suite)/split/page.tsx": {
@@ -367,8 +367,7 @@
     "input": 1
   },
   "components/editor/StashTrigger.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 2
   },
   "components/editor/SyncStatusChip.tsx": {
     "button": 1
@@ -382,8 +381,7 @@
     "textarea": 1
   },
   "components/editor/WritingLoop.tsx": {
-    "button": 7,
-    "input": 1
+    "button": 7
   },
   "components/film/EntityCard.tsx": {
     "button": 9,
@@ -490,16 +488,14 @@
   },
   "components/notes/NotesPanel.tsx": {
     "button": 8,
-    "input": 1,
-    "textarea": 2
+    "input": 1
   },
   "components/phone/BottomSheet.tsx": {
     "button": 1
   },
   "components/portfolio/LaurelsEditor.tsx": {
     "button": 2,
-    "input": 2,
-    "select": 1
+    "input": 2
   },
   "components/portfolio/PagePublishSetting.tsx": {
     "button": 1,
