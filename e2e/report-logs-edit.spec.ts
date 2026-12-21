@@ -58,6 +58,24 @@ test.describe.serial('Report logs: empty state and in-place edit (local Supabase
     await expect(page.getByText('35mm')).toBeVisible({ timeout: 20_000 });
   });
 
+  test('a rehearsal is corrected in place, and the empty state shows first', async ({ page }) => {
+    test.setTimeout(150_000);
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto(`/studio?tab=production&view=rehearsal&project=${projectId}`);
+    await expect(page.getByText('No rehearsals scheduled yet')).toBeVisible({ timeout: 40_000 });
+    await page.getByPlaceholder('Cast names').fill('Ana, Ben');
+    await expect(page.getByPlaceholder('Cast names')).toHaveValue('Ana, Ben');
+    await page.getByRole('button', { name: /Schedule/ }).click();
+    await expect(page.getByText('Ana, Ben')).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Edit' }).click();
+    const form = page.getByRole('form', { name: 'Edit this record' });
+    await form.getByLabel('Cast called').fill('Ana, Ben, Cy');
+    await form.getByRole('button', { name: /Save/ }).click();
+    await expect(page.getByText('Ana, Ben, Cy')).toBeVisible({ timeout: 20_000 });
+    await page.reload();
+    await expect(page.getByText('Ana, Ben, Cy')).toBeVisible({ timeout: 30_000 });
+  });
+
   for (const [view, title] of [['extras', 'No extras booked yet'], ['stills', 'No stills logged yet'], ['editorial', 'Nothing handed to editorial yet'], ['spotting', 'No spotting notes yet'], ['vfx', 'No VFX shots yet'], ['claims', 'No insurance claims'], ['colour', 'No looks yet'], ['titles', 'No credits yet']] as const) {
     test(`the ${view} log says what it is for when empty`, async ({ page }) => {
       test.setTimeout(100_000);
