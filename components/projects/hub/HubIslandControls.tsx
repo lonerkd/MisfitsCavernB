@@ -14,12 +14,16 @@
 
 import { useRouter } from 'next/navigation';
 import { ISLAND_BRAIN_LIMIT } from '@/lib/brain';
+import { whyLine } from '@/lib/brain/why';
+import { useToast } from '@/components/ui/Toast';
 import type { Recommendations } from '@/lib/brain/rank';
 import type { BrainSuggestion } from '@/lib/brain/suggest';
 import { usePillStage } from '@/lib/os/PillContext';
 import { placeHref } from '@/lib/os/progress';
 
-export function HubIslandControls({ projectId, title, accent, next, suggestions = [] }: {
+export function HubIslandControls({ projectId, title, accent, next, suggestions = [], isOwner = false }: {
+  /** Ownership as the viewer sees it (previewing a role included), for the "Why this?" sentence. */
+  isOwner?: boolean;
   projectId: string;
   title: string;
   accent?: string | null;
@@ -29,6 +33,7 @@ export function HubIslandControls({ projectId, title, accent, next, suggestions 
   suggestions?: BrainSuggestion[];
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const items = next.items.slice(0, ISLAND_BRAIN_LIMIT);
   const offers = suggestions.slice(0, ISLAND_BRAIN_LIMIT - items.length);
   usePillStage(items.length === 0 && offers.length === 0 ? null : {
@@ -39,11 +44,11 @@ export function HubIslandControls({ projectId, title, accent, next, suggestions 
     // now, and the letter keys belong to contextual zone controls; a jump is
     // pressed, or reached with the arrows and Enter.
     jumps: [
-      ...items.map((need) => ({
-        id: `need:${need.id}`,
-        label: need.detail,
-        onClick: () => { router.push(placeHref(need.place, projectId)); },
-      })),
+      // Each need is followed by a second pill button that says why it is offered (as on the Studio island).
+      ...items.flatMap((need) => [
+        { id: `need:${need.id}`, label: need.detail, onClick: () => { router.push(placeHref(need.place, projectId)); } },
+        { id: `need:${need.id}:why`, label: 'Why this?', onClick: () => { toast(whyLine(need, { isOwner }), 'info'); } },
+      ]),
       ...offers.map((s) => ({
         id: `suggestion:${s.id}`,
         label: s.label,
