@@ -11,8 +11,6 @@ const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 
 test.describe('Coverage on set (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
-  // The times are built around "now"; keep the day clear of midnight so call, rolling and wrap fall on one date.
-  test.skip(new Date().getHours() < 4 || new Date().getHours() >= 21, 'times are relative to now and must stay on one calendar day');
 
   test('behind: the shortfall, the scenes to protect and the ones at risk', async ({ page, stack }) => {
     test.setTimeout(150_000);
@@ -20,12 +18,16 @@ test.describe('Coverage on set (local Supabase)', () => {
     const owner = await stack.createUser({ label: 'coverage' });
     const project = await stack.createProject(owner, { title: `Coverage ${stack.tag}`, status: 'production' });
     await stack.insert('scripts', { title: 'Coverage', content: SCRIPT, project_id: project.id, created_by: owner.id, last_edited_by: owner.id });
-    const now = new Date();
+    // The browser's clock is pinned to noon today, and every time below is built from that noon, so call, rolling and wrap fall on one
+    // date whatever the real hour is (the spec used to skip itself before 04:00 and after 21:00).
+    const real = new Date();
+    const now = new Date(real.getFullYear(), real.getMonth(), real.getDate(), 12, 0, 0);
     const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600_000);
     const wrap = new Date(now.getTime() + 130 * 60_000); // a little over two hours, so the minute the time is cut to does not matter
     const sheet = await stack.insert('call_sheets', { project_id: project.id, shoot_day: 1, shoot_date: ymd(now), general_call: hhmm(hoursAgo(3)), estimated_wrap: hhmm(wrap), location_address: 'Quarry Rd' });
 
     await signInAs(page, owner);
+    await page.clock.setFixedTime(now); // after sign-in: a session checked against a pinned clock does not complete
     await page.goto('/studio?tab=production&view=onset');
     await chooseProject(page, project.id);
     await expect.poll(async () => (await admin.from('scenes').select('id').eq('project_id', project.id).is('removed_at', null)).data?.length, { timeout: 30_000 }).toBe(3);
