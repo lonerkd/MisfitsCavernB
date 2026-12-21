@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 export default function LoungeLoading() {
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--fg)', boxSizing: 'border-box' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '32px 24px 20px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '32px 24px 20px' }}>
         <PixelLoader variant="twinkle" size={44} label="Entering the Lounge" />
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
           ENTERING LOUNGE...

@@ -18,7 +18,7 @@ const panelStyle: React.CSSProperties = {
   paddingTop: 'var(--mc-safe-top)', paddingRight: 'var(--mc-safe-right)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'var(--blur-lg)', zIndex: 200, display: 'flex',
   flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)',
 };
-const headStyle: React.CSSProperties = { padding: '14px 18px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
+const headStyle: React.CSSProperties = { padding: '12px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
 const titleStyle: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)', display: 'inline-flex', alignItems: 'center', gap: 6 };
 const closeStyle: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: -12 };
 /** The panel shell: a tap-out scrim (phones — .mc-lounge-backdrop in globals.css; the panel used to start at
@@ -92,7 +92,7 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
         <span style={titleStyle}><Search size={12} aria-hidden /> Search</span>
         <button type="button" onClick={onClose} aria-label="Close search" style={closeStyle}><X size={16} /></button>
       </div>
-      <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid var(--hairline)' }}>
+      <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid var(--hairline)' }}>
         <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Words from a message…" aria-label="Search messages"
           style={{ padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg)', fontFamily: 'var(--serif)', fontSize: 14, outline: 'none' }} />
         {channel && (
@@ -106,7 +106,7 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
           </div>
         )}
       </div>
-      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }} aria-live="polite">
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }} aria-live="polite">
         {state === 'idle' && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}>Type a word or two. The start of a word is enough.</p>}
         {state === 'searching' && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}>Searching…</p>}
         {state === 'error' && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--danger)', margin: 0 }}>Search failed — try again.</p>}
@@ -154,7 +154,7 @@ export function PinnedPanel({ channel, refreshKey, canUnpin, onUnpin, onClose, o
         <span style={titleStyle}><Pin size={12} aria-hidden /> Pinned in #{channel.name}</span>
         <button type="button" onClick={onClose} aria-label="Close pinned messages" style={closeStyle}><X size={16} /></button>
       </div>
-      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {rows === null && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}><LoadingText label="Loading pins" /></p>}
         {rows?.length === 0 && (
           <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0, lineHeight: 1.7 }}>

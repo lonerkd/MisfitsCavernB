@@ -118,13 +118,13 @@ export default function ProfilePage() {
             <Save size={12} /> {saving ? 'SAVING...' : 'SAVE'}
           </button>
           <Link href="/settings" title="Settings" aria-label="Settings"
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px',
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px',
               background: 'transparent', color: 'var(--fg-dim)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
               fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', textDecoration: 'none' }}>
             <Settings size={12} />
           </Link>
           <button onClick={handleSignOut} aria-label="Sign out" title="Sign out"
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px',
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px',
               background: 'transparent', color: 'var(--fg-dim)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
               fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer' }}>
             <LogOut size={12} />
@@ -132,7 +132,7 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <div style={{ maxWidth: 'var(--w-reading)', margin: '8px auto 0', padding: '40px 24px 80px' }}>
+      <div style={{ maxWidth: 'var(--w-reading)', margin: '8px auto 0', padding: '40px 24px 48px' }}>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(12px, 4vw, 24px)', marginBottom: 40 }}>
           <div style={{ flexShrink: 0 }}>
@@ -214,7 +214,7 @@ export default function ProfilePage() {
                       href={`/editor?script=${s.id}`}
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
+                        padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
                         borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
@@ -242,7 +242,7 @@ export default function ProfilePage() {
                       href={`/projects/${p.id}`}
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
+                        padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
                         borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
@@ -273,7 +273,7 @@ export default function ProfilePage() {
                       href="/jobs"
                       style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
+                        padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
                         borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}

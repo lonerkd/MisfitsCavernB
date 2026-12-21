@@ -83,7 +83,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
           boxShadow: '0 32px 80px rgba(var(--scrim-rgb), 0.7)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
           <div>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--jobs-text)', textTransform: 'var(--caps)', marginBottom: 6 }}>
               Crew Marketplace
@@ -110,7 +110,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 8 }}>Craft</div>
             <CraftPicker label="Craft" value={form.role || null} onChange={(craft) => setForm(f => ({ ...f, role: craft ?? '' }))} placeholder="Which craft is this for?" />
@@ -143,7 +143,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
                   onChange={e => setForm(f => ({ ...f, rate: e.target.value }))}
                   placeholder="0.00"
                   style={{
-                    width: '100%', padding: '12px 14px 12px 32px',
+                    width: '100%', padding: '12px 12px 12px 32px',
                     background: 'rgba(var(--ink-rgb), 0.04)',
                     border: '1px solid rgba(var(--ink-rgb), 0.08)',
                     borderRadius: 8, color: 'var(--fg)',
@@ -156,7 +156,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
                 display: 'flex', alignItems: 'center', gap: 2,
                 background: 'rgba(var(--ink-rgb), 0.04)',
                 border: '1px solid rgba(var(--ink-rgb), 0.08)',
-                borderRadius: 8, padding: 3,
+                borderRadius: 8, padding: 2,
               }}>
                 {RATE_TYPE_OPTIONS.map(o => {
                   const active = form.rateType === o.value;
@@ -188,7 +188,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
             onClick={handleSubmit}
             disabled={!form.title || submitting}
             style={{
-              marginTop: 6, padding: '14px',
+              marginTop: 6, padding: '12px',
               background: form.title ? 'var(--violet)' : 'rgba(var(--ink-rgb), 0.05)',
               color: form.title ? 'var(--on-violet)' : 'var(--fg-dim)',
               border: 'none', borderRadius: 14,
