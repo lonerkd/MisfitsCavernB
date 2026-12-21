@@ -9,6 +9,7 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 import v from './breakdownView.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Button } from '@/components/ui/Button';
 
 /**
  * Readiness, the lead of the Breakdown tab: what is blocking the project and what comes next, each with the numbers behind it and a
@@ -62,7 +63,7 @@ function FocusRow({ item, projectId, onAction }: { item: FocusItem; projectId: s
         <ChevronDown size={14} aria-hidden className={open ? v.focusChevOpen : v.focusChev} />
       </button>
       {'action' in to
-        ? <button type="button" className={cx(s.btn, s.small)} onClick={() => onAction(to.action)}>{label}</button>
+        ? <Button type="button" variant="quiet" size="sm" onClick={() => onAction(to.action)}>{label}</Button>
         : <Link href={placeHref(to.place, projectId)} className={cx(s.btn, s.small)}>{label}</Link>}
       {open && <div className={v.focusRowDetail}>{item.detail}</div>}
     </li>

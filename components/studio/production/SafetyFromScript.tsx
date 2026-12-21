@@ -7,6 +7,7 @@ import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import { placeOfHeading, scanScene, type Hazard, type Severity } from '@/lib/studio/script-hazards';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 export interface PlannedHazard { id: string; hazard: string; location: string; severity: Severity; mitigation: string; owner: string; status: 'identified' | 'mitigated' | 'resolved'; scene_ids?: string[]; scene?: string }
 
@@ -61,7 +62,7 @@ export function SafetyFromScript({ items, save }: { items: PlannedHazard[]; save
       </summary>
       <p className={s.hint} style={{ margin: '8px 0' }}>What the scenes say is risky and the plan does not cover yet. Each is a starting point: edit it after you add it.</p>
       <div className={s.row} style={{ marginBottom: 8 }}>
-        <button type="button" className={s.btnPrimary} disabled={busy} onClick={() => void add(suggestions)}><Plus size={12} /> Add all {suggestions.length}</button>
+        <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void add(suggestions)}><Plus size={12} /> Add all {suggestions.length}</Button>
       </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {suggestions.map((x) => (
@@ -70,7 +71,7 @@ export function SafetyFromScript({ items, save }: { items: PlannedHazard[]; save
               <div style={{ fontSize: 13, fontWeight: 500 }}>{x.hazard.hazard} <span className={s.hint}>· Sc {x.sceneNumber}{x.place ? ` · ${x.place}` : ''}</span></div>
               <div className={s.hint} style={{ fontSize: 12 }}>&ldquo;{x.hazard.evidence}&rdquo;</div>
             </div>
-            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([x])}><Plus size={12} /> Add</button>
+            <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void add([x])}><Plus size={12} /> Add</Button>
           </li>
         ))}
       </ul>

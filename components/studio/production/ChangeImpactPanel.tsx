@@ -16,8 +16,8 @@ import { changeImpact, changeMessage, RECORD_DEPARTMENT, type Impact } from '@/l
 import { useStudio } from '../StudioContext';
 import { useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
-import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 interface Note { id: string; scene_ids?: string[]; scene: string; title: string; notes: string; notified_at?: string | null; notified_count?: number | null }
 
@@ -78,7 +78,7 @@ export function ChangeImpactPanel({ note, onSent }: { note: Note; onSent: (count
   return (
     <div style={{ marginTop: 8 }}>
       <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className={cx(s.btn, s.small)} onClick={() => void check()} disabled={busy} aria-label={`Who does this touch? “${note.title}”`}><Users size={12} aria-hidden /> Who does this touch?</button>
+        <Button type="button" variant="quiet" size="sm" onClick={() => void check()} disabled={busy} aria-label={`Who does this touch? “${note.title}”`}><Users size={12} aria-hidden /> Who does this touch?</Button>
         {note.notified_at && <span className={s.hint}>Told {note.notified_count ?? 'some'} {note.notified_count === 1 ? 'person' : 'people'} on {new Date(note.notified_at).toLocaleDateString()}</span>}
       </div>
       {impact && (
@@ -97,7 +97,7 @@ export function ChangeImpactPanel({ note, onSent }: { note: Note; onSent: (count
             </ul>
           )}
           {impact.recipients.length > 0 && (
-            <button type="button" className={cx(s.btnPrimary)} style={{ marginTop: 8 }} onClick={() => void send()} disabled={busy}><Send size={12} aria-hidden /> {note.notified_at ? 'Tell them again' : `Tell ${impact.recipients.length} ${impact.recipients.length === 1 ? 'person' : 'people'}`}</button>
+            <Button type="button" variant="primary" size="sm" style={{ marginTop: 8 }} onClick={() => void send()} disabled={busy}><Send size={12} aria-hidden /> {note.notified_at ? 'Tell them again' : `Tell ${impact.recipients.length} ${impact.recipients.length === 1 ? 'person' : 'people'}`}</Button>
           )}
         </div>
       )}

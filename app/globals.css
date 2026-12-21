@@ -155,6 +155,13 @@
   --strip-int-day:   #f6f3e6;
   --strip-int-night: #a9c0f5;
   --strip-ext-night: #93dcae;
+  /* Paper rules too faint to be --paper-rule, and the sky's own whites: the sky is a drawing in every theme, so its ink is fixed. */
+  --paper-hair: rgba(20, 22, 27, 0.18);
+  --sky-ink: #fff;
+  --sky-ink-dim: rgba(255, 255, 255, 0.88);
+  --sky-stamp: #ff7a4d;
+  --sky-halo: rgba(4, 7, 16, 0.6);
+  --sky-sun: #ffe6ad;
 
   /* Module accent colors (used sparingly as glows) */
   --studio-color:    #4f46e5;

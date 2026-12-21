@@ -2,7 +2,7 @@
 
 .wrap { display: flex; flex-direction: column; gap: 16px; }
 .eyebrow { margin: 0 0 8px; font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
-.empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 28px; border-radius: 14px; border: 1px dashed rgba(var(--fg-rgb), 0.14); color: var(--fg-muted); font-size: 13px; }
+.empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; border-radius: 14px; border: 1px dashed rgba(var(--fg-rgb), 0.14); color: var(--fg-muted); font-size: 13px; }
 .empty p { margin: 0; max-width: 520px; line-height: 1.6; }
 .clear { margin: 0; font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
 
@@ -16,18 +16,18 @@
 .bigOf { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
 .bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: rgba(var(--fg-rgb), 0.06); gap: 2px; }
 .bar span { flex-basis: 0; min-width: 0; }
-.barReady { background: #34c77b; }
+.barReady { background: var(--ok); }
 .barBlocked { background: var(--warn); }
 .barDone { background: rgba(var(--fg-rgb), 0.35); }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.dotReady { background: #34c77b; }
+.dotReady { background: var(--ok); }
 .dotBlocked { background: var(--warn); }
 .dotDone { background: rgba(var(--fg-rgb), 0.45); }
 
 .next { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.nextReady { border-color: rgba(52, 199, 123, 0.35); }
+.nextReady { border-color: rgba(var(--ok-rgb), 0.35); }
 .nextBlocked { border-color: rgba(var(--warn-rgb), 0.4); }
 .nextTitle { font-family: var(--display); font-size: var(--display-4); letter-spacing: -0.02em; color: var(--fg); display: flex; align-items: baseline; gap: 10px; font-weight: 800; }
 .nextLine { margin: 0; font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
@@ -76,7 +76,7 @@
 .compact .why { display: none; }
 .compact .num { font-size: 0.95rem; }
 .compact .rows { gap: 2px; }
-.row_ready { border-left-color: #34c77b; }
+.row_ready { border-left-color: var(--ok); }
 .row_blocked { border-left-color: var(--warn); }
 .row_shot, .row_wrapped { border-left-color: rgba(var(--fg-rgb), 0.3); opacity: 0.8; }
 .rowBtn {
@@ -103,15 +103,15 @@
 @media (max-width: 640px) { .rowBtn { grid-template-columns: 28px minmax(0, 1fr) 36px 16px; } .pips { display: none; } .pipKey { display: none; } }
 
 .pip { width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.pipDone { background: rgba(52, 199, 123, 0.2); color: var(--ok); }
+.pipDone { background: rgba(var(--ok-rgb), 0.2); color: var(--ok); }
 .pipTodo { background: rgba(var(--warn-rgb), 0.2); box-shadow: inset 0 0 0 1.5px var(--warn); }
 .pipSoft { box-shadow: inset 0 0 0 1.5px rgba(var(--fg-rgb), 0.3); }
 .pipNone { background: rgba(var(--fg-rgb), 0.05); color: var(--fg-dim); }
 
-.checks { margin: 0; padding: 4px 12px 12px 56px; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.checks { margin: 0; padding: 4px 12px 12px 48px; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 @media (max-width: 640px) { .checks { padding-left: 12px; } }
 .check { display: grid; grid-template-columns: 16px 110px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 30px; }
 .checkLabel { font-family: var(--mono); font-size: 11px; color: var(--fg); }
 .checkDetail { font-size: 12px; color: var(--fg-muted); min-width: 0; }
-.rowFollow { box-shadow: 0 0 0 2px rgba(52, 199, 123, 0.45); }
+.rowFollow { box-shadow: 0 0 0 2px rgba(var(--ok-rgb), 0.45); }
 .checkActions { display: flex; justify-content: flex-end; padding-top: 4px; border-top: 1px solid rgba(var(--fg-rgb), 0.06); }

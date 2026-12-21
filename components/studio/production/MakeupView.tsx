@@ -11,6 +11,9 @@ import { ToolHeader } from '../ToolHeader';
 import { DEPARTMENT_CATEGORIES, FromTheBreakdown } from './BreakdownByScene';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type MakeupEntry = { id: string; scene_ids?: string[]; character_id?: string | null; character: string; scene: string; look: string; artist: string; person_id?: string | null; notes: string; photo: string };
 
@@ -46,21 +49,21 @@ export function MakeupView() {
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Look</span>
-            <input className={s.input} value={draft.look} onChange={(e) => setDraft({ ...draft, look: e.target.value })} placeholder="Natural, no lipstick" />
+            <Input size="sm" value={draft.look} onChange={(e) => setDraft({ ...draft, look: e.target.value })} placeholder="Natural, no lipstick" />
           </label>
           <LinkField label="Artist" options={links.people} id={draft.person_id} text={draft.artist} placeholder="Name" otherLabel="Someone not on the crew…" flex="1 1 160px"
             onChange={(n) => setDraft({ ...draft, person_id: n.id, artist: n.text })} />
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Photo (URL)</span>
-            <input className={s.input} value={draft.photo} onChange={(e) => setDraft({ ...draft, photo: e.target.value })} placeholder="image link" />
+            <Input size="sm" value={draft.photo} onChange={(e) => setDraft({ ...draft, photo: e.target.value })} placeholder="image link" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.character.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.character.trim()}>
             <Plus size={12} /> Add
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -74,9 +77,9 @@ export function MakeupView() {
               {m.look && <span className={s.hint}>{m.look}</span>}
               {linkedName(m.person_id, m.artist, links.personById) && <span className={s.hint}>{linkedName(m.person_id, m.artist, links.personById)}</span>}
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(m.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             <NotInSceneNote record={m} t={t} />

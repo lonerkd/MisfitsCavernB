@@ -5,6 +5,7 @@ import { Plus, Wrench } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useSettingsList } from './useSettingsList';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 export interface GearEntry { id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned' }
 
@@ -64,7 +65,7 @@ export function GearFromReports({ items, save }: { items: GearEntry[]; save: (ne
         <span className={s.hint}>{suggestions.length} not in gear yet</span>
       </summary>
       <div className={s.row} style={{ margin: '8px 0' }}>
-        <button type="button" className={s.btnPrimary} disabled={busy} onClick={() => void add(suggestions)}><Plus size={12} /> Add all {suggestions.length}</button>
+        <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void add(suggestions)}><Plus size={12} /> Add all {suggestions.length}</Button>
       </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {suggestions.map((c) => (
@@ -73,7 +74,7 @@ export function GearFromReports({ items, save }: { items: GearEntry[]; save: (ne
               <div style={{ fontSize: 13, fontWeight: 500 }}>{c.item} <span className={s.tagText}>{c.category}</span></div>
               <div className={s.hint} style={{ fontSize: 12 }}>Named in {c.reports} report{c.reports === 1 ? '' : 's'}.</div>
             </div>
-            <button type="button" className={s.btn} disabled={busy} onClick={() => void add([c])}><Plus size={12} /> Add</button>
+            <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void add([c])}><Plus size={12} /> Add</Button>
           </li>
         ))}
       </ul>

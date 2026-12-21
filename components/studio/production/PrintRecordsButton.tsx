@@ -12,8 +12,7 @@ import { downloadCsv } from '@/lib/print/download';
 import type { PrintDoc } from '@/lib/print/kit';
 import { useStudio } from '../StudioContext';
 import { useRecordTargets } from './RecordLinks';
-import { cx } from '../ui';
-import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 /** One role tool's records, through the print suite: the scattered pair routes into the suite (MIX design); the list is read fresh when pressed, so the page is what is saved, not what was loaded. */
 export function PrintRecordsButton({ kind }: { kind: RecordKind }) {
@@ -45,9 +44,9 @@ export function PrintRecordsButton({ kind }: { kind: RecordKind }) {
   const label = RECORD_PRINT[kind].title.charAt(0).toLowerCase() + RECORD_PRINT[kind].title.slice(1);
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginBottom: 8 }}>
-      <button type="button" className={cx(s.btn, s.small)} onClick={() => setOpen(true)} aria-label={`Print suite: ${label}`}>
+      <Button type="button" variant="quiet" size="sm" onClick={() => setOpen(true)} aria-label={`Print suite: ${label}`}>
         <Printer size={12} aria-hidden /> Print suite
-      </button>
+      </Button>
       {open && (
         <PrintSuiteDialog
           label={label}
